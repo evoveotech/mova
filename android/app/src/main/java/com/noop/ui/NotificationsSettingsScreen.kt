@@ -190,26 +190,6 @@ internal object NotifPrefs {
         val name = prefs(ctx).getString("app.$pkg.pattern", null)
         return BuzzPattern.entries.firstOrNull { it.name == name }?.loops ?: BuzzPattern.Double.loops
     }
-
-    fun callPattern(ctx: Context): BuzzPattern {
-        val name = prefs(ctx).getString(CALLS_PATTERN, null)
-        return BuzzPattern.entries.firstOrNull { it.name == name } ?: BuzzPattern.Triple
-    }
-
-    fun setCallPattern(ctx: Context, pattern: BuzzPattern) =
-        prefs(ctx).edit().putString(CALLS_PATTERN, pattern.name).apply()
-
-    fun callLoops(ctx: Context): Int = callPattern(ctx).loops
-
-    fun inQuietHours(ctx: Context): Boolean {
-        if (!getBool(ctx, QUIET, false)) return false
-        val start = getInt(ctx, QUIET_START, 22 * 60)
-        val end = getInt(ctx, QUIET_END, 7 * 60)
-        val cal = Calendar.getInstance()
-        val now = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
-        // Quiet window may wrap midnight (e.g. 22:00 -> 07:00).
-        return if (start <= end) now in start until end else (now >= start || now < end)
-    }
 }
 
 // MARK: - Screen
