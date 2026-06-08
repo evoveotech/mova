@@ -60,41 +60,6 @@ fun AutomationsScreen(viewModel: AppViewModel) {
     // firmware alarm. (The toggles above are still preview-only — separate follow-up.)
     val smartAlarm by viewModel.smartAlarmEnabled.collectAsStateWithLifecycle()
     val alarmMinutes by viewModel.smartAlarmMinutes.collectAsStateWithLifecycle()
-    // Illness watch is real + persisted (opt-OUT — the watch has always run on Android).
-    val illnessWatch by viewModel.illnessWatchEnabled.collectAsStateWithLifecycle()
-    // Battery alerts are real + persisted (opt-OUT, default ON; #368, thanks @ujix).
-    val batteryAlerts by viewModel.batteryAlertsEnabled.collectAsStateWithLifecycle()
-    // The firmware alarm is EXPERIMENTAL: on a WHOOP 5/MG it is ONLY armed when the Experimental
-    // probes toggle is on — otherwise enabling the alarm silently arms nothing (#111). Read the flag
-    // so the UI can say so instead of promising a wake that never fires.
-    val ctx = LocalContext.current
-    val experimentalOn = PuffinExperiment.from(ctx).isEnabled
-
-    // HR-zone coaching is real + persisted (zone-based, mirrors macOS): the ViewModel owns the toggle +
-    // recovery option and buzzes the strap on entering the top zone (and Zone 1 if recovery is on).
-    val profile = remember { ProfileStore.from(ctx.applicationContext) }
-    val zoneCoaching by viewModel.zoneCoaching.collectAsStateWithLifecycle()
-    val zoneCoachRecovery by viewModel.zoneCoachRecovery.collectAsStateWithLifecycle()
-    // The Zone 5 entry threshold (≥ 90% of HR-max), from the same HrZones model used everywhere.
-    val zone5Bpm = remember(profile.hrMax) {
-        HrZones.zones(maxHR = profile.hrMax.toDouble()).zones.firstOrNull { it.number == 5 }?.lower?.roundToInt() ?: 0
-    }
-
-    // Inactivity reminder (#419) — real + persisted via InactivityPrefs (opt-in, default OFF). Seeded
-    // once, written through on change (SharedPreferences isn't reactive). The buzz itself fires from the
-    // BLE offload path (WhoopBleClient.maybeBuzzInactivity → the shipped SedentaryDetector engine); this
-    // screen only edits the prefs the engine reads.
-    var inactivityEnabled by remember { mutableStateOf(InactivityPrefs.enabled(ctx)) }
-    var inactivityThreshold by remember { mutableStateOf(InactivityPrefs.thresholdMinutes(ctx)) }
-    var inactivityReNudge by remember { mutableStateOf(InactivityPrefs.reNudgeMinutes(ctx)) }
-    var inactivityBuzzLoops by remember { mutableStateOf(InactivityPrefs.buzzLoops(ctx)) }
-    var inactivityActiveHours by remember { mutableStateOf(InactivityPrefs.activeHoursEnabled(ctx)) }
-    var inactivityActiveStart by remember { mutableStateOf(InactivityPrefs.activeStartMinutes(ctx)) }
-    var inactivityActiveEnd by remember { mutableStateOf(InactivityPrefs.activeEndMinutes(ctx)) }
-    var inactivityOnlyWorn by remember { mutableStateOf(NotifPrefs.getBool(ctx, NotifPrefs.WORN, true)) }
-    // The engine also requires the global notification master (default OFF); surface that dependency so
-    // enabling the reminder while master is off isn't silently inert.
-    val notifMasterOn = NotifPrefs.getBool(ctx, NotifPrefs.MASTER, false)
 
     ScreenScaffold(
         title = "Automations",
@@ -192,23 +157,13 @@ fun AutomationsScreen(viewModel: AppViewModel) {
                     )
                 }
                 RowDivider()
-                // A WHOOP 5/MG only arms when Experimental probes are on; without it the time is saved
-                // but the strap is NEVER armed, so call that out in amber rather than promise a wake (#111).
-                if (live.whoop5Detected && !experimentalOn) {
-                    Text(
-                        "Your WHOOP 5/MG won't arm this until Experimental mode is on (Settings → " +
-                            "Experimental). Right now your wake time is saved but the strap is NOT armed.",
-                        style = NoopType.footnote, color = Palette.statusWarning,
-                    )
-                } else {
-                    Text(
-                        if (live.bonded)
-                            "Armed on the strap itself, so it can buzz at your wake time even if your phone is asleep or NOOP is closed. Still experimental — we can't yet guarantee it fires, so keep a backup alarm."
-                        else
-                            "Connect your strap to arm this — it's set on the strap's own firmware alarm. Still experimental, so keep a backup alarm until you've confirmed it wakes you.",
-                        style = NoopType.footnote, color = Palette.textTertiary,
-                    )
-                }
+                Text(
+                    if (live.bonded)
+                        "Armed on the strap itself, so it buzzes at your wake time even if your phone is asleep or NOOP is closed."
+                    else
+                        "Connect your strap to arm this — it's set on the strap's own firmware alarm, so it fires even when your phone or NOOP isn't running.",
+                    style = NoopType.footnote, color = Palette.textTertiary,
+                )
             }
         }
 

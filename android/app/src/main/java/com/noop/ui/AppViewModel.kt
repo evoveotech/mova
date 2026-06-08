@@ -992,18 +992,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  proprietary command is dropped) and also fires the legacy command on WHOOP 4. */
     fun getBattery() = ble.refreshBattery()
 
-    /**
-     * User-initiated "Sync now": kick a historical offload on demand (#93). A thin pass-through to the
-     * BLE client's gated [WhoopBleClient.syncNow], which forwards to the same connected+bonded+
-     * not-already-backfilling guard the auto-kick and 900s periodic timer use — so it's a safe no-op
-     * when the strap isn't ready or a session is already running. Progress is unknowable from the
-     * protocol, so the UI shows an indeterminate indicator + live.syncChunksThisSession, never a percent. */
-    fun syncNow() = ble.syncNow()
-
     // --- Smart alarm (persisted; arms the strap's firmware alarm). Port of macOS BehaviorStore +
-    // AppModel.applySmartAlarm. The previous Android UI was a non-persisted mock-up (issue #51).
-    // NOTE: the _smartAlarm* state fields are declared ABOVE the init block (next to _illnessWatchEnabled)
-    // so the init bond-collector can't read them before they're initialized (#84). ---
+    // AppModel.applySmartAlarm. The previous Android UI was a non-persisted mock-up (issue #51). ---
+    private val _smartAlarmEnabled = MutableStateFlow(NoopPrefs.smartAlarmEnabled(appContext))
+    val smartAlarmEnabled: StateFlow<Boolean> = _smartAlarmEnabled.asStateFlow()
+    private val _smartAlarmMinutes = MutableStateFlow(NoopPrefs.smartAlarmMinutes(appContext))
+    val smartAlarmMinutes: StateFlow<Int> = _smartAlarmMinutes.asStateFlow()
 
     fun setSmartAlarmEnabled(enabled: Boolean) {
         _smartAlarmEnabled.value = enabled
@@ -1015,108 +1009,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _smartAlarmMinutes.value = minutes.coerceIn(0, 24 * 60 - 1)
         NoopPrefs.setSmartAlarmMinutes(appContext, _smartAlarmMinutes.value)
         applySmartAlarm()
-    }
-
-    // --- PHONE smart alarm (#207). The setters persist + (re)arm the GUARANTEED OS alarm via
-    // [SmartAlarmScheduler]: scheduling the hard deadline FIRST, before any smart logic exists, so the
-    // fallback is in place the instant the alarm is enabled. Whether the strap is connected is
-    // irrelevant — that's the whole point. The exact-alarm permission is requested by the UI before
-    // these are called on a fresh enable; if it's somehow missing, arm() returns null and the UI shows
-    // the permission prompt. ---
-
-    /** Enable/disable the phone smart alarm. Enabling arms the guaranteed hard-deadline alarm now;
-     *  disabling cancels it. Returns false if exact alarms aren't permitted (the UI then routes the
-     *  user to grant the permission and re-tries). */
-    fun setPhoneAlarmEnabled(enabled: Boolean): Boolean {
-        if (enabled && !SmartAlarmScheduler.canScheduleExact(appContext)) return false
-        phoneAlarmStore.enabled = enabled
-        _phoneAlarmEnabled.value = enabled
-        if (enabled) SmartAlarmScheduler.arm(appContext, phoneAlarmStore)
-        else SmartAlarmScheduler.cancel(appContext, phoneAlarmStore)
-        return true
-    }
-
-    /** Change the earliest wake time (minutes since midnight). Re-arms while enabled so the new
-     *  window takes effect immediately. */
-    fun setPhoneAlarmTargetMinutes(minutes: Int) {
-        phoneAlarmStore.targetMinutes = minutes
-        _phoneAlarmTargetMinutes.value = phoneAlarmStore.targetMinutes
-        if (phoneAlarmStore.enabled) SmartAlarmScheduler.arm(appContext, phoneAlarmStore)
-        // The wind-down nudge is derived from the wake time, so keep it in step.
-        if (windDownStore.enabled) WindDownScheduler.schedule(appContext, windDownStore, phoneAlarmStore.targetMinutes)
-    }
-
-    /** Change the window length (minutes after the target the hard deadline sits). Re-arms while
-     *  enabled. */
-    fun setPhoneAlarmWindowMinutes(minutes: Int) {
-        phoneAlarmStore.windowMinutes = minutes
-        _phoneAlarmWindowMinutes.value = phoneAlarmStore.windowMinutes
-        if (phoneAlarmStore.enabled) SmartAlarmScheduler.arm(appContext, phoneAlarmStore)
-    }
-
-    /** Whether the OS will honour an exact alarm right now (API 31+ gates it behind a permission). */
-    fun canScheduleExactAlarms(): Boolean = SmartAlarmScheduler.canScheduleExact(appContext)
-
-    /** Enable/disable the evening wind-down nudge. Schedules the daily inexact reminder from the
-     *  current earliest wake time, or cancels it. */
-    fun setWindDownEnabled(enabled: Boolean) {
-        windDownStore.enabled = enabled
-        _windDownEnabled.value = enabled
-        if (enabled) WindDownScheduler.schedule(appContext, windDownStore, phoneAlarmStore.targetMinutes)
-        else WindDownScheduler.cancel(appContext)
-    }
-
-    // --- Illness watch (opt-out; the evaluation itself is the pure IllnessWatch.evaluate).
-    // State lives next to _healthAlert above (declaration-order constraint); setter here with
-    // the other settings mutators. ---
-    fun setIllnessWatchEnabled(enabled: Boolean) {
-        _illnessWatchEnabled.value = enabled
-        NoopPrefs.setIllnessWatch(appContext, enabled)
-        // Recompute now — the recentDays collector only fires on data changes.
-        _healthAlert.value = if (enabled) IllnessWatch.evaluate(recentDays.value) else null
-    }
-
-    /** Flip cycle awareness (v5 skin-temp suite). Persists and recomputes the v5 signals immediately so
-     *  the Health hub's Cycle card flips between its opt-in card and the live result without a data change. */
-    fun setCycleTrackingEnabled(enabled: Boolean) {
-        _cycleTrackingEnabled.value = enabled
-        NoopPrefs.setCycleTracking(appContext, enabled)
-        val days = recentDays.value
-        runCatching {
-            _v5Signals.value = V5HealthSignals.evaluate(
-                days = days,
-                cycleOptedIn = enabled,
-                journalContext = illnessJournalContext(days),
-            )
-        }
-    }
-
-    /**
-     * Same-day confounder context for [IllnessSignalEngine] from the day's journal — alcohol / hard-or-late
-     * workout / "feeling unwell" suppress an anomaly so a hangover or a late session never reads as illness.
-     * Lightweight: derived from the latest day's exercise count + the cached "unwell" flag we can see here.
-     * (A fuller journal-tag read lands with the Mind pillar; this keeps the v5 pass honest without new I/O.)
-     */
-    private fun illnessJournalContext(days: List<DailyMetric>): IllnessSignalEngine.Context {
-        val latest = days.lastOrNull()
-        val hardOrLate = (latest?.exerciseCount ?: 0) >= 2
-        return IllnessSignalEngine.Context(
-            hardOrLateWorkout = hardOrLate,
-            alreadyUnwell = false,
-        )
-    }
-
-    /** Build today's fused multi-device record for [FusedRecordScreen] (v5 Local Multi-Device Fusion).
-     *  Reads each source's banked row for the logical day and runs the pure FusionResolver per metric;
-     *  no core-waterfall change. Suspend so the screen calls it from a LaunchedEffect. */
-    suspend fun fusedRecordForToday(): FusedRecord =
-        FusionDayAdapter.buildFor(repository, logicalDayKeyNow())
-
-    /** Toggle strap low/full battery notifications (#368). The notifier reads NoopPrefs on each
-     *  live-state update, so persisting is all that's needed — no stream to re-arm. */
-    fun setBatteryAlertsEnabled(enabled: Boolean) {
-        _batteryAlertsEnabled.value = enabled
-        NoopPrefs.setBatteryAlerts(appContext, enabled)
     }
 
     /** Arm or clear the strap's firmware alarm from the current setting, computing the next occurrence
