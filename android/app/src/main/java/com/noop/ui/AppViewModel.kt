@@ -806,6 +806,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _bpm.value = null
     }
 
+    /**
+     * Drop the smoothing window and blank the hero number so a resume / re-attach shows "—" until a
+     * genuinely fresh sample arrives, instead of republishing the stale pre-gap median. Called on
+     * Live/Health screen entry (requestRealtimeHr 0->1), NOT on keep-alive re-arm, so steady-state
+     * smoothing is untouched. Mirrors AppModel.resetSmoothing and the existing disconnect() clear.
+     * Fixes #46 (HR jumped to a stale ~100 on reopen, then settled as fresh low samples refilled).
+     */
+    private fun resetSmoothing() {
+        hrWindow.clear()
+        _bpm.value = null
+    }
+
     // MARK: - Strap controls (thin pass-throughs to the BLE client)
 
     fun connect(promoteService: Boolean = true) {

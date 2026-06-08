@@ -348,61 +348,6 @@ final class AppModel: ObservableObject {
         evaluateStress()
     }
 
-    // MARK: - Manual workout tracking
-
-    /// Begin a manually-tracked workout. The active card on Live then shows elapsed time, live HR and
-    /// strain building; End scores + saves it. Confirms with a single buzz.
-    func startWorkout() {
-        guard activeWorkout == nil else { return }
-        lastWorkout = nil
-        activeWorkout = ActiveWorkout(start: Date())
-        buzz(loops: 1)
-    }
-
-    /// Finish the active workout: score the captured HR window and save it as a `WorkoutRow`. A session
-    /// with too few samples (never streamed HR) is discarded quietly. Double-buzz confirms the save.
-    func endWorkout() {
-        guard let w = activeWorkout else { return }
-        activeWorkout = nil
-        let samples = w.samples
-        guard samples.count >= 2 else { lastWorkout = nil; return }
-        let end = Date()
-        let avg = Int((Double(samples.map(\.bpm).reduce(0, +)) / Double(samples.count)).rounded())
-        let peak = samples.map(\.bpm).max() ?? 0
-        let strain = StrainScorer.strain(samples, maxHR: Double(profile.hrMax), sex: profile.sex)
-        // Estimate calories from the captured HR window (same Keytel/Harris–Benedict model the
-        // auto-detector uses) so a manual session shows energy too, not just duration/strain. (#117)
-        let up = UserProfile(weightKg: profile.weightKg, heightCm: profile.heightCm,
-                             age: Double(profile.age), sex: profile.sex)
-        let kcal = Calories.estimateBoutCalories(samples, profile: up, hrmax: Double(profile.hrMax), restingHR: nil).0
-        let row = WorkoutRow(
-            startTs: Int(w.start.timeIntervalSince1970), endTs: Int(end.timeIntervalSince1970),
-            sport: "Workout", source: "manual", durationS: end.timeIntervalSince(w.start),
-            energyKcal: kcal > 0 ? kcal : nil, avgHr: avg, maxHr: peak, strain: strain,
-            distanceM: nil, zonesJSON: nil, notes: nil)
-        lastWorkout = row
-        buzz(loops: 2)
-        Task { [weak self] in
-            guard let self else { return }
-            if let store = await self.repo.storeHandle() {
-                _ = try? await store.upsertWorkouts([row], deviceId: self.deviceId)
-                await self.repo.refresh()
-            }
-        }
-    }
-
-    /// Append the current smoothed `bpm` to the active workout and recompute its running strain. Called
-    /// from `ingestHR` on every fresh sample; a no-op when no workout is running. Recomputing strain
-    /// over the growing window each sample is cheap at the ~1 Hz live-HR cadence.
-    private func captureWorkoutSample() {
-        guard var w = activeWorkout, let hr = bpm else { return }
-        w.samples.append(HRSample(ts: Int(Date().timeIntervalSince1970), bpm: hr))
-        w.peakHr = max(w.peakHr, hr)
-        w.avgHr = Int((Double(w.samples.map(\.bpm).reduce(0, +)) / Double(w.samples.count)).rounded())
-        w.liveStrain = StrainScorer.strain(w.samples, maxHR: Double(profile.hrMax), sex: profile.sex) ?? 0
-        activeWorkout = w
-    }
-
     /// Drop the smoothing window and blank the hero number so a resume / re-attach shows "—"
     /// until a genuinely fresh sample arrives, instead of republishing the stale pre-gap median.
     /// Called on Live-tab entry / manual Start HR (see `startRealtimeHR`), NOT on the 30s keep-alive
@@ -413,15 +358,9 @@ final class AppModel: ObservableObject {
         bpm = nil
     }
 
-    /// Stress evaluation, two independent layers (each opt-in, each off by default):
-    ///   • the legacy experimental `behavior.stressNudge` buzz (a fresh HRV dip → one confirming buzz);
-    ///   • the v5 L3 closed-loop check-in — the unit-tested `StressOnsetDetector` decides, at the moment
-    ///     it matters, whether to offer a 60-s guided breath. On a fresh, non-metabolic HRV dip while the
-    ///     user is still it fires a single confirming buzz AND posts a passive nudge to `stressNudgeCenter`
-    ///     (the dismissible Stress check-in card surfaces it). The detector carries its own replay-safe
-    ///     state (de-dup + slow baseline + rate limit), persisted via `BiofeedbackPrefs` so a relaunch
-    ///     can't re-fire. Honest / non-clinical: "stress" is an autonomic proxy vs the user's own
-    ///     baseline, never a diagnosis.
+    /// Experimental resting stress nudge: track RMSSD vs a slow baseline; when HRV drops well below
+    /// baseline while HR is calm (not exercising), buzz once — rate-limited to once / 15 min. Off by
+    /// default; conservative so it rarely false-fires.
     private func evaluateStress() {
         let fresh = live.rr.filter { $0 > 300 && $0 < 2000 }   // plausible R-R (30–200 bpm)
         guard !fresh.isEmpty else { return }
