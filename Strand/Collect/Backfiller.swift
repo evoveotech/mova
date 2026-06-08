@@ -170,26 +170,6 @@ final class Backfiller {
         return Array(frame[start..<(start + 8)])
     }
 
-    /// Pure per-chunk persistence tally (#150). `rows` = biometric rows actually inserted (HR, R-R, SpO2,
-    /// skin-temp, resp, gravity — battery/events are housekeeping, not biometric history). `motion` =
-    /// gravity rows (the sleep-critical signal). `nights` = the distinct day-keys (ts / 86400) the chunk's
-    /// records covered. Summed across a session by finishChunk to drive the success summary line.
-    nonisolated static func chunkTally(
-        counts: (hr: Int, rr: Int, events: Int, battery: Int, spo2: Int, skinTemp: Int, resp: Int, gravity: Int),
-        timestamps: [Int]
-    ) -> (rows: Int, motion: Int, nights: Set<Int>) {
-        let rows = counts.hr + counts.rr + counts.spo2 + counts.skinTemp + counts.resp + counts.gravity
-        return (rows, counts.gravity, Set(timestamps.map { $0 / 86400 }))
-    }
-
-    /// The one-line session success summary (#150) — the success-side log that never existed. Returns nil
-    /// when nothing persisted (so a console-only / caught-up session stays quiet and the existing
-    /// empty-banking diagnostics speak instead).
-    nonisolated static func sessionSummaryLine(rows: Int, motion: Int, nights: Int) -> String? {
-        guard rows > 0 else { return nil }
-        return "Backfill: session persisted \(rows) rows (\(motion) with motion) across \(nights) night(s)."
-    }
-
     /// Commit one HISTORY_END chunk: (persist decoded → enqueueRaw when present) → setCursor → ackTrim.
     /// Early-returns on any throw to preserve the safe-trim invariant.
     ///
@@ -201,14 +181,6 @@ final class Backfiller {
     /// `endFrame` carries the 8-byte `end_data` the ack requires.
     private func finishChunk(unix: UInt32, trim: UInt32, endFrame: [UInt8]) async {
         guard let endData = Backfiller.endData(from: endFrame, family: family) else { return }
-
-        // #150 forensics: trim=0xFFFFFFFF is the strap's "no valid flash cursor" sentinel — it has no
-        // banked history to hand over. Surface it once so a log reads as a clock/charge state on the
-        // strap, not a NOOP decode bug (retro-decode can't help here). The ack still proceeds below.
-        if trim == 0xFFFFFFFF, !loggedNoCursor {
-            loggedNoCursor = true
-            log?("Backfill: strap reported no flash cursor (trim=0xFFFFFFFF) — it has no banked history to offload. This is a clock/charge state on the strap, not a decode problem; fully charge it and reconnect so it starts banking.")
-        }
 
         let frames = chunk
         chunk.removeAll(keepingCapacity: true)   // next records accumulate into the next chunk
@@ -222,13 +194,6 @@ final class Backfiller {
             // truly required to map REALTIME (type-40/43) device-epoch timestamps, never in a hist chunk.
             let ref = clockRef ?? { let now = Int(Date().timeIntervalSince1970); return ClockRef(device: now, wall: now) }()
             let parsed = frames.map { parseFrame($0, family: family) }
-            // Observability (PR #241): log which layout this strap emits on a HEALTHY sync too — the
-            // unmapped-version path below only fires for layouts NOOP can't decode, so a normal log
-            // never revealed v18/v24/v25/v26. Once per distinct layout this session.
-            if let v = parsed.lazy.compactMap({ $0.parsed["hist_version"]?.intValue }).first,
-               loggedLayoutVersions.insert(v).inserted {
-                log?("Backfill: historical records use layout v\(v)")
-            }
             // Diagnostic (#30): a historical record whose firmware version we don't have a field map for
             // bails out of decode entirely — no HR, no R-R, no GRAVITY — so sleep (which is gravity/
             // motion-driven) can never be computed from it, even though the offload "completes". Surface

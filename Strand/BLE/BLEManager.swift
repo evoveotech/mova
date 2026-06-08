@@ -361,9 +361,6 @@ public final class BLEManager: NSObject, ObservableObject {
     /// startBackfillTimer). Stops the HISTORY_END acks re-entering didWriteValueFor from re-triggering
     /// the offload mid-stream (the 5/MG twin of the WHOOP4 connectHandshakeDone ack-storm guard).
     private var whoop5SessionStarted = false
-    /// Backfill ACKs can arrive hundreds or thousands of times in one offload. Keep the strap log
-    /// readable and avoid forcing SwiftUI to auto-scroll on every ACK row.
-    private var historicalAckLogCounter = 0
     private var clockRequested = false
     private var intentionalDisconnect = false
     /// Consecutive `didFailToConnect` count, for the auto-reconnect backoff (#414). Reset to 0 on a
@@ -744,30 +741,11 @@ public final class BLEManager: NSObject, ObservableObject {
         // firmware-alarm family on that same proven transport. Everything else stays dropped.
         // WHOOP 4.0 is unaffected.
         if selectedModel.deviceFamily == .whoop5 {
-            // Allowlist: live (toggle HR, buzz), the firmware-alarm family (set/get/run/disable —
-            // same command numbers as WHOOP4 over puffin framing; the 5/MG REVISION_4/REVISION_2
-            // bodies are built at the call sites and pad4 covers their 20-/2-byte bodies), the two
-            // historical-offload commands, and the clock pair. SEND_HISTORICAL_DATA triggers the
-            // offload; HISTORICAL_DATA_RESULT acks each HISTORY_END to walk the trim cursor.
-            // SET_CLOCK/GET_CLOCK are MANDATORY before history: an un-clocked WHOOP 5 doesn't save
-            // sensor data to flash at all ("RTC timestamp … is invalid; not saving data to flash"),
-            // so offloads complete with zero body frames — hardware-validated, same 8-byte WHOOP4
-            // payload over puffin framing. (#78 fork)
+            // Allowlist: live (toggle HR, buzz) + the two historical-offload commands. SEND_HISTORICAL_DATA
+            // triggers the offload; HISTORICAL_DATA_RESULT acks each HISTORY_END to walk the trim cursor.
+            // Both flow through the same puffinCommandFrame transport that toggle/buzz already use.
             guard command == .toggleRealtimeHR || command == .runHapticsPattern
-                || command == .setAlarmTime || command == .getAlarmTime
-                || command == .runAlarm || command == .disableAlarm
-                || command == .sendHistoricalData || command == .historicalDataResult
-                || command == .setClock || command == .getClock
-                // SET_CONFIG (the R22 deep-stream unlock) is allowed ONLY while the deep-data
-                // experiment is opted in — it writes a persistent feature flag to the strap, so it
-                // must never fire on a default install. It's still reversible (just changes which
-                // data the strap emits) and is what the official app sends. Driven only by
-                // enableWhoop5DeepData(). (#174)
-                || (command == .setConfig && PuffinExperiment.deepDataEnabled)
-                // SET_DEVICE_CONFIG (the Broadcast-HR flag) is allowed ONLY while that opt-in is on —
-                // it writes one persistent device-config value so the strap advertises standard HR.
-                // Reversible; driven only by setBroadcastHr(_:). (#181)
-                || (command == .setDeviceConfig && PuffinExperiment.broadcastHrEnabled) else {
+                || command == .sendHistoricalData || command == .historicalDataResult else {
                 log("send(\(command.label)) skipped — no WHOOP 5/MG framing for this command yet")
                 return
             }
@@ -960,7 +938,7 @@ public final class BLEManager: NSObject, ObservableObject {
         let typeIndex = family == .whoop5 ? 8 : 4
         guard frame.count > typeIndex else { return false }
         switch frame[typeIndex] {
-        case 47, 48, 49, 50, 56: return true   // HISTORICAL_DATA / EVENT / METADATA / CONSOLE_LOGS
+        case 47, 48, 49, 50: return true   // HISTORICAL_DATA / EVENT / METADATA / CONSOLE_LOGS
         default: return false              // 40 REALTIME_DATA, 43 REALTIME_RAW_DATA (live flood)
         }
     }
@@ -1912,11 +1890,6 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         state.liveFeedActive = false  // a drop while Live is open must not leave a stale "Stop live feed"
         didBond = false
         whoop5RealtimeArmed = false
-        // The strap forgets the realtime-HR toggle across a disconnect; the post-bond branch re-arms it
-        // from `wantsRealtime`. Clear only the "what we last sent" flag — `screenWantsRealtime` /
-        // `keepRealtimeForData` (and thus `wantsRealtime`) are intent and must survive a reconnect so the
-        // stream comes back automatically.
-        realtimeArmed = false
         whoop5SessionStarted = false
         clockRequested = false
         connectHandshakeDone = false
@@ -2202,17 +2175,6 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                 whoop5SessionStarted = true
                 connectHandshakeDone = true     // unblocks beginBackfill()'s guard
                 log("WHOOP 5/MG: connect handshake done — backfill unblocked")
-                // Re-apply the Broadcast-HR device-config flag if the user opted in (#181).
-                if PuffinExperiment.broadcastHrEnabled { setBroadcastHr(true) }
-                // Clock the strap BEFORE history: an un-clocked WHOOP 5 discards sensor data ("RTC
-                // timestamp … is invalid; not saving data to flash") and history offloads "succeed"
-                // with metadata only. Same 8-byte payload as the WHOOP4 handshake, puffin-framed;
-                // GET_CLOCK's reply rides the puffin notify chars and never touches the WHOOP4
-                // clockRef correlation path. The 1.5s deferral below keeps clock-before-history.
-                // Hardware-validated ordering (#78 fork).
-                send(.setClock, payload: BLEManager.setClockPayload())
-                send(.getClock, payload: [])
-                log("WHOOP 5/MG: clock synced (set/get) — strap can persist history now")
                 log("WHOOP 5/MG: scheduling first historical offload (connect)")
                 // Deferred ~1.5s so the puffin notify subscriptions settle before SEND_HISTORICAL_DATA,
                 // mirroring the WHOOP4 kick. requestSync → beginBackfill is itself gated on
@@ -2444,7 +2406,18 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                         }
                     }
                 }
-                if !backfilling {
+                if backfilling {
+                    // Historical offload path: route ONLY genuine offload frames (47/48/49/50)
+                    // through the serial drain (preserves START/data/END chunk order) and re-arm the
+                    // idle watchdog on them. The live type-40/43 flood (esp. the ~2/s, ~1.9 KB type-43
+                    // raw) is IGNORED by extractHistoricalStreams, so feeding it to the drain only
+                    // delays each chunk's insert→trim-ack — the strap then stalls waiting for the ack
+                    // and the 20 s watchdog fires (the residual timeout). Drop the flood during offload.
+                    if BLEManager.isOffloadFrame(frame, family: .whoop4) {
+                        armBackfillTimeout()
+                        routeBackfillFrame(frame)
+                    }
+                } else {
                     // Live path (unchanged): synchronous ingest preserves delegate arrival order.
                     collector?.ingest(frame)
                 }
@@ -2481,6 +2454,13 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                     // store. 0x2A37 stays the single authoritative live HR/RR source for 5/MG.
                     // Capture for protocol mapping (no-op unless the Settings toggle is on). PR #20.
                     puffinRecorder.capture(frame: frame, char: characteristic.uuid)
+                    // Historical offload: during a backfill, route genuine offload frames (type 47/48/49/50,
+                    // read at the puffin type byte @8) to the Backfiller too — the live router above keeps
+                    // REALTIME_DATA (type 40) for live HR, so that path is untouched. Mirrors the WHOOP4 block.
+                    if backfilling, BLEManager.isOffloadFrame(frame, family: .whoop5) {
+                        armBackfillTimeout()
+                        routeBackfillFrame(frame)
+                    }
                 }
             }
         }
