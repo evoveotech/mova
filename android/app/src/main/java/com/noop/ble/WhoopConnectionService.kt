@@ -35,11 +35,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -101,31 +98,6 @@ class WhoopConnectionService : Service() {
     private val ble get() = (application as NoopApplication).ble
     private val repo get() = (application as NoopApplication).repository
 
-    /**
-     * Watches the OS Bluetooth radio so turning it off immediately tears down NOOP's orphaned GATT
-     * link (#314). Without this there is no ACTION_STATE_CHANGED listener at all, so the radio going off
-     * never reaches [WhoopBleClient] — the link stays "connected", the UI keeps showing live HR/buzz/sync
-     * that isn't real, and the next write crashes on a dead binder (iOS/macOS are immune because
-     * CoreBluetooth's send() is state-guarded). Registered while the FGS is alive (it is the long-lived
-     * owner of the connection) and unregistered in [onDestroy]. STATE_TURNING_OFF/OFF → teardown +
-     * connected=false; STATE_ON → resume the connection.
-     */
-    private val bluetoothStateReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action != BluetoothAdapter.ACTION_STATE_CHANGED) return
-            when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)) {
-                // Catch TURNING_OFF (the earliest signal) AND OFF — by TURNING_OFF the binder is already
-                // on its way down, so tearing down here pre-empts the crash window.
-                BluetoothAdapter.STATE_TURNING_OFF, BluetoothAdapter.STATE_OFF -> ble.onBluetoothRadioOff()
-                BluetoothAdapter.STATE_ON -> ble.onBluetoothRadioOn()
-            }
-        }
-    }
-
-    /** True once [bluetoothStateReceiver] is registered, so repeat onStartCommands don't double-register
-     *  (which would later throw on a single unregister). */
-    private var bluetoothReceiverRegistered = false
-
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -146,140 +118,15 @@ class WhoopConnectionService : Service() {
             return START_NOT_STICKY
         }
 
-        // Listen for the OS Bluetooth radio toggling so turning it off tears the link down at once (#314).
-        // Guarded so repeat onStartCommands (every connect / OS restart) don't stack registrations.
-        if (!bluetoothReceiverRegistered) {
-            runCatching {
-                ContextCompat.registerReceiver(
-                    this,
-                    bluetoothStateReceiver,
-                    IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
-                    ContextCompat.RECEIVER_NOT_EXPORTED,
-                )
-            }.onSuccess { bluetoothReceiverRegistered = true }
-        }
-
         // Keep the ongoing notification in step with the live connection state AND today's recovery
         // (the 15-min IntelligenceEngine recompute), so it re-posts when either changes — a glanceable
         // poor-man's Live Activity (#42). daysMergedFlow is the same merged store the dashboard reads.
         notifyJob?.cancel()
         notifyJob = scope.launch {
-            combine(
-                ble.state,
-                // Defence-in-depth: a Room/disk error in this flow would otherwise propagate uncaught
-                // out of scope.launch and kill the process — the FGS exists to protect the connection,
-                // not to take it down. (Audited during #82, which proved unrelated/unreproducible —
-                // this guard is belt-and-braces, not a diagnosed fix.) After catch{emit} the inner
-                // flow completes; combine keeps running on ble.state with days frozen.
-                repo.daysMergedFlow("my-whoop").catch { emit(emptyList()) },
-            ) { state, days ->
+            combine(ble.state, repo.daysMergedFlow("my-whoop")) { state, days ->
                 val todayKey = java.time.LocalDate.now().toString()
-                Triple(
-                    state,
-                    days.lastOrNull { it.day == todayKey }?.recovery,
-                    // Illness watch in the background (gated on the opt-out pref): the FGS is the
-                    // only long-lived collector, so this is what makes the early-warning reach a
-                    // user who hasn't opened the app today.
-                    if (NoopPrefs.illnessWatch(this@WhoopConnectionService)) IllnessWatch.evaluate(days) else null,
-                )
-            }.catch { /* belt-and-braces: a frozen notification beats a dead process */ }
-                // conflate + collect, NOT collectLatest (#82): the widget push suspends in Glance
-                // machinery longer than the live-HR emission interval, so collectLatest cancelled
-                // every push mid-flight and the widget starved on stale data the moment HR started
-                // streaming. Conflation still processes only the latest value — just without the axe.
-                .conflate()
-                .collect { (state, recovery, illness) ->
-                postNotification(state, recovery)
-                // Banner transition (clear → raised) → real system notification; the notifier's
-                // persisted day gate dedupes against the app-open (AppViewModel) call site.
-                if (lastIllnessAlert == null && illness != null) {
-                    IllnessAlertNotifier.onEvaluated(this@WhoopConnectionService, illness)
-                }
-                lastIllnessAlert = illness
-                // Battery alerts — low (≤15%) and charge-complete (100%). The once-per-crossing
-                // dedupe is persisted in NoopPrefs (BatteryAlertPolicy), so no in-memory pct tracking.
-                BatteryAlertNotifier.onBatteryUpdate(
-                    this@WhoopConnectionService,
-                    currPct = state.batteryPct?.roundToInt(),
-                    charging = state.charging,
-                )
-                // Feed the home-screen widget from the same stream — this service is its heartbeat
-                // while the app UI is closed. Throttled + no-op without a placed widget (the store
-                // checks both); runCatching so a Glance hiccup never tears down the connection.
-                runCatching {
-                    WidgetSnapshotStore.push(
-                        this@WhoopConnectionService,
-                        WidgetSnapshot(
-                            recoveryPct = recovery?.roundToInt(),
-                            heartRate = state.heartRate,
-                            batteryPct = state.batteryPct?.roundToInt(),
-                            connected = state.connected,
-                            updatedAtMs = System.currentTimeMillis(),
-                        ),
-                    )
-                }
-            }
-        }
-
-        // Drive GPS route tracking from here so it OUTLIVES the UI (#215). While a GPS workout is
-        // active we collect the platform location stream into the process-level [GpsSession]; the
-        // ViewModel only observes that shared route. Gated on the active flag so the location radio is
-        // off (and the FGS's location type unused) outside a GPS workout. Re-`start`s land here, so we
-        // cancel + relaunch the gate, never stack collectors.
-        gpsGateJob?.cancel()
-        gpsGateJob = scope.launch {
-            GpsSession.state
-                .map { it.active }
-                .distinctUntilChanged()
-                .collect { active ->
-                    gpsJob?.cancel()
-                    gpsJob = null
-                    if (active) {
-                        // Re-post with the location service type added so background location is
-                        // permitted while tracking; on Android 14+ a service that reads location in the
-                        // background must declare the location FGS type. Reverted to connectedDevice-only
-                        // when the workout ends (active=false re-posts the base type).
-                        startForegroundCompat(buildNotification(ble.state.value, null), tracking = true)
-                        gpsJob = launch {
-                            // LocationTracker fails SAFE (no permission / no provider just ends the
-                            // stream); runCatching guards an OEM throw so it can't tear down the FGS.
-                            runCatching {
-                                locationTracker.stream().collect { pt -> GpsSession.append(pt) }
-                            }
-                        }
-                    } else {
-                        startForegroundCompat(buildNotification(ble.state.value, null), tracking = false)
-                    }
-                }
-        }
-
-        // Smart alarm light-sleep watcher (#207). While the alarm is enabled and we're inside the wake
-        // window, feed each live HR reading to the pure detector; on a lighter-phase reading, advance
-        // the GUARANTEED alarm earlier (the scheduler clamps to the window and can never move it later
-        // or cancel it — the hard deadline set via AlarmManager is independent of this collector). The
-        // FGS is the only long-lived BLE collector, so this is what lets the smart move happen with the
-        // app closed. If the service isn't running (user opted out of background) the hard deadline
-        // still fires — that's the point of the fallback.
-        alarmJob?.cancel()
-        alarmJob = scope.launch {
-            val store = SmartAlarmStore.from(this@WhoopConnectionService)
-            ble.state
-                .map { it.heartRate ?: 0 }
-                .conflate()
-                .collect { hr ->
-                    if (!store.enabled || store.scheduledDeadlineMs <= 0L) {
-                        inAlarmWindow = false
-                        return@collect
-                    }
-                    val now = System.currentTimeMillis()
-                    val inWindow = now in store.scheduledWindowStartMs until store.scheduledDeadlineMs
-                    if (inWindow && !inAlarmWindow) sleepWatcher.reset()   // fresh night
-                    inAlarmWindow = inWindow
-                    if (!inWindow) return@collect
-                    if (sleepWatcher.shouldWake(hr)) {
-                        SmartAlarmScheduler.advanceTo(this@WhoopConnectionService, store, now)
-                    }
-                }
+                state to days.lastOrNull { it.day == todayKey }?.recovery
+            }.collectLatest { (state, recovery) -> postNotification(state, recovery) }
         }
 
         // START_NOT_STICKY: the FGS's job is to keep this process *alive* (which it does while
@@ -304,20 +151,7 @@ class WhoopConnectionService : Service() {
         ServiceCompat.startForeground(this, NOTIF_ID, notification, type)
     }.isSuccess
 
-    /** Signature of the fields the notification actually renders (#216). The live HR stream emits ~1 Hz
-     *  but the notification no longer shows BPM, so we only re-post when one of THESE changes — turning
-     *  a per-beat wakeup into a handful of updates a day. */
-    private var lastNotificationKey: String? = null
-
     private fun postNotification(state: LiveState, recoveryPct: Double? = null) {
-        val key = listOf(
-            state.connected,
-            state.backfilling,
-            recoveryPct?.roundToInt(),
-            state.batteryPct?.roundToInt(),
-        ).joinToString("|")
-        if (key == lastNotificationKey) return
-        lastNotificationKey = key
         // Defensive: a notify() throw (OEM quirk, revoked POST_NOTIFICATIONS on some ROMs) must not
         // crash the collector and tear down the connection we exist to keep alive.
         runCatching {
@@ -327,10 +161,6 @@ class WhoopConnectionService : Service() {
     }
 
     private fun buildNotification(state: LiveState, recoveryPct: Double?): Notification {
-        // #216: deliberately NO live BPM in the title. A per-beat-changing notification forces the
-        // foreground service to re-post (and wake the device) ~once a second all day, which is a real
-        // battery cost for a number nobody reads off the lock screen. The title now reflects only the
-        // connection / sync state, which changes rarely — see postNotification's dedup.
         val title = when {
             !state.connected   -> "Reconnecting to your WHOOP…"
             state.backfilling  -> "Syncing strap history…"

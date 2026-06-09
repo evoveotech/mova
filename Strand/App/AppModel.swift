@@ -21,13 +21,6 @@ final class AppModel: ObservableObject {
     /// init(); `weak` so an intent fired while NOOP is closed sees nil and asks the user to open it. (#42)
     static weak var shared: AppModel?
 
-    /// Timestamp formatter for the generic-HR strap-log lines routed through `straplog` into the shared
-    /// log (issue #421). Mirrors `BLEManager.logTimeFormatter`'s `HH:mm:ss` so WHOOP and HR-strap lines
-    /// read identically in the exported strap log.
-    static let logTimeFormatter: DateFormatter = {
-        let f = DateFormatter(); f.dateFormat = "HH:mm:ss"; return f
-    }()
-
     /// Shared device id for both live capture (BLEManager) and imported history.
     let deviceId = "my-whoop"
     /// Source id for imported Apple Health data (stored beside Whoop for per-source pages + consensus).
@@ -218,6 +211,8 @@ final class AppModel: ObservableObject {
         // reflects it from launch — the reconciler then arms the dense stream as soon as the strap bonds
         // (and the bond sink above re-applies it on every reconnect).
         ble.setKeepRealtimeForData(PuffinExperiment.keepRealtimeForDataEnabled)
+
+        AppModel.shared = self   // publish for App Intents (Shortcuts) — see the static above (#42)
 
         // Turn the strap's offloaded raw data into dashboard scores on launch and every 15
         // minutes, so recovery / strain / sleep populate from the strap itself with no import.
