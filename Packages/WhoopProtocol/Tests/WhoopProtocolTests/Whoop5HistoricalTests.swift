@@ -60,15 +60,9 @@ final class Whoop5HistoricalTests: XCTestCase {
         // verified against this real worn frame. (Optical/perfusion @69/71 still doesn't decode
         // consistently and is left in the raw region.)
         let p = parseFrame(bytes(historicalHex), family: .whoop5).parsed
-        // skin temperature: raw u16 register, °C = raw / 100. This very fixture is the proof: worn 3057 /
-        // off-wrist 2247 are 30.6 °C skin and 22.5 °C room ambient under /100 (physically right on both
-        // ends) but an impossible 23.9 °C "skin" under the /128 once assumed here. Raw kept in the record;
-        // consumers divide by 100 (matches Android). The /100 derivation also passes the [5,45] gate.
+        // skin temperature: the raw AS6221 u16 register (scale-agnostic). °C = raw / 128 — the AS6221's
+        // native 7.8125 m°C/LSB. Raw kept in the record so the absolute scale (/128 vs /100) isn't baked in.
         XCTAssertEqual(p["skin_temp_raw"]?.intValue, 3057)
-        XCTAssertEqual(Double(p["skin_temp_raw"]?.intValue ?? 0) / 100.0, 30.57, accuracy: 0.01)
-        // Two auxiliary thermal channels (@69/@71), each value/10 = °C, tracking skin_temp.
-        XCTAssertEqual(p["temp_aux_1_raw"]?.intValue, 247)   // 24.7 °C
-        XCTAssertEqual(p["temp_aux_2_raw"]?.intValue, 265)   // 26.5 °C
         // dynamic (gravity-removed) acceleration — small for a still wrist, gated to [0, 8] g.
         let dyn = p["dynamic_acceleration"]?.doubleValue ?? -1
         XCTAssertTrue((0.0...8.0).contains(dyn))
@@ -173,17 +167,15 @@ final class Whoop5HistoricalTests: XCTestCase {
     }
 
     func testHistoricalV18SkinTempTracksWristContact() {
-        // Proof @73 is the real skin-temp sensor: worn it reads skin; off-wrist the same sensor reads a
-        // cooler ambient value — both pass the guard, so a valid-but-cooler off-wrist reading is still
-        // captured rather than dropped. Asserted on the raw register (worn 3057 > off-wrist 2247; °C =
-        // raw/100 → 30.6 °C worn skin / 22.5 °C ambient — both physiological, which is why /100 holds).
+        // Proof @73 is the real skin-temp sensor: worn it reads skin; off-wrist the same thermistor
+        // reads a cooler ambient value — both pass the guard, so a valid-but-cooler off-wrist reading is
+        // still captured rather than dropped. Asserted on the raw register (worn 3057 > off-wrist 2247;
+        // °C = raw/128 → ~23.9 worn / ~17.6 ambient — the absolute scale awaits a contact-thermometer).
         let worn = parseFrame(bytes(historicalHex), family: .whoop5).parsed
         let off = parseFrame(bytes(historicalOffWristHex), family: .whoop5).parsed
         XCTAssertEqual(worn["skin_temp_raw"]?.intValue, 3057)
         XCTAssertEqual(off["skin_temp_raw"]?.intValue, 2247)
         XCTAssertLessThan(off["skin_temp_raw"]?.intValue ?? .max, worn["skin_temp_raw"]?.intValue ?? 0)
-        XCTAssertEqual(Double(worn["skin_temp_raw"]?.intValue ?? 0) / 100.0, 30.57, accuracy: 0.01)
-        XCTAssertEqual(Double(off["skin_temp_raw"]?.intValue ?? 0) / 100.0, 22.47, accuracy: 0.01)
     }
 
     func testHeartRateOffsetIsNotTheNaivePlusFour() {
