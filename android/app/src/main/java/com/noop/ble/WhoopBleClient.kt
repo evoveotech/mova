@@ -449,9 +449,6 @@ class WhoopBleClient(
             if (frame.size <= typeIndex) return false
             return when (frame[typeIndex].toInt() and 0xFF) {
                 47, 48, 49, 50, 56 -> true // HISTORICAL_DATA / EVENT / METADATA / CONSOLE_LOGS / PUFFIN_METADATA
-                // HISTORICAL_IMU_DATA_STREAM — a genuine 5/MG history BODY type (observed in bulk in
-                // real ACK-enabled hardware captures, #78 fork). 5/MG-only; never seen from a WHOOP 4.
-                52 -> family == DeviceFamily.WHOOP5
                 else -> false // 40 REALTIME_DATA, 43 REALTIME_RAW_DATA (live flood)
             }
         }
@@ -1275,17 +1272,7 @@ class WhoopBleClient(
             // offload commands ride the SAME proven puffin COMMAND frame as the Swift path
             // (whoop5HistoricalAckFrame = puffinCommandFrame(23, [0x01]+endData)). (#78)
             if (cmd != CommandNumber.TOGGLE_REALTIME_HR && cmd != CommandNumber.RUN_HAPTICS_PATTERN &&
-                cmd != CommandNumber.SEND_HISTORICAL_DATA && cmd != CommandNumber.HISTORICAL_DATA_RESULT &&
-                cmd != CommandNumber.SET_CLOCK && cmd != CommandNumber.GET_CLOCK &&
-                cmd != CommandNumber.GET_DATA_RANGE &&
-                cmd != CommandNumber.SET_ALARM_TIME && cmd != CommandNumber.DISABLE_ALARM &&
-                // SET_CONFIG (the R22 deep-stream unlock) is allowed ONLY while the deep-data experiment
-                // is opted in — it writes a persistent feature flag to the strap, so it must never fire
-                // on a default install. Reversible; driven only by enableWhoop5DeepData(). (#174)
-                !(cmd == CommandNumber.SET_CONFIG && puffinExperiment.isDeepDataEnabled) &&
-                // SET_DEVICE_CONFIG (the Broadcast-HR flag) is allowed ONLY while that opt-in is on.
-                // Reversible; driven only by setBroadcastHr(). (#181)
-                !(cmd == CommandNumber.SET_DEVICE_CONFIG && puffinExperiment.broadcastHr)) {
+                cmd != CommandNumber.SEND_HISTORICAL_DATA && cmd != CommandNumber.HISTORICAL_DATA_RESULT) {
                 log("send(${cmd.name}) skipped — no WHOOP 5/MG framing for this command yet")
                 return
             }
@@ -1615,7 +1602,17 @@ class WhoopBleClient(
                 // "succeed" with zero body frames. Hardware-validated ordering: CLIENT_HELLO →
                 // subscribe puffin chars → clock → history. (#78 fork)
                 drainCccdQueue(g)
-                if (wantsRealtime) { realtimeArmed = true; send(CommandNumber.TOGGLE_REALTIME_HR, byteArrayOf(1)) }
+                if (wantsRealtime) send(CommandNumber.TOGGLE_REALTIME_HR, byteArrayOf(1))
+                // 5/MG: the CLIENT_HELLO ack IS the handshake. Mark it done — it GATES beginBackfill
+                // and is never set for 5/MG otherwise, so without this the offload could never start —
+                // then kick the historical offload, mirroring the proven Swift post-bond flow
+                // (BLEManager.swift:1082-1089) and the WHOOP4 handshake tail. (#78 / 5/MG offload)
+                connectHandshakeDone = true
+                if (!backfillStarted) {
+                    backfillStarted = true
+                    handler.postDelayed({ requestSync() }, INITIAL_BACKFILL_DELAY_MS)
+                    startBackfillTimer()
+                }
             } else if (!didBond && connectedFamily == DeviceFamily.WHOOP4) {
                 didBond = true
                 _state.value = _state.value.copy(bonded = true, encryptedBond = true)   // WHOOP4 bond is genuine (#69)
@@ -1772,7 +1769,6 @@ class WhoopBleClient(
                         // The live type-40/43 flood is dropped here (extractHistoricalStreams ignores
                         // it; feeding it only delays each chunk's insert->trim-ack and stalls the strap).
                         if (isOffloadFrame(frame, connectedFamily)) {
-                            offloadFramesThisSession++
                             armBackfillTimeout()
                             routeBackfillFrame(frame)
                         }

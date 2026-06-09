@@ -222,18 +222,6 @@ class Backfiller(
     private suspend fun finishChunk(unix: Long, trim: Long, endFrame: ByteArray) {
         val endData = endData(endFrame, family) ?: return
 
-        // #150 forensics: trim=0xFFFFFFFF is the strap's "no valid flash cursor" sentinel — it has no
-        // banked history to hand over. Surface it once so a log reads as a clock/charge state on the
-        // strap, not a NOOP decode bug (retro-decode can't help here). The ack still proceeds below.
-        if (trim == 0xFFFFFFFFL && !loggedNoCursor) {
-            loggedNoCursor = true
-            log(
-                "Backfill: strap reported no flash cursor (trim=0xFFFFFFFF) — it has no banked history to " +
-                    "offload. This is a clock/charge state on the strap, not a decode problem; fully charge " +
-                    "it and reconnect so it starts banking.",
-            )
-        }
-
         val frames = synchronized(chunkLock) {
             val snapshot = ArrayList(chunk)
             chunk.clear() // next records accumulate into the next chunk
