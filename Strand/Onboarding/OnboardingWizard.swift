@@ -497,6 +497,7 @@ private struct ScanStep: View {
 
     @State private var scanning = false
     @State private var showHelp = false
+    @State private var autoScanStarted = false
 
     /// Which strap to look for — shared with the Live screen via the same key.
     @AppStorage("selectedWhoopModel") private var selectedModelRaw = WhoopModel.whoop4.rawValue
@@ -504,7 +505,7 @@ private struct ScanStep: View {
 
     var body: some View {
         StepShell(title: "Find your strap",
-                  subtitle: live.bonded ? "Bonded. You're set." : "Pick your strap below, then tap Scan — NOOP will find it.") {
+                  subtitle: live.bonded ? "Bonded. You're set." : "NOOP starts looking as soon as this step appears. You can keep going while it bonds.") {
             VStack(spacing: 24) {
                 RadarSweep(active: scanning && !live.bonded, bonded: live.bonded)
                     .frame(width: 220, height: 220)
@@ -525,19 +526,8 @@ private struct ScanStep: View {
                         )
                     }
 
-                    // Proactive 5/MG guidance (#130): the strap bonds to one host at a time, so a scan
-                    // here finds nothing while it's still paired in the official WHOOP app.
-                    if selectedModel == .whoop5mg {
-                        Text("WHOOP 5.0/MG pairs with one app at a time. If nothing's found, unpair it in the official WHOOP app and fully close that app, then Scan.")
-                            .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.textSecondary)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: 360)
-                    }
-
                     Button(action: { startScan() }) {
-                        Label(scanning ? "Scanning…" : "Scan", systemImage: "dot.radiowaves.left.and.right")
+                        Label(scanning ? "Scanning…" : "Scan again", systemImage: "dot.radiowaves.left.and.right")
                     }
                     .buttonStyle(SecondaryButtonStyle())
                     .disabled(scanning)
@@ -558,6 +548,7 @@ private struct ScanStep: View {
                 }
             }
         }
+        .onAppear(perform: startAutoScanIfNeeded)
         .onDisappear { scanning = false }
     }
 
@@ -594,6 +585,12 @@ private struct ScanStep: View {
         guard !live.bonded else { return }
         model.disconnect()
         startScan(model: newModel)
+    }
+
+    private func startAutoScanIfNeeded() {
+        guard !autoScanStarted, !live.bonded, !live.connected else { return }
+        autoScanStarted = true
+        startScan()
     }
 
     // The calm, never-alarmist "can't find it" card.
@@ -732,15 +729,13 @@ private struct ProfileStep: View {
                         // profile editor (same ranges/steps), so every numeric profile field is
                         // consistent across onboarding and Settings on both platforms.
                         Stepper(value: $profile.weightKg, in: 30...250, step: 0.5) {
-                            FieldRow(label: "Weight",
-                                     value: UnitFormatter.massFromKilograms(profile.weightKg, system: unitSystem))
+                            FieldRow(label: "Weight", value: "\(String(format: "%.1f", profile.weightKg)) kg")
                         }
 
                         Divider().overlay(StrandPalette.hairline)
 
                         Stepper(value: $profile.heightCm, in: 120...230, step: 1) {
-                            FieldRow(label: "Height",
-                                     value: UnitFormatter.heightFromCentimeters(profile.heightCm, system: unitSystem))
+                            FieldRow(label: "Height", value: "\(String(format: "%.0f", profile.heightCm)) cm")
                         }
                     }
                 }
@@ -866,22 +861,11 @@ private struct ImportStep: View {
         case appleHealth
 
         var allowedContentTypes: [UTType] {
-            // See DataSourcesView: `.folder` is a macOS-only affordance (pick an unzipped export
-            // directory). On iOS it greys out the .zip in the Files picker (issue #179), so iOS
-            // offers only the concrete file types.
             switch self {
             case .whoop:
-                #if os(macOS)
                 return [.zip, .folder]
-                #else
-                return [.zip]
-                #endif
             case .appleHealth:
-                #if os(macOS)
                 return [.zip, .xml, .folder]
-                #else
-                return [.zip, .xml]
-                #endif
             }
         }
     }
@@ -891,10 +875,9 @@ private struct ImportStep: View {
 
 private struct NotificationsStep: View {
     @State private var pulse = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         StepShell(title: "Stay in the loop",
-                  subtitle: "NOOP can tap your wrist when your \(Platform.deviceNoun) needs you — no glance at the screen required.") {
+                  subtitle: "NOOP can tap your wrist when your Mac needs you — no glance at the screen required.") {
             VStack(spacing: 24) {
                 ZStack {
                     Circle()
@@ -911,29 +894,11 @@ private struct NotificationsStep: View {
                 }
                 .frame(height: 130)
 
-                #if os(iOS)
-                // iOS gives an app no way to observe *other* apps' notifications, and the per-app picker
-                // behind it is NSWorkspace-based (macOS-only). So drop the cross-app relay claim here and
-                // keep only what iOS genuinely does: NOOP's own strain nudges + smart alarm buzz the strap
-                // directly over BLE.
                 InfoCard(
                     icon: "applewatch.radiowaves.left.and.right",
                     tint: StrandPalette.statusPositive,
                     title: "A buzz, not a banner",
-                    message: "NOOP taps your strap so an alert lands on your wrist instead of your screen — no need to reach for it. Everything stays on \(Platform.deviceNounPhrase)."
-                )
-
-                VStack(spacing: 12) {
-                    Checkline(text: "Strain nudges and your smart alarm tap your wrist the moment they fire.")
-                    Checkline(text: "It all stays on your strap and \(Platform.deviceNounPhrase) — no account, no cloud.")
-                }
-                .frame(maxWidth: 460)
-                #else
-                InfoCard(
-                    icon: "applewatch.radiowaves.left.and.right",
-                    tint: StrandPalette.statusPositive,
-                    title: "A buzz, not a banner",
-                    message: "When the \(Platform.deviceNoun) apps you choose send a notification, NOOP taps your strap — Slack, Calendar, Messages, whatever matters. Everything stays on \(Platform.deviceNounPhrase)."
+                    message: "When the Mac apps you choose send a notification, NOOP taps your strap — Slack, Calendar, Messages, whatever matters. Everything stays on this Mac."
                 )
 
                 VStack(spacing: 12) {
@@ -941,10 +906,9 @@ private struct NotificationsStep: View {
                     Checkline(text: "Strain nudges and your smart alarm tap your wrist the same way.")
                 }
                 .frame(maxWidth: 460)
-                #endif
             }
         }
-        .onAppear { if !reduceMotion { withAnimation(StrandMotion.breathe) { pulse = true } } }
+        .onAppear { withAnimation(StrandMotion.breathe) { pulse = true } }
     }
 }
 

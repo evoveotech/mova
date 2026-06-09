@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -215,7 +214,6 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
                 },
             )
         }
-        }
     }
 }
 
@@ -230,17 +228,7 @@ private enum class OnboardingPage(val cta: String) {
     Profile("Save & continue"),
     Import("Continue"),
     Notifications("Continue"),
-    Done("Enter NOOP");
-
-    /** The Bevel colour world the step's scenic hero is tinted toward — a gentle rotation so the
-     *  flow feels alive. Charge is the brand anchor; connection steps lean Effort, rest-y steps Rest. */
-    val domain: DomainTheme
-        get() = when (this) {
-            Welcome, WhatItDoes, Wear, Bonded, Done -> DomainTheme.Charge
-            Bluetooth, Connect -> DomainTheme.Effort
-            Expectations, Profile, Notifications -> DomainTheme.Rest
-            Import -> DomainTheme.Stress
-        }
+    Done("Enter NOOP"),
 }
 
 // MARK: - Shell
@@ -336,10 +324,9 @@ private fun StepShell(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 title?.let {
-                    // Big SF-Rounded hero headline — the onboarding's first-impression voice.
                     Text(
                         it,
-                        style = NoopType.display(30f),
+                        style = NoopType.title1,
                         color = Palette.textPrimary,
                         textAlign = TextAlign.Center,
                     )
@@ -370,16 +357,14 @@ private fun WelcomeStep() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            // The NOOP mark on a brushed-titanium hero tile (README screen-1 "centered titanium icon").
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(150.dp)) {
+            Box(contentAlignment = Alignment.Center) {
                 Box(
                     modifier = Modifier
                         .size(150.dp)
                         .clip(CircleShape)
-                        .background(Brush.linearGradient(*Palette.titaniumGradient.toTypedArray()))
-                        .border(1.dp, Palette.hairline, CircleShape),
+                        .border(1.dp, Palette.accent.copy(alpha = 0.24f), CircleShape),
                 )
-                BrandMark(size = 104.dp)
+                Text("NOOP", style = NoopType.display(62f), color = Palette.textPrimary)
             }
             Spacer(Modifier.height(18.dp))
             Text(
@@ -535,8 +520,7 @@ private fun ConnectStep(viewModel: AppViewModel) {
             )
 
             val (label, tone, pulsing) = when {
-                live.encryptedBond -> Triple("Bonded · streaming", StrandTone.Positive, true)
-                live.bonded -> Triple("Live HR · not fully paired", StrandTone.Warning, true)
+                live.bonded -> Triple("Bonded · streaming", StrandTone.Positive, true)
                 live.connected -> Triple("Connected · pairing", StrandTone.Warning, true)
                 live.scanning -> Triple("Searching", StrandTone.Accent, true)
                 else -> Triple("Ready to scan", StrandTone.Neutral, false)
@@ -607,19 +591,6 @@ private fun ConnectStep(viewModel: AppViewModel) {
                 title = "This can run while you finish setup",
                 message = "If the strap is nearby, NOOP will keep the BLE link alive in the background. You can continue through profile and import while it bonds.",
             )
-
-            // WHOOP is NOOP's primary band, so onboarding leads with it — but it isn't required.
-            // Make that obvious so a non-WHOOP user doesn't feel stuck on this step (#415-adjacent):
-            // they can continue now and pair a heart-rate strap or import data afterwards.
-            if (!live.bonded) {
-                Text(
-                    "No WHOOP? You can still continue. Pair a heart-rate strap (Polar, Wahoo, Coospo, Garmin HRM…) " +
-                        "or import your WHOOP data later under Settings → Devices.",
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                    textAlign = TextAlign.Center,
-                )
-            }
         }
     }
 }
@@ -669,9 +640,6 @@ private fun BondedStep(viewModel: AppViewModel) {
 private fun ProfileStep() {
     val context = LocalContext.current
     val profile = remember { ProfileStore.from(context.applicationContext) }
-    // Imperial/Metric display preference (D#103). The stored profile is always SI; the steppers keep
-    // operating in SI and only the DISPLAYED value re-labels to lb / ft-in.
-    val unitSystem = UnitPrefs.system(context)
     var rev by remember { mutableIntStateOf(0) }
     fun mutate(block: () -> Unit) {
         block()
@@ -709,9 +677,9 @@ private fun ProfileStep() {
                 ThinDivider()
                 ProfileFieldRow(label = "Weight") {
                     StepperField(
-                        // Full re-labelled string (e.g. "74.5 kg" / "164.2 lb"); unit folded into value.
-                        value = UnitFormatter.massFromKilograms(profile.weightKg, unitSystem),
-                        accessibility = "Weight",
+                        value = "%.1f".format(profile.weightKg),
+                        unit = "kg",
+                        accessibility = "Weight in kilograms",
                         onMinus = { mutate { profile.weightKg = (profile.weightKg - 0.5).coerceIn(30.0, 250.0) } },
                         onPlus = { mutate { profile.weightKg = (profile.weightKg + 0.5).coerceIn(30.0, 250.0) } },
                     )
@@ -719,8 +687,9 @@ private fun ProfileStep() {
                 ThinDivider()
                 ProfileFieldRow(label = "Height") {
                     StepperField(
-                        value = UnitFormatter.heightFromCentimeters(profile.heightCm, unitSystem),
-                        accessibility = "Height",
+                        value = "%.0f".format(profile.heightCm),
+                        unit = "cm",
+                        accessibility = "Height in centimetres",
                         onMinus = { mutate { profile.heightCm = (profile.heightCm - 1).coerceIn(120.0, 230.0) } },
                         onPlus = { mutate { profile.heightCm = (profile.heightCm + 1).coerceIn(120.0, 230.0) } },
                     )
@@ -776,7 +745,7 @@ private fun ImportStep(viewModel: AppViewModel) {
     val hcPermissionLauncher = rememberLauncherForActivityResult(
         PermissionController.createRequestPermissionResultContract(),
     ) { granted ->
-        if (granted.any { it in HealthConnectImporter.PERMISSIONS }) {
+        if (granted.containsAll(HealthConnectImporter.PERMISSIONS)) {
             runImport { HealthConnectImporter.import(context, viewModel.repo) }
         } else {
             val message = "Health Connect access not granted."
@@ -794,7 +763,7 @@ private fun ImportStep(viewModel: AppViewModel) {
             val granted = runCatching {
                 HealthConnectImporter.client(context).permissionController.getGrantedPermissions()
             }.getOrDefault(emptySet())
-            if (granted.any { it in HealthConnectImporter.PERMISSIONS }) {
+            if (granted.containsAll(HealthConnectImporter.PERMISSIONS)) {
                 runImport { HealthConnectImporter.import(context, viewModel.repo) }
             } else {
                 hcPermissionLauncher.launch(HealthConnectImporter.PERMISSIONS)

@@ -93,67 +93,6 @@ struct DataSourcesView: View {
         }
     }
 
-    private var xiaomiCard: some View {
-        card(title: "Xiaomi Smart Band (Mi Band)", icon: "figure.walk.motion",
-             tint: StrandPalette.metricAmber,
-             subtitle: "Import your Mi Band history — steps, heart rate, resting HR, sleep stages, SpO₂, stress and sleep score — straight from the Mi Fitness app. On your iPhone: Files → On My iPhone → Mi Fitness, long-press the folder → Compress, then choose the .zip here. Fully offline; no Xiaomi account or Bluetooth needed. Smart Band 8/9/10.") {
-            let importingXiaomi = model.isImporting(.xiaomi)
-            HStack(spacing: 12) {
-                Button { presentImporter(.xiaomi) } label: {
-                    Label(importingXiaomi ? "Importing…" : "Choose Mi Fitness export…", systemImage: "tray.and.arrow.down")
-                        .padding(.horizontal, 6)
-                }
-                .buttonStyle(.borderedProminent).tint(StrandPalette.metricAmber)
-                .disabled(model.hasActiveImport || nutritionImporting || liftingImporting)
-                if importingXiaomi { ProgressView().controlSize(.small) }
-            }
-            if let s = model.xiaomiImportSummary {
-                Text(s).font(StrandFont.subhead)
-                    .foregroundStyle(model.xiaomiImportFailed ? StrandPalette.statusWarning : StrandPalette.statusPositive)
-            }
-        }
-    }
-
-    private var nutritionCard: some View {
-        card(title: "Nutrition (.csv)", icon: "fork.knife",
-             tint: StrandPalette.metricAmber,
-             subtitle: "Import daily nutrition totals — calories in, protein, carbs, fat (and weight if present) — from a Cronometer or MacroFactor CSV export. Other trackers work too if the file has a date column and daily totals.") {
-            HStack(spacing: 12) {
-                Button { presentImporter(.nutrition) } label: {
-                    Label(nutritionImporting ? "Importing…" : "Choose .csv…", systemImage: "tray.and.arrow.down")
-                        .padding(.horizontal, 6)
-                }
-                .buttonStyle(.borderedProminent).tint(StrandPalette.accent)
-                .disabled(model.hasActiveImport || nutritionImporting || liftingImporting)
-                if nutritionImporting { ProgressView().controlSize(.small) }
-            }
-            if let s = nutritionSummary {
-                Text(s).font(StrandFont.subhead)
-                    .foregroundStyle(nutritionFailed ? StrandPalette.statusWarning : StrandPalette.statusPositive)
-            }
-        }
-    }
-
-    private var liftingCard: some View {
-        card(title: "Lifting log (Hevy / Liftosaur)", icon: "dumbbell.fill",
-             tint: DomainTheme.effort.color,
-             subtitle: "Import your strength-training history from a Hevy CSV export or a Liftosaur JSON export. Each workout becomes a Strength session with a training-volume estimate (weight × reps). It's a volume figure, not a measured strain — it never changes your Effort.") {
-            HStack(spacing: 12) {
-                Button { presentImporter(.lifting) } label: {
-                    Label(liftingImporting ? "Importing…" : "Choose export…", systemImage: "tray.and.arrow.down")
-                        .padding(.horizontal, 6)
-                }
-                .buttonStyle(.borderedProminent).tint(StrandPalette.accent)
-                .disabled(model.hasActiveImport || nutritionImporting || liftingImporting)
-                if liftingImporting { ProgressView().controlSize(.small) }
-            }
-            if let s = liftingSummary {
-                Text(s).font(StrandFont.subhead)
-                    .foregroundStyle(liftingFailed ? StrandPalette.statusWarning : StrandPalette.statusPositive)
-            }
-        }
-    }
-
     private func presentImporter(_ target: ImportTarget) {
         importTarget = target
         #if os(iOS)

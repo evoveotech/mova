@@ -125,14 +125,11 @@ final class AppModel: ObservableObject {
     @Published var whoopImportSummary: String?
     /// Last Apple Health import result surfaced in the Apple Health card.
     @Published var appleHealthImportSummary: String?
-    /// Last Xiaomi / Mi Band import result surfaced in the Mi Band card.
-    @Published var xiaomiImportSummary: String?
     /// Typed failure flags per source — the summary's warning styling reads these instead of
     /// substring-matching the human-readable message (which misses errors like "Couldn't open
     /// the local store."). Surfaced on both the Data Sources cards and the onboarding import step.
     @Published var whoopImportFailed = false
     @Published var appleHealthImportFailed = false
-    @Published var xiaomiImportFailed = false
 
     /// True while any data-source import is writing to the local store.
     var hasActiveImport: Bool { activeImportSource != nil }
@@ -147,7 +144,6 @@ final class AppModel: ObservableObject {
         switch source {
         case .whoop: return whoopImportFailed
         case .appleHealth: return appleHealthImportFailed
-        case .xiaomi: return xiaomiImportFailed
         }
     }
 
@@ -1002,9 +998,6 @@ final class AppModel: ObservableObject {
         case .appleHealth:
             appleHealthImportSummary = nil
             appleHealthImportFailed = false
-        case .xiaomi:
-            xiaomiImportSummary = nil
-            xiaomiImportFailed = false
         }
     }
 
@@ -1017,9 +1010,6 @@ final class AppModel: ObservableObject {
         case .appleHealth:
             appleHealthImportSummary = summary
             appleHealthImportFailed = failed
-        case .xiaomi:
-            xiaomiImportSummary = summary
-            xiaomiImportFailed = failed
         }
         activeImportSource = nil
     }
