@@ -29,14 +29,8 @@ import androidx.health.connect.client.HealthConnectClient
 import com.noop.data.DailyMetric
 import com.noop.data.HrSample
 import com.noop.data.WhoopRepository
-import com.noop.data.WorkoutRow
 import com.noop.ingest.HealthConnectImporter
-import com.noop.ingest.HealthConnectWriter
-import com.noop.ingest.LiftingImporter
-import com.noop.notif.IllnessAlertNotifier
 import com.noop.protocol.CommandNumber
-import com.noop.widget.WidgetSnapshot
-import com.noop.widget.WidgetSnapshotStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,7 +41,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
 
 /**
  * The single app-wide view model. Holds the BLE client and the Room-backed
@@ -839,8 +832,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val hcSyncHours: StateFlow<Int> = _hcSyncHours.asStateFlow()
     private val _hcLastSync = MutableStateFlow(NoopPrefs.hcLastSync(appContext))
     val hcLastSync: StateFlow<Long> = _hcLastSync.asStateFlow()
-    private val _hcWriteback = MutableStateFlow(NoopPrefs.hcWriteback(appContext))
-    val hcWriteback: StateFlow<Boolean> = _hcWriteback.asStateFlow()
 
     init {
         // On app open, catch up the Health Connect sync if it's overdue. This on-open import is the
@@ -848,12 +839,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // background-health permission and is unreliable on Android 14+, and opening the app regularly
         // is enough for a personal health app.
         syncHealthConnectIfStale()
-
-        // If a GPS workout is still tracking in the background (the screen was off and this VM was
-        // recreated on reopen), rebuild its active-workout card from the process-level session. Placed
-        // in THIS init — not the first one above — because it reads _activeWorkout, which is declared
-        // below the first init block and would still be null there (JVM field init order). (#215)
-        rehydrateActiveGpsWorkout()
     }
 
     /** Flip auto-sync. Persists and, on enable, kicks an immediate import; thereafter it catches up on
@@ -868,23 +853,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setHcSyncHours(hours: Int) {
         _hcSyncHours.value = hours
         NoopPrefs.setHcSyncHours(appContext, hours)
-    }
-
-    /** Flip Health Connect writeback (computed metrics → HC). Persists; the UI requests the write
-     *  permissions and kicks the first write via [writebackHealthConnectNow]. While on, every 15-min
-     *  recompute re-writes (idempotent — clientRecordId upserts). Default OFF. */
-    fun setHcWriteback(enabled: Boolean) {
-        _hcWriteback.value = enabled
-        NoopPrefs.setHcWriteback(appContext, enabled)
-    }
-
-    /** One immediate writeback (permissions assumed granted — the UI gates on that). */
-    fun writebackHealthConnectNow() {
-        viewModelScope.launch {
-            withContext(Dispatchers.IO) {
-                runCatching { HealthConnectWriter.write(appContext, repository) }
-            }
-        }
     }
 
     /**
@@ -907,8 +875,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val granted = runCatching {
                     HealthConnectImporter.client(appContext).permissionController.getGrantedPermissions()
                 }.getOrDefault(emptySet())
-                // Partial permissions are fine (#150): auto-import as long as at least one type is granted.
-                if (granted.none { it in HealthConnectImporter.PERMISSIONS }) return@withContext false
+                if (!granted.containsAll(HealthConnectImporter.PERMISSIONS)) return@withContext false
                 runCatching { HealthConnectImporter.import(appContext, repository) }.isSuccess
             }
             if (ran) {

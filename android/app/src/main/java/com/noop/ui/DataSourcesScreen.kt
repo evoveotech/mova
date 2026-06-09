@@ -99,7 +99,6 @@ fun DataSourcesScreen(vm: AppViewModel) {
     val hcAutoSync by vm.hcAutoSync.collectAsStateWithLifecycle()
     val hcSyncHours by vm.hcSyncHours.collectAsStateWithLifecycle()
     val hcLastSync by vm.hcLastSync.collectAsStateWithLifecycle()
-    val hcWriteback by vm.hcWriteback.collectAsStateWithLifecycle()
 
     // Cached-store counts, loaded once from the repo (newest data is fine to recount).
     var whoopDays by remember { mutableStateOf<Int?>(null) }
@@ -429,43 +428,6 @@ fun DataSourcesScreen(vm: AppViewModel) {
                         else DateUtils.getRelativeTimeSpanString(hcLastSync).toString(),
                         style = NoopType.footnote,
                         color = Palette.textTertiary,
-                    )
-                }
-
-                // Writeback: the inverse direction. Opt-in, default OFF, computed metrics only.
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Share back to Health Connect", style = NoopType.subhead, color = Palette.textPrimary)
-                        Text(
-                            "Write the nightly metrics NOOP computes from your strap (resting HR, " +
-                                "HRV, SpO₂, respiratory rate) into Health Connect so other apps can " +
-                                "use them. Only NOOP's own computed values — imported data is never " +
-                                "echoed back.",
-                            style = NoopType.footnote,
-                            color = Palette.textTertiary,
-                        )
-                    }
-                    Switch(
-                        checked = hcWriteback,
-                        onCheckedChange = { on ->
-                            vm.setHcWriteback(on)
-                            // Ensure write permissions (and an immediate first write) when turning on.
-                            if (on) startWriteback()
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription = "Share computed metrics back to Health Connect"
-                        },
                     )
                 }
             } else {
