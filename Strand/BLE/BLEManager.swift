@@ -759,17 +759,16 @@ public final class BLEManager: NSObject, ObservableObject {
             let puffinCmd: UInt8 = isHaptics ? 0x13 : command.rawValue
             let puffinPayload: [UInt8] = isHaptics ? [0x01, 47, 152, 0, 0, 0, 0, 0, 0, 0, 0, 0] : payload
             seq = seq &+ 1
-            let frame = puffinCommandFrame(cmd: puffinCmd, seq: seq, payload: puffinPayload)
+            // EXPERIMENTAL (#48): WHOOP 5/MG haptics use opcode 0x13, NOT the WHOOP 4.0 RUN_HAPTICS_PATTERN
+            // (79). A real-MG capture shows the strap REJECTING 79 (COMMAND_RESPONSE result=0x03) while a
+            // working third-party app fires the buzz with 0x13 (PENDING→SUCCESS, VALID_PATTERN). Override
+            // just the opcode here; the payload is still the 4.0 preset [patternId, loops, …] pending the
+            // exact 5/MG payload (whootify APK). WHOOP 4.0 is untouched (uses 79 via its own frame below).
+            let puffinCmd: UInt8 = (command == .runHapticsPattern) ? 0x13 : command.rawValue
+            let frame = puffinCommandFrame(cmd: puffinCmd, seq: seq, payload: payload)
             p.writeValue(Data(frame), for: ch, type: writeType)
-            let cmdNote = isHaptics ? " cmd=0x13" : ""
-            if command == .historicalDataResult {
-                historicalAckLogCounter += 1
-                if historicalAckLogCounter == 1 || historicalAckLogCounter.isMultiple(of: 25) {
-                    log("→ \(command.label) ack #\(historicalAckLogCounter) payload=\(hex(puffinPayload)) (puffin)")
-                }
-                return
-            }
-            log("→ \(command.label) payload=\(hex(puffinPayload)) (puffin\(cmdNote))")
+            let cmdNote = command == .runHapticsPattern ? " cmd=0x13" : ""
+            log("→ \(command.label) payload=\(hex(payload)) (puffin\(cmdNote))")
             return
         }
         seq = seq &+ 1
