@@ -76,7 +76,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import com.noop.analytics.FusionSource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -191,12 +190,9 @@ private val drawerGroups: List<DrawerGroup> = listOf(
     )),
 )
 
-/** The everyday screens that earn a permanent bottom tab. Three tabs + a "More" item flank the
- *  raised centre FAB so it sits in a real gap (between Trends and Sleep) rather than on top of a
- *  tab. Live (real-time HR) is a "watch it now" action — it lives on the FAB's quick-action sheet
- *  and in the drawer, not on the bar. */
+/** The four everyday screens that earn a permanent bottom tab; everything else lives in More. */
 private val bottomTabs = listOf(
-    Destination.Today, Destination.Trends, Destination.Sleep,
+    Destination.Today, Destination.Trends, Destination.Live, Destination.Sleep,
 )
 
 /**
@@ -216,7 +212,6 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
     val currentRoute = backStack?.destination?.route
     val current = Destination.forRoute(currentRoute)
     var showMoreSheet by remember { mutableStateOf(false) }
-    var showQuickActions by remember { mutableStateOf(false) }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -335,59 +330,29 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 )
             },
             bottomBar = {
-                // One-thumb navigation for the four everyday screens plus a raised gold centre FAB
-                // for quick actions — mirroring the macOS/iOS tab bar. The drawer stays (same
-                // destinations, grouped) so nothing moved for existing users; the bar is additive.
-                Box(contentAlignment = Alignment.TopCenter) {
-                    NavigationBar(containerColor = Palette.surfaceRaised) {
-                        bottomTabs.forEach { dest ->
-                            NavigationBarItem(
-                                selected = current == dest,
-                                onClick = {
-                                    if (dest.route != currentRoute) nav.navigateTopLevel(dest.route)
-                                },
-                                icon = { Icon(dest.icon, contentDescription = dest.title) },
-                                label = { Text(dest.title, style = NoopType.footnote) },
-                                colors = navBarItemColors(),
-                            )
-                        }
+                // One-thumb navigation for the four everyday screens. The drawer stays — same
+                // destinations, grouped — so nothing moved for existing users; the bar is additive.
+                NavigationBar(containerColor = Palette.surfaceRaised) {
+                    bottomTabs.forEach { dest ->
                         NavigationBarItem(
-                            // Lights up whenever the current screen ISN'T one of the four tabs, so the
-                            // bar never looks like you're nowhere.
-                            selected = bottomTabs.none { it == current },
-                            onClick = { showMoreSheet = true },
-                            icon = { Icon(Icons.Filled.GridView, contentDescription = "More screens") },
-                            label = { Text("More", style = NoopType.footnote) },
+                            selected = current == dest,
+                            onClick = {
+                                if (dest.route != currentRoute) nav.navigateTopLevel(dest.route)
+                            },
+                            icon = { Icon(dest.icon, contentDescription = dest.title) },
+                            label = { Text(dest.title, style = NoopType.footnote) },
                             colors = navBarItemColors(),
                         )
                     }
-                    // Raised gold-gradient centre FAB, lifted ~20dp above the bar (spec: margin-top:-20px).
-                    // Opens a bottom sheet of quick actions routing to existing destinations.
-                    FloatingActionButton(
-                        onClick = { showQuickActions = true },
-                        containerColor = Color.Transparent,
-                        contentColor = Palette.goldDeepText,
-                        shape = CircleShape,
-                        // Flat — no Material drop shadow; the redesign keeps glow low (the gold
-                        // gradient alone reads as raised against the navy bar).
-                        elevation = FloatingActionButtonDefaults.elevation(
-                            defaultElevation = 0.dp,
-                            pressedElevation = 0.dp,
-                            focusedElevation = 0.dp,
-                            hoveredElevation = 0.dp,
-                        ),
-                        modifier = Modifier
-                            .offset(y = (-20).dp)
-                            .size(46.dp)
-                            .clip(CircleShape)
-                            .background(Brush.linearGradient(*Palette.goldGradient.toTypedArray())),
-                    ) {
-                        Icon(
-                            Icons.Filled.Add,
-                            contentDescription = "Quick actions",
-                            tint = Palette.goldDeepText,
-                        )
-                    }
+                    NavigationBarItem(
+                        // Lights up whenever the current screen ISN'T one of the four tabs, so the
+                        // bar never looks like you're nowhere.
+                        selected = bottomTabs.none { it == current },
+                        onClick = { showMoreSheet = true },
+                        icon = { Icon(Icons.Filled.GridView, contentDescription = "More screens") },
+                        label = { Text("More", style = NoopType.footnote) },
+                        colors = navBarItemColors(),
+                    )
                 }
             },
         ) { inner ->
@@ -523,7 +488,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                                 icon = { Icon(dest.icon, contentDescription = null) },
                                 label = { Text(dest.title, style = NoopType.body) },
                                 colors = NavigationDrawerItemDefaults.colors(
-                                    selectedContainerColor = Palette.surfaceOverlay, // subtle neutral lift, no gold wash
+                                    selectedContainerColor = Palette.accentMuted,
                                     unselectedContainerColor = Palette.surfaceRaised,
                                     selectedIconColor = Palette.accent,
                                     unselectedIconColor = Palette.textSecondary,
@@ -537,125 +502,18 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 }
             }
         }
-
-        // Quick-actions sheet, opened by the raised gold centre FAB. Each row routes to an
-        // existing destination — nothing new is built here, the FAB is just a faster door in.
-        if (showQuickActions) {
-            ModalBottomSheet(
-                onDismissRequest = { showQuickActions = false },
-                containerColor = Palette.surfaceRaised,
-                contentColor = Palette.textPrimary,
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 24.dp),
-                ) {
-                    Overline(
-                        "Quick actions",
-                        modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 6.dp),
-                        color = Palette.textTertiary,
-                    )
-                    quickActions.forEach { action ->
-                        NavigationDrawerItem(
-                            selected = false,
-                            onClick = {
-                                showQuickActions = false
-                                if (action.route != currentRoute) {
-                                    nav.navigateTopLevel(action.route)
-                                }
-                            },
-                            icon = { Icon(action.icon, contentDescription = null) },
-                            label = { Text(action.title, style = NoopType.body) },
-                            colors = NavigationDrawerItemDefaults.colors(
-                                unselectedContainerColor = Palette.surfaceRaised,
-                                unselectedIconColor = Palette.accent,
-                                unselectedTextColor = Palette.textPrimary,
-                            ),
-                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
-                        )
-                    }
-                }
-            }
-        }
     }
 }
-
-/** A centre-FAB quick action: a display title, an icon and the destination route it opens. */
-private data class QuickAction(val title: String, val icon: ImageVector, val route: String)
-
-/** The quick actions on the gold centre FAB, each routing to an existing destination. Live HR leads
- *  — it moved off the bottom bar (so the FAB no longer overlaps a tab) but stays one tap away here. */
-private val quickActions: List<QuickAction> = listOf(
-    QuickAction("Live HR", Destination.Live.icon, Destination.Live.route),
-    QuickAction("Start workout", Icons.Filled.FitnessCenter, Destination.Workouts.route),
-    QuickAction("Log journal", Icons.Filled.Edit, Destination.Insights.route),
-    QuickAction("Breathe", Icons.Filled.Air, Destination.Breathe.route),
-)
 
 /** Bottom-bar item colours, matching the drawer's accent-on-raised selection treatment. */
 @Composable
 private fun navBarItemColors() = NavigationBarItemDefaults.colors(
     selectedIconColor = Palette.accent,
     selectedTextColor = Palette.textPrimary,
-    indicatorColor = Color.Transparent, // no gold pill behind the selected tab — just the gold icon
-
+    indicatorColor = Palette.accentMuted,
     unselectedIconColor = Palette.textSecondary,
     unselectedTextColor = Palette.textSecondary,
 )
-
-// MARK: - Navigation motion (README §Motion)
-//
-// The global easing is the calm, decelerating cubic-bezier(0.22, 1, 0.36, 1) — nothing
-// bounces or overshoots. Top-level destination switches crossfade over ~240ms (README
-// "Tab crossfade"); the same spec drives back navigation so the bar never feels jerky.
-
-/** The calm global easing curve from the handoff (cubic-bezier 0.22, 1, 0.36, 1). */
-private val NavEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
-
-/** ~240ms crossfade on the calm easing — the README "Tab crossfade" between roots. */
-private val navFadeSpec = tween<Float>(durationMillis = 240, easing = NavEasing)
-
-/**
- * BrandMark — the NOOP logo glyph at a small in-app size: an OPEN recovery ring (≈80%
- * arc, round caps, starting at −90° / 12 o'clock, clockwise) in the gold gradient with a
- * solid gold core dot at the centre. This is the same brand glyph the RecoveryRing hero
- * carries (the "O" of NOOP), shrunk for the top bar / drawer header so the logo reads in
- * app. CLEAN/flat per the v3 restraint brief — no bloom, no halo, just the gradient ring.
- * Token-only (gold gradient + hairline track); decorative, so it carries no content label.
- */
-@Composable
-internal fun BrandMark(size: Dp = 22.dp) {
-    val sweep = Brush.sweepGradient(*Palette.goldGradient.toTypedArray())
-    Canvas(modifier = Modifier.size(size)) {
-        val stroke = this.size.minDimension * 0.13f          // ~2px-equivalent at 22dp
-        val radius = (this.size.minDimension - stroke) / 2f
-        val topLeft = Offset(center.x - radius, center.y - radius)
-        val arcSize = Size(radius * 2f, radius * 2f)
-        val capStroke = Stroke(width = stroke, cap = StrokeCap.Round)
-
-        // Faint full-ring track (navy hairline) behind the open arc.
-        drawCircle(
-            color = Palette.hairline.copy(alpha = 0.5f),
-            radius = radius,
-            center = center,
-            style = capStroke,
-        )
-        // Open recovery-ring arc: ~80% (288°), −90° start (12 o'clock), clockwise.
-        drawArc(
-            brush = sweep,
-            startAngle = -90f,
-            sweepAngle = 288f,
-            useCenter = false,
-            topLeft = topLeft,
-            size = arcSize,
-            style = capStroke,
-        )
-        // Solid gold "on-device core" dot at the centre.
-        drawCircle(color = Palette.gold, radius = stroke * 0.62f, center = center)
-    }
-}
 
 /** Navigate to a top-level destination with single-top + state save/restore. */
 private fun NavHostController.navigateTopLevel(route: String) {
