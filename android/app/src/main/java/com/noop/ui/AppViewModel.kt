@@ -309,7 +309,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             var lastBonded = false
             ble.state.collect { state ->
                 state.heartRate?.let { ingestHr(it) }
-                if (state.bonded && !lastBonded && _smartAlarmEnabled.value) applySmartAlarm()
+                if (state.bonded && !lastBonded) {
+                    if (_smartAlarmEnabled.value) applySmartAlarm()
+                    // Remember this strap so we can reconnect to it directly on the next launch (#67),
+                    // e.g. after an APK update restarts the process.
+                    ble.lastDeviceAddress?.let { NoopPrefs.setLastDevice(appContext, it, _selectedModel.value) }
+                }
                 lastBonded = state.bonded
             }
         }
@@ -430,22 +435,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
 
-        // Apply the persisted "Continuous HRV capture" intent so the BLE client holds the dense realtime
-        // stream armed once bonded (the reconciler arms it post-bond). Only effective with background
-        // connection on — without it there's nothing keeping the link up to stream over, so a continuous
-        // want would be meaningless. Pushed BEFORE autoReconnectOnLaunch so a launch reconnect arms it.
-        ble.setKeepStreamForData(continuousHrvEffective())
-
         // Reconnect to the strap we last bonded to, so the user doesn't have to tap Connect after an
         // app update / restart (#67). Self-gates on the keep-connected pref + a saved strap + permission.
         autoReconnectOnLaunch()
     }
-
-    /** The effective continuous-HRV want: the user's "Continuous HRV capture" preference AND
-     *  "Keep connected in the background" — the latter is what holds the link up for the stream to ride,
-     *  so continuous capture is meaningless without it. */
-    private fun continuousHrvEffective(): Boolean =
-        NoopPrefs.continuousHrv(appContext) && NoopPrefs.backgroundConnection(appContext)
 
     /**
      * On launch, reconnect DIRECTLY to the strap we last bonded to (no scan), so the connection
@@ -454,16 +447,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * BLE client itself no-ops if already connected or the runtime permission isn't granted yet.
      */
     private fun autoReconnectOnLaunch() {
-        val saved = NoopPrefs.lastDevice(appContext) ?: return
-        // Restore the model selection whenever a strap is remembered — deliberately NOT gated on the
-        // background-connection pref, so an opted-out 5/MG user's picker and scan family still
-        // survive restarts. Only the reconnect itself respects the pref. (#78 fork)
-        _selectedModel.value = saved.second
         if (!NoopPrefs.backgroundConnection(appContext)) return
-        // APK updates tear down the old foreground service along with the old process. Re-promote it
-        // on the first launch after update/restart before reconnecting, so the persistent notification
-        // and long-lived connection both come back without the user toggling the setting again.
-        WhoopConnectionService.start(appContext)
+        val saved = NoopPrefs.lastDevice(appContext) ?: return
+        _selectedModel.value = saved.second
         ble.reconnectToAddress(saved.first, saved.second)
     }
 
