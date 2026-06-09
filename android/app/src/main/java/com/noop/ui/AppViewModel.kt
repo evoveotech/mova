@@ -31,6 +31,8 @@ import com.noop.data.HrSample
 import com.noop.data.WhoopRepository
 import com.noop.ingest.HealthConnectImporter
 import com.noop.protocol.CommandNumber
+import com.noop.widget.WidgetSnapshot
+import com.noop.widget.WidgetSnapshotStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +43,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 /**
  * The single app-wide view model. Holds the BLE client and the Room-backed
@@ -317,40 +320,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // Only treat a row as "today" if its date is the phone's ACTUAL local calendar day.
                 // Was days.lastOrNull() — the newest stored row regardless of date — so after importing
                 // historical data the newest import (e.g. months old) showed as today's synthesis (#23).
-                // Resolve via the LOGICAL day (rolls at 04:00 local), so between midnight and 4am we keep
-                // showing the prior logical day's row instead of an empty new-calendar-day row (#144).
-                // Presentation-only: stored row keys are untouched.
-                //
-                // Non-UTC pre-04:00 carve-out (#304): a user who sleeps before midnight and wakes before
-                // the 04:00 rollover has the just-finished night banked under the NEW local calendar day
-                // (sleep is keyed by the local wake-day), while the logical key still points at yesterday.
-                // So: if the local calendar day differs from the logical day AND a row for the local day
-                // has a banked night (totalSleepMin != null), prefer it; otherwise fall back to the
-                // logical-day row, preserving the #144 anti-blank guard (no night yet ⇒ keep yesterday's).
-                val logicalKey = logicalDayKeyNow()       // ISO yyyy-MM-dd, local logical day
-                val localKey = java.time.LocalDate.now().toString()
-                _today.value = resolveTodayRow(days, logicalKey, localKey)
-                val previousAlert = _healthAlert.value
-                _healthAlert.value =
-                    if (_illnessWatchEnabled.value) IllnessWatch.evaluate(days) else null
-                // Banner transition (clear → raised) → real system notification; the notifier's
-                // persisted day gate dedupes against the background-service call site.
-                if (previousAlert == null) {
-                    _healthAlert.value?.let { IllnessAlertNotifier.onEvaluated(appContext, it) }
-                }
-                // v5 skin-temp suite: run the Cycle / Body-clock / Illness-heads-up engines over the same
-                // cached history and publish their RESULTS for the Health hub. The richer IllnessSignalEngine
-                // here is the v5 replacement for AppModel.evaluateIllness's body (the macOS Result analogue);
-                // it COEXISTS with the legacy IllnessWatch banner string above (which the notifier consumes),
-                // so the contract the notification path relies on is untouched. Best-effort — never let a
-                // signals hiccup kill the collector.
-                runCatching {
-                    _v5Signals.value = V5HealthSignals.evaluate(
-                        days = days,
-                        cycleOptedIn = _cycleTrackingEnabled.value,
-                        journalContext = illnessJournalContext(days),
-                    )
-                }
+                val todayKey = java.time.LocalDate.now().toString()   // ISO yyyy-MM-dd, local
+                _today.value = days.lastOrNull { it.day == todayKey }
+                _healthAlert.value = IllnessWatch.evaluate(days)
                 // Keep the home-screen widget fresh while the app is open — covers users who turned
                 // the background service off (the service is the widget's heartbeat otherwise).
                 // Throttled + no-op without a placed widget; never let a Glance hiccup kill the collector.
