@@ -456,10 +456,10 @@ overlapping 1 Hz samples, with a **rest-only mean absolute error of 0.7 bpm** (t
 exercise, as two independent PPG sensors do). That is a large-sample, cross-generation check on HR@22
 on top of the live-vs-historical match above.
 
-Skin temperature @73 **is** decoded (above); PPG / SpO₂ still live further in the 124-byte record but
-lack on-device ground truth, so that region is left raw rather than guessed (project rule: real
-captures, never invented offsets). The decoded fields feed the existing `extractHistoricalStreams`
-path unchanged, so WHOOP 5 historical HR / HRV / gravity / skin-temp land in the datastore like 4.0.
+PPG / SpO₂ / skin-temp live further in the 124-byte record but lack on-device ground truth, so they
+are left as a single raw region rather than guessed (project rule: real captures, never invented
+offsets). The decoded fields feed the existing `extractHistoricalStreams` path unchanged, so WHOOP 5
+historical HR / HRV / gravity land in the datastore exactly like 4.0.
 
 ### The WHOOP 5.0 type-47 record (version 26) — high-rate optical PPG
 

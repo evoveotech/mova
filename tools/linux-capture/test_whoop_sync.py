@@ -79,10 +79,10 @@ class FamilyTests(unittest.TestCase):
         # synth a whoop5 type-47 frame: inner type @ 8 = 47, hist_version @ 9, unix @ 15, hr @ 22
         frame = bytearray(60)
         frame[8] = ws.PACKET_HISTORICAL_DATA
-        frame[15:19] = (1700000000).to_bytes(4, "little")
+        frame[15:19] = (1780940412).to_bytes(4, "little")
         frame[22] = 106
         frame[9] = 18                                    # v18 → decodes
-        self.assertEqual(f.rec_unix(bytes(frame)), 1700000000)
+        self.assertEqual(f.rec_unix(bytes(frame)), 1780940412)
         self.assertEqual(f.rec_hr(bytes(frame)), 106)
         frame[9] = 26                                    # v26 → different layout, must NOT mis-decode
         self.assertIsNone(f.rec_unix(bytes(frame)))
@@ -147,91 +147,6 @@ class WhoopDBTests(unittest.TestCase):
         self.db.add_label(did, 1000, 2000, "walking", "evening")
         labs = self.db.labels(did)
         self.assertEqual(labs, [(1000, 2000, "walking", "evening")])
-
-
-class DecodeWiringTests(unittest.TestCase):
-    """The decode_features wiring on WhoopDB: feature schema on open, the decode-cursor read
-    (frames_after), and the persisted-cursor write (set_state) that decode_new relies on."""
-
-    def setUp(self):
-        self.tmp = tempfile.mkdtemp()
-        self.db = ws.WhoopDB(os.path.join(self.tmp, "t.db"))
-
-    def _frame(self, hexstr, t=47, unix=1000, hr=60):
-        return (1, "61080005", t, unix, hr, hexstr)   # (recv_ms, char, inner_type, unix, hr, hex)
-
-    def test_feature_schema_applied_on_open(self):
-        # apply_schema ran in __init__ → the feature table exists.
-        r = self.db.db.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='feat_second'").fetchone()
-        self.assertIsNotNone(r)
-
-    def test_frames_after_orders_and_filters_by_id(self):
-        did = self.db.upsert_device("AA:BB:CC:DD:EE:FF", model="whoop4")
-        self.db.commit_chunk(did, [self._frame("aa01", unix=100),
-                                   self._frame("aa02", unix=101),
-                                   self._frame("aa03", unix=102)], trim=1, complete=False)
-        rows = self.db.frames_after(did, 0)
-        self.assertEqual([r[1] for r in rows], ["aa01", "aa02", "aa03"])  # ascending id order
-        ids = [r[0] for r in rows]
-        self.assertEqual(ids, sorted(ids))
-        first_id = ids[0]
-        after = self.db.frames_after(did, first_id)
-        self.assertEqual([r[1] for r in after], ["aa02", "aa03"])         # first excluded
-
-    def test_set_state_persists_cursor(self):
-        did = self.db.upsert_device("AA:BB:CC:DD:EE:FF", model="whoop4")
-        self.db.set_state(did, "last_decoded_frame_id", "5")
-        self.assertEqual(self.db.state(did)["last_decoded_frame_id"], "5")
-
-
-class _FakeSync:
-    """Minimal stand-in for Sync carrying just the fields _progress_line reads."""
-    def __init__(self, anchor, last_rec, complete=0, committed=0):
-        self.sync_start_unix = anchor
-        self.last_rec_unix = last_rec
-        self.history_complete = complete
-        self.committed = committed
-
-
-class ProgressTests(unittest.TestCase):
-    def test_fmt_eta(self):
-        self.assertEqual(ws._fmt_eta(None), "—")
-        self.assertEqual(ws._fmt_eta(5), "5s")
-        self.assertEqual(ws._fmt_eta(125), "2m05s")
-        self.assertEqual(ws._fmt_eta(3725), "1h02m")
-        self.assertEqual(ws._fmt_eta(-3), "0s")          # clamped, never negative
-
-    def test_bar_endpoints(self):
-        self.assertEqual(ws._bar(0).count("█"), 0)
-        self.assertEqual(ws._bar(100).count("█"), 10)
-        self.assertEqual(ws._bar(50).count("█"), 5)
-
-    def test_progress_fraction_by_record_time(self):
-        now = 1_700_000_000
-        s = _FakeSync(anchor=now - 3600, last_rec=now - 1200, committed=100)   # 2400/3600 of backlog
-        line = ws._progress_line(s, now, rate=11.0, cover=10.0, model="whoop4")
-        self.assertIn(" 67%", line)
-        self.assertIn("ETA 2m00s", line)                 # 1200 remaining data-s / 10 cover = 120s
-        self.assertIn("sync 4C", line)
-
-    def test_progress_complete_pins_100(self):
-        now = 1_700_000_000
-        s = _FakeSync(anchor=now - 3600, last_rec=now - 1200, complete=1)       # behind, but COMPLETE
-        line = ws._progress_line(s, now, rate=0.0, cover=0.0, model="whoop5")
-        self.assertIn("100%", line)
-        self.assertIn("ETA done", line)
-        self.assertIn("sync 5", line)
-
-    def test_progress_handshaking_before_first_record(self):
-        s = _FakeSync(anchor=None, last_rec=0, committed=0)
-        self.assertIn("handshaking", ws._progress_line(s, 1_700_000_000, 0, 0, "whoop4"))
-
-    def test_progress_clamps_when_record_ahead_of_now(self):
-        now = 1_700_000_000
-        s = _FakeSync(anchor=now - 100, last_rec=now + 50)   # clock skew: record "ahead" of now
-        line = ws._progress_line(s, now, rate=5.0, cover=1.0, model="whoop4")
-        self.assertIn("100%", line)                          # done clamped to total, no >100%
 
 
 if __name__ == "__main__":

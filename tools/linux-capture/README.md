@@ -81,10 +81,7 @@ the Python capture side does not require Swift.
 |---|---|
 | `whoop_capture.py` | Scan → connect → bond → subscribe → reassemble → write `capture.json`. `--probe` drives the post-hello command sequence. The RE workbench (whoop5-focused). |
 | `whoop_sync.py` | **WHOOP 4.0 durable historical offload.** Connect → drain the on-device store (cmd 22 + `HISTORY_END` ack loop) into a device-scoped SQLite DB with **persist-before-ack** + auto-reconnect/resume. Subcommands: `sync` / `status` / `devices` / `export` / `label`. See [Historical sync](#historical-sync-whoop_syncpy). |
-| `whoop_buzz.py` | **Find a misplaced strap.** Connect → vibrate the strap on repeat (and `--locate` to home in by signal strength). See [Find a lost strap](#find-a-lost-strap-whoop_buzzpy). |
-| `whoop_setclock.py` | **Read/fix the strap clock.** Reads the RTC, and sets it to now if it has drifted past a threshold (`--if-drift`). See [Strap clock](#strap-clock-whoop_setclockpy). |
-| `whoop_probe.py` | **Read-only status probe.** Reports the strap RTC + whether a historical store is present (`GET_CLOCK` / `GET_DATA_RANGE`) without writing anything. |
-| `whoop_frame.py` | CRC8 / CRC16-Modbus / CRC32, frame builders (`build_command_frame`, `build_puffin_command`, `build_whoop5_buzz` / `build_whoop4_buzz`), the family-aware `Reassembler`, and the standard-HR parser. Stdlib only. |
+| `whoop_frame.py` | CRC8 / CRC16-Modbus / CRC32, frame builders (`build_command_frame`, `build_puffin_command`), the family-aware `Reassembler`, and the standard-HR parser. Stdlib only. |
 | `pair_probe.py` | One-shot WHOOP 5 bonding probe: scan → connect → `pair()` → test `fd4b` access. `python3 pair_probe.py <MAC>`. |
 | `analyze_v26_waveform.py` | Characterise the WHOOP 5 **v26** type-47 buffer as PPG @24 Hz using its own co-timestamped HR as ground truth. |
 | `analyze_v25_waveform.py` | **WHOOP 4.0 v25 PPG → HR span-pinning harness ([#194](https://noop.fans/NoopApp/noop/issues/194)).** Sweeps the unpinned PPG span (start + sample-count) across a corpus of captures at *known* HRs and reports the span where recovered HR **tracks** ground truth instead of the `1440/N` autocorrelation artifact — or, on resting-only data, exactly what capture is still needed. `--selftest` proves it on synthetic pulses; no args runs the bundled-frames demo. Stdlib only. |
@@ -142,93 +139,6 @@ python3 whoop_capture.py --model whoop5 --address $WHOOP_MAC --probe --duration 
 `--probe` sends the (4.0) command numbers re-framed for puffin after `CLIENT_HELLO`;
 `SEND_HISTORICAL_DATA` triggers a full historical offload. Without it you get only the hello response.
 
-## Find a lost strap (`whoop_buzz.py`)
-
-Misplaced your strap in the house? This connects and **vibrates it on repeat** so you can hear/feel it
-and walk over. It sends the same haptic the official app uses for alarms — safe and reversible (only
-the vibration motor runs; nothing is written to the data store, clock, alarm, or firmware).
-
-```bash
-# scan for any WHOOP 5, buzz 12× every 3 s
-python3 whoop_buzz.py
-
-# go straight to a known strap (find its MAC with `bluetoothctl devices`)
-python3 whoop_buzz.py --address AA:BB:CC:DD:EE:FF
-
-# buzz until you find it (Ctrl-C to stop), faster cadence
-python3 whoop_buzz.py --address AA:BB:CC:DD:EE:FF --count 0 --interval 1.5
-
-# WHOOP 4.0 strap
-python3 whoop_buzz.py --model whoop4 --address AA:BB:CC:DD:EE:FF
-```
-
-**Not in the same room?** `--locate` doesn't buzz — it prints the strap's live signal strength so you
-can play hot/cold (the bar grows as you get closer):
-
-```bash
-python3 whoop_buzz.py --locate --address AA:BB:CC:DD:EE:FF
-#   -52 dBm [██████████████████████████····]     ← close
-#   -88 dBm [██████·····························]  ← far / through a wall
-```
-
-Preconditions (same as capture): the strap must be **bonded to this machine** (run `pair_probe.py`
-once — see [WHOOP 5: bonding](#whoop-5-bonding-do-this-once)), the **phone's Bluetooth must be OFF**
-(the strap accepts one central at a time), and the strap must be **awake and in range** (~10 m line of
-sight; a dead battery can't buzz).
-
-By default each buzz is confirmed against the strap's `COMMAND_RESPONSE` ack, so the tool tells you
-`acknowledged` vs `no ack yet` and exits non-zero if nothing was acknowledged — handy for scripting.
-Exit codes: `0` accepted, `2` strap not found/reachable, `3` connected but no buzz acknowledged.
-
-> Why a dedicated opcode: the WHOOP 5 / MG rejects the WHOOP 4.0 buzz command (79) and needs the
-> "maverick" haptic (`0x13`) instead — details in
-> [`docs/BLE_REVERSE_ENGINEERING.md` §6](../../docs/BLE_REVERSE_ENGINEERING.md).
-
-## Strap clock (`whoop_setclock.py`)
-
-A strap left offline (no app) for a long time loses its clock — its RTC drifts or resets, so realtime
-and newly-recorded historical frames get **bogus timestamps** (e.g. dated 1971). The phone app fixes
-this with `SET_CLOCK` on every connect; this does the same from Linux. It **reads the clock first and
-only writes if it has drifted** past `--if-drift` seconds (mirrors the app's `ClockPolicy` — no
-gratuitous resets), then re-reads to verify the new time latched.
-
-```bash
-# read-only: report the strap's current clock and how far it has drifted
-python3 whoop_setclock.py --model whoop4 --address AA:BB:CC:DD:EE:FF --check
-
-# set to now only if it's off by more than 30 s (otherwise leave it alone)
-python3 whoop_setclock.py --model whoop4 --address AA:BB:CC:DD:EE:FF --if-drift 30
-
-# force-set to now
-python3 whoop_setclock.py --model whoop4 --address AA:BB:CC:DD:EE:FF
-```
-
-Exit codes: `0` clock OK or successfully set, `2` strap not found, `3` written but couldn't verify.
-
-**The clock is checked automatically before every sync.** A sync from a strap with a bad clock yields
-correctly-*valued* but wrongly-*dated* biometrics, so `whoop_sync.py sync` and `realtime` run this same
-check first: they read the RTC and set it to now only if it has drifted past `--clock-threshold`
-(default 30 s), then proceed. It's a self-contained preflight that doesn't perturb the capture session,
-and it's best-effort (any error is logged and the sync continues). Disable with `--no-clock-check`.
-
-```bash
-# clock is checked + fixed (if >30s off) automatically, then the capture runs
-python3 whoop_sync.py realtime --model whoop4 --address <MAC> --subject <name> --db captures/<name>.db
-python3 whoop_sync.py realtime --model whoop4 --address <MAC> ... --clock-threshold 10   # stricter
-python3 whoop_sync.py realtime --model whoop4 --address <MAC> ... --no-clock-check       # skip it
-```
-
-`whoop_setclock.py` remains the standalone tool for an explicit check/set outside a sync.
-
-> **Firmware gotcha (hardware-verified).** Older WHOOP 4 firmware (e.g. `41.17.6.0`) latches the RTC
-> **only** with the **9-byte** `SET_CLOCK` body (`u32 LE + 5 zero`); the 8-byte form newer firmware
-> uses draws *no* response and silently fails. `build_whoop4_set_clock` sends the 9-byte form. The
-> length is load-bearing — a wrong length is ack'd but not latched. Note also that the stored historical
-> records keep the (correct) timestamp they were written with, so offloading old history does **not**
-> need the clock fixed first — only future recordings do.
-
-> Already-offloaded data isn't re-dated by a later `SET_CLOCK`; fix the clock so *new* data is correct.
-
 ## Historical sync (`whoop_sync.py`)
 
 `whoop_capture.py` is the RE workbench (records raw frames; whoop5-focused). `whoop_sync.py` is the
@@ -245,7 +155,7 @@ accelerometer/gravity vector.
   record layout are kept raw (`unix`/`hr` = NULL) pending ground truth.
 
 ```
-  whoop_sync.py sync ─► whoop.db (SQLite, device-scoped) ─► export ─► capture.json ─► whoop-decode
+  whoop_sync.py sync ─► whoop4.db (SQLite, device-scoped) ─► export ─► capture.json ─► whoop-decode
    (bleak / BlueZ)        persist-before-ack + trim cursor     (per device)               (HR/RR/resp/accel)
 ```
 
@@ -287,7 +197,6 @@ python3 whoop_sync.py status  --db captures/whoop.db [--address ..]     # cursor
 python3 whoop_sync.py devices --db captures/whoop.db                    # every strap/subject in the store
 python3 whoop_sync.py export  --db captures/whoop.db --address .. --out all.json [--only-type 47]
 python3 whoop_sync.py label   --db .. --address .. --activity walking --start 19:58 --end 20:43
-python3 whoop_sync.py decode  --db .. --address .. [--full]             # raw frames → the decoded values
 ```
 
 `sync` auto-reconnects and resumes on a mid-session drop (up to `--max` seconds); it stops on
@@ -307,96 +216,11 @@ accept epoch seconds, ISO-8601, or `HH:MM` (today).
 | `devices` | `id, address, name, subject, model` | one row per strap / subject |
 | `frames` | `device_id, recv_ms, char, inner_type, unix, hr, hex` | every frame; deduped `UNIQUE(device_id, hex)` |
 | `sync_state` | `(device_id, k) → v` | per-device `last_trim` cursor, coverage range, `history_complete` |
-| `labels` | `device_id, start_unix, end_unix, activity, note` | activity labels for analysis |
+| `labels` | `device_id, start_unix, end_unix, activity, note` | activity labels for analysis / ML training |
 
-Feed `export`'s `capture.json` to `whoop-decode` (below) to turn the synced frames into decoded
-HR / R-R / respiration / accelerometer fields for downstream analysis.
-
-### Decoded values (`decode_features.py`) — raw frames → the actual readings
-
-`sync` stores raw frames (hex) durably, but hex isn't usable directly. The decode stage turns those
-frames into **per-second value tables in the same DB**, so you have the actual readings — HR, R-R,
-gravity, skin-temperature, PPG, events — pulled straight out of the raw WHOOP data. It runs
-automatically as the **last stage of `sync`**, and standalone:
-
-```bash
-python3 whoop_sync.py decode --db captures/whoop.db --address AA:BB:..          # decode new frames since last run
-python3 whoop_sync.py decode --db captures/whoop.db --address AA:BB:.. --full   # re-decode everything
-```
-
-**It reuses the Swift `whoop-decode` as the one decoder of record — it does _not_ re-implement
-decoding in Python.** The bridge shells out to `whoop-decode --json`, maps the decoded fields into the
-tables below, and stores nothing the decoder didn't produce. So the iOS/macOS/Android apps, the CLI,
-and this decode step can never drift on frame offsets: there is exactly one decoder, verified against
-real hardware. The decode cursor lives in `sync_state` (`last_decoded_frame_id`), so a run only decodes
-**new** frames; re-runs are **idempotent**.
-
-**Why this development matters for the synced data.** The raw offload is the *irreplaceable* part —
-once the strap acks a chunk it may **trim (delete) it** — so capture must never be blocked or risked.
-Decoding is the *rebuildable* part (features can always be re-derived from `frames`). The bridge
-respects that split: decode runs **after** the offload fully drains, never inside the persist-before-ack
-loop, and is **best-effort** — if `whoop-decode` isn't built or errors, the raw frames are already safe
-and `sync` still succeeds; just re-run `decode`. The payoff: one `sync` leaves the DB with **both** the
-durable raw frames **and** a complete, query-ready decoded view — the bridge between "we captured it"
-and "we can learn from it". Without it, every consumer would have to re-export and re-decode the hex
-themselves and risk diverging on the offsets.
-
-#### Tables
-
-| Table | Key | One row per |
-|---|---|---|
-| `feat_second` | `(device_id, unix)` | second — the wide design matrix |
-| `feat_rr` | `(device_id, unix, idx)` | R-R interval within a second |
-| `feat_ppg` | `(device_id, unix, sample_idx, channel)` | optical sample (WHOOP 5 v26, 24/sec) |
-| `feat_event` | `(device_id, unix, kind)` | strap event |
-
-#### Column reference (what each value means, as far as verified)
-
-`feat_second` — one row per second; the decoded values for that second:
-
-| Column | Unit / type | Meaning & caveats |
-|---|---|---|
-| `device_id` | int (FK `devices.id`) | which strap / subject this second belongs to |
-| `unix` | UTC seconds | timestamp, from the **decoder's** `unix` field (authoritative across record versions; v26 frames carry NULL `frames.unix`, so we never rely on the row's column) |
-| `hr` | bpm (u8) | heart rate. Sensor-startup/no-contact `hr==0` is stored as **NULL**, not 0, so it can't drag down averages |
-| `gx`, `gy`, `gz` | g (float) | accelerometer / gravity vector; magnitude ≈ 1.0 at rest. The dominant **motion** signal for activity recognition |
-| `rr_count` | int | number of beat-to-beat (R-R) intervals decoded in this second; NULL when none |
-| `rr_mean_ms` | ms | mean R-R interval (≈ 60000/`hr`) |
-| `rmssd` | ms | root-mean-square of successive R-R differences — standard short-window **HRV**; NULL when `rr_count` < 2 |
-| `spo2_red`, `spo2_ir` | raw ADC counts | red & IR optical channel intensities. **Not a blood-oxygen %** — the red/IR ratio underlies SpO₂, but we store raw counts (no calibration invented). WHOOP 4 (v24) only |
-| `skin_temp_raw` | raw ADC | skin-temperature sensor reading. **Not °C** — absolute raw count (the app derives a personal-baseline deviation; we keep the raw value). WHOOP 4 (v24) only |
-| `resp_raw` | raw ADC | respiration-related raw reading. WHOOP 4 (v24) only |
-| `record_version` | int | source record layout: **24** = WHOOP 4; **18 / 26** = WHOOP 5. Tells the consumer which columns are real vs NULL for this row |
-
-> **Provenance via NULLs.** WHOOP 5 **v18** leaves the optical region unmapped (no verified offsets), so
-> `spo2_*` / `skin_temp_raw` / `resp_raw` are **NULL** there; WHOOP 4 **v24** fills them. Per project rule
-> we never invent offsets — an honest NULL beats a fabricated number.
-
-`feat_rr` — individual beat-to-beat intervals (for HRV beyond the per-second summary):
-
-| Column | Unit | Meaning |
-|---|---|---|
-| `idx` | int | position of the interval within its second (0 … `rr_count`-1) |
-| `rr_ms` | ms | one R-R (inter-beat) interval |
-
-`feat_ppg` — the WHOOP 5 **v26** optical photoplethysmography waveform (the raw pulse signal):
-
-| Column | Unit | Meaning |
-|---|---|---|
-| `sample_idx` | int 0–23 | position within the 24-sample (≈ 24 Hz) burst for that second |
-| `channel` | int | raw optical channel id as the decoder reports it. **No colour claim** — which physical LED (green/red/IR) each id maps to is unverified, so the raw id is surfaced as-is |
-| `value` | relative ADC (signed) | one waveform sample. A **relative** optical intensity (AC+DC, uncalibrated) — useful for pulse shape / HR / perfusion features, **not** an absolute measurement |
-
-`feat_event` — strap lifecycle events (useful for non-wear masking and context):
-
-| Column | Type | Meaning |
-|---|---|---|
-| `kind` | text | event label as the decoder names it, e.g. `BLE_CONNECTION_UP(11)`, `BATTERY_LEVEL(3)`; events this firmware emits that the schema doesn't name stay raw, e.g. `0x7B(123)` (never cross-borrowed from another enum) |
-| `event_num` | int / NULL | numeric event id when the decoder emits a number; NULL when `kind` is a named string |
-| `payload_json` | text (JSON) | the event's remaining decoded fields (e.g. battery `soc`/`mv`), keys sorted |
-
-> The decoded-value tables are **derived state** — delete them any time and rebuild with `decode --full`; the
-> raw `frames` are the source of truth. Join `feat_second` to `labels` on `unix` for a labelled training set.
+Feed `export`'s `capture.json` to `whoop-decode` (below); then the decoded HR series → the strain
+engine (`extracted/layer1-strain-engine/`), and the HR/RR/respiration + accelerometer fields →
+the sleep stager.
 
 ## Decode (`whoop-decode`)
 
