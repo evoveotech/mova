@@ -301,14 +301,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
-        // Multi-source coordinator (Phase 1B): reconcile the live source against the registry's active
-        // device ONCE at launch. DORMANT for a single-WHOOP install (the default) — it no-ops and the
-        // existing WHOOP flow below runs unchanged; it only acts when a non-WHOOP strap is the active
-        // device. The Devices screen (next task) calls onActiveDeviceChanged after a setActive.
-        noopApp.sourceCoordinator.start()
-        // Resolve the active band's name for the Live screen header (MW-6). Falls back to "WHOOP" in the
-        // UI until this first read lands.
-        refreshActiveDeviceName()
         // Smooth HR from each LiveState emission, and re-arm the strap's firmware alarm whenever it
         // (re)bonds. A smart-alarm time changed while the strap was away never reached it — the send
         // is gated on bond — so the strap kept the OLD time and fired at it (#59). Gated on enabled so
@@ -317,46 +309,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             var lastBonded = false
             ble.state.collect { state ->
                 state.heartRate?.let { ingestHr(it) }
-                // #39 parity with iOS: clear the smoothed median on a true disconnect (no HR AND no R-R) so the
-                // Health hero falls to "—" rather than freezing on the last value; a transient gap with R-R
-                // still flowing keeps the median (matches AppModel.ingestHR's disconnect guard).
-                if (state.heartRate == null && state.rr.isEmpty()) resetSmoothing()
-                coachZone(state)
-                if (state.bonded && !lastBonded) {
-                    if (_smartAlarmEnabled.value) applySmartAlarm()
-                    // Remember this strap so we can reconnect to it directly on the next launch (#67),
-                    // e.g. after an APK update restarts the process.
-                    ble.lastDeviceAddress?.let { NoopPrefs.setLastDevice(appContext, it, _selectedModel.value) }
-                }
+                if (state.bonded && !lastBonded && _smartAlarmEnabled.value) applySmartAlarm()
                 lastBonded = state.bonded
-            }
-        }
-        // Multi-WHOOP identity adoption: feed the connected strap's BLE address into the coordinator so the
-        // active WHOOP row adopts it on first connect (and a different-but-registered strap is logged, not
-        // overwritten). The Kotlin analogue of Swift's `connectedPeripheralUUID.removeDuplicates().sink`
-        // (SourceCoordinator.swift:111-114) — connectedPeripheralAddress is a StateFlow, which already only
-        // emits distinct values (operator fusion), so no distinctUntilChanged is needed. Inert on the
-        // single-WHOOP path: my-whoop simply learns its strap's address once.
-        viewModelScope.launch {
-            ble.connectedPeripheralAddress
-                .collect { addr -> noopApp.sourceCoordinator.connectedPeripheralChanged(addr) }
-        }
-        // Re-arm the strap's firmware alarm once per process-alive day. The firmware alarm is a single
-        // absolute instant with NO recurrence and was previously re-armed ONLY on the bond edge — so a
-        // strap that stays continuously bonded (a phone in range overnight) would fire once and then
-        // never re-arm, going silent from day two. While the process is alive this loop recomputes the
-        // next future occurrence each day and re-arms it.
-        //
-        // SAFETY: this is only the SECONDARY strap-buzz cue — the GUARANTEED wake is a separate exact OS
-        // alarm via [SmartAlarmScheduler], which re-arms itself daily and survives process death. So a
-        // process-alive loop is the right minimal scope here (parity with macOS's live re-arm Timer and
-        // iOS's foreground re-arm). [applySmartAlarm] self-gates on _smartAlarmEnabled and only ever arms
-        // a FUTURE instant (today's wake, or tomorrow's if already passed) — it never disarms while the
-        // alarm is enabled — so the daily tick can only ever move the armed time equal-or-later.
-        viewModelScope.launch {
-            while (isActive) {
-                delay(STRAP_ALARM_REARM_INTERVAL_MS) // daily
-                if (_smartAlarmEnabled.value) applySmartAlarm()
             }
         }
         // Recompute the illness banner + today's row whenever cached days change.

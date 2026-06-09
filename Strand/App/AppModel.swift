@@ -200,29 +200,6 @@ final class AppModel: ObservableObject {
             guard let self, bonded, self.behavior.smartAlarmEnabled else { return }
             self.applySmartAlarm()
         }.store(in: &hrCancellables)
-        // The firmware alarm is a single absolute instant with no recurrence, and was re-armed ONLY on
-        // a (re)bond or a settings change. A strap that stays continuously bonded (a Mac in range) would
-        // fire once and never re-arm — silent from day two. Re-arm daily so an always-on session keeps
-        // waking the user.
-        scheduleDailySmartAlarmRearm()
-        // Re-apply "Continuous HRV capture" on every (re)bond: if on, the strap should hold the dense
-        // realtime stream armed even with no Live screen open, so it banks beat-to-beat R-R 24/7 for
-        // better overnight HRV/recovery/sleep. The BLE reconciler arms it on the off→on edge; pushing it
-        // here (and at the init tail) covers a fresh launch and every reconnect. (See PuffinExperiment.)
-        live.$bonded.removeDuplicates().sink { [weak self] _ in
-            guard let self else { return }
-            self.ble.setKeepRealtimeForData(PuffinExperiment.keepRealtimeForDataEnabled)
-        }.store(in: &hrCancellables)
-        // A completed backfill has just written strap history. Refresh the dashboard cache,
-        // but leave heavyweight analysis to its own guarded/background-friendly path.
-        live.$lastSyncedAt
-            .dropFirst()
-            .compactMap { $0 }
-            .removeDuplicates()
-            .sink { [weak self] _ in
-                Task { [weak self] in await self?.refreshAfterCompletedBackfill() }
-            }
-            .store(in: &hrCancellables)
 
         moments = (UserDefaults.standard.array(forKey: "moments") as? [Double] ?? [])
             .map { Date(timeIntervalSince1970: $0) }
