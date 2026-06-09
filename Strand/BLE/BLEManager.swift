@@ -361,6 +361,9 @@ public final class BLEManager: NSObject, ObservableObject {
     /// startBackfillTimer). Stops the HISTORY_END acks re-entering didWriteValueFor from re-triggering
     /// the offload mid-stream (the 5/MG twin of the WHOOP4 connectHandshakeDone ack-storm guard).
     private var whoop5SessionStarted = false
+    /// Backfill ACKs can arrive hundreds or thousands of times in one offload. Keep the strap log
+    /// readable and avoid forcing SwiftUI to auto-scroll on every ACK row.
+    private var historicalAckLogCounter = 0
     private var clockRequested = false
     private var intentionalDisconnect = false
     /// Consecutive `didFailToConnect` count, for the auto-reconnect backoff (#414). Reset to 0 on a
@@ -762,6 +765,13 @@ public final class BLEManager: NSObject, ObservableObject {
             let frame = puffinCommandFrame(cmd: puffinCmd, seq: seq, payload: puffinPayload)
             p.writeValue(Data(frame), for: ch, type: writeType)
             let cmdNote = isHaptics ? " cmd=0x13" : ""
+            if command == .historicalDataResult {
+                historicalAckLogCounter += 1
+                if historicalAckLogCounter == 1 || historicalAckLogCounter.isMultiple(of: 25) {
+                    log("→ \(command.label) ack #\(historicalAckLogCounter) payload=\(hex(puffinPayload)) (puffin)")
+                }
+                return
+            }
             log("→ \(command.label) payload=\(hex(puffinPayload)) (puffin\(cmdNote))")
             return
         }
@@ -846,29 +856,15 @@ public final class BLEManager: NSObject, ObservableObject {
             return false
         }
         guard let backfiller else {
-            // Store not built yet (bootstrapStore failed or hasn't run). Do NOT force live HR — the
-            // type-47 backfill is the metric source. RE-ATTEMPT the bootstrap here so a transient
-            // first-open failure self-heals: on iOS the data-protected store is unreadable while the
-            // phone is locked, so a background-reconnect bootstrap can fail and, with no retry, stay
-            // dead forever (#222). Each periodic tick now retries; the first one that runs after the
-            // device is unlocked rebuilds the store and backfill proceeds. bootstrapStore() guards on
-            // `collector == nil`, so this is a no-op once the store is up.
-            log("Backfill: store not ready — re-attempting bootstrap, will retry next tick")
-            Task { @MainActor in await self.bootstrapStore() }
+            // Store not ready yet. Do NOT force live HR — the type-47 backfill is the metric
+            // source. Just log; the next periodic backfill tick will run once the store is ready.
+            log("Backfill: store not ready — deferring to next periodic tick")
             return false
         }
         // Capture the family at begin() (not init): selectedModel is reliably set by connect() before any
         // backfill starts, whereas bootstrapStore() can build the Backfiller before the family is known.
         backfiller.begin(family: selectedModel.deviceFamily)
         backfilling = true
-        state.backfilling = true
-        state.syncChunksThisSession = 0
-        state.rejectedFramesThisSession = 0
-        state.rejectedFramesUnarchived = 0
-        state.decodedChunksThisSession = 0
-        state.consoleChunksThisSession = 0
-        state.r22FlagsAccepted = 0
-        state.deepPacketsThisSession = 0
         historicalAckLogCounter = 0
         // Payload MUST be [0x00], NOT empty: verified on-device that this strap serves type-47 only with
         // [0x00] (empty → 0 frames on a clean stable link with ~2k records pending); the Mac ground-truth
@@ -931,7 +927,7 @@ public final class BLEManager: NSObject, ObservableObject {
         let typeIndex = family == .whoop5 ? 8 : 4
         guard frame.count > typeIndex else { return false }
         switch frame[typeIndex] {
-        case 47, 48, 49, 50: return true   // HISTORICAL_DATA / EVENT / METADATA / CONSOLE_LOGS
+        case 47, 48, 49, 50, 56: return true   // HISTORICAL_DATA / EVENT / METADATA / CONSOLE_LOGS
         default: return false              // 40 REALTIME_DATA, 43 REALTIME_RAW_DATA (live flood)
         }
     }
@@ -2350,36 +2346,12 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                     // no user-visible benefit and can make the app feel hung during long offloads.
                     armBackfillTimeout()
                     routeBackfillFrame(frame)
-                    // …but a REAL-TIME physical gesture (double-tap / wrist) must still fire even mid-
-                    // offload (#69). Gated on ts≈now so replayed historical EVENTs (old ts) are ignored.
-                    router.dispatchLiveGestureIfFresh(frame: frame, now: strapClockNow)
                     continue
                 }
                 router.handle(frame: frame)                       // live/UI path
-                if frame.count > 6, frame[6] == WhoopCommand.getDataRange.rawValue {
-                    // #451: the decoded "newest" can latch a stale/wrong-epoch field (claypilat saw 2024 when
-                    // the real newest was 2026). To tell a genuinely-stale strap apart from a frame-alignment
-                    // bug in dataRangeNewestUnix WITHOUT guessing, dump the raw GET_DATA_RANGE response bytes
-                    // (logged unconditionally on a data-range reply, even if decode returns nil) so the field
-                    // offsets are inspectable straight from a normal strap-log export. Short frame.
-                    let hex = frame.map { String(format: "%02x", $0) }.joined()
-                    log("Get Data Range raw frame (#451 — for offset analysis): \(hex)")
-                    if let newest = BLEManager.dataRangeNewestUnix(from: frame) {
-                        strapNewestTs = newest                    // feeds the liveness watchdog
-                        // Observability for the "last night didn't sync" reports (#364): print the NEWEST
-                        // record the strap actually holds. With the persisted-N line this lets one connect tell
-                        // a banked-but-not-yet-reached backlog (newest == last night, cursor still grinding)
-                        // apart from a genuinely un-banked night (newest is older) — no more guessing.
-                        let d = ISO8601DateFormatter()
-                        d.formatOptions = [.withFullDate, .withTime, .withColonSeparatorInTime, .withSpaceBetweenDateAndTime]
-                        log("Strap newest banked record: \(d.string(from: Date(timeIntervalSince1970: TimeInterval(newest)))) (from data range)")
-                        // Also surface the OLDEST banked record so one connect shows the full backlog SPAN — the
-                        // depth a deep oldest-first drain has to cover before recent nights land (#364).
-                        if let oldest = BLEManager.dataRangeOldestUnix(from: frame), oldest < newest {
-                            let spanDays = (newest - oldest) / 86_400
-                            log("Strap banked history span: \(d.string(from: Date(timeIntervalSince1970: TimeInterval(oldest)))) → newest (~\(spanDays) day\(spanDays == 1 ? "" : "s") of backlog, drained oldest-first)")
-                        }
-                    }
+                if frame.count > 6, frame[6] == WhoopCommand.getDataRange.rawValue,
+                   let newest = BLEManager.dataRangeNewestUnix(from: frame) {
+                    strapNewestTs = newest                        // feeds the liveness watchdog
                 }
                 // Clock correlation runs in both live and backfill modes. Once established it
                 // unblocks both the Collector (live path) and the Backfiller (chunk decoding).
@@ -2399,18 +2371,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                         }
                     }
                 }
-                if backfilling {
-                    // Historical offload path: route ONLY genuine offload frames (47/48/49/50)
-                    // through the serial drain (preserves START/data/END chunk order) and re-arm the
-                    // idle watchdog on them. The live type-40/43 flood (esp. the ~2/s, ~1.9 KB type-43
-                    // raw) is IGNORED by extractHistoricalStreams, so feeding it to the drain only
-                    // delays each chunk's insert→trim-ack — the strap then stalls waiting for the ack
-                    // and the 20 s watchdog fires (the residual timeout). Drop the flood during offload.
-                    if BLEManager.isOffloadFrame(frame, family: .whoop4) {
-                        armBackfillTimeout()
-                        routeBackfillFrame(frame)
-                    }
-                } else {
+                if !backfilling {
                     // Live path (unchanged): synchronous ingest preserves delegate arrival order.
                     collector?.ingest(frame)
                 }
@@ -2425,17 +2386,12 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
             // standard 0x2A37 / 0x2A19 profiles handled above.
             if BLEManager.whoop5NotifyChars.contains(characteristic.uuid) {
                 for frame in reassembler.feed(bytes) {
-                    let isOffload = backfilling && BLEManager.isOffloadFrame(frame, family: .whoop5)
-                    noteWhoop5R22Telemetry(frame, duringOffload: isOffload)   // #174 deep-data telemetry
-                    if isOffload {
+                    if backfilling, BLEManager.isOffloadFrame(frame, family: .whoop5) {
                         // Same policy as WHOOP4: historical offload frames are bulk sync traffic.
                         // Keep them out of the live UI parser during backfill and let Backfiller
                         // preserve/order/process them in the sliced drain.
                         armBackfillTimeout()
                         routeBackfillFrame(frame)
-                        // A real-time double-tap / wrist gesture still fires during a 5/MG offload (which
-                        // runs for minutes, #69); the ts≈now gate rejects replayed historical EVENTs.
-                        router.dispatchLiveGestureIfFresh(frame: frame, now: strapClockNow)
                         continue
                     }
                     router.handle(frame: frame)
@@ -2447,13 +2403,6 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                     // store. 0x2A37 stays the single authoritative live HR/RR source for 5/MG.
                     // Capture for protocol mapping (no-op unless the Settings toggle is on). PR #20.
                     puffinRecorder.capture(frame: frame, char: characteristic.uuid)
-                    // Historical offload: during a backfill, route genuine offload frames (type 47/48/49/50,
-                    // read at the puffin type byte @8) to the Backfiller too — the live router above keeps
-                    // REALTIME_DATA (type 40) for live HR, so that path is untouched. Mirrors the WHOOP4 block.
-                    if backfilling, BLEManager.isOffloadFrame(frame, family: .whoop5) {
-                        armBackfillTimeout()
-                        routeBackfillFrame(frame)
-                    }
                 }
             }
         }
