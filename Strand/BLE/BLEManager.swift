@@ -709,24 +709,6 @@ public final class BLEManager: NSObject, ObservableObject {
         log("→ \(command.label) payload=\(hex(payload))")
     }
 
-    /// Point the Collector's live decode at the selected family. For a 5/MG, also install an identity
-    /// clock ref: live puffin REALTIME_DATA timestamps are already real-unix seconds, so device==wall
-    /// makes toWall a no-op (the same idiom the Backfiller uses for 5/MG history). For a WHOOP 4.0 the
-    /// collector takes the manager's GET_CLOCK correlation (nil until it lands — the normal 4.0 flow);
-    /// this also evicts a stale identity ref a prior 5/MG session installed when the user switches
-    /// straps, which would otherwise mis-stamp WHOOP4 device-epoch frames as wall-clock. Idempotent;
-    /// called from connect() AND after the async store bootstrap builds the collector, so the
-    /// configuration lands regardless of which finishes first.
-    private func configureCollectorFamily() {
-        collector?.family = selectedModel.deviceFamily
-        if selectedModel.deviceFamily == .whoop5 {
-            let now = Int(Date().timeIntervalSince1970)
-            collector?.clockRef = ClockRef(device: now, wall: now)
-        } else {
-            collector?.clockRef = clockRef   // the WHOOP4 correlation, nil until GET_CLOCK lands
-        }
-    }
-
     /// Refresh the battery reading on demand. Source is FAMILY-SPECIFIC (#77): on a WHOOP 4.0 the
     /// standard 0x2A19 characteristic is a STUB that reports a constant 100 — the real charge only
     /// comes from the proprietary GET_BATTERY_LEVEL command (COMMAND_RESPONSE, u16/10). Reading both
@@ -793,6 +775,8 @@ public final class BLEManager: NSObject, ObservableObject {
         // backfill starts, whereas bootstrapStore() can build the Backfiller before the family is known.
         backfiller.begin(family: selectedModel.deviceFamily)
         backfilling = true
+        state.backfilling = true
+        state.syncChunksThisSession = 0
         historicalAckLogCounter = 0
         // Payload MUST be [0x00], NOT empty: verified on-device that this strap serves type-47 only with
         // [0x00] (empty → 0 frames on a clean stable link with ~2k records pending); the Mac ground-truth
@@ -886,10 +870,6 @@ public final class BLEManager: NSObject, ObservableObject {
         guard backfilling else { return }
         backfilling = false
         state.backfilling = false
-        // #174: a backfill just ended. Start (or extend) the deep-packet cooldown from this instant so
-        // any type-0x2F records the strap flushes in the seconds after the session aren't miscounted as
-        // the live R22 stream — they're the offload's tail.
-        lastOffloadFrameAt = Date()
         backfillTimeout?.cancel()
         backfillTimeout = nil
         backfillFrameQueue.removeAll()
@@ -1806,7 +1786,6 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         whoop5SessionStarted = false
         clockRequested = false
         connectHandshakeDone = false
-        realtimeArmedAt = nil   // cleared after the marginal-radio detector above read it (#80)
         // Reset backfill state so the next connect starts a fresh offload (incl. the syncing pill —
         // a dropped link mid-offload must not leave "Syncing strap history…" stuck on, #77).
         backfillStarted = false
@@ -1817,15 +1796,6 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         backfilling = false
         state.backfilling = false
         state.syncChunksThisSession = 0
-        // A mid-sync disconnect bypasses exitBackfilling, so clear the reject counters here too —
-        // otherwise a stale non-zero count survives until the next beginBackfill. (#77/#91)
-        state.rejectedFramesThisSession = 0
-        state.rejectedFramesUnarchived = 0
-        state.decodedChunksThisSession = 0
-        state.consoleChunksThisSession = 0
-        state.r22FlagsAccepted = 0
-        state.deepPacketsThisSession = 0
-        lastOffloadFrameAt = nil   // #174: don't carry a stale cooldown reference into the next session
         backfillTimeout?.cancel()
         backfillTimeout = nil
         backfillFrameQueue.removeAll()

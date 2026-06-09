@@ -263,7 +263,7 @@ fun SleepScreen(
     }
 
     ScreenScaffold(title = "Sleep", subtitle = "Last night, read in two seconds.") {
-        if (model == null && night == null) {
+        if (model == null) {
             // While the strap is mid-offload, say so — "No nights" reads as final otherwise (#77).
             if (live.backfilling) SyncingHistoryNote(chunks = live.syncChunksThisSession)
             SleepEmptyState()

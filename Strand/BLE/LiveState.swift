@@ -92,41 +92,12 @@ public final class LiveState: ObservableObject {
     /// came — i.e. caught up). Drives the sync tile + the staleness nudge.
     @Published public var lastSyncedAt: TimeInterval?
 
-    /// Set when an offload ended abnormally (the idle watchdog fired — the strap went quiet mid-sync),
-    /// so a stalled history download isn't silent. Cleared by the next successful HISTORY_COMPLETE.
-    /// Process-local on purpose (mirrors Android, ed6a31d): the next connect / 15-min tick re-offloads
-    /// anyway, so persisting a stale error across launches would outlive its relevance.
-    @Published public var lastSyncError: String? = nil
-
     /// True while a historical offload session is running, so screens can say "Syncing strap
     /// history…" instead of presenting half-loaded data as final (#77).
     @Published public var backfilling = false
     /// Chunks acked during the current offload session — an honest progress signal (total pending is
     /// unknowable from the protocol, so a count, never a percent).
     @Published public var syncChunksThisSession: Int = 0
-
-    /// Undecodable HISTORICAL_DATA record frames seen this offload session whose raw bytes WERE
-    /// preserved to the on-device archive (#77 / #91). Drives the honest "saved on this Mac" sync
-    /// status. Reset at session start.
-    @Published public var rejectedFramesThisSession: Int = 0
-    /// Undecodable record frames the archive could NOT preserve this session (the ~5 MB cap was
-    /// reached). Kept separate so the sync status never claims "saved" for bytes that were not.
-    @Published public var rejectedFramesUnarchived: Int = 0
-    /// Per-session chunk tallies that separate an EMPTY completed sync (the strap handed over only
-    /// console/diagnostic frames — it isn't banking to flash, #77 family) from a clean one. Reset at
-    /// session start. `decodedChunks == 0` with `consoleChunks` high ⇒ the strap's clock has lost sync.
-    @Published public var decodedChunksThisSession: Int = 0
-    @Published public var consoleChunksThisSession: Int = 0
-
-    /// EXPERIMENTAL R22 telemetry (#174). How many of the 15 `enable_r22_*` SET_CONFIG flags the strap
-    /// has ACKed since the last "Send enable sequence" tap — 15 means the strap accepted the whole
-    /// sequence (hardware-confirmed: it returns a COMMAND_RESPONSE per flag). Reset on each new attempt.
-    @Published public var r22FlagsAccepted: Int = 0
-    /// Count of type-0x2F records seen this session OUTSIDE our own history offload. #494 showed these are
-    /// historical-offload data (e.g. another BLE client pulling the strap's backlog over the shared notify
-    /// channel), NOT a separate live R22 stream — type-0x2F is only ever the historical offload. Kept as a
-    /// diagnostic counter, not a "deep stream unlocked" signal. Reset per session.
-    @Published public var deepPacketsThisSession: Int = 0
 
     /// Optional hook invoked on every battery update (wired by LiveViewModel to the alert monitor).
     /// Kept as a closure so LiveState stays a plain observable snapshot with no alert dependency.

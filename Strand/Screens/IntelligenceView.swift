@@ -8,12 +8,6 @@ struct IntelligenceView: View {
     @EnvironmentObject var intelligence: IntelligenceEngine
     @EnvironmentObject var live: LiveState
 
-    @State private var range: IntelRange = .month
-
-    // Effort display scale (#268) — routes every Effort value/label on this screen. Display-only.
-    @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.hundred.rawValue
-    private var effortScale: EffortScale { UnitPrefs.resolveEffortScale(effortScaleRaw) }
-
     var body: some View {
         // `lazy` so the trailing By-Day `ForEach` renders day cards on demand. With an 800+ day
         // imported history, an eager VStack built every card up-front on the main thread and froze

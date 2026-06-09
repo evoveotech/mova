@@ -298,46 +298,6 @@ object HealthConnectImporter {
                     )
                 }
             }
-
-            // Fill per-workout distance (#215): an ExerciseSessionRecord carries no distance, so
-            // distanceM was stored null and the "(Total) Distance" tile read 0. Sum the DistanceRecord
-            // metres inside each session window — a targeted per-session read, bounded by workout count,
-            // mirroring the HR fill above. readAll swallows a per-session failure / revoked permission
-            // (partial-permissions design, #150), so one bad session can't fail the import. iOS/macOS
-            // already source workout distance from Apple Health; this is the Android-only equivalent.
-            for (i in workouts.indices) {
-                val w = workouts[i]
-                if (w.endTs <= w.startTs) continue
-                var meters = 0.0
-                // #215: a relay app (e.g. Suunto → Health Sync) often writes the cumulative DistanceRecord
-                // with start/end offset by seconds-to-minutes from the ExerciseSession it belongs to, so a
-                // strict between(session.start, session.end) read returned nothing and distance stayed 0
-                // even though the distance was in Health Connect. Read a buffered window so an offset record
-                // is found, then count only the portion of each record that OVERLAPS the actual session —
-                // so a neighbouring activity's record inside the buffer can't over-count.
-                val ws = w.startTs
-                val we = w.endTs
-                readAll(
-                    client, DistanceRecord::class,
-                    TimeRangeFilter.between(
-                        Instant.ofEpochSecond(ws - DISTANCE_MATCH_BUFFER_S),
-                        Instant.ofEpochSecond(we + DISTANCE_MATCH_BUFFER_S),
-                    ),
-                ) { d ->
-                    val rs = d.startTime.epochSecond
-                    val re = d.endTime.epochSecond
-                    val overlap = (minOf(re, we) - maxOf(rs, ws)).coerceAtLeast(0)
-                    meters += when {
-                        re > rs && overlap > 0 -> d.distance.inMeters * (overlap.toDouble() / (re - rs))
-                        re <= rs && rs in (ws - DISTANCE_MATCH_BUFFER_S)..(we + DISTANCE_MATCH_BUFFER_S) ->
-                            d.distance.inMeters // degenerate zero-length record near the session
-                        else -> 0.0
-                    }
-                }
-                if (meters > 0.0) {
-                    workouts[i] = w.copy(distanceM = round1(meters))
-                }
-            }
         } catch (e: Exception) {
             return ImportSummary.failure(SOURCE, "Health Connect read failed: ${e.message}")
         }

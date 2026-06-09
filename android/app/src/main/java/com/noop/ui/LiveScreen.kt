@@ -100,6 +100,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
             // encryptedBond → green "Bonded"; the 5/MG live-HR shortcut (bonded but no genuine encrypted
             // bond) → amber "Live HR (not fully paired)" so users know the encrypted channel isn't up (#69).
             val (label, tone) = when {
+                live.encryptedBond && live.backfilling -> "Bonded · syncing" to StrandTone.Accent
                 live.encryptedBond -> "Bonded" to StrandTone.Positive
                 live.bonded -> "Live HR (not fully paired)" to StrandTone.Warning
                 live.connected -> "Connected" to StrandTone.Warning

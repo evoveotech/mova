@@ -300,7 +300,9 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
         footer = TodayFooterState(
             // fillWorkoutHrFromStrap: imported sessions carry no HR — derive it from strap samples (#77).
             recentWorkouts = viewModel.repo.fillWorkoutHrFromStrap(
-                viewModel.repo.workoutsAllSources(recentCutoff, now)
+                (viewModel.repo.workouts("my-whoop", recentCutoff, now) +
+                    viewModel.repo.workouts("apple-health", recentCutoff, now) +
+                    viewModel.repo.workouts("health-connect", recentCutoff, now))
                     .sortedByDescending { it.startTs }
             ),
             whoopDays = days.size,
@@ -390,7 +392,7 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
         // When there is no daily score yet (today's recovery is null / no history),
         // lead with the "live now, history one import away" note so the empty tiles
         // below are explained rather than just dashed out.
-        if (displayMetric?.recovery == null) {
+        if (today?.recovery == null) {
             // While the strap is mid-offload, say so — empty tiles read as final otherwise (#77).
             if (live.backfilling) SyncingHistoryNote(chunks = live.syncChunksThisSession)
             DataPendingNote(

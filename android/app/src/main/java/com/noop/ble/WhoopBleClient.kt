@@ -130,45 +130,7 @@ data class LiveState(
      *  unknowable from the protocol, so no percent). Republished every ~10 chunks: the foreground
      *  service re-posts its notification on EVERY LiveState emission, so per-chunk would spam it. */
     val syncChunksThisSession: Int = 0,
-    /** Wall-clock (unix seconds) of the last offload that ran to HISTORY_COMPLETE, or null if none
-     *  this process. For a cloud-free app this is the honest "is sync actually working?" answer — the
-     *  UI renders it as a relative "Last synced N ago". (PR #85) */
-    val lastSyncAt: Long? = null,
-    /** Set when an offload ended abnormally (strap went quiet mid-sync / idle-watchdog fired), so a
-     *  stalled history download isn't silent. Cleared on the next successful HISTORY_COMPLETE. (PR #85) */
-    val lastSyncError: String? = null,
-    /** Set when a connect attempt fails because the strap wiped its Bluetooth bond — a firmware reset,
-     *  or the official WHOOP app re-bonding it. The OS still holds a now-stale bond, so retrying the
-     *  direct connect just re-fails. Carries an actionable forget+re-pair guide; cleared on the next
-     *  successful connect. Parity with macOS LiveState.reconnectGuide (5/MG firmware reset, 2026-06). */
-    val reconnectGuide: String? = null,
-    /** EXPERIMENTAL R22 telemetry (#174): how many of the 15 enable_r22 SET_CONFIG flags the strap has
-     *  ACKed since the last "Send enable sequence" tap. 15 = the strap accepted the whole sequence (it
-     *  returns a COMMAND_RESPONSE per flag — hardware-confirmed). Reset per attempt + per session.
-     *  Twin of macOS LiveState.r22FlagsAccepted. */
-    val r22FlagsAccepted: Int = 0,
-    /** Count of type-0x2F records seen this session OUTSIDE our own history offload. #494 showed these are
-     *  historical-offload data (e.g. another BLE client pulling the strap's backlog over the shared notify
-     *  channel), NOT a separate live R22 stream — type-0x2F is only ever the historical offload. Kept as a
-     *  diagnostic counter, not a "deep stream unlocked" signal. Twin of macOS LiveState.deepPacketsThisSession. (#174) */
-    val deepPacketsThisSession: Int = 0,
-) {
-    /** Set the fresh-packet [rr] AND append the valid intervals onto the bounded [rrRecent] rolling
-     *  buffer (oldest fall off first). Non-positive sentinels are dropped from the rolling buffer.
-     *  Twin of macOS LiveState.setRRIntervals (PR#191). */
-    fun withRRIntervals(intervals: List<Int>, recentLimit: Int = 60): LiveState {
-        val valid = intervals.filter { it > 0 }
-        if (valid.isEmpty()) return copy(rr = intervals)
-        val merged = rrRecent + valid
-        val capped = if (merged.size > recentLimit) merged.takeLast(recentLimit) else merged
-        return copy(rr = intervals, rrRecent = capped)
-    }
-
-    /** Blank all live biometric readouts (HR + R-R + the rolling buffer) so a stale heart rate or R-R
-     *  strip can't outlive the link. Applied on disconnect alongside the charging/bond clears. Twin of
-     *  macOS LiveState.clearBiometrics (PR#191). */
-    fun clearedBiometrics(): LiveState = copy(heartRate = null, rr = emptyList(), rrRecent = emptyList())
-}
+)
 
 /**
  * Android CoreBluetooth-equivalent engine for the WHOOP 4.0.
@@ -957,27 +919,6 @@ class WhoopBleClient(
     /** Chunks acked this offload session — feeds LiveState.syncChunksThisSession (throttled). Only
      *  touched on the serial backfill drain coroutine + the begin/exit lifecycle. */
     private var ackedChunksThisSession = 0
-    /** #77 family: per-session chunk tallies to tell an EMPTY completed sync (strap handed over only
-     *  console/diagnostic output — not banking to flash) from a clean one. Reset at session start. */
-    private var decodedChunksThisSession = 0
-    private var consoleChunksThisSession = 0
-    /** #126 false-alarm guard: CONSECUTIVE console-only completed syncs, so the "clock has lost sync"
-     *  banner only fires on sustained emptiness, not a single transient empty cycle on a healthy strap. */
-    private val emptySyncTracker = EmptySyncTracker()
-    /** Genuine offload frames seen this session — zero at timeout means the strap never answered
-     *  the history request at all (5/MG retry trigger, #78 fork). Main-looper only. */
-    private var offloadFramesThisSession = 0
-    /** #174 deep-packet cooldown: wall time (ms) of the most recent offload frame OR HISTORY_COMPLETE.
-     *  A type-0x2F arriving just after a backfill ends (backfilling already flipped false) is a TRAILING
-     *  historical frame, not the live R22 stream, so it must not be counted as a "live deep packet".
-     *  0 = no offload reference yet this session. Mirrors macOS BLEManager.lastOffloadFrameAt. */
-    private var lastOffloadFrameAtMs = 0L
-    /** One-shot per session: SEND_HISTORICAL_DATA already fired (gate + fail-open can both call). */
-    private var historicalKickSent = false
-    /** 5/MG zero-frame retries used this CONNECTION (max 2 — then the 900s periodic timer owns it). */
-    private var whoop5HistoryAttempts = 0
-    /** One-shot debounce: a post-backfill scoring pass is already scheduled/running. */
-    private val analyzeAfterBackfillScheduled = java.util.concurrent.atomic.AtomicBoolean(false)
 
     /** Guards the once-per-connect initial offload kick (Swift `backfillStarted`). */
     private var backfillStarted = false
@@ -1384,177 +1325,6 @@ class WhoopBleClient(
     }
 
     /**
-     * Haptic Clock (#460): buzz the current wall-clock time out on the strap so the user can read it
-     * off their wrist without a screen. The pure, unit-tested [HapticClock] encoder turns now into an
-     * ordered pulse list (long = a "ten", short = a "unit", in HH-tens / HH-units / MM-tens / MM-units
-     * order); we then schedule each pulse with [handler].postDelayed, firing the EXISTING maverick
-     * notification buzz ([buzz] → RUN_HAPTICS_PATTERN, remapped to cmd-0x13 on a 5/MG) at each pulse's
-     * start. Only the SCHEDULE is new — the buzz itself is the hardware-confirmed one.
-     *
-     * [is24h] controls 12- vs 24-hour reading; a Settings toggle should supply it (default 12h). Public
-     * so a Settings button can trigger it. Long-press / double-tap strap input is hardware-dependent and
-     * not wired (no tap event is parsed yet — see the macOS hardwareUnverifiable note).
-     *
-     * Each WHOOP notification buzz is a fixed-length motor pulse, so we can't vary the on-time per pulse
-     * from the app; instead a LONG pulse fires two stacked loops and a SHORT pulse one, which the wrist
-     * feels as "longer vs shorter". Pulse-feel timing can only be confirmed on a real strap motor.
-     */
-    fun buzzTimeNow(is24h: Boolean = false, nowMs: Long = System.currentTimeMillis()) {
-        val cal = java.util.Calendar.getInstance().apply { timeInMillis = nowMs }
-        val hour = cal.get(java.util.Calendar.HOUR_OF_DAY)
-        val minute = cal.get(java.util.Calendar.MINUTE)
-        val pulses = HapticClock.pulses(hour, minute, is24h)
-        if (pulses.isEmpty()) {
-            log("Haptic Clock: nothing to buzz (00:00 in 24h form).")
-            return
-        }
-        log("Haptic Clock: buzzing ${pulses.size} pulses for the current time (${if (is24h) "24h" else "12h"}).")
-        // Walk the encoder's pulse list, converting each (durationMs,gapMs) into a scheduled buzz.
-        // A long pulse is felt as a heavier buzz (2 stacked loops); a short pulse as a light one (1).
-        var offsetMs = 0L
-        for (pulse in pulses) {
-            val loops = if (pulse.isLong) 2 else 1
-            handler.postDelayed({ buzz(loops) }, offsetMs)
-            offsetMs += (pulse.durationMs + pulse.gapMs).toLong()
-        }
-    }
-
-    /**
-     * Inactivity reminder (#419): on each natural offload completion, run the shipped, unit-tested
-     * [SedentaryDetector] over the freshly-arrived gravity window and buzz the wrist if the user has
-     * been seated too long. NO offload-timer change — a read-only hook on an event that already happens,
-     * so the nudge lags the stillness by the offload cadence (~7-15 min). Best-effort.
-     *
-     * All gating + de-dup lives in the engine: we only supply honest inputs (recent gravity, the live
-     * worn flag, the prefs→[SedentaryConfig]/[SedentaryState]) and persist the engine's `nextState`. The
-     * engine acts only when this offload advanced the newest gravity ts (a replayed / no-new-rows sync
-     * can't re-buzz), only for a bout whose end is still current, only through its mayBuzz gate (master /
-     * quiet hours / worn / active-hours-by-bout-end-time), and either re-nudges a continuing bout on the
-     * user's cadence or alerts a distinct new bout separated by movement.
-     */
-    private fun maybeBuzzInactivity() {
-        if (!InactivityPrefs.enabled(context)) return
-        ioScope.launch {
-            try {
-                val nowSec = System.currentTimeMillis() / 1000L
-                val from = nowSec - INACTIVITY_LOOKBACK_S
-                val grav = repository.gravitySamples(deviceId, from, nowSec)
-                if (grav.isEmpty()) return@launch
-
-                val decision = SedentaryDetector.evaluate(
-                    gravity = grav,
-                    state = InactivityPrefs.state(context),
-                    config = InactivityPrefs.config(context),
-                    worn = _state.value.worn,
-                    nowSec = nowSec,
-                    tzOffsetSec = InactivityPrefs.tzOffsetSec(nowSec),
-                )
-                // Persist the advanced de-dup state every run (the engine always advances
-                // lastProcessedGravityTs when a window arrived), so a replayed window can't re-buzz.
-                InactivityPrefs.saveState(context, decision.nextState)
-
-                if (decision.shouldBuzz) {
-                    handler.post { buzz(decision.buzzLoops) }
-                    val mins = ((decision.bout?.durationS ?: 0.0) / 60).toInt()
-                    log("Inactivity: nudged after a $mins-min sedentary stretch.")
-                }
-            } catch (t: Throwable) {
-                log("Inactivity: check failed (${t.message})")
-            }
-        }
-    }
-
-    /**
-     * L3 closed-loop stress check-in (v5 haptic-biofeedback). On the same natural offload completion that
-     * drives [maybeBuzzInactivity], run the shipped, unit-tested [StressOnsetDetector] over the live R-R
-     * buffer: a FRESH, non-metabolic HRV dip while still fires a single confirming buzz + a passive in-app
-     * card via [StressNudgeCenter.present]. NEVER a push, NEVER a diagnosis — "stress" is an autonomic
-     * proxy vs the user's OWN baseline. All gating + de-dup is in the engine; we only supply honest inputs
-     * (the rolling R-R, the live HR, recent motion, the worn flag) and persist the engine's [nextState] so
-     * a replayed window can't re-fire. Master/sub toggles + quiet hours come from [BiofeedbackPrefs].
-     *
-     * See docs/superpowers/specs/2026-06-19-v5-haptic-biofeedback-design.md (L3).
-     */
-    private fun maybeNudgeStress() {
-        val config = BiofeedbackPrefs.stressConfig(context)
-        // Cheap master gate before any DB work — inert when the feature/auto-nudge is off.
-        if (!config.enabled || !config.autoNudge) return
-        ioScope.launch {
-            try {
-                val nowSec = System.currentTimeMillis() / 1000L
-                // Recent wrist-motion (g): the smoothed activity intensity over the freshly-arrived
-                // gravity window, the same primitive SedentaryDetector reuses. Null when there's no
-                // recent gravity — the engine then leans on the resting-HR band gate (spec Q3).
-                val from = nowSec - INACTIVITY_LOOKBACK_S
-                val grav = runCatching { repository.gravitySamples(deviceId, from, nowSec) }.getOrDefault(emptyList())
-                val recentMotionG = WorkoutDetector.activitySeries(grav).lastOrNull()?.intensity
-
-                val live = _state.value
-                val decision = StressOnsetDetector.evaluate(
-                    rrBuffer = live.rrRecent,
-                    currentHR = live.heartRate?.toDouble(),
-                    recentMotionG = recentMotionG,
-                    // We never offer the cue over a manual Breathe/L1/L2 session; the BLE layer doesn't
-                    // track that, so leave it false — the in-app card is also suppressed by its own UI.
-                    sessionActive = false,
-                    state = BiofeedbackPrefs.loadStressState(context),
-                    config = config,
-                    nowSec = nowSec,
-                    tzOffsetSec = InactivityPrefs.tzOffsetSec(nowSec),
-                )
-                // Persist the advanced de-dup/EMA state every run so a replayed window can't re-fire.
-                BiofeedbackPrefs.saveStressState(context, decision.nextState)
-
-                if (decision.shouldNudge) {
-                    handler.post { buzz(decision.buzzLoops) }
-                    StressNudgeCenter.present(
-                        fastRMSSD = decision.fastRMSSD,
-                        baselineRMSSD = decision.baselineRMSSD,
-                    )
-                    log("Stress check-in: nudged on a fresh non-metabolic HRV dip.")
-                }
-            } catch (t: Throwable) {
-                log("Stress check-in: check failed (${t.message})")
-            }
-        }
-    }
-
-    /**
-     * Rename the WHOOP 4.0's BLE advertising name (the name the OS shows in Bluetooth) via
-     * SET_ADVERTISING_NAME (cmd 77). Payload `[0x00,0x00] + UTF-8 name + [0x00]`, clamped to 24 UTF-8
-     * bytes so it can't overflow the advertising packet; the strap reboots to apply, so the new name
-     * appears on the next connect (the OS re-reads it). WHOOP 4.0 only — a 5/MG uses puffin framing and
-     * a different device-config path. Requires a bonded link. Result via [LiveState.renameStatus].
-     * Port of macOS BLEManager.renameStrap. Reversible: rename again any time.
-     */
-    fun renameStrap(rawName: String) {
-        val name = rawName.trim()
-        if (connectedFamily != DeviceFamily.WHOOP4) {
-            _state.value = _state.value.copy(renameStatus = "Renaming is WHOOP 4.0 only.")
-            log("Strap rename: WHOOP 4.0 only — ignored.")
-            return
-        }
-        if (!_state.value.connected || !_state.value.bonded) {
-            _state.value = _state.value.copy(renameStatus = "Connect and pair your strap first.")
-            return
-        }
-        if (name.isEmpty()) {
-            _state.value = _state.value.copy(renameStatus = "Enter a name first.")
-            return
-        }
-        // Clamp to 24 UTF-8 bytes on a whole-character boundary (never split a multibyte char), leaving
-        // room for the rest of the BLE advertising structure. Mirrors WhoopCommand.advertisingNamePayload.
-        var clamped = name
-        while (clamped.toByteArray(Charsets.UTF_8).size > 24) clamped = clamped.dropLast(1)
-        val payload = byteArrayOf(0, 0) + clamped.toByteArray(Charsets.UTF_8) + byteArrayOf(0)
-        send(CommandNumber.SET_ADVERTISING_NAME, payload, withResponse = true)
-        log("Strap rename: wrote advertising name=$clamped")
-        _state.value = _state.value.copy(
-            renameStatus = "Sent — your strap will reboot to apply, then reconnect with the new name.",
-        )
-    }
-
-    /**
      * Refresh the battery reading on demand ("Refresh battery", screen entry).
      *
      * Source is FAMILY-SPECIFIC (#77): on a WHOOP 4.0 the standard 0x2A19 characteristic is a STUB that
@@ -1573,7 +1343,6 @@ class WhoopBleClient(
             send(CommandNumber.GET_BATTERY_LEVEL)
             return
         }
-        val ops = gattOps ?: return
         val batt = g.getService(BATTERY_SERVICE)?.getCharacteristic(BATTERY_CHAR)
         if (batt != null && (batt.properties and BluetoothGattCharacteristic.PROPERTY_READ) != 0) {
             // safeGatt: a dead binder here (radio off mid-link, #314) tears down instead of crashing.
@@ -1582,55 +1351,6 @@ class WhoopBleClient(
         } else {
             log("Battery Level read unavailable; relying on notifications")
         }
-    }
-
-    /**
-     * Arm the strap's **firmware** alarm to buzz at [epochSec] (absolute UTC seconds). The strap fires
-     * at that instant even if the phone is asleep or NOOP is closed. SET_CLOCK is sent first so the
-     * strap's RTC is UTC-correct (a wrong RTC fires the alarm at the wrong wall-clock time). Payload =
-     * `[0x01] + u32 LE epoch + [0x00, 0x00]`. Port of macOS `BLEManager.armStrapAlarm`. WHOOP 4.0; on
-     * 5/MG `send()` drops it (the 5/MG command set isn't verified for this yet).
-     */
-    fun armStrapAlarm(epochSec: Long) {
-        if (connectedFamily == DeviceFamily.WHOOP5) {
-            // 5/MG SET_ALARM_TIME is REVISION_4 (the strap arms its own RTC alarm + fires the wake
-            // haptic itself). EXPERIMENTAL/UNCONFIRMED on our side — gated behind the Experimental
-            // probes opt-in so a normal user can't rely on an alarm that might silently not fire.
-            // The strap maintains its RTC from the connect handshake / history sync, so no SET_CLOCK
-            // here. (PR #85, AlarmPayload)
-            if (!PuffinExperiment.from(context).isEnabled) {
-                log("Alarm: 5/MG firmware alarm needs the Experimental toggle (unconfirmed) — not armed")
-                return
-            }
-            send(CommandNumber.SET_ALARM_TIME, AlarmPayload.build(epochSec * 1000L))
-            log("Alarm: armed 5/MG rev4 EXPERIMENTAL (epoch $epochSec)")
-            return
-        }
-        sendSetClockBothForms()
-        val e = epochSec.toInt()
-        val payload = byteArrayOf(
-            0x01,
-            (e and 0xFF).toByte(),
-            ((e shr 8) and 0xFF).toByte(),
-            ((e shr 16) and 0xFF).toByte(),
-            ((e shr 24) and 0xFF).toByte(),
-            0x00, 0x00,
-        )
-        send(CommandNumber.SET_ALARM_TIME, payload)
-        log("Alarm: armed (epoch $epochSec)")
-    }
-
-    /** Clear the strap's firmware alarm. Port of macOS `BLEManager.disableStrapAlarm`. */
-    fun disableStrapAlarm() {
-        if (connectedFamily == DeviceFamily.WHOOP5) {
-            // 5/MG DISABLE_ALARM is REVISION_2 [0x02, 0xFF]. Sent unconditionally (clearing is safe
-            // even if arming was gated off — a no-op on a strap with no alarm set). (PR #85)
-            send(CommandNumber.DISABLE_ALARM, AlarmPayload.disableRev2())
-            log("Alarm: disarmed (5/MG rev2)")
-            return
-        }
-        send(CommandNumber.DISABLE_ALARM, byteArrayOf(0x01))
-        log("Alarm: disarmed")
     }
 
     /**
@@ -2920,33 +2640,8 @@ class WhoopBleClient(
         backfiller.begin(connectedFamily)   // family drives the +4 puffin offset for 5/MG (#78)
         backfilling = true
         ackedChunksThisSession = 0
-        decodedChunksThisSession = 0
-        consoleChunksThisSession = 0
-        offloadFramesThisSession = 0
-        historicalKickSent = false
         _state.value = _state.value.copy(backfilling = true, syncChunksThisSession = 0)
-        // Opt-in raw capture (research aid): pref read fresh per session, like the probes gate.
-        if (connectedFamily == DeviceFamily.WHOOP5 && PuffinExperiment.from(context).isCaptureEnabled) {
-            startWhoop5BackfillCapture()
-        }
-        if (connectedFamily == DeviceFamily.WHOOP5) {
-            // Re-apply the Broadcast-HR device-config flag if the user opted in (#181).
-            if (PuffinExperiment.from(context).broadcastHr) setBroadcastHr(true)
-            // Goose parity, hardware-validated (#78 fork): query the strap's stored range first and
-            // fire the transfer on its SUCCESS response (PENDING precedes it). FAIL-OPEN: real
-            // hardware sometimes swallows the first GET_DATA_RANGE entirely, so a 2s fallback fires
-            // the transfer anyway — the gate can delay the kick but never block it. WHOOP4 keeps its
-            // proven blind-fire path untouched.
-            send(CommandNumber.GET_DATA_RANGE, byteArrayOf(), withResponse = true)
-            handler.postDelayed({
-                if (backfilling && !historicalKickSent) {
-                    log("Backfill: GET_DATA_RANGE unanswered — requesting history anyway (fail-open)")
-                    sendHistoricalKick()
-                }
-            }, DATA_RANGE_GATE_MS)
-        } else {
-            sendHistoricalKick()
-        }
+        send(CommandNumber.SEND_HISTORICAL_DATA, byteArrayOf(0), withResponse = true)
         armBackfillTimeout()
         log("Backfill: session started — historical offload requested")
     }
@@ -3065,65 +2760,10 @@ class WhoopBleClient(
     private fun exitBackfilling(reason: String) {
         if (!backfilling) return
         backfilling = false
-        // #174: a backfill just ended. Start (or extend) the deep-packet cooldown from this instant so
-        // any type-0x2F records the strap flushes in the seconds after the session aren't miscounted as
-        // the live R22 stream — they're the offload's tail.
-        lastOffloadFrameAtMs = System.currentTimeMillis()
-        // Record an honest sync outcome so a cloud-free user can tell sync is working (or stuck):
-        // HISTORY_COMPLETE stamps lastSyncAt + clears any error; an idle-watchdog timeout surfaces a
-        // non-silent error. A plain disconnect mid-sync leaves both as-is (not a failure — the next
-        // connect re-offloads). The freshly-published count is preserved as the progress read. (PR #85)
-        val nowSec = System.currentTimeMillis() / 1000L
-        // #77 / #214 family: a sync that COMPLETED but banked NO sensor records ⇒ the strap isn't
-        // saving to flash (its RTC lost sync). Surface the actionable fix instead of a silent "synced".
-        // The signal had ONE shape — console-only across ≥3 chunks — so a NEAR-EMPTY completion
-        // (metadata-only ENDs, zero rows persisted, FEWER than 3 console frames) slipped through to the
-        // silent branch (#214). Broaden it: a HISTORY_COMPLETE that decoded nothing AND persisted ZERO
-        // sensor rows is ALSO "banked nothing", regardless of console-frame count. The #126 guard is
-        // unchanged — the banner still only fires once SUSTAINED — so a genuinely caught-up strap that
-        // banked rows on an earlier cycle won't trip it.
-        val (bankedSensorRecords, bankedNothingRaw) = classifyCompletedOffload(
-            decodedChunks = decodedChunksThisSession,
-            consoleChunks = consoleChunksThisSession,
-            rowsPersisted = backfiller.sessionRowsPersisted,
+        _state.value = _state.value.copy(
+            backfilling = false,
+            syncChunksThisSession = ackedChunksThisSession, // publish the final count
         )
-        val bankedNothing = reason == "HISTORY_COMPLETE" && bankedNothingRaw
-        // #126: only escalate to the clock-lost banner once emptiness is SUSTAINED. A banking cycle (any
-        // decoded records / rows persisted) clears the streak, so a single transient empty cycle on a
-        // healthy strap stays silent. Track on every completed sync so banking cycles reset it.
-        val sustainedEmpty = if (reason == "HISTORY_COMPLETE")
-            emptySyncTracker.recordCompletedSync(
-                bankedSensorRecords = bankedSensorRecords,
-                consoleOnly = bankedNothingRaw,
-            ) else false
-        if (bankedNothing) {
-            val detail = if (consoleChunksThisSession >= 3)
-                "console-only across $consoleChunksThisSession chunks"
-            else "metadata-only, 0 sensor rows persisted"
-            log(
-                "Backfill: completed but the strap banked no sensor history ($detail); " +
-                    "consecutive empty syncs = ${emptySyncTracker.consecutiveEmptySyncs}.",
-            )
-        }
-        _state.value = when (reason) {
-            "HISTORY_COMPLETE" -> _state.value.copy(
-                backfilling = false,
-                syncChunksThisSession = ackedChunksThisSession,
-                lastSyncAt = nowSec,
-                lastSyncError = if (bankedNothing && sustainedEmpty)
-                    "Synced, but your strap had no stored history to hand over — only its diagnostic output. This usually means its clock has lost sync, so it isn't saving data to flash. Fully charge it to 100%, then reconnect, and it should start banking again."
-                else null,
-            )
-            "timeout" -> _state.value.copy(
-                backfilling = false,
-                syncChunksThisSession = ackedChunksThisSession,
-                lastSyncError = "Sync interrupted — the strap went quiet. It will retry on the next sync.",
-            )
-            else -> _state.value.copy(
-                backfilling = false,
-                syncChunksThisSession = ackedChunksThisSession,
-            )
-        }
         handler.removeCallbacks(backfillTimeoutRunnable)
         backfillFrameQueue.clear()
         closeWhoop5BackfillCapture(flushSummary = true)
@@ -3317,8 +2957,12 @@ class WhoopBleClient(
         // flushStandardHR() calls in didDisconnectPeripheral). Runs on the IO scope.
         ioScope.launch { flushLive(); flushStandardHr() }
 
-        // Reset all per-connection state and clear UI flags.
-        _state.value = _state.value.copy(connected = false, bonded = false, encryptedBond = false)
+        // Reset all per-connection state and clear UI flags (incl. the syncing pill — a dropped link
+        // mid-offload must not leave "Syncing strap history…" stuck on, #77).
+        _state.value = _state.value.copy(
+            connected = false, bonded = false, encryptedBond = false,
+            backfilling = false, syncChunksThisSession = 0,
+        )
         reset()
 
         // close() can itself throw DeadObjectException on a dead binder — teardown must NEVER throw,

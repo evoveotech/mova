@@ -52,9 +52,6 @@ fun IntelligenceScreen(vm: AppViewModel) {
     val days by vm.recentDays.collectAsStateWithLifecycle()
     val live by vm.live.collectAsStateWithLifecycle()
 
-    // Effort display scale (#268) — routes every Effort value/label on this screen. Display-only.
-    val effortScale = UnitPrefs.effortScale(LocalContext.current)
-
     // Newest first for the per-day list (macOS ForEach renders most-recent at top).
     val ordered = remember(days) { days.reversed() }
 
@@ -95,11 +92,9 @@ fun IntelligenceScreen(vm: AppViewModel) {
         item { ModelBreakdownCard(effortScale) }
 
         if (ordered.isEmpty()) {
-            item {
-                // While the strap is mid-offload, say so — an empty list reads as final otherwise (#77).
-                if (live.backfilling) SyncingHistoryNote(chunks = live.syncChunksThisSession)
-                EmptyNote()
-            }
+            // While the strap is mid-offload, say so — an empty list reads as final otherwise (#77).
+            if (live.backfilling) SyncingHistoryNote(chunks = live.syncChunksThisSession)
+            EmptyNote()
         } else {
             item {
                 // Header row: section label left, range control right. Lets you narrow the
