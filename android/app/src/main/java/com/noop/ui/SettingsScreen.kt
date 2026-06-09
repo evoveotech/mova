@@ -74,8 +74,6 @@ import com.noop.analytics.Zones
 import com.noop.ble.PuffinExperiment
 import com.noop.ble.WhoopModel
 import com.noop.data.DataBackup
-import com.noop.ingest.RawSensorExport
-import com.noop.ingest.WhoopCsvExporter
 import com.noop.update.UpdateCheck
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -1473,41 +1471,12 @@ fun SettingsScreen(vm: AppViewModel) {
                     StatePill("v${BuildConfig.VERSION_NAME}", tone = StrandTone.Neutral, showsDot = false)
                 }
 
-                // Project home — NOOP's code, releases, issues and wiki now live on its own
-                // independent forge at noop.fans (after the project's GitHub was suspended).
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Palette.accent.copy(alpha = 0.10f))
-                        .border(1.dp, Palette.accent.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
-                        .clickable {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://noop.fans/NoopApp/noop"))
-                            try {
-                                context.startActivity(intent)
-                            } catch (_: ActivityNotFoundException) {
-                                Toast.makeText(context, "noop.fans/NoopApp/noop", Toast.LENGTH_LONG).show()
-                            }
-                        }
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
-                        .semantics { contentDescription = "Project home and source at noop.fans" },
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Project home & source", style = NoopType.body, color = Palette.textPrimary)
-                        Text(
-                            "noop.fans — code, releases, issues and the wiki.",
-                            style = NoopType.caption,
-                            color = Palette.textTertiary,
-                        )
-                    }
-                }
-
-                // Check for updates — a single, user-initiated call to the project's public releases API (noop.fans)
+                // Check for updates — a single, user-initiated call to GitHub's public releases API
                 // when the button is tapped. No background polling, no auto-update; nothing about you
                 // is sent. Android already holds INTERNET (for the opt-in Coach), so this adds nothing.
                 var updChecking by remember { mutableStateOf(false) }
                 var updResult by remember { mutableStateOf<UpdateCheck.Result?>(null) }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1543,53 +1512,25 @@ fun SettingsScreen(vm: AppViewModel) {
                                     "You're on the latest (${r.version}).",
                                     style = NoopType.footnote, color = Palette.textSecondary,
                                 )
+                            is UpdateCheck.Result.Available ->
+                                Button(
+                                    onClick = {
+                                        context.startActivity(
+                                            Intent(Intent.ACTION_VIEW, Uri.parse(r.url)),
+                                        )
+                                    },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Palette.accent, contentColor = Palette.surfaceBase,
+                                    ),
+                                ) { Text("Download ${r.version}", style = NoopType.captionNumber) }
                             UpdateCheck.Result.Failed ->
                                 Text(
                                     "Couldn't check. Try again.",
                                     style = NoopType.footnote, color = Palette.statusWarning,
                                 )
-                            else -> {}
+                            null -> {}
                         }
                     }
-
-                    // Update available: show what's new, with a download straight to the release.
-                    (updResult as? UpdateCheck.Result.Available)?.let { avail ->
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Palette.surfaceInset)
-                                .border(1.dp, Palette.accent.copy(alpha = 0.3f), RoundedCornerShape(10.dp))
-                                .padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    "Version ${avail.version} is available",
-                                    style = NoopType.subhead, color = Palette.textPrimary,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Button(
-                                    onClick = {
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(avail.url)))
-                                    },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = Palette.accent, contentColor = Palette.surfaceBase,
-                                    ),
-                                ) { Text("Download", style = NoopType.captionNumber) }
-                            }
-                            if (avail.notes.isNotEmpty()) {
-                                Text(
-                                    avail.notes,
-                                    style = NoopType.footnote, color = Palette.textSecondary,
-                                    modifier = Modifier
-                                        .heightIn(max = 160.dp)
-                                        .verticalScroll(rememberScrollState()),
-                                )
-                            }
-                        }
-                    }
-
                     Text(
                         "Checks GitHub for the latest version when you tap — nothing else is sent.",
                         style = NoopType.footnote, color = Palette.textTertiary,

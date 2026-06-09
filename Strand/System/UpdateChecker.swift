@@ -1,8 +1,8 @@
 import Foundation
 import WhoopProtocol
 
-/// User-initiated "Check for updates": one call to the project's PUBLIC releases API (noop.fans),
-/// made ONLY when the user taps the button. No background polling and no auto-update — it just reads the latest version
+/// User-initiated "Check for updates": one call to GitHub's PUBLIC releases API, made ONLY when the
+/// user taps the button. No background polling and no auto-update — it just reads the latest version
 /// number and compares it to the installed one; nothing about the user is sent. (Uses the
 /// network-client entitlement, which is otherwise only for the opt-in, off-by-default AI Coach.)
 @MainActor
@@ -12,13 +12,13 @@ final class UpdateChecker: ObservableObject {
         case idle
         case checking
         case upToDate(version: String)
-        case available(version: String, url: URL, notes: String)
+        case available(version: String, url: URL)
         case failed
     }
 
     @Published var state: State = .idle
 
-    private static let endpoint = URL(string: "https://noop.fans/api/v1/repos/NoopApp/noop/releases/latest")!
+    private static let endpoint = URL(string: "https://api.github.com/repos/NoopApp/noop/releases/latest")!
 
     func check(currentVersion: String) {
         guard state != .checking else { return }
@@ -37,23 +37,12 @@ final class UpdateChecker: ObservableObject {
                     return
                 }
                 let latest = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
-                let notes = Self.cleanNotes(json["body"] as? String ?? "")
                 state = VersionCheck.isNewer(latest, than: currentVersion)
-                    ? .available(version: latest, url: url, notes: notes)
+                    ? .available(version: latest, url: url)
                     : .upToDate(version: latest)
             } catch {
                 state = .failed
             }
         }
-    }
-
-    /// Turn a GitHub release body into a short, readable "what's new" for an inline preview: drop the
-    /// "Downloads"/footer boilerplate, strip the heaviest markdown markers, and cap the length.
-    static func cleanNotes(_ body: String) -> String {
-        var s = body.components(separatedBy: "Downloads").first ?? body
-        for marker in ["**", "## ", "# "] { s = s.replacingOccurrences(of: marker, with: "") }
-        s = s.trimmingCharacters(in: .whitespacesAndNewlines)
-        if s.count > 700 { s = String(s.prefix(700)).trimmingCharacters(in: .whitespacesAndNewlines) + "…" }
-        return s
     }
 }

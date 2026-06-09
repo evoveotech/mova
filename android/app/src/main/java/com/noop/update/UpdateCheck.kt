@@ -7,7 +7,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * User-initiated "Check for updates": a single call to the project's PUBLIC releases API (noop.fans) that reads the
+ * User-initiated "Check for updates": a single call to GitHub's PUBLIC releases API that reads the
  * latest version and compares it to the installed one. It runs ONLY when the user taps the button —
  * there is no background polling and no auto-update. Nothing about the user is sent; it just reads a
  * version number. (Android already holds INTERNET for the opt-in AI Coach, so this adds no new
@@ -15,11 +15,11 @@ import java.net.URL
  */
 object UpdateCheck {
 
-    private const val ENDPOINT = "https://noop.fans/api/v1/repos/NoopApp/noop/releases/latest"
+    private const val ENDPOINT = "https://api.github.com/repos/NoopApp/noop/releases/latest"
 
     sealed interface Result {
         data class UpToDate(val version: String) : Result
-        data class Available(val version: String, val url: String, val notes: String) : Result
+        data class Available(val version: String, val url: String) : Result
         object Failed : Result
     }
 
@@ -38,8 +38,7 @@ object UpdateCheck {
                 val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
                 val latest = json.getString("tag_name").removePrefix("v")
                 val url = json.getString("html_url")
-                val notes = cleanNotes(json.optString("body", ""))
-                if (isNewer(latest, currentVersion)) Result.Available(latest, url, notes)
+                if (isNewer(latest, currentVersion)) Result.Available(latest, url)
                 else Result.UpToDate(latest)
             } finally {
                 conn.disconnect()
@@ -69,13 +68,4 @@ object UpdateCheck {
             .takeWhile { it.isDigit() || it == '.' }   // stop at "-demo" / build metadata
             .split(".")
             .mapNotNull { it.toIntOrNull() }
-
-    /** Turn a GitHub release body into a short, readable "what's new" for an inline preview: drop the
-     *  "Downloads"/footer boilerplate, strip the heaviest markdown markers, and cap the length. */
-    fun cleanNotes(body: String): String {
-        var s = body.substringBefore("Downloads")
-        for (marker in listOf("**", "## ", "# ")) s = s.replace(marker, "")
-        s = s.trim()
-        return if (s.length > 700) s.take(700).trim() + "…" else s
-    }
 }

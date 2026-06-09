@@ -92,18 +92,6 @@ struct SettingsView: View {
     /// "What's New" changelog sheet, reachable any time from About.
     @State private var showWhatsNew = false
 
-    /// "How your scores work" explainer sheet, reachable any time from About.
-    @State private var showScoringGuide = false
-
-    /// Steps-estimate calibration sheet (WHOOP 4.0). Reached from the Profile card's "Steps estimate"
-    /// tap-through; explains the estimate, shows the current fit + a recent estimated-vs-phone table,
-    /// and offers a manual coefficient override. See [StepsCalibrationSheet].
-    @State private var showStepsCalibration = false
-
-    /// iOS environment-diagnostics sheet (device, iOS+build, Data Protection, background refresh,
-    /// low-power, sideload + cert expiry). iOS-only; the macOS strap log already carries OS + version.
-    @State private var showDiagnostics = false
-
     /// User-initiated GitHub release check behind the About "Check for updates" button.
     @StateObject private var updateChecker = UpdateChecker()
     @Environment(\.openURL) private var openURL
@@ -1247,46 +1235,9 @@ struct SettingsView: View {
                     .tint(StrandPalette.accent)
                 }
 
-                // How your scores work — the honest explainer for Charge / Effort / Rest and the
-                // confidence labels. Always reachable here, mirroring the "What's new" affordance.
-                Button {
-                    showScoringGuide = true
-                } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: "questionmark.circle")
-                            .foregroundStyle(StrandPalette.accent)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("How your scores work")
-                                .font(StrandFont.body)
-                                .foregroundStyle(StrandPalette.textPrimary)
-                            Text("Charge, Effort and Rest — and how they differ from WHOOP.")
-                                .font(StrandFont.footnote)
-                                .foregroundStyle(StrandPalette.textTertiary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(StrandPalette.textTertiary)
-                            .accessibilityHidden(true)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("How your scores work")
-
-                #if os(iOS)
-                // iOS reality & diagnostics — honest expectations for a sideloaded iPhone build, plus a
-                // one-tap environment dump (device, iOS+build, Data Protection, background refresh,
-                // low-power, sideload expiry) for bug reports. iOS-only; macOS doesn't have these gotchas.
-                iosDiagnosticsRow
-                iphoneExpectations
-                #endif
-
                 // Check for updates — a single, user-initiated read of GitHub's public releases API.
                 // No background polling, no auto-update; sends nothing about you, just reads the version.
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 10) {
                         Button {
                             updateChecker.check(currentVersion: AppChangelog.currentVersion)
@@ -1304,85 +1255,33 @@ struct SettingsView: View {
                         .buttonStyle(.bordered)
                         .disabled(updateChecker.state == .checking)
 
-                        if case .upToDate(let v) = updateChecker.state {
+                        switch updateChecker.state {
+                        case .upToDate(let v):
                             Text("You're on the latest (\(v)).")
                                 .font(StrandFont.footnote)
                                 .foregroundStyle(StrandPalette.textSecondary)
-                        } else if case .failed = updateChecker.state {
+                        case .available(let v, let url):
+                            Button {
+                                openURL(url)
+                            } label: {
+                                Label("Download \(v)", systemImage: "arrow.down.circle.fill")
+                                    .padding(.horizontal, 4)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(StrandPalette.accent)
+                        case .failed:
                             Text("Couldn't check. Try again.")
                                 .font(StrandFont.footnote)
                                 .foregroundStyle(StrandPalette.statusWarning)
+                        default:
+                            EmptyView()
                         }
                         Spacer()
                     }
-
-                    // Update available: show what's new, with a download straight to the release.
-                    if case .available(let v, let url, let notes) = updateChecker.state {
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack {
-                                Text("Version \(v) is available")
-                                    .font(StrandFont.subhead)
-                                    .foregroundStyle(StrandPalette.textPrimary)
-                                Spacer()
-                                Button {
-                                    openURL(url)
-                                } label: {
-                                    Label("Download", systemImage: "arrow.down.circle.fill")
-                                        .padding(.horizontal, 4)
-                                }
-                                .buttonStyle(.borderedProminent)
-                                .tint(StrandPalette.accent)
-                            }
-                            if !notes.isEmpty {
-                                ScrollView {
-                                    Text(notes)
-                                        .font(StrandFont.footnote)
-                                        .foregroundStyle(StrandPalette.textSecondary)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                }
-                                .frame(maxHeight: 150)
-                            }
-                        }
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(StrandPalette.surfaceInset,
-                                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .stroke(StrandPalette.accent.opacity(0.3), lineWidth: 1)
-                        )
-                    }
-
-                    Text("Checks the project's home (noop.fans) for the latest version when you tap — nothing else is sent.")
+                    Text("Checks GitHub for the latest version when you tap — nothing else is sent.")
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textTertiary)
                 }
-
-                // Project home — NOOP's code, releases, issues and wiki now live on its own
-                // independent forge at noop.fans (after the project's GitHub was suspended).
-                Link(destination: URL(string: "https://noop.fans/NoopApp/noop")!) {
-                    HStack(spacing: 10) {
-                        Image(systemName: "chevron.left.forwardslash.chevron.right")
-                            .foregroundStyle(StrandPalette.accent)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("Project home & source")
-                                .font(StrandFont.body)
-                                .foregroundStyle(StrandPalette.textPrimary)
-                            Text("noop.fans — code, releases, issues and the wiki.")
-                                .font(StrandFont.footnote)
-                                .foregroundStyle(StrandPalette.textTertiary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer()
-                        Image(systemName: "arrow.up.right")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(StrandPalette.textTertiary)
-                            .accessibilityHidden(true)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .accessibilityLabel("Project home and source code at noop dot fans")
 
                 Text("A standalone companion for your WHOOP. Everything stays on this device — your history, your live stream, your numbers. Nothing is uploaded. NOOP is an independent, experimental project, not the WHOOP app.")
                     .font(StrandFont.subhead)
