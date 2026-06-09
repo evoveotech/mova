@@ -461,16 +461,7 @@ fun extractHistoricalStreams(
         if (kotlin.math.abs(clockOffset) <= staleThreshold) return rawTs
         val snapped = (if (clockOffset >= 0) clockOffset + snapGranularity / 2
                        else clockOffset - snapGranularity / 2) / snapGranularity * snapGranularity
-        val corrected = rawTs + snapped.toLong()
-        // A fully-drained strap whose RTC reset to ~epoch (year ~1971) reports a near-zero
-        // deviceClockRef while its frames still carry the true-unix rawTs; clockOffset is then
-        // ~decades and this "correction" hurls every historical sample into the future (field: year
-        // 2081), silently breaking sleep & recovery because the night never lands on the right day.
-        // A record can't post-date its own capture, so when corrected overshoots wall time the offset
-        // was bogus — keep the raw ts. Genuine stale (strap behind real time) has corrected <= wall,
-        // so this is a no-op there. (PR #471, @cataboysbusiness-debug)
-        if (corrected > wallClockRef + snapGranularity) return rawTs
-        return corrected
+        return rawTs + snapped.toLong()
     }
 
     val hr = ArrayList<HrRow>()
@@ -491,20 +482,6 @@ fun extractHistoricalStreams(
                 else if (frame.size > 4) frame[4].toInt() and 0xFF else -1
         when (t) {
             PacketType.HISTORICAL_DATA.rawValue -> {
-                // WHOOP 5/MG layout v26 = the 24 Hz optical PPG buffer. It carries no per-second HR
-                // (HR is PPG-derived on-device), so [decodeHistorical] returns null for it; instead we
-                // accumulate its waveform samples here and derive HR after the loop via [PpgHr] (#156).
-                // One v26 record == one strap second == 24 samples, appended in wire (time) order so the
-                // concatenated stream is contiguous at 24 Hz. The whole-second `ts` is the record's unix
-                // (sub-second resolution isn't needed — [PpgHr] indexes by sample position, not ts, and
-                // the emitted HR is per-second). The unix gets the same grossly-stale-RTC correction
-                // (FIX #72) as every other stream.
-                if (family == DeviceFamily.WHOOP5) {
-                    decodeWhoop5HistoricalV26(frame)?.let { rec ->
-                        val baseTs = correctedWall(rec.unix.toLong() and 0xFFFFFFFFL)
-                        for (v in rec.samples) ppgSamples.add(PpgHr.Sample(ts = baseTs, value = v))
-                    }
-                }
                 // type-47 carries the strap RTC's real-unix seconds. Correct for a grossly-stale RTC
                 // (FIX #72); a normal strap is unchanged (offset < threshold).
                 val p = decodeHistorical(frame, family) ?: continue

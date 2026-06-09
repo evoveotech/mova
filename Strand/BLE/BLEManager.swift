@@ -608,78 +608,6 @@ public final class BLEManager: NSObject, ObservableObject {
         state.encryptedBond = false
     }
 
-    // MARK: Multi-WHOOP (additive — inert on the single-WHOOP path)
-
-    /// Pin connections to ONE specific strap by its CBPeripheral.identifier.uuidString. The app sets
-    /// this to the active device's persisted `peripheralId` when it has one; pass nil to clear it
-    /// (back to "connect to the first WHOOP discovered" — the single-WHOOP default). An unparseable
-    /// string clears the pin rather than wedging the scan. Only `didDiscover` reads it; setting it
-    /// does NOT start/stop/redirect an in-flight connection on its own.
-    public func setPreferredPeripheral(_ uuidString: String?) {
-        guard let uuidString, let uuid = UUID(uuidString: uuidString) else {
-            preferredPeripheralUUID = nil
-            return
-        }
-        preferredPeripheralUUID = uuid
-    }
-
-    /// True when `p` is the strap we're pinned to — or when no pin is set (the single-WHOOP default, so
-    /// any WHOOP is acceptable and the legacy first-found behaviour is preserved byte-for-byte). The
-    /// attach/reconnect paths consult this so they can never adopt the WRONG already-connected strap on a
-    /// multi-WHOOP setup (the registry said one strap, the radio stayed on another — multi-WHOOP switch bug).
-    private func isPreferredPeripheral(_ p: CBPeripheral) -> Bool {
-        guard let preferred = preferredPeripheralUUID else { return true }
-        return p.identifier == preferred
-    }
-
-    /// Re-point which device id live WHOOP samples store under, when the active WHOOP changes (a
-    /// WHOOP↔WHOOP switch via the registry). Only the `SourceCoordinator` calls this, and only when a
-    /// DIFFERENT registered WHOOP becomes active — the single-WHOOP path leaves the seeded "my-whoop" id
-    /// in place (bootstrapStore set it; this is never called), so that path is byte-for-byte unchanged.
-    /// Sets the manager's `deviceId` AND re-points the in-flight Collector/Backfiller so the very next
-    /// flush / standard-HR persist / historical finishChunk attributes new samples to the new id —
-    /// without waiting for a relaunch or a full strap-switch store rebuild. The Collector reads
-    /// `deviceId` at persist time (live + 0x2A37 standard-HR paths) and the Backfiller at finishChunk,
-    /// so updating their mutable `deviceId` here is sufficient. Additive: nothing on the single-WHOOP
-    /// path invokes it, so with one WHOOP the id stays "my-whoop" throughout.
-    public func setActiveDeviceId(_ id: String) {
-        guard !id.isEmpty else { return }
-        deviceId = id
-        collector?.deviceId = id
-        backfiller?.deviceId = id
-    }
-
-    /// Add-a-WHOOP wizard: scan the selected family's WHOOP service and surface every nearby strap in
-    /// `discoveredWhoops` WITHOUT auto-connecting. Turns on the `isPresentingScan` flag that diverts
-    /// `didDiscover` to collect-not-connect, and uses duplicate-allowing scanning so RSSI refreshes.
-    /// The wizard MUST call `stopWhoopScan()` before any normal connect resumes — this mode owns the
-    /// central while active. No-op-to-the-connect-path: it never touches `peripheral`/bond state.
-    public func scanForWhoops() {
-        guard central.state == .poweredOn else {
-            log("Add-a-WHOOP scan: Bluetooth not powered on (state=\(central.state.rawValue))")
-            return
-        }
-        cancelScanFallback()            // no family-rotation timer should fire during a present-scan
-        isPresentingScan = true
-        discoveredWhoops = []           // fresh list each time the wizard opens the scan
-        central.stopScan()
-        // Allow duplicates so the wizard's RSSI/signal readout updates as straps move.
-        central.scanForPeripherals(
-            withServices: [selectedModel.scanService],
-            options: [CBCentralManagerScanOptionAllowDuplicatesKey: true]
-        )
-        log("Add-a-WHOOP scan: presenting nearby \(selectedModel.displayName) straps")
-    }
-
-    /// End the Add-a-WHOOP present-scan: stop scanning and clear `isPresentingScan` so `didDiscover`
-    /// returns to its normal auto-connect behaviour. Safe to call when not presenting (idempotent).
-    public func stopWhoopScan() {
-        guard isPresentingScan else { return }
-        isPresentingScan = false
-        central.stopScan()
-        log("Add-a-WHOOP scan: stopped")
-    }
-
     /// Apply the raw-outbox retention policy (24h synced window / 50MB unsynced cap).
     /// Called when the app enters the background; no-op without a concrete store.
     public func pruneRaw() {
@@ -1850,7 +1778,6 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         connectedPeripheralUUID = peripheral.identifier.uuidString
         state.connected = true
         state.encryptedBond = false   // re-proved per connection at the genuine-bond site (#69)
-        state.reconnectGuide = nil    // a connect succeeded — the stale-bond guide (if shown) is resolved
         lastDataAt = Date()
         log("Connected — discovering services")
         discoverPrimaryServices(on: peripheral)
@@ -1874,9 +1801,6 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         }
         state.connected = false
         state.encryptedBond = false   // cleared with didBond; next session must re-prove the bond (#69)
-        state.charging = nil          // a stale charging flag must not outlive the link
-        state.clearBiometrics()       // and a stale HR / R-R must not outlive the link either
-        state.liveFeedActive = false  // a drop while Live is open must not leave a stale "Stop live feed"
         didBond = false
         whoop5RealtimeArmed = false
         whoop5SessionStarted = false
@@ -2346,6 +2270,9 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                     // no user-visible benefit and can make the app feel hung during long offloads.
                     armBackfillTimeout()
                     routeBackfillFrame(frame)
+                    // …but a REAL-TIME physical gesture (double-tap / wrist) must still fire even mid-
+                    // offload (#69). Gated on ts≈now so replayed historical EVENTs (old ts) are ignored.
+                    router.dispatchLiveGestureIfFresh(frame: frame, now: strapClockNow)
                     continue
                 }
                 router.handle(frame: frame)                       // live/UI path
@@ -2392,6 +2319,9 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                         // preserve/order/process them in the sliced drain.
                         armBackfillTimeout()
                         routeBackfillFrame(frame)
+                        // A real-time double-tap / wrist gesture still fires during a 5/MG offload (which
+                        // runs for minutes, #69); the ts≈now gate rejects replayed historical EVENTs.
+                        router.dispatchLiveGestureIfFresh(frame: frame, now: strapClockNow)
                         continue
                     }
                     router.handle(frame: frame)

@@ -436,6 +436,11 @@ class WhoopBleClient(
          *  backfill offload is ignored. Port of Swift FrameRouter.liveGestureWindowSeconds (#69). */
         private const val LIVE_GESTURE_WINDOW_SECONDS = 45L
 
+        /** Live-gesture freshness window (seconds). A DOUBLE_TAP / WRIST_* event only updates live state
+         *  if its event_timestamp is within this of wall-now, so a *replayed historical* gesture during a
+         *  backfill offload is ignored. Port of Swift FrameRouter.liveGestureWindowSeconds (#69). */
+        private const val LIVE_GESTURE_WINDOW_SECONDS = 45L
+
         // MARK: Live-stream keep-alive (port of BLEManager.keepAlive*). The WHOOP firmware lets the
         // realtime HR stream lapse if it isn't re-armed, so a stuck-on-stale HR that only a manual
         // disconnect/reconnect fixes is really a missing keep-alive. We re-arm + poll battery every
@@ -1287,7 +1292,7 @@ class WhoopBleClient(
     fun prepareForModelSwitch() {
         disconnect()
         lastDevice = null   // don't auto-reconnect to the old strap; the next connect scans for the new model
-        _state.value = _state.value.copy(connected = false, bonded = false)
+        _state.value = _state.value.copy(connected = false, bonded = false, encryptedBond = false)
     }
 
     /**
@@ -1795,38 +1800,9 @@ class WhoopBleClient(
                 BluetoothProfile.STATE_CONNECTED -> {
                     // Port of didConnect: mark connected, negotiate a larger ATT MTU, THEN discover.
                     handler.removeCallbacks(scanTimeoutRunnable)
-                    _state.value = _state.value.copy(connected = true, advertisingName = g.device.name, scanning = false, statusNote = null, encryptedBond = false, reconnectGuide = null)
-                    // Multi-WHOOP: publish the connected strap's stable BLE address so SourceCoordinator can
-                    // adopt it onto the active registry device's peripheralId on first connect. Additive twin
-                    // of macOS BLEManager.connectedPeripheralUUID (set in didConnect). Decoupled from the
-                    // registry — the coordinator observes this; the connect flow below is unchanged.
-                    _connectedPeripheralAddress.value = g.device.address
-                    serviceDiscoveryKicked.set(false)
-                    // Capture link signal strength (logged via onReadRemoteRssi) — the scan
-                    // "Discovered … (rssi …)" line never fires on a direct/auto-reconnect, so a weak-link
-                    // sync (drops, busy storms) is otherwise undiagnosable. DEFERRED past the connect
-                    // handshake: Android runs ONE GATT op at a time, so reading RSSI here (before
-                    // requestMtu) could make requestMtu return false → MTU skipped → offload capped. A
-                    // stray read after setup is harmless (just no RSSI line). (PR #241)
-                    // safeGatt: a late RSSI read can land just after the radio went off (#314) — guard it.
-                    handler.postDelayed({
-                        gattOps?.let { safeGatt("readRemoteRssi") { it.readRemoteRssiCompat() } }
-                    }, RSSI_READ_DELAY_MS)
-                    // Request the larger MTU BEFORE discovery/subscribe so the offload isn't capped at
-                    // 20-byte notifications (the official app does this in its GATT init). Discovery is
-                    // gated on the result with a fallback timeout, so a stack that ignores requestMtu
-                    // can't stall the connect. (PR #85)
-                    val mtuOps = gattOps
-                    val mtuOk = mtuOps != null &&
-                        safeGatt("requestMtu") { mtuOps.requestMtuCompat(GATT_MTU) }
-                    if (mtuOk) {
-                        log("Connected — requesting MTU $GATT_MTU before discovery")
-                        handler.postDelayed({ kickServiceDiscovery(g, "mtu timeout") }, MTU_FALLBACK_MS)
-                    } else if (gatt != null) {
-                        // requestMtu returned false (stack ignored it) but the link is still alive —
-                        // discover directly. If safeGatt tore down (dead binder), gatt is null: skip.
-                        kickServiceDiscovery(g, "requestMtu rejected")
-                    }
+                    _state.value = _state.value.copy(connected = true, scanning = false, statusNote = null, encryptedBond = false)
+                    log("Connected — discovering services")
+                    g.discoverServices()
                 }
                 BluetoothProfile.STATE_DISCONNECTED -> {
                     // Port of didDisconnectPeripheral: tear down, then auto-rescan unless intentional.
@@ -1916,8 +1892,6 @@ class WhoopBleClient(
                 // these as REALTIME_DATA — the strap rejected them on the unauthenticated link), then arm
                 // realtime HR with puffin framing. Mirrors the macOS post-bond flow.
                 didBond = true
-                bondedDirectAttempt = false   // fast-path connect reached a real session (#78 fork)
-                staleDirectFailures = 0       // genuine bond — clear the wiped-bond counter (#84 parity)
                 _state.value = _state.value.copy(bonded = true, encryptedBond = true)   // genuine bond (#69)
                 log("WHOOP 5/MG: CLIENT_HELLO acked — link established; subscribing notify chars (experimental).")
                 g.getService(WHOOP5_SERVICE)?.let { svc ->
@@ -2227,27 +2201,8 @@ class WhoopBleClient(
                     }
 
                     if (!isGesture) {
-                        // Non-gesture events (BLE_BONDED, BATTERY_LEVEL, …) surface in "Last Event" —
-                        // except the live-HR stream toggle (BLE_REALTIME_HR_ON/OFF), which is internal
-                        // plumbing that fires on every connect and just confuses users (#92).
-                        if (!ev.startsWith("BLE_REALTIME_HR")) {
-                            _state.value = _state.value.copy(lastEvent = ev)
-                        }
-                        // Charging flag — wire observation: BATTERY_LEVEL u8 bit0 (4.0 @26 / 5.0 @30).
-                        // handleFrame also sees replayed HISTORICAL events during a backfill (old ts),
-                        // so gate exactly like the gestures below: live ungated, backfill only if fresh —
-                        // an old replayed charging=1 must not light the pill mid-sync.
-                        if (ev.startsWith("BATTERY_LEVEL")) {
-                            val ts = (parsed.parsed["event_timestamp"] as? Int)?.toLong()
-                            val nowSec = System.currentTimeMillis() / 1000L
-                            val fresh = !backfilling || (ts != null && ts > 0 &&
-                                kotlin.math.abs(nowSec - ts) <= LIVE_GESTURE_WINDOW_SECONDS)
-                            if (fresh) {
-                                (parsed.parsed["battery_charging"] as? Int)?.let {
-                                    _state.value = _state.value.copy(charging = it != 0)
-                                }
-                            }
-                        }
+                        // Non-gesture events (BLE_BONDED, BATTERY_LEVEL, …) surface unconditionally.
+                        _state.value = _state.value.copy(lastEvent = ev)
                     } else {
                         // Physical inputs — LIVE ONLY. handleFrame runs for EVERY frame (live AND during a
                         // backfill offload), so gate ONLY while backfilling: a replayed *historical* gesture
@@ -3375,19 +3330,8 @@ class WhoopBleClient(
         // flushStandardHR() calls in didDisconnectPeripheral). Runs on the IO scope.
         ioScope.launch { flushLive(); flushStandardHr() }
 
-        // Reset all per-connection state and clear UI flags (incl. the syncing pill — a dropped link
-        // mid-offload must not leave "Syncing strap history…" stuck on, #77). clearedBiometrics() also
-        // blanks HR / R-R / the rolling buffer so a stale heart rate or R-R strip can't outlive the link
-        // (parity with macOS LiveState.clearBiometrics — PR#191; the Android client previously cleared
-        // `charging` but left heartRate/rr stale).
-        _state.value = _state.value.clearedBiometrics().copy(
-            connected = false, bonded = false, encryptedBond = false,
-            backfilling = false, syncChunksThisSession = 0,
-            charging = null,   // a stale charging flag must not outlive the link
-        )
-        // Multi-WHOOP: the link is down — clear the published connected address so SourceCoordinator's
-        // adoption sink can't re-fire on a stale strap id (twin of macOS clearing connectedPeripheralUUID).
-        _connectedPeripheralAddress.value = null
+        // Reset all per-connection state and clear UI flags.
+        _state.value = _state.value.copy(connected = false, bonded = false, encryptedBond = false)
         reset()
 
         // close() can itself throw DeadObjectException on a dead binder — teardown must NEVER throw,

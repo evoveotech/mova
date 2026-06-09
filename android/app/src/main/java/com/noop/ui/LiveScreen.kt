@@ -95,36 +95,18 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
 
     val activeConnection = live.connected && live.bonded
 
-    // Live HR zone for the focal readout's colour world (presentation only — same shared HrZones model
-    // the live-workout screen uses). 0 = below Zone 1 / no HR yet.
-    val profile = remember { ProfileStore.from(context.applicationContext) }
-    val zoneSet = remember(profile.hrMax) { HrZones.zones(maxHR = profile.hrMax.toDouble()) }
-    val liveZone = bpm?.let { zoneSet.zoneNumber(it.toDouble()) } ?: 0
-
-    // HR-zone coaching state, shown read-only here; the toggles live in Automations.
-    val zoneCoaching by viewModel.zoneCoaching.collectAsStateWithLifecycle()
-    val zone5Bpm = zoneSet.zones.firstOrNull { it.number == 5 }?.lower?.roundToInt() ?: 0
-
-    ScreenScaffold(title = "Live Body Console", subtitle = "Current physiology, strap trust, and session controls") {
-
-        // Active band row (MW-6) — names the band the console is reading, with a "Manage devices"
-        // affordance that opens the Devices screen. Additive; the connect/disconnect controls below are
-        // untouched. Mirrors the iOS Live screen's active-band header + Manage-devices link.
-        ActiveBandRow(name = activeDeviceName ?: "WHOOP", onManageDevices = onManageDevices)
-
-        // Console header — the pill + a connection-mode badge (+ a live SYNCING badge during a history
-        // offload), with battery / worn / last-sync stats. Mirrors the macOS consoleHeader.
-        ConsoleHeader(live = live, activeConnection = activeConnection)
-
-        // Primary Connect affordance, surfaced ABOVE the fold whenever there's no link — the real
-        // Connect control otherwise lives far below, past the Signal Trust grid, so an offline user
-        // saw only inert copy up top. Gated purely on `!live.connected`, so it disappears the instant
-        // the radio connects. Mirrors the macOS offlineConnectCallout.
-        if (!live.connected) {
-            OfflineConnectCallout(
-                scanning = live.scanning,
-                onConnect = { requestConnect() },
-            )
+        // Connection pill row.
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            // encryptedBond → green "Bonded"; the 5/MG live-HR shortcut (bonded but no genuine encrypted
+            // bond) → amber "Live HR (not fully paired)" so users know the encrypted channel isn't up (#69).
+            val (label, tone) = when {
+                live.encryptedBond -> "Bonded" to StrandTone.Positive
+                live.bonded -> "Live HR (not fully paired)" to StrandTone.Warning
+                live.connected -> "Connected" to StrandTone.Warning
+                live.scanning -> "Searching…" to StrandTone.Warning
+                else -> "Disconnected" to StrandTone.Critical
+            }
+            StatePill(label, tone = tone, pulsing = live.bonded || live.scanning)
         }
 
         // Why it's in this state and what to try (permission, strap busy, not found…).
