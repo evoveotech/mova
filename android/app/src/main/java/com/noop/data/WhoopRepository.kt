@@ -287,66 +287,9 @@ class WhoopRepository(private val dao: WhoopDao) {
     suspend fun hrSamples(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT) =
         dao.hrSamples(deviceId, from, to, limit)
 
-    /** Raw measured HR only (no v26 PPG-derived union) for the raw-sensor diagnostic export. */
-    suspend fun rawHrSamples(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT) =
-        dao.rawHrSamples(deviceId, from, to, limit)
-
-    /** v26 PPG-derived HR samples (own stream) for the raw-sensor diagnostic export. (#156) */
-    suspend fun ppgHrSamples(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT) =
-        dao.ppgHrSamples(deviceId, from, to, limit)
-
     /** Downsampled HR (mean bpm per [bucketSeconds]) for the strap, for the Today 24h trend chart. */
     suspend fun hrBuckets(deviceId: String, from: Long, to: Long, bucketSeconds: Long = 300L) =
         dao.hrBuckets(deviceId, from, to, bucketSeconds)
-
-    /**
-     * DISPLAY-ONLY: reconcile a workout's shown HR with the strap trace that actually drives its
-     * graph / zones / effort (#77, #499). The detail screen always charts and zone-bins the strap's
-     * own ~1 Hz samples over [startTs, endTs] (under [strapDeviceId]); the displayed Avg HR comes from
-     * the stored `avgHr` column. Those two can DIVERGE — a hand-edited Avg (128→139) changes the number
-     * but not the trace, so the average no longer matches the graph/zones/effort (#499). Here we make the
-     * stored field defer to the trace whenever the trace is present:
-     *
-     *  - STRAP-NATIVE rows (source "manual" or detected "<id>-noop") are charted/zoned/scored straight
-     *    from this strap trace, so their Avg HR is ALWAYS recomputed as the true mean of those samples —
-     *    a manual edit can no longer drift it out of agreement with the graph. (max likewise → true peak.)
-     *  - IMPORTED rows (Apple Health / Health Connect / Whoop CSV) carry their OWN avg/max from the
-     *    import; we only FILL them when null (and the strap happened to be worn), never override a real
-     *    imported value with strap-derived numbers.
-     *
-     * Requires [minSamples] (~1 min of data) so a few stray samples can't fabricate an average, and caps
-     * the lookups so a huge history can't jank first paint. NEVER persisted — the derived value is a
-     * read-time projection of the trace (the workout PK upsert would wipe it anyway, and re-deriving on
-     * every load keeps display == graph == zones == effort by construction).
-     */
-    suspend fun fillWorkoutHrFromStrap(
-        rows: List<WorkoutRow>,
-        strapDeviceId: String = "my-whoop",
-        minSamples: Long = 60,
-        cap: Int = 300,
-    ): List<WorkoutRow> {
-        var budget = cap
-        return rows.map { row ->
-            if (row.endTs <= row.startTs || budget <= 0) return@map row
-            // Strap-native rows are graphed/zoned/scored from the strap trace, so their Avg HR must come
-            // from that same trace (recompute, overriding any stored/edited value). Imported rows keep
-            // their own avg/max and are only filled when missing.
-            val src = row.source.lowercase()
-            val strapNative = src == "manual" || src.endsWith("-noop")
-            if (!strapNative && row.avgHr != null) return@map row
-            budget -= 1
-            val stats = dao.hrWindowStats(strapDeviceId, row.startTs, row.endTs)
-            if (stats.n >= minSamples && stats.avg != null && stats.max != null) {
-                if (strapNative) {
-                    // True mean / peak of the very samples the graph + zones + effort use.
-                    row.copy(avgHr = stats.avg.roundToInt(), maxHr = stats.max)
-                } else {
-                    // Imported row with no avg — fill from strap, preserving any imported max.
-                    row.copy(avgHr = stats.avg.roundToInt(), maxHr = row.maxHr ?: stats.max)
-                }
-            } else row
-        }
-    }
 
     suspend fun rrIntervals(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT) =
         dao.rrIntervals(deviceId, from, to, limit)

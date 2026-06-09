@@ -48,59 +48,10 @@ struct TodayView: View {
     @State private var xiaomiDays = 0
     @State private var xiaomiSleeps = 0
 
-    // The Rest SCORE (0–100) for the logical day — IntelligenceEngine's Rest composite, written to the
-    // `sleep_performance` metric series (imported export wins, computed strap fills). The Key-Metrics
-    // "Rest" tile shows THIS, formatted like Charge/Effort, with hours-in-bed kept as the caption — the
-    // tile previously showed hours where the score belonged (#248). nil until loaded / no night yet.
-    @State private var restScore: Double?
-
-    // On-device steps ESTIMATE per day (key "steps_est", computed "-noop" source). The Steps tile
-    // prefers a REAL step count (strap @57 counter / Apple Health); only when a day has neither does it
-    // fall back to this estimate, shown with an "est." caption so it's never read as a measured count.
-    // Loaded once via exploreSeries (same merged read fitness_age/vitality use), keyed by day. (#150)
-    @State private var stepsEstByDay: [String: Int] = [:]
-
     // Today's heart rate as 5-minute bucket means (midnight → now), for the 24h trend chart.
     @State private var hrPoints: [TrendPoint] = []
 
-    // The night's sleep session overlapping the HR window — shaded as a band on the HR chart and
-    // used to anchor the recovery marker at wake time (WHOOP-style Overview HR annotations).
-    @State private var sleepToday: CachedSleepSession?
-
-    // TODAY's in-progress Effort (NOOP 0–100 axis), recomputed over the day's HR (local-midnight→now)
-    // each load so the gauge tracks today as it accumulates rather than waiting on the heavy daily pass
-    // to persist — which early in the day would otherwise surface yesterday's completed Effort or a stale
-    // 0.0 (#402). nil below StrainScorer.minReadings (we then fall back to the stored daily row) and on
-    // any navigated past day (those use the stored value).
-    @State private var liveTodayStrain: Double?
-
-    // The HR chart's x-axis window. Today → midnight…now; a navigated PAST day → the full calendar
-    // day (midnight…next midnight) so a morning with no banked data reads as empty space rather than
-    // the axis silently starting at the first sample (#overview-hr gap clarity).
-    @State private var hrAxis: ClosedRange<Date>?
-
-    // Day navigation — 0 = today (the logical day), 1 = yesterday, … The DayNavBar chevrons and date
-    // jump drive this, and every day-scoped read-out (hero synthesis, the Key-Metrics tiles, the HR
-    // trend and Rest score) resolves to the selected day instead of always showing today. Mirrors the
-    // Android TodayScreen.selectedDayOffset. Loads re-run when this changes (see .task(id:)).
-    @State private var selectedDayOffset = 0
-    // iOS top-bar state: the date-jump popover and the profile/settings sheet.
-    @State private var showDayPicker = false
-    @State private var showSettings = false
-
-    // Memoized repo-derived values that are expensive (a full-history sort + per-call
-    // `repo.days.map`) yet INDEPENDENT of the ~1 Hz live-HR ticks that re-evaluate `body`
-    // while a strap streams. `LiveState` publishes R-R every second, so `body` (and every
-    // section it renders) re-runs ~1 Hz; recomputing Readiness and the recovery calibration
-    // over the whole history on each of those passes is pure waste. Cache them keyed on a
-    // cheap repo fingerprint and rebuild only when that changes — the same memoization
-    // SleepView and StressView already use to absorb the live-HR re-render flood.
-    @State private var derived: TodayDerived?
-    @State private var derivedKey: TodayInputKey?
-
-    // Support sheet (donate + contact) — opened from the home toolbar on macOS, and from an
-    // in-content control on iOS (a primary tab has no NavigationStack, so a `.toolbar` item never
-    // renders on iPhone — the affordance was dead there before this in-flow button + sheet, #185-class).
+    // Support sheet (donate + contact) — always reachable from the home toolbar.
     @State private var showingSupport = false
 
     // "How your scores work" guide — presented at a specific score's section when the ⓘ on that
@@ -373,7 +324,6 @@ struct TodayView: View {
                 heroSection.padding(.top, -16)
                 #else
                 heroSection
-                #endif
                 heartRateTrendSection
                 readinessSection
                 metricsSection
@@ -389,29 +339,7 @@ struct TodayView: View {
                 sourcesSection
             }
         }
-        // Reload when the data refreshes OR the selected day changes — the HR trend and Rest score are
-        // day-scoped, so navigating must re-fetch them for the newly selected window.
-        .task(id: TodayLoadKey(seq: repo.refreshSeq, offset: selectedDayOffset)) { await loadAll() }
-        // Persist the freshly-built derivations so subsequent (1 Hz) renders with the same
-        // inputs hit the cache instead of recomputing. Writing @State during `body` is not
-        // allowed, so commit it after layout — the memoized accessors already return the
-        // correct value for the change frame, so there is no flash and no missed update.
-        // macOS-13-safe single-param onChange.
-        .onChangeCompat(of: todayInputKey) { newKey in
-            derived = buildDerived()
-            derivedKey = newKey
-        }
-        .onAppear {
-            if derivedKey != todayInputKey {
-                derived = buildDerived()
-                derivedKey = todayInputKey
-            }
-        }
-        #if os(macOS)
-        // macOS hosts the Support affordance in the window toolbar (RootView's NavigationSplitView
-        // supplies the toolbar) and presents it as the fixed-width SupportModalOverlay panel. On iOS
-        // this path is unavailable (no nav bar on a primary tab) and the 560pt panel would overflow
-        // iPhone, so the in-content `supportRow` + auto-sized `.sheet` below take over instead.
+        .task(id: repo.refreshSeq) { await loadAll() }
         .toolbar {
             ToolbarItem {
                 Button { showingSupport = true } label: {
@@ -756,264 +684,6 @@ struct TodayView: View {
         }
     }
 
-    /// One README "metric row": a metric-hue line icon, a secondary label, and a right-aligned bold
-    /// value with a small unit. Rows are divided by a hairline. Shared by the Today vitals card.
-    @ViewBuilder
-    private func metricRow(icon: String, label: String, value: String, unit: String, tint: Color) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: 22)
-                .accessibilityHidden(true)
-            Text(label)
-                .font(StrandFont.subhead)
-                .foregroundStyle(StrandPalette.textSecondary)
-            Spacer(minLength: 8)
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(value)
-                    .font(StrandFont.number(20))
-                    .foregroundStyle(StrandPalette.textPrimary)
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                Text(unit)
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
-            }
-        }
-        .padding(.vertical, 11)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(label): \(value) \(unit)")
-    }
-
-    /// Screen-4 insight headline — when the HRV baseline is established, the gold "primed" read
-    /// keyed on how far today's HRV sits above/below the learned baseline ("HRV 12% over baseline");
-    /// otherwise the recovery-state word. Purely a re-presentation of the existing recovery + HRV
-    /// bindings (no new computation beyond the baseline mean already available on `repo.days`).
-    private func hrvInsightStatus(_ d: DailyMetric?, score: Double?) -> String {
-        guard let pct = hrvBaselineDeltaPct(d) else { return synthesisWord(score) }
-        let sign = pct >= 0 ? "over" : "under"
-        return "HRV \(abs(pct))% \(sign) baseline"
-    }
-
-    /// The supporting line for the screen-4 insight: the primed/steady read tied to the HRV delta,
-    /// folding in the recovery-state synthesis so the card still reads as a coaching summary.
-    private func hrvInsightDetail(_ d: DailyMetric?, score: Double?) -> String {
-        guard let pct = hrvBaselineDeltaPct(d) else { return synthesisDetail(d) }
-        let lead: String
-        if pct >= 8 { lead = "Your nervous system is well-recovered — you're primed to push" }
-        else if pct >= -8 { lead = "You're in balance with your baseline — moderate strain is well-judged" }
-        else { lead = "HRV is below your baseline — ease into the day" }
-        return lead + ". " + synthesisDetail(d)
-    }
-
-    /// Today's HRV as a percentage above/below the learned baseline (mean of prior nights' avgHrv),
-    /// rounded to a whole percent. nil until there are enough banked HRV nights to form a stable
-    /// baseline (mirrors the recovery seed gate) — the insight then falls back to the state word.
-    private func hrvBaselineDeltaPct(_ d: DailyMetric?) -> Int? {
-        guard let today = d?.avgHrv, today > 0 else { return nil }
-        // Baseline = mean of the prior nights' HRV, excluding the selected day so "vs baseline"
-        // compares today against history. Needs the same seed depth recovery uses to be honest.
-        let prior = repo.days
-            .filter { $0.day != selectedDayKey }
-            .compactMap(\.avgHrv)
-            .filter { $0 > 0 }
-        guard prior.count >= Baselines.minNightsSeed else { return nil }
-        let baseline = prior.reduce(0, +) / Double(prior.count)
-        guard baseline > 0 else { return nil }
-        return Int(((today - baseline) / baseline * 100).rounded())
-    }
-
-    /// The three score rings over a scenic hero background — WHOOP-style, with the Charge (recovery)
-    /// ring centred and enlarged as the hero and smaller Rest / Effort rings flanking it. Each ring
-    /// floats cleanly on the scenic field (no per-ring card); a tappable label + chevron sits beneath
-    /// each and opens that score's section in the scoring guide. Rings are sized off the available
-    /// width so the trio never crushes on a narrow phone nor bloats on iPad.
-    @ViewBuilder
-    private func scoreHeroRow(d: DailyMetric?, score: Double?) -> some View {
-        GeometryReader { geo in
-            // Centre (hero) ring sized off width; the flanking rings are ~66% of it. Grouped tightly and
-            // centred so the trio reads as one cluster, bottom-aligned so all three share a baseline and
-            // the larger Charge ring rises above its neighbours. The rings float on the page (no boxed
-            // card) like WHOOP.
-            let center = min(150, max(110, (geo.size.width - 12) / 2.3))
-            let side = (center * 0.66).rounded()
-            HStack(alignment: .bottom, spacing: 18) {
-                heroRingColumn(section: .rest, domain: .rest) { restRing(diameter: side) }
-                heroRingColumn(section: .charge, domain: .charge) { chargeRing(score: score, d: d, diameter: center) }
-                heroRingColumn(section: .effort, domain: .effort) { effortRing(d: d, diameter: side) }
-            }
-            .frame(width: geo.size.width, height: geo.size.height, alignment: .center)
-        }
-        .frame(height: 214)
-    }
-
-    /// One hero ring column: the ring centred, with a tappable UPPERCASE domain label + chevron
-    /// beneath it (the WHOOP affordance) that opens the matching scoring-guide section. The ring is
-    /// intrinsically diameter×diameter, so the column just centres it and stretches to an equal share
-    /// of the row width.
-    @ViewBuilder
-    private func heroRingColumn<RingBody: View>(
-        section: ScoreSection, domain: DomainTheme, @ViewBuilder ring: () -> RingBody
-    ) -> some View {
-        VStack(spacing: 10) {
-            ring()
-            Button { guideSection = section } label: {
-                HStack(spacing: 3) {
-                    Text(domain.rawValue.uppercased())
-                        .font(StrandFont.overline)
-                        .tracking(StrandFont.overlineTracking)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 9, weight: .bold))
-                        .opacity(0.6)
-                }
-                .foregroundStyle(StrandPalette.textSecondary)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("How \(domain.rawValue.capitalized) is calculated")
-        }
-    }
-
-    /// Charge (recovery 0–100) hero ring — the premium animated GlowRing, with a calibrating / no-data
-    /// track when nil.
-    @ViewBuilder
-    private func chargeRing(score: Double?, d: DailyMetric?, diameter: CGFloat) -> some View {
-        if let s = score {
-            GlowRing(fraction: s / 100, value: s, format: { "\(Int($0.rounded()))" },
-                     color: StrandPalette.chargeColor, diameter: diameter, lineWidth: diameter * 0.085)
-        } else {
-            emptyHeroRing(diameter: diameter) { ringEmptyOverlay(d: d) }
-        }
-    }
-
-    /// Effort (strain) hero ring, honouring the 0–100 / WHOOP-0–21 toggle (#313). Integer on the 0–100
-    /// axis so it matches Charge/Rest; one decimal on the WHOOP 0–21 axis where the tenth matters.
-    @ViewBuilder
-    private func effortRing(d: DailyMetric?, diameter: CGFloat) -> some View {
-        if effortStrain(d) != nil, let gv = effortGaugeValue(d) {
-            GlowRing(fraction: gv / effortGaugeMax, value: gv,
-                     format: { effortScale == .whoop ? String(format: "%.1f", $0) : "\(Int($0.rounded()))" },
-                     color: StrandPalette.effortColor, diameter: diameter, lineWidth: diameter * 0.085)
-        } else {
-            emptyHeroRing(diameter: diameter) { ringNoData() }
-        }
-    }
-
-    /// Rest (sleep composite 0–100) hero ring.
-    @ViewBuilder
-    private func restRing(diameter: CGFloat) -> some View {
-        if let s = restScore {
-            GlowRing(fraction: s / 100, value: s, format: { "\(Int($0.rounded()))" },
-                     color: StrandPalette.restColor, diameter: diameter, lineWidth: diameter * 0.085)
-        } else {
-            emptyHeroRing(diameter: diameter) { ringNoData() }
-        }
-    }
-
-    /// The faint full-circle track with a centred overlay, shown when a score is still calibrating/absent.
-    @ViewBuilder
-    private func emptyHeroRing<Overlay: View>(diameter: CGFloat, @ViewBuilder overlay: () -> Overlay) -> some View {
-        ZStack {
-            Circle().stroke(StrandPalette.textPrimary.opacity(0.10),
-                            style: StrokeStyle(lineWidth: diameter * 0.085, lineCap: .round))
-            overlay()
-        }
-        .frame(width: diameter, height: diameter)
-    }
-
-    /// The effective Effort strain (NOOP 0–100 axis) the gauge shows. For TODAY this prefers the live
-    /// in-progress value computed over the day's HR (midnight→now) in `loadAll`, so the gauge reflects
-    /// the accumulating day rather than the last persisted daily row — which only refreshes when the
-    /// heavy daily pass runs, so early in the day the stored row is yesterday's Effort or a stale 0.0
-    /// (#402). Falls back to the stored `strain` when there isn't yet enough of today's HR to score
-    /// (StrainScorer.minReadings). Navigated past days always use the stored row.
-    private func effortStrain(_ d: DailyMetric?) -> Double? {
-        if selectedDayOffset == 0, let live = liveTodayStrain {
-            // Effort accrues over a day and must never visibly DROP. The in-progress recompute (raw day
-            // HR, midnight→now) can UNDER-read when today's HR is sparse or a logged workout's load isn't
-            // in the raw stream — e.g. a 5/MG user who trained this morning saw today's real 38.3 get
-            // replaced by a live 0 (#489/#506). Floor at the day's already-earned Effort. `d` (displayDay)
-            // for today is ALWAYS today's row or nil — never a prior day — so this can't resurrect a stale
-            // day; it only stops the gauge dropping below what's already been counted today.
-            if let stored = d?.strain { return Swift.max(live, stored) }
-            return live
-        }
-        return d?.strain
-    }
-
-    /// When TODAY's Effort scores a genuine near-zero — there's enough HR to score, but it never
-    /// crossed the cardiovascular "effort zone" (~50% of heart-rate reserve) — explain the 0 instead
-    /// of leaving a bare number that reads as a fault (#482/#480). A low-HR day honestly earns ~0, the
-    /// same as a WHOOP low-strain day; the 5/MG just hits it more often (sparser HR, lower daytime
-    /// peaks). Only for today, only when the score is ~0 and a score exists (a no-data ring shows its
-    /// own overlay, a past day isn't annotated).
-    private var effortZeroNote: String? {
-        guard selectedDayOffset == 0, let s = effortStrain(displayDay), s < 1.0 else { return nil }
-        return "No cardio load yet — Effort builds once your heart rate climbs into your effort zone (around 50% of your heart-rate reserve). A calm day honestly reads near zero."
-    }
-
-    /// Strain value to feed the Effort gauge, on the SELECTED display scale (#313). The effective
-    /// `strain` is on NOOP's 0–100 Effort axis; `UnitFormatter.effortValue` converts it to the
-    /// user's chosen scale (0–100 native, or ×21/100 down to WHOOP's 0–21) so the arc + number
-    /// match the rest of the app's Effort read-outs. Pairs with `effortGaugeMax` for the "of N".
-    private func effortGaugeValue(_ d: DailyMetric?) -> Double? {
-        effortStrain(d).map { UnitFormatter.effortValue($0, scale: effortScale) }
-    }
-
-    /// The Effort gauge's scale maximum — 100 on NOOP's native axis, 21 on the WHOOP axis. Drives
-    /// the arc fraction and the gauge's "of N" caption so both follow the toggle (#313).
-    private var effortGaugeMax: Double { effortScale == .whoop ? 21 : 100 }
-
-    /// Honest overlay shown over the Charge ring when recovery is nil: calibrating count or No data.
-    @ViewBuilder
-    private func ringEmptyOverlay(d: DailyMetric?) -> some View {
-        VStack(spacing: 3) {
-            if let n = recoveryCalibration {
-                Text("Calibrating").font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
-                Text("\(n) of \(Baselines.minNightsSeed)").font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
-            } else {
-                ringNoData()
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func ringNoData() -> some View {
-        Text("No data").font(StrandFont.headline).foregroundStyle(StrandPalette.textSecondary)
-    }
-
-    /// Strap-battery badge for the Today header (WHOOP-style): the percentage + a clean custom battery
-    /// glyph that fills proportionally and turns red when low. Renders nothing until the strap reports a
-    /// battery level, so a disconnected/sim state shows no stray icon.
-    private struct StrapBatteryBadge: View {
-        let pct: Double?
-        var body: some View {
-            if let pct {
-                let frac = max(0.06, min(1, pct / 100))
-                let fill = pct <= 15 ? StrandPalette.statusCritical : StrandPalette.textSecondary
-                HStack(spacing: 6) {
-                    Text("\(Int(pct.rounded()))%")
-                        .font(StrandFont.captionNumber)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                    HStack(spacing: 1.5) {
-                        ZStack(alignment: .leading) {
-                            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                                .stroke(StrandPalette.textTertiary, lineWidth: 1.5)
-                                .frame(width: 24, height: 12)
-                            RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                                .fill(fill)
-                                .frame(width: max(2, 20 * frac), height: 7)
-                                .padding(.leading, 2)
-                        }
-                        Capsule().fill(StrandPalette.textTertiary).frame(width: 2, height: 5)
-                    }
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Strap battery \(Int(pct.rounded())) percent")
-            }
-        }
-    }
-
     // MARK: HEART RATE — today's continuous HR, off the strap's own ~1Hz history.
 
     /// A full-width 24-hour heart-rate trend, plotted from 5-minute bucket means of the strap's
@@ -1025,22 +695,17 @@ struct TodayView: View {
         if hrPoints.count > 1 {
             let v = hrPoints.map(\.value)
             VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-                SectionHeader("Heart Rate", overline: "\(selectedDayOverline)")
+                SectionHeader("Heart Rate", overline: "Today")
                 ChartCard(
                     title: "Beats per minute",
-                    subtitle: selectedDayOffset == 0 ? "5-minute average · since midnight" : "5-minute average · selected day",
-                    trailing: v.last.map { "\(Int($0.rounded())) bpm" },
-                    tint: StrandPalette.metricRose
+                    subtitle: "5-minute average · since midnight",
+                    trailing: v.last.map { "\(Int($0.rounded())) bpm" }
                 ) {
-                    OverviewHRChart(
+                    TrendChart(
                         points: hrPoints,
-                        sleep: sleepSpan,
-                        workouts: workoutSpans,
-                        recovery: recoveryMarker,
-                        effort: effortMarker,
                         gradient: Gradient(colors: [StrandPalette.metricRose.opacity(0.55), StrandPalette.metricRose]),
                         valueRange: hrRange(v),
-                        xRange: hrAxis,
+                        showsArea: true,
                         height: NoopMetrics.chartHeight,
                         valueFormat: { "\(Int($0.rounded())) bpm" },
                         dateFormat: { Self.hrTimeFmt.string(from: $0) }
@@ -1062,65 +727,6 @@ struct TodayView: View {
         if hi <= lo { return (lo - 5)...(hi + 5) }
         let span = hi - lo
         return (lo - span * 0.12)...(hi + span * 0.12)
-    }
-
-    // MARK: Overview HR markers (sleep band · workout glyphs · Charge / Effort)
-
-    /// The HR chart's x-window, derived from the loaded points (used to scope workout glyphs).
-    private var hrWindow: ClosedRange<Date>? {
-        guard let lo = hrPoints.first?.date, let hi = hrPoints.last?.date, lo < hi else { return nil }
-        return lo...hi
-    }
-
-    /// "H:MM" for a duration in seconds (e.g. a 6h06m night → "6:06").
-    private func hoursMinutes(_ seconds: Int) -> String {
-        let h = max(0, seconds) / 3600, m = (max(0, seconds) % 3600) / 60
-        return "\(h):\(String(format: "%02d", m))"
-    }
-
-    /// Last night's sleep as a shaded band, labelled with its duration.
-    private var sleepSpan: OverviewHRChart.SleepSpan? {
-        guard let s = sleepToday else { return nil }
-        // Use the EFFECTIVE onset so a hand-corrected bedtime shows the same band/duration here as on
-        // the Sleep tab (not the detected onset). (#318)
-        return .init(
-            start: Date(timeIntervalSince1970: TimeInterval(s.effectiveStartTs)),
-            end: Date(timeIntervalSince1970: TimeInterval(s.endTs)),
-            label: hoursMinutes(s.endTs - s.effectiveStartTs)
-        )
-    }
-
-    /// Each workout overlapping the HR window, as a sport glyph anchored at its HR peak.
-    private var workoutSpans: [OverviewHRChart.WorkoutSpan] {
-        guard let win = hrWindow else { return [] }
-        return workouts.compactMap { w in
-            let start = Date(timeIntervalSince1970: TimeInterval(w.startTs))
-            let end = Date(timeIntervalSince1970: TimeInterval(w.endTs))
-            guard end >= win.lowerBound, start <= win.upperBound else { return nil }
-            return .init(start: start, end: end, symbol: sportSymbol(w.sport))
-        }
-    }
-
-    /// "Charge" marker (NOOP's name for recovery) at wake time (sleep end), else at the window start.
-    /// Hidden while calibrating.
-    private var recoveryMarker: OverviewHRChart.EdgeMarker? {
-        guard let rec = displayDay?.recovery else { return nil }
-        let at = sleepToday.map { Date(timeIntervalSince1970: TimeInterval($0.endTs)) }
-            ?? hrPoints.first?.date
-        guard let date = at else { return nil }
-        return .init(date: date, label: "\(Int(rec.rounded()))% Charge",
-                     color: StrandPalette.recoveryColor(rec), alignment: .leading)
-    }
-
-    /// "Effort" marker pinned to the right edge (latest HR sample). Routed through the SAME formatter
-    /// as the Effort tile (`UnitFormatter.effortDisplay`) so it honours the 0–100 / WHOOP-0–21 scale
-    /// preference (#268) and reads identically — the stored strain is on the 0–100 axis, so a morning
-    /// "21.2" is 21.2-of-100, not WHOOP's near-max 21-of-21.
-    private var effortMarker: OverviewHRChart.EdgeMarker? {
-        guard let strain = displayDay?.strain, let date = hrPoints.last?.date else { return nil }
-        return .init(date: date,
-                     label: "\(UnitFormatter.effortDisplay(strain, scale: effortScale)) Effort",
-                     color: StrandPalette.effortTint(fraction: strain / StrainScorer.maxStrain), alignment: .trailing)
     }
 
     // MARK: (b) METRICS — one uniform grid of 104pt StatTiles, every cell filled.
@@ -1483,55 +1089,12 @@ struct TodayView: View {
 
         workouts = await repo.workoutRows()
         appleDays = await repo.appleDailyRows()
-        // Mi Band (Mi Fitness import) — distinct days across its representative metric keys.
-        let xSteps = await repo.series(key: "steps", source: "xiaomi-band")
-        let xSleep = await repo.series(key: "sleep_total_min", source: "xiaomi-band")
-        xiaomiDays = Set(xSteps.map(\.day) + xSleep.map(\.day)).count
-        if let store = await repo.storeHandle() {
-            let farFuture = Int(Date.distantFuture.timeIntervalSince1970)
-            xiaomiSleeps = ((try? await store.sleepSessions(deviceId: "xiaomi-band", from: 0, to: farFuture, limit: 4000))?.count) ?? 0
-        }
 
-        // HR trend for the SELECTED day — 5-minute bucket means from that logical day's local midnight.
-        // For today the window runs to now (an in-progress curve); for a navigated past day it runs the
-        // full 24h to the next midnight. The logical day rolls at 04:00 (Repository.logicalDayStart), so
-        // in the small hours after midnight today still starts at yesterday's midnight rather than
-        // blanking to an empty new-calendar-day axis (#144).
-        let dayStart = Calendar.current.startOfDay(for: selectedLogicalDay)
-        let windowStart = Int(dayStart.timeIntervalSince1970)
-        let windowEnd: Int = selectedDayOffset == 0
-            ? Int(Date().timeIntervalSince1970)
-            : Int((Calendar.current.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart).timeIntervalSince1970)
-        hrPoints = await repo.hrBuckets(from: windowStart, to: windowEnd, bucketSeconds: 300)
+        // Today's HR trend — 5-minute bucket means from local midnight → now.
+        let startOfToday = Int(Calendar.current.startOfDay(for: Date()).timeIntervalSince1970)
+        let nowTs = Int(Date().timeIntervalSince1970)
+        hrPoints = await repo.hrBuckets(from: startOfToday, to: nowTs, bucketSeconds: 300)
             .map { TrendPoint(date: Date(timeIntervalSince1970: TimeInterval($0.ts)), value: $0.bpm) }
-
-        // In-progress Effort for TODAY (#402): score today's strain over the SAME window the HR curve
-        // above shows (logical-day midnight → now) so the gauge tracks the day live instead of lagging
-        // on the last persisted daily row. Uses the identical params the daily pass uses — Tanaka HRmax
-        // from age, today's resting HR (else the default), sex — so the live number matches what the
-        // engine will eventually persist. Below StrainScorer.minReadings the scorer returns nil and the
-        // gauge falls back to the stored row (never a fabricated value); a navigated past day clears it.
-        if selectedDayOffset == 0 {
-            let todayHr = await repo.hrSamples(from: windowStart, to: windowEnd)
-            let maxHR = profile.age > 0 ? StrainScorer.tanakaHRmax(age: Double(profile.age)) : nil
-            let restHR = displayDay?.restingHr.map(Double.init) ?? StrainScorer.defaultRestingHR
-            liveTodayStrain = StrainScorer.strain(todayHr, maxHR: maxHR, restingHR: restHR, sex: profile.sex)
-        } else {
-            liveTodayStrain = nil
-        }
-        // Pin the chart axis to the loaded window — today midnight→now, a past day the full 24h — so
-        // a gap (e.g. a morning the strap wasn't banking) shows as empty space, not a late start.
-        hrAxis = Date(timeIntervalSince1970: TimeInterval(windowStart))
-            ... Date(timeIntervalSince1970: TimeInterval(windowEnd))
-
-        // Sleep session overlapping the window. Uses `allSleepSessions` (BOTH the imported and the
-        // on-device COMPUTED source) — a Bluetooth-only user's sleep lives under the computed source,
-        // so the imported-only `sleepSessions` returns nothing. Keep blocks that actually overlap the
-        // displayed window, then pick the LONGEST — the main night, not an afternoon nap. Drives the
-        // HR sleep band + the recovery marker's wake anchor.
-        sleepToday = await repo.allSleepSessions(days: selectedDayOffset + 2)
-            .filter { $0.endTs > windowStart && $0.startTs < windowEnd }
-            .max(by: { ($0.endTs - $0.startTs) < ($1.endTs - $1.startTs) })
     }
 
     /// Trailing-window values for a metric — NO fall back to all history. The section is labelled a
@@ -1725,23 +1288,14 @@ struct TodayView: View {
         return f
     }()
 
-    /// Local wall-clock time for the HR trend's x-axis / tooltip — the chart spans one day, so it must
-    /// show times, not the day-granularity default ("EEE d MMM"). Also formats the workout-tile caption's
-    /// time range (#157). The "jmm" skeleton respects the device's 12-/24-hour setting (#337): "7:10 AM"
-    /// where 12-hour is preferred, "19:10" where 24-hour is — instead of forcing one on everyone.
+    /// Local wall-clock time ("HH:mm") for the HR trend's x-axis / tooltip — the chart spans one day,
+    /// so it must show times, not the day-granularity default ("EEE d MMM").
     static let hrTimeFmt: DateFormatter = {
         let f = DateFormatter()
-        f.locale = Locale.current
-        f.setLocalizedDateFormatFromTemplate("jmm")
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "HH:mm"
         return f
     }()
-}
-
-/// `.task(id:)` key combining the data refresh sequence with the selected day so a reload runs on
-/// either a data change or a day-navigation change (the HR trend + Rest score are day-scoped).
-private struct TodayLoadKey: Equatable {
-    let seq: Int
-    let offset: Int
 }
 
 // MARK: - Preview
