@@ -79,17 +79,11 @@ public struct GravitySample: Equatable, Codable {
 
 /// WHOOP 5/MG cumulative u16 step / motion counter (step_motion_counter@57). APPROXIMATE — the @57
 /// step semantics are unverified against the official WHOOP app (#78). Mirrors Android StepSample.
-///
-/// `activityClass` is the per-record activity-class enum decoded from @63 (community finding #316):
-/// 0=still, 1=walk, 2=run; nil when the byte was 0xFF/invalid or absent. A lightweight, no-cloud
-/// activity readout that rides alongside the counter. Optional + defaulted so existing call sites and
-/// the persisted store (which carries only ts/counter today) are unchanged.
 public struct StepSample: Equatable, Codable {
     public let ts: Int
     public let counter: Int
-    public let activityClass: Int?
-    public init(ts: Int, counter: Int, activityClass: Int? = nil) {
-        self.ts = ts; self.counter = counter; self.activityClass = activityClass
+    public init(ts: Int, counter: Int) {
+        self.ts = ts; self.counter = counter
     }
 }
 
@@ -101,19 +95,16 @@ public struct Streams: Equatable, Codable {
     public var resp: [RespSample]
     public var gravity: [GravitySample]
     public var steps: [StepSample]
-    /// PPG-derived per-second HR from the WHOOP 5.0 v26 optical buffer (issue #156). Kept separate from
-    /// `hr` (the measured stream) so consumers can COALESCE without conflating the two sources.
-    public var ppgHr: [PpgHrSample]
     public var events: [WhoopEvent]
     public var battery: [BatterySample]
     public init(hr: [HRSample] = [], rr: [RRInterval] = [],
                 spo2: [SpO2Sample] = [], skinTemp: [SkinTempSample] = [],
                 resp: [RespSample] = [], gravity: [GravitySample] = [],
-                steps: [StepSample] = [], ppgHr: [PpgHrSample] = [],
+                steps: [StepSample] = [],
                 events: [WhoopEvent] = [], battery: [BatterySample] = []) {
         self.hr = hr; self.rr = rr
         self.spo2 = spo2; self.skinTemp = skinTemp; self.resp = resp; self.gravity = gravity
-        self.steps = steps; self.ppgHr = ppgHr
+        self.steps = steps
         self.events = events; self.battery = battery
     }
 
@@ -126,9 +117,7 @@ public struct Streams: Equatable, Codable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case hr, rr, spo2, skinTemp = "skin_temp", resp, gravity, steps
-        case ppgHr = "ppg_hr"
-        case events, battery
+        case hr, rr, spo2, skinTemp = "skin_temp", resp, gravity, steps, events, battery
     }
 
     // Custom decode so older fixtures (streams_golden.json / historical_golden.json) that
@@ -142,7 +131,6 @@ public struct Streams: Equatable, Codable {
         resp = try c.decodeIfPresent([RespSample].self, forKey: .resp) ?? []
         gravity = try c.decodeIfPresent([GravitySample].self, forKey: .gravity) ?? []
         steps = try c.decodeIfPresent([StepSample].self, forKey: .steps) ?? []
-        ppgHr = try c.decodeIfPresent([PpgHrSample].self, forKey: .ppgHr) ?? []
         events = try c.decodeIfPresent([WhoopEvent].self, forKey: .events) ?? []
         battery = try c.decodeIfPresent([BatterySample].self, forKey: .battery) ?? []
     }
