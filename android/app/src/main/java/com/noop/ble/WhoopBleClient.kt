@@ -763,9 +763,6 @@ class WhoopBleClient(
     /// "No WHOOP strap found" until the user forced pairing mode (#61). Mirrors macOS, which already
     /// reconnects via retrieveConnectedPeripherals + central.connect before scanning.
     private var lastDevice: BluetoothDevice? = null
-
-    /** Address of the strap we last connected to — for persisting it + auto-reconnecting on launch (#67). */
-    val lastDeviceAddress: String? get() = lastDevice?.address
     /// The family actually discovered on the connected peripheral. Drives family-aware frame
     /// parsing and gates the WHOOP4-only bond/handshake. Set in onServicesDiscovered.
     private var connectedFamily = DeviceFamily.WHOOP4
@@ -1287,112 +1284,7 @@ class WhoopBleClient(
     fun prepareForModelSwitch() {
         disconnect()
         lastDevice = null   // don't auto-reconnect to the old strap; the next connect scans for the new model
-        _state.value = _state.value.copy(connected = false, bonded = false, encryptedBond = false,
-                                         r22FlagsAccepted = 0, deepPacketsThisSession = 0)   // #174 reset per session
-    }
-
-    /**
-     * Re-point which device id live WHOOP samples store under, when the active WHOOP changes (a
-     * WHOOP↔WHOOP switch via the registry). Only the [SourceCoordinator] calls this, and only when a
-     * DIFFERENT registered WHOOP becomes active — the single-WHOOP path leaves the seeded "my-whoop" id in
-     * place (NoopApplication set it at construction; this is never called), so that path is byte-for-byte
-     * unchanged. Sets this client's [deviceId] AND re-points the in-flight [Backfiller] so the very next
-     * live flush / standard-HR persist / historical finishChunk attributes new samples to the new id —
-     * without waiting for a relaunch. The live persist sites + analyze read [deviceId] directly; the
-     * Backfiller captured its own copy at construction, so both are updated here. Port of macOS
-     * `BLEManager.setActiveDeviceId`. Empty id is ignored.
-     */
-    fun setActiveDeviceId(id: String) {
-        if (id.isEmpty()) return
-        deviceId = id
-        backfiller.deviceId = id
-    }
-
-    /**
-     * Add-a-device wizard present-scan (MW-4): scan the given WHOOP family's service and surface every
-     * nearby strap in [discoveredWhoops] WITHOUT auto-connecting. Turns on [scanningForList] so
-     * [onScanResult] accumulates rather than connecting, and clears the list for a fresh presentation. It
-     * does NOT disturb an existing connection (it never touches [gatt]/bond state) — but it does take over
-     * the single LE scanner, so the wizard MUST call [stopWhoopScan] before any normal connect resumes.
-     * Respects the runtime BLUETOOTH_SCAN/CONNECT grant exactly like [startScan]. Port of macOS
-     * `BLEManager.scanForWhoops`.
-     */
-    @SuppressLint("MissingPermission")
-    fun scanForWhoops(model: WhoopModel) {
-        val adp = adapter
-        if (adp == null || !adp.isEnabled) {
-            log("Add-a-WHOOP scan: Bluetooth not ready")
-            return
-        }
-        val sc = scanner
-        if (sc == null) {
-            log("Add-a-WHOOP scan: no BLE scanner available")
-            return
-        }
-        // Cancel the auto-connect scan's not-found/fallback timers — neither should fire during a
-        // present-scan — and stop whatever LE scan is running before re-arming our own.
-        handler.removeCallbacks(scanTimeoutRunnable)
-        handler.removeCallbacks(scanFallbackRunnable)
-        stopScan()
-        selectedModel = model
-        scanningForList = true
-        _discoveredWhoops.value = emptyList()   // fresh list each time the wizard opens the scan
-        val filters = listOf(
-            ScanFilter.Builder().setServiceUuid(ParcelUuid(model.service)).build(),
-        )
-        // LOW_LATENCY for a snappy wizard; the in-callback accumulation refreshes RSSI as straps move.
-        val settings = ScanSettings.Builder()
-            .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
-            .build()
-        scanning = true
-        try {
-            sc.startScan(filters, settings, scanCallback)
-            log("Add-a-WHOOP scan: presenting nearby ${model.displayName} straps")
-        } catch (se: SecurityException) {
-            scanning = false
-            scanningForList = false
-            log("Add-a-WHOOP scan blocked (permission): ${se.message}")
-        } catch (t: Throwable) {
-            scanning = false
-            scanningForList = false
-            log("Add-a-WHOOP scan failed to start: ${t.message}")
-        }
-    }
-
-    /**
-     * End the Add-a-device present-scan: stop scanning and clear [scanningForList] so [onScanResult]
-     * returns to its normal auto-connect behaviour. Idempotent — safe to call when not presenting. Port of
-     * macOS `BLEManager.stopWhoopScan`.
-     */
-    @SuppressLint("MissingPermission")
-    fun stopWhoopScan() {
-        if (!scanningForList) return
-        scanningForList = false
-        stopScan()
-        log("Add-a-WHOOP scan: stopped")
-    }
-
-    /**
-     * Reconnect DIRECTLY to a previously-bonded strap by its address — no scan — for auto-reconnect on
-     * app launch (#67). No-op if already connecting/connected, the address can't be resolved, or the
-     * runtime Bluetooth permission isn't granted yet (the user will connect manually / next launch).
-     * Uses connectGatt(autoConnect=true) so the OS connects as soon as the strap is reachable.
-     */
-    @SuppressLint("MissingPermission")
-    fun reconnectToAddress(address: String, model: WhoopModel) {
-        if (gatt != null || _state.value.connected) return
-        val adp = adapter ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
-        val device = runCatching { adp.getRemoteDevice(address) }.getOrNull() ?: return
-        selectedModel = model
-        intentionalDisconnect = false
-        log("Auto-reconnecting to your saved ${model.displayName}…")
-        connectToDevice(device, autoConnect = true)
+        _state.value = _state.value.copy(connected = false, bonded = false)
     }
 
     /**
@@ -1827,57 +1719,13 @@ class WhoopBleClient(
     /** The OS-bonded 5/MG-family strap, if any (name "WHOOP …" but not "WHOOP 4…" — MG-named units
      *  match too). Fails open to a scan on any lookup problem. (#78 fork) */
     @SuppressLint("MissingPermission")
-    private fun bondedWhoopDevice(): BluetoothDevice? = try {
-        val bonded = adapter?.bondedDevices?.filter { d ->
-            val n = try { d.name } catch (se: SecurityException) { null } ?: return@filter false
-            n.startsWith("WHOOP", ignoreCase = true) && !n.startsWith("WHOOP 4", ignoreCase = true)
-        }.orEmpty()
-        // With a multi-WHOOP pin set, take ONLY the pinned strap — never just "the first bonded 5/MG".
-        // Grabbing the first ignored the active-device selection and kept the link on the wrong strap (the
-        // 5/MG twin of the Mac/iOS attach-to-any-open-connection bug). No pin (single-WHOOP) → first, unchanged.
-        val preferred = preferredAddress
-        if (preferred != null) bonded.firstOrNull { it.address.equals(preferred, ignoreCase = true) }
-        else bonded.firstOrNull()
-    } catch (se: SecurityException) {
-        null
-    }
-
-    /** True while a bonded-device fast-path connect is in flight and no session has been reached —
-     *  deliberately NOT in reset() (it must survive into handleDisconnect's stale-bond fallback). */
-    private var bondedDirectAttempt = false
-
-    /** Consecutive OS-bonded direct-connect attempts that died before reaching a real bond. Two in a
-     *  row = the strap genuinely wiped its pairing (firmware reset / official WHOOP app re-bond), not a
-     *  one-off transient drop — gates the in-app reconnect guide so a single flaky disconnect doesn't
-     *  nag the user. Reset to 0 on any genuine bond. (5/MG firmware reset parity, 2026-06) */
-    private var staleDirectFailures = 0
-
-    /** Guards the once-per-connect service-discovery kick. Discovery is deferred behind an MTU request
-     *  (and a fallback timeout), so this ensures it fires EXACTLY once whichever path wins. AtomicBoolean
-     *  (not @Volatile): on API 26/27 the GATT callbacks land on binder-pool threads, so onMtuChanged and
-     *  the fallback can race — compareAndSet makes the once-only claim atomic. (PR #85) */
-    private val serviceDiscoveryKicked = java.util.concurrent.atomic.AtomicBoolean(false)
-
-    /** Start service discovery exactly once per connection, whichever path (onMtuChanged or the
-     *  fallback timeout) reaches here first. Idempotent via [serviceDiscoveryKicked]. */
-    @SuppressLint("MissingPermission")
-    private fun kickServiceDiscovery(g: BluetoothGatt, reason: String) {
-        if (!serviceDiscoveryKicked.compareAndSet(false, true)) return
-        val ops = gattOps ?: return
-        log("Discovering services ($reason)")
-        // safeGatt: discovery on a dead binder (radio off, #314) tears down rather than crashing.
-        safeGatt("discoverServices") { ops.discoverServicesCompat() }
-    }
-
-    @SuppressLint("MissingPermission")
     private fun connectToDevice(device: BluetoothDevice, autoConnect: Boolean = false) {
         // Reset per-connection state (mirrors the Swift flags cleared on connect/disconnect).
         reset()
         // Remember the device so a later dropout can reconnect straight to it (#61).
         lastDevice = device
         // Close any prior/pending GATT so a direct-reconnect attempt doesn't leak the old client.
-        // close() can throw on a dead binder (#314); swallow it — we're replacing the handle anyway.
-        try { gatt?.close() } catch (t: Throwable) { log("prior gatt.close() threw ${t.javaClass.simpleName} (ignored)") }
+        gatt?.close()
         // autoConnect=false → a fast, direct connect (CoreBluetooth central.connect default), used for
         // the scan-discovered first connect. autoConnect=true → the OS reconnects whenever the bonded
         // strap is reachable WITHOUT needing an advertisement (used by the dropout auto-reconnect, #61).
@@ -3524,42 +3372,12 @@ class WhoopBleClient(
         cmdCharacteristic = null
 
         if (!intentionalDisconnect) {
-            if (staleDirectBond) {
-                staleDirectFailures++
-                log("Disconnected (status=$status) before the bonded fast-path reached a session — stale OS bond (attempt $staleDirectFailures); falling back to a scan")
-                lastDevice = null
-                // Two consecutive wiped-bond failures = the strap really reset its pairing (firmware
-                // update / official WHOOP app re-bond), not a one-off transient drop. Surface the same
-                // forget+re-pair guide the Mac shows (v1.73). We KEEP scanning so a fresh re-pair is
-                // picked up automatically and the guide clears on the next successful connect.
-                if (staleDirectFailures >= 2) {
-                    _state.value = _state.value.copy(
-                        reconnectGuide = """
-                        Your strap's Bluetooth pairing was reset — usually by a WHOOP firmware update, or the official WHOOP app reconnecting. NOOP works fine on the new firmware; you just need to re-pair:
-
-                        1. Quit the official WHOOP app (or turn off Bluetooth on that phone).
-                        2. Open Settings → Bluetooth, find your WHOOP, and Forget / Unpair it.
-                        3. Tap the band repeatedly until its LEDs flash blue (pairing mode).
-                        4. Come back here and tap Connect.
-                        """.trimIndent()
-                    )
-                }
-                handler.postDelayed({
-                    if (!intentionalDisconnect) connect(selectedModel)
-                }, RECONNECT_DELAY_MS)
-                return
-            }
             val dev = lastDevice
-            if (dev != null && isPreferred(dev)) {
+            if (dev != null) {
                 // Reconnect DIRECTLY to the strap we already know (autoConnect=true): the OS reconnects
                 // as soon as it's reachable, with no scan and no advertisement required — fixing the
                 // dropout loop where a bonded strap that wasn't advertising could never be re-found by
                 // scanning, leaving the user stuck until they forced pairing mode (#61).
-                // Multi-WHOOP: gated on [isPreferred] so an involuntary reconnect can never re-attach to a
-                // strap that is no longer the active-pinned one — if [lastDevice] isn't the pinned strap we
-                // fall through to the pin-aware rescan below (mirrors macOS re-asserting the pin on every
-                // reconnect). On the single-WHOOP path [preferredAddress] is null → isPreferred is always
-                // true → byte-for-byte unchanged.
                 log("Disconnected (status=$status); reconnecting directly in ${RECONNECT_DELAY_MS / 1000}s")
                 handler.postDelayed({
                     if (!intentionalDisconnect) connectToDevice(dev, autoConnect = true)
