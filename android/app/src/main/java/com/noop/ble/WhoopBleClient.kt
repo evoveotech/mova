@@ -460,8 +460,11 @@ class WhoopBleClient(
          *  worst on Android 16) when the previous write hasn't physically completed. Retry the SAME
          *  frame a few times (short backoff) instead of dropping it — a dropped TOGGLE_REALTIME_HR /
          *  SET_CLOCK / offload-ack silently breaks live HR, the clock, or the backfill (issue #77). */
+        // Base backoff; the per-frame delay ESCALATES (× attempt) so a sustained-BUSY stack — a Pixel 7
+        // on Android 16 logged ~56 busy retries + a few hard drops in 10 min (#77) — gets progressively
+        // more time to clear instead of burning the whole budget in ~70ms.
         private const val WRITE_RETRY_DELAY_MS = 12L
-        private const val MAX_WRITE_RETRIES = 6
+        private const val MAX_WRITE_RETRIES = 12
         /** Pacing gap before freeing the slot after a WITHOUT-response write. A bare post fires the next
          *  write on the same looper tick — before Android's GATT has accepted the previous one, which it
          *  then rejects. A small gap lets the stack settle and largely eliminates the rejections (#77). */
@@ -2640,7 +2643,9 @@ class WhoopBleClient(
                 writeRetries++
                 log("writeCharacteristic busy; retry $writeRetries/$MAX_WRITE_RETRIES")
                 pendingRetry = item
-                handler.postDelayed({ drainWriteQueue() }, WRITE_RETRY_DELAY_MS)
+                // Escalating backoff (12, 24, … capped ~96ms) — ride out a congestion spike instead of
+                // exhausting the budget in a few tens of ms while the stack is still busy (#77).
+                handler.postDelayed({ drainWriteQueue() }, WRITE_RETRY_DELAY_MS * minOf(writeRetries, 8))
             } else {
                 // Genuinely stuck after several tries — drop this one frame so it can't wedge the queue.
                 log("writeCharacteristic rejected by stack; dropping one frame (after $MAX_WRITE_RETRIES retries)")
@@ -3355,6 +3360,7 @@ class WhoopBleClient(
         writeInFlight = false
         pendingRetry = null
         writeRetries = 0
+        resubscribedSinceData = false
         cccdInFlight = false
         cccdRetries = 0
         sessionStarted = false
