@@ -500,10 +500,7 @@ fun extractHistoricalStreams(
                 // step_motion_counter@57 is the WHOOP5 CUMULATIVE u16 counter (decoded but, until now,
                 // dropped). Stored raw; AnalyticsEngine derives the daily step total from counter deltas.
                 // APPROXIMATE — @57 semantics unverified vs the official app (see decodeWhoop5Historical). (#78)
-                // activity_class@63 (0=still/1=walk/2=run) rides on the same record — null when invalid/absent.
-                p.intOrNull("step_motion_counter")?.let { c ->
-                    steps.add(StepRow(ts, c, activityClass = p.intOrNull("activity_class")))
-                }
+                p.intOrNull("step_motion_counter")?.let { c -> steps.add(StepRow(ts, c)) }
                 p.intOrNull("resp_rate_raw")?.let { raw -> resp.add(RespRow(ts, raw)) }
                 p.doubleOrNull("gravity_x")?.let { gx ->
                     gravity.add(
@@ -567,7 +564,6 @@ fun extractHistoricalStreams(
     return StreamBatch(
         hr = hr, rr = rr, events = events, battery = battery,
         spo2 = spo2, skinTemp = skinTemp, resp = resp, gravity = gravity, steps = steps,
-        ppgHr = ppgHr,
     )
 }
 

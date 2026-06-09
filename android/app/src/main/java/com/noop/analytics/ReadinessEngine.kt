@@ -148,7 +148,6 @@ object ReadinessEngine {
             val sd = sampleSD(base)
             if (base.size >= minBaseline && m != null && m in respPlausibleRange && sd != null && sd > 0) {
                 val z = (rr - m) / sd
-                val respEvidence = "${fmt(rr, 1)} vs ${fmt(m, 1)} rpm"
                 if (z >= respZBad) {
                     signals.add(
                         Signal(

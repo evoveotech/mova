@@ -8,6 +8,7 @@ import com.noop.data.SkinTempSample
 import com.noop.data.RespSample
 import com.noop.data.RrInterval
 import com.noop.data.StepSample
+import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 import java.time.ZoneOffset
@@ -143,24 +144,14 @@ object AnalyticsEngine {
         resp: List<RespSample> = emptyList(),
         gravity: List<GravitySample> = emptyList(),
         steps: List<StepSample> = emptyList(),
-        // Calendar-day-scoped overrides for the ADDITIVE daily totals (steps + activeKcalEst) AND
-        // workout detection + strain. When null, each falls back to the same night window the rest of
-        // the analysis uses (preserving the pure-function contract). The caller (IntelligenceEngine)
-        // supplies a full [localMidnight(day), localMidnight(day)+86400) read here so a day's late
-        // hours — which fall outside the ~42h night window (it ends at dayStart+12h ≈ noon) — are still
-        // seen. dayHr/daySteps drive the additive step + calorie totals; dayHr/dayGravity ALSO feed
-        // WorkoutDetector so an afternoon/evening workout is detected on its OWN calendar day instead of
-        // lagging to the next pass; dayHr ALSO drives strain ("Effort") so the day's load reflects the
-        // WHOLE calendar day, not midnight→noon (+ the night window's −30h prior-evening bleed). A
-        // workout straddling local midnight splits at the day boundary (same tradeoff as the totals).
-        // Sleep / recovery keep using hr/rr/resp/gravity — staging needs the pre-midnight night span.
+        // Calendar-day-scoped overrides for the ADDITIVE daily totals (steps + activeKcalEst) ONLY.
+        // When null, the totals fall back to the same window the rest of the analysis uses (preserving
+        // the pure-function contract). The caller (IntelligenceEngine) supplies a full
+        // [midnightUtc(day), midnightUtc(day)+86400) read here so a PAST day's late hours — which fall
+        // outside the ~42h night-detection window when the current UTC time-of-day is before noon — are
+        // still counted. Sleep / recovery / strain / workouts keep using hr/rr/resp/gravity/steps.
         dayHr: List<HrSample>? = null,
         daySteps: List<StepSample>? = null,
-        dayGravity: List<GravitySample>? = null,
-        // Wear-gated nightly skin-temp mean is harvested here (baseline-independent); IntelligenceEngine
-        // seeds a personal baseline from these means across nights and re-derives skinTempDevC in pass 2
-        // (same two-pass shape as avgHrv→recovery). (PR #85)
-        skinTemp: List<SkinTempSample> = emptyList(),
         profile: UserProfile,
         baselines: ProfileBaselines = ProfileBaselines(),
         maxHROverride: Double? = null,
@@ -322,38 +313,31 @@ object AnalyticsEngine {
         )
 
         // ── Steps (APPROXIMATE) ───────────────────────────────────────────────
-        // step_motion_counter@57 is a CUMULATIVE u16 running counter (it climbs while you move, holds
-        // flat when still, and wraps at 65536). The daily total is the SUM of WRAP-AWARE increments of
-        // that counter across the time-ordered 1 Hz records (already ts-ASC from the DAO): delta =
-        // (cur - prev) and 0xFFFF. The first record has no predecessor (contributes 0). The day's read
-        // window may include adjacent-day samples, so filter to the LOCAL-day key
-        // dayString(ts, tzOffset)==day first (#277).
-        //
-        // Reading byte @57 ALONE and summing it (the old bug, #132/#276/#316: exzanimo saw ~24× too
-        // many steps) both ignored the high byte and summed a running total — exploding the count to
-        // ~10M/day. Decoding the full u16 and summing wrap-aware DELTAS yields a sane ~14k. ESTIMATE
-        // only — not cloud/clinical parity.
+        // step_motion_counter@57 is a CUMULATIVE u16 running counter. The daily total is the SUM of
+        // positive consecutive deltas across the day's samples (already ts-ASC from the DAO). u16
+        // wraparound: a negative delta means the counter rolled past 65535, so add 65536. The day's
+        // ~42h read window may include adjacent-day samples, so filter to dayString(ts)==day first.
+        // ESTIMATE only — not cloud/clinical parity.
         val stepsTotal: Int? = run {
             // Prefer the full-calendar-day stream for the additive total; fall back to the
             // night-window stream when the caller didn't supply one (pure-function callers/tests).
-            val sorted = (daySteps ?: steps).filter { dayString(it.ts, tzOffsetSeconds) == day }.sortedBy { it.ts }
+            val sorted = (daySteps ?: steps).filter { dayString(it.ts) == day }.sortedBy { it.ts }
             if (sorted.size < 2) return@run null
-            // A delta this large is a big time-gap / disconnect boundary between sync sessions (or a
-            // firmware reboot, byte-indistinguishable from a wrap), NOT real steps — drop it so gaps
-            // don't inflate the total. Real 1 Hz motion never ticks this fast between adjacent records.
-            val maxStepDelta = 512
+            // A firmware reboot resets the counter and is byte-indistinguishable from a u16 wrap.
+            // A genuine wrap yields a SMALL corrected delta (the steps since the last record); a
+            // reset-from-low yields a huge one. Cap each corrected delta so a reboot can't inject
+            // tens of thousands of phantom steps (30k steps between two history records is
+            // implausible for any reasonable sampling cadence). Heuristic — partial, since a reset
+            // from a HIGH prior count still looks like a small wrap; tune once @57's cadence is
+            // validated on hardware.
+            val maxStepDelta = 30_000
             var total = 0L
             for (i in 1 until sorted.size) {
-                val delta = (sorted[i].counter - sorted[i - 1].counter) and 0xFFFF // wrap-aware u16 increment
-                if (delta in 1 until maxStepDelta) total += delta // ignore a delta >= 512 (gap/reset)
+                var delta = sorted[i].counter - sorted[i - 1].counter
+                if (delta < 0) delta += 65_536 // u16 wraparound
+                if (delta in 1..maxStepDelta) total += delta // drop implausible deltas as resets
             }
-            if (total <= 0L) return@run null
-            // @57 counts motion ticks, not validated steps — the 5/MG counter overcounts. Divide
-            // by the user-calibrated ticks-per-step (default 1.0 = raw pass-through; floor 0.5 so
-            // a bad pref can at most double, never explode, the total). (#139)
-            val scaled = (total.toDouble() / max(profile.stepTicksPerStep, 0.5)).roundToLong()
-                .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-            if (scaled > 0) scaled else null
+            if (total > 0L) total.coerceAtMost(Int.MAX_VALUE.toLong()).toInt() else null
         }
 
         // ── Daily calories (APPROXIMATE, HR-only whole-day estimate) ──────────
@@ -361,14 +345,12 @@ object AnalyticsEngine {
         // per-second model the per-workout estimate uses (resting BMR below activeThreshold, Keytel
         // active above). effMaxHR + restingHRDaily are the same effective HRmax / resting baseline
         // strain uses. Null when there is no HR. A heart-rate ESTIMATE — not cloud/clinical parity.
-        // Whole-day additive totals (steps above, calories here) are summed over the full LOCAL
+        // Whole-day additive totals (steps above, calories here) are summed over the full UTC
         // calendar day supplied by the caller (dayHr / daySteps), NOT the ~42h sleep-detection
         // window — which, anchored to the current time-of-day, would drop a past day's late hours
-        // and double-count seconds shared with adjacent days. The filter uses the LOCAL-day key
-        // (dayString(ts, tzOffset)) so it agrees with the bucket (#277). Fall back to the
-        // night-window hr for pure-function callers that don't supply dayHr. Strain keeps the full
-        // window (bounded log).
-        val dayHrFiltered = (dayHr ?: hr).filter { dayString(it.ts, tzOffsetSeconds) == day }
+        // and double-count seconds shared with adjacent days. Fall back to the night-window hr for
+        // pure-function callers that don't supply dayHr. Strain keeps the full window (bounded log).
+        val dayHrFiltered = (dayHr ?: hr).filter { dayString(it.ts) == day }
         val activeKcalEst: Double? = if (dayHrFiltered.isEmpty()) {
             null
         } else {
@@ -399,7 +381,7 @@ object AnalyticsEngine {
             strain = strain,
             exerciseCount = workouts.size,
             spo2Pct = null,
-            skinTempDevC = skinTempDevC,
+            skinTempDevC = null,
             respRateBpm = respRateDaily,
             steps = stepsTotal,
             activeKcalEst = activeKcalEst,

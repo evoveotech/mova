@@ -5,8 +5,6 @@ import com.noop.data.MetricSeriesRow
 import com.noop.data.SleepSession
 import com.noop.data.WhoopRepository
 import com.noop.data.WorkoutRow
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /*
  * IntelligenceEngine.kt — on-device "intelligence": computes recovery / day-strain /
@@ -169,18 +167,39 @@ object IntelligenceEngine {
     ): List<Computed> {
         val hrvCfg = Baselines.metricCfg["hrv"] ?: return emptyList()
         val rhrCfg = Baselines.metricCfg["resting_hr"] ?: return emptyList()
-        val skinCfg = Baselines.metricCfg["skin_temp"] ?: return emptyList()
-        val respCfg = Baselines.metricCfg["resp"] ?: return emptyList()
 
         val computedId = importedDeviceId + "-noop"
 
-        // Device wall-clock offset (seconds east of UTC) for the sleep detector's daytime
-        // false-sleep guard (#90): the stager places each window's center on the LOCAL clock so
-        // only genuinely-daytime windows face the stricter nap bar. getOffset(nowMillis) folds in
-        // the current DST state (a DST boundary inside a single window is a negligible edge case
-        // for an hour-of-day band). Computed once per run.
-        val tzOffsetSeconds =
-            java.util.TimeZone.getDefault().getOffset(nowSeconds * 1_000L) / 1_000L
+        // ── Pass 1: detect + aggregate each offloaded night, scoring against the
+        // imported-only baseline. For a BLE-only user repo.days(importedDeviceId) is
+        // empty, so the HRV baseline is NOT usable and res.recovery is null here — but
+        // the per-night avgHrv/restingHr are computed WITHOUT any baseline dependency
+        // (SleepStager + AnalyticsEngine), so we harvest them to SEED the baseline and
+        // re-score in pass 2. Collected oldest-first to match foldHistory's replay order.
+        // foldHistory winsorizes outliers. days() is oldest-first (Swift ascending).
+        val hist = repo.days(importedDeviceId)
+        val hrvBase1 = Baselines.foldHistory(hist.map { it.avgHrv }, hrvCfg)
+        val rhrBase1 = Baselines.foldHistory(hist.map { it.restingHr?.toDouble() }, rhrCfg)
+        val baselines1 = ProfileBaselines(hrv = hrvBase1, restingHR = rhrBase1)
+
+        // Keep each night's small DayResult (daily metrics + detected sessions), NOT the raw
+        // streams: every field except recovery is baseline-independent, so pass 2 only re-scores
+        // the cheap recovery composite. The raw hr/rr/... lists are freed after each analyzeDay,
+        // keeping memory bounded over a full multi-night offload history.
+        val scoredNights = ArrayList<DayResult>()
+
+        // In-memory nightly values harvested in pass 1, used to seed the pass-2 baseline.
+        // Keyed by day so the union with imported history de-dupes cleanly per UTC day.
+        val nightlyHrvByDay = LinkedHashMap<String, Double?>()
+        val nightlyRhrByDay = LinkedHashMap<String, Double?>()
+
+        for (offset in 0 until maxDays) {
+            val dayStart = nowSeconds - offset * SECONDS_PER_DAY
+            val day = AnalyticsEngine.dayString(dayStart)
+            // Read a generous window around the night that ends on `day`; the stager finds
+            // the span. (30 h before, 12 h after — matches the Swift window.)
+            val from = dayStart - 30 * 3_600L
+            val to = dayStart + 12 * 3_600L
 
         // Device-registry snapshot for per-day owner resolution (invariant I2 — a day's scores come from
         // exactly ONE source). Read ONCE before the loop: the paired-device list is stable for the run.
@@ -249,39 +268,22 @@ object IntelligenceEngine {
 
             val hr = repo.hrSamples(owner, from, to, STREAM_LIMIT)
             if (hr.size < MIN_HR_SAMPLES) continue // need real raw data, not a stray sample
-            val rr = repo.rrIntervals(owner, from, to, STREAM_LIMIT)
-            val resp = repo.respSamples(owner, from, to, STREAM_LIMIT)
-            val grav = repo.gravitySamples(owner, from, to, STREAM_LIMIT)
-            val steps = repo.stepSamples(owner, from, to, STREAM_LIMIT)
-            val skin = repo.skinTempSamples(owner, from, to, STREAM_LIMIT)
-            // Wrist-wear events in the night window, paired into off-wrist [start, end) intervals for the
-            // off-wrist sleep backstop (#500). The HR-gap proxy in the stager is the always-on guard;
-            // these explicit intervals sharpen it under the FRACTIONAL rule (#504) — a session is dropped
-            // only when its off-wrist coverage reaches maxOffWristSleepFraction, so a real night with a
-            // short off-wrist tail survives. Pairing needs WRIST_ON too (to bound each interval); a span
-            // still open at the window end closes at `to`. Empty when the strap emitted no wrist events.
-            val wristOff = AnalyticsEngine.offWristIntervals(repo.events(owner, from, to, STREAM_LIMIT), to)
+            val rr = repo.rrIntervals(importedDeviceId, from, to, STREAM_LIMIT)
+            val resp = repo.respSamples(importedDeviceId, from, to, STREAM_LIMIT)
+            val grav = repo.gravitySamples(importedDeviceId, from, to, STREAM_LIMIT)
+            val steps = repo.stepSamples(importedDeviceId, from, to, STREAM_LIMIT)
 
             // Calendar-day window for the ADDITIVE daily totals (steps + calories). The night window
-            // above is anchored to the current time-of-day and ends at dayStart+12h, so for a PAST
+            // above is anchored to the current UTC time-of-day and ends at dayStart+12h, so for a PAST
             // day whose late hours sit after that bound those hours are never read and the totals
-            // undercount. Read exactly [localMidnight(day), localMidnight(day)+86400) and hand it to
+            // undercount. Read exactly [midnightUtc(day), midnightUtc(day)+86400) and hand it to
             // analyzeDay's dayHr/daySteps, which use it ONLY for those totals. Same STREAM_LIMIT; the
             // MIN_HR_SAMPLES gate above stays on the night window so empty days are still skipped.
-            // `dayStart` is already a LOCAL midnight; midnightLocal is idempotent on it (the DAO range
-            // is inclusive, so end at +86400-1s; analyzeDay also filters to the day). (#277)
-            val dayMidnight = midnightLocal(dayStart, tzOffsetSeconds)
+            // (the DAO range is inclusive, so end at +86400-1s; analyzeDay also filters to the day.)
+            val dayMidnight = midnightUtc(dayStart)
             val dayEnd = dayMidnight + SECONDS_PER_DAY - 1
-            // Same [owner] as the night window above (I2): the additive day totals must come from the one
-            // device that owns the day, never a mix.
-            val dayHr = repo.hrSamples(owner, dayMidnight, dayEnd, STREAM_LIMIT)
-            val daySteps = repo.stepSamples(owner, dayMidnight, dayEnd, STREAM_LIMIT)
-            // Full calendar-day gravity for WORKOUT detection. The night window above ends at
-            // dayStart+12h (≈ noon), so an afternoon/evening workout sits outside it and was only
-            // detected once a later pass re-read it through the next night window — a ~day lag. This
-            // [localMidnight, +24h) read (today: clamped to now by the DAO) lets the detector see the
-            // whole day, so a 5 pm run shows up the same day.
-            val dayGrav = repo.gravitySamples(owner, dayMidnight, dayEnd, STREAM_LIMIT)
+            val dayHr = repo.hrSamples(importedDeviceId, dayMidnight, dayEnd, STREAM_LIMIT)
+            val daySteps = repo.stepSamples(importedDeviceId, dayMidnight, dayEnd, STREAM_LIMIT)
 
             val res = AnalyticsEngine.analyzeDay(
                 day = day,
@@ -292,8 +294,6 @@ object IntelligenceEngine {
                 steps = steps,
                 dayHr = dayHr,
                 daySteps = daySteps,
-                dayGravity = dayGrav,
-                skinTemp = skin,
                 profile = profile,
                 baselines = baselines1,
                 maxHROverride = maxHROverride,
@@ -306,8 +306,6 @@ object IntelligenceEngine {
             // streams (hr/rr/...) go out of scope here and are freed before the next night.
             nightlyHrvByDay[day] = res.daily.avgHrv
             nightlyRhrByDay[day] = res.daily.restingHr?.toDouble()
-            nightlySkinByDay[day] = res.nightlySkinTempC
-            nightlyRespByDay[day] = res.daily.respRateBpm
             scoredNights.add(res)
         }
 
@@ -320,56 +318,25 @@ object IntelligenceEngine {
         // Chronological (oldest-first) replay: a day present in both takes the computed value.
         val histHrvByDay = LinkedHashMap<String, Double?>()
         val histRhrByDay = LinkedHashMap<String, Double?>()
-        val histRespByDay = LinkedHashMap<String, Double?>()
         for (d in hist) {
             histHrvByDay[d.day] = d.avgHrv
             histRhrByDay[d.day] = d.restingHr?.toDouble()
-            histRespByDay[d.day] = d.respRateBpm
         }
-        // Imported (cloud) nightly values WIN per day: the on-device estimate only fills days the
-        // import doesn't cover AT ALL, so an import user's baseline is unchanged. Use a key-absence
-        // check, NOT putIfAbsent: Java's putIfAbsent treats a key mapped to NULL as absent, so an
-        // imported day whose avgHrv/restingHr is blank would be REPLACED by the computed estimate —
-        // diverging from the Swift mirror (`histHrvByDay[day] == nil` is true only when the KEY is
-        // absent), which keeps that imported day as a missing night. HRV/RHR are the dominant
-        // recovery drivers (~60%/~20%), so this substitution skewed Charge vs iOS. (The author already
-        // fixed this for the low-weight resp term below; HRV/RHR were missed.)
-        for ((day, v) in nightlyHrvByDay) if (day !in histHrvByDay) histHrvByDay[day] = v
-        for ((day, v) in nightlyRhrByDay) if (day !in histRhrByDay) histRhrByDay[day] = v
-        for ((day, v) in nightlyRespByDay) if (day !in histRespByDay) histRespByDay[day] = v
+        // Imported (cloud) nightly values WIN per day (putIfAbsent): the on-device estimate
+        // only fills days the import doesn't cover, so an import user's baseline is unchanged.
+        for ((day, v) in nightlyHrvByDay) histHrvByDay.putIfAbsent(day, v)
+        for ((day, v) in nightlyRhrByDay) histRhrByDay.putIfAbsent(day, v)
         val hrvSeq = histHrvByDay.entries.sortedBy { it.key }.map { it.value }
         val rhrSeq = histRhrByDay.entries.sortedBy { it.key }.map { it.value }
-        val respSeq = histRespByDay.entries.sortedBy { it.key }.map { it.value }
         val hrvBase2 = Baselines.foldHistory(hrvSeq, hrvCfg)
         val rhrBase2 = Baselines.foldHistory(rhrSeq, rhrCfg)
-        // Resp baseline mixes imported (cloud) values with on-device RSA estimates — acceptable: the
-        // z-score is scale-tolerant, foldHistory winsorizes, and respRateBpm already carries no source
-        // flag anywhere else (the illness gate treats it the same way). Gated on `usable` because
-        // RecoveryScorer includes the resp term whenever a baseline object is present — a CALIBRATING
-        // (<4-night) baseline would let one noisy RSA night move recovery (mirrors the skin-temp
-        // use-site gate; honest cold-start).
-        val respBase2 = Baselines.foldHistory(respSeq, respCfg).takeIf { it.usable }
-        // Skin-temp baseline is on-device-only (imported rows carry skinTempDevC, not the raw mean),
-        // so fold purely over the pass-1 nightly means in chronological order. (PR #85)
-        // Gated on `usable` for consistency with the resp baseline above AND the Swift reference
-        // (IntelligenceEngine.swift:162 `skinFold.usable ? skinFold : nil`) — the use-site re-checks
-        // `usable` too, so this is belt-and-suspenders, but it keeps the platforms byte-aligned.
-        val skinSeq = nightlySkinByDay.entries.sortedBy { it.key }.map { it.value }
-        val skinBase2 = Baselines.foldHistory(skinSeq, skinCfg).takeIf { it.usable }
-        val baselines2 = ProfileBaselines(
-            hrv = hrvBase2, restingHR = rhrBase2, resp = respBase2, skinTemp = skinBase2,
-        )
+        val baselines2 = ProfileBaselines(hrv = hrvBase2, restingHR = rhrBase2)
 
-        // Real (non-detected) workouts in the scored window, used to de-duplicate detected bouts so a
-        // user who BOTH has real sessions AND wears the strap doesn't see the same session twice (the
-        // per-day mergeDaily precedence does not cover the workout table). Covers BOTH directions of
-        // the cross-source duplicate (#107): the strap source carries imported WHOOP rows AND manual /
-        // re-labelled rows (both under [importedDeviceId]); apple-health / health-connect carry Health
-        // imports — a detected bout overlapping ANY of them is skipped below.
+        // Imported workouts in the scored window, used to de-duplicate detected bouts so a
+        // user who BOTH imports real WHOOP workouts AND wears the strap doesn't see the same
+        // session twice (the per-day mergeDaily precedence does not cover the workout table).
         val windowStart = nowSeconds - maxDays.toLong() * SECONDS_PER_DAY - 30 * 3_600L
-        val realWorkouts = repo.workouts(importedDeviceId, windowStart, nowSeconds) +
-            repo.workouts("apple-health", windowStart, nowSeconds) +
-            repo.workouts("health-connect", windowStart, nowSeconds)
+        val importedWorkouts = repo.workouts(importedDeviceId, windowStart, nowSeconds)
 
         // ── Pass 2: re-score every offloaded night against the now-seeded baseline. Only the
         // recovery composite is recomputed (cheap, baseline-dependent); every other field was
@@ -380,58 +347,22 @@ object IntelligenceEngine {
         val dailies = ArrayList<DailyMetric>()
         val sleepRows = ArrayList<SleepSession>()
         val workoutRows = ArrayList<WorkoutRow>()
-        // Rest composite (0–100) per night → persisted as the sleep_performance metric series so the
-        // dashboard Rest score reflects the new composite, not raw efficiency. Swift parity.
-        val restRows = ArrayList<MetricSeriesRow>()
-
-        // User-corrected sleep windows for the COMPUTED source over the recompute window. They override
-        // the detected sleep when scoring a day's sleep aggregates (so Rest + recovery honor the edit,
-        // not just the Sleep tab's session view) AND gate the sleepRows upsert below (so a re-detected
-        // night can't re-insert over the edit). Mirrors iOS IntelligenceEngine editsByStart /
-        // sleepEditedDaily / cachedSleepKept. SCOPE (#318/PR #395): COMPUTED ("-noop") source only — an
-        // edit to an IMPORTED (WHOOP-export) night updates the displayed session, but its dashboard
-        // recovery/performance come verbatim from the export and are NOT recomputed here. Same honest
-        // scope as iOS. Keyed by the IMMUTABLE detected `startTs` (never `effectiveStartTs`), so an
-        // edited block lands exactly on its detected twin.
-        //
-        // Self-heal any night edited before its raw streams synced (port of iOS PR #449, see
-        // [SleepStageHealer.selfHealEditedStages]): re-derive stages from the now-available raw over the
-        // night's LOCKED bounds, rewrite the stage breakdown ONLY (userEdited=1 rows, bounds untouched),
-        // and return the refreshed edited rows so `editsByStart` below carries the REAL staging into the
-        // daily aggregate this same pass. A no-op for nights already staged from raw (idempotent) and for
-        // imported nights (raw never dense). MUST run before `editsByStart` so healed stages flow into
-        // Rest/recovery this run. Raw streams are read under the STRAP id; edited rows under COMPUTED.
-        val editedRows = SleepStageHealer.selfHealEditedStages(
-            repo = repo,
-            computedDeviceId = computedId,
-            strapDeviceId = importedDeviceId,
-            windowStart = windowStart,
-            windowEnd = nowSeconds,
-        )
-        val editsByStart: Map<Long, String?> = editedRows.associate { it.startTs to it.stagesJSON }
 
         for (res in scoredNights) {
-            // Substitute an edited block's (reshaped) stages for its detected twin before the daily
-            // sleep aggregate feeds Rest + recovery. No edit touching this night → `daily` is unchanged.
-            val daily = sleepEditedDaily(res.daily, res.sleepSessions, editsByStart)
-            val recovery = recomputeRecovery(daily, baselines2)
-            val skinTempDevC = recomputeSkinTempDev(res.nightlySkinTempC, baselines2.skinTemp)
-            RestScorer.restFromDaily(daily)?.let { rest ->
-                restRows.add(MetricSeriesRow(deviceId = computedId, day = daily.day, key = "sleep_performance", value = rest))
-            }
+            val recovery = recomputeRecovery(res.daily, baselines2)
 
             out.add(
                 Computed(
-                    day = daily.day,
+                    day = res.daily.day,
                     recovery = recovery,
-                    strain = daily.strain,
-                    sleepMin = daily.totalSleepMin,
-                    hrv = daily.avgHrv,
-                    rhr = daily.restingHr,
+                    strain = res.daily.strain,
+                    sleepMin = res.daily.totalSleepMin,
+                    hrv = res.daily.avgHrv,
+                    rhr = res.daily.restingHr,
                 ),
             )
-            // Stamp the computed source id + the re-scored recovery & skin-temp deviation onto the row.
-            dailies.add(daily.copy(deviceId = computedId, recovery = recovery, skinTempDevC = skinTempDevC))
+            // Stamp the computed source id + the re-scored recovery onto the daily row.
+            dailies.add(res.daily.copy(deviceId = computedId, recovery = recovery))
             // Map the rich DetectedSleep sessions → Room SleepSession cache rows.
             for (s in res.sleepSessions) {
                 sleepRows.add(
@@ -450,7 +381,7 @@ object IntelligenceEngine {
             // Skip any bout overlapping a real imported workout so import+wear users don't
             // double-count. sport="detected"; energyKcal is the APPROXIMATE Keytel/BMR total.
             for (s in res.workouts) {
-                if (realWorkouts.any { w -> s.start < w.endTs && w.startTs < s.end }) continue
+                if (importedWorkouts.any { w -> s.start < w.endTs && w.startTs < s.end }) continue
                 workoutRows.add(
                     WorkoutRow(
                         deviceId = computedId,
@@ -487,172 +418,14 @@ object IntelligenceEngine {
         // merges these UNDER any imported "my-whoop" rows, so a real WHOOP import always wins;
         // this only fills the days the strap collected but no import covered.
         if (dailies.isNotEmpty()) repo.upsertDailyMetrics(dailies)
-        if (restRows.isNotEmpty()) repo.upsertMetricSeries(restRows)
-
-        // ── Fitness Age (Phase 2) — weekly, keyed to the week's Saturday ──
-        val fa7 = dailies.sortedBy { it.day }.takeLast(7)
-        val faRHRs = fa7.mapNotNull { it.restingHr }.map { it.toDouble() }
-        val faActiveStrains = fa7.mapNotNull { it.strain }.filter { it >= 30.0 }
-        val faMeanActiveStrain = if (faActiveStrains.isEmpty()) 0.0 else faActiveStrains.average()
-        val faWaist = if (profile.waistCm > 0) profile.waistCm else null
-        val faReady = FitnessAgeEngine.assessReadiness(
-            hasAge = profile.age > 0, hasSex = profile.sex.isNotEmpty(),
-            rhrDays = faRHRs.size, activityDays = fa7.mapNotNull { it.strain }.size,
-            hasHeightWeight = profile.heightCm > 0 && profile.weightKg > 0, hasWaist = faWaist != null)
-        if (faReady.canCompute) {
-            val faRes = FitnessAgeEngine.compute(
-                age = profile.age, sex = profile.sex,
-                restingHR = medianOfDoubles(faRHRs),
-                paIndex = FitnessAgeEngine.physicalActivityIndexFromStrain(faActiveStrains.size, faMeanActiveStrain),
-                waistCm = faWaist)
-            if (faRes != null) {
-                val satKey = saturdayKeyOnOrBefore(newestDay)
-                val faPts = mutableListOf(MetricSeriesRow(deviceId = computedId, day = satKey, key = "fitness_age", value = faRes.fitnessAge))
-                faRes.vo2max?.let { faPts.add(MetricSeriesRow(deviceId = computedId, day = satKey, key = "vo2max_est", value = it)) }
-                repo.upsertMetricSeries(faPts)
-            }
-        }
-
-        // ── Vitality / Body Age (Phase 7) — weekly, keyed to the week's Saturday ──
-        // Roll the last 7 days' wearable signals into the mortality-hazard model; VitalityEngine gates on
-        // ≥3 inputs. VO₂max is omitted (fitness is Fitness Age's headline); Vitality leans on resting HR,
-        // sleep duration + regularity, HRV-vs-age-norm, and steps.
-        val vNights = fa7.mapNotNull { it.totalSleepMin }.map { it / 60.0 }.filter { it > 0 }
-        val vHRVs = fa7.mapNotNull { it.avgHrv }
-        val vSteps = fa7.mapNotNull { it.steps }.map { it.toDouble() }
-        val vInputs = VitalityEngine.Inputs(
-            chronoAge = profile.age,
-            restingHR = if (faRHRs.isEmpty()) null else medianOfDoubles(faRHRs),
-            sleepHours = if (vNights.isEmpty()) null else vNights.average(),
-            sleepConsistency = VitalityEngine.sleepConsistency(vNights),
-            rmssd = if (vHRVs.isEmpty()) null else medianOfDoubles(vHRVs),
-            rmssdNorm = VitalityEngine.rmssdNorm(profile.age),
-            steps = if (vSteps.isEmpty()) null else vSteps.average())
-        VitalityEngine.compute(vInputs)?.let { vRes ->
-            val satKey = saturdayKeyOnOrBefore(newestDay)
-            repo.upsertMetricSeries(listOf(
-                MetricSeriesRow(deviceId = computedId, day = satKey, key = "vitality", value = vRes.vitality),
-                MetricSeriesRow(deviceId = computedId, day = satKey, key = "body_age", value = vRes.bodyAge)))
-        }
-
-        // ── Steps ESTIMATE (WHOOP 4.0) — DAILY, keyed to each strap-only day ──
-        // A WHOOP 4.0 sends no step count over BLE, so for days the phone DIDN'T also count steps we
-        // estimate them: calibrate the strap's daily MOTION VOLUME against the phone's real step count on
-        // the days both exist, then apply that personal coefficient to the strap-only days. Engine =
-        // StepsEstimateEngine (fully unit-tested); this block is pure orchestration — gather points, fit,
-        // store under the same "-noop" source, and hand the fit back to the caller for ProfileStore.
-        // Idempotent: re-upserts the same (computedId, day, "steps_est") rows. Inert until there's a
-        // calibration — a single-source / no-phone user sees no estimate until they set a manual `k`.
-        // Mirrors the Swift IntelligenceEngine steps-estimate block byte-for-byte (60-day window, the
-        // apple-health daily `steps` reference, the [localMidnight,+24h) motion volume).
-        val stepsCalDays = 60
-        val calOldest = AnalyticsEngine.dayString(
-            nowLocalMidnight - (stepsCalDays - 1) * SECONDS_PER_DAY, tzOffsetSeconds)
-        // Phone reference steps per day, from the apple-health daily rows (steps > 0 only). On Android the
-        // Apple-Health importer banks `steps` in AppleDaily (DailyMetric holds only sleep/HR/HRV — see
-        // AppleHealthImporter), so read appleDaily here, not dailyMetrics, or the reference is always empty
-        // and NO phone-step calibration ever fits (the cause of the "Not calibrated" reports on #37).
-        val appleRows = repo.appleDaily(WhoopRepository.APPLE_HEALTH_SOURCE, calOldest, newestDay)
-        val refStepsByDay = HashMap<String, Double>()
-        for (r in appleRows) { val s = r.steps; if (s != null && s > 0) refStepsByDay[r.day] = s.toDouble() }
-        // #37: Health Connect steps (imported under "health-connect", also in appleDaily) are a phone
-        // reference too — union them in so HC-only users get a step calibration. Apple-health WINS on a
-        // same-day overlap (only fill days apple didn't already supply).
-        val hcStepRows = repo.appleDaily(WhoopRepository.HEALTH_CONNECT_SOURCE, calOldest, newestDay)
-        for (r in hcStepRows) {
-            val s = r.steps
-            if (s != null && s > 0 && !refStepsByDay.containsKey(r.day)) refStepsByDay[r.day] = s.toDouble()
-        }
-        // Per-day motion volume over the calibration window, read from the owner-resolved strap streams.
-        // (Owner resolution mirrors the scoring loop; a single-device install resolves to importedDeviceId.)
-        val motionByDay = HashMap<String, Double>()
-        for (off in 0 until stepsCalDays) {
-            val dayMid = midnightLocal(nowLocalMidnight - off * SECONDS_PER_DAY, tzOffsetSeconds)
-            val dayEnd = dayMid + SECONDS_PER_DAY - 1
-            val dayKey = AnalyticsEngine.dayString(dayMid, tzOffsetSeconds)
-            val owner = resolveDayOwner(repo, ownerSource, candidatePriorities, dayKey, dayMid, dayEnd, importedDeviceId)
-            val grav = repo.gravitySamples(owner, dayMid, dayEnd, STREAM_LIMIT)
-            val m = StepsEstimateEngine.dayMotionIntensity(grav)
-            if (m > 0) motionByDay[dayKey] = m
-        }
-        // Build calibration points only for days with BOTH a motion volume and a real phone step count.
-        val calPoints = motionByDay.mapNotNull { (day, motion) ->
-            refStepsByDay[day]?.let { StepsEstimateEngine.CalibrationPoint(motion = motion, steps = it) }
-        }
-        val stepsCal = StepsEstimateEngine.calibrate(calPoints, manualOverride = manualStepCoefficient)
-        if (stepsCal != null) {
-            // Estimate + upsert for each recent scored day that has motion but NO real phone step count.
-            val estRows = ArrayList<MetricSeriesRow>()
-            for (dm in dailies) {
-                if (refStepsByDay.containsKey(dm.day)) continue
-                val motion = motionByDay[dm.day] ?: continue
-                val est = StepsEstimateEngine.estimate(motion, stepsCal) ?: continue
-                estRows.add(MetricSeriesRow(deviceId = computedId, day = dm.day, key = "steps_est", value = est.toDouble()))
-            }
-            if (estRows.isNotEmpty()) repo.upsertMetricSeries(estRows)
-            // Hand the fit back so the caller mirrors it into ProfileStore for the Settings/Steps screen.
-            persistStepsCalibration(stepsCal)
-        }
-        // DURABILITY GUARD (iOS PR #395 cachedSleepKept): drop any freshly-detected session that
-        // time-overlaps a night the user has already hand-corrected. A detected onset can drift
-        // second-to-second as more raw data arrives, so without this the re-detected night would upsert
-        // as a SECOND row beside the edited one (different startTs ⇒ no ON CONFLICT match), and the
-        // mergeSleep / daily aggregate would DOUBLE-COUNT both into an inflated time-in-bed AND the edit
-        // would visually revert. The edited row is already stored (it carries userEdited=1 and is never
-        // re-emitted here — the engine only writes detected twins), so we simply don't re-insert its
-        // detected twin. Sleep has no delete-reinsert pass (unlike dailyMetric/workout), so this IS the
-        // idempotency guard for the edited case. Overlap uses the edit's EFFECTIVE window. (#318)
-        val editedWindows = editedRows.map { it.effectiveStartTs to it.endTs }
-        // #33: also drop any re-detected night the user has DELETED — a dismissedSleep tombstone keeps it
-        // from regenerating, mirroring the dismissedWorkout guard. Overlap (not exact startTs) because a
-        // re-detected onset drifts as more raw data arrives.
-        val dismissedWindows = repo.dismissedSleeps(importedDeviceId).map { it.startTs to it.endTs }
-        val skipWindows = editedWindows + dismissedWindows
-        val sleepKept = sleepRows.filterNot { s ->
-            skipWindows.any { (start, end) -> s.startTs < end && start < s.endTs } // time-overlap test
-        }
-        if (sleepKept.isNotEmpty()) repo.upsertSleepSessions(sleepKept)
+        if (sleepRows.isNotEmpty()) repo.upsertSleepSessions(sleepRows)
         // Make re-detection idempotent across runs: clear the prior computed detected workouts
         // in the scored window (a bout's startTs can drift as more HR arrives, which would
         // otherwise orphan stale rows under the (deviceId,startTs,sport) key), then re-insert.
         repo.deleteComputedWorkouts(computedId, "detected", windowStart, nowSeconds)
         if (workoutRows.isNotEmpty()) repo.upsertWorkouts(workoutRows)
 
-        // #137: a manually-started workout is scored from sparse live HR at save time — near-zero
-        // calories/strain on a 5/MG. Now that offloaded HR may cover the window, re-score the
-        // under-sampled ones from that denser data.
-        rescoreManualWorkouts(repo, profile, importedDeviceId, maxHROverride, nowSeconds)
-
         return out
-    }
-
-    /**
-     * #137: re-score under-sampled manual workouts. Conservative + idempotent: only `manual` rows that
-     * look under-scored (negligible calories), and only when the recompute from the now-denser HR
-     * window is a genuine improvement — so a well-scored 4.0 workout is never touched and a still-sparse
-     * window is a no-op. Manual workouts + live/offloaded HR both live under [deviceId] ("my-whoop").
-     */
-    private suspend fun rescoreManualWorkouts(
-        repo: WhoopRepository,
-        profile: UserProfile,
-        deviceId: String,
-        maxHROverride: Double?,
-        nowSeconds: Long,
-    ) {
-        val since = nowSeconds - 14L * 86_400L
-        val rows = runCatching { repo.workouts(deviceId, since, nowSeconds) }.getOrNull() ?: return
-        val hrMax = maxHROverride ?: (208.0 - 0.7 * profile.age)   // Tanaka, matching endWorkout
-        val updated = ArrayList<WorkoutRow>()
-        for (row in rows) {
-            if (row.source != "manual") continue
-            if (!ManualWorkoutRescore.looksUnderScored(row.energyKcal)) continue
-            val samples = runCatching { repo.hrSamples(deviceId, row.startTs, row.endTs, 20_000) }
-                .getOrNull() ?: continue
-            val s = ManualWorkoutRescore.scored(samples, profile, hrMax) ?: continue
-            if (!ManualWorkoutRescore.improves(s, row.energyKcal)) continue
-            updated.add(row.copy(energyKcal = s.kcal, avgHr = s.avgHr, maxHr = s.maxHr, strain = s.strain))
-        }
-        if (updated.isNotEmpty()) repo.upsertWorkouts(updated)
     }
 
     /**
@@ -666,113 +439,15 @@ object IntelligenceEngine {
         val hrvVal = daily.avgHrv ?: return null
         val rhrVal = daily.restingHr ?: return null
         val hrvBase = baselines.hrv ?: return null
-        // Charge enrichment: feed the Rest COMPOSITE (÷100) as the sleep-quality term instead of raw
-        // efficiency, and fold in the night's skin-temp deviation (both from persisted daily fields).
-        // Mirrors the Swift recomputeRecovery. (Charge/Effort/Rest scoring redesign.)
-        val restQuality = RestScorer.restFromDaily(daily)?.let { it / 100.0 } ?: daily.efficiency
         return RecoveryScorer.recovery(
             hrv = hrvVal,
             rhr = rhrVal.toDouble(),
-            resp = daily.respRateBpm, // term drops + renormalizes when null / no usable baseline
+            resp = null,
             hrvBaseline = hrvBase,
             rhrBaseline = baselines.restingHR,
             respBaseline = baselines.resp,
-            sleepPerf = restQuality,
-            skinTempDev = daily.skinTempDevC,
+            sleepPerf = daily.efficiency,
         )
-    }
-
-    /**
-     * Override a day's detected sleep aggregates with the user's hand-corrected window when one of the
-     * night's blocks was edited. Substitutes each edited block (matched by its stable detected startTs)
-     * for its detected twin and recomputes totalSleep / efficiency / stage minutes from the reshaped
-     * stages, so the Rest composite and recovery score the corrected sleep — not the auto-detected
-     * window. No edit touching the night → the detected daily is returned unchanged. Faithful twin of
-     * Swift `IntelligenceEngine.sleepEditedDaily`. (#318 / PR #395)
-     */
-    private fun sleepEditedDaily(
-        daily: DailyMetric,
-        detected: List<DetectedSleep>,
-        editsByStart: Map<Long, String?>,
-    ): DailyMetric {
-        if (editsByStart.isEmpty()) return daily
-        // Match the Swift seam: detected blocks keyed by their stable startTs + their re-encoded stages.
-        val detectedTuples = detected.map { it.start to AnalyticsEngine.encodeStages(it.stages) }
-        val r = SleepStageTotals.dailyAggregateHonoringEdits(detectedTuples, editsByStart) ?: return daily
-        if (!r.editApplied) return daily
-        val agg = r.sleep
-        // Substitute ONLY the sleep-derived fields; every non-sleep field is left untouched.
-        return daily.copy(
-            totalSleepMin = agg.totalSleepMin,
-            efficiency = agg.efficiency,
-            deepMin = agg.deepMin,
-            remMin = agg.remMin,
-            lightMin = agg.lightMin,
-        )
-    }
-
-    /**
-     * Re-derive the skin-temperature deviation (°C) for a night against the freshly-seeded personal
-     * baseline, mirroring the avgHrv→recovery re-score. Null when the night had no wear-gated mean or
-     * the skin-temp baseline isn't usable yet (< minNightsSeed) — honest cold-start. Rounded to 2 dp
-     * to match the imported/demo precision. APPROXIMATE. (PR #85)
-     */
-    private fun recomputeSkinTempDev(nightly: Double?, base: BaselineState?): Double? {
-        val v = nightly ?: return null
-        val b = base?.takeIf { it.usable } ?: return null
-        // Round HALF-AWAY-FROM-ZERO to 2 dp to match Swift's Double.rounded()
-        // (IntelligenceEngine.swift:291). Math.round() is half-UP and would diverge on negative
-        // .5 ties (e.g. −2.5 → −2 here vs Swift's −3). (Cross-platform parity.)
-        val scaled = Baselines.deviation(v, b).delta * 100.0
-        val r = if (scaled >= 0) Math.floor(scaled + 0.5) else Math.ceil(scaled - 0.5)
-        return r / 100.0
-    }
-
-    private fun medianOfDoubles(xs: List<Double>): Double {
-        if (xs.isEmpty()) return 0.0
-        val s = xs.sorted(); val n = s.size
-        return if (n % 2 == 1) s[n / 2] else (s[n / 2 - 1] + s[n / 2]) / 2.0
-    }
-    private fun saturdayKeyOnOrBefore(dayStr: String): String = try {
-        val d = java.time.LocalDate.parse(dayStr)               // yyyy-MM-dd
-        val back = (d.dayOfWeek.value + 1) % 7                  // SAT->0, SUN->1, MON->2 ... FRI->6
-        d.minusDays(back.toLong()).toString()
-    } catch (e: Exception) { dayStr }
-
-    /**
-     * Resolve the SINGLE device that owns [day] (invariant I2), so the day is scored from exactly one
-     * source — never a mix. A locked override (dayOwnership) wins outright and skips the presence checks.
-     * Otherwise builds one [DayOwnerResolver.Candidate] per device from [candidatePriorities] with a CHEAP
-     * per-day presence flag (one `LIMIT 1` HR read per device over the night window), and returns the
-     * lowest-priority candidate that has data. Returns [importedDeviceId] when [ownerSource] is null or
-     * the resolver yields no owner — so the legacy single-source path is preserved.
-     *
-     * Single-device install: the only paired row is the seeded active 'my-whoop' (== [importedDeviceId]).
-     * Its candidate is priority 0 with hasData==true for any day the strap collected HR, so the resolver
-     * returns [importedDeviceId] and the caller's reads are byte-identical to the pre-I2 code. The presence
-     * check is the same `LIMIT 1` over the same window the caller already reads. Mirrors the Swift
-     * IntelligenceEngine.resolveDayOwner.
-     */
-    private suspend fun resolveDayOwner(
-        repo: WhoopRepository,
-        ownerSource: DayOwnerSource?,
-        candidatePriorities: List<Pair<String, Int>>,
-        day: String,
-        from: Long,
-        to: Long,
-        importedDeviceId: String,
-    ): String {
-        if (ownerSource == null) return importedDeviceId
-        // A locked override wins outright and skips the presence checks entirely.
-        ownerSource.lockedOwner(day)?.let { return it }
-        if (candidatePriorities.isEmpty()) return importedDeviceId
-        val candidates = candidatePriorities.map { (id, priority) ->
-            // Cheap presence check: a single HR row for this device in the night window marks it a
-            // candidate. (LIMIT 1 — not the full pull the caller does once an owner is chosen.)
-            val hasData = repo.hrSamples(id, from, to, 1).isNotEmpty()
-            DayOwnerResolver.Candidate(deviceId = id, priority = priority, hasData = hasData)
-        }
-        return DayOwnerResolver.resolve(day, lockedOwner = null, candidates = candidates) ?: importedDeviceId
     }
 
     /**
@@ -780,14 +455,4 @@ object IntelligenceEngine {
      * uses UTC, so UTC midnight = ts - floorMod(ts, 86400). floorMod is correct for any sign.
      */
     internal fun midnightUtc(ts: Long): Long = ts - Math.floorMod(ts, SECONDS_PER_DAY)
-
-    /**
-     * Floor a unix-seconds timestamp to 00:00:00 of its LOCAL calendar day (#277). [offsetSec] is
-     * seconds EAST of UTC. Shift into local time, floor to the local day, shift back:
-     * `ts - floorMod(ts + offsetSec, 86400)`. Math.floorMod keeps the floor correct for negative
-     * offsets and negative timestamps. [offsetSec] == 0 reduces exactly to [midnightUtc]. Mirrors the
-     * Swift IntelligenceEngine.midnightLocal byte-for-byte.
-     */
-    internal fun midnightLocal(ts: Long, offsetSec: Long): Long =
-        ts - Math.floorMod(ts + offsetSec, SECONDS_PER_DAY)
 }
