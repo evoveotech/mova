@@ -196,6 +196,16 @@ final class AppModel: ObservableObject {
             guard let self, bonded, self.behavior.smartAlarmEnabled else { return }
             self.applySmartAlarm()
         }.store(in: &hrCancellables)
+        // A completed backfill has just written strap history. Refresh the dashboard cache,
+        // but leave heavyweight analysis to its own guarded/background-friendly path.
+        live.$lastSyncedAt
+            .dropFirst()
+            .compactMap { $0 }
+            .removeDuplicates()
+            .sink { [weak self] _ in
+                Task { [weak self] in await self?.refreshAfterCompletedBackfill() }
+            }
+            .store(in: &hrCancellables)
 
         moments = (UserDefaults.standard.array(forKey: "moments") as? [Double] ?? [])
             .map { Date(timeIntervalSince1970: $0) }
@@ -242,50 +252,9 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Build the device registry + source coordinator once the store is open, then start observing.
-    /// Tiny and guarded: with no generic strap paired the active id is "my-whoop", so the coordinator
-    /// observes WHOOP-active and stays a NO-OP — the existing `scan()`/`disconnect()` WHOOP flow is
-    /// untouched. The coordinator only acts if/when a non-WHOOP strap becomes the active device.
-    /// `startWhoop`/`stopWhoop` are thin closures over BLEManager's EXISTING public methods (via the
-    /// model's `scan()` / `disconnect()`), so the coordinator never references BLEManager directly.
-    private func wireSourceCoordinator() async {
-        guard sourceCoordinator == nil, let store = await repo.storeHandle() else { return }
-        let registry = DeviceRegistry(store: DeviceRegistryStore(dbQueue: store.registryQueue))
-        registry.reload()
-        let coordinator = SourceCoordinator(
-            registry: registry,
-            live: live,
-            storeHandle: { [weak self] in await self?.repo.storeHandle() },
-            startWhoop: { [weak self] in self?.scan() },
-            stopWhoop: { [weak self] in self?.disconnect() },
-            // WHOOP targeting hooks — thin wrappers over BLEManager's existing additive setters, so the
-            // coordinator never references BLEManager directly (mirrors the start/stop injection). On the
-            // single-WHOOP path these are setPreferredPeripheral(nil) and (no setActiveDeviceId call),
-            // i.e. the BLE engine's defaults — no behaviour change.
-            setWhoopPreferredPeripheral: { [weak self] uuid in self?.ble.setPreferredPeripheral(uuid) },
-            setWhoopActiveDeviceId: { [weak self] id in self?.ble.setActiveDeviceId(id) },
-            // The engine's last-connected WHOOP uuid drives first-connect identity adoption.
-            connectedPeripheralUUID: ble.$connectedPeripheralUUID.eraseToAnyPublisher(),
-            // Generic-HR connect lifecycle → the SAME strap log BLEManager writes to (`live.append(log:)`),
-            // so a "connected but no data" report (issue #421) is no longer blind to the Polar/Wahoo/etc
-            // path. Timestamp matches BLEManager.log()'s "HH:mm:ss" so the lines read consistently.
-            straplog: { [weak self] line in
-                self?.live.append(log: "[\(AppModel.logTimeFormatter.string(from: Date()))] \(line)")
-            })
-        coordinator.start()
-        self.deviceRegistry = registry
-        self.sourceCoordinator = coordinator
-    }
-
     private func refreshAfterCompletedBackfill() async {
         live.append(log: "Backfill: refreshing dashboard cache from completed sync")
         await repo.refresh(days: 120)
-        // Score the freshly-offloaded raw data RIGHT NOW rather than waiting for the next 15-minute
-        // analyzeRecent tick — otherwise a just-synced night's Charge / Effort / Rest can take up to
-        // 15 minutes to appear on a strap-only (no-import) dashboard. analyzeRecent no-ops if a tick is
-        // already running and refreshes the dashboard itself once the new scores persist. (PR #218)
-        await intelligence.analyzeRecent()
-        await refreshV5Signals()
     }
 
     /// Fold a fresh reading into the smoothing window and republish a stable bpm.

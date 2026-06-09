@@ -278,48 +278,30 @@ final class IntelligenceEngine: ObservableObject {
         var out: [Computed] = []
         var dailies: [DailyMetric] = []
         var cachedSleep: [CachedSleepSession] = []
-        var workoutRows: [WorkoutRow] = []
-        // Rest composite (0–100) per computed night, persisted as the `sleep_performance` metric
-        // series so the dashboard's Rest score reflects the new composite, not raw efficiency.
-        var restPoints: [MetricPoint] = []
-        // User-corrected sleep windows override the detected sleep when scoring a day's sleep aggregates,
-        // so Rest + recovery honor the edit — not just the Sleep tab's session view. An edited block
-        // substitutes its detected twin (matched by the stable detected startTs) before totals recompute.
-        // Scope (#318): this only covers the COMPUTED ("-noop") source — the days noop scores itself. An
-        // edit to an IMPORTED (WHOOP-export) night updates the displayed session, but its dashboard
-        // recovery/performance come verbatim from the export and are NOT recomputed here (we don't
-        // reproduce WHOOP's cloud scoring). That's an accepted limitation, documented on the PR.
-        // Self-heal any night edited before its raw streams synced (see `Repository.selfHealEditedStages`):
-        // re-derive stages from the now-available raw over the night's locked bounds, then return the
-        // refreshed rows so the daily aggregate below scores the corrected breakdown. A no-op for nights
-        // already staged from raw (idempotent) and for imported nights (raw never dense). This MUST run
-        // before the scoring loop so the healed stages flow into Rest/recovery this same pass.
-        let editedRows = await repo.selfHealEditedStages(from: windowStart, to: now)
-        let editsByStart = Dictionary(editedRows.map { ($0.startTs, $0) }, uniquingKeysWith: { a, _ in a })
-        for night in scoredNights {
-            let daily = sleepEditedDaily(night.daily, detected: night.cachedSleep, editsByStart: editsByStart)
-            let recovery = recomputeRecovery(daily, baselines2)
-            let skinDev = recomputeSkinTempDev(night.nightlySkin, baselines2.skinTemp)
-            out.append(Computed(day: daily.day, recovery: recovery, strain: night.strain,
-                                sleepMin: daily.totalSleepMin, hrv: daily.avgHrv,
-                                rhr: daily.restingHr))
-            dailies.append(daily.with(recovery: recovery, skinTempDevC: skinDev))
-            if let rest = AnalyticsEngine.Rest.composite(daily: daily) {
-                restPoints.append(MetricPoint(day: daily.day, key: "sleep_performance", value: rest))
-            }
-            cachedSleep.append(contentsOf: night.cachedSleep)
-            // Persist the detected workouts the pipeline already computes (previously discarded).
-            // Skip any bout overlapping a real imported workout so import+wear users don't
-            // double-count. sport = "detected"; energyKcal is the APPROXIMATE Keytel/BMR total.
-            for s in night.workouts {
-                if realWorkouts.contains(where: { s.start < $0.endTs && $0.startTs < s.end }) { continue }
-                workoutRows.append(WorkoutRow(startTs: s.start, endTs: s.end,
-                                              sport: "detected", source: computedId,
-                                              durationS: s.durationS, energyKcal: s.caloriesKcal,
-                                              avgHr: Int(s.avgHR), maxHr: s.peakHR,
-                                              strain: s.strain, distanceM: nil,
-                                              zonesJSON: nil, notes: nil))
-            }
+
+        for offset in 0..<maxDays {
+            let dayStart = now - offset * 86_400
+            let day = AnalyticsEngine.dayString(dayStart)
+            // Read a generous window around the night that ends on `day`; the stager finds the span.
+            let from = dayStart - 30 * 3_600
+            let to = dayStart + 12 * 3_600
+
+            let hr = (try? await store.hrSamples(deviceId: deviceId, from: from, to: to, limit: 200_000)) ?? []
+            guard hr.count >= 200 else { continue }   // need real raw data, not a stray sample
+            let rr = (try? await store.rrIntervals(deviceId: deviceId, from: from, to: to, limit: 200_000)) ?? []
+            let resp = (try? await store.respSamples(deviceId: deviceId, from: from, to: to, limit: 200_000)) ?? []
+            let grav = (try? await store.gravitySamples(deviceId: deviceId, from: from, to: to, limit: 200_000)) ?? []
+
+            let res = await Task.detached(priority: .utility) {
+                AnalyticsEngine.analyzeDay(day: day, hr: hr, rr: rr, resp: resp, gravity: grav,
+                                           profile: up, baselines: baselines, maxHROverride: maxHR)
+            }.value
+            out.append(Computed(day: day, recovery: res.recovery, strain: res.strain,
+                                sleepMin: res.daily.totalSleepMin, hrv: res.daily.avgHrv,
+                                rhr: res.daily.restingHr))
+            dailies.append(res.daily)
+            cachedSleep.append(contentsOf: res.cachedSleep)
+            await Task.yield()
         }
 
         // #277 migration: the loop now keys days by the LOCAL calendar day. A prior run (before this
