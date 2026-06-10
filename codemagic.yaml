@@ -1,0 +1,67 @@
+# CodeMagic CI/CD configuration for NOOP iOS app
+# This file builds the iOS app and uploads to TestFlight
+
+workflows:
+  ios-build:
+    name: iOS Build and TestFlight Upload
+    environment:
+      vars:
+        XCODE_VERSION: "16.0"
+      xcode: latest
+      cocoapods: default
+    triggering:
+      events:
+        - push
+        - pull_request
+      branch_patterns:
+        - pattern: main
+          include: true
+        - pattern: develop
+          include: true
+    scripts:
+      - name: Install XcodeGen
+        script: |
+          brew install xcodegen
+      
+      - name: Generate Xcode project
+        script: |
+          xcodegen generate
+      
+      - name: Install Swift Package dependencies
+        script: |
+          xcodebuild -resolvePackageDependencies \
+            -project Strand.xcodeproj \
+            -scheme StrandiOS \
+            -destination 'generic/platform=iOS'
+      
+      - name: Build iOS app
+        script: |
+          xcodebuild \
+            -project Strand.xcodeproj \
+            -scheme StrandiOS \
+            -destination 'generic/platform=iOS' \
+            -configuration Release \
+            -archivePath $CM_BUILD_DIR/StrandiOS.xcarchive \
+            DEVELOPMENT_TEAM=$APPLE_DEVELOPER_TEAM_ID \
+            PROVISIONING_PROFILE_SPECIFIER=$IOS_PROVISIONING_PROFILE_SPECIFIER \
+            CODE_SIGN_IDENTITY=$IOS_CODE_SIGN_IDENTITY \
+            archive
+      
+      - name: Export IPA
+        script: |
+          xcodebuild \
+            -exportArchive \
+            -archivePath $CM_BUILD_DIR/StrandiOS.xcarchive \
+            -exportPath $CM_BUILD_DIR/export \
+            -exportOptionsPlist exportOptions.plist
+    
+    publishing:
+      app_store_connect:
+        api_key: $APP_STORE_CONNECT_API_KEY_CONTENT
+        api_key_id: $APP_STORE_CONNECT_API_KEY_ID
+        api_key_issuer_id: $APP_STORE_CONNECT_API_ISSUER_ID
+        submit_to_testflight: true
+        beta_groups:
+          - Internal Testers
+      artifacts:
+        - $CM_BUILD_DIR/export/*.ipa
