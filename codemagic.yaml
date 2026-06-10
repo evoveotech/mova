@@ -17,12 +17,12 @@ workflows:
       groups:
         - appstore_credentials
       vars:
-        BUNDLE_ID: "com.noopapp.noop"
+        BUNDLE_ID: "com.evoveo.noop"
         XCODE_SCHEME: "StrandiOS"
       xcode: latest
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: com.noopapp.noop
+        bundle_identifier: com.evoveo.noop
     triggering:
       events:
         - push
