@@ -998,120 +998,15 @@ struct SleepView: View {
     /// dict was decoded before, so a Bluetooth-only user's night vanished from this tab entirely
     /// while Intelligence showed it (#77). Computed nights also carry their REAL timeline now —
     /// the hypnogram draws genuine segments instead of the synthetic reconstruction.
-    private var latestNight: Night? { decodedNight(at: 0) }
-
-    /// The browsable block list: every sleep session un-deduplicated (incl. same-day naps / split
-    /// sleep). Falls back to `repo.sleeps` (one-per-night) until the fuller list loads, so the hero
-    /// is never empty during the first frame. (#170)
-    private var navSessions: [CachedSleepSession] {
-        allSessions.isEmpty ? repo.sleeps : allSessions
-    }
-
-    /// The browsable DAY list: every block grouped by the calendar day it ENDS on (matching the
-    /// dashboard's per-night merge), newest day first, blocks within a day oldest→newest. Each day
-    /// is ONE ◀/▶ stop, so a split-sleep day reads as a single night and the "N nights ago" label
-    /// stays truthful — two blocks of the same day are never "1 night ago" AND "2 nights ago". (#170)
-    private var navDays: [[CachedSleepSession]] {
-        let cal = Calendar.current
-        func endDay(_ s: CachedSleepSession) -> Date {
-            cal.startOfDay(for: Date(timeIntervalSince1970: TimeInterval(s.endTs)))
+    private var latestNight: Night? {
+        guard let s = repo.sleeps.last else { return nil }
+        if let stages = decodeStages(s.stagesJSON), stages.total > 0 {
+            return Night(session: s, stages: stages)
         }
-        let groups = Dictionary(grouping: navSessions, by: endDay)
-        return groups.keys.sorted(by: >).map { key in
-            (groups[key] ?? []).sorted { $0.effectiveStartTs < $1.effectiveStartTs }
+        if let seg = decodeSegments(s.stagesJSON, sessionStart: s.startTs), seg.stages.total > 0 {
+            return Night(session: s, stages: seg.stages, realSegments: seg.intervals)
         }
-    }
-
-    /// Merge all of a day's blocks into ONE `Night`: stage minutes summed, each block's timeline
-    /// concatenated onto a single axis with the REAL gap between blocks preserved, efficiency
-    /// recomputed over time-in-bed (carried on the synthetic session so a navigated day never
-    /// borrows `repo.today`'s efficiency). Returns nil if no block decodes to usable stages. (#170)
-    private func mergeDay(_ sessions: [CachedSleepSession]) -> Night? {
-        guard let first = sessions.first,
-              let last = sessions.max(by: { $0.endTs < $1.endTs }) else { return nil }
-        // Use the EFFECTIVE onset (the user's corrected bedtime when present) so the merged night's
-        // timeline base, the "Asleep" label, and the hypnogram clock all reflect the edit. (#318)
-        let onset = first.effectiveStartTs, wake = last.endTs
-        var stages = Stages(awake: 0, light: 0, deep: 0, rem: 0)
-        var segs: [SleepInterval] = []
-        for s in sessions {
-            let shift = TimeInterval(s.effectiveStartTs - onset)
-            if let seg = decodeSegments(s.stagesJSON, sessionStart: s.effectiveStartTs), seg.stages.total > 0 {
-                stages.awake += seg.stages.awake; stages.light += seg.stages.light
-                stages.deep  += seg.stages.deep;  stages.rem   += seg.stages.rem
-                for iv in seg.intervals {
-                    segs.append(SleepInterval(stage: iv.stage, start: iv.start + shift, end: iv.end + shift))
-                }
-            } else if let st = decodeStages(s.stagesJSON), st.total > 0 {
-                stages.awake += st.awake; stages.light += st.light
-                stages.deep  += st.deep;  stages.rem   += st.rem
-            }
-        }
-        guard stages.asleep > 0 else { return nil }
-        let eff = stages.total > 0 ? stages.asleep / stages.total : nil   // fraction ≤ 1
-        let synth = CachedSleepSession(startTs: onset, endTs: wake, efficiency: eff,
-                                       restingHr: nil, avgHrv: nil, stagesJSON: nil)
-        let realSegs = segs.count >= 2 ? segs.sorted { $0.start < $1.start } : nil
-        return Night(session: synth, stages: stages, realSegments: realSegs, sourceBlocks: sessions)
-    }
-
-    /// The real stored blocks composing the day at `offset` (for the stage-less stub Night, so its edit
-    /// affordance still targets a real row). Empty when out of range.
-    private func dayBlocks(at offset: Int) -> [CachedSleepSession] {
-        let days = navDays
-        return offset >= 0 && offset < days.count ? days[offset] : []
-    }
-
-    /// The merged Night for the DAY `offset` stops back from the most recent (0 = last night).
-    /// Backs the hero's ◀/▶ navigation via the `navNight` cache — JSON-decodes, so it only runs
-    /// from `buildModel()` and the onChange handlers, never per render. (#160, #170)
-    private func decodedNight(at offset: Int) -> Night? {
-        let days = navDays
-        guard offset >= 0, offset < days.count else { return nil }
-        return mergeDay(days[offset])
-    }
-
-    /// A synthetic session spanning the DAY `offset` stops back (onset of its first block → wake of
-    /// its last), for the honest no-stage-data header when a day's blocks don't decode to usable
-    /// stages. (#160, #170)
-    private func sessionRow(at offset: Int) -> CachedSleepSession? {
-        let days = navDays
-        guard offset >= 0, offset < days.count,
-              let first = days[offset].first,
-              let last = days[offset].max(by: { $0.endTs < $1.endTs }) else { return nil }
-        return CachedSleepSession(startTs: first.startTs, endTs: last.endTs,
-                                  efficiency: nil, restingHr: nil, avgHrv: nil, stagesJSON: nil)
-    }
-
-    /// Header above the hypnogram with ◀/▶ to browse past nights. ◀ goes older (increasing offset),
-    /// ▶ goes newer; each is disabled at its bound. The canonical SectionHeader carries the
-    /// hierarchy so the hero reads like every other section. (#160)
-    @ViewBuilder
-    private func nightNavHeader(trailing: String) -> some View {
-        let lastIndex = max(navDays.count - 1, 0)
-        let title: LocalizedStringKey = nightOffset == 0 ? "Last night"
-            : (nightOffset == 1 ? "1 night ago" : "\(nightOffset) nights ago")
-        HStack(spacing: 12) {
-            Button { if nightOffset < lastIndex { nightOffset += 1 } } label: {
-                Image(systemName: "chevron.left")
-                    .font(StrandFont.headline)
-                    .foregroundStyle(nightOffset >= lastIndex ? StrandPalette.textTertiary : StrandPalette.accent)
-            }
-            .buttonStyle(.plain)
-            .disabled(nightOffset >= lastIndex)
-            .accessibilityLabel("Previous night")
-
-            SectionHeader(title, overline: "Sleep", trailing: trailing)
-
-            Button { if nightOffset > 0 { nightOffset -= 1 } } label: {
-                Image(systemName: "chevron.right")
-                    .font(StrandFont.headline)
-                    .foregroundStyle(nightOffset == 0 ? StrandPalette.textTertiary : StrandPalette.accent)
-            }
-            .buttonStyle(.plain)
-            .disabled(nightOffset == 0)
-            .accessibilityLabel("Next night")
-        }
+        return nil
     }
 
     /// Mean total sleep duration (minutes) across nights with data — the "typical".
@@ -1536,17 +1431,6 @@ private struct Night {
     /// The REAL per-segment timeline for on-device computed nights (nil for imported nights,
     /// whose export carries totals only — those keep the synthetic reconstruction below). (#77)
     var realSegments: [SleepInterval]? = nil
-    /// The actual stored block(s) this merged Night was built from. `session` above is a SYNTHETIC
-    /// merge for display; an edit must target a real row, so it resolves it from here by identity
-    /// rather than re-scanning by wake time. (#318)
-    var sourceBlocks: [CachedSleepSession] = []
-
-    /// The real stored block a sleep-time edit writes against — the longest (main) block of the night,
-    /// resolved by identity. Its `startTs` is always a genuine detected key, so `applySleepEdit` matches.
-    /// nil when there's no underlying block (a synthetic stub) — the edit affordance is then hidden.
-    var editTarget: CachedSleepSession? {
-        sourceBlocks.max { ($0.endTs - $0.effectiveStartTs) < ($1.endTs - $1.effectiveStartTs) }
-    }
 
     /// Total time in bed in minutes (from reconstructed stages).
     var timeInBed: Double { stages.total }
