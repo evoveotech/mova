@@ -120,25 +120,31 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
             )
         }
 
-        // Strap wiped its Bluetooth bond (firmware reset / official WHOOP app re-bond): show the forget+
-        // re-pair steps in-app instead of looping a dead reconnect — parity with the macOS v1.73 banner.
-        live.reconnectGuide?.let { guide ->
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Palette.surfaceRaised, RoundedCornerShape(12.dp))
-                    .border(1.dp, Palette.statusWarning.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
+        // Honest sync outcome for a cloud-free app: a non-silent error if the last offload stalled,
+        // else a relative "history synced N ago". Hidden while actively syncing (the pill says so). (PR #85)
+        if (!live.backfilling) {
+            val syncError = live.lastSyncError
+            if (syncError != null) {
                 Text(
-                    "Can't connect — your strap's pairing was reset",
-                    style = NoopType.subhead,
-                    color = Palette.textPrimary,
+                    syncError,
+                    style = NoopType.footnote,
+                    color = Palette.statusWarning,
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                Text(guide, style = NoopType.footnote, color = Palette.textSecondary)
+            } else {
+                live.lastSyncAt?.let { at ->
+                    Text(
+                        "History synced ${relativeAgo(at)}",
+                        style = NoopType.footnote,
+                        color = Palette.textTertiary,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         }
+
+        // Big HR card.
+        HeartRateCard(bpm = bpm, rr = live.rr)
 
         // Honest sync outcome for a cloud-free app. While offloading, say so plainly — the brief
         // "· syncing" pill suffix is easy to miss (#91/#93). Otherwise: a non-silent error if the
@@ -1007,19 +1013,4 @@ internal fun relativeAgo(epochSec: Long, nowSec: Long = System.currentTimeMillis
         d < 86_400L -> "${d / 3600L} h ago"
         else -> "${d / 86_400L} d ago"
     }
-}
-
-/** Live workout distance from metres, 2-decimal precision, re-labelled to the active system (km / mi). */
-private fun liveDistance(distanceM: Double, system: UnitSystem): String = when (system) {
-    UnitSystem.METRIC -> java.lang.String.format(java.util.Locale.US, "%.2f km", distanceM / 1000.0)
-    UnitSystem.IMPERIAL ->
-        java.lang.String.format(java.util.Locale.US, "%.2f mi", UnitFormatter.kmToMiles(distanceM / 1000.0))
-}
-
-/** Live pace from seconds-per-km, re-labelled to minutes per km / per mile. A per-mile pace is per-km
- *  divided by miles-per-km (a mile is longer, so the time per unit is larger). */
-private fun livePace(secPerKm: Double, system: UnitSystem): String {
-    val sec = if (system == UnitSystem.IMPERIAL) secPerKm / UnitFormatter.MILES_PER_KILOMETER else secPerKm
-    val unit = if (system == UnitSystem.IMPERIAL) "/mi" else "/km"
-    return java.lang.String.format(java.util.Locale.US, "%d:%02d %s", (sec / 60).toInt(), (sec % 60).toInt(), unit)
 }

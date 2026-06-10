@@ -24,11 +24,9 @@ class RecoveryCalibrationTest {
     }
 
     @Test
-    fun zeroWhenNoNightHasHrvYet() {
-        // Brand-new user (no valid HRV nights yet) → 0, so Charge reads "Calibrating — 0 of N"
-        // rather than a bare "No data" (#335).
+    fun nullWhenNoNightHasHrvYet() {
         val days = listOf(day("2026-01-01", null), day("2026-01-02", null))
-        assertEquals(0, recoveryCalibrationNights(days, hasRecovery = false))
+        assertNull(recoveryCalibrationNights(days, hasRecovery = false))
     }
 
     @Test
