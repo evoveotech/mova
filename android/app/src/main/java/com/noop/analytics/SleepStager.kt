@@ -90,16 +90,6 @@ object SleepStager {
     const val daytimeBandEndHour: Int = 20
 
     /**
-     * A still sleep run that resumes within this gap of an overnight sleep chain is the
-     * night's TAIL — a late wake past the daytime-band start, or a brief morning stir then
-     * back to sleep — not an isolated daytime nap, so it skips the daytime guard. Without
-     * this, a real sleep that ran past ~11:00 local had its tail rejected as a "nap" and the
-     * displayed wake time was truncated to late morning (late sleepers / shift workers).
-     * Reimplemented from @vulnix0x4's PR #353.
-     */
-    const val nightContinuationGapMin: Int = 90
-
-    /**
      * A daytime window must run at least this long (minutes) to count — short still daytime
      * stretches are the dominant false-positive and are rejected outright.
      */
@@ -529,18 +519,6 @@ object SleepStager {
     }
 
     /**
-     * True when a run's ONSET (start), in LOCAL time, falls OUTSIDE the daytime band — i.e. the
-     * sleep began at night, not during the day. Anchors a continuous-sleep chain: only a chain
-     * that began overnight may carry its tail past the daytime-band start (a late wake).
-     * Reimplemented from @vulnix0x4's PR #353.
-     */
-    internal fun isOvernightOnset(start: Long, tzOffsetSeconds: Long): Boolean {
-        val secOfDay = Math.floorMod(start + tzOffsetSeconds, secondsPerDay)
-        val hour = (secOfDay / 3_600L).toInt()
-        return !(hour >= daytimeBandStartHour && hour < daytimeBandEndHour)
-    }
-
-    /**
      * Stricter bar for a daytime-centered window (#90). A real daytime nap clears it; a long
      * sedentary still stretch (the false-positive this guards) does not, because it is either
      * too short or never shows a genuine cardiac dip below the day median. Overnight windows
@@ -559,75 +537,6 @@ object SleepStager {
         return restingHR.toDouble() <= baseline * daytimeRestingHRMult
     }
 
-    /**
-     * Off-wrist HR-gap spans (#500). The contiguous HR-coverage gaps of at least [offWristHRGapMin]
-     * minutes WITHIN [p.start, p.end], as concrete [start, end) sub-intervals — a strong wrist-OFF
-     * proxy. Worn, the strap streams ~1 Hz HR (or PPG-derived HR on a 5/MG), so a real night yields no
-     * long gap; an off-wrist stretch flatlines to no HR samples and yields a span. The leading edge
-     * ([p.start] → first in-run sample) and trailing edge (last in-run sample → [p.end]) count too,
-     * and a run with NO in-run HR at all is one full-period gap. With NO HR data at all this returns
-     * [] (the gravity-only path is left to the existing guards — we can't assert off-wrist without HR).
-     * These spans are UNIONed with the WRIST_OFF intervals by [offWristFraction]. Mirrors Swift.
-     */
-    internal fun offWristHRGapSpans(p: Period, hr: List<HrSample>): List<Pair<Long, Long>> {
-        if (hr.isEmpty() || p.end <= p.start) return emptyList()
-        // Density gate (#507): only trust the HR-gap off-wrist proxy when the HR STREAM is dense enough
-        // that a long gap is anomalous. A WHOOP 4.0 synced night is motion-reconstructed with sparse HR,
-        // so its natural gaps must NOT read as off-wrist (that wrongly dropped a real night). Judge over
-        // the whole stream so an off-wrist HOLE inside an otherwise dense, worn day (#500) is still caught.
-        val sortedAll = hr.sortedBy { it.ts }
-        val streamSpan = sortedAll.last().ts - sortedAll.first().ts
-        if (streamSpan >= hrDenseSpacingS && hr.size < streamSpan / hrDenseSpacingS) return emptyList()
-        val gapS = (offWristHRGapMin * 60).toLong()
-        val seg = hr.filter { it.ts in p.start..p.end }.sortedBy { it.ts }
-        // No HR anywhere inside a run long enough to matter → the whole period is one gap.
-        if (seg.isEmpty()) return if ((p.end - p.start) >= gapS) listOf(p.start to p.end) else emptyList()
-        val spans = ArrayList<Pair<Long, Long>>()
-        // Leading edge: run start to first sample.
-        if (seg[0].ts - p.start >= gapS) spans.add(p.start to seg[0].ts)
-        // Interior: any gap between consecutive in-run samples.
-        for (i in 1 until seg.size) if (seg[i].ts - seg[i - 1].ts >= gapS) spans.add(seg[i - 1].ts to seg[i].ts)
-        // Trailing edge: last sample to run end.
-        if (p.end - seg[seg.size - 1].ts >= gapS) spans.add(seg[seg.size - 1].ts to p.end)
-        return spans
-    }
-
-    /**
-     * Fractional off-wrist coverage of a candidate run [p.start, p.end] in [0, 1] (#500).
-     * Design credited to j0b-dev's #504 analysis: instead of a binary drop on ANY HR gap or ANY single
-     * WRIST_OFF blip, we measure how much of the run is off-wrist and let the caller drop it only past
-     * [maxOffWristSleepFraction]. Coverage = (length of the UNION of) the HR-gap spans ([offWristHRGapSpans])
-     * AND the supplied WRIST_OFF→WRIST_ON [wristOff] intervals, clipped to the run, divided by duration.
-     * Unioning avoids double-counting overlapping gap+event time. A real night with a small (<50%)
-     * off-wrist tail scores low and is kept; an all-day desk strap (HR-gap ≈100%, no events needed) or a
-     * session genuinely spent off the wrist scores high and is dropped. Mirrors Swift.
-     */
-    internal fun offWristFraction(p: Period, hr: List<HrSample>, wristOff: List<Pair<Long, Long>>): Double {
-        val dur = p.end - p.start
-        if (dur <= 0) return 0.0
-        // Collect every off-wrist span, clipped to the run: HR-gap proxy spans + explicit wrist-off events.
-        val spans = ArrayList(offWristHRGapSpans(p, hr))
-        for (w in wristOff) {
-            val s = maxOf(w.first, p.start); val e = minOf(w.second, p.end)
-            if (e > s) spans.add(s to e)
-        }
-        if (spans.isEmpty()) return 0.0
-        // Union the spans so overlapping gap+event time is counted once, then sum the covered length.
-        spans.sortBy { it.first }
-        var covered = 0L; var curStart = spans[0].first; var curEnd = spans[0].second
-        for (i in 1 until spans.size) {
-            val sp = spans[i]
-            if (sp.first <= curEnd) {
-                curEnd = maxOf(curEnd, sp.second)        // overlapping/adjacent → extend
-            } else {
-                covered += curEnd - curStart             // disjoint → bank the run
-                curStart = sp.first; curEnd = sp.second
-            }
-        }
-        covered += curEnd - curStart
-        return covered.toDouble() / dur.toDouble()
-    }
-
     // ── detectSleep (public) ──────────────────────────────────────────────────
 
     /**
@@ -638,14 +547,6 @@ object SleepStager {
      * used ONLY to place each window's center on a LOCAL clock for the daytime false-sleep
      * guard (#90). It defaults to 0 so the pure function and its tests stay UTC; the live
      * call site (IntelligenceEngine) passes the device's real offset.
-     *
-     * [wristOff] is an optional list of off-wrist [start, end) intervals (unix seconds), paired from
-     * the strap's WRIST_OFF/WRIST_ON events by `AnalyticsEngine.offWristIntervals`. When the call site
-     * has them (IntelligenceEngine reads `repo.events`), they sharpen the always-on HR-gap off-wrist
-     * backstop: a candidate run is dropped when its off-wrist coverage (HR-gap spans UNION these
-     * intervals) reaches [maxOffWristSleepFraction] of its duration — the FRACTIONAL rule from #504, so
-     * a real night with a short off-wrist tail survives (#500). Defaults to empty (HR-gap proxy only),
-     * so the pure function and its tests stay event-free.
      */
     fun detectSleep(
         hr: List<HrSample> = emptyList(),
@@ -653,7 +554,6 @@ object SleepStager {
         resp: List<RespSample> = emptyList(),
         gravity: List<GravitySample>,
         tzOffsetSeconds: Long = 0L,
-        wristOff: List<Pair<Long, Long>> = emptyList(),
     ): List<DetectedSleep> {
         val grav = gravity.sortedBy { it.ts }
         if (grav.size < 2) return emptyList()
@@ -693,24 +593,11 @@ object SleepStager {
             if (p.stage != "sleep") continue
             if ((p.end - p.start) <= minSleepS) continue
             if (!confirmSleepWithHR(p, hrS, baseline)) continue
-            // Off-wrist backstop (#500), FRACTIONAL rule (design credited to j0b-dev's #504 analysis):
-            // a wrist-OFF stretch is still gravity with no HR, so it slips past both the gravity spine
-            // and the daytime guard's "missing data" path. Measure off-wrist COVERAGE — the union of the
-            // run's long HR-coverage gaps (the must-have proxy) and any WRIST_OFF→WRIST_ON intervals
-            // overlapping it — and drop the run only when that reaches maxOffWristSleepFraction of its
-            // duration. This no longer nukes a real night that over-extends into a SHORT (<50%) off-wrist
-            // morning tail, or that holds a single stray WRIST_OFF blip, while an all-day desk strap
-            // (≈100% gap) is still dropped. Checked BEFORE the night-tail exemption: off-wrist time is
-            // off-wrist day or night and must NOT ride a continuation chain. It does NOT re-anchor the
-            // chain (the run is simply skipped).
-            if (offWristFraction(p, hrS, wristOff) >= maxOffWristSleepFraction) continue
             // Daytime false-sleep guard (#90): a window centered in the local daytime band
             // must clear a stricter bar (≥daytimeMinSleepMin AND a real resting-HR dip).
             // Overnight windows skip this entirely. restingHR is computed here (reused below).
             val resting = sessionRestingHR(start = p.start, end = p.end, hr = hrS)
-            val continuesChain = chainPrevEnd?.let { p.start - it <= continuationGapS } ?: false
-            val isNightTail = continuesChain && chainFromOvernight   // the night's tail, not a nap
-            if (isDaytimeCenter(p, tzOffsetSeconds) && !passesDaytimeGuard(p, resting, baseline) && !isNightTail) continue
+            if (isDaytimeCenter(p, tzOffsetSeconds) && !passesDaytimeGuard(p, resting, baseline)) continue
             val stages = stageSession(start = p.start, end = p.end, grav = grav,
                 hr = hrS, rr = rrS, resp = respS)
             val eff = efficiency(start = p.start, end = p.end, stages = stages)

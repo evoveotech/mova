@@ -465,62 +465,6 @@ class WhoopBleClient(
             connected && bonded && !backfilling
 
         /**
-         * #314: should a Throwable that escaped a raw GATT call trigger a full link teardown?
-         *
-         * Once the OS Bluetooth radio is turned off mid-link the binder dies, and `BluetoothGatt`'s
-         * write/read/descriptor/mtu/discover calls throw `android.os.DeadObjectException` (an unchecked
-         * `RuntimeException`); we also see `IllegalStateException` (adapter off) and `SecurityException`
-         * (permission revoked). ALL of these mean the link is unusable, so the honest answer is always
-         * `true` — there is no recoverable GATT throw. Kept as a pure, instance-free predicate so the
-         * catch policy in [safeGatt] is unit-testable without a live GATT stack (the actual call sites
-         * need a real binder, which the unit harness has no way to fake). The named types are documented
-         * here because they are the ones observed in #314 and the prompt's required catch set.
-         */
-        fun shouldTeardownOnGattThrow(t: Throwable): Boolean = when (t) {
-            is android.os.DeadObjectException,   // binder died — the #314 crash
-            is IllegalStateException,            // adapter/stack in a bad state
-            is SecurityException,                // BLUETOOTH_CONNECT revoked mid-link
-            -> true
-            // Any other RuntimeException out of a GATT call is equally unrecoverable: there is no path
-            // where continuing to drive a throwing GATT is correct, so tear down rather than crash.
-            else -> true
-        }
-
-        /**
-         * The LiveState the teardown path publishes after the link drops (#314). Pure model of the
-         * `connected = false` + biometrics-cleared transition so a test can assert the UI flips to
-         * disconnected without a live instance. Mirrors what `handleDisconnect` applies via
-         * `LiveState.clearedBiometrics().copy(...)`.
-         */
-        fun disconnectedLiveState(previous: LiveState): LiveState =
-            previous.clearedBiometrics().copy(
-                connected = false, bonded = false, encryptedBond = false,
-                backfilling = false, syncChunksThisSession = 0, charging = null,
-            )
-
-        /**
-         * Pure classification of a COMPLETED (HISTORY_COMPLETE) offload, extracted from exitBackfilling
-         * so it's unit-testable without a live GATT stack. Mirrors Swift
-         * `BLEManager.classifyCompletedOffload`.
-         *  - first  = bankedSensorRecords: the strap handed over real sensor records (decoded this pass
-         *    OR rows persisted) — its clock is banking to flash.
-         *  - second = bankedNothing (#77/#120/#214): the offload completed but banked NO sensor records,
-         *    in EITHER shape — console-only across ≥3 diagnostic chunks, OR a near-empty metadata-only
-         *    completion (zero rows persisted) with fewer than 3 console frames. The #214 broadening is
-         *    the `rowsPersisted == 0` arm; before it a metadata-only completion slipped through silently.
-         *    The sustained-streak gate (EmptySyncTracker) still decides whether the banner fires.
-         */
-        fun classifyCompletedOffload(
-            decodedChunks: Int,
-            consoleChunks: Int,
-            rowsPersisted: Int,
-        ): Pair<Boolean, Boolean> {
-            val bankedSensorRecords = decodedChunks > 0 || rowsPersisted > 0
-            val bankedNothing = !bankedSensorRecords && (consoleChunks >= 3 || rowsPersisted == 0)
-            return Pair(bankedSensorRecords, bankedNothing)
-        }
-
-        /**
          * Newest plausible-unix marker in a GET_DATA_RANGE response = the strap's newest stored
          * record. Mirrors Swift `BLEManager.dataRangeNewestUnix`: scan u32 LE words in the response
          * body (starts at frame[7], after [type,seq,cmd]), keep those in the unix range, return max.

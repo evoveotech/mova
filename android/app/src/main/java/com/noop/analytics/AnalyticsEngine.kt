@@ -163,32 +163,14 @@ object AnalyticsEngine {
         // Default 0 keeps pure-function callers/tests on UTC; IntelligenceEngine passes the device's
         // real offset.
         tzOffsetSeconds: Long = 0L,
-        // Off-wrist [start, end) intervals (unix seconds) for the off-wrist sleep backstop (#500),
-        // paired from WRIST_OFF/WRIST_ON events by [offWristIntervals]. The HR-gap proxy in detectSleep
-        // is the always-on guard; these explicit intervals sharpen it under the FRACTIONAL rule (#504) —
-        // a session is dropped only when its off-wrist coverage reaches maxOffWristSleepFraction. Default
-        // empty keeps pure-function callers/tests event-free; IntelligenceEngine passes the night window's intervals.
-        wristOff: List<Pair<Long, Long>> = emptyList(),
-        // Personal sleep need (hours) for the Rest "duration vs need" component. null → 8 h default.
-        // IntelligenceEngine refines it from the user's recent average asleep hours. (Charge/Effort/Rest)
-        sleepNeedHours: Double? = null,
-        // How many recent nights informed [sleepNeedHours] (0 = still on the 8 h default). Drives the
-        // Rest confidence tier ONLY; does not affect the score. (Charge/Effort/Rest)
-        sleepNeedNights: Int = 0,
-        // Sleep/wake regularity in [0,1] (1 = perfectly regular) for the Rest "consistency" component.
-        // null (single-day / pure callers with no history) → the term drops and its weight
-        // renormalizes, exactly like the recovery driver-drop discipline. (Charge/Effort/Rest)
-        sleepConsistency: Double? = null,
     ): DayResult {
 
         // ── Sleep detection + staging ─────────────────────────────────────────
         val allSessions = SleepStager.detectSleep(
             hr = hr, rr = rr, resp = resp, gravity = gravity, tzOffsetSeconds = tzOffsetSeconds,
-            wristOff = wristOff,
         )
-        // Sessions attributed to `day` = those whose end falls on `day` (LOCAL day, #277). `day` is
-        // the caller's local-day key; attribute by the same offset so the bucket and the key agree.
-        val matched = allSessions.filter { dayString(it.end, tzOffsetSeconds) == day }
+        // Sessions attributed to `day` = those whose end falls on `day` (UTC).
+        val matched = allSessions.filter { dayString(it.end) == day }
 
         // ── Daily sleep aggregates (AASM, in-bed weighted) ────────────────────
         var deepS = 0.0

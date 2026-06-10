@@ -163,32 +163,13 @@ public enum AnalyticsEngine {
                                   // Wall-clock UTC offset (seconds) for the sleep detector's daytime
                                   // false-sleep guard (#90). Default 0 keeps pure-function callers/tests
                                   // on UTC; IntelligenceEngine passes the device's real offset.
-                                  tzOffsetSeconds: Int = 0,
-                                  // Off-wrist `[start, end)` intervals (unix seconds) for the off-wrist
-                                  // sleep backstop (#500), paired from WRIST_OFF/WRIST_ON events by
-                                  // `offWristIntervals`. The HR-gap proxy in detectSleep is the always-on
-                                  // guard; these explicit intervals sharpen it under the FRACTIONAL rule
-                                  // (#504) — a session is dropped only when its off-wrist coverage reaches
-                                  // maxOffWristSleepFraction. Default empty keeps pure-function callers/
-                                  // tests event-free; IntelligenceEngine passes the night window's intervals.
-                                  wristOff: [(start: Int, end: Int)] = [],
-                                  // Rest composite (Charge/Effort/Rest) personalization. Both default to
-                                  // their neutral form so pure-function callers/tests get a well-defined
-                                  // Rest from a single night; IntelligenceEngine refines them from history.
-                                  //   sleepNeedHours: personal sleep need (h). Default 8 h; the caller
-                                  //     refines it toward the recent average. Drives the 0.50 duration term.
-                                  //   sleepConsistency: sleep/wake regularity in [0,1] (1 = perfectly
-                                  //     regular). nil → the consistency term is neutral (0.5) since a single
-                                  //     day carries no regularity signal — the caller supplies it from history.
-                                  sleepNeedHours: Double = Rest.defaultNeedHours,
-                                  sleepConsistency: Double? = nil) -> DayResult {
+                                  tzOffsetSeconds: Int = 0) -> DayResult {
 
         // ── Sleep detection + staging ─────────────────────────────────────────
         let allSessions = SleepStager.detectSleep(hr: hr, rr: rr, resp: resp, gravity: gravity,
-                                                  tzOffsetSeconds: tzOffsetSeconds, wristOff: wristOff)
-        // Sessions attributed to `day` = those whose end falls on `day` (LOCAL day, #277). `day` is
-        // the caller's local-day key; attribute by the same offset so the bucket and the key agree.
-        let matched = allSessions.filter { dayString($0.end, offsetSec: tzOffsetSeconds) == day }
+                                                  tzOffsetSeconds: tzOffsetSeconds)
+        // Sessions attributed to `day` = those whose end falls on `day` (UTC).
+        let matched = allSessions.filter { dayString($0.end) == day }
 
         // ── Daily sleep aggregates (AASM, in-bed weighted) ────────────────────
         var deepS = 0.0, remS = 0.0, lightS = 0.0, tstS = 0.0
