@@ -57,9 +57,10 @@ workflows:
     
     publishing:
       app_store_connect:
-        api_key: $APP_STORE_CONNECT_API_KEY_CONTENT
-        api_key_id: $APP_STORE_CONNECT_API_KEY_ID
-        api_key_issuer_id: $APP_STORE_CONNECT_API_ISSUER_ID
+        api_key:
+          key_id: $APP_STORE_CONNECT_API_KEY_ID
+          issuer_id: $APP_STORE_CONNECT_API_ISSUER_ID
+          key_content: $APP_STORE_CONNECT_API_KEY_CONTENT
         submit_to_testflight: true
         beta_groups:
           - Internal Testers
