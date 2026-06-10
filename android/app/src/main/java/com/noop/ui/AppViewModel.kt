@@ -12,11 +12,6 @@ import com.noop.analytics.HrZones
 import com.noop.analytics.IllnessSignalEngine
 import com.noop.analytics.IllnessWatch
 import com.noop.analytics.IntelligenceEngine
-import com.noop.analytics.V5HealthSignals
-import com.noop.analytics.RegistryDayOwnerSource
-import com.noop.analytics.RouteMath
-import com.noop.analytics.Sport
-import com.noop.analytics.Calories
 import com.noop.analytics.StrainScorer
 import com.noop.analytics.UserProfile
 import com.noop.analytics.WorkoutSport
@@ -29,6 +24,7 @@ import androidx.health.connect.client.HealthConnectClient
 import com.noop.data.DailyMetric
 import com.noop.data.HrSample
 import com.noop.data.WhoopRepository
+import com.noop.data.WorkoutRow
 import com.noop.ingest.HealthConnectImporter
 import com.noop.ingest.HealthConnectWriter
 import com.noop.protocol.CommandNumber
@@ -462,12 +458,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  recomputed as the window grows so the active card shows strain building in real time. */
     data class ActiveWorkout(
         val startMs: Long,
-        val sport: Sport,
-        val gpsEnabled: Boolean,
         val samples: List<HrSample> = emptyList(),
-        val track: List<RouteMath.LatLng> = emptyList(),
-        val distanceM: Double = 0.0,
-        val paceSecPerKm: Double? = null,
         val liveStrain: Double = 0.0,
         val avgHr: Int = 0,
         val peakHr: Int = 0,
@@ -478,248 +469,44 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _lastWorkout = MutableStateFlow<WorkoutRow?>(null)
     val lastWorkout: StateFlow<WorkoutRow?> = _lastWorkout.asStateFlow()
 
-    /** Mirrors the process-level [GpsSession] route into [_activeWorkout] for live display. The route
-     *  itself is collected by [WhoopConnectionService], not here, so it survives the screen turning off
-     *  (#215) — this observer just republishes it to the UI while the ViewModel is alive. */
-    private var gpsJob: Job? = null
-
-    /** Begin a workout for [sport]; start GPS route tracking when [gpsEnabled]. Single buzz confirms. */
-    fun startWorkout(sport: Sport = WorkoutSport.default, gpsEnabled: Boolean = false) {
+    /** Begin a manually-tracked workout (single buzz confirms). */
+    fun startWorkout() {
         if (_activeWorkout.value != null) return
         _lastWorkout.value = null
-        val startMs = System.currentTimeMillis()
-        _activeWorkout.value = ActiveWorkout(startMs = startMs, sport = sport, gpsEnabled = gpsEnabled)
+        _activeWorkout.value = ActiveWorkout(startMs = System.currentTimeMillis())
         buzz(1)
-        if (gpsEnabled) {
-            // Hand the route to the process-level session and make sure the foreground service is up to
-            // collect it — even if the user hasn't opted into background connection, the route must keep
-            // tracking with the screen off (#215). Then mirror the shared route back into the UI state.
-            GpsSession.start(startMs, sport.name)
-            WhoopConnectionService.start(appContext)
-            observeGpsSession()
-        }
     }
 
-    /** Mirror the process-level [GpsSession] route into [_activeWorkout] while the ViewModel is alive.
-     *  Re-attachable: also used by [rehydrateActiveGpsWorkout] after a VM/process restart. */
-    private fun observeGpsSession() {
-        gpsJob?.cancel()
-        gpsJob = viewModelScope.launch {
-            GpsSession.state.collect { s ->
-                val w = _activeWorkout.value ?: return@collect
-                _activeWorkout.value = w.copy(track = s.track, distanceM = s.distanceM, paceSecPerKm = s.paceSecPerKm)
-            }
-        }
-    }
-
-    /**
-     * If a GPS workout is still tracking in the background (process kept alive by the foreground
-     * service) but this ViewModel was recreated, rebuild the active-workout card from [GpsSession] so
-     * reopening the app doesn't hide an in-flight ride. HR samples that elapsed while the UI was gone
-     * aren't recoverable here (they stream live), but the route — the thing #215 was about — is intact.
-     */
-    private fun rehydrateActiveGpsWorkout() {
-        val s = GpsSession.state.value
-        if (!s.active || _activeWorkout.value != null) return
-        val sport = WorkoutSport.all.firstOrNull { it.name == s.sportName } ?: WorkoutSport.default
-        _activeWorkout.value = ActiveWorkout(
-            startMs = s.startMs, sport = sport, gpsEnabled = true,
-            track = s.track, distanceM = s.distanceM, paceSecPerKm = s.paceSecPerKm,
-        )
-        observeGpsSession()
-    }
-
-    /** Finish the active workout: score the captured HR window + finalize the GPS route, save a
-     *  WorkoutRow, and (opt-in) write it to Health Connect. A session with no HR AND no track is
-     *  discarded quietly. Double-buzz confirms the save. */
+    /** Finish the active workout: score the captured HR window and save it as a WorkoutRow. A session
+     *  with too few samples (never streamed HR) is discarded quietly. Double-buzz confirms the save. */
     fun endWorkout() {
         val w = _activeWorkout.value ?: return
         _activeWorkout.value = null
-        gpsJob?.cancel(); gpsJob = null
-        // The process-level session is authoritative for the route: it kept accumulating even if this
-        // ViewModel was cleared mid-ride (screen off), so [w.track] may be stale. Stop it and take its
-        // final track. A non-GPS workout has nothing in the session, so fall back to the local track. (#215)
-        val track = if (w.gpsEnabled) GpsSession.stop() else w.track
-        val distanceM = if (w.gpsEnabled) RouteMath.totalMeters(track) else w.distanceM
-        // If we promoted the foreground service ONLY to keep GPS tracking alive (the user hasn't opted
-        // into the background connection), drop it now the route is finished — otherwise a lingering
-        // "Connected" notification would outlive the workout. With background-connection on, leave it
-        // up. Done here (before the discard early-return) so an empty GPS session tears down too. (#215)
-        if (w.gpsEnabled && !NoopPrefs.backgroundConnection(appContext)) {
-            WhoopConnectionService.stop(appContext)
-        }
         val samples = w.samples
-        if (samples.size < 2 && track.size < 2) { _lastWorkout.value = null; return }
+        if (samples.size < 2) { _lastWorkout.value = null; return }
         val endMs = System.currentTimeMillis()
-        val avg = if (samples.isNotEmpty()) samples.sumOf { it.bpm } / samples.size else null
-        val peak = if (samples.isNotEmpty()) samples.maxOf { it.bpm } else null
-        val strain = if (samples.size >= 2)
-            StrainScorer.strain(samples, maxHR = profileStore.hrMax.toDouble(), sex = profileStore.sex) else null
-        // Estimate calories from the captured HR window (same Keytel/Harris–Benedict model the
-        // auto-detector uses) so a manual session shows energy too, not just duration/strain. (#117)
-        val energyKcal = if (samples.size >= 2)
-            Calories.estimateBoutCalories(samples, currentProfile(), profileStore.hrMax.toDouble(), null)
-                .first.takeIf { it > 0 }
-        else null
+        val avg = samples.sumOf { it.bpm } / samples.size
+        val peak = samples.maxOf { it.bpm }
+        val strain = StrainScorer.strain(samples, maxHR = profileStore.hrMax.toDouble(), sex = profileStore.sex)
         val row = WorkoutRow(
             deviceId = deviceId, startTs = w.startMs / 1000, endTs = endMs / 1000,
-            sport = w.sport.name, source = "manual", durationS = (endMs - w.startMs) / 1000.0,
-            energyKcal = energyKcal,
+            sport = "Workout", source = "manual", durationS = (endMs - w.startMs) / 1000.0,
             avgHr = avg, maxHr = peak, strain = strain,
-            distanceM = distanceM.takeIf { it > 0 },
-            routePolyline = if (track.size >= 2) RouteMath.encode(track) else null,
         )
         _lastWorkout.value = row
         buzz(2)
-        viewModelScope.launch {
-            runCatching { repository.upsertWorkouts(listOf(row)) }
-            if (_hcWriteback.value) {
-                runCatching { HealthConnectWriter.writeExercise(appContext, row, w.sport.exerciseType) }
-            }
-        }
+        viewModelScope.launch { runCatching { repository.upsertWorkouts(listOf(row)) } }
     }
 
     /** Append the current smoothed bpm to the active workout and recompute its running strain. Called
      *  from ingestHr on every fresh sample; a no-op when no workout is running. */
     private fun captureWorkoutSample(bpm: Int) {
-        // `_activeWorkout` (declared further down) can still be null HERE: the HR collector in the first
-        // init block can fire ingestHr -> captureWorkoutSample INLINE during construction (a StateFlow
-        // replays its current value to a new collector), before this field's initializer has run — the
-        // JVM field-init footgun. The safe-call tolerates that one-shot race; once constructed it is
-        // never null. (Fixes the NPE in @maddognik's ADB: captureWorkoutSample -> getValue on null.)
-        @Suppress("UNNECESSARY_SAFE_CALL")
-        val w = _activeWorkout?.value ?: return
+        val w = _activeWorkout.value ?: return
         val s = w.samples + HrSample(deviceId = deviceId, ts = System.currentTimeMillis() / 1000, bpm = bpm)
         val strain = StrainScorer.strain(s, maxHR = profileStore.hrMax.toDouble(), sex = profileStore.sex) ?: 0.0
         _activeWorkout.value = w.copy(
             samples = s, avgHr = s.sumOf { it.bpm } / s.size, peakHr = s.maxOf { it.bpm }, liveStrain = strain,
         )
-    }
-
-    // MARK: - Workouts screen (load + manual edit · relabel · dismiss · delete) (#107)
-    //
-    // The screen observes [workouts]; every mutation re-loads it so the list reflects the new state
-    // immediately. Loads ALL sources — strap (imported + manual), Apple Health / Health Connect, and
-    // the on-device DETECTED bouts under "<deviceId>-noop" — then filters out dismissed detected bouts
-    // so a duplicate the auto-detector created is visible but removable. Mirrors macOS
-    // Repository.workoutRows.
-
-    private val _workouts = MutableStateFlow<List<WorkoutRow>>(emptyList())
-    /** All workouts for the Workouts screen (newest first), dismissed detected bouts removed. */
-    val workouts: StateFlow<List<WorkoutRow>> = _workouts.asStateFlow()
-
-    /** Persist a bed/wake-time edit for one sleep session (delete-then-upsert at the new window).
-     *  Swallows failures — the Sleep screen already applied the change optimistically. */
-    suspend fun updateSleepSessionTimes(session: com.noop.data.SleepSession, newStartTs: Long, newEndTs: Long) {
-        runCatching { repository.updateSleepSessionTimes(session, newStartTs, newEndTs) }
-    }
-
-    /** Delete one sleep session. Swallows failures — the Sleep screen already removed it
-     *  optimistically, so the day recomputes without the misread night either way. (#281) */
-    suspend fun deleteSleepSession(session: com.noop.data.SleepSession) {
-        runCatching { repository.deleteSleepSession(session) }
-    }
-
-    /** Manually add a missed nap as its OWN session (#508) — staged from raw, written under the computed
-     *  source with userEdited=true so the recompute guard keeps it and it's never folded into main sleep.
-     *  Swallows failures; the Sleep screen recomputes from the persisted rows on its next reload. */
-    suspend fun addManualNap(startTs: Long, endTs: Long) {
-        runCatching { repository.addManualNap(deviceId, startTs, endTs) }
-    }
-
-    /** Re-read every source + the dismissed markers and republish [workouts]. */
-    fun loadWorkouts() {
-        viewModelScope.launch {
-            val now = System.currentTimeMillis() / 1000
-            val whoop = repository.workouts(deviceId, 0L, now)
-            val apple = repository.workouts("apple-health", 0L, now) +
-                repository.workouts("health-connect", 0L, now)
-            val detected = repository.workouts(repository.computedDeviceId(deviceId), 0L, now)
-            // Imported lifting sessions (Hevy / Liftosaur) carry a volume-load note but no HR — they're
-            // a strength-volume estimate, not cardio. Kept OUT of the strap HR-fill below so we never
-            // fabricate a heart rate the lift never measured.
-            val lifting = repository.workouts(LiftingImporter.SOURCE_ID, 0L, now)
-            val markers = repository.dismissedDetected(deviceId)
-            // Fill imported sessions' missing HR from strap samples (#77), same as before; detected /
-            // manual rows already carry their own HR so they pass through unchanged.
-            val filled = repository.fillWorkoutHrFromStrap((whoop + apple + detected))
-            _workouts.value = WorkoutEditing
-                .filterDismissed(filled + lifting, markers)
-                .sortedByDescending { it.startTs }
-        }
-    }
-
-    // MARK: - Workout detail reads (#410) — suspend helpers, additive
-
-    /** Downsampled HR (mean bpm per bucket) over ONE workout's [from, to] window for the detail
-     *  HR-curve. A short session wants a finer bucket than the Today 24h chart (300 s would flatten a
-     *  30-min run to ~6 points), so the bucket scales with duration: ~120 buckets across the window,
-     *  floored at 15 s and capped at 300 s. Mirrors macOS Repository.workoutHrBuckets. */
-    suspend fun workoutHrBuckets(from: Long, to: Long): List<com.noop.data.HrBucket> {
-        if (to <= from) return emptyList()
-        val span = to - from
-        val bucket = (span / 120).coerceIn(15L, 300L)
-        return runCatching { repository.hrBuckets(deviceId, from, to, bucket) }.getOrDefault(emptyList())
-    }
-
-    /** Per-zone MINUTES for a workout window, binning the strap's raw HR samples into the age-derived
-     *  (Tanaka) %HRmax zones — the same display zone model the Workouts screen uses for imported zone
-     *  percentages, but from the strap's own samples so a session WITHOUT imported zones still gets a
-     *  real time-in-zone split. null when the window carries no HR. age <= 0 falls back to 30 y.
-     *  Mirrors macOS Repository.workoutZoneMinutes. */
-    suspend fun workoutZoneMinutes(from: Long, to: Long): List<Double>? {
-        if (to <= from) return null
-        val samples = runCatching { repository.hrSamples(deviceId, from, to) }.getOrDefault(emptyList())
-        if (samples.isEmpty()) return null
-        val age = profileStore.age.toDouble().takeIf { it > 0 } ?: 30.0
-        val zoneSet = com.noop.analytics.HrZones.zones(age = age)
-        val tiz = com.noop.analytics.HrZones.timeInZone(samples, zoneSet)
-        val minutes = tiz.seconds.map { it / 60.0 }
-        return if (minutes.any { it > 0.0 }) minutes else null
-    }
-
-    /** Save a retroactive / edited manual workout, then reload. [replacing] is the original on edit. */
-    fun saveManualWorkout(row: WorkoutRow, replacing: WorkoutRow? = null) {
-        viewModelScope.launch {
-            runCatching { repository.saveManualWorkout(row, replacing) }
-            loadWorkouts()
-        }
-    }
-
-    /** Re-label a detected bout to [sport] (becomes a durable manual session), then reload. */
-    fun relabelDetected(row: WorkoutRow, sport: String) {
-        viewModelScope.launch {
-            runCatching { repository.relabelDetected(row, sport) }
-            loadWorkouts()
-        }
-    }
-
-    /** Dismiss a detected bout ("not a workout") durably, then reload. */
-    fun dismissDetected(row: WorkoutRow) {
-        viewModelScope.launch {
-            runCatching { repository.dismissDetected(row) }
-            loadWorkouts()
-        }
-    }
-
-    /** Delete one workout (manual delete, or durable dismiss for a detected bout), then reload. */
-    fun deleteWorkout(row: WorkoutRow) {
-        viewModelScope.launch {
-            runCatching { repository.deleteWorkout(row) }
-            loadWorkouts()
-        }
-    }
-
-    /**
-     * Drop the smoothing window and blank the hero number so a resume / re-attach shows "—" until a
-     * genuinely fresh sample arrives, instead of republishing the stale pre-gap median. Called on
-     * Live/Health screen entry (requestRealtimeHr 0->1), NOT on keep-alive re-arm, so steady-state
-     * smoothing is untouched. Mirrors AppModel.resetSmoothing and the existing disconnect() clear.
-     * Fixes #46 (HR jumped to a stale ~100 on reopen, then settled as fresh low samples refilled).
-     */
-    private fun resetSmoothing() {
-        hrWindow.clear()
-        _bpm.value = null
     }
 
     /**
