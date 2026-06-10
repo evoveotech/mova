@@ -304,24 +304,6 @@ fun SettingsScreen(vm: AppViewModel) {
     // "Debug logging" — mirror the strap log to logcat (adb). Default OFF so normal users don't.
     var debugLogging by remember { mutableStateOf(NoopPrefs.debugLogging(context)) }
 
-    // --- v5 Health & wellness toggle group. All SharedPreferences-backed (not reactive), so each Switch
-    // drives a local mirror that writes straight through to the same keys the v5 engine readers use.
-    // Illness watch routes through the ViewModel so the banner recomputes live; the rest are pref writes
-    // the engines pick up on the next analytics pass / offload. All opt-in / safe-default per spec.
-    var illnessWatch by remember { mutableStateOf(NoopPrefs.illnessWatch(context)) }
-    var cycleTracking by remember { mutableStateOf(NoopPrefs.cycleTracking(context)) }
-    var stressCheckIn by remember { mutableStateOf(BiofeedbackPrefs.checkInEnabled(context)) }
-    var stressAutoNudge by remember { mutableStateOf(BiofeedbackPrefs.autoNudge(context)) }
-    var rhythmEnabled by remember { mutableStateOf(RhythmConsent.isEnabled(context)) }
-    var coachSignals by remember { mutableStateOf(NoopPrefs.coachSignals(context)) }
-
-    // Scheduled debug export (#510) — the daily auto-export toggle + time-of-day. The settings object is
-    // its own SharedPreferences store; SharedPreferences isn't reactive, so the Switch + TimeChip mirror
-    // into local state and write straight through, then (re)schedule via DebugExportScheduler.
-    val debugExportSettings = remember { DebugExportSettings.from(context) }
-    var debugExportEnabled by remember { mutableStateOf(debugExportSettings.enabled) }
-    var debugExportMinutes by remember { mutableStateOf(debugExportSettings.timeMinutes) }
-
     // Imperial/Metric display preference (D#103). Display-only — stored data stays SI. The system drives
     // the profile fields below (imperial entry) too, so it's local state the whole screen reads.
     // `temperatureRaw` is "" (match the system) or a TemperatureUnit raw value. SharedPreferences isn't
@@ -330,19 +312,6 @@ fun SettingsScreen(vm: AppViewModel) {
     var temperatureRaw by remember {
         mutableStateOf(NoopPrefs.of(context).getString(NoopPrefs.KEY_TEMPERATURE_UNIT, "") ?: "")
     }
-    // Effort display scale (#268) — show NOOP's native 0–100 Effort or WHOOP's 0–21 Day Strain axis.
-    // Display-only; the stored value never changes. Mirrors into local state like the toggles above.
-    var effortScale by remember { mutableStateOf(UnitPrefs.effortScale(context)) }
-
-    // App icon (v3 "Titanium & Gold") — machined-titanium (.IconDefault) or blued-titanium (.IconNavy).
-    // SharedPreferences isn't reactive, so the segmented control drives this local mirror; flipping it
-    // enables exactly one launcher alias via PackageManager (see setAppIcon below).
-    var appIconNavy by remember { mutableStateOf(NoopPrefs.appIconNavy(context)) }
-
-    // Theme (System / Light / Dark) — drives NoopTheme; AppearancePrefs mirrors it in snapshot state.
-    var themeMode by remember { mutableStateOf(AppearancePrefs.mode) }
-    // Chart colours (Titanium / Classic) — re-colours gauges + charts; ChartStylePrefs mirrors it live.
-    var chartStyle by remember { mutableStateOf(ChartStylePrefs.style) }
 
     // SAF launchers — CreateDocument for export, OpenDocument for import.
     val exportLauncher = rememberLauncherForActivityResult(
@@ -493,49 +462,6 @@ fun SettingsScreen(vm: AppViewModel) {
                             accessibility = "Height in centimetres",
                             onMinus = { mutate { profile.heightCm -= 1 } },
                             onPlus = { mutate { profile.heightCm += 1 } },
-                        )
-                    }
-                }
-                RowDivider()
-                // Waist (optional): the one extra body measure that unlocks the Fitness Age VO₂max
-                // estimate. Unset (0) by design — the headline Fitness Age never needs it — so it shows
-                // "Add" until entered, then steps like Height (inches in imperial, cm in metric).
-                // First tap from unset seeds a typical adult waist rather than 1 cm.
-                FormRow(label = "Waist (optional)") {
-                    Column(horizontalAlignment = Alignment.End) {
-                        val hasWaist = profile.waistCm > 0.0
-                        if (unitSystem == UnitSystem.IMPERIAL) {
-                            val totalInches = UnitFormatter.cmToInches(profile.waistCm).roundToInt()
-                            StepperField(
-                                value = if (hasWaist) "%d″".format(totalInches) else "Add",
-                                accessibility = if (hasWaist) {
-                                    "Waist, $totalInches inches"
-                                } else {
-                                    "Waist, not set — optional, adds your VO₂max estimate"
-                                },
-                                valueColor = if (hasWaist) Palette.textPrimary else Palette.textTertiary,
-                                onMinus = { mutate { profile.waistCm = waistInchesStep(profile.waistCm, up = false) } },
-                                onPlus = { mutate { profile.waistCm = waistInchesStep(profile.waistCm, up = true) } },
-                            )
-                        } else {
-                            StepperField(
-                                value = if (hasWaist) "%.0f".format(profile.waistCm) else "Add",
-                                unit = if (hasWaist) "cm" else null,
-                                accessibility = if (hasWaist) {
-                                    "Waist in centimetres"
-                                } else {
-                                    "Waist, not set — optional, adds your VO₂max estimate"
-                                },
-                                valueColor = if (hasWaist) Palette.textPrimary else Palette.textTertiary,
-                                onMinus = { mutate { profile.waistCm = waistCmStep(profile.waistCm, up = false) } },
-                                onPlus = { mutate { profile.waistCm = waistCmStep(profile.waistCm, up = true) } },
-                            )
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = if (hasWaist) "Adds your VO₂max estimate" else "Optional · adds your VO₂max estimate",
-                            style = NoopType.footnote,
-                            color = if (hasWaist) Palette.accent else Palette.textTertiary,
                         )
                     }
                 }
@@ -740,6 +666,50 @@ fun SettingsScreen(vm: AppViewModel) {
                         setAppIcon(context, navy)
                     },
                 )
+            }
+        }
+
+        // --- Units ---
+        // Imperial/Metric display toggle + a separate temperature override. Display-only — nothing
+        // stored changes; NOOP keeps everything in SI and converts at the point of display. Mirrors the
+        // macOS Settings → Units card.
+        SettingsSection(
+            icon = Icons.Filled.Straighten,
+            title = "Units",
+            blurb = "Choose how distances, weights, heights and temperatures are shown. Your data is always stored the same way — this only changes the display.",
+        ) {
+            Column {
+                FormRow(label = "Measurement system") {
+                    SegmentedPillControl(
+                        items = listOf(UnitSystem.METRIC, UnitSystem.IMPERIAL),
+                        selection = unitSystem,
+                        label = { if (it == UnitSystem.METRIC) "Metric" else "Imperial" },
+                        onSelect = {
+                            unitSystem = it
+                            NoopPrefs.setUnitSystem(context, it)
+                        },
+                    )
+                }
+                RowDivider()
+                FormRow(label = "Temperature") {
+                    // Three-way: "Match" follows the system above; °C / °F pin it explicitly. Stored as an
+                    // empty string ("match") or the TemperatureUnit raw value.
+                    SegmentedPillControl(
+                        items = listOf("", TemperatureUnit.CELSIUS.raw, TemperatureUnit.FAHRENHEIT.raw),
+                        selection = temperatureRaw,
+                        label = {
+                            when (it) {
+                                TemperatureUnit.CELSIUS.raw -> "°C"
+                                TemperatureUnit.FAHRENHEIT.raw -> "°F"
+                                else -> "Match"
+                            }
+                        },
+                        onSelect = {
+                            temperatureRaw = it
+                            NoopPrefs.setTemperatureUnit(context, TemperatureUnit.fromRaw(it))
+                        },
+                    )
+                }
             }
         }
 

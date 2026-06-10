@@ -756,6 +756,39 @@ final class Repository: ObservableObject {
             to: Self.dayString(now.addingTimeInterval(86_400)))) ?? []
     }
 
+    /// One day's native answers (question → answeredYes) for the logging card's chip state. A
+    /// targeted read — the merged list carries no deviceId, so it can't distinguish native rows.
+    func nativeJournalAnswers(day: String) async -> [String: Bool] {
+        guard let store = await ensureStore() else { return [:] }
+        let rows = (try? await store.journalEntries(deviceId: Self.journalDeviceId,
+                                                    from: day, to: day)) ?? []
+        return Dictionary(rows.map { ($0.question, $0.answeredYes) },
+                          uniquingKeysWith: { _, last in last })
+    }
+
+    /// Union; the NATIVE row wins per (day, question) — the in-app answer is the user's most recent
+    /// explicit action and stays editable, unlike the immutable imported history.
+    static func mergeJournal(imported: [JournalEntry], native: [JournalEntry]) -> [JournalEntry] {
+        var byKey: [String: JournalEntry] = [:]
+        for e in imported { byKey[e.day + "\u{1F}" + e.question] = e }
+        for e in native { byKey[e.day + "\u{1F}" + e.question] = e }
+        return byKey.values.sorted { ($0.day, $0.question) < ($1.day, $1.question) }
+    }
+
+    /// Write one native answer (day per the importer's wake-day convention).
+    func saveJournalAnswer(day: String, question: String, answeredYes: Bool, notes: String? = nil) async {
+        guard let store = await ensureStore() else { return }
+        _ = try? await store.upsertJournal(
+            [JournalEntry(day: day, question: question, answeredYes: answeredYes, notes: notes)],
+            deviceId: Self.journalDeviceId)
+    }
+
+    /// Clear one native answer (never touches imported rows — scoped to the dedicated source id).
+    func clearJournalAnswer(day: String, question: String) async {
+        guard let store = await ensureStore() else { return }
+        _ = try? await store.deleteJournal(deviceId: Self.journalDeviceId, day: day, question: question)
+    }
+
     /// All workouts (Whoop + Apple Health + on-device detected bouts), newest first.
     ///
     /// Detected bouts are surfaced with an honest "Detected" badge so the user can see — and

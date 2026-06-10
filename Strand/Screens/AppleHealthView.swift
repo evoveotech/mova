@@ -20,13 +20,6 @@ import Foundation
 struct AppleHealthView: View {
     @EnvironmentObject var repo: Repository
 
-    // iOS-only: the live two-way HealthKit bridge, injected at StrandiOSApp. macOS has no HealthKit
-    // (HealthKitBridge is `#if os(iOS)` in its own file and isn't in the macOS environment), so this
-    // property and every `health.*` use below MUST stay inside `#if os(iOS)`.
-    #if os(iOS)
-    @EnvironmentObject private var health: HealthKitBridge
-    #endif
-
     // Imperial/Metric display preference (D#103). Weight and lean mass (stored kg) re-label to lb here;
     // every other Apple Health metric is unit-agnostic. Display-only.
     @AppStorage(UnitPrefs.systemKey) private var unitSystemRaw = UnitSystem.metric.rawValue

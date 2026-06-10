@@ -45,10 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.data.DailyMetric
 import com.noop.data.JournalEntry
-import com.noop.data.WorkoutRow
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -175,11 +172,9 @@ fun InsightsScreen(vm: AppViewModel) {
     var dayOffset by remember { mutableStateOf(0L) }
     var importedQuestions by remember { mutableStateOf<List<String>>(emptyList()) }
     var dayAnswers by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
-    var preFilledFromYesterday by remember { mutableStateOf(false) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var customQuestions by remember { mutableStateOf(loadCustomJournalQuestions(ctx)) }
-    var hiddenQuestions by remember { mutableStateOf(loadHiddenJournalQuestions(ctx)) }
 
     androidx.compose.runtime.LaunchedEffect(journalSeq, dayOffset) {
         val imported = vm.repo.journal("my-whoop", "0000-01-01", "9999-12-31")
@@ -192,30 +187,7 @@ fun InsightsScreen(vm: AppViewModel) {
         behaviours = byBehaviour.mapValues { it.value.toSet() }
         importedQuestions = imported.map { it.question }.distinct()
         val key = journalDayKey(dayOffset)
-        var answers = native.filter { it.day == key }.associate { it.question to it.answeredYes }
-        // Pre-fill from last night when opening today's journal with no entries yet — makes
-        // recurring patterns (e.g. no alcohol, read before bed) one tap to confirm instead of re-enter.
-        if (answers.isEmpty() && dayOffset == 0L) {
-            val yesterdayAnswers = native
-                .filter { it.day == journalDayKey(1L) }
-                .associate { it.question to it.answeredYes }
-            if (yesterdayAnswers.isNotEmpty()) {
-                // Upsert real rows for today so the effects engine counts the day as logged
-                // and onClear can delete the row it finds. Without this the chips looked
-                // pre-filled but no row existed, so "confirm" persisted nothing and
-                // "clear" tried to delete a phantom.
-                vm.repo.upsertJournal(yesterdayAnswers.map { (q, yes) ->
-                    JournalEntry(JOURNAL_DEVICE_ID, key, q, yes)
-                })
-                answers = yesterdayAnswers
-                preFilledFromYesterday = true
-            } else {
-                preFilledFromYesterday = false
-            }
-        } else {
-            preFilledFromYesterday = false
-        }
-        dayAnswers = answers
+        dayAnswers = native.filter { it.day == key }.associate { it.question to it.answeredYes }
         journalLoaded = true
     }
 
@@ -251,16 +223,8 @@ fun InsightsScreen(vm: AppViewModel) {
     ScreenScaffold(title = "Insights", subtitle = "Interrogate what affects what.") {
 
         // --- Native journal logging (always reachable — the account-free way in) ---
-        if (preFilledFromYesterday) {
-            Text(
-                "Pre-filled from last night — tap to confirm or change.",
-                style = NoopType.footnote,
-                color = Palette.textTertiary,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
         JournalLogCard(
-            catalog = mergeJournalCatalog(importedQuestions, customQuestions, hiddenQuestions),
+            catalog = mergeJournalCatalog(importedQuestions, customQuestions),
             answers = dayAnswers,
             dayOffset = dayOffset,
             onDayOffset = { dayOffset = it },
@@ -283,103 +247,7 @@ fun InsightsScreen(vm: AppViewModel) {
                 saveCustomJournalQuestions(ctx, next)
                 customQuestions = next
             },
-            customQuestions = customQuestions,
-            hidden = hiddenQuestions,
-            onRemoveQuestion = { q ->
-                // A custom question is deleted outright; a built-in/imported one is hidden (restorable).
-                if (customQuestions.any { it.trim().equals(q.trim(), ignoreCase = true) }) {
-                    val next = customQuestions.filterNot { it.trim().equals(q.trim(), ignoreCase = true) }
-                    saveCustomJournalQuestions(ctx, next)
-                    customQuestions = next
-                } else if (hiddenQuestions.none { it.trim().equals(q.trim(), ignoreCase = true) }) {
-                    val next = hiddenQuestions + q.trim()
-                    saveHiddenJournalQuestions(ctx, next)
-                    hiddenQuestions = next
-                }
-            },
-            onRestoreQuestion = { q ->
-                val next = hiddenQuestions.filterNot { it.trim().equals(q.trim(), ignoreCase = true) }
-                saveHiddenJournalQuestions(ctx, next)
-                hiddenQuestions = next
-            },
         )
-
-        Spacer(Modifier.height(Metrics.sectionGap - 20.dp))
-
-        // --- Mind: daily mood check-in + mood ↔ body correlations (Swift Mind-lane
-        //     mirror; storage contract + footnote shared verbatim across platforms) ---
-        MindSection(vm)
-
-        Spacer(Modifier.height(Metrics.sectionGap - 20.dp))
-
-        // --- Personal experiment (LOCAL ONLY n-of-1 protocol) ------------------
-        run {
-            // Candidates are gated to behaviours the user actually has data for —
-            // logged journal questions ∪ imported wording, minus hidden — NOT the
-            // starter catalog (triage fix a/b). Empty → real empty-state guard.
-            val candidates = experimentCandidates(behaviours, importedQuestions, hiddenQuestions, experimentBehaviour)
-            val expOutcome = Outcome.entries.firstOrNull { it.outcomeName == experimentOutcomeName } ?: Outcome.Recovery
-            val resolvedBehaviour = resolveExperimentBehaviour(candidates, experimentBehaviour)
-            val snapshot = remember(model, behaviours, experimentStartedDay, experimentOutcomeName, experimentDurationDays, experimentBaselineDays, experimentSeq) {
-                buildExperimentSnapshot(
-                    model = model,
-                    behaviours = behaviours,
-                    startedDay = experimentStartedDay,
-                    outcome = expOutcome,
-                    behaviour = resolvedBehaviour,
-                    durationDays = experimentDurationDays,
-                    baselineDays = experimentBaselineDays,
-                )
-            }
-
-            ExperimentSection(
-                snapshot = snapshot,
-                candidates = candidates,
-                resolvedBehaviour = resolvedBehaviour,
-                outcome = expOutcome,
-                length = ExperimentLength.fromDays(experimentDurationDays),
-                onBehaviour = {
-                    experimentBehaviour = it
-                    saveExperimentString(ctx, EXP_BEHAVIOUR, it)
-                },
-                onOutcome = {
-                    experimentOutcomeName = it.outcomeName
-                    saveExperimentString(ctx, EXP_OUTCOME, it.outcomeName)
-                },
-                onLength = {
-                    experimentDurationDays = it.days
-                    saveExperimentInt(ctx, EXP_DURATION, it.days)
-                },
-                onStart = {
-                    val behaviour = resolvedBehaviour
-                    if (behaviour != null) {
-                        experimentBehaviour = behaviour
-                        saveExperimentString(ctx, EXP_BEHAVIOUR, behaviour)
-                        experimentBaselineDays = experimentDurationDays
-                        saveExperimentInt(ctx, EXP_BASELINE, experimentDurationDays)
-                        val today = journalDayKey(0L)
-                        experimentStartedDay = today
-                        saveExperimentString(ctx, EXP_STARTED, today)
-                    }
-                },
-                onEnd = {
-                    experimentStartedDay = ""
-                    saveExperimentString(ctx, EXP_STARTED, "")
-                },
-                onMark = { answeredYes ->
-                    val behaviour = snapshot?.behavior
-                    if (behaviour != null) {
-                        scope.launch {
-                            vm.repo.upsertJournal(
-                                listOf(JournalEntry(JOURNAL_DEVICE_ID, journalDayKey(0L), behaviour, answeredYes)),
-                            )
-                            journalSeq++       // refresh behaviours map (logged-today, compliance)
-                            experimentSeq++    // refresh the snapshot
-                        }
-                    }
-                },
-            )
-        }
 
         Spacer(Modifier.height(Metrics.sectionGap - 20.dp))
 

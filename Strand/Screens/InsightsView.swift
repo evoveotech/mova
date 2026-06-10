@@ -145,15 +145,11 @@ struct InsightsView: View {
 
     // MARK: Native-logging state for the journal card
 
-    /// Ranked activity-recovery costs (#439). Computed at load via ActivityCostEngine over the tagged
-    /// activity days and daily Charge; empty when nothing clears the engine's minSessions gate.
-    @State private var activityCosts: [ActivityCost] = []
-
     /// Distinct imported question strings, so the card adopts the export's exact wording.
     @State private var importedQuestions: [String] = []
     /// The selected day's native answers (question → answeredYes) — drives the chip state.
     @State private var dayAnswers: [String: Bool] = [:]
-    /// -1 = tomorrow (log ahead), 0 = today, 1 = yesterday (late logging).
+    /// 0 = today, 1 = yesterday (late logging).
     @State private var journalDayOffset = 0
 
     var body: some View {
@@ -162,25 +158,15 @@ struct InsightsView: View {
                 ComingSoon(what: "Reading your journal and outcomes…")
             } else {
                 VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
-                    // v5: a single row into the "What moves you" hub — the lag-aware ranked-effect feed
-                    // + alcohol/caffeine dose-response. Reachable as its own destination too; this is the
-                    // honest in-Insights entry point.
-                    whatMovesYouLink
                     // Native logging — always reachable: the account-free way into Insights.
                     JournalLogCard(importedQuestions: importedQuestions,
                                    answers: dayAnswers,
                                    dayOffset: $journalDayOffset,
                                    onChanged: { Task { await load() } })
-                    // Mind — daily mood check-in + mood↔body correlations.
-                    // Self-contained (owns its own load/state); sits with the
-                    // journal card so the two daily-logging surfaces read as one
-                    // "log today" block above the derived insights.
-                    MindSection()
-                    experimentSection
                     if behaviours.isEmpty {
                         // No journal yet — explain, without dead-ending on a paid export.
                         NoopCard {
-                            Text("Log behaviours above — after a few days of answers, NOOP ranks how each one moves your charge, HRV and rest. Importing a WHOOP export (which includes its journal) backfills history instantly.")
+                            Text("Log behaviours above — after a few days of answers, NOOP ranks how each one moves your recovery, HRV and sleep. Importing a WHOOP export (which includes its journal) backfills history instantly.")
                                 .font(StrandFont.subhead)
                                 .foregroundStyle(StrandPalette.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -302,36 +288,6 @@ struct InsightsView: View {
         case "rhr":      return d.restingHr.map(Double.init)
         default:         return nil
         }
-    }
-
-    // MARK: - Activity Cost input shaping (#439)
-    //
-    // The engine is pure + unit-tested; ALL the DB→input shaping lives here in the view. Sessions
-    // become [sport: Set<localDayKey>] and the merged daily metrics become [localDayKey: Charge], then
-    // ActivityCostEngine.evaluate ranks the per-sport recovery cost. Keying both sides on the LOCAL
-    // calendar day (DailyMetric.day's calendar) keeps the engine's D+1 next-morning lookups aligned.
-
-    // `internal` (not private) so the Workouts post-log note (#439) reuses the exact same input
-    // shaping rather than duplicating it — one source of truth for [sport: days] / [day: Charge].
-    static func computeActivityCosts(workouts: [WorkoutRow], days: [DailyMetric]) -> [ActivityCost] {
-        // Local-day offset so the activity day key lands on the SAME calendar as DailyMetric.day
-        // (which IntelligenceEngine/WhoopImporter both bucket by local midnight, #277).
-        let tzOffset = TimeZone.current.secondsFromGMT()
-        var activityDaysBySport: [String: Set<String>] = [:]
-        for w in workouts {
-            // displaySport collapses the detector's "detected" token into one "Activity" bucket and
-            // de-camelCases WHOOP sport names; manual/imported labels pass through unchanged.
-            let sport = WorkoutSource.displaySport(w.sport)
-            guard !sport.isEmpty else { continue }
-            let day = AnalyticsEngine.dayString(w.startTs, offsetSec: tzOffset)
-            activityDaysBySport[sport, default: []].insert(day)
-        }
-        var recoveryByDay: [String: Double] = [:]
-        for d in days {
-            if let r = d.recovery { recoveryByDay[d.day] = r }
-        }
-        return ActivityCostEngine.evaluate(activityDaysBySport: activityDaysBySport,
-                                           recoveryByDay: recoveryByDay)
     }
 
     // MARK: - Memoized recomputation
