@@ -1703,6 +1703,7 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         connectedPeripheralUUID = peripheral.identifier.uuidString
         state.connected = true
         state.encryptedBond = false   // re-proved per connection at the genuine-bond site (#69)
+        state.reconnectGuide = nil    // a connect succeeded — the stale-bond guide (if shown) is resolved
         lastDataAt = Date()
         log("Connected — discovering services")
         discoverPrimaryServices(on: peripheral)
@@ -1783,19 +1784,6 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
             3. Tap the strap repeatedly until its LEDs flash blue (pairing mode).
             4. Come back here and reconnect.
             """
-            return
-        }
-        // Any other connect failure (e.g. a weak-signal encrypted-handshake timeout on a 5/MG at the
-        // edge of range — #414). The disconnect path reschedules a rescan, but didFailToConnect never
-        // did, so the loop died here until a manual reconnect. Reschedule with a capped exponential
-        // backoff (3, 6, 12, 24, 48, 60s…) so a strap that's genuinely out of range doesn't hammer BLE.
-        guard !intentionalDisconnect else { return }
-        failedConnectAttempts += 1
-        let delay = min(60.0, 3.0 * pow(2.0, Double(failedConnectAttempts - 1)))
-        log("Reconnecting in \(Int(delay))s (attempt \(failedConnectAttempts))")
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-            guard let self, !self.intentionalDisconnect else { return }
-            self.connect()
         }
     }
 
