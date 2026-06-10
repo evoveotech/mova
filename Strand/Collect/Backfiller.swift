@@ -70,40 +70,11 @@ final class Backfiller {
     /// Versions already reported this session, so the diagnostic logs each once (no spam).
     private var loggedUnmappedVersions: Set<Int> = []
 
-    /// Per-session persistence tally — the success-side observability the log forensics flagged as the
-    /// blind spot (#150): we logged FAILURES (decoded-to-0) but never SUCCESSES, so a strap log couldn't
-    /// tell a banking strap from a broken one. Reset at begin(); read by BLEManager at session end to emit
-    /// "persisted N rows (M with motion) across K night(s)". Nights are day-keys (ts / 86400).
-    private(set) var sessionRowsPersisted = 0
-    private(set) var sessionMotionRows = 0
-    private var sessionNightKeys: Set<Int> = []
-    var sessionNights: Int { sessionNightKeys.count }
-    /// Logged once per session when the strap reports trim=0xFFFFFFFF — the "no valid flash cursor"
-    /// sentinel: it has no banked history to offload (a clock/charge state, not a decode bug).
-    private var loggedNoCursor = false
-
-    /// The trim cursor of the LAST chunk this Backfiller acked (durably persisted + confirmed to the
-    /// strap). Survives across sessions on the same connection so the auto-continue gate (#364) can ask
-    /// "did the offload actually advance the strap's trim this session?" — the spin-detector signal that
-    /// stops it re-kicking forever when the cursor is frozen. nil until the first ack. NOT reset in
-    /// `begin()` (it's a cross-session high-water mark, not a per-session tally).
-    private(set) var lastAckedTrim: UInt32?
-
-    /// Distinct historical layout versions logged this session. Unlike `loggedUnmappedVersions` (which
-    /// only fires for layouts NOOP can't decode), this surfaces the layout on a HEALTHY sync too, so a
-    /// shared strap log always reveals what the strap emits (v18/v24/v25/v26). Mirrors the Android
-    /// Backfiller (PR #241, ryanbr); reset per session in `begin`.
-    private var loggedLayoutVersions: Set<Int> = []
-
     /// Durably archives undecodable record frames BEFORE the trim ack (#77 / #91). Returns true once
     /// the bytes are safe (written OR cap-reached — either way the chunk may be acked) and false on a
     /// genuine write failure, in which case `finishChunk` holds the cursor/ack so the strap re-sends.
     /// nil in non-production inits (tests/preview) → archiving is skipped and acks proceed as before.
     private let rejectedSink: ((_ frames: [[UInt8]], _ trim: UInt32, _ family: DeviceFamily) -> Bool)?
-    /// Per-chunk outcome hook (#77 family): (didDecodeSensorRows, wasConsoleOnly). Lets BLEManager
-    /// tally a session so a COMPLETED-but-empty offload (all console, no sensor records) can tell the
-    /// user their strap isn't banking, without false-positiving a normal caught-up sync.
-    private let onChunk: ((_ decoded: Bool, _ console: Bool) -> Void)?
 
     init(store: BackfillStoreWriting,
          deviceId: String,
@@ -111,7 +82,6 @@ final class Backfiller {
          enableRawCapture: Bool = false,
          log: ((String) -> Void)? = nil,
          rejectedSink: ((_ frames: [[UInt8]], _ trim: UInt32, _ family: DeviceFamily) -> Bool)? = nil,
-         onChunk: ((_ decoded: Bool, _ console: Bool) -> Void)? = nil,
          extract: @escaping Extractor = { extractHistoricalStreams($0, deviceClockRef: $1, wallClockRef: $2) }) {
         self.store = store
         self.deviceId = deviceId
@@ -119,7 +89,6 @@ final class Backfiller {
         self.enableRawCapture = enableRawCapture
         self.log = log
         self.rejectedSink = rejectedSink
-        self.onChunk = onChunk
         self.extract = extract
     }
 
@@ -225,7 +194,23 @@ final class Backfiller {
                     log?("Backfill: rejected frame[\(i)] \(f.count)B: \(hex)\(f.count > 64 ? "…" : "")")
                 }
             }
+            // Commit the decoded rows FIRST (durable). Doing this before the reject archive means a
+            // rare insert failure — which returns and re-sends the whole chunk next session — can't
+            // leave duplicate lines in the append-only reject archive.
             do { try await store.insert(decoded, deviceId: deviceId) } catch { return }
+
+            // #77 / #91: any genuinely-undecodable type-47 record in this chunk must be ARCHIVED
+            // before we ack — the ack frees the strap's copy, so the archive is the only remaining
+            // copy of an unmapped firmware's records. A genuine archive write FAILURE aborts the
+            // chunk (no setCursor, no ack) so the strap re-sends it next session — no data loss
+            // either way. (A full archive is reported as success by the sink; we still ack.)
+            let rejected = rejectedHistoricalRecords(frames, family: family)
+            if !rejected.isEmpty, let rejectedSink {
+                guard rejectedSink(rejected, trim, family) else {
+                    log?("Backfill: rejected-frame archive failed (trim=\(trim)) — holding ack so the strap re-sends.")
+                    return
+                }
+            }
 
             // RAW: only persisted when the research toggle is ON. Default OFF → decoded-only; the
             // chunk is still durably committed (decoded) so the trim is safe to advance + ack.

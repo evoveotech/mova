@@ -81,6 +81,13 @@ struct LiveView: View {
                 // with "Encryption is insufficient" — this tells the user to free it and re-pair.
                 if let hint = live.pairingHint { pairingHintBanner(hint) }
                 heartRateCard
+                // Low-bandwidth fallback note (#80): the radio couldn't sustain the WHOOP 4 R10/R11 raw
+                // realtime burst, so live HR is riding the standard BLE Heart-Rate profile instead. Live HR
+                // still works — this is informational, not an error — so it sits right under the readout in
+                // a calm accent treatment rather than the amber warning banners above.
+                if Self.shouldShowStandardHRNote(live.standardHRMode) {
+                    standardHRNote(live.standardHRMode ?? "")
+                }
                 statusGrid
                 workoutSection
                 // Show the strap picker whenever we're not actively streaming, so a user with both a

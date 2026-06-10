@@ -520,10 +520,6 @@ public final class BLEManager: NSObject, ObservableObject {
                                 log: { [weak self] s in self?.log(s) },
                                 rejectedSink: { [weak self] frames, trim, family in
                                     self?.archiveRejectedFrames(frames, trim: trim, family: family) ?? true
-                                },
-                                onChunk: { [weak self] decoded, console in
-                                    if decoded { self?.state.decodedChunksThisSession += 1 }
-                                    if console { self?.state.consoleChunksThisSession += 1 }
                                 })
         // Strand: no server uploader/sync — all data stays on-device.
 
@@ -769,6 +765,24 @@ public final class BLEManager: NSObject, ObservableObject {
         log("→ \(command.label) payload=\(hex(payload))")
     }
 
+    /// Point the Collector's live decode at the selected family. For a 5/MG, also install an identity
+    /// clock ref: live puffin REALTIME_DATA timestamps are already real-unix seconds, so device==wall
+    /// makes toWall a no-op (the same idiom the Backfiller uses for 5/MG history). For a WHOOP 4.0 the
+    /// collector takes the manager's GET_CLOCK correlation (nil until it lands — the normal 4.0 flow);
+    /// this also evicts a stale identity ref a prior 5/MG session installed when the user switches
+    /// straps, which would otherwise mis-stamp WHOOP4 device-epoch frames as wall-clock. Idempotent;
+    /// called from connect() AND after the async store bootstrap builds the collector, so the
+    /// configuration lands regardless of which finishes first.
+    private func configureCollectorFamily() {
+        collector?.family = selectedModel.deviceFamily
+        if selectedModel.deviceFamily == .whoop5 {
+            let now = Int(Date().timeIntervalSince1970)
+            collector?.clockRef = ClockRef(device: now, wall: now)
+        } else {
+            collector?.clockRef = clockRef   // the WHOOP4 correlation, nil until GET_CLOCK lands
+        }
+    }
+
     /// Refresh the battery reading on demand. Source is FAMILY-SPECIFIC (#77): on a WHOOP 4.0 the
     /// standard 0x2A19 characteristic is a STUB that reports a constant 100 — the real charge only
     /// comes from the proprietary GET_BATTERY_LEVEL command (COMMAND_RESPONSE, u16/10). Reading both
@@ -837,6 +851,8 @@ public final class BLEManager: NSObject, ObservableObject {
         backfilling = true
         state.backfilling = true
         state.syncChunksThisSession = 0
+        state.rejectedFramesThisSession = 0
+        state.rejectedFramesUnarchived = 0
         historicalAckLogCounter = 0
         // Payload MUST be [0x00], NOT empty: verified on-device that this strap serves type-47 only with
         // [0x00] (empty → 0 frames on a clean stable link with ~2k records pending); the Mac ground-truth
@@ -940,7 +956,18 @@ public final class BLEManager: NSObject, ObservableObject {
         // the flags directly) — that's not a sync failure, and the next connect re-offloads.
         if reason == "HISTORY_COMPLETE" {
             state.lastSyncedAt = Date().timeIntervalSince1970
-            state.lastSyncError = nil
+            // #77 / #91: a sync that COMPLETED but discarded records must not read as a clean
+            // "History synced" — the wording distinguishes bytes saved on this Mac from bytes the
+            // full archive could not preserve, so "saved" is never claimed falsely.
+            let archived = state.rejectedFramesThisSession
+            let unarchived = state.rejectedFramesUnarchived
+            if unarchived > 0 {
+                state.lastSyncError = "Synced, but \(archived + unarchived) record(s) couldn't be decoded (unrecognised strap firmware layout), and the on-device archive is full — the \(unarchived) newest weren't preserved. Please share a strap log so the layout can be mapped."
+            } else if archived > 0 {
+                state.lastSyncError = "Synced, but \(archived) record(s) couldn't be decoded (unrecognised strap firmware layout). The raw bytes were saved on this Mac — please share a strap log so the layout can be mapped."
+            } else {
+                state.lastSyncError = nil
+            }
             UserDefaults.standard.set(state.lastSyncedAt, forKey: "lastSyncedAt")
         } else if reason == "timeout" {
             state.lastSyncError = "Sync interrupted — the strap went quiet. It will retry on the next sync."
@@ -1009,6 +1036,33 @@ public final class BLEManager: NSObject, ObservableObject {
             // requestSync still re-checks connected/bonded/not-backfilling before kicking, and the
             // consecutive-cap above is the runaway guard.
             requestSync(.autoContinue)
+        }
+    }
+
+    /// On-device archive for HISTORICAL_DATA record frames that failed decode (#77 / #91).
+    private let rejectedHistoryArchive = RawHistoryArchive()
+
+    /// Durably archive undecodable record frames (append-only JSONL, fsynced) BEFORE the Backfiller
+    /// acks the trim — the user's only remaining copy of an unmapped firmware's records once the
+    /// strap frees them, and the corpus a later layout mapping re-ingests. Updates the session
+    /// counters that drive the honest sync status. Returns false ONLY on a genuine write failure,
+    /// which makes the Backfiller hold the cursor/ack so the strap re-sends the chunk (no data loss
+    /// either way). Frames carry sensor payloads, not identifiers — no serials/MACs are archived.
+    private func archiveRejectedFrames(_ frames: [[UInt8]], trim: UInt32, family: DeviceFamily) -> Bool {
+        switch rejectedHistoryArchive.archive(frames, trim: trim, family: family) {
+        case .written(let count):
+            state.rejectedFramesThisSession += count
+            return true
+        case .capReached(let count):
+            // Cap reached: succeed WITHOUT writing (wedging the offload over a full archive would be
+            // worse; ample sample bytes exist by now), counted separately so the sync status never
+            // claims "saved" for bytes that were not.
+            state.rejectedFramesUnarchived += count
+            log("Backfill: rejected-frame archive is FULL — \(count) frame(s) NOT preserved (acking anyway so the offload can finish)")
+            return true
+        case .failed:
+            log("Backfill: rejected-frame archive FAILED — holding ack so the strap re-sends")
+            return false
         }
     }
 
@@ -1792,6 +1846,10 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         backfilling = false
         state.backfilling = false
         state.syncChunksThisSession = 0
+        // A mid-sync disconnect bypasses exitBackfilling, so clear the reject counters here too —
+        // otherwise a stale non-zero count survives until the next beginBackfill. (#77/#91)
+        state.rejectedFramesThisSession = 0
+        state.rejectedFramesUnarchived = 0
         backfillTimeout?.cancel()
         backfillTimeout = nil
         backfillFrameQueue.removeAll()

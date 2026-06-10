@@ -65,15 +65,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -81,7 +73,6 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.analytics.Baselines
 import com.noop.analytics.ReadinessEngine
-import com.noop.analytics.StrainScorer
 import com.noop.data.AppleDaily
 import com.noop.data.DailyMetric
 import com.noop.data.HrBucket
@@ -277,6 +268,22 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
         recoveryCalibrationNights(days, displayMetric?.recovery != null)
     } else {
         null
+    }
+
+    // Display-only unit system + the SI profile weight, read once like every other Settings-backed
+    // preference (SharedPreferences isn't reactive — a Settings write triggers recomposition).
+    val context = LocalContext.current
+    val unitSystem = UnitPrefs.system(context)
+    val profileWeightKg = remember { ProfileStore.from(context).weightKg }
+
+    // The newest Apple Health / Health Connect body weight, loaded off the main thread. Null until the
+    // load runs or when neither source carries a weight — the Weight tile then falls back to the profile.
+    var weightKg by remember { mutableStateOf<Double?>(null) }
+    LaunchedEffect(days) {
+        weightKg = latestWeightKg(
+            viewModel.repo.appleDaily("apple-health", "0000-01-01", "9999-12-31"),
+            viewModel.repo.appleDaily("health-connect", "0000-01-01", "9999-12-31"),
+        )
     }
 
     // Recovery cold-start: recovery is null until the HRV baseline crosses the seed gate
@@ -489,7 +496,7 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
         // METRICS — uniform tile grid (two columns), each tile with a 14-day sparkline.
         Spacer(Modifier.padding(top = (Metrics.sectionGap - 20.dp) / 2))
         SectionHeader("Key Metrics", overline = "Today", trailing = "14-day trend")
-        MetricGrid(today, window, recoveryCalibration)
+        MetricGrid(today, window, recoveryCalibration, unitSystem, weightKg, profileWeightKg)
         HeartRateTrendCard(viewModel, days)
         TodayWorkoutsSection(footer.recentWorkouts)
         // Honest, dismissible 12-hourly donation ask — a card in the flow, never a dialog.
@@ -666,7 +673,14 @@ internal fun recoveryCalibrationNights(
  * grid tiles perfectly with no empty cells.
  */
 @Composable
-private fun MetricGrid(d: DailyMetric?, w: Window, recoveryCalibration: Int? = null) {
+private fun MetricGrid(
+    d: DailyMetric?,
+    w: Window,
+    recoveryCalibration: Int? = null,
+    unitSystem: UnitSystem = UnitSystem.METRIC,
+    latestWeightKg: Double? = null,
+    profileWeightKg: Double = 75.0,
+) {
     val tiles = listOf<@Composable (Modifier) -> Unit>(
         { m ->
             SparkStatTile(
@@ -750,31 +764,19 @@ private fun MetricGrid(d: DailyMetric?, w: Window, recoveryCalibration: Int? = n
                 sparkColor = Palette.accent,
             )
         },
-        KeyMetric.STEPS to { m ->
-            // Steps: prefer a REAL count — the on-device WHOOP 5/MG @57 counter (DailyMetric.steps), then
-            // the steps imported from Apple Health / Health Connect for the day. Only when a day has
-            // NEITHER do we fall back to the on-device ESTIMATE (steps_est) a WHOOP 4.0 user gets, flagged
-            // "est." so it's never mistaken for a measured count — a 4.0 counts steps in the official
-            // WHOOP app but doesn't expose them to NOOP over Bluetooth. A day with none shows "No Data".
-            // (#107, #150)
-            val realSteps = d?.steps ?: importedStepsForDay
-            val steps = realSteps ?: estimatedStepsForDay
+        { m ->
+            // On-device daily step total derived from the WHOOP5 @57 counter (DailyMetric.steps). (#107)
             SparkStatTile(
                 modifier = m,
                 label = "Steps",
-                value = steps?.let { intString(it.toDouble()) } ?: NO_DATA,
-                // An estimated day reads "est." so the number is never taken as a measured count.
-                caption = when {
-                    realSteps != null -> "steps"
-                    estimatedStepsForDay != null -> "est."
-                    else -> null
-                },
-                accent = steps?.let { Palette.metricCyan } ?: Palette.textTertiary,
+                value = d?.steps?.let { intString(it.toDouble()) } ?: NO_DATA,
+                caption = d?.steps?.let { "today" },
+                accent = d?.steps?.let { Palette.metricCyan } ?: Palette.textTertiary,
                 spark = emptyList(),
                 sparkColor = Palette.metricCyan,
             )
         },
-        KeyMetric.WEIGHT to { m ->
+        { m ->
             // Latest Apple Health / Health Connect body weight, else the SI profile weight (#107). The
             // caption stays honest — "from profile" only when we fell back. Always shown in the user's
             // chosen units via the shared UnitFormatter (matches AppleHealthScreen's weight tile).
@@ -789,7 +791,7 @@ private fun MetricGrid(d: DailyMetric?, w: Window, recoveryCalibration: Int? = n
                 sparkColor = Palette.accent,
             )
         },
-        KeyMetric.CALORIES to { m ->
+        { m ->
             // On-device APPROXIMATE whole-day active+resting energy from HR alone (DailyMetric
             // .activeKcalEst). A heart-rate estimate, not cloud/clinical parity — shown rounded. (#107)
             SparkStatTile(
@@ -1287,17 +1289,6 @@ private fun sleepValue(d: DailyMetric?): String {
     return "${total / 60}h ${total % 60}m"
 }
 
-/**
- * The Rest tile's caption — hours-in-bed for the day, the figure that used to be the tile's VALUE
- * before #248 moved the Rest score there. Falls back to the efficiency read-out when no duration is
- * banked, and to null so the tile shows no caption line when neither exists. Mirrors macOS restCaption.
- */
-private fun restCaption(d: DailyMetric?): String? = when {
-    d?.totalSleepMin != null -> sleepValue(d)
-    d?.efficiency != null -> String.format(Locale.US, "%.0f%% eff", d.efficiency)
-    else -> null
-}
-
 // MARK: - Steps / Weight / Calories tile logic (issue #107)
 //
 // Steps and Calories read straight off today's DailyMetric (the on-device WHOOP5 derivations); the
@@ -1317,21 +1308,6 @@ internal fun latestWeightKg(apple: List<AppleDaily>, healthConnect: List<AppleDa
         .filter { it.weightKg != null }
         .maxByOrNull { it.day }
         ?.weightKg
-
-/**
- * Steps for [dayKey] from the imported Apple Health / Health Connect daily aggregates, or null when
- * neither source carries a step total for that day. Backs the Today Steps-tile fallback for straps
- * NOOP can't read steps off over Bluetooth — notably the WHOOP 4.0, which DOES count steps (in the
- * official WHOOP app) but doesn't expose them to NOOP — so on a 4.0 the tile shows imported steps
- * rather than "No Data". On-device WHOOP 5/MG steps (DailyMetric.steps) still take precedence at the
- * call site. When both sources report the same day, the larger (most-complete) total wins so we never
- * sum and double-count. Mirrors the macOS TodayView, which already falls back to imported steps. (#150)
- */
-internal fun stepsForDay(apple: List<AppleDaily>, healthConnect: List<AppleDaily>, dayKey: String): Int? =
-    (apple + healthConnect)
-        .filter { it.day == dayKey }
-        .mapNotNull { it.steps }
-        .maxOrNull()
 
 /**
  * Resolve the Weight tile text: prefer the latest Apple/Health-Connect weight, else fall back to the

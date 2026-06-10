@@ -1,9 +1,6 @@
 import Foundation
 #if canImport(AppKit)
 import AppKit
-#elseif canImport(UIKit)
-import UIKit
-#endif
 import SQLite3
 import UniformTypeIdentifiers
 import WhoopStore
@@ -181,18 +178,15 @@ enum DataBackup {
             return .failure("That file isn't a NOOP backup — it doesn't look like a SQLite database.")
         }
 
-        // Reject any backup that isn't a clean GRDB (this-app) backup. The magic check passes for ANY
-        // SQLite file, so an Android (Room) backup — or any other SQLite file that happens to carry our
-        // table names without our `grdb_migrations` bookkeeping — would otherwise replace the live DB
-        // and leave the migrator re-running v1 forever (`table "device" already exists`, #222). A valid
-        // NOOP-Mac/iOS backup always carries `grdb_migrations`; reject everything else that holds data.
-        let backupTables = sqliteTableNames(at: source)
-        let origin = backupOrigin(of: backupTables)
-        let holdsData = backupTables.contains("device") || backupTables.contains("hrSample")
-        if origin == .android || (origin == .unknown && holdsData) {
-            return .failure("This isn't a NOOP backup from this app — it's missing the migration bookkeeping a NOOP backup carries (it looks like an Android backup or another app's database), and restoring it would strand your store. To move your history across platforms, export the WHOOP-format CSV on the other device (Settings → Export data) and import that here, or import your original WHOOP / Apple Health export.")
+        // Reject the OTHER platform's backup honestly. The magic check passes for ANY SQLite
+        // file, so an Android (Room) backup would otherwise sail through, replace the GRDB
+        // database, and strand the user after the relaunch (the GRDB migration bookkeeping is
+        // absent). Probe the schema read-only and point the user at a path that does work.
+        if backupOrigin(of: sqliteTableNames(at: source)) == .android {
+            return .failure("This looks like an Android NOOP backup, which can't be restored on macOS — the two apps store data in different database layouts. Restore it on an Android device, or import your original WHOOP or Apple Health exports here instead.")
         }
 
+        let fm = FileManager.default
         let dbURL = URL(fileURLWithPath: dbPath)
 
         do {
@@ -312,26 +306,6 @@ enum DataBackup {
             }
         }
         return names
-    }
-
-    /// Read the first 4 bytes and check for the ZIP PK magic (`PK\x03\x04`).
-    private static func isZipFile(at url: URL) -> Bool {
-        guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
-        defer { try? handle.close() }
-        guard let head = try? handle.read(upToCount: 4), head.count >= 4 else { return false }
-        return head[0] == 0x50 && head[1] == 0x4B && head[2] == 0x03 && head[3] == 0x04
-    }
-
-    /// Extract the SQLite entry from a `.noopbak` ZIP at `zipURL` into `destDir`. Each file entry is
-    /// written under its own last-path-component, so the SQLite lands as `<destDir>/<name>.sqlite`
-    /// for the caller to locate. Uses the `Archive` reader (the repo's ZIPFoundation idiom).
-    private static func extractBackupZip(at zipURL: URL, into destDir: URL) throws {
-        let archive = try Archive(url: zipURL, accessMode: .read)
-        for entry in archive where entry.type == .file {
-            let name = (entry.path as NSString).lastPathComponent
-            let out = destDir.appendingPathComponent(name)
-            _ = try archive.extract(entry, to: out)
-        }
     }
 
     /// Read the first 16 bytes and check for the SQLite magic header.

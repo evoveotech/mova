@@ -286,34 +286,6 @@ private fun decodeWhoop5Historical(frame: ByteArray): Map<String, Any?>? {
 }
 
 /**
- * WHOOP 5.0/MG type-47 **layout v26** PPG-waveform decode (#156). Mirror of Swift
- * `decodeWhoop5HistoricalV26`. v26 is NOT a per-second biometric summary like v18 — it is a 24 Hz
- * optical PPG buffer: **24 little-endian i16 samples at frame bytes [27:75]**, one record per second,
- * with the record's own unix u32 LE @15 (the v18 slot). WHOOP stores no per-second HR in v26 (HR is
- * PPG-derived on-device), so the win here is the waveform itself, which [PpgHr] turns into HR.
- *
- * Returns the record's wall-second [unix] and the 24 raw ADC [samples], or null when the frame is not
- * a v26 HISTORICAL_DATA record or the waveform region is truncated. The bytes before [27]
- * (header + optical-channel index @21) and the footer after [75] are intentionally not mapped here.
- */
-private data class V26Record(val unix: Int, val samples: List<Int>)
-
-private fun decodeWhoop5HistoricalV26(frame: ByteArray): V26Record? {
-    if (frame.histU8(8) != PacketType.HISTORICAL_DATA.rawValue) return null
-    if (frame.histU8(9) != 26) return null
-    val unix = frame.histU32(15)?.toInt() ?: return null
-    val samples = ArrayList<Int>(24)
-    var off = 27
-    while (off < 75) {
-        val v = frame.histI16(off) ?: break
-        samples.add(v)
-        off += 2
-    }
-    if (samples.isEmpty()) return null
-    return V26Record(unix = unix, samples = samples)
-}
-
-/**
  * The HISTORICAL_DATA (type-47) record frames in [rawFrames] that genuinely FAIL to decode — a CRC
  * failure, or an unmapped firmware layout whose v24 plausibility gate (see [decodeHistorical]) also
  * rejects it. These are exactly the record frames [extractHistoricalStreams] silently drops: their
