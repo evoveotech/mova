@@ -79,6 +79,60 @@ targets:
       - package: StrandAnalytics
       - package: StrandImport
       - package: StrandDesign
+  StrandiOS:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: StrandiOS
+        excludes:
+          - "Resources/Info.plist"
+          - "Resources/NOOP.entitlements"
+      - path: Strand
+        includes:
+          - "App/**"
+          - "BLE/**"
+          - "Collect/**"
+          - "Data/**"
+          - "Screens/**"
+          - "Onboarding/**"
+          - "AI/**"
+        excludes:
+          - "App/StrandApp.swift"
+          - "System/MacActions.swift"
+          - "MenuBar/**"
+    info:
+      path: StrandiOS/Resources/Info.plist
+      properties:
+        CFBundleName: NOOP
+        CFBundleDisplayName: NOOP
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "48"
+        LSApplicationCategoryType: public.app-category.healthcare-fitness
+        UIBackgroundModes:
+          - bluetooth-central
+        NSBluetoothAlwaysUsageDescription: "NOOP connects directly to your WHOOP strap over Bluetooth to read heart rate, R-R intervals, battery, and sensor data locally on your iPhone. Nothing leaves your device."
+        NSBluetoothPeripheralUsageDescription: "NOOP connects directly to your WHOOP strap over Bluetooth to read heart rate, R-R intervals, battery, and sensor data locally on your iPhone. Nothing leaves your device."
+        NSHealthShareUsageDescription: "NOOP reads your own Apple Health data on-device to compute recovery, strain, and sleep. Nothing leaves your device."
+        NSHealthUpdateUsageDescription: "NOOP writes the metrics it computes from your strap back into Apple Health, on-device and only when you allow it."
+    entitlements:
+      path: StrandiOS/Resources/NOOP.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.background-delivery: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.noopapp.noop
+        PRODUCT_NAME: NOOP
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        ENABLE_HARDENED_RUNTIME: NO
+    dependencies:
+      - package: WhoopProtocol
+      - package: WhoopStore
+      - package: StrandAnalytics
+      - package: StrandImport
+      - package: StrandDesign
   StrandTests:
     type: bundle.unit-test
     platform: macOS
