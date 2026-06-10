@@ -1082,105 +1082,118 @@ private struct VitalsSection: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
+
+    /// "as of" caption sourced from the most recent imported day.
+    private var vitalsAsOf: String? {
+        guard let day = repo.today?.day else { return nil }
+        return "as of \(day)"
+    }
+
+    /// The vitals row, built from the most recent imported day and banded against the user's
+    /// OWN trailing baseline once 14 trusted nights exist (population ranges before that —
+    /// `VitalBands` does the deciding; this just wires the history series in).
+    private var vitals: [Vital] {
+        let d = repo.today
+        let todayKey = d?.day
+        // History strictly before the displayed day, oldest→newest (repo.days is already
+        // oldest→newest), calendar-padded so wear gaps count as missing nights (a stale
+        // baseline then falls back to the population range).
+        let history = repo.days.filter { row in todayKey.map { row.day < $0 } ?? true }
+        func series(_ kp: (DailyMetric) -> Double?) -> [Double?] {
+            VitalBands.calendarSeries(history.map { ($0.day, kp($0)) })
+        }
+        // Skin temp is bimodal: CSV imports store ABSOLUTE °C, the on-device pipeline a ±°C
+        // DEVIATION — partition the history to the displayed value's kind and pick the matching
+        // config + population fallback (±0.6 °C mirrors the illness watch's flag threshold).
+        let skin = d?.skinTempDevC
+        let skinResult: VitalBands.Result
+        if let skin {
+            let absolute = VitalBands.isAbsoluteSkinTemp(skin)
+            skinResult = VitalBands.band(
+                value: skin,
+                history: VitalBands.skinTempHistory(matching: skin, in: series { $0.skinTempDevC }),
+                populationRange: absolute ? 33...36 : (-0.6)...0.6,
+                cfg: absolute ? Baselines.metricCfg["skin_temp"]! : VitalBands.skinTempDeviationCfg)
+        } else {
+            skinResult = VitalBands.Result(band: .noData, basis: .population, nights: 0)
+        }
+        return [
+            Vital(key: "resp", label: "Resp Rate", unit: "rpm",
+                  value: d?.respRateBpm, format: { String(format: "%.1f", $0) },
+                  banding: VitalBands.band(value: d?.respRateBpm, history: series { $0.respRateBpm },
+                                           populationRange: 12...20, cfg: Baselines.respCfg),
+                  metricColor: StrandPalette.metricCyan),
+            Vital(key: "spo2", label: "Blood O₂", unit: "%",
+                  value: d?.spo2Pct, format: { String(format: "%.0f", $0) },
+                  // Population-only on purpose: an absolute <95% floor is meaningful regardless
+                  // of personal baseline (no "spo2" MetricCfg exists).
+                  banding: VitalBands.band(value: d?.spo2Pct, history: [],
+                                           populationRange: 95...100, cfg: nil),
+                  metricColor: StrandPalette.metricCyan),
+            Vital(key: "rhr", label: "Resting HR", unit: "bpm",
+                  value: d?.restingHr.map(Double.init), format: { String(Int($0.rounded())) },
+                  banding: VitalBands.band(value: d?.restingHr.map(Double.init),
+                                           history: series { $0.restingHr.map(Double.init) },
+                                           populationRange: 40...60, cfg: Baselines.restingHRCfg),
+                  metricColor: StrandPalette.metricRose),
+            Vital(key: "hrv", label: "HRV", unit: "ms",
+                  value: d?.avgHrv, format: { String(Int($0.rounded())) },
+                  banding: VitalBands.band(value: d?.avgHrv, history: series { $0.avgHrv },
+                                           populationRange: 40...120, cfg: Baselines.hrvCfg),
+                  metricColor: StrandPalette.metricPurple),
+            Vital(key: "skin", label: "Skin Temp", unit: "°C",
+                  value: skin, format: { String(format: "%.1f", $0) },
+                  banding: skinResult, metricColor: StrandPalette.metricAmber),
+        ]
+    }
 }
 
 // MARK: - Skin-temperature suite (v5: illness heads-up · body clock · cycle awareness)
 
-/// The v5 skin-temperature section: the confounder-suppressed illness "heads-up", the body-clock
-/// estimate, and the OPT-IN cycle awareness card — each rendered from a pure StrandAnalytics engine
-/// result the analytics pass computed and `AppModel` publishes. Honest throughout: the heads-up only
-/// shows when the engine returns a non-quiet level; cycle awareness shows the opt-in card until the user
-/// turns it on (default OFF); the body clock shows nil-state copy until it can read a rhythm.
-private struct SkinTempSection: View {
-    @EnvironmentObject var model: AppModel
-    @EnvironmentObject var repo: Repository
+private struct Vital: Identifiable {
+    let key: String
+    let label: String
+    let unit: String
+    let value: Double?
+    let format: (Double) -> String
+    /// Personal-baseline banding (population fallback until 14 trusted nights).
+    let banding: VitalBands.Result
+    /// The metric's category colour (used only when in range).
+    let metricColor: Color
 
-    /// The cycle-awareness opt-in (default OFF). The same key AppModel reads, so a flip is consistent.
-    @AppStorage(AppModel.cycleAwarenessKey) private var cycleEnabled = false
+    var id: String { key }
 
     var body: some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("Skin temperature", overline: "From your nightly sensor")
 
-            // 1. Illness heads-up — only when the engine returned something worth surfacing.
-            if let illness = model.illnessSignal, illness.level != .quiet {
-                HeadsUpCard(result: illness)
-            }
-
-            // 2. Body clock — shows nil-state copy via the engine's own confidence handling.
-            if let phase = model.circadianPhase {
-                BodyClockCard(estimate: phase)
-            }
-
-            // 3. Cycle awareness — opt-in. The opt-in card until enabled; the awareness card after.
-            if cycleEnabled, let cycle = model.cyclePhase {
-                CycleAwarenessCard(result: cycle, curve: model.cycleCurve)
-            } else if !cycleEnabled {
-                CycleAwarenessOptInCard(onEnable: {
-                    cycleEnabled = true
-                    model.cycleAwarenessEnabled = true
-                    Task { await model.refreshV5Signals() }
-                })
-            }
-
-            // Honest empty state when the suite has nothing to show yet. (When cycle is OFF the opt-in
-            // card always renders, so the section is never blank; this covers the cycle-ON-but-thin case.)
-            if cycleEnabled && model.illnessSignal == nil && model.circadianPhase == nil && model.cyclePhase == nil {
-                ComingSoon(what: "Wear the strap overnight and these read from your nightly skin temperature.",
-                           symbol: "thermometer.medium")
-            }
-        }
-    }
-}
-
-// MARK: - Health hub deep-links (Lab Book · Your Data, Fused)
-
-/// Two drill-in rows that give the records logbook (Lab Book) and the multi-device fused record their
-/// honest Health home without making either its own top-level destination — they route via `NavRouter`
-/// (the macOS sidebar selects the item; iOS presents the pillar sheet).
-private struct HealthHubLinksSection: View {
-    @EnvironmentObject var router: NavRouter
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            SectionHeader("Records & sources", overline: "On \(Platform.deviceNounPhrase)")
-            linkRow(title: "Lab Book",
-                    subtitle: "Keep your bloods, BP and body numbers — private, on \(Platform.deviceNounPhrase).",
-                    symbol: "books.vertical.fill", tint: StrandPalette.metricCyan) { router.openLabBook() }
-            linkRow(title: "Your Data, Fused",
-                    subtitle: "The best-sourced number per metric across every band you use.",
-                    symbol: "square.stack.3d.up.fill", tint: StrandPalette.accent) { router.openFusedRecord() }
+    /// Colour communicates state: in-range = the metric's category colour,
+    /// out-of-range = warning amber, no data = tertiary.
+    var accent: Color {
+        switch banding.band {
+        case .noData:     return StrandPalette.textTertiary
+        case .inRange:    return metricColor
+        case .outOfRange: return StrandPalette.statusWarning
         }
     }
 
-    private func linkRow(title: String, subtitle: String, symbol: String, tint: Color,
-                         action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            NoopCard {
-                HStack(spacing: 12) {
-                    Image(systemName: symbol)
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(tint)
-                        .frame(width: 30, height: 30)
-                        .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(title).font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
-                        Text(subtitle)
-                            .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(StrandPalette.textTertiary)
-                        .accessibilityHidden(true)
-                }
-            }
+    /// The in-range caption that stands in for a StatePill inside the fixed-height tile
+    /// (keeps the row pixel-uniform). The wording says which yardstick judged it: your own
+    /// baseline vs the typical adult range. String(localized:) — StatTile's caption is a
+    /// plain String rendered via Text(String), which never consults the catalog on its own.
+    var stateCaption: String {
+        switch (banding.band, banding.basis) {
+        case (.noData, _):               return String(localized: "No data")
+        case (.inRange, .personal):      return String(localized: "In your range")
+        case (.outOfRange, .personal):   return String(localized: "Off your baseline")
+        case (.inRange, .population):    return String(localized: "In typical range")
+        case (.outOfRange, .population): return String(localized: "Outside typical range")
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(title). \(subtitle)")
+    }
+
+    var accessibilityText: String {
+        guard let v = formattedValue else { return "\(label): no data" }
+        return "\(label): \(v), \(stateCaption)"
     }
 }
 
