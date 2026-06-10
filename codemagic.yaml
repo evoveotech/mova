@@ -63,5 +63,3 @@ workflows:
         submit_to_testflight: true
         beta_groups:
           - Internal Testers
-      artifacts:
-        - $CM_BUILD_DIR/export/*.ipa
