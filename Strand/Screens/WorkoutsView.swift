@@ -71,6 +71,16 @@ struct WorkoutsView: View {
         let id = UUID()
     }
 
+    /// The add/edit sheet target: `.some(nil)` = add a new workout, `.some(row)` = edit `row`,
+    /// `nil` = sheet closed. Wrapped in Identifiable so `.sheet(item:)` can drive presentation.
+    @State private var sheet: WorkoutSheetTarget?
+
+    /// Wraps the optional edited row so `.sheet(item:)` can present add (editing == nil) or edit.
+    private struct WorkoutSheetTarget: Identifiable {
+        let editing: WorkoutRow?
+        let id = UUID()
+    }
+
     init(previewRows: [WorkoutRow]? = nil) {
         _allRows = State(initialValue: previewRows ?? [])
         _loaded = State(initialValue: previewRows != nil)
@@ -85,9 +95,7 @@ struct WorkoutsView: View {
                     ComingSoon(what: loaded
                         ? "No workouts yet. They come from your WHOOP and Apple Health history. Import in Data Sources to bring them in — or add one you tracked elsewhere."
                         : "Loading your sessions…")
-                    if loaded {
-                        HStack(spacing: 10) { startLiveWorkoutButton; addWorkoutButton }
-                    }
+                    if loaded { addWorkoutButton }
                 }
             } else {
                 // Compute the windowed rows and per-sport groups ONCE per body
@@ -161,11 +169,15 @@ struct WorkoutsView: View {
         .sheet(isPresented: $showLiveWorkout) {
             LiveWorkoutView(onClose: { showLiveWorkout = false })
         }
+        .sheet(item: $sheet) { target in
+            ManualWorkoutSheet(editing: target.editing) { row, replacing in
+                Task {
+                    await repo.saveManualWorkout(row, replacing: replacing)
+                    await reload()
+                }
+            }
+        }
     }
-
-    /// Present the read-only detail for a tapped row. The primary affordance; the ••• menu stays the
-    /// secondary path for edit/relabel/delete.
-    private func openDetail(_ row: WorkoutRow) { detail = WorkoutDetailTarget(row: row) }
 
     /// Re-read every source after a mutation so the screen reflects the new state immediately.
     /// Keeps the user's current range — only the initial load picks a default — and the auto-widen
@@ -174,60 +186,12 @@ struct WorkoutsView: View {
         allRows = await repo.workoutRows()
     }
 
-    // MARK: - Post-log activity-cost note (#439)
-
-    /// After a manual save / relabel, look up whether `sport` has a solid/building ActivityCost entry
-    /// (n ≥ minSessions) and, if so, show its plain-English sentence as a transient caption that
-    /// auto-clears. Copy is "usually"/"personal pattern" framed (the engine's own wording) — never a
-    /// law. Computes off the freshly reloaded sessions + the merged daily Charge.
-    private func showPostLogNote(forSport sport: String) async {
-        let costs = InsightsView.computeActivityCosts(workouts: allRows, days: repo.days)
-        guard let match = costs.first(where: { $0.sport == sport }) else {
-            await MainActor.run { postLogNote = nil }
-            return
-        }
-        let sentence = match.sentence()
-        await MainActor.run { withAnimation(.easeOut(duration: 0.2)) { postLogNote = sentence } }
-        // Auto-dismiss after a few seconds (transient caption, not a permanent card).
-        try? await Task.sleep(nanoseconds: 7_000_000_000)
-        await MainActor.run {
-            if postLogNote == sentence { withAnimation(.easeOut(duration: 0.2)) { postLogNote = nil } }
-        }
-    }
-
-    /// The transient "personal pattern" caption — an Effort-tinted frosted strip with a chart glyph.
-    private func postLogBanner(_ text: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "chart.line.uptrend.xyaxis")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(StrandPalette.effortColor)
-                .accessibilityHidden(true)
-            Text(text)
-                .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-        }
-        .padding(12)
-        .background(StrandPalette.effortColor.opacity(0.10),
-                    in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .strokeBorder(StrandPalette.effortColor.opacity(0.22), lineWidth: 1))
-        .transition(.opacity)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(text)
-    }
-
     // MARK: - Row actions (edit · relabel · dismiss · delete)
 
     private func editWorkout(_ row: WorkoutRow) { sheet = WorkoutSheetTarget(editing: row) }
 
     private func relabel(_ row: WorkoutRow, to sport: String) {
-        Task {
-            await repo.relabelDetected(row, sport: sport)
-            await reload()
-            await showPostLogNote(forSport: WorkoutSource.displaySport(sport))
-        }
+        Task { await repo.relabelDetected(row, sport: sport); await reload() }
     }
 
     private func dismiss(_ row: WorkoutRow) {
@@ -241,8 +205,7 @@ struct WorkoutsView: View {
     /// Common sports offered when re-labelling a detected bout (keeps the menu short and honest —
     /// the user can fine-tune via Edit afterwards).
     private static let relabelSports = ["Running", "Walking", "Cycling", "Strength Training",
-                                        "Swimming", "Rowing", "Yoga", "HIIT",
-                                        "CrossFit", "Hiking", "Tennis"]
+                                        "Swimming", "Rowing", "Yoga", "HIIT"]
 
     // MARK: - Range control
 
@@ -255,9 +218,9 @@ struct WorkoutsView: View {
         let stacked = false
         #endif
         return VStack(alignment: .leading, spacing: 8) {
-            if stacked {
-                // iPhone: button on its own row, the range pill full-width below — no crushed sliver.
+            HStack(spacing: 12) {
                 addWorkoutButton
+                Spacer()
                 SegmentedPillControl(Range.allCases, selection: $range) { $0.label }
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
@@ -287,23 +250,6 @@ struct WorkoutsView: View {
         .buttonStyle(.bordered)
         .tint(StrandPalette.accent)
         .accessibilityLabel("Add a workout")
-    }
-
-    /// #459: begin (or jump back into) a live, manually-tracked workout straight from Workouts — the
-    /// place people instinctively look — instead of only from the Live screen. Starts the session and
-    /// presents the in-exercise view directly (no cross-view auto-present race with LiveView's sheet).
-    private var startLiveWorkoutButton: some View {
-        Button {
-            if model.activeWorkout == nil { model.startWorkout() }
-            showLiveWorkout = true
-        } label: {
-            Label(model.activeWorkout == nil ? "Start Workout" : "View active workout",
-                  systemImage: model.activeWorkout == nil ? "figure.run" : "timer")
-                .font(StrandFont.subhead)
-        }
-        .buttonStyle(.borderedProminent)
-        .tint(StrandPalette.accent)
-        .accessibilityLabel(model.activeWorkout == nil ? "Start a workout" : "View the active workout")
     }
 
     /// The latest session start (anchors every window — windows are relative to the
@@ -726,30 +672,7 @@ struct WorkoutsView: View {
         .padding(.horizontal, NoopMetrics.cardPadding)
         .frame(height: RowMetrics.rowHeight)
         .contentShape(Rectangle())
-        // PRIMARY tap → the read-only detail (#410). The trailing ••• Menu button consumes its own
-        // tap, so tapping the actions glyph still opens the menu rather than the detail.
-        .onTapGesture { openDetail(row) }
         .contextMenu { rowMenu(row) }
-        .accessibilityAddTraits(.isButton)
-        .accessibilityHint("Opens workout detail")
-    }
-
-    /// The same actions as `rowMenu`, surfaced as a tappable "•••" button so they're discoverable on
-    /// both macOS (no right-click needed) and iOS (no long-press needed). Borderless + hidden
-    /// indicator keeps it to a bare glyph that fits the row's metric rhythm.
-    private func rowActionsMenu(_ row: WorkoutRow) -> some View {
-        Menu {
-            rowMenu(row)
-        } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(StrandPalette.textTertiary)
-                .frame(width: ColWidth.action, height: RowMetrics.rowHeight)
-                .contentShape(Rectangle())
-        }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
     }
 
     /// Right-click actions per row. A DETECTED bout can be re-labelled (becomes a real manual session
@@ -771,7 +694,7 @@ struct WorkoutsView: View {
             Button("Edit…") { editWorkout(row) }
             Divider()
             Button("Delete", role: .destructive) { delete(row) }
-        case .whoop, .apple, .lifting:
+        case .whoop, .apple:
             // Imported history is read-only; offer a copy-to-manual edit path that doesn't touch it.
             Button("Duplicate as manual…") { editWorkout(asManualCopy(row)) }
         }
@@ -803,7 +726,6 @@ struct WorkoutsView: View {
             case .apple:    return ("Apple", StrandPalette.metricCyan, "Source Apple Health")
             case .detected: return ("Detected", StrandPalette.metricPurple, "Source on-device detected")
             case .manual:   return ("Manual", StrandPalette.statusWarning, "Source manual entry")
-            case .lifting:  return ("Lifting", StrandPalette.zone2, "Source imported lifting log")
             }
         }()
         // String interpolation lifts the computed label into a LocalizedStringKey (SourceBadge's type).

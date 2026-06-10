@@ -1,9 +1,5 @@
 import Foundation
-#if canImport(AppKit)
 import AppKit
-#elseif canImport(UIKit)
-import UIKit
-#endif
 import UniformTypeIdentifiers
 import WhoopStore
 import StrandImport
@@ -72,13 +68,8 @@ enum CsvExport {
 
             // Workouts: imported WHOOP ∪ on-device detected. Apple-Health workouts are intentionally
             // omitted (read only the two NOOP sources), matching the cycles/sleep exclusion.
-            // Dedup by (startTs, sport), imported (deviceId) first so it wins — the same session can
-            // exist under both ids (e.g. a reimported export + BLE re-detection), which double-counted
-            // it in the CSV and inflated totals on reimport. (PR #97 review, tigercraft4.)
-            var seenWorkouts = Set<String>()
-            let workouts = ((try await store.workouts(deviceId: deviceId, from: 0, to: hi, limit: 100_000))
-                + (try await store.workouts(deviceId: computedId, from: 0, to: hi, limit: 100_000)))
-                .filter { seenWorkouts.insert("\($0.startTs)|\($0.sport)").inserted }
+            let workouts = (try await store.workouts(deviceId: deviceId, from: 0, to: hi, limit: 100_000))
+                + (try await store.workouts(deviceId: computedId, from: 0, to: hi, limit: 100_000))
 
             // Journal lives under the imported deviceId (WhoopImporter writes it there). Native
             // in-app journal logging is an Android/PR-#97 feature not present in this Mac build, so
@@ -95,6 +86,14 @@ enum CsvExport {
                 if !points.isEmpty { sidecar[id] = points }
             }
 
+            // Save panel — DataBackup.runExport precedent (NSSavePanel + .zip content type).
+            let panel = NSSavePanel()
+            panel.title = "Export NOOP data as CSV"
+            panel.nameFieldStringValue = defaultName()
+            panel.allowedContentTypes = [.zip]
+            panel.canCreateDirectories = true
+            guard panel.runModal() == .OK, let dest = panel.url else { return .cancelled }
+
             let entries: [(name: String, data: Data)] = [
                 ("physiological_cycles.csv",
                  Data(WhoopCsvExporter.cyclesCSV(days: days, series: series, sourceByDay: sourceByDay).utf8)),
@@ -105,39 +104,13 @@ enum CsvExport {
                 ("journal_entries.csv", Data(WhoopCsvExporter.journalCSV(journal).utf8)),
                 ("noop_metric_series.json", WhoopCsvExporter.metricSeriesJSON(sidecar)),
             ]
-            #if os(macOS)
-            // Save panel — DataBackup.runExport precedent (NSSavePanel + .zip content type).
-            let panel = NSSavePanel()
-            panel.title = "Export NOOP data as CSV"
-            panel.nameFieldStringValue = defaultName()
-            panel.allowedContentTypes = [.zip]
-            panel.canCreateDirectories = true
-            guard panel.runModal() == .OK, let dest = panel.url else { return .cancelled }
-
-            // Write to a temp path first, then swap into place — deleting the destination before a
-            // write that can throw destroyed the user's previous export on failure (PR #97 review,
-            // tigercraft4). replaceItemAt is atomic on APFS; the original survives a failed write.
-            let tmp = FileManager.default.temporaryDirectory
-                .appendingPathComponent(UUID().uuidString + ".zip")
-            try WhoopCsvExporter.writeArchive(entries: entries, to: tmp)
+            // NSSavePanel already confirmed overwrite; remove the stale file so Archive(.create) gets
+            // a clean path (it appends to, rather than truncates, an existing zip).
             if FileManager.default.fileExists(atPath: dest.path) {
-                _ = try FileManager.default.replaceItemAt(dest, withItemAt: tmp)
-            } else {
-                try FileManager.default.moveItem(at: tmp, to: dest)
+                try FileManager.default.removeItem(at: dest)
             }
+            try WhoopCsvExporter.writeArchive(entries: entries, to: dest)
             return .exported(dest)
-            #else
-            // iOS: stage the zip in a temp dir, then hand it to the system document picker so the
-            // user can save it into Files / iCloud Drive (DataBackup.runExport precedent). Archive
-            // appends to an existing file, so clear any stale staged copy first.
-            let staged = FileManager.default.temporaryDirectory.appendingPathComponent(defaultName())
-            if FileManager.default.fileExists(atPath: staged.path) {
-                try FileManager.default.removeItem(at: staged)
-            }
-            try WhoopCsvExporter.writeArchive(entries: entries, to: staged)
-            guard let dest = await DocumentPicker.export(staged) else { return .cancelled }
-            return .exported(dest)
-            #endif
         } catch {
             return .failure("CSV export failed: \(error.localizedDescription)")
         }

@@ -13,49 +13,19 @@ import WhoopStore
 /// Classification order matters: "-noop" is checked BEFORE "whoop" because the computed id
 /// "my-whoop-noop" also contains the substring "whoop".
 enum WorkoutSource: Equatable {
-    case whoop, apple, detected, manual, lifting
-
-    /// Canonical Apple Health source id written by new imports. The early rows used the underscore
-    /// spelling, so reads must accept both — see `isAppleHealth`.
-    static let appleHealthSource = "apple-health"
-    private static let legacyAppleHealthSource = "apple_health"
+    case whoop, apple, detected, manual
 
     static func classify(_ source: String) -> WorkoutSource {
         let s = source.lowercased()
         if s.hasSuffix("-noop") { return .detected }   // BEFORE whoop: "my-whoop-noop" contains "whoop"
         if s == "manual" { return .manual }
-        if s == "lifting" { return .lifting }          // imported Hevy / Liftosaur strength session
-        if isAppleHealth(s) { return .apple }          // both spellings → Apple Health
         if s.contains("whoop") { return .whoop }
         return .apple
     }
 
-    /// True for an Apple Health workout row regardless of which spelling it was stored under —
-    /// the canonical `apple-health` or the legacy `apple_health`. Case-insensitive. Counts that
-    /// filter Apple-logged workouts (Today, the Apple Health page) MUST go through this so existing
-    /// underscore rows still tally.
-    static func isAppleHealth(_ source: String) -> Bool {
-        let s = source.lowercased()
-        return s == appleHealthSource || s == legacyAppleHealthSource
-    }
-
     /// Sport-cell text. The detector stores the machine token "detected"; show it as a neutral
-    /// "Activity" (we don't claim a sport we didn't actually classify). WHOOP sport names arrive as
-    /// concatenated camelCase (e.g. "TraditionalStrengthTraining"), which reads as one long
-    /// unbreakable word and truncates badly — split it into words on the lower→Upper boundary so it
-    /// renders "Traditional Strength Training". Already-spaced labels (manual/edited) pass through. (#175)
-    static func displaySport(_ sport: String) -> String {
-        if sport == "detected" { return "Activity" }
-        if sport.isEmpty || sport.contains(" ") { return sport }
-        var out = ""
-        var prev: Character?
-        for ch in sport {
-            if let p = prev, ch.isUppercase, !p.isUppercase { out.append(" ") }
-            out.append(ch)
-            prev = ch
-        }
-        return out
-    }
+    /// "Activity" (we don't claim a sport we didn't actually classify).
+    static func displaySport(_ sport: String) -> String { sport == "detected" ? "Activity" : sport }
 
     // MARK: - Dismissed detected bouts (durable across re-detection)
     //

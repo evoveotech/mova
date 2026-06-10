@@ -1,7 +1,6 @@
 package com.noop.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,20 +30,15 @@ import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.SportsTennis
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,7 +47,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -97,8 +90,6 @@ fun WorkoutsScreen(vm: AppViewModel) {
     // The ViewModel owns the loaded rows now (ALL sources incl. detected, dismissed-filtered) so a
     // mutation (add / edit / relabel / dismiss / delete) republishes the list and the screen updates.
     val allRows by vm.workouts.collectAsState()
-    // Cached daily metrics — the Charge side of the post-log activity-cost note (#439).
-    val recentDays by vm.recentDays.collectAsStateWithLifecycle()
     var loaded by remember { mutableStateOf(false) }
     var range by remember { mutableStateOf(WorkoutRange.All) }
     // Pick the default range ONCE on first non-empty load; later mutations must not fight a range the
@@ -108,36 +99,8 @@ fun WorkoutsScreen(vm: AppViewModel) {
     // The manual add/edit dialog target: Some(null) = add, Some(row) = edit, null = closed.
     var dialog by remember { mutableStateOf<DialogTarget?>(null) }
 
-    // A transient one-line note shown after a manual save / relabel for a sport that already has a
-    // solid/building ActivityCost entry — "Sessions like this usually …" (#439). Auto-clears.
-    var postLogNote by remember { mutableStateOf<String?>(null) }
-    // The sport whose recovery-cost note to surface once the reloaded sessions land. saveManualWorkout
-    // / relabelDetected reload `vm.workouts` asynchronously, so we wait for `allRows` to update before
-    // computing the note (otherwise it would read the pre-save list). Cleared once consumed.
-    var pendingNoteSport by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(allRows, recentDays, pendingNoteSport) {
-        val sport = pendingNoteSport ?: return@LaunchedEffect
-        // Only a solid/building entry (n ≥ minSessions) clears the engine's gate, so this stays silent
-        // until there's an honest personal pattern to show.
-        val match = computeActivityCosts(allRows, recentDays).firstOrNull { it.sport == sport }
-        pendingNoteSport = null
-        if (match != null) {
-            postLogNote = match.sentence()
-            kotlinx.coroutines.delay(7_000)
-            postLogNote = null
-        }
-    }
-
     LaunchedEffect(Unit) {
-        val now = System.currentTimeMillis() / 1000
-        val whoop = vm.repo.workouts("my-whoop", 0L, now)
-        // Apple Health export + Health Connect are separate sources (since #34) — include both.
-        val apple = vm.repo.workouts("apple-health", 0L, now) +
-            vm.repo.workouts("health-connect", 0L, now)
-        // Imported sessions (Health Connect / Apple Health) carry no HR of their own — derive
-        // avg/max from the strap's samples over each workout's window so they don't show "–" (#77).
-        val merged = vm.repo.fillWorkoutHrFromStrap((whoop + apple).sortedByDescending { it.startTs })
-        allRows = merged
+        vm.loadWorkouts()
         loaded = true
     }
     LaunchedEffect(allRows) {
@@ -173,7 +136,13 @@ fun WorkoutsScreen(vm: AppViewModel) {
             SummarySection(rows = windowRows, effectiveRange = resolved, groups = groups)
             BreakdownSection(groups)
             ZonesSection(windowRows)
-            SessionsSection(windowRows)
+            SessionsSection(
+                rows = windowRows,
+                onEdit = { dialog = DialogTarget(it) },
+                onRelabel = { row, sport -> vm.relabelDetected(row, sport) },
+                onDismiss = { vm.dismissDetected(it) },
+                onDelete = { vm.deleteWorkout(it) },
+            )
         }
     }
 
@@ -183,7 +152,6 @@ fun WorkoutsScreen(vm: AppViewModel) {
             onDismiss = { dialog = null },
             onSave = { row, replacing ->
                 vm.saveManualWorkout(row, replacing)
-                pendingNoteSport = WorkoutEditing.displaySport(row.sport)
                 dialog = null
             },
         )
@@ -204,35 +172,6 @@ private fun EmptyWorkouts(loaded: Boolean, onAdd: () -> Unit) {
                 "Import in Data Sources to bring them in — or add one you tracked elsewhere.",
         )
         if (loaded) AddWorkoutButton(onAdd)
-    }
-}
-
-/**
- * The transient "personal pattern" caption shown after a manual save / relabel (#439) — an
- * Effort-tinted frosted strip with a chart glyph and the engine's "Sessions like this usually …"
- * sentence. Mirrors the macOS WorkoutsView.postLogBanner. Auto-dismisses (the caller clears it).
- */
-@Composable
-private fun PostLogNoteBanner(text: String) {
-    val shape = RoundedCornerShape(12.dp)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Palette.effortColor.copy(alpha = 0.10f))
-            .border(1.dp, Palette.effortColor.copy(alpha = 0.22f), shape)
-            .padding(12.dp)
-            .semantics { contentDescription = text },
-        verticalAlignment = Alignment.Top,
-    ) {
-        Icon(
-            Icons.Filled.ShowChart,
-            contentDescription = null,
-            tint = Palette.effortColor,
-            modifier = Modifier.size(16.dp),
-        )
-        Spacer(Modifier.width(10.dp))
-        Text(text, style = NoopType.footnote, color = Palette.textSecondary)
     }
 }
 
@@ -266,15 +205,16 @@ private fun RangeBar(
     onAdd: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Phone width can't fit the labelled Add button beside the 5-segment range pill without
-        // crushing/clipping one — stack them (button, then pill), matching the iPhone fix (#234/#339).
-        AddWorkoutButton(onAdd)
-        SegmentedPillControl(
-            items = WorkoutRange.entries,
-            selection = range,
-            label = { it.label },
-            onSelect = onSelect,
-        )
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            AddWorkoutButton(onAdd)
+            Spacer(Modifier.weight(1f))
+            SegmentedPillControl(
+                items = WorkoutRange.entries,
+                selection = range,
+                label = { it.label },
+                onSelect = onSelect,
+            )
+        }
         val unit = if (rowCount == 1) "session" else "sessions"
         val caption = if (fellBack) {
             "$rowCount $unit · sparse — widened to ${effectiveRange.caption}"
@@ -579,77 +519,13 @@ private fun ZoneStat(zone: Int, minutes: Double, total: Double, modifier: Modifi
 // MARK: - All sessions (one NoopCard, uniform fixed-height rows)
 
 @Composable
-private fun ZonesSection(rows: List<WorkoutRow>) {
-    val z = remember(rows) { zoneSummary(rows) } ?: return
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        SectionHeader(
-            title = "HR Zones",
-            overline = "Whoop import",
-            trailing = "${z.sessionsWithZones} of ${rows.size} session${if (rows.size == 1) "" else "s"}",
-        )
-        NoopCard(tint = Palette.effortColor) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                // Proportional stacked bar — the Hypnogram geometry with zone colors.
-                SegmentBar(
-                    segments = z.minutes.mapIndexed { i, m ->
-                        Palette.hrZoneColor(i + 1) to (m / z.totalMinutes).toFloat()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    height = 24.dp,
-                )
-                CardDivider()
-                // 5-up stat strip, identical rhythm to the sport cards' MiniStat row.
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    z.minutes.forEachIndexed { i, m ->
-                        ZoneStat(i + 1, m, z.totalMinutes, Modifier.weight(1f))
-                    }
-                }
-                Text(
-                    "Share of imported zone time, duration-weighted across sessions — approximate.",
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ZoneStat(zone: Int, minutes: Double, total: Double, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(9.dp)
-                    .background(Palette.hrZoneColor(zone), RoundedCornerShape(2.dp)),
-            )
-            Spacer(Modifier.width(5.dp))
-            Overline("Z$zone")
-        }
-        Text(
-            "${(minutes / total * 100).roundToInt()}%",
-            style = NoopType.number(15f),
-            color = Palette.textPrimary,
-            maxLines = 1,
-        )
-        Text(durationLabel(minutes * 60), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
-    }
-}
-
-// MARK: - All sessions (one NoopCard, uniform fixed-height rows)
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 private fun SessionsSection(
-    vm: AppViewModel,
     rows: List<WorkoutRow>,
     onEdit: (WorkoutRow) -> Unit,
     onRelabel: (WorkoutRow, String) -> Unit,
     onDismiss: (WorkoutRow) -> Unit,
     onDelete: (WorkoutRow) -> Unit,
 ) {
-    var selectedRow by remember { mutableStateOf<WorkoutRow?>(null) }
-
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader(title = "All Sessions", overline = "Log", trailing = "${rows.size} total")
         NoopCard(padding = 0.dp) {
@@ -664,7 +540,6 @@ private fun SessionsSection(
                         onRelabel = onRelabel,
                         onDismiss = onDismiss,
                         onDelete = onDelete,
-                        onClick = { selectedRow = it },
                     )
                     if (idx != rows.lastIndex) FullDivider(alpha = 0.5f)
                 }
@@ -720,14 +595,12 @@ private fun SessionRow(
     onRelabel: (WorkoutRow, String) -> Unit,
     onDismiss: (WorkoutRow) -> Unit,
     onDelete: (WorkoutRow) -> Unit,
-    onClick: (WorkoutRow) -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(background)
-            .clickable { onClick(row) }
-            .height(56.dp)
+            .height(48.dp)
             .padding(start = Metrics.cardPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -738,7 +611,7 @@ private fun SessionRow(
             Text(timeRangeLabel(row.startTs, row.endTs), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
         }
         // Sport ("detected" reads as "Activity").
-        Row(modifier = Modifier.weight(1.3f), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.weight(1.6f), verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 sportIcon(row.sport),
                 contentDescription = null,
@@ -768,6 +641,74 @@ private fun SessionRow(
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             val (srcLabel, srcTint) = row.sourceBadge
             SourceBadge(srcLabel, tint = srcTint)
+        }
+        RowActionsMenu(row, onEdit, onRelabel, onDismiss, onDelete)
+    }
+}
+
+/**
+ * Per-row overflow menu. A DETECTED bout can be re-labelled (becomes a real manual session that
+ * survives re-detection) or dismissed (durably hidden so it doesn't come back). A MANUAL session can
+ * be edited or deleted. Imported WHOOP / Apple rows are read-only — we never rewrite imported history
+ * — but can be duplicated as an editable manual copy. (#107)
+ */
+@Composable
+private fun RowActionsMenu(
+    row: WorkoutRow,
+    onEdit: (WorkoutRow) -> Unit,
+    onRelabel: (WorkoutRow, String) -> Unit,
+    onDismiss: (WorkoutRow) -> Unit,
+    onDelete: (WorkoutRow) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    var relabelOpen by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }, modifier = Modifier.size(32.dp)) {
+            Icon(Icons.Filled.MoreVert, contentDescription = "Workout actions",
+                tint = Palette.textTertiary, modifier = Modifier.size(18.dp))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            when (WorkoutEditing.classify(row.source)) {
+                WorkoutSource.DETECTED -> {
+                    DropdownMenuItem(
+                        text = { Text("Re-label as…", style = NoopType.body, color = Palette.textPrimary) },
+                        onClick = { open = false; relabelOpen = true },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Edit details…", style = NoopType.body, color = Palette.textPrimary) },
+                        onClick = { open = false; onEdit(row) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Dismiss (not a workout)", style = NoopType.body, color = Palette.statusCritical) },
+                        onClick = { open = false; onDismiss(row) },
+                    )
+                }
+                WorkoutSource.MANUAL -> {
+                    DropdownMenuItem(
+                        text = { Text("Edit…", style = NoopType.body, color = Palette.textPrimary) },
+                        onClick = { open = false; onEdit(row) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Delete", style = NoopType.body, color = Palette.statusCritical) },
+                        onClick = { open = false; onDelete(row) },
+                    )
+                }
+                WorkoutSource.WHOOP, WorkoutSource.APPLE -> {
+                    DropdownMenuItem(
+                        text = { Text("Duplicate as manual…", style = NoopType.body, color = Palette.textPrimary) },
+                        onClick = { open = false; onEdit(row.copy(source = "manual", sport = WorkoutEditing.displaySport(row.sport))) },
+                    )
+                }
+            }
+        }
+        // Sub-menu of common sports for re-labelling a detected bout.
+        DropdownMenu(expanded = relabelOpen, onDismissRequest = { relabelOpen = false }) {
+            WorkoutEditing.relabelSports.forEach { sport ->
+                DropdownMenuItem(
+                    text = { Text(sport, style = NoopType.body, color = Palette.textPrimary) },
+                    onClick = { relabelOpen = false; onRelabel(row, sport) },
+                )
+            }
         }
     }
 }
@@ -844,26 +785,8 @@ private fun ManualWorkoutDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
         title = {
-            // A small Effort-world glyph so the dialog reads as part of the workouts (amber) world.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(Palette.effortColor.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Filled.DirectionsRun,
-                        contentDescription = null,
-                        tint = Palette.effortColor,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-                Spacer(Modifier.width(10.dp))
-                Text(if (editing == null) "Add Workout" else "Edit Workout",
-                    style = NoopType.title2, color = Palette.textPrimary)
-            }
+            Text(if (editing == null) "Add Workout" else "Edit Workout",
+                style = NoopType.title2, color = Palette.textPrimary)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1091,10 +1014,16 @@ internal fun zoneSummary(rows: List<WorkoutRow>): ZoneSummary? {
  * those screens: WHOOP accent green, Apple cyan, Health Connect purple.
  */
 private val WorkoutRow.sourceBadge: Pair<String, Color>
-    get() = when (workoutSourceLabel(deviceId, source)) {
-        "HC" -> "HC" to Palette.metricPurple
-        "Whoop" -> "Whoop" to Palette.accent
-        else -> "Apple" to Palette.metricCyan
+    get() = when (WorkoutEditing.classify(source)) {
+        // Detected (on-device auto-detector) is honestly labelled so a duplicate is recognisable +
+        // removable (#107); manual = user-logged. Both classify on `source` BEFORE the import labels.
+        WorkoutSource.DETECTED -> "Detected" to Palette.metricPurple
+        WorkoutSource.MANUAL -> "Manual" to Palette.statusWarning
+        else -> when (workoutSourceLabel(deviceId, source)) {
+            "HC" -> "HC" to Palette.metricPurple
+            "Whoop" -> "Whoop" to Palette.accent
+            else -> "Apple" to Palette.metricCyan
+        }
     }
 
 // MARK: - Formatting

@@ -756,39 +756,6 @@ final class Repository: ObservableObject {
             to: Self.dayString(now.addingTimeInterval(86_400)))) ?? []
     }
 
-    /// One day's native answers (question → answeredYes) for the logging card's chip state. A
-    /// targeted read — the merged list carries no deviceId, so it can't distinguish native rows.
-    func nativeJournalAnswers(day: String) async -> [String: Bool] {
-        guard let store = await ensureStore() else { return [:] }
-        let rows = (try? await store.journalEntries(deviceId: Self.journalDeviceId,
-                                                    from: day, to: day)) ?? []
-        return Dictionary(rows.map { ($0.question, $0.answeredYes) },
-                          uniquingKeysWith: { _, last in last })
-    }
-
-    /// Union; the NATIVE row wins per (day, question) — the in-app answer is the user's most recent
-    /// explicit action and stays editable, unlike the immutable imported history.
-    nonisolated static func mergeJournal(imported: [JournalEntry], native: [JournalEntry]) -> [JournalEntry] {
-        var byKey: [String: JournalEntry] = [:]
-        for e in imported { byKey[e.day + "\u{1F}" + e.question] = e }
-        for e in native { byKey[e.day + "\u{1F}" + e.question] = e }
-        return byKey.values.sorted { ($0.day, $0.question) < ($1.day, $1.question) }
-    }
-
-    /// Write one native answer (day per the importer's wake-day convention).
-    func saveJournalAnswer(day: String, question: String, answeredYes: Bool, notes: String? = nil) async {
-        guard let store = await ensureStore() else { return }
-        _ = try? await store.upsertJournal(
-            [JournalEntry(day: day, question: question, answeredYes: answeredYes, notes: notes)],
-            deviceId: Self.journalDeviceId)
-    }
-
-    /// Clear one native answer (never touches imported rows — scoped to the dedicated source id).
-    func clearJournalAnswer(day: String, question: String) async {
-        guard let store = await ensureStore() else { return }
-        _ = try? await store.deleteJournal(deviceId: Self.journalDeviceId, day: day, question: question)
-    }
-
     /// All workouts (Whoop + Apple Health + on-device detected bouts), newest first.
     ///
     /// Detected bouts are surfaced with an honest "Detected" badge so the user can see — and
@@ -803,58 +770,9 @@ final class Repository: ObservableObject {
         var rows = (try? await store.workouts(deviceId: deviceId, from: lo, to: hi, limit: 5000)) ?? []
         rows += (try? await store.workouts(deviceId: "apple-health", from: lo, to: hi, limit: 5000)) ?? []
         rows += (try? await store.workouts(deviceId: computedDeviceId, from: lo, to: hi, limit: 5000)) ?? []
-        // Imported lifting sessions (Hevy / Liftosaur) live under their own "lifting" source.
-        rows += (try? await store.workouts(deviceId: "lifting", from: lo, to: hi, limit: 5000)) ?? []
         let spans = WorkoutSource.parseDismissedSpans(dismissedDetectedSpans)
-        let visible = rows.filter { !WorkoutSource.isDismissed($0, spans: spans) }
+        return rows.filter { !WorkoutSource.isDismissed($0, spans: spans) }
             .sorted { $0.startTs > $1.startTs }
-        return await reconcileWorkoutHrWithTrace(visible, store: store)
-    }
-
-    /// DISPLAY-ONLY: reconcile each workout's shown Avg/Max HR with the strap trace that actually drives
-    /// its graph / zones / effort (#77, #499). The detail screen always charts (`workoutHrBuckets`) and
-    /// zone-bins (`workoutZoneMinutes`) the strap's own ~1 Hz samples over `[startTs, endTs]`; the
-    /// displayed Avg HR comes from the stored `avgHr`. Those can DIVERGE — a hand-edited Avg (128→139)
-    /// changes the number but not the trace, so the average no longer matches the graph/zones/effort
-    /// (#499). Here the stored field defers to the trace whenever the trace is present:
-    ///
-    ///  - STRAP-NATIVE rows (`manual` / detected `<id>-noop`) are charted/zoned/scored straight from this
-    ///    strap trace, so their Avg HR is ALWAYS recomputed as the true mean of those samples (and Max →
-    ///    true peak) — a manual edit can no longer drift them out of agreement with the graph.
-    ///  - IMPORTED rows (Apple Health / Health Connect / Whoop CSV) carry their OWN avg/max; we only FILL
-    ///    them when nil (and the strap happened to be worn), never overriding a real imported value.
-    ///
-    /// Requires `minSamples` (~1 min) so stray samples can't fabricate an average, and caps the per-row
-    /// HR reads so a huge history can't jank first paint. NEVER persisted — a read-time projection of the
-    /// trace (the workout PK upsert would wipe it anyway), recomputed on every load so display == graph
-    /// == zones == effort by construction. Kotlin twin: `WhoopRepository.fillWorkoutHrFromStrap`.
-    private func reconcileWorkoutHrWithTrace(_ rows: [WorkoutRow], store: WhoopStore,
-                                             minSamples: Int = 60, cap: Int = 300) async -> [WorkoutRow] {
-        var budget = cap
-        var out: [WorkoutRow] = []
-        out.reserveCapacity(rows.count)
-        for row in rows {
-            let cls = WorkoutSource.classify(row.source)
-            let strapNative = cls == .manual || cls == .detected
-            guard row.endTs > row.startTs, budget > 0, strapNative || row.avgHr == nil else {
-                out.append(row); continue
-            }
-            budget -= 1
-            // The very samples the graph + zones + effort use (strap deviceId, COALESCEd PPG fallback).
-            let samples = (try? await store.hrSamples(deviceId: deviceId,
-                                                      from: row.startTs, to: row.endTs, limit: 8000)) ?? []
-            guard samples.count >= minSamples else { out.append(row); continue }
-            let bpms = samples.map(\.bpm)
-            let avg = Int((Double(bpms.reduce(0, +)) / Double(bpms.count)).rounded())
-            let peak = bpms.max() ?? row.maxHr ?? 0
-            // Strap-native → trace IS the source: override avg + max. Imported → fill avg, keep imported max.
-            let newMax = strapNative ? peak : (row.maxHr ?? peak)
-            out.append(WorkoutRow(startTs: row.startTs, endTs: row.endTs, sport: row.sport,
-                                  source: row.source, durationS: row.durationS, energyKcal: row.energyKcal,
-                                  avgHr: avg, maxHr: newMax, strain: row.strain, distanceM: row.distanceM,
-                                  zonesJSON: row.zonesJSON, notes: row.notes))
-        }
-        return out
     }
 
     // MARK: - Workout editing (manual add/edit · relabel · dismiss · delete)
@@ -929,40 +847,6 @@ final class Repository: ObservableObject {
         guard let store = await ensureStore() else { return }
         _ = try? await store.deleteWorkouts(deviceId: deviceId, sport: row.sport,
                                             from: row.startTs, to: row.startTs)
-    }
-
-    // MARK: - Workout detail (read-only helpers, additive) — #410
-    //
-    // The workout-detail screen needs two reads over a single session's [startTs, endTs] window:
-    // a downsampled HR curve (for the ChartCard) and the raw HR samples binned into zone-minutes
-    // (for the zones bar). Both reuse the existing HR reads; they're thin convenience wrappers that
-    // keep the bucket size / sample cap consistent with the rest of the app and give the view one
-    // call site to await. NEVER mutate — pure reads.
-
-    /// Downsampled HR over a workout window for the detail HR-curve. A short session wants a finer
-    /// bucket than the Today 24h chart (300 s would flatten a 30-min run to ~6 points), so the bucket
-    /// scales with duration: ~120 buckets across the window, floored at 15 s and capped at 300 s.
-    func workoutHrBuckets(from: Int, to: Int) async -> [HRBucket] {
-        guard to > from else { return [] }
-        let span = to - from
-        let bucket = max(15, min(300, span / 120))
-        return await hrBuckets(from: from, to: to, bucketSeconds: bucket)
-    }
-
-    /// Raw HR samples binned into per-zone MINUTES for a workout window, using the age-derived
-    /// (Tanaka) %HRmax zones — the same display zone model `WorkoutsView` already uses for imported
-    /// zone percentages, but computed here from the strap's own samples so a session WITHOUT imported
-    /// `zonesJSON` still gets a real time-in-zone split. Returns nil when the window carries no HR (so
-    /// the view shows nothing rather than five empty bars). `age <= 0` falls back to a 30 y default —
-    /// the zones are approximate either way and clearly labelled as such in the UI.
-    func workoutZoneMinutes(from: Int, to: Int, age: Int) async -> [Double]? {
-        guard to > from else { return nil }
-        let samples = await hrSamples(from: from, to: to)
-        guard !samples.isEmpty else { return nil }
-        let zoneSet = HRZones.zones(age: age > 0 ? Double(age) : 30)
-        let tiz = HRZones.timeInZone(samples, zoneSet: zoneSet)
-        let minutes = tiz.seconds.map { $0 / 60.0 }
-        return minutes.contains(where: { $0 > 0 }) ? minutes : nil
     }
 
     /// Apple Health daily aggregates (steps/energy/vo2/hr).
