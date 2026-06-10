@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -28,13 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.analytics.Sport
@@ -55,27 +47,10 @@ fun StartWorkoutSheet(vm: AppViewModel, onDismiss: () -> Unit) {
     var selected by remember { mutableStateOf<Sport>(WorkoutSport.default) }
     var gpsOn by remember(selected) { mutableStateOf(selected.isDistanceSport) }
     val filtered = WorkoutSport.all.filter { it.name.contains(query, ignoreCase = true) }
-    val sportScroll = rememberScrollState()
-    // Live workout mode (#238): once a workout begins, the sheet transitions IN PLACE into the full
-    // in-exercise screen — staying mounted so its state survives — and only tells the parent to close
-    // (onDismiss) when the live workout itself is closed. Hosted HERE so BOTH entry points (Live +
-    // Workouts) that use this sheet get the live workout without each screen wiring it.
-    var showLiveWorkout by remember { mutableStateOf(false) }
     val startWithGps = rememberRequestLocation { granted ->
         vm.startWorkout(selected, gpsEnabled = gpsOn && granted)
-        showLiveWorkout = true
+        onDismiss()
     }
-
-    if (showLiveWorkout) {
-        Dialog(
-            onDismissRequest = { showLiveWorkout = false; onDismiss() },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-        ) {
-            LiveWorkoutScreen(vm = vm, onClose = { showLiveWorkout = false; onDismiss() })
-        }
-        return
-    }
-
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Start a workout") },
@@ -86,11 +61,7 @@ fun StartWorkoutSheet(vm: AppViewModel, onDismiss: () -> Unit) {
                     label = { Text("Search sport") }, singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Column(
-                    modifier = Modifier.heightIn(max = 240.dp)
-                        .simpleVerticalScrollbar(sportScroll)
-                        .verticalScroll(sportScroll),
-                ) {
+                Column(modifier = Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState())) {
                     filtered.forEach { sp ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -122,10 +93,10 @@ fun StartWorkoutSheet(vm: AppViewModel, onDismiss: () -> Unit) {
         confirmButton = {
             Button(onClick = {
                 if (gpsOn) {
-                    startWithGps() // requests location, then starts + opens live workout in the callback (#101)
+                    startWithGps() // requests location, then starts in the callback (#101)
                 } else {
                     vm.startWorkout(selected, gpsEnabled = false)
-                    showLiveWorkout = true
+                    onDismiss()
                 }
             }) {
                 Text("Start ${selected.name}")
@@ -148,10 +119,6 @@ fun WorkoutStartSection(vm: AppViewModel) {
     val live by vm.live.collectAsStateWithLifecycle()
     val activeWorkout by vm.activeWorkout.collectAsStateWithLifecycle()
     var showSportPicker by remember { mutableStateOf(false) }
-    // Live workout mode (#238): the full-screen in-exercise view. StartWorkoutSheet opens it the
-    // moment a workout begins; this re-entry lets the user re-open it from the compact banner after
-    // dismissing. Closing just hides the overlay — the workout keeps recording in the background.
-    var showLiveWorkout by remember { mutableStateOf(false) }
 
     val w = activeWorkout
     if (w != null) {
@@ -169,13 +136,6 @@ fun WorkoutStartSection(vm: AppViewModel) {
                     style = NoopType.title2, color = Palette.textPrimary,
                 )
                 Spacer(Modifier.weight(1f))
-                // Re-open the full-screen live workout view.
-                OutlinedButton(
-                    onClick = { showLiveWorkout = true },
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.accent),
-                ) { Text("Open", style = NoopType.captionNumber) }
-                Spacer(Modifier.width(8.dp))
                 Button(
                     onClick = { vm.endWorkout() },
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
@@ -199,38 +159,4 @@ fun WorkoutStartSection(vm: AppViewModel) {
     if (showSportPicker) {
         StartWorkoutSheet(vm = vm, onDismiss = { showSportPicker = false })
     }
-
-    // The full-screen live workout overlay (#238). A plain full-screen Dialog so it floats over
-    // whichever screen launched it. Dismiss just hides it; End (inside) stops the workout.
-    if (showLiveWorkout && activeWorkout != null) {
-        Dialog(
-            onDismissRequest = { showLiveWorkout = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-        ) {
-            LiveWorkoutScreen(vm = vm, onClose = { showLiveWorkout = false })
-        }
-    }
 }
-
-/**
- * A thin scroll indicator drawn on the right edge of a vertically-scrolling container, so a capped
- * list — like the ~80-sport picker (#265) — visibly reads as scrollable rather than complete.
- * Only paints when there is overflow.
- */
-private fun Modifier.simpleVerticalScrollbar(state: ScrollState, width: Dp = 3.dp): Modifier =
-    drawWithContent {
-        drawContent()
-        if (state.maxValue > 0) {
-            val viewport = size.height
-            val contentH = viewport + state.maxValue
-            val thumbH = (viewport / contentH) * viewport
-            val thumbY = (state.value.toFloat() / state.maxValue) * (viewport - thumbH)
-            val w = width.toPx()
-            drawRoundRect(
-                color = Palette.textTertiary.copy(alpha = 0.5f),
-                topLeft = Offset(size.width - w, thumbY),
-                size = Size(w, thumbH),
-                cornerRadius = CornerRadius(w / 2, w / 2),
-            )
-        }
-    }
