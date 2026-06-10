@@ -216,57 +216,10 @@ final class Backfiller {
             // yet still acks below and the strap trims past it. The per-version log above only catches
             // unmapped layouts; this catches CRC drops too. Observability only — behaviour unchanged
             // (not acking would wedge the offload on a re-send loop). Surfaces in the user's strap log.
-            // Classify FIRST: separate genuinely-undecodable SENSOR records from the strap's own
-            // type-50 console/diagnostic frames, which decode to 0 rows by design and are NOT a loss
-            // (the "rejected frames" red herring users kept reporting — #77/#120). Drives both the
-            // log wording below and the archive guard further down.
-            let rejected = rejectedHistoricalRecords(frames, family: family)
-            // Tally this chunk's outcome so a completed-but-empty session is distinguishable from a
-            // caught-up one (#77 family): did it decode sensor rows, and was it console-only?
-            onChunk?(!decoded.isEmpty, decoded.isEmpty && rejected.isEmpty)
-            // A chunk that produced no rows AND held no genuine rejects was pure console output — say
-            // so calmly so it doesn't read as data loss (the "rejected frames" red herring, #77/#120).
-            if decoded.isEmpty && rejected.isEmpty {
-                log?("Backfill: \(frames.count) frame(s) this chunk carried no sensor records (strap console/diagnostic output) — normal, nothing to persist (trim=\(trim)).")
+            if decoded.isEmpty {
+                log?("Backfill: \(frames.count) frame(s) decoded to 0 rows (trim=\(trim)) — dropped (CRC/layout/timestamp); nothing persisted for this chunk.")
             }
-            // Log + hex-sample the GENUINE rejects whenever there are any — INCLUDING a partially-decoded
-            // chunk (some good rows alongside CRC-failed / unmapped records), which used to archive those
-            // raw bytes with no log line at all (only the all-empty case was observable). (ryanbr, PR #123)
-            if !rejected.isEmpty {
-                log?("Backfill: \(rejected.count) undecodable sensor record(s) of \(frames.count) frame(s) (trim=\(trim)) — archiving raw bytes before ack (CRC/unmapped layout).")
-                // #91 / #30: dump a hex sample of the genuine rejects so an unmapped firmware's record
-                // layout can be mapped from a user's strap log. Dump the FULL frame (not a 64-byte
-                // prefix — v25/v26 records run ~84 B and the truncated tail is exactly where the
-                // unmapped motion/HR fields sit), and sample a few more so one log carries enough
-                // records to triangulate offsets. These only ever fire for unmapped firmware.
-                for (i, f) in rejected.prefix(8).enumerated() {
-                    let hex = f.map { String(format: "%02x", $0) }.joined()
-                    log?("Backfill: rejected frame[\(i)] \(f.count)B: \(hex)")
-                }
-            }
-            // Commit the decoded rows FIRST (durable). Doing this before the reject archive means a
-            // rare insert failure — which returns and re-sends the whole chunk next session — can't
-            // leave duplicate lines in the append-only reject archive.
-            let counts: (hr: Int, rr: Int, events: Int, battery: Int, spo2: Int, skinTemp: Int, resp: Int, gravity: Int)
-            do { counts = try await store.insert(decoded, deviceId: deviceId) } catch { return }
-            // Success-side observability (#150): tally what actually persisted so the session can emit
-            // "persisted N rows (M with motion) across K night(s)" — the win-rate signal a log never had.
-            let tally = Backfiller.chunkTally(counts: counts, timestamps: decoded.gravity.map(\.ts) + decoded.hr.map(\.ts))
-            sessionRowsPersisted += tally.rows
-            sessionMotionRows += tally.motion
-            sessionNightKeys.formUnion(tally.nights)
-
-            // #77 / #91: any genuinely-undecodable type-47 record in this chunk must be ARCHIVED
-            // before we ack — the ack frees the strap's copy, so the archive is the only remaining
-            // copy of an unmapped firmware's records. A genuine archive write FAILURE aborts the
-            // chunk (no setCursor, no ack) so the strap re-sends it next session — no data loss
-            // either way. (A full archive is reported as success by the sink; we still ack.)
-            if !rejected.isEmpty, let rejectedSink {
-                guard rejectedSink(rejected, trim, family) else {
-                    log?("Backfill: rejected-frame archive failed (trim=\(trim)) — holding ack so the strap re-sends.")
-                    return
-                }
-            }
+            do { try await store.insert(decoded, deviceId: deviceId) } catch { return }
 
             // RAW: only persisted when the research toggle is ON. Default OFF → decoded-only; the
             // chunk is still durably committed (decoded) so the trim is safe to advance + ack.

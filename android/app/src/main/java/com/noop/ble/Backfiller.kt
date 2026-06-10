@@ -66,6 +66,12 @@ class Backfiller(
      */
     private val onChunkCommitted: (StreamBatch) -> Unit = {},
     /**
+     * Diagnostic sink into the strap log. Lets [finishChunk] surface a chunk that arrived with frames
+     * but decoded to ZERO rows — the otherwise-invisible silent-data-loss case (frames failing CRC /
+     * an unmapped layout are dropped, the chunk looks empty, the trim acks past them). Without this a
+     * "zero data" strap log shows healthy "acked chunk" lines while data is being discarded (#77). */
+    private val log: (String) -> Unit = {},
+    /**
      * The (device, wall) clock reference. type-47 records carry their OWN real unix timestamp so
      * the offset is a no-op for them; this is supplied only for the REALTIME_RAW_DATA fallback and
      * to mirror the Swift signature. Defaults to an identity ref (device == wall == now): the Swift
@@ -208,44 +214,13 @@ class Backfiller(
         if (frames.isNotEmpty()) {
             val ref = clockRef
             val decoded = extractHistoricalStreams(frames, ref.device, ref.wall, family)
-            // Observability (PR #241): which historical layout does this strap emit? Only the unmapped/
-            // reject path logged a version before, so a healthy sync never revealed v24/v25 (4.0) or
-            // v18/v26 (5/MG). Sample the chunk's first genuine record (null ⇒ console/CRC-fail); log
-            // each distinct layout once per session.
-            frames.firstNotNullOfOrNull { decodeHistorical(it, family)?.get("hist_version") as? Int }
-                ?.let { if (loggedLayoutVersions.add(it)) log("Backfill: historical records use layout v$it") }
-            // #77 / #91: HISTORICAL_DATA record frames that fail decode (CRC failure, or an unmapped
-            // layout the v24 fallback's plausibility gate also rejects) used to be acked anyway — the
-            // strap trims acked history, so the user's ONLY copy of those records was permanently
-            // destroyed while the UI reported "History synced". Classify PER FRAME (a type-50 console
-            // frame decodes to 0 rows BY DESIGN and must not raise the alarm — the old chunk-level
-            // isEmpty check counted it and could waste the hex sample on it; it also missed mixed chunks
-            // where one good row hid the losses). Archive the rejects durably FIRST, and only then allow
-            // the ack below. The WHOOP4 happy path (zero rejects) is unchanged.
-            val rejected = rejectedHistoricalRecords(frames, family)
-            // #77 family: decoded no rows AND no genuine rejects ⇒ pure console output. Tally it so a
-            // completed-but-empty offload (strap not banking) is distinguishable from a caught-up sync.
-            if (decoded.isEmpty && rejected.isEmpty()) onConsoleChunk()
-            if (rejected.isNotEmpty()) {
-                log(
-                    "Backfill: WARNING ${rejected.size} record frame(s) decoded to 0 rows " +
-                        "(trim=$trim) — archiving raw bytes before ack (CRC/unmapped layout)",
-                )
-                // #91 / #30: a hex sample in the strap log so an unmapped firmware's record layout can
-                // be mapped from a shared log. Dump the FULL frame (not a 64-byte prefix — v25/v26
-                // records run ~84 B and the truncated tail is exactly where the unmapped motion/HR
-                // fields sit), and sample a few more so one log carries enough records to triangulate
-                // offsets. These only ever fire for unmapped firmware.
-                rejected.take(8).forEachIndexed { i, f ->
-                    val hex = f.joinToString("") { "%02x".format(it) }
-                    log("Backfill: rejected frame[$i] ${f.size}B: $hex")
-                }
-                // Archive must be durable BEFORE the ack. A false return means a genuine write failure
-                // (NOT the archive-full case, which returns true) — hold the cursor/ack so the strap
-                // re-sends the chunk on the next offload. No data loss either way.
-                if (!rejectedSink(rejected, trim)) {
-                    return
-                }
+            // DIAGNOSTIC (#77): frames arrived but produced no rows — they were dropped (CRC fail /
+            // unmapped layout / out-of-range timestamp), so this chunk persists nothing yet still acks
+            // below and the strap trims past it. Surface it loudly so a "zero data" strap log reveals
+            // the silent loss instead of looking healthy. (Observability only — behaviour unchanged
+            // pending a confirmed root cause; not acking here would wedge the offload on a re-send loop.)
+            if (decoded.isEmpty) {
+                log("Backfill: WARNING ${frames.size} frame(s) decoded to 0 rows (trim=$trim) — dropped (CRC/layout/timestamp); nothing persisted for this chunk")
             }
             try {
                 repository.insert(decoded, deviceId) // DECODED FIRST (durable)
