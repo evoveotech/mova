@@ -27,6 +27,7 @@ import com.noop.data.WhoopRepository
 import com.noop.data.WorkoutRow
 import com.noop.ingest.HealthConnectImporter
 import com.noop.ingest.HealthConnectWriter
+import com.noop.notif.IllnessAlertNotifier
 import com.noop.protocol.CommandNumber
 import com.noop.widget.WidgetSnapshot
 import com.noop.widget.WidgetSnapshotStore
@@ -212,72 +213,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Whether the illness early-warning runs (banner + notification). */
     val illnessWatchEnabled: StateFlow<Boolean> = _illnessWatchEnabled.asStateFlow()
 
-    // Cycle awareness (v5 skin-temp suite) — OPT-IN, default OFF (manual-first). Declared BEFORE init for
-    // the same reason as _illnessWatchEnabled: the recentDays collector reads it on its synchronous first
-    // (cached) emission. Gates whether CyclePhaseEngine actually classifies in the v5 analytics pass.
-    private val _cycleTrackingEnabled = MutableStateFlow(NoopPrefs.cycleTracking(appContext))
-    /** Whether cycle-phase awareness is enabled (reads a coarse phase from nightly skin temperature). */
-    val cycleTrackingEnabled: StateFlow<Boolean> = _cycleTrackingEnabled.asStateFlow()
-
-    // The v5 Health-hub skin-temp-suite engine snapshot (Cycle / Body clock / Illness heads-up), recomputed
-    // from the cached merged days each analytics pass and published for HealthScreen's skin-temp section.
-    // Declared BEFORE init for the same first-emission-ordering reason as the toggles above.
-    private val _v5Signals = MutableStateFlow<V5HealthSignals.Snapshot?>(null)
-    /** Published engine RESULTS for the Health hub's skin-temp suite (null until the first pass runs). */
-    val v5Signals: StateFlow<V5HealthSignals.Snapshot?> = _v5Signals.asStateFlow()
-
-    // Battery alerts (low ≤15% + charge-complete 100%). Opt-OUT, default ON; the actual firing
-    // happens in BatteryAlertNotifier off the live-state stream — this flag just gates it (#368).
-    private val _batteryAlertsEnabled = MutableStateFlow(NoopPrefs.batteryAlerts(appContext))
-    /** Whether strap low/full battery notifications fire. */
-    val batteryAlertsEnabled: StateFlow<Boolean> = _batteryAlertsEnabled.asStateFlow()
-
-    // Declared BEFORE the init block for the SAME reason as _illnessWatchEnabled above: the bond
-    // collector launched from init runs synchronously on Main.immediate and reads _smartAlarmEnabled on
-    // its first (cached) emission. A declaration after init is null there and NPEs the constructor on a
-    // cold start where the strap is already bonded — the #84 "crashes once, fine on the retry" race on
-    // fast devices (S24+). Port of macOS BehaviorStore (Swift two-phase init makes this safe for free).
-    private val _smartAlarmEnabled = MutableStateFlow(NoopPrefs.smartAlarmEnabled(appContext))
-    val smartAlarmEnabled: StateFlow<Boolean> = _smartAlarmEnabled.asStateFlow()
-    private val _smartAlarmMinutes = MutableStateFlow(NoopPrefs.smartAlarmMinutes(appContext))
-    val smartAlarmMinutes: StateFlow<Int> = _smartAlarmMinutes.asStateFlow()
-
-    // HR-zone haptic coaching (persisted; zone-based, mirrors macOS AppModel.coachZone). Buzzes when you
-    // climb into the top zone (ease off) and — if the recovery buzz is on — when you drop back to Zone 1.
-    // Declared ABOVE the init block (like _smartAlarmEnabled) because the init HR collector calls
-    // coachZone() on its synchronous first (cached) emission; a declaration after init is null there and
-    // would NPE the constructor on a fast device where the strap is already bonded (the #84 class).
-    // Reimplemented from @cbarrado's PR #350.
-    private val _zoneCoaching = MutableStateFlow(NoopPrefs.zoneCoaching(appContext))
-    val zoneCoaching: StateFlow<Boolean> = _zoneCoaching.asStateFlow()
-    private val _zoneCoachRecovery = MutableStateFlow(NoopPrefs.zoneCoachRecovery(appContext))
-    /** Whether to also buzz on recovering to Zone 1 (the macOS default; some users want only the top-zone buzz). */
-    val zoneCoachRecovery: StateFlow<Boolean> = _zoneCoachRecovery.asStateFlow()
-    /** Last HR zone the coach saw (1..5, 0 = below Zone 1); -1 until the first sample. Mirrors macOS lastCoachZone. */
-    private var lastZone = -1
-
-    // PHONE smart alarm (#207) — distinct from the strap-firmware buzz alarm above. The state lives in
-    // its own [SmartAlarmStore]; the GUARANTEED wake is an exact OS alarm via [SmartAlarmScheduler],
-    // independent of Bluetooth, sleep detection, or this process being alive. The overnight watcher
-    // (WhoopConnectionService) may only move it EARLIER within the window.
-    private val phoneAlarmStore = SmartAlarmStore.from(appContext)
-    private val _phoneAlarmEnabled = MutableStateFlow(phoneAlarmStore.enabled)
-    /** Whether the phone smart alarm is armed (a guaranteed OS alarm is scheduled). */
-    val phoneAlarmEnabled: StateFlow<Boolean> = _phoneAlarmEnabled.asStateFlow()
-    private val _phoneAlarmTargetMinutes = MutableStateFlow(phoneAlarmStore.targetMinutes)
-    /** Earliest acceptable wake time, minutes since midnight. */
-    val phoneAlarmTargetMinutes: StateFlow<Int> = _phoneAlarmTargetMinutes.asStateFlow()
-    private val _phoneAlarmWindowMinutes = MutableStateFlow(phoneAlarmStore.windowMinutes)
-    /** How long after the target the guaranteed hard deadline sits. */
-    val phoneAlarmWindowMinutes: StateFlow<Int> = _phoneAlarmWindowMinutes.asStateFlow()
-
-    // Wind-down nudge (#207) — cross-platform, NON-safety-critical. A gentle evening notification
-    // derived from the user's earliest wake time. Inexact daily alarm; no exact-alarm permission.
-    private val windDownStore = WindDownStore.from(appContext)
-    private val _windDownEnabled = MutableStateFlow(windDownStore.enabled)
-    /** Whether the evening wind-down nudge is scheduled. */
-    val windDownEnabled: StateFlow<Boolean> = _windDownEnabled.asStateFlow()
-
     // MARK: - Today's cached metrics
 
     private val _today = MutableStateFlow<DailyMetric?>(null)
@@ -319,7 +254,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // historical data the newest import (e.g. months old) showed as today's synthesis (#23).
                 val todayKey = java.time.LocalDate.now().toString()   // ISO yyyy-MM-dd, local
                 _today.value = days.lastOrNull { it.day == todayKey }
-                _healthAlert.value = IllnessWatch.evaluate(days)
+                val previousAlert = _healthAlert.value
+                _healthAlert.value =
+                    if (_illnessWatchEnabled.value) IllnessWatch.evaluate(days) else null
+                // Banner transition (clear → raised) → real system notification; the notifier's
+                // persisted day gate dedupes against the background-service call site.
+                if (previousAlert == null) {
+                    _healthAlert.value?.let { IllnessAlertNotifier.onEvaluated(appContext, it) }
+                }
                 // Keep the home-screen widget fresh while the app is open — covers users who turned
                 // the background service off (the service is the widget's heartbeat otherwise).
                 // Throttled + no-op without a placed widget; never let a Glance hiccup kill the collector.
@@ -717,6 +659,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _smartAlarmMinutes.value = minutes.coerceIn(0, 24 * 60 - 1)
         NoopPrefs.setSmartAlarmMinutes(appContext, _smartAlarmMinutes.value)
         applySmartAlarm()
+    }
+
+    // --- Illness watch (opt-out; the evaluation itself is the pure IllnessWatch.evaluate).
+    // State lives next to _healthAlert above (declaration-order constraint); setter here with
+    // the other settings mutators. ---
+    fun setIllnessWatchEnabled(enabled: Boolean) {
+        _illnessWatchEnabled.value = enabled
+        NoopPrefs.setIllnessWatch(appContext, enabled)
+        // Recompute now — the recentDays collector only fires on data changes.
+        _healthAlert.value = if (enabled) IllnessWatch.evaluate(recentDays.value) else null
     }
 
     /** Arm or clear the strap's firmware alarm from the current setting, computing the next occurrence

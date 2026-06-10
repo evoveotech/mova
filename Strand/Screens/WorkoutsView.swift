@@ -106,7 +106,7 @@ struct WorkoutsView: View {
                 if let postLogNote { postLogBanner(postLogNote) }
                 effortHero(rows: windowRows, effectiveRange: resolved, groups: groups)
                 summarySection(rows: windowRows, effectiveRange: resolved, groups: groups)
-                breakdownSection(groups: groups, rows: windowRows)
+                breakdownSection(groups: groups)
                 if let z = zonesSummary {
                     zonesSection(z, totalSessions: windowRows.count)
                 }
@@ -560,24 +560,15 @@ struct WorkoutsView: View {
             SectionHeader("HR Zones",
                           overline: "Whoop import",
                           trailing: "\(z.sessionsWithZones) of \(totalSessions) session\(totalSessions == 1 ? "" : "s")")
-            NoopCard(tint: StrandPalette.effortColor) {
+            NoopCard {
                 VStack(alignment: .leading, spacing: 12) {
-                    // Proportional stacked bar — same construction as SleepView's stage bar, with the
-                    // busiest zone carrying a bright glowing end-cap so it reads as a Bevel chart.
-                    let busiest = z.minutes.indices.max(by: { z.minutes[$0] < z.minutes[$1] }) ?? 0
+                    // Proportional stacked bar — same construction as SleepView's stage bar.
                     GeometryReader { geo in
                         HStack(spacing: 2) {
                             ForEach(0..<5, id: \.self) { i in
                                 Rectangle()
                                     .fill(StrandPalette.hrZoneColor(i + 1))
                                     .frame(width: max(0, CGFloat(z.minutes[i] / z.totalMinutes) * geo.size.width))
-                                    .overlay {
-                                        if i == busiest {
-                                            Rectangle()
-                                                .stroke(StrandPalette.hrZoneColor(i + 1), lineWidth: 1.5)
-                                                .shadow(color: StrandPalette.hrZoneColor(i + 1).opacity(0.7), radius: 6)
-                                        }
-                                    }
                             }
                         }
                     }

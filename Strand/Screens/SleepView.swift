@@ -404,54 +404,22 @@ struct SleepView: View {
         // session's date/times with an honest placeholder in the chart slot — never the
         // latest night silently rendered under a navigated label. (#160)
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            if nightOffset == 0 {
-                nightNavHeader(trailing: model.night.spanLabel)
-                sleepWindowRow(model.night)
-                stageCard(model.night, intervals: model.intervals)
-                napSection(model.night)
-            } else if let night = navNight {
-                nightNavHeader(trailing: night.spanLabel)
-                sleepWindowRow(night)
-                stageCard(night, intervals: night.intervals)
-                napSection(night)
-            } else if let session = sessionRow(at: nightOffset) {
-                // Stage-less stub purely to reuse Night's date/time formatting.
-                let stub = Night(session: session, stages: Stages(awake: 0, light: 0, deep: 0, rem: 0),
-                                 sourceBlocks: dayBlocks(at: nightOffset))
-                nightNavHeader(trailing: stub.spanLabel)
-                sleepWindowRow(stub)
-                ChartCard(
-                    title: "Stage breakdown",
-                    subtitle: "\(durationText(Double(session.endTs - session.startTs) / 60.0)) in bed",
-                    height: NoopMetrics.chartHeight,
-                    tint: StrandPalette.restColor,
-                    chart: { noStagePlaceholder }
-                )
-                napSection(stub)
-            }
-        }
-    }
-
-    /// Naps card (#508): each of the day's sleep blocks OTHER than the night's main block, individually
-    /// editable + deletable with the SAME durable mechanism main sleep uses, plus an "Add nap" affordance.
-    /// A nap is always its own session row (never folded into main sleep), so editing or adding one here
-    /// never touches the night's main hypnogram and the awake daytime is never mislabelled as light sleep.
-    @ViewBuilder
-    private func napSection(_ night: Night) -> some View {
-        // The main block is the night's longest (the `editTarget`); everything else on the day is a nap.
-        let main = night.editTarget
-        let naps = night.sourceBlocks
-            .filter { $0.startTs != main?.startTs }
-            .sorted { $0.effectiveStartTs < $1.effectiveStartTs }
-        NoopCard(padding: 14, tint: StrandPalette.restColor) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    SectionHeader("Naps", overline: "Daytime sleep", trailing: nil)
-                    Spacer(minLength: 8)
-                    Button { addNap = AddNapSeed(forNight: night) } label: {
-                        Label("Add nap", systemImage: "plus.circle.fill")
-                            .font(StrandFont.subhead)
-                            .foregroundStyle(StrandPalette.restColor)
+            SectionHeader("Last night", overline: "Sleep",
+                          trailing: "\(night.dateLabel) · \(night.onsetText)–\(night.wakeText)")
+            ChartCard(
+                title: "Stage breakdown",
+                subtitle: "\(durationText(night.timeInBed)) in bed · \(efficiencyText(night)) efficiency"
+                    + (model.isPersistedHypnogram ? " · stages approximate (on-device)" : ""),
+                trailing: durationText(s.asleep),
+                height: NoopMetrics.chartHeight,
+                chart: {
+                    if intervals.count >= 2 {
+                        Hypnogram(intervals: intervals,
+                                  height: NoopMetrics.chartHeight,
+                                  showsStageAxis: true,
+                                  nightStart: night.onsetDate)
+                    } else {
+                        stageBar(s)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Add a nap")

@@ -20,8 +20,6 @@ import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.BatteryStd
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.MonitorHeart
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
@@ -60,6 +58,8 @@ fun AutomationsScreen(viewModel: AppViewModel) {
     // firmware alarm. (The toggles above are still preview-only — separate follow-up.)
     val smartAlarm by viewModel.smartAlarmEnabled.collectAsStateWithLifecycle()
     val alarmMinutes by viewModel.smartAlarmMinutes.collectAsStateWithLifecycle()
+    // Illness watch is real + persisted (opt-OUT — the watch has always run on Android).
+    val illnessWatch by viewModel.illnessWatchEnabled.collectAsStateWithLifecycle()
 
     ScreenScaffold(
         title = "Automations",
@@ -167,138 +167,17 @@ fun AutomationsScreen(viewModel: AppViewModel) {
             }
         }
 
-        // Inactivity reminder (#419) — real + persisted via InactivityPrefs; opt-in, default OFF.
-        SettingsSection(
-            icon = Icons.Filled.Timer,
-            title = "Inactivity reminder",
-            blurb = "A gentle wrist buzz when you've been sitting too long — a nudge to get up and move. Inferred from the strap's motion on each history sync, so it lags real time by a sync or two.",
-            active = inactivityEnabled,
-        ) {
-            ToggleRow(
-                label = "Enable inactivity reminder",
-                help = "Buzzes after you've been sitting past your threshold.",
-                checked = inactivityEnabled,
-                onChange = {
-                    inactivityEnabled = it
-                    InactivityPrefs.setBool(ctx, InactivityPrefs.ENABLED, it)
-                },
-            )
-            if (inactivityEnabled) {
-                if (!notifMasterOn) {
-                    RowDivider()
-                    Text(
-                        "Notifications are off, so this can't buzz yet — turn on the master switch in " +
-                            "Settings → Notifications to let it through.",
-                        style = NoopType.footnote, color = Palette.statusWarning,
-                    )
-                }
-                RowDivider()
-                StepperRow(
-                    label = "Sitting for",
-                    help = "Minutes seated before the first nudge.",
-                    value = inactivityThreshold, suffix = "min", range = 15..120, step = 15,
-                    onChange = {
-                        inactivityThreshold = it
-                        InactivityPrefs.setInt(ctx, InactivityPrefs.THRESHOLD_MIN, it)
-                    },
-                )
-                RowDivider()
-                StepperRow(
-                    label = "Re-nudge every",
-                    help = "If you're still seated, buzz again this often.",
-                    value = inactivityReNudge, suffix = "min", range = 15..120, step = 15,
-                    onChange = {
-                        inactivityReNudge = it
-                        InactivityPrefs.setInt(ctx, InactivityPrefs.RENUDGE_MIN, it)
-                    },
-                )
-                RowDivider()
-                StepperRow(
-                    label = "Buzz strength",
-                    help = "How strong the buzz is.",
-                    value = inactivityBuzzLoops, suffix = "×", range = 1..4, step = 1,
-                    onChange = {
-                        inactivityBuzzLoops = it
-                        InactivityPrefs.setInt(ctx, InactivityPrefs.BUZZ_LOOPS, it)
-                    },
-                )
-                RowDivider()
-                ToggleRow(
-                    label = "Only when worn",
-                    help = "Don't buzz when the strap is off your wrist.",
-                    checked = inactivityOnlyWorn,
-                    onChange = {
-                        inactivityOnlyWorn = it
-                        // Reuses the shared notification only-when-worn gate (NotifPrefs.WORN).
-                        NotifPrefs.setBool(ctx, NotifPrefs.WORN, it)
-                    },
-                )
-                RowDivider()
-                ToggleRow(
-                    label = "Only during active hours",
-                    help = "Only nudge during your active hours.",
-                    checked = inactivityActiveHours,
-                    onChange = {
-                        inactivityActiveHours = it
-                        InactivityPrefs.setBool(ctx, InactivityPrefs.ACTIVE_HOURS_ENABLED, it)
-                    },
-                )
-                if (inactivityActiveHours) {
-                    RowDivider()
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("From", style = NoopType.body, color = Palette.textPrimary)
-                        Spacer(Modifier.weight(1f))
-                        TimeChip(
-                            minutes = inactivityActiveStart,
-                            accessibilityLabel = "Active hours start",
-                            onPicked = {
-                                inactivityActiveStart = it
-                                InactivityPrefs.setInt(ctx, InactivityPrefs.ACTIVE_START_MIN, it)
-                            },
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text("to", style = NoopType.body, color = Palette.textSecondary)
-                        Spacer(Modifier.width(8.dp))
-                        TimeChip(
-                            minutes = inactivityActiveEnd,
-                            accessibilityLabel = "Active hours end",
-                            onPicked = {
-                                inactivityActiveEnd = it
-                                InactivityPrefs.setInt(ctx, InactivityPrefs.ACTIVE_END_MIN, it)
-                            },
-                        )
-                    }
-                }
-            }
-        }
-
         // Illness early-warning (real + persisted; opt-OUT — the watch has always run on Android).
         SettingsSection(
             icon = Icons.Filled.MonitorHeart,
             title = "Illness early-warning",
             blurb = "Watches your resting HR, HRV, skin temperature and respiration against your own 28-day baseline. On-device and approximate — informational only, not a diagnosis.",
-            active = illnessWatch,
         ) {
             ToggleRow(
                 label = "Watch for early-illness signs",
                 help = "Needs at least 14 days of history. When two or more signals drift together you get a banner on Today and a notification — at most once a day.",
                 checked = illnessWatch,
                 onChange = { viewModel.setIllnessWatchEnabled(it) },
-            )
-        }
-
-        // Battery alerts (real + persisted; opt-OUT, default ON — #368, thanks @ujix).
-        SettingsSection(
-            icon = Icons.Filled.BatteryStd,
-            title = "Battery alerts",
-            blurb = "A heads-up when the strap battery gets low so you can recharge before bed, and a note when it's finished charging.",
-            active = batteryAlerts,
-        ) {
-            ToggleRow(
-                label = "Notify on low and full battery",
-                help = "Sends a notification when the strap drops to 15% or reaches a full charge — at most once per charge cycle.",
-                checked = batteryAlerts,
-                onChange = { viewModel.setBatteryAlertsEnabled(it) },
             )
         }
     }

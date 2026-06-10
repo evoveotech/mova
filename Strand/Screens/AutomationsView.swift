@@ -26,10 +26,7 @@ struct AutomationsView: View {
             wearCard
             coachingCard
             alarmCard
-            inactivityCard
             illnessCard
-            healthInsightsCard
-            batteryCard
         }
     }
 
@@ -178,157 +175,11 @@ struct AutomationsView: View {
                     .frame(minHeight: 42).padding(.vertical, 4)
                 }
                 if behavior.smartAlarmEnabled {
-                    Text("Experimental. NOOP arms the strap's own alarm and the strap acknowledges it, but a strap-driven wake-up hasn't been verified firing from a report yet — on WHOOP 4.0 or 5/MG — so please keep a backup alarm on your phone for now. We're confirming the exact firmware buzz pattern before we call this proven.")
+                    Text("On WHOOP 5/MG this is experimental — arming is confirmed, but a strap-driven wake-up hasn't been verified yet, so don't rely on it as your only alarm there. WHOOP 4 is the proven path.")
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textTertiary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, 6)
-                }
-            }
-            .onChangeCompat(of: behavior.smartAlarmEnabled) { _ in model.applySmartAlarm() }
-            .onChangeCompat(of: behavior.smartAlarmMinutes) { _ in model.applySmartAlarm() }
-        }
-    }
-
-    // MARK: - Inactivity reminder (#419)
-
-    private var inactivityCard: some View {
-        Section2(icon: "timer", title: "Inactivity reminder",
-                 blurb: "A gentle wrist buzz when you've been sitting too long — a nudge to get up and move. Inferred from the strap's motion on each history sync, so it lags real time by a sync or two.",
-                 active: inactivity.enabled) {
-            VStack(spacing: 0) {
-                ToggleRow(label: "Enable inactivity reminder",
-                          help: "Buzzes after you've been sitting past your threshold.",
-                          isOn: $inactivity.enabled)
-                if inactivity.enabled {
-                    if !notifMasterOn {
-                        Text("Notifications are off, so this can't buzz yet — turn on the master switch in Notifications to let it through.")
-                            .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.statusWarning)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.top, 6)
-                    }
-                    rowDivider
-                    stepperRow(label: "Sitting for", help: "Minutes seated before the first nudge.",
-                               value: $inactivity.thresholdMinutes, suffix: "min", range: 15...120, step: 15)
-                    rowDivider
-                    stepperRow(label: "Re-nudge every", help: "If you're still seated, buzz again this often.",
-                               value: $inactivity.reNudgeMinutes, suffix: "min", range: 15...120, step: 15)
-                    rowDivider
-                    stepperRow(label: "Buzz strength", help: "How strong the buzz is.",
-                               value: $inactivity.buzzLoops, suffix: "×", range: 1...4, step: 1)
-                    rowDivider
-                    // Reuses the shared notification only-when-worn gate (notif.onlyWhenWorn).
-                    ToggleRow(label: "Only when worn",
-                              help: "Don't buzz when the strap is off your wrist.",
-                              isOn: onlyWhenWornBinding)
-                    rowDivider
-                    ToggleRow(label: "Only during active hours",
-                              help: "Only nudge during your active hours.",
-                              isOn: $inactivity.activeHoursEnabled)
-                    if inactivity.activeHoursEnabled {
-                        rowDivider
-                        HStack(spacing: 12) {
-                            Text("From").font(StrandFont.body).foregroundStyle(StrandPalette.textPrimary)
-                            DatePicker("", selection: activeStartBinding, displayedComponents: .hourAndMinute)
-                                .labelsHidden().datePickerStyle(.compact)
-                                .accessibilityLabel("Active hours start")
-                            Text("to").font(StrandFont.body).foregroundStyle(StrandPalette.textSecondary)
-                            DatePicker("", selection: activeEndBinding, displayedComponents: .hourAndMinute)
-                                .labelsHidden().datePickerStyle(.compact)
-                                .accessibilityLabel("Active hours end")
-                            Spacer(minLength: 0)
-                        }
-                        .frame(minHeight: 42).padding(.vertical, 4)
-                    }
-                }
-            }
-        }
-    }
-
-    /// The reused global notification master (notif.masterEnabled, default OFF) — drives the inert-feature
-    /// warning so enabling the reminder while master is off isn't silently a no-op.
-    private var notifMasterOn: Bool {
-        UserDefaults.standard.object(forKey: "notif.masterEnabled") as? Bool ?? false
-    }
-    /// The reused only-when-worn gate (notif.onlyWhenWorn, default ON) — the SAME key the notifications
-    /// screen and the engine read, so the two screens stay in sync.
-    private var onlyWhenWornBinding: Binding<Bool> {
-        Binding(get: { UserDefaults.standard.object(forKey: "notif.onlyWhenWorn") as? Bool ?? true },
-                set: { UserDefaults.standard.set($0, forKey: "notif.onlyWhenWorn") })
-    }
-    private var activeStartBinding: Binding<Date> {
-        Binding(get: { Self.date(fromMinutes: inactivity.activeStartMinutes) },
-                set: { inactivity.activeStartMinutes = Self.minutes(from: $0) })
-    }
-    private var activeEndBinding: Binding<Date> {
-        Binding(get: { Self.date(fromMinutes: inactivity.activeEndMinutes) },
-                set: { inactivity.activeEndMinutes = Self.minutes(from: $0) })
-    }
-
-    /// A label/help row with a native −[value]+ stepper, clamped to `range` and moved by `step`.
-    private func stepperRow(label: String, help: String, value: Binding<Int>,
-                            suffix: String, range: ClosedRange<Int>, step: Int) -> some View {
-        HStack(alignment: .center, spacing: 16) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(label).font(StrandFont.body).foregroundStyle(StrandPalette.textPrimary)
-                Text(help).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer()
-            Text("\(value.wrappedValue) \(suffix)")
-                .font(StrandFont.bodyNumber).foregroundStyle(StrandPalette.textPrimary)
-            Stepper("", value: value, in: range, step: step).labelsHidden()
-                .accessibilityLabel(label)
-        }
-        .frame(minHeight: 42).padding(.vertical, 4)
-    }
-
-    // MARK: - Illness early-warning
-
-    private var illnessCard: some View {
-        Section2(icon: "waveform.path.ecg", title: "Illness early-warning",
-                 blurb: "Watches your resting HR, HRV, skin temperature and respiration against your own 28-day baseline. On-device and approximate — informational only, not a diagnosis.",
-                 active: behavior.illnessWatch) {
-            ToggleRow(label: "Watch for early-illness signs",
-                      help: "Needs at least 14 days of history. When two or more signals drift together you get a banner on the dashboard and a notification — at most once a day.",
-                      isOn: $behavior.illnessWatch)
-                .onChangeCompat(of: behavior.illnessWatch) { _ in
-                    model.reevaluateIllness()
-                    if behavior.illnessWatch { IllnessNotifier.requestAuthorization() }
-                }
-        }
-    }
-
-    // MARK: - Health insights (v5: cycle awareness opt-in · experimental Rhythm)
-
-    private var healthInsightsCard: some View {
-        Section2(icon: "thermometer.medium", title: "Health insights",
-                 blurb: "Optional, on-device reads from your nightly signals. Each is off by default — for awareness only, never a diagnosis.",
-                 active: cycleAwareness || rhythmEnabled) {
-            VStack(spacing: 0) {
-                ToggleRow(label: "Cycle awareness",
-                          help: "Reads a coarse menstrual-cycle phase from your nightly skin temperature, entirely on \(Platform.deviceNounPhrase). Awareness only — not contraception, not a fertility predictor, not a medical service. The card appears in Health.",
-                          isOn: $cycleAwareness)
-                    .onChangeCompat(of: cycleAwareness) { on in
-                        model.cycleAwarenessEnabled = on
-                        Task { await model.refreshV5Signals() }
-                    }
-                rowDivider
-                ToggleRow(label: "Rhythm visualization (experimental)",
-                          help: "An experimental picture of your beat-to-beat heart timing. Not an ECG and not a diagnosis. You'll read and accept an experimental note before it shows anything.",
-                          isOn: $rhythmEnabled)
-                if rhythmEnabled {
-                    rowDivider
-                    HStack {
-                        Text("Open Rhythm").font(StrandFont.body).foregroundStyle(StrandPalette.textPrimary)
-                        Spacer()
-                        Button {
-                            router.openRhythm()
-                        } label: { Label("Open", systemImage: "waveform.path") }
-                        .buttonStyle(.bordered).tint(StrandPalette.accent)
-                    }
-                    .frame(minHeight: 42).padding(.vertical, 4)
                 }
             }
         }
@@ -345,6 +196,21 @@ struct AutomationsView: View {
                       isOn: $behavior.batteryAlerts)
                 .onChangeCompat(of: behavior.batteryAlerts) { on in
                     if on { BatteryNotifier.requestAuthorization() }
+                }
+        }
+    }
+
+    // MARK: - Illness early-warning
+
+    private var illnessCard: some View {
+        Section2(icon: "waveform.path.ecg", title: "Illness early-warning",
+                 blurb: "Watches your resting HR, HRV, skin temperature and respiration against your own 28-day baseline. On-device and approximate — informational only, not a diagnosis.") {
+            ToggleRow(label: "Watch for early-illness signs",
+                      help: "Needs at least 14 days of history. When two or more signals drift together you get a banner on Control Center and a notification — at most once a day.",
+                      isOn: $behavior.illnessWatch)
+                .onChange(of: behavior.illnessWatch) { _ in
+                    model.reevaluateIllness()
+                    if behavior.illnessWatch { IllnessNotifier.requestAuthorization() }
                 }
         }
     }

@@ -70,15 +70,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.analytics.AnalyticsEngine
-import com.noop.analytics.SleepDebt
-import com.noop.analytics.SleepDebtLedger
 import com.noop.data.DailyMetric
 import com.noop.data.SleepSession
 import kotlinx.coroutines.launch
 import org.json.JSONArray
-import org.json.JSONObject
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -105,15 +100,13 @@ import kotlin.math.roundToInt
  *   4. A 14-day asleep-hours trend LineChart.
  *
  * Data wiring is faithful to the macOS screen: the "typical" is the mean across the
- * cached daily metrics; the per-night stage split comes from the selected night's
- * DailyMetric deep/rem/light minutes (the grid/trends window ends on that day, exactly
- * as it followed the old day selector). The hero hypnogram prefers the REAL per-epoch
- * segments the on-device stager persists into sleepSession.stagesJSON ([{start,end,stage}])
- * when the merged session is the same night — labelled approximate (on-device staging).
- * Imported nights carry minutes only, so they keep the reconstructed plausible architecture
+ * cached daily metrics; the per-night stage split comes from the latest DailyMetric's
+ * deep/rem/light minutes. The hero hypnogram prefers the REAL per-epoch segments the
+ * on-device stager persists into sleepSession.stagesJSON ([{start,end,stage}]) when the
+ * merged session is the same night — labelled approximate (on-device staging). Imported
+ * nights carry minutes only, so they keep the reconstructed plausible architecture
  * (deep early, REM later, awake last). No data is fabricated: with no nights the screen
- * shows an honest empty state, and a navigated night with no usable stage data says so
- * instead of silently showing another night (#160).
+ * shows an honest empty state.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -172,95 +165,7 @@ fun SleepScreen(
         )
     }
 
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-
-    // Morning-journal nudge: once per calendar day, when the freshest night ended within the last
-    // 12 hours, invite the user to log how they felt. The shown-day is persisted so the sheet never
-    // re-pops on a recomposition or a same-day re-open. (PR #260)
-    var showJournalPrompt by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    LaunchedEffect(sleeps) {
-        val latestEnd = sleeps.lastOrNull()?.endTs ?: return@LaunchedEffect
-        val nowS = System.currentTimeMillis() / 1000L
-        val hoursAgo = (nowS - latestEnd) / 3600.0
-        if (hoursAgo in 0.0..12.0) {
-            val today = LocalDate.now().toString()
-            val prefs = NoopPrefs.of(context)
-            val lastPrompted = prefs.getString(NoopPrefs.KEY_LAST_JOURNAL_PROMPT, "")
-            if (lastPrompted != today) {
-                prefs.edit().putString(NoopPrefs.KEY_LAST_JOURNAL_PROMPT, today).apply()
-                showJournalPrompt = true
-            }
-        }
-    }
-
-    if (showJournalPrompt) {
-        ModalBottomSheet(
-            onDismissRequest = { showJournalPrompt = false },
-            sheetState = sheetState,
-            containerColor = Palette.surfaceRaised,
-            contentColor = Palette.textPrimary,
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(Metrics.space24),
-                verticalArrangement = Arrangement.spacedBy(Metrics.space16),
-            ) {
-                Text("Good morning!", style = NoopType.title2, color = Palette.textPrimary)
-                Text(
-                    "Your night data is in. Logging how you felt helps NOOP learn what drives your best recovery.",
-                    style = NoopType.subhead,
-                    color = Palette.textSecondary,
-                )
-                Button(
-                    onClick = { showJournalPrompt = false; onOpenJournal() },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Palette.accent),
-                ) {
-                    Text("Open Journal", style = NoopType.headline, color = Palette.surfaceBase)
-                }
-                TextButton(
-                    onClick = { showJournalPrompt = false },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("Maybe later", style = NoopType.subhead, color = Palette.textTertiary)
-                }
-            }
-        }
-    }
-
-    // Tapping a metric tile opens a full-history detail sheet for that one metric. (PR #260)
-    val metricSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var detailMetricKey by remember { mutableStateOf<String?>(null) }
-    val currentDetailKey = detailMetricKey
-    if (currentDetailKey != null) {
-        ModalBottomSheet(
-            onDismissRequest = { detailMetricKey = null },
-            sheetState = metricSheetState,
-            containerColor = Palette.surfaceRaised,
-            contentColor = Palette.textPrimary,
-        ) {
-            SleepMetricDetailSheetContent(vm = vm, key = currentDetailKey)
-        }
-    }
-
-    // The navigated night, decoded once per (offset, data) change — chevron taps re-pick
-    // instantly without re-parsing stagesJSON on every recomposition. (#160)
-    val night = remember(nightOffset, sleeps, days) { selectNight(sleeps, days, nightOffset) }
-
-    // The whole screen follows the selected night: the grid/trends window ends on its day,
-    // exactly as it followed the old day selector. Null when that day has no stage minutes.
-    val model = remember(days, night, imported) {
-        buildSleepModel(days, night?.session, imported, selectedDay = night?.dayKey)
-    }
-    val display = remember(model, night) { heroDisplay(model, night) }
-
-    // Jump straight to a night by its (local) wake-day — the center date block opens a picker. (#160)
-    val onPickNightDate: (LocalDate) -> Unit = { targetDate ->
-        val targetStr = targetDate.toString()
-        val idx = sleeps.indexOfLast { s -> localDayString(s.endTs) == targetStr }
-        if (idx >= 0) nightOffset = sleeps.lastIndex - idx
-    }
+    val model = remember(days, session, imported) { buildSleepModel(days, session, imported) }
 
     ScreenScaffold(title = "Sleep", subtitle = "Last night, read in two seconds.") {
         if (model == null) {
@@ -379,26 +284,37 @@ fun SleepScreen(
 @Composable
 private fun SleepMarkCard(onMark: (SleepMarkType) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        SectionHeader(title = "Sleep marks", overline = "Tap to log", trailing = "Phase 1")
-        NoopCard(tint = Palette.restColor) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    "Tap when you're heading to bed or when you wake. Each tap is logged with the time — it doesn't change tonight's detected sleep.",
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
+        SectionHeader(
+            "Last night",
+            overline = "Sleep",
+            trailing = m.clockLabel,
+        )
+        ChartCard(
+            title = "Stage breakdown",
+            subtitle = "${durationText(s.total)} in bed · ${m.efficiencyText} efficiency" +
+                (if (m.realSegments != null) " · approx. stages (on-device)" else ""),
+            trailing = durationText(s.asleep),
+            footer = {
+                ChartFooter(
+                    listOf(
+                        "REM" to "${durationText(s.rem)} · ${pct(s.rem, s.total)}%",
+                        "Deep" to "${durationText(s.deep)} · ${pct(s.deep, s.total)}%",
+                        "Light" to "${durationText(s.light)} · ${pct(s.light, s.total)}%",
+                        "Awake" to "${durationText(s.awake)} · ${pct(s.awake, s.total)}%",
+                    ),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-                    Button(
-                        onClick = { onMark(SleepMarkType.BEDTIME) },
-                        modifier = Modifier.weight(1f).semantics { contentDescription = "Log going to sleep" },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Palette.surfaceInset,
-                            contentColor = Palette.textPrimary,
-                        ),
-                    ) {
-                        Icon(Icons.Filled.Bedtime, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Going to sleep", style = NoopType.subhead)
+            },
+        ) {
+            // True per-epoch segments when the stager persisted them; else the reconstructed
+            // architecture: light → deep → light → rem → light → awake.
+            val segments = m.realSegments ?: stageSegments(s)
+            if (segments.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(modifier = Modifier.fillMaxWidth().height(34.dp)) {
+                        Hypnogram(
+                            stages = segments,
+                            modifier = Modifier.fillMaxWidth().height(34.dp),
+                        )
                     }
                     Button(
                         onClick = { onMark(SleepMarkType.WAKE) },
@@ -1691,134 +1607,10 @@ internal data class SleepModel(
     val typicalRemMin: Double?,
     val typicalLightMin: Double?,
     val trendHours: List<Double>,
-    val trendNeedHours: List<Double>,
-    val trendDebtHours: List<Double>,
-    val trendDates: List<String>,
     /** Persisted per-epoch segments as ordered (stage, minutes) weights — the REAL
      *  hypnogram (on-device APPROXIMATE staging) — or null → synthesized fallback. */
     val realSegments: List<Pair<String, Float>>?,
-    /** Rolling 14-night sleep-debt ledger: Σ(slept − personal need) across the recent
-     *  fortnight, with the per-night deltas behind it. Computed once per data change. (#242) */
-    val sleepDebtLedger: SleepDebtLedger,
 )
-
-/** The night the ◀/▶ chevrons selected: its session, the day-metric key it resolves to,
- *  its persisted per-epoch weights (or null) and the "EEE d MMM · HH:mm–HH:mm" clock. (#160) */
-internal data class HeroNight(
-    val session: SleepSession,
-    val dayKey: String,
-    val realSegments: List<Pair<String, Float>>?,
-    val clockLabel: String,
-)
-
-/** What the hero card draws for the selected night — null means no usable stage data
- *  (renders the honest "No stage data recorded for this night." fallback). (#160) */
-internal data class HeroDisplay(
-    val stages: Stages,
-    val realSegments: List<Pair<String, Float>>?,
-    val efficiencyText: String,
-)
-
-/**
- * Pick the night [offset] sleep-sessions back from the most recent (0 = latest), clamped
- * so a stale offset after a data change shows the oldest night rather than nothing. The
- * day key tries UTC then local-tz attribution of the wake timestamp — imported
- * DailyMetric.day is local-tz while dayString is UTC, so a near-midnight-UTC wake needs
- * the second key; both derive from THIS session's endTs, never another night. (#160)
- */
-internal fun selectNight(
-    sleeps: List<SleepSession>,
-    days: List<DailyMetric>,
-    offset: Int,
-): HeroNight? {
-    if (sleeps.isEmpty()) return null
-    val idx = (sleeps.size - 1 - offset).coerceIn(0, sleeps.size - 1)
-    val session = sleeps[idx]
-    val utcKey = AnalyticsEngine.dayString(session.endTs)
-    val localKey = localDayString(session.endTs)
-    val dayKey = listOf(utcKey, localKey).firstOrNull { key ->
-        days.any { it.day == key && (it.deepMin ?: 0.0) + (it.remMin ?: 0.0) + (it.lightMin ?: 0.0) > 0.0 }
-    } ?: utcKey
-    val segments = parsePersistedSegments(session.stagesJSON)
-        ?.map { seg -> seg.stage to ((seg.end - seg.start) / 60f) }
-    return HeroNight(session, dayKey, segments, sessionClockLabel(session))
-}
-
-/**
- * Resolve what the hero shows: the day-metric model when it resolved for the selected
- * night; else the session's own persisted segments (the day row can miss while the
- * segments exist); else null → the honest fallback. Never another night's data. (#160)
- */
-internal fun heroDisplay(model: SleepModel?, night: HeroNight?): HeroDisplay? {
-    if (model != null) return HeroDisplay(model.stages, model.realSegments, model.efficiencyText)
-    val segments = night?.realSegments ?: return null
-    val stages = stagesFromSegments(segments) ?: return null
-    val eff = night.session.efficiency
-        ?.let { e -> "${(if (e <= 1.0) e * 100.0 else e).roundToInt()}%" } ?: "—"
-    return HeroDisplay(stages, segments, eff)
-}
-
-/** Sum (stage, minutes) weights into per-stage totals; null when nothing is > 0. */
-internal fun stagesFromSegments(segments: List<Pair<String, Float>>): Stages? {
-    var awake = 0.0; var light = 0.0; var deep = 0.0; var rem = 0.0
-    for ((stage, minutes) in segments) {
-        val m = minutes.toDouble()
-        when (stage) {
-            "wake", "awake" -> awake += m
-            "light" -> light += m
-            "deep" -> deep += m
-            "rem" -> rem += m
-        }
-    }
-    val s = Stages(awake = awake, light = light, deep = deep, rem = rem)
-    return if (s.total > 0.0) s else null
-}
-
-private data class StageMins(val awake: Double, val light: Double, val deep: Double, val rem: Double)
-
-/**
- * Extract stage minute counts from a session's stagesJSON, handling both formats:
- *  • Minute dict  {"awake":…,"light":…,"deep":…,"rem":…}  — imported nights (noopdb / WHOOP export)
- *  • Segment array [{start,end,stage}]                     — on-device computed nights
- * Returns null when the JSON is absent or unparseable, so callers fall back to DailyMetric columns.
- * SleepWindowReclip keeps the minute dict up to date after a wake-time edit, so stage counts
- * are correct immediately — no rescore needed for imported nights.
- */
-private fun parseSessionStages(stagesJSON: String?): StageMins? {
-    stagesJSON ?: return null
-    return runCatching {
-        val trimmed = stagesJSON.trim()
-        when {
-            trimmed.startsWith("{") -> {
-                val obj = JSONObject(trimmed)
-                val aw = obj.optDouble("awake", 0.0)
-                val li = obj.optDouble("light", 0.0)
-                val dp = obj.optDouble("deep", 0.0)
-                val rm = obj.optDouble("rem", 0.0)
-                if (aw + li + dp + rm > 0.0) StageMins(aw, li, dp, rm) else null
-            }
-            trimmed.startsWith("[") -> {
-                val arr = JSONArray(trimmed)
-                var aw = 0.0; var li = 0.0; var dp = 0.0; var rm = 0.0
-                for (i in 0 until arr.length()) {
-                    val seg = arr.optJSONObject(i) ?: continue
-                    val start = seg.optLong("start", -1)
-                    val end = seg.optLong("end", -1)
-                    if (end <= start) continue
-                    val durMin = (end - start) / 60.0
-                    when (seg.optString("stage")) {
-                        "wake"  -> aw += durMin
-                        "light" -> li += durMin
-                        "deep"  -> dp += durMin
-                        "rem"   -> rm += durMin
-                    }
-                }
-                if (aw + li + dp + rm > 0.0) StageMins(aw, li, dp, rm) else null
-            }
-            else -> null
-        }
-    }.getOrNull()
-}
 
 /**
  * Build the whole model from the cached daily metrics + the latest sleep session + the
@@ -1831,13 +1623,8 @@ internal fun buildSleepModel(
     days: List<DailyMetric>,
     session: SleepSession?,
     imported: ImportedSleepSeries = ImportedSleepSeries(),
-    selectedDay: String? = null,
 ): SleepModel? {
-    val effectiveDay = selectedDay ?: days.lastOrNull()?.day ?: return null
-    val windowDays = days.filter { it.day <= effectiveDay }
-    val latest = windowDays.lastOrNull {
-        it.day == effectiveDay && (it.deepMin ?: 0.0) + (it.remMin ?: 0.0) + (it.lightMin ?: 0.0) > 0.0
-    }
+    val latest = days.lastOrNull { (it.deepMin ?: 0.0) + (it.remMin ?: 0.0) + (it.lightMin ?: 0.0) > 0.0 }
         ?: return null
 
     // Prefer stage minutes from the session's (possibly reclipped) stagesJSON when it belongs
@@ -1884,10 +1671,10 @@ internal fun buildSleepModel(
     // Personal sleep need (minutes): mean asleep, floored at 7.5h (450 min).
     val needMin = max(450.0, typicalTotalMin ?: 450.0)
 
-    // Per-tile metrics — each a full pass over metricsWindow so the selected night reflects
-    // the edited session duration. Where the WHOOP export carried the figure verbatim
-    // (metricSeries), it wins per day; the on-device recomputation is the APPROXIMATE fallback.
-    val performance = metric(metricsWindow) { d ->
+    // Per-tile metrics — each a full pass over `days`, exactly as the macOS screen.
+    // Where the WHOOP export carried the figure verbatim (metricSeries), it wins per day;
+    // the on-device recomputation is the APPROXIMATE fallback for strap-only days.
+    val performance = metric(days) { d ->
         imported.performance[d.day]   // WHOOP's own 0–100 figure wins per day
             ?: d.totalSleepMin?.takeIf { it > 0.0 && needMin > 0.0 }
                 ?.let { minOf(100.0, it / needMin * 100.0) }   // APPROXIMATE fallback
@@ -1898,17 +1685,15 @@ internal fun buildSleepModel(
     val consistency = run {
         // Prefer the imported sleep_consistency series, but only when it covers the latest
         // night — otherwise "latest" would silently be a months-old import-era value.
-        val lastDay = metricsWindow.lastOrNull()?.day
+        val lastDay = days.lastOrNull()?.day
         if (lastDay != null && imported.consistency[lastDay] != null) {
-            val series = metricsWindow.mapNotNull { imported.consistency[it.day] }
+            val series = days.mapNotNull { imported.consistency[it.day] }
             Metric(series.lastOrNull(), mean(series), series)
-        } else {
-            // Use windowDays (original DailyMetric totalSleepMin) not metricsWindow: the
-            // metricsWindow substitutes sessionDurationMin (time in bed = endTs−startTs)
-            // which is always larger than totalSleepMin (actual asleep time). One inflated
-            // outlier in the spread pushes SD past 90 min → score collapses to 0%.
-            consistencySeries(windowDays)
-        }
+        } else consistencySeries(days)   // APPROXIMATE duration-spread proxy
+    }
+    val hoursVsNeeded = metric(days) { d ->
+        val need = imported.needMin[d.day] ?: needMin   // imported need wins per day
+        d.totalSleepMin?.takeIf { it > 0.0 && need > 0.0 }?.let { it / need * 100.0 }
     }
     val hoursVsNeeded = metric(metricsWindow) { d ->
         val need = imported.needMin[d.day] ?: needMin   // imported need wins per day
@@ -1920,7 +1705,7 @@ internal fun buildSleepModel(
     }
     val respiratory = metric(metricsWindow) { it.respRateBpm }
     val sleepDebt = run {
-        val series = metricsWindow.mapNotNull { d ->
+        val series = days.mapNotNull { d ->
             imported.debtMin[d.day]   // minutes, export-verbatim
                 ?: d.totalSleepMin?.takeIf { it > 0.0 && needMin > 0.0 }
                     ?.let { max(0.0, needMin - it) }   // APPROXIMATE fallback
@@ -1961,6 +1746,15 @@ internal fun buildSleepModel(
         needHours = needMin / 60.0,
     )
 
+    // Real per-epoch timeline only when the merged session IS this night (UTC end-day
+    // match, the same attribution AnalyticsEngine uses); else synthesized fallback. Note:
+    // imported DailyMetric.day is local-tz while dayString is UTC, so a near-midnight-UTC
+    // wake can miss the match — that degrades safely to synthesis, never to a wrong night.
+    val realSegments = session
+        ?.takeIf { AnalyticsEngine.dayString(it.endTs) == latest.day }
+        ?.let { parsePersistedSegments(it.stagesJSON) }
+        ?.map { seg -> seg.stage to ((seg.end - seg.start) / 60f) }
+
     return SleepModel(
         stages = stages,
         clockLabel = clockLabel(latest, session),
@@ -1977,11 +1771,7 @@ internal fun buildSleepModel(
         typicalRemMin = typicalRemMin,
         typicalLightMin = typicalLightMin,
         trendHours = trendHours,
-        trendNeedHours = trendNeedHours,
-        trendDebtHours = trendDebtHours,
-        trendDates = trendDates,
         realSegments = realSegments,
-        sleepDebtLedger = sleepDebtLedger,
     )
 }
 
@@ -2140,23 +1930,6 @@ private fun clockLabel(latest: DailyMetric, session: SleepSession?): String {
         parser.parse(latest.day)?.let { dateFmt.format(it) }
     }.getOrNull() ?: latest.day
 }
-
-/** "Wed 4 Jun · 22:50–06:48" — the night-nav header's date · onset–wake line. (#160) */
-private fun sessionClockLabel(session: SleepSession): String {
-    val timeFmt = SimpleDateFormat("HH:mm", Locale.US)
-    val dateFmt = SimpleDateFormat("EEE d MMM", Locale.US)
-    val onset = Date(session.effectiveStartTs * 1000L) // EFFECTIVE onset so an edited bedtime shows (PR #395)
-    val wake = Date(session.endTs * 1000L)
-    return "${dateFmt.format(onset)} · ${timeFmt.format(onset)}–${timeFmt.format(wake)}"
-}
-
-/** Unix seconds → "YYYY-MM-DD" in the DEVICE timezone (vs AnalyticsEngine.dayString = UTC). */
-private fun localDayString(ts: Long): String =
-    SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(ts * 1000L))
-
-/** Unix seconds → a local wall-clock "HH:mm" (same 24h formatting the nav-header span uses). */
-private fun clockTimeLabel(ts: Long): String =
-    SimpleDateFormat("HH:mm", Locale.US).format(Date(ts * 1000L))
 
 /** One persisted per-epoch stage segment (wall-clock unix seconds). */
 internal data class PersistedSegment(val start: Long, val end: Long, val stage: String)

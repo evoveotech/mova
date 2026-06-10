@@ -110,7 +110,8 @@ final class IntelligenceEngine: ObservableObject {
         // Keep each night's small result (daily metrics + sessions), NOT the raw streams — every field
         // except recovery is baseline-independent, so pass 2 only re-scores the cheap recovery
         // composite. The hr/rr/resp/gravity arrays go out of scope each iteration (memory stays bounded).
-        var scoredNights: [(daily: DailyMetric, strain: Double?, cachedSleep: [CachedSleepSession])] = []
+        var scoredNights: [(daily: DailyMetric, strain: Double?, cachedSleep: [CachedSleepSession],
+                            workouts: [ExerciseSession])] = []
         // Nightly values harvested in pass 1, keyed by day, to seed the pass-2 baseline.
         var nightlyHrvByDay: [String: Double?] = [:]
         var nightlyRhrByDay: [String: Double?] = [:]
@@ -134,7 +135,8 @@ final class IntelligenceEngine: ObservableObject {
             }.value
             nightlyHrvByDay[res.daily.day] = res.daily.avgHrv
             nightlyRhrByDay[res.daily.day] = res.daily.restingHr.map(Double.init)
-            scoredNights.append((daily: res.daily, strain: res.strain, cachedSleep: res.cachedSleep))
+            scoredNights.append((daily: res.daily, strain: res.strain, cachedSleep: res.cachedSleep,
+                                 workouts: res.workouts))
             await Task.yield()
         }
 
@@ -155,12 +157,22 @@ final class IntelligenceEngine: ObservableObject {
             hrv: Baselines.foldHistory(hrvSeq, cfg: hrvCfg),
             restingHR: Baselines.foldHistory(rhrSeq, cfg: rhrCfg))
 
+        // Imported workouts in the scored window, used to de-duplicate detected bouts so a user who
+        // BOTH imports real WHOOP workouts AND wears the strap doesn't see the same session twice
+        // (the per-day merge precedence does not cover the workout table). Port of the Android block
+        // in IntelligenceEngine.kt analyzeRecent.
+        let computedId = deviceId + "-noop"
+        let windowStart = now - maxDays * 86_400 - 30 * 3_600
+        let importedWorkouts = (try? await store.workouts(deviceId: deviceId, from: windowStart,
+                                                          to: now, limit: 100_000)) ?? []
+
         // ── Pass 2: re-score ONLY recovery against the now-seeded baseline (cheap, baseline-dependent);
         // every other field was computed once in pass 1. Recovery stays nil until the HRV baseline is
         // usable (≥ minNightsSeed valid nights) — honest cold-start, via RecoveryScorer's usable gate.
         var out: [Computed] = []
         var dailies: [DailyMetric] = []
         var cachedSleep: [CachedSleepSession] = []
+        var workoutRows: [WorkoutRow] = []
         for night in scoredNights {
             let recovery = recomputeRecovery(night.daily, baselines2)
             out.append(Computed(day: night.daily.day, recovery: recovery, strain: night.strain,
@@ -168,6 +180,18 @@ final class IntelligenceEngine: ObservableObject {
                                 rhr: night.daily.restingHr))
             dailies.append(night.daily.withRecovery(recovery))
             cachedSleep.append(contentsOf: night.cachedSleep)
+            // Persist the detected workouts the pipeline already computes (previously discarded).
+            // Skip any bout overlapping a real imported workout so import+wear users don't
+            // double-count. sport = "detected"; energyKcal is the APPROXIMATE Keytel/BMR total.
+            for s in night.workouts {
+                if importedWorkouts.contains(where: { s.start < $0.endTs && $0.startTs < s.end }) { continue }
+                workoutRows.append(WorkoutRow(startTs: s.start, endTs: s.end,
+                                              sport: "detected", source: computedId,
+                                              durationS: s.durationS, energyKcal: s.caloriesKcal,
+                                              avgHr: Int(s.avgHR), maxHr: s.peakHR,
+                                              strain: s.strain, distanceM: nil,
+                                              zonesJSON: nil, notes: nil))
+            }
         }
 
         // Persist the computed scores under a dedicated "-noop" source so the WHOLE dashboard
@@ -175,141 +199,13 @@ final class IntelligenceEngine: ObservableObject {
         // Repository merges these UNDER any imported "my-whoop" rows, so a real WHOOP import
         // always wins; this only fills the days the strap collected but no import covered.
         if !dailies.isEmpty { _ = try? await store.upsertDailyMetrics(dailies, deviceId: computedId) }
-        if !restPoints.isEmpty { _ = try? await store.upsertMetricSeries(restPoints, deviceId: computedId) }
-
-        // ── Fitness Age (Phase 2) — weekly, keyed to the week's Saturday ────────────────────────────
-        // Roll the last 7 computed days into the Nes/HUNT inputs and upsert a weekly Fitness Age (+ an
-        // optional VO₂max when a waist is set) under the same "-noop" source. Idempotent on the Saturday
-        // key, so the number refines through the week and finalises on Saturday. Engine = FitnessAgeEngine
-        // (StrandAnalytics), fully unit-tested; the body term cancels so the headline needs no body metric.
-        let fa7 = dailies.sorted { $0.day < $1.day }.suffix(7)
-        let faRHRs = fa7.compactMap { $0.restingHr }.map(Double.init)
-        let faActiveStrains = fa7.compactMap { $0.strain }.filter { $0 >= 30 }
-        let faMeanActiveStrain = faActiveStrains.isEmpty ? 0
-            : faActiveStrains.reduce(0, +) / Double(faActiveStrains.count)
-        let faWaist: Double? = profile.waistCm > 0 ? profile.waistCm : nil
-        let faReady = FitnessAgeEngine.assessReadiness(
-            hasAge: profile.age > 0, hasSex: !profile.sex.isEmpty,
-            rhrDays: faRHRs.count, activityDays: fa7.compactMap { $0.strain }.count,
-            hasHeightWeight: profile.heightCm > 0 && profile.weightKg > 0, hasWaist: faWaist != nil)
-        if faReady.canCompute,
-           let faRes = FitnessAgeEngine.compute(
-                age: Double(profile.age), sex: profile.sex,
-                restingHR: IntelligenceEngine.medianOf(faRHRs),
-                paIndex: FitnessAgeEngine.physicalActivityIndexFromStrain(
-                    activeDaysPerWeek: faActiveStrains.count, meanActiveStrain: faMeanActiveStrain),
-                waistCm: faWaist) {
-            let satKey = IntelligenceEngine.saturdayKey(onOrBefore: newestDay)
-            var faPts = [MetricPoint(day: satKey, key: "fitness_age", value: faRes.fitnessAge)]
-            if let v = faRes.vo2max { faPts.append(MetricPoint(day: satKey, key: "vo2max_est", value: v)) }
-            _ = try? await store.upsertMetricSeries(faPts, deviceId: computedId)
-        }
-
-        // ── Vitality / Body Age (Phase 7) — weekly, keyed to the week's Saturday ────────────────────
-        // Roll the last 7 days' wearable signals into the mortality-hazard model and upsert a weekly
-        // Vitality (0–100) + Body Age. VitalityEngine gates on ≥3 inputs, so a sparse week writes nothing.
-        // (VO₂max is omitted here — fitness is already its own Fitness Age headline; Vitality leans on
-        // resting HR, sleep duration + regularity, HRV-vs-age-norm, and steps.)
-        let vNights = fa7.compactMap { $0.totalSleepMin }.map { Double($0) / 60.0 }.filter { $0 > 0 }
-        let vHRVs = fa7.compactMap { $0.avgHrv }
-        let vSteps = fa7.compactMap { $0.steps }.map(Double.init)
-        let vInputs = VitalityEngine.Inputs(
-            chronoAge: Double(profile.age),
-            restingHR: faRHRs.isEmpty ? nil : IntelligenceEngine.medianOf(faRHRs),
-            sleepHours: vNights.isEmpty ? nil : vNights.reduce(0, +) / Double(vNights.count),
-            sleepConsistency: VitalityEngine.sleepConsistency(nightlyHours: vNights),
-            rmssd: vHRVs.isEmpty ? nil : IntelligenceEngine.medianOf(vHRVs),
-            rmssdNorm: VitalityEngine.rmssdNorm(forAge: Double(profile.age)),
-            steps: vSteps.isEmpty ? nil : vSteps.reduce(0, +) / Double(vSteps.count))
-        if let vRes = VitalityEngine.compute(vInputs) {
-            let satKey = IntelligenceEngine.saturdayKey(onOrBefore: newestDay)
-            _ = try? await store.upsertMetricSeries([
-                MetricPoint(day: satKey, key: "vitality", value: vRes.vitality),
-                MetricPoint(day: satKey, key: "body_age", value: vRes.bodyAge),
-            ], deviceId: computedId)
-        }
-
-        // ── Steps ESTIMATE (WHOOP 4.0) — DAILY, keyed to each strap-only day ────────────────────────
-        // A WHOOP 4.0 sends no step count over BLE, so for days the phone DIDN'T also count steps we
-        // estimate them: calibrate the strap's daily MOTION VOLUME against the phone's real step count
-        // on the days both exist, then apply that personal coefficient to the strap-only days. Engine =
-        // StepsEstimateEngine (StrandAnalytics), fully unit-tested; this block is pure orchestration —
-        // gather points, fit, store under the same "-noop" source, mirror to ProfileStore for the UI.
-        //
-        // Idempotent: re-upserts the same (computedId, day, "steps_est") rows. Inert until there's a
-        // calibration — a single-source / no-phone user sees no estimate until they set a manual `k`.
-        //
-        // Calibration window: a generous 60 days (not just the 7 the weekly engines use) so enough
-        // both-have days accumulate to fit. Reference steps = the apple-health daily `steps` value
-        // (the same source the dashboard's `steps` metric reads, Repository.swift). Motion = the
-        // [localMidnight, +24h) gravity volume, the same calendar-day window the daily totals use.
-        let stepsCalDays = 60
-        let calOldest = AnalyticsEngine.dayString(
-            nowLocalMidnight - (stepsCalDays - 1) * 86_400, offsetSec: tzOffset)
-        // Phone reference steps per day, from the apple-health daily rows (steps > 0 only).
-        let appleRows = (try? await store.dailyMetrics(deviceId: Repository.appleHealthSource,
-                                                       from: calOldest, to: newestDay)) ?? []
-        var refStepsByDay: [String: Double] = [:]
-        for r in appleRows where (r.steps ?? 0) > 0 { refStepsByDay[r.day] = Double(r.steps!) }
-        // Per-day motion volume over the calibration window, read from the owner-resolved strap streams.
-        // (Owner resolution mirrors the scoring loop; one device installs resolve to `deviceId`.)
-        var motionByDay: [String: Double] = [:]
-        for off in 0..<stepsCalDays {
-            let dayMid = Self.midnightLocal(nowLocalMidnight - off * 86_400, offsetSec: tzOffset)
-            let dayEnd = dayMid + 86_400 - 1
-            let dayKey = AnalyticsEngine.dayString(dayMid, offsetSec: tzOffset)
-            let owner = await resolveDayOwner(day: dayKey, from: dayMid, to: dayEnd, store: store,
-                                              devices: regDevices, activeId: regActiveId,
-                                              registry: registry)
-            let grav = (try? await store.gravitySamples(deviceId: owner, from: dayMid, to: dayEnd,
-                                                        limit: 200_000)) ?? []
-            let m = StepsEstimateEngine.dayMotionIntensity(grav)
-            if m > 0 { motionByDay[dayKey] = m }
-        }
-        // Build calibration points only for days with BOTH a motion volume and a real phone step count.
-        let calPoints = motionByDay.compactMap { (day, motion) -> StepsEstimateEngine.CalibrationPoint? in
-            guard let s = refStepsByDay[day] else { return nil }
-            return StepsEstimateEngine.CalibrationPoint(motion: motion, steps: s)
-        }
-        if let cal = StepsEstimateEngine.calibrate(calPoints, manualOverride: profile.stepsManualOverride) {
-            // Estimate + upsert for each recent scored day that has motion but NO real phone step count.
-            var estPts: [MetricPoint] = []
-            for dm in dailies where refStepsByDay[dm.day] == nil {
-                guard let motion = motionByDay[dm.day],
-                      let est = StepsEstimateEngine.estimate(motion: motion, calibration: cal) else { continue }
-                estPts.append(MetricPoint(day: dm.day, key: "steps_est", value: Double(est)))
-            }
-            if !estPts.isEmpty { _ = try? await store.upsertMetricSeries(estPts, deviceId: computedId) }
-            // Mirror the fit into ProfileStore so the Settings/Steps screen can show + adjust it.
-            profile.stepsCalibrationCoefficient = cal.coefficient
-            profile.stepsCalibrationSampleDays = cal.sampleDays
-            profile.stepsCalibrationConfidence = cal.confidence
-            profile.stepsCalibrationManual = cal.manual
-        }
-
-        // Drop any freshly-detected session that overlaps a night the user has already hand-corrected.
-        // A detected onset can drift second-to-second as more raw data arrives, so without this the
-        // re-detected night would upsert as a SECOND row beside the edited one (different startTs ⇒ no
-        // ON CONFLICT match), and mergeDay would DOUBLE-COUNT both into an inflated time-in-bed. The
-        // edited row is already stored (preserved by the upsert guard), so we simply don't re-insert its
-        // detected twin. Sleep has no delete-reinsert pass (unlike dailyMetric/workout), so this is the
-        // idempotency guard for the edited case. (#318)
-        let editedWindows = editedRows.map { (start: $0.effectiveStartTs, end: $0.endTs) }
-        let cachedSleepKept = cachedSleep.filter { s in
-            !editedWindows.contains { s.startTs < $0.end && $0.start < s.endTs }   // time-overlap test
-        }
-        if !cachedSleepKept.isEmpty { _ = try? await store.upsertSleepSessions(cachedSleepKept, deviceId: computedId) }
+        if !cachedSleep.isEmpty { _ = try? await store.upsertSleepSessions(cachedSleep, deviceId: computedId) }
         // Make re-detection idempotent across runs: clear the prior computed detected workouts in the
         // scored window (a bout's startTs can drift as more HR arrives, which would otherwise orphan
         // stale rows under the (deviceId,startTs,sport) key), then re-insert.
         _ = try? await store.deleteWorkouts(deviceId: computedId, sport: "detected",
                                             from: windowStart, to: now)
         if !workoutRows.isEmpty { _ = try? await store.upsertWorkouts(workoutRows, deviceId: computedId) }
-
-        // #137: a manually-started workout is scored from sparse live HR at save time — near-zero
-        // calories/strain on a 5/MG. Now that offloaded HR may cover the window, re-score the
-        // under-sampled ones from that denser data.
-        await rescoreManualWorkouts(store: store, profile: up)
 
         results = out
         note = out.isEmpty

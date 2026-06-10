@@ -18,7 +18,10 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.noop.NoopApplication
 import com.noop.R
+import com.noop.analytics.IllnessWatch
+import com.noop.notif.IllnessAlertNotifier
 import com.noop.ui.MainActivity
+import com.noop.ui.NoopPrefs
 import com.noop.widget.WidgetSnapshot
 import com.noop.widget.WidgetSnapshotStore
 import kotlinx.coroutines.CoroutineScope
@@ -59,33 +62,10 @@ class WhoopConnectionService : Service() {
      *  connect, plus any OS restart), so we cancel the old one before launching a new one. */
     private var notifyJob: Job? = null
 
-    /** Watches [GpsSession] and runs the platform location stream while a GPS workout is active. This
-     *  is what makes route tracking survive the screen turning off (#215): the collection lives on the
-     *  always-on service, not the Activity-scoped ViewModel that Android cancels when it's cleared. */
-    private var gpsGateJob: Job? = null
-
-    /** The actual location collector, alive only while a GPS workout is in flight. Cancelled (which
-     *  removes the LocationManager updates via the stream's awaitClose) the moment the workout ends. */
-    private var gpsJob: Job? = null
-
-    /** Platform-GPS wrapper (no Google Play Services). Lazily built — the service holds a Context. */
-    private val locationTracker by lazy { LocationTracker(this) }
-
     /** Last illness-watch evaluation seen by the collector — clear→raised is the notify edge.
      *  In-memory on purpose: the persisted once-a-day gate (NoopPrefs) handles dedupe across
      *  process restarts and the AppViewModel call site. */
     private var lastIllnessAlert: String? = null
-
-    /** Smart-alarm light-sleep watcher (#207). Feeds the live HR while we're inside the wake window
-     *  and, on a lighter-phase reading, advances the GUARANTEED alarm earlier. It can only ever move
-     *  the alarm earlier within the window — the hard deadline scheduled via AlarmManager is the floor
-     *  of safety, so if BLE drops or no light sleep is found the user is still woken at the window end.
-     *  The detector is reset each time we (re)enter a window. */
-    private val sleepWatcher = SleepWindowWatcher()
-    private var inAlarmWindow = false
-
-    /** The smart-alarm HR collector, alive for the life of the service. */
-    private var alarmJob: Job? = null
 
     private val ble get() = (application as NoopApplication).ble
     private val repo get() = (application as NoopApplication).repository
@@ -125,15 +105,28 @@ class WhoopConnectionService : Service() {
                 repo.daysMergedFlow("my-whoop").catch { emit(emptyList()) },
             ) { state, days ->
                 val todayKey = java.time.LocalDate.now().toString()
-                state to days.lastOrNull { it.day == todayKey }?.recovery
+                Triple(
+                    state,
+                    days.lastOrNull { it.day == todayKey }?.recovery,
+                    // Illness watch in the background (gated on the opt-out pref): the FGS is the
+                    // only long-lived collector, so this is what makes the early-warning reach a
+                    // user who hasn't opened the app today.
+                    if (NoopPrefs.illnessWatch(this@WhoopConnectionService)) IllnessWatch.evaluate(days) else null,
+                )
             }.catch { /* belt-and-braces: a frozen notification beats a dead process */ }
                 // conflate + collect, NOT collectLatest (#82): the widget push suspends in Glance
                 // machinery longer than the live-HR emission interval, so collectLatest cancelled
                 // every push mid-flight and the widget starved on stale data the moment HR started
                 // streaming. Conflation still processes only the latest value — just without the axe.
                 .conflate()
-                .collect { (state, recovery) ->
+                .collect { (state, recovery, illness) ->
                 postNotification(state, recovery)
+                // Banner transition (clear → raised) → real system notification; the notifier's
+                // persisted day gate dedupes against the app-open (AppViewModel) call site.
+                if (lastIllnessAlert == null && illness != null) {
+                    IllnessAlertNotifier.onEvaluated(this@WhoopConnectionService, illness)
+                }
+                lastIllnessAlert = illness
                 // Feed the home-screen widget from the same stream — this service is its heartbeat
                 // while the app UI is closed. Throttled + no-op without a placed widget (the store
                 // checks both); runCatching so a Glance hiccup never tears down the connection.

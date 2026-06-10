@@ -97,6 +97,16 @@ struct RepositoryFreshness: Equatable, Sendable {
     var hasAnyHistory: Bool { importedDays > 0 || computedDays > 0 || appleDays > 0 }
 }
 
+/// Per-day sleep figures the WHOOP export carried verbatim (metricSeries rows written by
+/// WhoopImporter under the imported deviceId). SleepView prefers these over its on-device
+/// APPROXIMATE recomputations.
+struct ImportedSleepFigures: Equatable {
+    var performancePct: Double?   // "sleep_performance", 0–100
+    var consistencyPct: Double?   // "sleep_consistency", 0–100
+    var needMin: Double?          // "sleep_need_min", minutes
+    var debtMin: Double?          // "sleep_debt_min", minutes
+}
+
 /// Read model over the on-device WhoopStore. Opens its own handle (WAL + busy-timeout makes the
 /// two-handle BLEManager+Repository pattern safe) and publishes the dashboard caches the screens bind to.
 @MainActor

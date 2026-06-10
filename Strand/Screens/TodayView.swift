@@ -277,6 +277,27 @@ struct TodayView: View {
     }
     #endif
 
+    /// Recovery cold-start: recovery is nil until the HRV baseline crosses the seed gate
+    /// (Baselines.minNightsSeed valid nights). While calibrating, this is the count of nights
+    /// banked so far — it drives an honest "Calibrating — N of 4 nights" on the recovery ring,
+    /// the synthesis card and the Key Metrics tile instead of a bare empty state. It self-clears
+    /// the moment recovery populates, and never claims "calibrating" at/above the seed gate.
+    /// Mirrors Android TodayScreen.recoveryCalibrationNights (7b5f212).
+    private var recoveryCalibration: Int? {
+        RecoveryScorer.calibrationNights(nightlyHrv: repo.days.map(\.avgHrv),
+                                         hasRecovery: repo.today?.recovery != nil)
+    }
+
+    /// Synthesis-card copy while the recovery baseline calibrates; nil otherwise. Built as
+    /// LocalizedStringKey literals so the String Catalog picks up the %lld patterns.
+    private var calibrationStatus: LocalizedStringKey? {
+        recoveryCalibration == nil ? nil : "Calibrating"
+    }
+    private var calibrationDetail: LocalizedStringKey? {
+        guard let n = recoveryCalibration else { return nil }
+        return "Learning your baseline — \(n) of \(Baselines.minNightsSeed) nights."
+    }
+
     var body: some View {
         ScreenScaffold(title: scaffoldTitle, onRefresh: { await repo.refresh() }) {
             VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
@@ -574,91 +595,54 @@ struct TodayView: View {
         let d = displayDay
         let score = d?.recovery
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            // The WHOOP-style three-ring hero leads the screen directly — the "AT A GLANCE / Today's
-            // Synthesis" header was redundant with the rings, so it's gone. Charge centred + enlarged,
-            // flanked by smaller Rest and Effort rings over the scenic backdrop.
-            scoreHeroRow(d: d, score: score)
-
-            // The plain-English read-out — the gold Synthesis card — carries the greeting + the
-            // SOLID/CALIBRATING data-confidence pill in its top-right (moved off the removed header).
-            InsightCard(
-                category: "Synthesis",
-                status: calibrationStatus ?? "\(hrvInsightStatus(d, score: score))",
-                detail: calibrationDetail ?? "\(hrvInsightDetail(d, score: score))",
-                statusColor: score.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textTertiary,
-                tint: StrandPalette.chargeColor
-            )
-            .overlay(alignment: .topTrailing) {
-                HStack(spacing: 8) {
-                    Text(greetingWord)
-                        .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                    recoveryStatePill(score: score)
+            SectionHeader("Today’s Synthesis", overline: "At a glance",
+                          trailing: greetingWord)
+            HStack(alignment: .top, spacing: NoopMetrics.gap) {
+                // Left: the signature ring in a card. When recovery is nil the ring's own center
+                // label (which would read "0 · DEPLETED") and hover are hidden and an honest
+                // overlay takes over: "Calibrating · N of 4 nights" while the baseline seeds,
+                // else "No Data". Mirrors Android TodayScreen.TodayRecoveryRing (7b5f212).
+                NoopCard {
+                    ZStack {
+                        RecoveryRing(
+                            score: score ?? 0,
+                            supporting: ringSupporting(d),
+                            diameter: 168,
+                            showsLabel: score != nil,
+                            showsHover: score != nil
+                        )
+                        if score == nil {
+                            VStack(spacing: 4) {
+                                if let n = recoveryCalibration {
+                                    Text("Calibrating")
+                                        .font(StrandFont.title2)
+                                        .foregroundStyle(StrandPalette.textTertiary)
+                                    Text("\(n) of \(Baselines.minNightsSeed) nights")
+                                        .font(StrandFont.footnote)
+                                        .foregroundStyle(StrandPalette.textSecondary)
+                                } else {
+                                    Text("No data")
+                                        .font(StrandFont.title2)
+                                        .foregroundStyle(StrandPalette.textTertiary)
+                                    Text(ringSupporting(d))
+                                        .font(StrandFont.footnote)
+                                        .foregroundStyle(StrandPalette.textSecondary)
+                                }
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(18)
-            }
+                .frame(maxWidth: .infinity, alignment: .center)
 
-            // Honest "why is Effort 0?" caption (#482/#480) — only when today's Effort is a real
-            // near-zero, so a calm day reads as explained rather than broken.
-            if let note = effortZeroNote {
-                HStack(alignment: .top, spacing: 6) {
-                    Image(systemName: "info.circle")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.effortColor)
-                    Text(note)
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.horizontal, 2)
-                .accessibilityElement(children: .combine)
-            }
-
-            // HRV / Resting HR / Respiratory — the vitals that drive recovery, below the guidance.
-            recoveryVitalsCard(d)
-        }
-    }
-
-    // MARK: Screen-4 — data-confidence pill, vitals metric card, HRV-baseline insight
-
-    /// The SOLID / CALIBRATING data-confidence chip beside the hero title (README screen 4).
-    /// SOLID (gold) once today carries a settled recovery score; CALIBRATING (slate) while the
-    /// HRV baseline is still forming (it shows the running "N of 4" count); for a navigated past
-    /// day with no score it falls back to CALIBRATING without a count. Drives off the SAME
-    /// recovery / calibration bindings the rings use — presentation only.
-    @ViewBuilder
-    private func recoveryStatePill(score: Double?) -> some View {
-        if score != nil {
-            ScoreStatePill(.solid)
-        } else if let n = recoveryCalibration {
-            ScoreStatePill(.calibrating, text: "Calibrating — \(n) of \(Baselines.minNightsSeed)")
-        } else {
-            ScoreStatePill(.calibrating)
-        }
-    }
-
-    /// Screen-4 "metric card": HRV / Resting HR / Respiratory as a stack of labelled metric rows
-    /// inside one frosted card — the three vitals that feed recovery. HRV reads teal (its biometric
-    /// hue), Resting HR burnt-orange, Respiratory gold. Values come straight from the selected day's
-    /// `DailyMetric` (respiratory falls back to the loaded sparkline tail, as the tile does), so this
-    /// changes no data — it only re-presents existing bindings as the README's metric-row component.
-    @ViewBuilder
-    private func recoveryVitalsCard(_ d: DailyMetric?) -> some View {
-        NoopCard(tint: StrandPalette.chargeColor) {
-            VStack(spacing: 0) {
-                metricRow(icon: "waveform.path.ecg", label: "HRV",
-                          value: d?.avgHrv.map { "\(Int($0.rounded()))" } ?? "—", unit: "ms",
-                          tint: StrandPalette.metricCyan)
-                Divider().overlay(StrandPalette.hairline)
-                metricRow(icon: "heart.fill", label: "Resting HR",
-                          value: d?.restingHr.map { "\($0)" } ?? "—", unit: "bpm",
-                          tint: StrandPalette.metricRose)
-                Divider().overlay(StrandPalette.hairline)
-                metricRow(icon: "lungs.fill", label: "Respiratory",
-                          value: d?.respRateBpm.map { String(format: "%.1f", $0) }
-                              ?? latestString("resp_rate", decimals: 1),
-                          unit: "rpm",
-                          tint: StrandPalette.accent)
+                // Right: the plain-English read-out, equal width.
+                InsightCard(
+                    category: "Recovery",
+                    status: calibrationStatus ?? "\(synthesisWord(score))",
+                    detail: calibrationDetail ?? "\(synthesisDetail(d))",
+                    statusColor: score.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textTertiary
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -713,20 +697,90 @@ struct TodayView: View {
     @ViewBuilder
     private var metricsSection: some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            // The section header keeps its "14-day trend" trailing label; an Edit control sits beside it
-            // to open the local layout editor (#251). No new nav destination — a sheet over Today.
-            HStack(alignment: .firstTextBaseline) {
-                SectionHeader("Key Metrics", overline: "\(selectedDayOverline)", trailing: "14-day trend")
-                Button {
-                    showingMetricsEditor = true
-                } label: {
-                    Label("Edit", systemImage: "slider.horizontal.3")
-                        .font(StrandFont.footnote)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(StrandPalette.accent)
-                .accessibilityLabel("Edit Key Metrics")
-                .help("Choose which Key Metrics show and reorder them")
+            SectionHeader("Key Metrics", overline: "Today", trailing: "14-day trend")
+            LazyVGrid(columns: grid, alignment: .leading, spacing: NoopMetrics.gap) {
+                StatTile(
+                    label: "Recovery",
+                    value: d?.recovery.map { "\(Int($0.rounded()))%" }
+                        ?? recoveryCalibration.map { "\($0)/\(Baselines.minNightsSeed)" } ?? "—",
+                    caption: d?.recovery.map { StrandPalette.recoveryState($0).capitalized }
+                        ?? recoveryCalibration.map { _ in "Calibrating" },
+                    accent: d?.recovery.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textPrimary,
+                    sparkline: sparks["recovery"],
+                    sparkColor: StrandPalette.accent
+                )
+                StatTile(
+                    label: "Day Strain",
+                    value: d?.strain.map { String(format: "%.1f", $0) } ?? "—",
+                    caption: "of 21",
+                    accent: d?.strain.map { StrandPalette.strainColor($0) } ?? StrandPalette.textPrimary,
+                    sparkline: sparks["strain"],
+                    sparkColor: StrandPalette.strain066
+                )
+                StatTile(
+                    label: "Sleep",
+                    value: sleepValue(d),
+                    caption: d?.efficiency.map { String(format: "%.0f%% eff", $0) },
+                    accent: StrandPalette.textPrimary,
+                    sparkline: sparks["sleep_total_min"],
+                    sparkColor: StrandPalette.metricPurple
+                )
+                StatTile(
+                    label: "HRV",
+                    value: d?.avgHrv.map { "\(Int($0.rounded()))" } ?? "—",
+                    caption: "ms",
+                    accent: StrandPalette.metricPurple,
+                    sparkline: sparks["hrv"],
+                    sparkColor: StrandPalette.metricPurple
+                )
+                StatTile(
+                    label: "Resting HR",
+                    value: d?.restingHr.map { "\($0)" } ?? "—",
+                    caption: "bpm",
+                    accent: StrandPalette.metricRose,
+                    sparkline: sparks["rhr"],
+                    sparkColor: StrandPalette.metricRose
+                )
+                StatTile(
+                    label: "Blood Oxygen",
+                    value: d?.spo2Pct.map { String(format: "%.0f%%", $0) } ?? "—",
+                    caption: "SpO₂",
+                    accent: StrandPalette.metricCyan,
+                    sparkline: sparks["spo2"],
+                    sparkColor: StrandPalette.metricCyan
+                )
+                StatTile(
+                    label: "Respiratory",
+                    value: d?.respRateBpm.map { String(format: "%.1f", $0) } ?? latestString("resp_rate", decimals: 1),
+                    caption: "rpm",
+                    accent: StrandPalette.accent,
+                    sparkline: sparks["resp_rate"],
+                    sparkColor: StrandPalette.accent
+                )
+                StatTile(
+                    label: "Steps",
+                    value: aLatest?.steps.map { intString(Double($0)) } ?? latestString("steps", decimals: 0),
+                    caption: "today",
+                    accent: StrandPalette.metricCyan,
+                    sparkline: sparks["steps"],
+                    sparkColor: StrandPalette.metricCyan
+                )
+                StatTile(
+                    label: "Weight",
+                    value: aLatest?.weightKg.map { String(format: "%.1f kg", $0) } ?? latestString("weight", decimals: 1, unit: "kg"),
+                    caption: "latest",
+                    accent: StrandPalette.accent,
+                    sparkline: sparks["weight"],
+                    sparkColor: StrandPalette.accent
+                )
+                StatTile(
+                    label: "Calories",
+                    value: caloriesValue(aLatest),
+                    caption: "active",
+                    accent: StrandPalette.metricAmber,
+                    sparkline: sparks["active_kcal"],
+                    sparkColor: StrandPalette.metricAmber
+                )
             }
             // Render the enabled tiles in the saved order; an empty layout still shows the default set.
             LazyVGrid(columns: grid, alignment: .leading, spacing: NoopMetrics.gap) {
@@ -900,16 +954,6 @@ struct TodayView: View {
                         present: !appleDays.isEmpty,
                         detail: "\(appleDays.count) days · \(workouts.filter { WorkoutSource.isAppleHealth($0.source) }.count) workouts"
                     )
-                    if xiaomiDays > 0 {
-                        Divider().overlay(StrandPalette.hairline)
-                        sourceRow(
-                            badge: "Mi Band",
-                            tint: StrandPalette.metricAmber,
-                            present: true,
-                            detail: "\(xiaomiDays) days · \(xiaomiSleeps) sleeps"
-                        )
-                    }
-                    strapBatteryRow
                     Divider().overlay(StrandPalette.hairline)
                     strapSyncRow
                 }
@@ -961,70 +1005,6 @@ struct TodayView: View {
                 }
             }
         }
-    }
-
-    /// Strap battery on the dashboard (#159) — the live reading the keep-alive refreshes, so a glance
-    /// covers charge without opening Live. Rendered ONLY while a strap is connected AND a reading
-    /// exists; otherwise the row (and its divider) isn't there at all — no empty state.
-    @ViewBuilder
-    private var strapBatteryRow: some View {
-        if live.connected, let pct = live.batteryPct {
-            Divider().overlay(StrandPalette.hairline)
-            HStack(spacing: 10) {
-                SourceBadge("Strap battery", tint: batteryTint(pct))
-                Spacer()
-                HStack(spacing: 5) {
-                    Image(systemName: batterySymbol(pct))
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(batteryTint(pct))
-                    Text("\(Int(pct.rounded()))%")
-                        .font(StrandFont.captionNumber)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Strap battery \(Int(pct.rounded())) percent\(live.charging == true ? ", charging" : "")")
-            }
-        }
-    }
-
-    /// Battery tint — same thresholds as the menu-bar stat (MenuBarContent.batteryTone).
-    private func batteryTint(_ pct: Double) -> Color {
-        switch pct {
-        case ..<15: return StrandPalette.statusCritical
-        case ..<35: return StrandPalette.statusWarning
-        default:    return StrandPalette.statusPositive
-        }
-    }
-
-    /// Level-banded battery glyph; the bolt variant when the strap reports charging.
-    private func batterySymbol(_ pct: Double) -> String {
-        if live.charging == true { return "battery.100.bolt" }
-        switch pct {
-        case ..<13: return "battery.0"
-        case ..<38: return "battery.25"
-        case ..<63: return "battery.50"
-        case ..<88: return "battery.75"
-        default:    return "battery.100"
-        }
-    }
-
-    // MARK: - Scoring-guide info affordance
-
-    /// A small ⓘ that opens the scoring guide at the given score's section. Sized + tinted as
-    /// unobtrusive chrome so it sits in a tile/card corner without competing with the value.
-    private func scoreInfoButton(_ section: ScoreSection) -> some View {
-        Button {
-            guideSection = section
-        } label: {
-            Image(systemName: "info.circle")
-                .font(.system(size: 13, weight: .regular))
-                .foregroundStyle(StrandPalette.textTertiary)
-                .padding(8)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("How \(section.rawValue.capitalized) is calculated")
-        .help("How this score is calculated")
     }
 
     // MARK: - Loading
