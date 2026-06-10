@@ -326,38 +326,6 @@ data class WorkoutRow(
 )
 
 /**
- * Durable "this detected bout is not a workout" marker (#107). The IntelligenceEngine wipes +
- * re-derives sport="detected" rows under "<deviceId>-noop" every run, so a plain delete only hides a
- * bout until the next re-detect recreates it. This table is INDEPENDENT of that churn: a detected row
- * is filtered out at read time whenever it OVERLAPS a marker's [startTs, endTs] span, so dismissal is
- * permanent — and span-overlap (not an exact-key match) survives the small startTs DRIFT a bout's
- * boundary can take as more HR arrives, matching the macOS dismissed-span semantics exactly.
- *
- * PK (deviceId, startTs) — one marker per detected start; `endTs` is the span end. Android-only table
- * (no GRDB twin): the macOS read model can't add a column to its shared workout struct, so macOS
- * persists the equivalent as a UserDefaults "startTs:endTs" span list. Added by MIGRATION_4_5.
- */
-@Entity(tableName = "dismissedWorkout", primaryKeys = ["deviceId", "startTs"])
-data class DismissedWorkout(
-    val deviceId: String,
-    val startTs: Long,
-    val endTs: Long,
-)
-
-/**
- * Durable tombstone for a user-DELETED sleep session (#33): keeps a deleted computed night from being
- * re-derived by the recompute, mirroring [DismissedWorkout] (#107). PK (deviceId, startTs) — keyed on
- * the deleted session's start; `endTs` is the span the recompute's overlap test uses (a re-detected
- * onset can drift second-to-second). Android-only (iOS has no sleep-delete path). Added by MIGRATION_9_10.
- */
-@Entity(tableName = "dismissedSleep", primaryKeys = ["deviceId", "startTs"])
-data class DismissedSleep(
-    val deviceId: String,
-    val startTs: Long,
-    val endTs: Long,
-)
-
-/**
  * Cached Apple-Health daily aggregate. Swift `appleDaily` (v8 — JournalWorkoutAppleCache.swift).
  * Natural key (deviceId, day) where day is "YYYY-MM-DD". All metric columns nullable.
  */
