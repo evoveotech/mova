@@ -180,14 +180,11 @@ private struct HeartRateSection: View {
     /// Rolling buffer of recently-streamed live HR (newest last), so the hero graph builds a real
     /// continuous time-series instead of collapsing to a 2-point flat line when the strap streams HR
     /// but little/no R-R (the #105 case — Live HR works, but the Health graph showed only 2 samples).
-    /// Each sample now carries the wall-clock time it arrived so the hero renders a real time x-axis
-    /// (#198 — the chart had no time axis, so an iPhone user with no hover had no time context).
     /// Capped to ~3 min @ ~1 Hz; resets when the view is recreated, which is fine for a live trace.
-    @State private var hrHistory: [LiveHRSample] = []
+    @State private var hrHistory: [Double] = []
 
-    /// HR to display: the spike-filtered median (model.bpm, #39) when available — raw live.heartRate
-    /// carries PPG harmonic spikes (real ~92 read as 170+); AppModel.bpm's doc mandates "every screen
-    /// should show THIS". Falls back to the reported value, then R-R-derived, only until the median has a sample.
+    /// HR to display: reported value when >0, else derived from the latest R-R
+    /// interval (the strap streams R-R even when its HR field reads 0).
     private var displayHR: Int? {
         if let hr = model.bpm, hr > 0 { return hr }
         if let hr = live.heartRate, hr > 0 { return hr }
@@ -213,13 +210,12 @@ private struct HeartRateSection: View {
         }
     }
 
-    /// A short, time-stamped HR series for the hero chart (newest last).
-    /// Prefers the accumulated live-HR time-series — that's what a "live" graph should show, and it
-    /// keeps growing even when the strap streams HR but sparse R-R (#105). Falls back to R-R-derived
-    /// beats, then a flat line at the current HR. The R-R / flat fallbacks have no real per-sample
-    /// timestamps, so we synthesise a 1 Hz trailing window ending "now" — the x-axis still reads as
-    /// clock time and scrolls, matching the live buffer's behaviour (#198).
-    private func hrSeries(_ hr: Int?) -> [LiveHRSample] {
+    /// A short HR series for the hero sparkline, derived from streamed R-R intervals
+    /// (newest last). Falls back to a flat line at the current HR when R-R is sparse.
+    private func hrSeries(_ hr: Int?) -> [Double] {
+        // Prefer the accumulated live HR time-series — that's what a "live" graph should show, and it
+        // keeps growing even when the strap streams HR but sparse R-R (#105). Fall back to R-R-derived
+        // beats, then a flat line at the current HR.
         if hrHistory.count > 1 { return hrHistory }
         let beats = live.rr.suffix(60).compactMap { rr -> Double? in
             rr > 0 ? 60_000.0 / Double(rr) : nil
@@ -280,6 +276,12 @@ private struct HeartRateSection: View {
             // continuous, time-stamped series — feeding the time x-axis (#198) and the #105 trace.
             guard let v = newHR else { return }
             hrHistory.append(LiveHRSample(date: Date(), bpm: Double(v)))
+            if hrHistory.count > 180 { hrHistory.removeFirst(hrHistory.count - 180) }
+        }
+        .onChange(of: displayHR) { newHR in
+            // Append each new live HR reading so the hero graph grows a continuous time-series (#105).
+            guard let v = newHR else { return }
+            hrHistory.append(Double(v))
             if hrHistory.count > 180 { hrHistory.removeFirst(hrHistory.count - 180) }
         }
     }
