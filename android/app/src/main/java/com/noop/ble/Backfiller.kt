@@ -1,7 +1,6 @@
 package com.noop.ble
 
 import android.content.Context
-import com.noop.data.InsertCounts
 import com.noop.data.StreamBatch
 import com.noop.data.WhoopRepository
 import com.noop.protocol.DeviceFamily
@@ -66,29 +65,6 @@ class Backfiller(
      * (#78 fork)
      */
     private val onChunkCommitted: (StreamBatch) -> Unit = {},
-    /**
-     * Per-console-only chunk hook (#77 family): a chunk arrived with frames but decoded no rows and
-     * held no genuine rejects — pure diagnostic/console output. Lets the client tally a completed-but-
-     * empty offload (the strap isn't banking) without false-positiving a normal caught-up sync.
-     */
-    private val onConsoleChunk: () -> Unit = {},
-    /**
-     * Diagnostic sink into the strap log. Lets [finishChunk] surface a chunk that arrived with frames
-     * but decoded to ZERO rows — the otherwise-invisible silent-data-loss case (frames failing CRC /
-     * an unmapped layout are dropped, the chunk looks empty, the trim acks past them). Without this a
-     * "zero data" strap log shows healthy "acked chunk" lines while data is being discarded (#77). */
-    private val log: (String) -> Unit = {},
-    /**
-     * Durable archive for HISTORICAL_DATA record frames that FAILED decode, called BEFORE the chunk
-     * is acked. The strap frees acked history, so these raw bytes are the user's ONLY remaining copy
-     * of an unmapped firmware's records — archiving them preserves the data for a later release that
-     * maps the layout AND provides the corpus that mapping needs (#77 / #91). Return false ONLY when
-     * the archive could not be made durable (a write failure — NOT the archive-full case): finishChunk
-     * then does NOT advance the cursor or ack, so the strap keeps the records and re-sends them (same
-     * invariant as a failed repository insert). The default keeps old behaviour for tests/callers that
-     * do not wire an archive (no archive → nothing to preserve → proceed).
-     */
-    private val rejectedSink: (frames: List<ByteArray>, trim: Long) -> Boolean = { _, _ -> true },
     /**
      * The (device, wall) clock reference. type-47 records carry their OWN real unix timestamp so
      * the offset is a no-op for them; this is supplied only for the REALTIME_RAW_DATA fallback and
@@ -272,14 +248,8 @@ class Backfiller(
                 }
             }
             try {
-                val counts = repository.insert(decoded, deviceId) // DECODED FIRST (durable)
+                repository.insert(decoded, deviceId) // DECODED FIRST (durable)
                 committed = decoded
-                // Success-side observability (#150): tally what actually persisted so the session can emit
-                // "persisted N rows (M with motion) across K night(s)" — the win-rate signal we never logged.
-                val (rows, motion, nights) = chunkTally(counts, decoded.gravity.map { it.ts } + decoded.hr.map { it.ts })
-                sessionRowsPersisted += rows
-                sessionMotionRows += motion
-                sessionNightKeys.addAll(nights)
             } catch (t: Throwable) {
                 return // do NOT advance/ack — chunk was never durably committed
             }
@@ -295,7 +265,6 @@ class Backfiller(
         }
 
         ackTrim(trim, endData)
-        lastAckedTrim = trim   // #364: record the advanced cursor for the auto-continue spin-detector
         committed?.takeIf { !it.isEmpty }?.let(onChunkCommitted)
     }
 

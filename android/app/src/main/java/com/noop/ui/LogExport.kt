@@ -177,79 +177,45 @@ object LogExport {
     }
 
     /**
-     * Empty-state message when there's no raw capture to include (#32). Accurate per device + toggle:
-     * a 4.0 can never produce one (5/MG-only feature); a 5/MG needs the toggle on + a history sync;
-     * if the toggle is already on, don't tell them to enable it again. `sharingLog` adds the log tail.
-     */
-    private fun noCaptureMsg(context: Context, whoop5Connected: Boolean, sharingLog: Boolean): String {
-        val tail = if (sharingLog) " Sharing the strap log." else ""
-        return when {
-            !whoop5Connected ->
-                "Raw capture records WHOOP 5/MG history syncs and doesn't apply to WHOOP 4.0 (already fully decoded).$tail"
-            !PuffinExperiment.from(context).isCaptureEnabled ->
-                "No raw capture yet — turn on \"Record 5/MG raw capture\" above, then let a history sync run.$tail"
-            else ->
-                "Raw capture is on — let a 5/MG history sync run, then try again.$tail"
-        }
-    }
-
-    /**
      * Shares the opt-in 5/MG raw backfill capture (JSONL of every frame from history syncs) for the
      * puffin biometric decode effort (#78). Copies filesDir → cache (the FileProvider path already
      * covers cache/logs) and prepends a header with an informed-consent line: the file holds raw
      * biometric frames and the strap's own console text.
      */
-    fun shareWhoop5Capture(context: Context, whoop5Connected: Boolean) {
+    fun shareWhoop5Capture(context: Context) {
         runCatching {
-            val out = writeCaptureFile(context)
-            if (out == null) {
-                Toast.makeText(context, noCaptureMsg(context, whoop5Connected, sharingLog = false), Toast.LENGTH_LONG).show()
+            val main = File(context.filesDir, com.noop.ble.WhoopBleClient.WHOOP5_CAPTURE_FILE)
+            val prev = File(context.filesDir, "${com.noop.ble.WhoopBleClient.WHOOP5_CAPTURE_FILE}.1")
+            if (!main.exists() && !prev.exists()) {
+                Toast.makeText(
+                    context,
+                    "No capture yet — turn on \"Record 5/MG raw capture\", let a history sync run, then share again.",
+                    Toast.LENGTH_LONG,
+                ).show()
                 return
             }
+            val header = buildString {
+                appendLine("# NOOP 5/MG raw backfill capture (JSONL; one frame per line)")
+                appendLine("# App: ${BuildConfig.VERSION_NAME} (${BuildConfig.TIER}) · Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) · ${Build.MANUFACTURER} ${Build.MODEL}")
+                appendLine("# NOTE: contains raw biometric frames (heart rate, R-R, skin temp, motion) and the strap's console text — share only if you're comfortable with that.")
+            }
+            val dir = File(context.cacheDir, "logs").apply { mkdirs() }
+            val out = File(dir, "noop-whoop5-capture.jsonl")
+            out.outputStream().bufferedWriter().use { w ->
+                w.write(header)
+                // Oldest first: previous generation (if rotated), then the live file.
+                for (f in listOf(prev, main)) if (f.exists()) f.bufferedReader().use { r -> r.copyTo(w) }
+            }
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", out)
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(Intent.EXTRA_STREAM, fileUri(context, out))
+                putExtra(Intent.EXTRA_STREAM, uri)
                 putExtra(Intent.EXTRA_SUBJECT, "NOOP 5/MG protocol capture")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             context.startActivity(Intent.createChooser(send, "Share 5/MG capture"))
         }.onFailure {
             Toast.makeText(context, "Couldn't share the capture: ${it.message}", Toast.LENGTH_LONG).show()
-        }
-    }
-
-    /**
-     * One-tap matched-pair export (#510): share BOTH the raw 5/MG capture AND the strap log together in
-     * a single chooser (ACTION_SEND_MULTIPLE), each stamped with the same `yyMMdd-HHmm` minute, so a
-     * reporter/contributor hands over the frames and the context that produced them as one bundle. If
-     * there's no capture yet, falls back to sharing just the log so the tap isn't a dead end. Reuses the
-     * same file-builders the single-share paths use.
-     */
-    fun shareRawAndLog(context: Context, logText: String, whoop5Connected: Boolean) {
-        runCatching {
-            val logFile = writeStrapLogFile(context, logText)
-            val capture = writeCaptureFile(context)
-            if (capture == null) {
-                Toast.makeText(context, noCaptureMsg(context, whoop5Connected, sharingLog = true), Toast.LENGTH_LONG).show()
-                val send = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_STREAM, fileUri(context, logFile))
-                    putExtra(Intent.EXTRA_SUBJECT, "NOOP strap log")
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                context.startActivity(Intent.createChooser(send, "Share strap log"))
-                return
-            }
-            val uris = arrayListOf(fileUri(context, capture), fileUri(context, logFile))
-            val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
-                type = "text/plain"
-                putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-                putExtra(Intent.EXTRA_SUBJECT, "NOOP raw capture + strap log")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            context.startActivity(Intent.createChooser(send, "Share raw capture + log"))
-        }.onFailure {
-            Toast.makeText(context, "Couldn't export the pair: ${it.message}", Toast.LENGTH_LONG).show()
         }
     }
 }

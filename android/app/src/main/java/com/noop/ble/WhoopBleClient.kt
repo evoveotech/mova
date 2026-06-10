@@ -28,7 +28,6 @@ import com.noop.data.RrRow
 import com.noop.data.StreamBatch
 import com.noop.data.StreamPersistence
 import com.noop.data.WhoopRepository
-import com.noop.protocol.AlarmPayload
 import com.noop.protocol.BackfillCaptureJsonl
 import com.noop.protocol.BackfillCaptureRecord
 import com.noop.protocol.BackfillCaptureSummary
@@ -41,16 +40,10 @@ import com.noop.protocol.Streams
 import com.noop.protocol.Whoop5Config
 import com.noop.protocol.extractStreams
 import com.noop.analytics.IntelligenceEngine
-import com.noop.analytics.SedentaryDetector
-import com.noop.analytics.StressOnsetDetector
 import com.noop.analytics.UserProfile
-import com.noop.analytics.WorkoutDetector
 import com.noop.ingest.HealthConnectWriter
-import com.noop.ui.BiofeedbackPrefs
-import com.noop.ui.InactivityPrefs
 import com.noop.ui.NoopPrefs
 import com.noop.ui.ProfileStore
-import com.noop.ui.StressNudgeCenter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -373,18 +366,6 @@ class WhoopBleClient(
         private const val WHOOP5_HISTORY_RETRY_DELAY_MS = 700L
         /** Debounce between a committed backfill chunk and the on-device scoring pass it schedules. */
         private const val POST_BACKFILL_ANALYZE_DELAY_MS = 1_500L
-        /** #174: window after the last offload frame/HISTORY_COMPLETE during which a type-0x2F frame is
-         *  treated as trailing-historical, not live. Mirrors macOS deepPacketLiveCooldownSeconds (10s). */
-        private const val DEEP_PACKET_LIVE_COOLDOWN_MS = 10_000L
-
-        /** ATT MTU to request on connect. The default 23 caps every notification at 20 payload bytes,
-         *  so the historical offload fragments across many notifications (slow, more reassembly). 247
-         *  is what the official app requests (and the common BLE max), letting a full type-47 record
-         *  ride one packet. Benefits both families' offload. (PR #85, iHateSubscriptions) */
-        private const val GATT_MTU = 247
-        /** Proceed to service discovery even if onMtuChanged never fires (some stacks ignore
-         *  requestMtu); keeps connect from stalling behind the MTU exchange. */
-        private const val MTU_FALLBACK_MS = 1_500L
 
         /** 5/MG raw-capture file (app filesDir; shared via Settings → "Share 5/MG capture"). */
         const val WHOOP5_CAPTURE_FILE = "whoop5-backfill-capture.jsonl"
@@ -392,11 +373,6 @@ class WhoopBleClient(
          *  ~28k frames; 40k leaves headroom — his fork's 20k truncated real sessions, #78 fork). */
         private const val WHOOP5_CAPTURE_MAX_BYTES = 10L * 1024 * 1024
         private const val WHOOP5_CAPTURE_MAX_LINES = 40_000
-
-        /** Live-gesture freshness window (seconds). A DOUBLE_TAP / WRIST_* event only updates live state
-         *  if its event_timestamp is within this of wall-now, so a *replayed historical* gesture during a
-         *  backfill offload is ignored. Port of Swift FrameRouter.liveGestureWindowSeconds (#69). */
-        private const val LIVE_GESTURE_WINDOW_SECONDS = 45L
 
         /** Live-gesture freshness window (seconds). A DOUBLE_TAP / WRIST_* event only updates live state
          *  if its event_timestamp is within this of wall-now, so a *replayed historical* gesture during a
@@ -449,6 +425,9 @@ class WhoopBleClient(
             if (frame.size <= typeIndex) return false
             return when (frame[typeIndex].toInt() and 0xFF) {
                 47, 48, 49, 50, 56 -> true // HISTORICAL_DATA / EVENT / METADATA / CONSOLE_LOGS / PUFFIN_METADATA
+                // HISTORICAL_IMU_DATA_STREAM — a genuine 5/MG history BODY type (observed in bulk in
+                // real ACK-enabled hardware captures, #78 fork). 5/MG-only; never seen from a WHOOP 4.
+                52 -> family == DeviceFamily.WHOOP5
                 else -> false // 40 REALTIME_DATA, 43 REALTIME_RAW_DATA (live flood)
             }
         }
@@ -826,23 +805,6 @@ class WhoopBleClient(
         cursorStore = cursorStore,
         ackTrim = { trim, endData -> ackHistoricalChunk(trim, endData) },
         onChunkCommitted = { batch -> onBackfillChunkCommitted(batch) },
-        onConsoleChunk = { consoleChunksThisSession += 1 },
-        // #77/#91: archive undecodable frames before the ack. append() returns ok=true (written, or
-        // archive-full → still safe to ack) and THROWS only on a genuine write failure → return false
-        // so finishChunk holds the cursor/ack and the strap re-sends. The throw is mapped to the
-        // boolean contract HERE so nothing can escape into the offload drain loop.
-        rejectedSink = { frames, trim ->
-            try {
-                val r = rawHistoryArchive.append(frames, trim, connectedFamily)
-                if (r.written) log("Backfill: ${frames.size} undecodable frame(s) archived before ack")
-                else log("Backfill: ${frames.size} undecodable frame(s) NOT archived (archive full) — acking anyway")
-                r.ok
-            } catch (t: Throwable) {
-                log("Backfill: reject-archive write FAILED (${t.message}) — holding ack so the strap re-sends")
-                false
-            }
-        },
-        log = { s -> log(s) },
     )
 
     /**
@@ -852,7 +814,6 @@ class WhoopBleClient(
      * foreground service alive). Mirrors the AppViewModel loop's profile + writeback behaviour. (#78 fork)
      */
     private fun onBackfillChunkCommitted(batch: StreamBatch) {
-        decodedChunksThisSession += 1   // invoked once per non-empty decoded chunk (#77 family tally)
         if (!analyzeAfterBackfillScheduled.compareAndSet(false, true)) return
         ioScope.launch {
             try {
@@ -863,7 +824,6 @@ class WhoopBleClient(
                     heightCm = profileStore.heightCm,
                     age = profileStore.age.toDouble(),
                     sex = profileStore.sex,
-                    stepTicksPerStep = profileStore.stepTicksPerStep,
                 )
                 runCatching {
                     IntelligenceEngine.analyzeRecent(
@@ -871,33 +831,10 @@ class WhoopBleClient(
                         profile = profile,
                         importedDeviceId = deviceId,
                         maxHROverride = profileStore.hrMaxOverride.takeIf { it > 0 }?.toDouble(),
-                        // Steps-estimate calibration: honor the user's manual override and persist the fit
-                        // after a backfill too, so the Settings/Steps screen reflects the latest data.
-                        manualStepCoefficient = profileStore.stepsManualOverride,
-                        persistStepsCalibration = { cal ->
-                            profileStore.stepsCalibrationCoefficient = cal.coefficient
-                            profileStore.stepsCalibrationSampleDays = cal.sampleDays
-                            profileStore.stepsCalibrationConfidence = cal.confidence
-                            profileStore.stepsCalibrationManual = cal.manual
-                        },
                     )
                 }.onSuccess {
                     log("Backfill: post-sync scoring pass done")
-                    // #277 diagnostic: surface the day-key the dashboard treats as "today" against the
-                    // newest banked row, so a UTC-bucket vs local-day split (rows persist but Today
-                    // freezes) shows up plainly in the shared strap log. Best-effort — a diagnostic read
-                    // must never break scoring.
-                    runCatching {
-                        val merged = repository.daysMerged(deviceId)
-                        val newest = merged.maxByOrNull { it.day }?.day ?: "—"
-                        val todayKey = com.noop.ui.logicalDayKeyNow()
-                        val present = if (merged.any { it.day == todayKey }) "present" else "MISSING"
-                        log("Backfill: ${merged.size} day(s) banked; newest=$newest, dashboard-today=$todayKey ($present)")
-                    }
                 }.onFailure {
-                    // The scoring pass now hops to Dispatchers.Default; shutdown() cancels it, which is
-                    // not a scoring failure — rethrow so the cancellation isn't swallowed/mis-logged. (#125)
-                    if (it is kotlin.coroutines.cancellation.CancellationException) throw it
                     log("Backfill: post-sync scoring failed: ${it.message}")
                 }
                 // Keep the opt-in Health Connect writeback fresh in background-only operation too.
@@ -916,6 +853,15 @@ class WhoopBleClient(
     /** Chunks acked this offload session — feeds LiveState.syncChunksThisSession (throttled). Only
      *  touched on the serial backfill drain coroutine + the begin/exit lifecycle. */
     private var ackedChunksThisSession = 0
+    /** Genuine offload frames seen this session — zero at timeout means the strap never answered
+     *  the history request at all (5/MG retry trigger, #78 fork). Main-looper only. */
+    private var offloadFramesThisSession = 0
+    /** One-shot per session: SEND_HISTORICAL_DATA already fired (gate + fail-open can both call). */
+    private var historicalKickSent = false
+    /** 5/MG zero-frame retries used this CONNECTION (max 2 — then the 900s periodic timer owns it). */
+    private var whoop5HistoryAttempts = 0
+    /** One-shot debounce: a post-backfill scoring pass is already scheduled/running. */
+    private val analyzeAfterBackfillScheduled = java.util.concurrent.atomic.AtomicBoolean(false)
 
     /** Guards the once-per-connect initial offload kick (Swift `backfillStarted`). */
     private var backfillStarted = false
@@ -1077,31 +1023,9 @@ class WhoopBleClient(
                 return
             }
         }
-        startScan(model, allowFallback = true)
-    }
-
-    /**
-     * Start a service-filtered scan for [model], re-framing for its family so a fallback rotation
-     * decodes the strap it actually finds. When [allowFallback] is true, schedule a one-shot rotation
-     * to the other WHOOP family after [SCAN_FALLBACK_DELAY_MS] of no discovery — recovers reconnect
-     * when the persisted preference is stale after an update/restore. Discovery/connect cancels both
-     * the fallback and the not-found timeout. Port of macOS BLEManager.startScan(for:allowFallback:).
-     */
-    @SuppressLint("MissingPermission")
-    private fun startScan(model: WhoopModel, allowFallback: Boolean) {
-        handler.removeCallbacks(scanFallbackRunnable)
-        // Defensive: the normal auto-connect scan is NEVER a present-scan. Clearing the flag here means a
-        // leaked wizard present-scan (e.g. the wizard was dismissed without stopWhoopScan) can't divert
-        // this connect's onScanResult into accumulate-not-connect. No-op on the (default) single-WHOOP path.
-        scanningForList = false
-        selectedModel = model
-        val sc = scanner ?: run {
-            log("No BLE scanner available")
-            _state.value = _state.value.copy(scanning = false, statusNote = "Bluetooth isn't ready yet. Try again in a moment.")
-            return
-        }
-        // Filter to the strap we're targeting — a single service, so a WHOOP 4.0
-        // scan never lingers on a WHOOP 5/MG wrist (or the reverse).
+        // Filter to the strap the user picked — a single service, so a WHOOP 4.0
+        // scan never lingers on a WHOOP 5/MG wrist (or the reverse). The user
+        // chooses the model before this runs.
         val filters = listOf(
             ScanFilter.Builder().setServiceUuid(ParcelUuid(model.service)).build(),
         )
@@ -1272,7 +1196,9 @@ class WhoopBleClient(
             // offload commands ride the SAME proven puffin COMMAND frame as the Swift path
             // (whoop5HistoricalAckFrame = puffinCommandFrame(23, [0x01]+endData)). (#78)
             if (cmd != CommandNumber.TOGGLE_REALTIME_HR && cmd != CommandNumber.RUN_HAPTICS_PATTERN &&
-                cmd != CommandNumber.SEND_HISTORICAL_DATA && cmd != CommandNumber.HISTORICAL_DATA_RESULT) {
+                cmd != CommandNumber.SEND_HISTORICAL_DATA && cmd != CommandNumber.HISTORICAL_DATA_RESULT &&
+                cmd != CommandNumber.SET_CLOCK && cmd != CommandNumber.GET_CLOCK &&
+                cmd != CommandNumber.GET_DATA_RANGE) {
                 log("send(${cmd.name}) skipped — no WHOOP 5/MG framing for this command yet")
                 return
             }
@@ -1448,6 +1374,20 @@ class WhoopBleClient(
     /** The OS-bonded 5/MG-family strap, if any (name "WHOOP …" but not "WHOOP 4…" — MG-named units
      *  match too). Fails open to a scan on any lookup problem. (#78 fork) */
     @SuppressLint("MissingPermission")
+    private fun bondedWhoopDevice(): BluetoothDevice? = try {
+        adapter?.bondedDevices?.firstOrNull { d ->
+            val n = try { d.name } catch (se: SecurityException) { null } ?: return@firstOrNull false
+            n.startsWith("WHOOP", ignoreCase = true) && !n.startsWith("WHOOP 4", ignoreCase = true)
+        }
+    } catch (se: SecurityException) {
+        null
+    }
+
+    /** True while a bonded-device fast-path connect is in flight and no session has been reached —
+     *  deliberately NOT in reset() (it must survive into handleDisconnect's stale-bond fallback). */
+    private var bondedDirectAttempt = false
+
+    @SuppressLint("MissingPermission")
     private fun connectToDevice(device: BluetoothDevice, autoConnect: Boolean = false) {
         // Reset per-connection state (mirrors the Swift flags cleared on connect/disconnect).
         reset()
@@ -1590,6 +1530,7 @@ class WhoopBleClient(
                 // these as REALTIME_DATA — the strap rejected them on the unauthenticated link), then arm
                 // realtime HR with puffin framing. Mirrors the macOS post-bond flow.
                 didBond = true
+                bondedDirectAttempt = false   // fast-path connect reached a real session (#78 fork)
                 _state.value = _state.value.copy(bonded = true, encryptedBond = true)   // genuine bond (#69)
                 log("WHOOP 5/MG: CLIENT_HELLO acked — link established; subscribing notify chars (experimental).")
                 g.getService(WHOOP5_SERVICE)?.let { svc ->
@@ -1603,16 +1544,6 @@ class WhoopBleClient(
                 // subscribe puffin chars → clock → history. (#78 fork)
                 drainCccdQueue(g)
                 if (wantsRealtime) send(CommandNumber.TOGGLE_REALTIME_HR, byteArrayOf(1))
-                // 5/MG: the CLIENT_HELLO ack IS the handshake. Mark it done — it GATES beginBackfill
-                // and is never set for 5/MG otherwise, so without this the offload could never start —
-                // then kick the historical offload, mirroring the proven Swift post-bond flow
-                // (BLEManager.swift:1082-1089) and the WHOOP4 handshake tail. (#78 / 5/MG offload)
-                connectHandshakeDone = true
-                if (!backfillStarted) {
-                    backfillStarted = true
-                    handler.postDelayed({ requestSync() }, INITIAL_BACKFILL_DELAY_MS)
-                    startBackfillTimer()
-                }
             } else if (!didBond && connectedFamily == DeviceFamily.WHOOP4) {
                 didBond = true
                 _state.value = _state.value.copy(bonded = true, encryptedBond = true)   // WHOOP4 bond is genuine (#69)
@@ -1730,29 +1661,7 @@ class WhoopBleClient(
                     // can't fall in the unix-range window. (#78 fork)
                     val cmdOff = if (connectedFamily == DeviceFamily.WHOOP5) 10 else 6
                     if (frame.size > cmdOff && (frame[cmdOff].toInt() and 0xFF) == CommandNumber.GET_DATA_RANGE.rawValue) {
-                        // #451: dump raw GET_DATA_RANGE response bytes unconditionally (even if decode returns
-                        // null) so a stale/wrong-epoch "newest" can be told apart from a frame-alignment bug in
-                        // dataRangeNewestUnix straight from a normal strap-log export. Mirrors the Swift line.
-                        val hex = frame.joinToString("") { "%02x".format(it) }
-                        log("Get Data Range raw frame (#451 — for offset analysis): $hex")
-                        dataRangeNewestUnix(frame)?.let {
-                            strapNewestTs = it
-                            // Observability for "last night didn't sync" (#364): log the NEWEST record the
-                            // strap actually holds. With the persisted-N line, one connect distinguishes a
-                            // banked-but-not-yet-reached backlog (newest == last night, cursor grinding) from
-                            // a genuinely un-banked night (newest is older) — mirrors the Swift line.
-                            val fmt = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
-                            log("Strap newest banked record: ${fmt.format(java.util.Date(it * 1000L))} (from data range)")
-                            // Also surface the OLDEST banked record → the full backlog SPAN, i.e. the depth a
-                            // deep oldest-first drain must cover before recent nights land (#364). Mirrors Swift.
-                            dataRangeOldestUnix(frame)?.let { oldest ->
-                                if (oldest < it) {
-                                    val spanDays = (it - oldest) / 86_400L
-                                    log("Strap banked history span: ${fmt.format(java.util.Date(oldest * 1000L))} → newest " +
-                                        "(~$spanDays day${if (spanDays == 1L) "" else "s"} of backlog, drained oldest-first)")
-                                }
-                            }
-                        }
+                        dataRangeNewestUnix(frame)?.let { strapNewestTs = it }
                     }
 
                     // PERSISTENCE / OFFLOAD ROUTING — port of the didUpdateValueFor tail block.
@@ -1769,6 +1678,7 @@ class WhoopBleClient(
                         // The live type-40/43 flood is dropped here (extractHistoricalStreams ignores
                         // it; feeding it only delays each chunk's insert->trim-ack and stalls the strap).
                         if (isOffloadFrame(frame, connectedFamily)) {
+                            offloadFramesThisSession++
                             armBackfillTimeout()
                             routeBackfillFrame(frame)
                         }
@@ -2636,8 +2546,29 @@ class WhoopBleClient(
         backfiller.begin(connectedFamily)   // family drives the +4 puffin offset for 5/MG (#78)
         backfilling = true
         ackedChunksThisSession = 0
+        offloadFramesThisSession = 0
+        historicalKickSent = false
         _state.value = _state.value.copy(backfilling = true, syncChunksThisSession = 0)
-        send(CommandNumber.SEND_HISTORICAL_DATA, byteArrayOf(0), withResponse = true)
+        // Opt-in raw capture (research aid): pref read fresh per session, like the probes gate.
+        if (connectedFamily == DeviceFamily.WHOOP5 && PuffinExperiment.from(context).isCaptureEnabled) {
+            startWhoop5BackfillCapture()
+        }
+        if (connectedFamily == DeviceFamily.WHOOP5) {
+            // Goose parity, hardware-validated (#78 fork): query the strap's stored range first and
+            // fire the transfer on its SUCCESS response (PENDING precedes it). FAIL-OPEN: real
+            // hardware sometimes swallows the first GET_DATA_RANGE entirely, so a 2s fallback fires
+            // the transfer anyway — the gate can delay the kick but never block it. WHOOP4 keeps its
+            // proven blind-fire path untouched.
+            send(CommandNumber.GET_DATA_RANGE, byteArrayOf(), withResponse = true)
+            handler.postDelayed({
+                if (backfilling && !historicalKickSent) {
+                    log("Backfill: GET_DATA_RANGE unanswered — requesting history anyway (fail-open)")
+                    sendHistoricalKick()
+                }
+            }, DATA_RANGE_GATE_MS)
+        } else {
+            sendHistoricalKick()
+        }
         armBackfillTimeout()
         log("Backfill: session started — historical offload requested")
     }
@@ -2969,6 +2900,14 @@ class WhoopBleClient(
         cmdCharacteristic = null
 
         if (!intentionalDisconnect) {
+            if (staleDirectBond) {
+                log("Disconnected (status=$status) before the bonded fast-path reached a session — falling back to a scan")
+                lastDevice = null
+                handler.postDelayed({
+                    if (!intentionalDisconnect) connect(selectedModel)
+                }, RECONNECT_DELAY_MS)
+                return
+            }
             val dev = lastDevice
             if (dev != null) {
                 // Reconnect DIRECTLY to the strap we already know (autoConnect=true): the OS reconnects
@@ -3018,13 +2957,8 @@ class WhoopBleClient(
         backfillFrameQueue.clear()
         strapNewestTs = null
         offloadFramesThisSession = 0
-        lastOffloadFrameAtMs = 0L   // #174: don't carry a stale cooldown reference into the next session
         historicalKickSent = false
         whoop5HistoryAttempts = 0
-        // #364: the auto-continue streak + spin-detector are per-connection — a fresh connection earns a
-        // fresh budget of back-to-back re-kicks and restarts its trim-advance comparison from scratch.
-        consecutiveAutoContinues = 0
-        lastSessionEndTrim = null
         // A mid-offload link drop must still flush the capture file (summary already logged or not —
         // don't double-log it here).
         closeWhoop5BackfillCapture(flushSummary = false)
@@ -3096,6 +3030,63 @@ class WhoopBleClient(
         }.onFailure {
             captureDisabled = true
             log("Capture: could not open capture file (${it.message}) — capture disabled")
+        }
+    }
+
+    private fun writeWhoop5BackfillCapture(characteristic: String, frame: ByteArray) {
+        val w = captureWriter ?: return
+        runCatching {
+            val parsed = Framing.parseFrame(frame, connectedFamily)
+            captureSummary.record(parsed.typeName, parsed.crcOk, frame.size, characteristic, frame.toHex())
+            val line = BackfillCaptureJsonl.encode(
+                BackfillCaptureRecord(
+                    capturedAtMs = System.currentTimeMillis(),
+                    sessionId = captureSessionId,
+                    characteristic = characteristic,
+                    typeName = parsed.typeName,
+                    crcOk = parsed.crcOk,
+                    offload = isOffloadFrame(frame, connectedFamily),
+                    size = frame.size,
+                    parsed = parsed.parsed,
+                    hex = frame.toHex(),
+                ),
+            )
+            synchronized(w) {
+                w.write(line)
+                w.newLine()
+                if (++captureLines % 100 == 0) w.flush()
+            }
+            if (captureLines >= WHOOP5_CAPTURE_MAX_LINES) {
+                log("Capture: line cap reached — capture paused until next session")
+                closeWhoop5BackfillCapture(flushSummary = false)
+            }
+        }.onFailure {
+            captureDisabled = true
+            closeWhoop5BackfillCapture(flushSummary = false)
+            log("Capture: write failed (${it.message}) — capture disabled")
+        }
+    }
+
+    private fun closeWhoop5BackfillCapture(flushSummary: Boolean) {
+        val w = captureWriter ?: return
+        captureWriter = null
+        runCatching { synchronized(w) { w.flush(); w.close() } }
+        if (flushSummary) {
+            log("Capture: session frame counts — ${captureSummary.countsText()}")
+            val unknown = captureSummary.unknownSamplesText()
+            if (unknown != "none") log("Capture: UNKNOWN type samples — $unknown")
+        }
+    }
+
+    private fun log(s: String) {
+        // logcat is opt-in (Settings → Strap → "Debug logging"); default OFF so normal users don't
+        // emit the strap log to the system log. The in-app ring buffer below always records.
+        if (debugLogcat) Log.d(TAG, s)
+        // Mirror into the in-app ring buffer (format under the lock — SimpleDateFormat isn't
+        // thread-safe and log() is called from both the GATT binder thread and the main looper).
+        synchronized(logBuffer) {
+            logBuffer.addLast("${logTimeFmt.format(System.currentTimeMillis())}  $s")
+            while (logBuffer.size > LOG_BUFFER_MAX) logBuffer.removeFirst()
         }
     }
 
