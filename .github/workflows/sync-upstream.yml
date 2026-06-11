@@ -6,6 +6,9 @@ on:
     - cron: '0 */8 * * *'
   workflow_dispatch: # Allow manual trigger
 
+permissions:
+  contents: write
+
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -33,7 +36,17 @@ jobs:
         run: |
           git merge upstream/main -m "Merge upstream changes from NoopApp/noop" || echo "No new changes to merge"
 
+      - name: Check for changes
+        id: check_changes
+        run: |
+          if git diff --quiet origin/main; then
+            echo "has_changes=false" >> $GITHUB_OUTPUT
+          else
+            echo "has_changes=true" >> $GITHUB_OUTPUT
+          fi
+
       - name: Push changes
+        if: steps.check_changes.outputs.has_changes == 'true'
         run: |
           git push origin main
         env:
