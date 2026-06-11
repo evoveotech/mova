@@ -25,7 +25,7 @@ object AppChangelog {
      * Bump this when you add a release below. The "What's New" sheet shows automatically when the
      * stored last-seen version is behind this. (Decoupled from the bundle version on purpose.)
      */
-    const val CURRENT_VERSION = "1.85"
+    const val CURRENT_VERSION = "1.92"
 
     data class Release(
         val version: String,
@@ -36,6 +36,64 @@ object AppChangelog {
 
     /** Newest first. */
     val releases: List<Release> = listOf(
+        Release(
+            version = "1.92",
+            title = "Better diagnostics for newer strap firmware — so we can decode it",
+            date = "June 2026",
+            items = listOf(
+                "Improved (Mac and Android): when your strap's historical records use a firmware layout NOOP can't decode yet — newer WHOOP 5.0/MG units, and some WHOOP 4.0 straps, which is why sleep, recovery and steps can be missing (see #30, #136) — the strap log now includes the full record bytes (it previously cut them off after 64) plus a few more sample records. That's exactly what we need to map the new layout, so a single fresh strap log from an affected device now carries everything required for us to add support.",
+            ),
+        ),
+        Release(
+            version = "1.91",
+            title = "Run the AI Coach on your own model — including fully local",
+            date = "June 2026",
+            items = listOf(
+                "New (Mac and Android): the AI Coach can now talk to any OpenAI-compatible server — including a model running locally on your own machine (Ollama, LM Studio, llama.cpp). Pick \"Custom (OpenAI-compatible)\", point it at your server URL (e.g. http://localhost:11434/v1) and choose a model; an API key is optional. With a local model, your coaching conversation and metrics never leave your device. (#131)",
+            ),
+        ),
+        Release(
+            version = "1.90",
+            title = "NOOP now tells you when your strap isn't saving history — and how to fix it",
+            date = "June 2026",
+            items = listOf(
+                "Improved (Mac and Android): when a sync completes but your strap handed over only its diagnostic output and no stored history — which means its clock has lost sync and it isn't saving data to flash — NOOP now says so, with the fix (fully charge the strap to 100%, then reconnect), instead of silently reporting \"synced.\" It's the single most common reason recovery, sleep and strain stop appearing on a WHOOP 4.0, and it's now told apart from a normal caught-up sync. (#77, #91, #120)",
+            ),
+        ),
+        Release(
+            version = "1.89",
+            title = "Live heart rate lands on today's chart even when the strap's clock is off (Android)",
+            date = "June 2026",
+            items = listOf(
+                "Fixed (Android): if your WHOOP's internal clock was invalid (the same condition that can stop it banking history), live heart rate still streamed and was saved — but it got stamped with the strap's bogus clock, so it landed off-today and the Today 24-hour HR trend read empty even though live HR was working. Live readings are now anchored to your phone's clock as they arrive, so they always land on today's timeline. (#126)",
+            ),
+        ),
+        Release(
+            version = "1.88",
+            title = "Smoother Explore charts, and a clearer way to connect a WHOOP 5.0/MG",
+            date = "June 2026",
+            items = listOf(
+                "Fixed (Mac): the Explore chart no longer flickers or re-animates its line when you move the cursor across a card. The v1.77 fix caught one cause; a second remained — the card surface was animating its hover transition over its whole contents, the chart included — now scoped to just the card's border and shadow. (#104)",
+                "Improved (Mac and Android): connecting a WHOOP 5.0/MG is clearer. macOS first-run setup now asks you to pick your strap model first instead of defaulting to a WHOOP 4.0 scan, and selecting WHOOP 5.0/MG (both platforms) shows an inline note that it pairs with one app at a time — so if a scan finds nothing, free it in the official WHOOP app and try again. (#130)",
+            ),
+        ),
+        Release(
+            version = "1.87",
+            title = "Deep sleep that happens later in the night no longer reads 0 minutes",
+            date = "June 2026",
+            items = listOf(
+                "Fixed (Mac and Android): a follow-on to the deep-sleep fix. NOOP assumes deep sleep is front-loaded (it usually is) and re-imposes that on the staging — but it was zeroing out ALL deep detected after the first third of the night, so nights where your deepest stretch lands later showed 0 minutes of deep even though the signature was there. It now only applies that rule when there's deep early in the night to anchor it; a later-deep night keeps its deep. Thanks to a very precise bug report. (#127)",
+            ),
+        ),
+        Release(
+            version = "1.86",
+            title = "Deep sleep no longer reads 0 minutes, and a smarter AI Coach",
+            date = "June 2026",
+            items = listOf(
+                "Fixed (Mac and Android): on-device sleep nights no longer show 0 minutes of deep sleep. Deep sleep required a per-epoch HRV reading, which is often sparse on Bluetooth-synced nights (especially WHOOP 5/MG), so it was getting blocked entirely. It now falls back to the other depth signals — stillness, low heart rate and regular breathing — when HRV isn't measurable that second, while still requiring genuinely high HRV when it is. (#127, #129)",
+                "Improved (Mac and Android): the AI Coach now also sees your SpO₂, respiration, skin-temperature deviation, steps and active energy in its summary — it previously had only recovery, strain, sleep, HRV and resting HR. (#124)",
+            ),
+        ),
         Release(
             version = "1.85",
             title = "Browse the last few days, interactive charts, and a Vital Signs screen (Android)",

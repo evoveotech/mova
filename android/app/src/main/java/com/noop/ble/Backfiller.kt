@@ -62,6 +62,12 @@ class Backfiller(
      */
     private val onChunkCommitted: (StreamBatch) -> Unit = {},
     /**
+     * Per-console-only chunk hook (#77 family): a chunk arrived with frames but decoded no rows and
+     * held no genuine rejects — pure diagnostic/console output. Lets the client tally a completed-but-
+     * empty offload (the strap isn't banking) without false-positiving a normal caught-up sync.
+     */
+    private val onConsoleChunk: () -> Unit = {},
+    /**
      * Diagnostic sink into the strap log. Lets [finishChunk] surface a chunk that arrived with frames
      * but decoded to ZERO rows — the otherwise-invisible silent-data-loss case (frames failing CRC /
      * an unmapped layout are dropped, the chunk looks empty, the trim acks past them). Without this a
@@ -185,16 +191,22 @@ class Backfiller(
             // where one good row hid the losses). Archive the rejects durably FIRST, and only then allow
             // the ack below. The WHOOP4 happy path (zero rejects) is unchanged.
             val rejected = rejectedHistoricalRecords(frames, family)
+            // #77 family: decoded no rows AND no genuine rejects ⇒ pure console output. Tally it so a
+            // completed-but-empty offload (strap not banking) is distinguishable from a caught-up sync.
+            if (decoded.isEmpty && rejected.isEmpty()) onConsoleChunk()
             if (rejected.isNotEmpty()) {
                 log(
                     "Backfill: WARNING ${rejected.size} record frame(s) decoded to 0 rows " +
                         "(trim=$trim) — archiving raw bytes before ack (CRC/unmapped layout)",
                 )
-                // #91: a hex sample in the strap log so an unmapped firmware's record layout can be
-                // mapped from a shared log — now guaranteed to be actual record frames, not console text.
-                rejected.take(3).forEachIndexed { i, f ->
-                    val hex = f.take(64).joinToString("") { "%02x".format(it) }
-                    log("Backfill: rejected frame[$i] ${f.size}B: $hex${if (f.size > 64) "…" else ""}")
+                // #91 / #30: a hex sample in the strap log so an unmapped firmware's record layout can
+                // be mapped from a shared log. Dump the FULL frame (not a 64-byte prefix — v25/v26
+                // records run ~84 B and the truncated tail is exactly where the unmapped motion/HR
+                // fields sit), and sample a few more so one log carries enough records to triangulate
+                // offsets. These only ever fire for unmapped firmware.
+                rejected.take(8).forEachIndexed { i, f ->
+                    val hex = f.joinToString("") { "%02x".format(it) }
+                    log("Backfill: rejected frame[$i] ${f.size}B: $hex")
                 }
                 // Archive must be durable BEFORE the ack. A false return means a genuine write failure
                 // (NOT the archive-full case, which returns true) — hold the cursor/ack so the strap

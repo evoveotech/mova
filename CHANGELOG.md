@@ -17,6 +17,83 @@ approximate; downloads are on the [Releases](https://github.com/NoopApp/noop/rel
 
 ---
 
+## 1.92 — Better diagnostics for newer strap firmware — so we can decode it
+
+- **Improved (Mac and Android):** when your strap's historical records use a firmware layout NOOP
+  can't decode yet — newer WHOOP 5.0/MG units, and some WHOOP 4.0 straps, which is why sleep, recovery
+  and steps can be missing (see #30, #136) — the strap log now includes the **full record bytes** (it
+  previously cut them off after 64) plus a few more sample records. That's exactly what we need to map
+  the new layout, so a single fresh strap log from an affected device now carries everything required
+  for us to add support.
+
+---
+
+## 1.91 — Run the AI Coach on your own model — including fully local
+
+- **New (Mac and Android):** the AI Coach can now talk to any OpenAI-compatible server — including a
+  model running locally on your own machine (Ollama, LM Studio, llama.cpp). Pick "Custom
+  (OpenAI-compatible)", point it at your server URL (e.g. `http://localhost:11434/v1`) and choose a
+  model; an API key is optional. With a local model, your coaching conversation and metrics never
+  leave your device. (#131)
+
+---
+
+## 1.90 — NOOP now tells you when your strap isn't saving history — and how to fix it
+
+- **Improved (Mac and Android):** when a sync **completes** but your strap handed over only its
+  diagnostic output and **no stored history** — which means its clock has lost sync and it isn't saving
+  data to flash — NOOP now says so, with the fix (**fully charge the strap to 100%, then reconnect**),
+  instead of silently reporting "synced." This is the single most common reason recovery, sleep and
+  strain stop appearing on a WHOOP 4.0, and it now distinguishes that from a normal caught-up sync.
+  (#77, #91, #120)
+
+---
+
+## 1.89 — Live heart rate lands on today's chart even when the strap's clock is off (Android)
+
+- **Fixed (Android):** if your WHOOP's internal clock was invalid (the same condition that can stop it
+  banking history), live heart rate still streamed and was saved — but it got stamped with the strap's
+  bogus clock, so it landed off-today and the **Today 24-hour HR trend read empty** even though live HR
+  was working. Live readings are now anchored to your phone's clock as they arrive, so they always land
+  on today's timeline. (#126)
+
+---
+
+## 1.88 — Smoother Explore charts, and a clearer way to connect a WHOOP 5.0/MG
+
+- **Fixed (Mac):** the Explore chart no longer flickers or re-animates its line when you move the
+  cursor across a card. The v1.77 fix removed one cause; a second remained — the card surface was
+  animating its hover transition over its whole contents (the chart included) — now scoped to just the
+  card's border and shadow. (#104)
+- **Improved (Mac and Android):** connecting a WHOOP 5.0/MG is clearer. macOS first-run setup now asks
+  you to **pick your strap model first** instead of defaulting to a WHOOP 4.0 scan, and selecting
+  WHOOP 5.0/MG (both platforms) shows an inline note that it pairs with one app at a time — so if a
+  scan finds nothing, free it in the official WHOOP app and try again. (#130)
+
+---
+
+## 1.87 — Deep sleep that happens later in the night no longer reads 0 minutes
+
+- **Fixed (Mac and Android):** follow-on to the deep-sleep fix. NOOP assumes deep sleep is
+  front-loaded (it usually is) and re-imposes that — but it was zeroing out **all** deep detected
+  after the first third of the night, so nights where the deepest stretch lands later showed 0 m of
+  deep despite a clear signature. It now only applies that rule when there's deep early in the night
+  to anchor it. (#127)
+
+---
+
+## 1.86 — Deep sleep no longer reads 0 minutes, and a smarter AI Coach
+
+- **Fixed (Mac and Android):** on-device sleep nights no longer show **0 minutes of deep sleep**. Deep
+  required a per-epoch HRV reading, which is often sparse on Bluetooth-synced nights (especially WHOOP
+  5/MG), so it was blocked entirely. It now falls back to the other depth signals (stillness, low HR,
+  regular breathing) when HRV isn't measurable that second, while still requiring genuinely high HRV
+  when it is. (#127, #129)
+- **Improved (Mac and Android):** the AI Coach now also sees your SpO₂, respiration, skin-temperature
+  deviation, steps and active energy — it previously summarized only recovery/strain/sleep/HRV/RHR. (#124)
+
+---
+
 ## 1.85 — Browse the last few days, interactive charts, and a Vital Signs screen (Android)
 
 - **New (Android):** browse the last **3 days** on Today, Sleep and Vital Signs — flip between Today,

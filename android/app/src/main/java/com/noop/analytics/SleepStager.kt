@@ -1032,8 +1032,13 @@ object SleepStager {
         val hrLow = hasHR && hrLo != null && f.hr <= hrLo
         val hrHigh = hasHR && hrHi != null && f.hr >= hrHi
 
-        // NOTE: HF omitted (no neurokit2). Parasympathetic tone = RMSSD only.
-        val parasympHigh = f.rmssd.isFinite() && rmssdHi != null && f.rmssd >= rmssdHi
+        // NOTE: HF omitted (no neurokit2). Parasympathetic tone = RMSSD only. A MISSING per-epoch
+        // RMSSD (sparse R-R, common on BLE-offloaded nights and especially 5/MG) is treated as
+        // pro-deep rather than deep-blocking — mirroring how a missing respiration value is handled
+        // below — so those nights stop decoding 0 m of deep sleep despite a real depth signature
+        // (still + low HR + regular breathing). An epoch WITH a finite RMSSD must still clear the
+        // high-tone bar. (#127, #129)
+        val parasympOK = (!f.rmssd.isFinite()) || (rmssdHi != null && f.rmssd >= rmssdHi)
 
         val hrvarHigh = f.hrVar.isFinite() && hrvarHi != null && f.hrVar >= hrvarHi
         val cardiacActivated = hrHigh || hrvarHigh
@@ -1047,8 +1052,8 @@ object SleepStager {
 
         // WAKE: sustained motion + activated cardiac (or no HR to vet motion).
         if (moving && (cardiacActivated || !hasHR)) return "wake"
-        // DEEP: still + high parasympathetic tone + low HR + regular respiration.
-        if (still && parasympHigh && hrLow && rrvRegular) return "deep"
+        // DEEP: still + low HR + regular respiration, with high parasympathetic tone when measurable.
+        if (still && parasympOK && hrLow && rrvRegular) return "deep"
         // REM: still body + activated cardiac + irregular respiration.
         if (still && cardiacActivated && rrvIrregular) return "rem"
         // REM fallback when respiration unavailable: require BOTH cardiac signals.
@@ -1089,10 +1094,15 @@ object SleepStager {
     ): List<String> {
         val out = labels.toMutableList()
         val noREMEpochs = (noREMAfterOnsetMin * 60.0 / epochS).roundToInt()
+        // "Deep is front-loaded" re-imposes scattered late "deep" back to light — BUT only when there's
+        // deep in the first third to anchor that prior. If the whole detected deep block lands later
+        // (individual variation, or HR/HRV-only staging without respiration placing the deepest, lowest-HR
+        // window later), zeroing it out gives a wrong "0 m deep"; keeping the best estimate is better. (#127)
+        val hasEarlyDeep = labels.indices.any { labels[it] == "deep" && features[it].clock <= deepFirstFraction }
         for ((i, f) in features.withIndex()) {
             if (i < onsetIdx || i > finalWakeIdx) continue
             if (out[i] == "rem" && (i - onsetIdx) < noREMEpochs) out[i] = "light"
-            if (out[i] == "deep" && f.clock > deepFirstFraction) out[i] = "light"
+            if (out[i] == "deep" && f.clock > deepFirstFraction && hasEarlyDeep) out[i] = "light"
         }
         return out
     }
