@@ -56,27 +56,15 @@ public struct NoopCard<Content: View>: View {
             // Hover chrome (fill + border + shadow) lives in the background so its animation is
             // scoped to the card surface ONLY. It must never animate the content() subtree, or a
             // chart inside re-animates its line every time the cursor crosses the card. (#104)
-            .background { cardSurface }
-        #if os(macOS)
+            .background {
+                RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous)
+                    .fill(StrandPalette.surfaceRaised)
+                    .overlay(RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous)
+                        .strokeBorder(hover ? StrandPalette.hairlineStrong : StrandPalette.hairline, lineWidth: 1))
+                    .shadow(color: .black.opacity(hover ? 0.25 : 0), radius: 10, y: 4)
+                    .animation(.easeOut(duration: 0.16), value: hover)
+            }
             .onHover { hover = $0 }
-        #endif
-    }
-
-    // Touch can't hover, so iOS renders only the static resting frosted surface — no
-    // hover @State, no .onHover tracking, no .animation node. That trims the modifier
-    // count on every card, which multiplies across long scrolling lists. macOS adds the
-    // hover emphasis border on top (with the #104 animation scoping) unchanged.
-    @ViewBuilder private var cardSurface: some View {
-        let shape = RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous)
-        #if os(macOS)
-        FrostedCardSurface(tint: tint, cornerRadius: NoopMetrics.cardRadius)
-            .overlay(
-                shape.strokeBorder(StrandPalette.hairlineStrong, lineWidth: 1).opacity(hover ? 1 : 0)
-            )
-            .animation(.easeOut(duration: 0.16), value: hover)
-        #else
-        FrostedCardSurface(tint: tint, cornerRadius: NoopMetrics.cardRadius)
-        #endif
     }
 }
 

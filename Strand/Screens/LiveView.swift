@@ -874,6 +874,16 @@ struct LiveView: View {
         }
     }
 
+    private var whoop5PairingNote: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "info.circle").foregroundStyle(StrandPalette.accent)
+            Text("WHOOP 5.0/MG pairs with one app at a time. If a scan finds nothing, unpair it in the official WHOOP app and fully close that app, then Scan again.")
+                .font(StrandFont.footnote)
+                .foregroundStyle(StrandPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     // MARK: - Offline connect callout
 
     /// The above-the-fold primary Connect affordance, shown only while `!live.connected`. Promotes the
