@@ -164,8 +164,7 @@ struct AppleHealthView: View {
     }
 
     var body: some View {
-        ScreenScaffold(title: "Apple Health", subtitle: spanSubtitle.map { "\($0)" },
-                       onRefresh: { await repo.refresh() }) {
+        ScreenScaffold(title: "Apple Health", subtitle: spanSubtitle.map { "\($0)" }) {
             if loaded && !hasAnyData {
                 #if os(iOS)
                 // No data yet, but iOS can grant live access right here — keep the Enable card above
