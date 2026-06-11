@@ -59,11 +59,7 @@ struct TermsGateView: View {
                             .foregroundStyle(StrandPalette.textPrimary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    #if os(macOS)
                     .toggleStyle(.checkbox)
-                    #else
-                    .toggleStyle(.switch)
-                    #endif
 
                     Button(action: onAccept) {
                         Text("Accept & Continue")

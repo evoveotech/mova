@@ -8,6 +8,7 @@ import com.noop.analytics.IllnessWatch
 import com.noop.analytics.IntelligenceEngine
 import com.noop.analytics.RouteMath
 import com.noop.analytics.Sport
+import com.noop.analytics.Calories
 import com.noop.analytics.StrainScorer
 import com.noop.analytics.UserProfile
 import com.noop.analytics.WorkoutSport
@@ -204,7 +205,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         maxHROverride = profileStore.hrMaxOverride
                             .takeIf { it > 0 }?.toDouble(),
                     )
-                }
+                    // analyzeRecent now hops to Dispatchers.Default; a scope cancellation surfaces as a
+                    // CancellationException that runCatching would otherwise swallow, breaking the loop's
+                    // own cancellation — rethrow it so onCleared() actually stops the loop. (#125)
+                }.onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
                 // Opt-in writeback: push the freshly computed nights into Health Connect so other
                 // apps see them. Idempotent (clientRecordId per metric+day), so re-running every
                 // cycle just upserts. Never let an HC hiccup (perm revoked mid-flight, provider
@@ -234,6 +238,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // survive restarts. Only the reconnect itself respects the pref. (#78 fork)
         _selectedModel.value = saved.second
         if (!NoopPrefs.backgroundConnection(appContext)) return
+        // APK updates tear down the old foreground service along with the old process. Re-promote it
+        // on the first launch after update/restart before reconnecting, so the persistent notification
+        // and long-lived connection both come back without the user toggling the setting again.
+        WhoopConnectionService.start(appContext)
         ble.reconnectToAddress(saved.first, saved.second)
     }
 
@@ -322,9 +330,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val peak = if (samples.isNotEmpty()) samples.maxOf { it.bpm } else null
         val strain = if (samples.size >= 2)
             StrainScorer.strain(samples, maxHR = profileStore.hrMax.toDouble(), sex = profileStore.sex) else null
+        // Estimate calories from the captured HR window (same Keytel/Harris–Benedict model the
+        // auto-detector uses) so a manual session shows energy too, not just duration/strain. (#117)
+        val energyKcal = if (samples.size >= 2)
+            Calories.estimateBoutCalories(samples, currentProfile(), profileStore.hrMax.toDouble(), null)
+                .first.takeIf { it > 0 }
+        else null
         val row = WorkoutRow(
             deviceId = deviceId, startTs = w.startMs / 1000, endTs = endMs / 1000,
             sport = w.sport.name, source = "manual", durationS = (endMs - w.startMs) / 1000.0,
+            energyKcal = energyKcal,
             avgHr = avg, maxHr = peak, strain = strain,
             distanceM = w.distanceM.takeIf { it > 0 },
             routePolyline = if (w.track.size >= 2) RouteMath.encode(w.track) else null,
