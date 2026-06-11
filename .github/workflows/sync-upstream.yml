@@ -32,22 +32,33 @@ jobs:
         run: |
           git fetch upstream
 
-      - name: Merge upstream changes
+      - name: Check if upstream has new commits
+        id: check_upstream
         run: |
-          git merge upstream/main -m "Merge upstream changes from NoopApp/noop" || echo "No new changes to merge"
-
-      - name: Check for changes
-        id: check_changes
-        run: |
-          if git diff --quiet origin/main; then
-            echo "has_changes=false" >> $GITHUB_OUTPUT
-          else
+          echo "Checking for new commits from upstream..."
+          LOCAL=$(git rev-parse HEAD)
+          UPSTREAM=$(git rev-parse upstream/main)
+          echo "Local HEAD: $LOCAL"
+          echo "Upstream HEAD: $UPSTREAM"
+          
+          if [ "$LOCAL" != "$UPSTREAM" ]; then
             echo "has_changes=true" >> $GITHUB_OUTPUT
+            echo "New commits detected from upstream"
+          else
+            echo "has_changes=false" >> $GITHUB_OUTPUT
+            echo "No new commits from upstream"
           fi
 
-      - name: Push changes
-        if: steps.check_changes.outputs.has_changes == 'true'
+      - name: Merge upstream changes
+        if: steps.check_upstream.outputs.has_changes == 'true'
         run: |
+          echo "Merging upstream/main into main..."
+          git merge upstream/main -m "Merge upstream changes from NoopApp/noop [skip ci]"
+
+      - name: Push changes
+        if: steps.check_upstream.outputs.has_changes == 'true'
+        run: |
+          echo "Pushing changes to origin/main..."
           git push origin main
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
