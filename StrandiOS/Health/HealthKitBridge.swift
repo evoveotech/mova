@@ -2,7 +2,6 @@
 import Foundation
 import HealthKit
 import WhoopStore
-import StrandImport
 
 /// Two-way Apple Health bridge for the iOS app.
 ///
@@ -13,16 +12,7 @@ import StrandImport
 @MainActor
 final class HealthKitBridge: ObservableObject {
 
-    enum AuthState: Equatable {
-        case unknown, unavailable, denied, authorized
-        /// The build can't talk to HealthKit at all: it was re-signed (free Apple ID / AltStore /
-        /// Sideloadly) WITHOUT the `com.apple.developer.healthkit` entitlement, so the framework is
-        /// present but the app can never read/write Health and can never appear under
-        /// Settings › Health › Data Access & Devices. Distinct from `.denied` (entitled build, user
-        /// said no) and `.unavailable` (no HealthKit hardware) so the UI can route to the honest
-        /// file/Shortcuts import path instead of giving impossible Settings instructions (#348).
-        case entitlementMissing
-    }
+    enum AuthState: Equatable { case unknown, unavailable, denied, authorized }
 
     @Published private(set) var auth: AuthState = .unknown
     @Published private(set) var lastSync: Date?
@@ -37,25 +27,12 @@ final class HealthKitBridge: ObservableObject {
     private let appleDeviceId: String
     /// NOOP's own strap-derived source id, read back when writing into Health.
     private let noopDeviceId: String
-    /// NOOP's on-device COMPUTED daily scores (recovery/HRV/RHR/SpO₂/resp) live under the sibling
-    /// `deviceId + "-noop"` id — mirrors `Repository.computedDeviceId` / `IntelligenceEngine.computedId`.
-    /// `writeBack` must read this, not the raw import id: a Bluetooth-only WHOOP user has no imported
-    /// `noopDeviceId` daily row, so those metrics exist ONLY here.
-    private var computedDeviceId: String { noopDeviceId + "-noop" }
 
     init(repo: Repository, appleDeviceId: String, noopDeviceId: String) {
         self.repo = repo
         self.appleDeviceId = appleDeviceId
         self.noopDeviceId = noopDeviceId
-        // Order matters: a free-signed build with no HealthKit entitlement is dead in the water even
-        // where the hardware supports Health, so surface that first. `.unavailable` (no HealthKit at
-        // all, e.g. iPad without the framework) still wins where it applies because we only reach the
-        // entitlement check when `isHealthDataAvailable()` is true.
-        if !HKHealthStore.isHealthDataAvailable() {
-            auth = .unavailable
-        } else if !HealthKitBridge.hasHealthKitEntitlement {
-            auth = .entitlementMissing
-        }
+        if !HKHealthStore.isHealthDataAvailable() { auth = .unavailable }
     }
 
     // MARK: - Types
@@ -81,10 +58,7 @@ final class HealthKitBridge: ObservableObject {
     private static let quantityReadIds: [HKQuantityTypeIdentifier] = [
         .heartRate, .restingHeartRate, .heartRateVariabilitySDNN, .oxygenSaturation,
         .respiratoryRate, .bodyTemperature, .stepCount, .activeEnergyBurned,
-        .basalEnergyBurned, .vo2Max,
-        // Body composition — READ-ONLY (#20). Imported under the apple-health source like the file
-        // importer already ingests; deliberately NOT in quantityWriteIds (we never write these back).
-        .bodyMass, .bodyFatPercentage, .leanBodyMass, .bodyMassIndex
+        .basalEnergyBurned, .vo2Max
     ]
     private static let quantityWriteIds: [HKQuantityTypeIdentifier] = [
         .restingHeartRate, .heartRateVariabilitySDNN, .oxygenSaturation, .respiratoryRate
@@ -96,42 +70,12 @@ final class HealthKitBridge: ObservableObject {
     /// treat a successful request as `.authorized` and let queries return empty if the user declined.
     func requestAuthorization() async {
         guard HKHealthStore.isHealthDataAvailable() else { auth = .unavailable; return }
-        // A free-signed build (no `com.apple.developer.healthkit` entitlement) can NEVER reach Health:
-        // `requestAuthorization` either throws "Missing application-identifier"/"missing entitlement"
-        // or returns without ever presenting the sheet and leaves every type `.notDetermined`. Either
-        // way the honest answer is "this build can't use Apple Health directly", NOT "you denied it" —
-        // so never fall through to `.denied` (which tells the user to fix it in Settings, where the app
-        // can never appear). Detect via the embedded provisioning profile up front (#348).
-        guard HealthKitBridge.hasHealthKitEntitlement else { auth = .entitlementMissing; return }
         do {
             try await store.requestAuthorization(toShare: writeTypes, read: readTypes)
-            // The entitlement is present (the guard above proved it via the embedded profile, or there's
-            // no profile = App Store build), so a successful request means the bridge is usable. We do
-            // NOT reclassify to `.entitlementMissing` off the post-request `.notDetermined` heuristic
-            // here: on a genuinely-entitled build the user could grant only reads (writes stay
-            // `.notDetermined`) or dismiss the share sheet, and that must stay `.authorized` with the
-            // normal Settings guidance — never the file-import reroute. The provisioning-profile check is
-            // the authoritative signal; the `.notDetermined` fallback only matters when that check can't
-            // run, which on iOS means an App Store build that by definition has the entitlement.
             auth = .authorized
         } catch {
-            // A thrown error here is on a build that carries the entitlement (guarded above), so it's a
-            // genuine denial / request failure — keep the normal `.denied` "enable in Settings" path,
-            // never the entitlement-missing reroute.
             auth = .denied
         }
-    }
-
-    /// Resume a prior grant on launch without re-prompting. `auth` is a fresh `.unknown` every
-    /// process (the bridge isn't persisted), so a user who already enabled Apple Health would
-    /// otherwise have to re-tap "Enable" each session before the scenePhase sync runs. HealthKit
-    /// never reveals *read* status, but *write*/share status is observable — if the user already
-    /// authorized all of our write types, treat the bridge as `.authorized`. This only reads
-    /// status, so no system permission sheet is shown.
-    func refreshAuthIfPreviouslyGranted() {
-        guard auth == .unknown, HKHealthStore.isHealthDataAvailable() else { return }
-        let granted = writeTypes.allSatisfy { store.authorizationStatus(for: $0) == .sharingAuthorized }
-        if granted { auth = .authorized }
     }
 
     // MARK: - Read → store
@@ -184,22 +128,6 @@ final class HealthKitBridge: ObservableObject {
             var a = agg(day); a.vo2max = v; byDay[day] = a
         }
 
-        // Body composition — READ-ONLY import under the apple-health source (#20). Weight, lean mass
-        // and BMI are point-in-time readings, so take the latest-of-day; body-fat reads fine as a
-        // daily average. Body-fat HealthKit gives a 0…1 fraction, scaled to percent like spo2 above.
-        await collect(.bodyMass, unit: .gramUnit(with: .kilo), start: start, end: end, op: .discreteMostRecent) { day, v in
-            var a = agg(day); a.weightKg = v; byDay[day] = a
-        }
-        await collect(.bodyFatPercentage, unit: .percent(), start: start, end: end, op: .discreteAverage) { day, v in
-            var a = agg(day); a.bodyFatPct = v * 100; byDay[day] = a   // 0…1 → percent
-        }
-        await collect(.leanBodyMass, unit: .gramUnit(with: .kilo), start: start, end: end, op: .discreteMostRecent) { day, v in
-            var a = agg(day); a.leanMassKg = v; byDay[day] = a
-        }
-        await collect(.bodyMassIndex, unit: .count(), start: start, end: end, op: .discreteMostRecent) { day, v in
-            var a = agg(day); a.bmi = v; byDay[day] = a
-        }
-
         // Sleep minutes per day (asleep stages summed; attributed to wake day).
         await collectSleep(start: start, end: end) { day, asleepMin, deepMin, remMin, coreMin in
             var a = agg(day)
@@ -212,7 +140,7 @@ final class HealthKitBridge: ObservableObject {
             AppleDaily(day: day, steps: a.steps.map { Int($0) },
                        activeKcal: a.activeKcal, basalKcal: a.basalKcal, vo2max: a.vo2max,
                        avgHr: a.avgHr.map { Int($0.rounded()) }, maxHr: a.maxHr.map { Int($0.rounded()) },
-                       walkingHr: nil, weightKg: a.weightKg)
+                       walkingHr: nil, weightKg: nil)
         }
         let dmRows = byDay.map { (day, a) in
             DailyMetric(day: day, totalSleepMin: a.asleepMin, efficiency: nil,
@@ -221,53 +149,18 @@ final class HealthKitBridge: ObservableObject {
                         recovery: nil, strain: nil, exerciseCount: nil,
                         spo2Pct: a.spo2, skinTempDevC: nil, respRateBpm: a.respRate)
         }
-        // Flatten to the generic metricSeries the shared Apple Health screen, the Today apple-health
-        // sparklines, and the Metric Explorer read from — repo.series(key:source:"apple-health")
-        // queries ONLY metricSeries, so without this every tile/chart renders "—" after a successful
-        // sync. Reuse the importer's canonical key mapping so the keys match the macOS path exactly.
-        // Body composition (weight/body_fat/lean_mass/bmi) now reads live on iOS (#20) and flows
-        // through the same metricPoints keys as the file importer. iOS still doesn't collect
-        // awake/in-bed minutes, so those stay nil and emit no points — correct.
-        let aggregates = byDay.map { (day, a) in
-            AppleDailyAggregate(
-                day: day,
-                restingHr: a.restingHr,
-                hrvSDNN: a.hrv,
-                spo2Pct: a.spo2,
-                respRate: a.respRate,
-                avgHr: a.avgHr,
-                maxHr: a.maxHr,
-                steps: a.steps,
-                activeKcal: a.activeKcal,
-                basalKcal: a.basalKcal,
-                vo2max: a.vo2max,
-                weightKg: a.weightKg,
-                bodyFatPct: a.bodyFatPct,
-                leanMassKg: a.leanMassKg,
-                bmi: a.bmi,
-                asleepMin: a.asleepMin,
-                deepMin: a.deepMin,
-                remMin: a.remMin,
-                coreMin: a.coreMin
-            )
-        }
-        let points = AppleHealthAggregator.metricPoints(aggregates)
-            .map { MetricPoint(day: $0.day, key: $0.key, value: $0.value) }
+        try? await store.upsertAppleDaily(appleRows, deviceId: appleDeviceId)
+        try? await store.upsertDailyMetrics(dmRows, deviceId: appleDeviceId)
 
-        // Persist all the apple-health rows AND write back, advancing lastSync only when the WHOLE
-        // round-trip succeeds. The three read-side upserts used to be swallowed by `try?`, so a failed
-        // import (e.g. a disk-full GRDB write) dropped rows yet still cleared lastError and advanced
-        // lastSync — a false "success", and the next delta sync skipped the window. (Reimplemented
-        // from @vulnix0x4's PR #375.)
+        // Only advance lastSync when the round-trip actually succeeded. A failed write-back used to
+        // be swallowed by `try?`, then lastSync moved forward — the next delta sync skipped the window
+        // and the data was never written back.
         do {
-            try await store.upsertAppleDaily(appleRows, deviceId: appleDeviceId)
-            try await store.upsertDailyMetrics(dmRows, deviceId: appleDeviceId)
-            try await store.upsertMetricSeries(points, deviceId: appleDeviceId)
             try await writeBack(whoopStore: store)
             lastSync = Date()
             lastError = nil
         } catch {
-            lastError = "Apple Health sync failed: \(error.localizedDescription)"
+            lastError = "Apple Health write-back failed: \(error.localizedDescription)"
         }
     }
 
@@ -289,16 +182,7 @@ final class HealthKitBridge: ObservableObject {
         let to = HealthKitBridge.dayString(Date())
         guard let fromDate = cal.date(byAdding: .day, value: -days, to: Date()) else { return }
         let from = HealthKitBridge.dayString(fromDate)
-        // Read NOOP's COMPUTED dailies (deviceId + "-noop"), which is the only place a strap-only
-        // user's recovery/HRV/RHR/SpO₂/resp lives, then union with any imported `noopDeviceId` rows so
-        // a user who ALSO imported a WHOOP export still gets the imported values. Imported overrides
-        // computed per day, matching the dashboard's source precedence.
-        let computed = (try? await whoopStore.dailyMetrics(deviceId: computedDeviceId, from: from, to: to)) ?? []
-        let imported = (try? await whoopStore.dailyMetrics(deviceId: noopDeviceId, from: from, to: to)) ?? []
-        var byDay: [String: DailyMetric] = [:]
-        for r in computed { byDay[r.day] = r }   // computed first
-        for r in imported { byDay[r.day] = r }   // imported overrides
-        let rows = byDay.keys.sorted().map { byDay[$0]! }
+        guard let rows = try? await whoopStore.dailyMetrics(deviceId: noopDeviceId, from: from, to: to) else { return }
 
         struct Candidate { let type: HKQuantityType; let key: String; let sample: HKQuantitySample }
         var candidates: [Candidate] = []
@@ -352,16 +236,7 @@ final class HealthKitBridge: ObservableObject {
         var restingHr: Double?; var avgHr: Double?; var maxHr: Double?; var hrv: Double?
         var spo2: Double?; var respRate: Double?; var steps: Double?
         var activeKcal: Double?; var basalKcal: Double?; var vo2max: Double?
-        var weightKg: Double?; var bodyFatPct: Double?; var leanMassKg: Double?; var bmi: Double?
         var asleepMin: Double?; var deepMin: Double?; var remMin: Double?; var coreMin: Double?
-    }
-
-    /// Excludes NOOP's own write-back samples from reads, so the two-way sync never reads its own
-    /// output back in as "apple-health" data — which would make the strap and "Apple Health" plot the
-    /// same line for a strap-only user, and bias the apple-health average for someone who also has a
-    /// watch. `HKSource.default()` is this app's own source. (Reimplemented from @vulnix0x4's PR #375.)
-    private static var notNoopAuthored: NSPredicate {
-        NSCompoundPredicate(notPredicateWithSubpredicate: HKQuery.predicateForObjects(from: [HKSource.default()]))
     }
 
     private func collect(_ id: HKQuantityTypeIdentifier, unit: HKUnit, start: Date, end: Date,
@@ -369,10 +244,7 @@ final class HealthKitBridge: ObservableObject {
         guard let type = HKQuantityType.quantityType(forIdentifier: id) else { return }
         let cal = Calendar.current
         let anchor = cal.startOfDay(for: start)
-        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-            HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate),
-            Self.notNoopAuthored,
-        ])
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
         await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
             let q = HKStatisticsCollectionQuery(quantityType: type, quantitySamplePredicate: predicate,
                                                 options: op, anchorDate: anchor,
@@ -381,11 +253,10 @@ final class HealthKitBridge: ObservableObject {
                 results?.enumerateStatistics(from: start, to: end) { stats, _ in
                     let q: HKQuantity?
                     switch op {
-                    case .cumulativeSum:     q = stats.sumQuantity()
-                    case .discreteAverage:   q = stats.averageQuantity()
-                    case .discreteMax:       q = stats.maximumQuantity()
-                    case .discreteMostRecent: q = stats.mostRecentQuantity()
-                    default:                 q = stats.averageQuantity()
+                    case .cumulativeSum:    q = stats.sumQuantity()
+                    case .discreteAverage:  q = stats.averageQuantity()
+                    case .discreteMax:      q = stats.maximumQuantity()
+                    default:                q = stats.averageQuantity()
                     }
                     if let q { sink(HealthKitBridge.dayString(stats.startDate), q.doubleValue(for: unit)) }
                 }
@@ -398,10 +269,7 @@ final class HealthKitBridge: ObservableObject {
     private func collectSleep(start: Date, end: Date,
                               sink: @escaping (String, Double?, Double?, Double?, Double?) -> Void) async {
         guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return }
-        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-            HKQuery.predicateForSamples(withStart: start, end: end, options: []),
-            Self.notNoopAuthored,
-        ])
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [])
         await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
             let q = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
                 var asleep: [String: Double] = [:], deep: [String: Double] = [:]
@@ -429,64 +297,16 @@ final class HealthKitBridge: ObservableObject {
         }
     }
 
-    // MARK: - Entitlement detection (#348)
-
-    /// True when this running build actually carries the `com.apple.developer.healthkit` entitlement —
-    /// i.e. it can genuinely reach Apple Health. False for a free-Apple-ID / AltStore / Sideloadly
-    /// re-sign, which strips the HealthKit capability: the framework links and `isHealthDataAvailable()`
-    /// is still true, but `requestAuthorization` is a dead-end and the app can never appear under
-    /// Settings › Health › Data Access & Devices.
-    ///
-    /// Resolution order (most authoritative first), mirroring `IOSDiagnostics`'s profile parse:
-    ///  1. If an `embedded.mobileprovision` is present (every dev / sideloaded / TestFlight build ships
-    ///     one), slice the wrapped XML plist and look for `com.apple.developer.healthkit` in its
-    ///     `Entitlements` dict. A free re-sign re-writes this profile WITHOUT that key. This is the
-    ///     definitive signal and is unaffected by whether the user later granted/denied permission.
-    ///  2. No embedded profile → an App Store install (App Store strips it). Those are properly signed
-    ///     with whatever capabilities the app declares, so treat the entitlement as PRESENT. This is the
-    ///     conservative default: it never down-routes a legitimately-signed build, so a user who simply
-    ///     denied permission keeps the normal Settings guidance rather than the file-import reroute.
-    ///
-    /// Computed once and cached: the bundle's profile can't change within a process lifetime.
-    static let hasHealthKitEntitlement: Bool = {
-        guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
-              let data = try? Data(contentsOf: url) else {
-            // No embedded profile = App Store build = properly signed. Assume present.
-            return true
-        }
-        guard let xmlStart = data.range(of: Data("<?xml".utf8)),
-              let xmlEnd = data.range(of: Data("</plist>".utf8)) else {
-            // Profile present but unparseable — don't claim a missing entitlement off a parse failure;
-            // assume present so we never wrongly down-route a real build.
-            return true
-        }
-        let plistData = data.subdata(in: xmlStart.lowerBound..<xmlEnd.upperBound)
-        guard let plist = try? PropertyListSerialization.propertyList(from: plistData, options: [], format: nil) as? [String: Any],
-              let entitlements = plist["Entitlements"] as? [String: Any] else {
-            return true
-        }
-        // The key is present (and truthy) on an entitled build; a free re-sign omits it entirely.
-        return entitlements["com.apple.developer.healthkit"] != nil
-    }()
-
     // MARK: - Date helpers
 
-    // LOCAL civil day: the rest of the store keys days by the device-local civil day —
-    // AppleHealthAggregator.localDay shifts each sample into its own offset, and
-    // Repository.dayFormatter leaves timeZone at the default (local) zone. The
-    // HKStatisticsCollectionQuery here already buckets in Calendar.current (anchor =
-    // startOfDay, interval = 1 day), so labelling those local-midnight bucket starts with a
-    // matching local formatter is strictly 1:1; using UTC instead mislabelled a full local day
-    // under the previous UTC date for users east of UTC, so apple-health rows never merged with
-    // the strap-computed/imported rows for the same civil day.
-    // `nonisolated` so the HealthKit query completion handlers — which HealthKit invokes on a private
-    // background queue (a nonisolated context) — can label day buckets without a main-actor-isolation
-    // warning. They only read a thread-safe DateFormatter, so this is safe off the main actor.
-    nonisolated private static let dayFormatter: DateFormatter = {
+    // UTC: the rest of the store keys days by UTC (Repository's compareDayParser, the
+    // dailyMetric primary key). Using .current here would split the same physical day across
+    // two `yyyy-MM-dd` keys when the user crosses a time zone, causing duplicate daily rows.
+    private static let dayFormatter: DateFormatter = {
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "yyyy-MM-dd"; f.timeZone = TimeZone.current; return f
+        f.dateFormat = "yyyy-MM-dd"; f.timeZone = TimeZone(identifier: "UTC")!; return f
     }()
-    nonisolated private static func dayString(_ date: Date) -> String { dayFormatter.string(from: date) }
-    nonisolated private static func date(from day: String) -> Date? { dayFormatter.date(from: day) }
+    private static func dayString(_ date: Date) -> String { dayFormatter.string(from: date) }
+    private static func date(from day: String) -> Date? { dayFormatter.date(from: day) }
 }
 #endif
