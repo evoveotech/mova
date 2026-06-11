@@ -22,6 +22,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.util.Locale
@@ -198,11 +201,6 @@ fun LineChart(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            // Clip drawing to the chart bounds so the gradient fill (which runs to
-            // size.height with no bottom pad) and the round-capped stroke can't bleed
-            // past the edges. Compose Canvas does NOT clip by default — macOS parity for
-            // TrendChart.swift's `.chartPlotStyle { $0.clipped() }` + `.clipped()`.
-            .clipToBounds()
             .then(interactiveModifier),
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -508,7 +506,7 @@ fun Hypnogram(
 fun SegmentBar(
     segments: List<Pair<Color, Float>>,
     modifier: Modifier,
-    height: Dp = 18.dp,
+    height: Dp = Metrics.segmentBarHeight,
 ) {
     Canvas(modifier = modifier.fillMaxWidth().height(height)) {
         val w = size.width

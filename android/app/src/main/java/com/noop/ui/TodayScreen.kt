@@ -52,7 +52,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -106,70 +105,32 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
     val live by viewModel.live.collectAsStateWithLifecycle()
     var footer by remember { mutableStateOf(TodayFooterState()) }
     var selectedDayOffset by remember { mutableIntStateOf(0) }
-    // Anchor offset-0 to the LOGICAL day (rolls at 04:00 local), so between midnight and 4am "Today"
-    // still resolves to the prior calendar day's banked row instead of an empty new-calendar-day row
-    // that blanks the dashboard (#144). Past offsets count back from this anchor. Presentation-only.
-    val todayDate = logicalDayNow()
-    val selectedDay = remember(selectedDayOffset, todayDate) { todayDate.minusDays(selectedDayOffset.toLong()) }
-    // The key the day-scoped read-outs (Rest score, HR window, sleep band) key on. At offset 0 it
-    // follows the resolver's `today?.day` so it tracks the row actually surfaced — including the non-UTC
-    // pre-04:00 case (#304) where Today is the LOCAL-calendar-day row, not the logical-day one. Falls
-    // back to the logical key when no row is banked yet. Past offsets use the logical key directly.
-    val selectedDayKey = remember(selectedDay, today, selectedDayOffset) {
-        if (selectedDayOffset == 0) today?.day ?: selectedDay.toString() else selectedDay.toString()
-    }
+    val selectedDay = remember(selectedDayOffset) { LocalDate.now().minusDays(selectedDayOffset.toLong()) }
+    val selectedDayKey = remember(selectedDay) { selectedDay.toString() }
     val historicalMetric = remember(days, selectedDayKey) { days.lastOrNull { it.day == selectedDayKey } }
     val displayMetric = remember(today, historicalMetric, selectedDayOffset) {
         if (selectedDayOffset == 0) today ?: historicalMetric else historicalMetric
     }
-    // Keep the explicit calendar date visible alongside Today/Yesterday so the logical-day remap stays
-    // honest — between midnight and 04:00 "Today" still points at the prior calendar date, and showing
-    // that date makes it obvious which day's row is on screen (#144).
-    val dayLabel = remember(selectedDayOffset, selectedDay, selectedDayKey) {
-        // Date the label by the row ACTUALLY on screen, not the raw logical date. `selectedDayKey` already
-        // follows the resolver's `today?.day` at offset 0, so when the resolver surfaces yesterday's
-        // complete row (today not scored yet) the date now reads that row's day — instead of stamping
-        // "Today · <today>" over yesterday's values, which disagreed with the Intelligence History row for
-        // the same data (#434). iOS/Mac already label by the shown row's day; this brings Android to parity.
-        val keyDate = runCatching { LocalDate.parse(selectedDayKey) }.getOrNull() ?: selectedDay
-        val date = keyDate.format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.US))
+    val dayLabel = remember(selectedDayOffset, selectedDay) {
         when (selectedDayOffset) {
-            0 -> "Today · $date"
-            1 -> "Yesterday · $date"
-            else -> date
+            0 -> "Today"
+            1 -> "Yesterday"
+            else -> selectedDay.format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.US))
         }
     }
+    val synthesisTitle = remember(selectedDayOffset) {
+        when (selectedDayOffset) {
+            0 -> "Today's Synthesis"
+            1 -> "Yesterday's Synthesis"
+            else -> "Synthesis"
+        }
+    }
+
     // Display-only unit system + the SI profile weight, read once like every other Settings-backed
     // preference (SharedPreferences isn't reactive — a Settings write triggers recomposition).
     val context = LocalContext.current
     val unitSystem = UnitPrefs.system(context)
-    // Effort display scale (#268) — drives the Effort tile's value + caption. Display-only.
-    val effortScale = UnitPrefs.effortScale(context)
     val profileWeightKg = remember { ProfileStore.from(context).weightKg }
-    // Body profile for the live Effort computation below — age/sex/HR-max-override drive the same
-    // StrainScorer call the daily pass uses. Read once like every other Settings-backed value. (#402)
-    val profileStore = remember { ProfileStore.from(context) }
-
-    // Editable Key-Metrics layout (#251) — an ordered list of the enabled tiles, persisted display-only.
-    // SharedPreferences isn't reactive, so it's mirrored into local state and re-read when the editor saves.
-    var showMetricsEditor by remember { mutableStateOf(false) }
-    var enabledKeyMetrics by remember { mutableStateOf(KeyMetricPrefs.enabled(context)) }
-
-    // "How your scores work" guide, opened from the per-score ⓘ affordances and the one-time
-    // first-run card. `guideSection` carries which score to deep-link to (null = open at the top);
-    // `showGuide` gates the presenting Dialog. The first-run card's seen-state lives in
-    // ScoringGuidePrefs and is read once (SharedPreferences isn't reactive), then driven locally.
-    var showGuide by remember { mutableStateOf(false) }
-    var guideSection by remember { mutableStateOf<ScoreSection?>(null) }
-    val openGuide: (ScoreSection?) -> Unit = { section ->
-        guideSection = section
-        showGuide = true
-    }
-    var scoringCardSeen by remember { mutableStateOf(ScoringGuidePrefs.cardSeen(context)) }
-    val dismissScoringCard: () -> Unit = {
-        ScoringGuidePrefs.setCardSeen(context)
-        scoringCardSeen = true
-    }
 
     // The newest Apple Health / Health Connect body weight, loaded off the main thread. Null until the
     // load runs or when neither source carries a weight — the Weight tile then falls back to the profile.
@@ -179,86 +140,6 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
             viewModel.repo.appleDaily("apple-health", "0000-01-01", "9999-12-31"),
             viewModel.repo.appleDaily("health-connect", "0000-01-01", "9999-12-31"),
         )
-    }
-
-    // Steps for the selected day from imported Apple Health / Health Connect data — the Today Steps
-    // tile's fallback when the strap itself didn't bank an on-device count. A WHOOP 4.0 DOES count
-    // steps (in the official WHOOP app), but NOOP can't yet read them off the strap over Bluetooth, so
-    // on a 4.0 the tile shows your imported steps instead of "No Data". Reloads as the day selector
-    // moves. On-device WHOOP 5/MG steps still take precedence. (#150)
-    var importedStepsForDay by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(days, selectedDayKey) {
-        // Today's steps keep moving after the manual one-shot HC import, so the stored row goes
-        // stale within minutes — top it up with ONE live StepsRecord read before the stored-row
-        // read below. Best-effort: any HC hiccup just falls through to whatever is stored. (#150)
-        if (selectedDayOffset == 0) {
-            try {
-                HealthConnectImporter.refreshTodaySteps(context, viewModel.repo)
-            } catch (_: Exception) { /* best-effort */ }
-        }
-        importedStepsForDay = stepsForDay(
-            viewModel.repo.appleDaily("apple-health", "0000-01-01", "9999-12-31"),
-            viewModel.repo.appleDaily("health-connect", "0000-01-01", "9999-12-31"),
-            selectedDayKey,
-        )
-    }
-
-    // On-device steps ESTIMATE for the selected day (key "steps_est", computed "-noop" source). The
-    // Steps tile prefers a REAL step count (strap @57 counter / imported Health Connect); only when a
-    // day has NEITHER does it fall back to this estimate, shown with an "est." caption so it's never read
-    // as a measured count. resolvedSeries reads the computed source for the my-whoop key, exactly like
-    // the Explore "steps_est" metric. Null until loaded / no estimate for the day. (#150)
-    var stepsEstForDay by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(days, selectedDayKey) {
-        val byDay = runCatching {
-            viewModel.repo.resolvedSeries("steps_est", "my-whoop", "0000-00-00", "9999-99-99")
-                .values.associate { it.first to it.second }
-        }.getOrDefault(emptyMap())
-        stepsEstForDay = byDay[selectedDayKey]?.let { Math.round(it).toInt() }
-    }
-
-    // The Rest SCORE (0–100) for the selected day — IntelligenceEngine's Rest composite, written to the
-    // `sleep_performance` metric series. The Key-Metrics "Rest" tile shows THIS, with hours-in-bed kept
-    // as the caption; the tile previously showed hours where the score belonged (#248). resolvedSeries
-    // merges imported + computed sleep_performance (imported-wins), so an importer sees the export's
-    // figure and a Bluetooth-only user sees the on-device composite. Null until loaded / no night yet.
-    var restScoreForDay by remember { mutableStateOf<Double?>(null) }
-    LaunchedEffect(days, selectedDayKey) {
-        val byDay = runCatching {
-            viewModel.repo.resolvedSeries("sleep_performance", "my-whoop", "0000-00-00", "9999-99-99")
-                .values.associate { it.first to it.second }
-        }.getOrDefault(emptyMap())
-        restScoreForDay = byDay[selectedDayKey] ?: byDay.entries.maxByOrNull { it.key }?.value
-    }
-
-    // LIVE in-progress Effort for TODAY (#402) — mirrors the iOS TodayView live-Effort fix. The stored
-    // `day?.strain` lags: early in the day it shows yesterday's completed Effort (or a stale 0.0) until the
-    // heavy daily pass re-scores. So for offset 0 only, integrate today's raw HR over the SAME window the
-    // HR trend uses (the logical day's local-midnight → now) through StrainScorer with the SAME params the
-    // daily pass persists (Tanaka HR-max from age — or the manual override — the day's resting HR else the
-    // default, profile sex), and prefer it on the Effort gauge. StrainScorer returns null below
-    // `minReadings`, so before there's enough HR the gauge falls back to the stored value and never shows a
-    // fabricated number. Any past day → null (the gauge uses the stored strain). Keyed on the same inputs
-    // as the day-scoped loads so it reloads as the selector moves and as a sync/import grows the HR window.
-    var liveTodayStrain by remember { mutableStateOf<Double?>(null) }
-    LaunchedEffect(days, selectedDayKey, selectedDayOffset) {
-        liveTodayStrain = if (selectedDayOffset == 0) {
-            val zone = ZoneId.systemDefault()
-            val start = selectedDay.atStartOfDay(zone).toEpochSecond()
-            val now = System.currentTimeMillis() / 1000
-            val todayHr = runCatching { viewModel.repo.hrSamples("my-whoop", start, now) }.getOrDefault(emptyList())
-            // effMaxHR resolution matches AnalyticsEngine: manual HR-max override first, else Tanaka from age.
-            val effMaxHR = profileStore.hrMaxOverride.takeIf { it > 0 }?.toDouble()
-                ?: if (profileStore.age > 0) StrainScorer.tanakaHRmax(profileStore.age.toDouble()) else null
-            StrainScorer.strain(
-                hr = todayHr,
-                maxHR = effMaxHR,
-                restingHR = displayMetric?.restingHr?.toDouble() ?: StrainScorer.defaultRestingHR,
-                sex = profileStore.sex,
-            )
-        } else {
-            null
-        }
     }
 
     // Recovery cold-start: recovery is null until the HRV baseline crosses the seed gate
@@ -269,27 +150,6 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
     } else {
         null
     }
-
-    // Display-only unit system + the SI profile weight, read once like every other Settings-backed
-    // preference (SharedPreferences isn't reactive — a Settings write triggers recomposition).
-    val context = LocalContext.current
-    val unitSystem = UnitPrefs.system(context)
-    val profileWeightKg = remember { ProfileStore.from(context).weightKg }
-
-    // The newest Apple Health / Health Connect body weight, loaded off the main thread. Null until the
-    // load runs or when neither source carries a weight — the Weight tile then falls back to the profile.
-    var weightKg by remember { mutableStateOf<Double?>(null) }
-    LaunchedEffect(days) {
-        weightKg = latestWeightKg(
-            viewModel.repo.appleDaily("apple-health", "0000-01-01", "9999-12-31"),
-            viewModel.repo.appleDaily("health-connect", "0000-01-01", "9999-12-31"),
-        )
-    }
-
-    // Recovery cold-start: recovery is null until the HRV baseline crosses the seed gate
-    // (Baselines.minNightsSeed valid nights). Show honest "calibrating — N of 4 nights" progress
-    // instead of a bare "No Data" so a new BLE-only user knows scores are coming, not broken. (PR #85)
-    val recoveryCalibration: Int? = recoveryCalibrationNights(days, today?.recovery != null)
 
     // 14-day trailing calendar window ending on the phone's actual local day.
     // Old imports stay in history, but they do not fill the Today trend tiles.
@@ -326,85 +186,13 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
         )
     }
 
-    // Consecutive run of nights with a banked sleep total, counting back from the logical day —
-    // a small "kept the strap on" streak shown beside the live battery in the header. Honest: it
-    // counts only days that actually recorded sleep, and tolerates today not being scored yet by
-    // starting from yesterday. Recomputes when the history window changes.
-    val nightStreakLen = remember(days, todayDate) { nightStreak(days, todayDate) }
-
-    ScreenScaffold(
-        title = "Control Center",
-        subtitle = "Your day, read in full",
-        trailing = {
-            // Support heart in the compact top bar (the WHOOP-style redesign moved it off the old
-            // "At a glance" hero header). The donation entry point — keep it discoverable.
-            IconButton(onClick = onSupport, modifier = Modifier.size(Metrics.iconButton)) {
-                Icon(
-                    Icons.Filled.Favorite,
-                    contentDescription = "Support NOOP",
-                    tint = Palette.metricRose,
-                    modifier = Modifier.size(Metrics.iconSmall),
-                )
-            }
-        },
-    ) {
-        // Live battery (when connected) + the recorded-nights streak, right-aligned above the day
-        // selector. Both icons carry a spoken contentDescription so the row reads cleanly aloud.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (live.connected && live.batteryPct != null) {
-                val batteryPct = live.batteryPct!!.roundToInt()
-                Icon(
-                    Icons.Filled.Battery5Bar,
-                    contentDescription = "Strap battery $batteryPct percent",
-                    tint = Palette.textTertiary,
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(
-                    "$batteryPct%",
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                    modifier = Modifier.padding(start = Metrics.space2, end = Metrics.space12),
-                )
-            }
-            if (nightStreakLen > 0) {
-                val streakColor = if (nightStreakLen >= 2) Palette.statusCritical else Palette.textTertiary
-                Icon(
-                    Icons.Filled.LocalFireDepartment,
-                    contentDescription = "$nightStreakLen night recording streak",
-                    tint = streakColor,
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(
-                    "$nightStreakLen",
-                    style = NoopType.footnote,
-                    color = streakColor,
-                    modifier = Modifier.padding(start = Metrics.space2),
-                )
-            }
-        }
-
-        // One-time "New here?" card pointing at the scoring guide — dismissible, shown until the
-        // user opens the guide OR closes it, after which ScoringGuidePrefs keeps it gone for good.
-        if (!scoringCardSeen) {
-            ScoringGuideIntroCard(
-                onOpen = {
-                    dismissScoringCard()
-                    openGuide(null)
-                },
-                onDismiss = dismissScoringCard,
-            )
-        }
-
+    ScreenScaffold(title = "Control Center", subtitle = "Your day, read in full") {
         DaySelectorBar(selectedOffset = selectedDayOffset, onSelect = { selectedDayOffset = it })
 
         // When there is no daily score yet (today's recovery is null / no history),
         // lead with the "live now, history one import away" note so the empty tiles
         // below are explained rather than just dashed out.
-        if (today?.recovery == null) {
+        if (displayMetric?.recovery == null) {
             // While the strap is mid-offload, say so — empty tiles read as final otherwise (#77).
             if (live.backfilling) SyncingHistoryNote(chunks = live.syncChunksThisSession)
             DataPendingNote(
@@ -418,74 +206,39 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
 
         if (alert != null) IllnessBanner(alert!!)
 
-        // HERO — the three Charge / Effort / Rest score rings, Charge centred + enlarged, floating on a
-        // scenic Charge-tinted backdrop (the WHOOP-style hero, #23). The old big gold RecoveryRing hero and
-        // the "At a glance" header are gone: recovery now reads as the enlarged Charge ring, the Support
-        // heart moved to the scaffold's compact top bar, and the Synthesis card + HRV/RHR/Respiratory rows
-        // re-home below. iOS/macOS parity (TodayView.heroSection). The Effort gauge prefers the live
-        // in-progress strain for today, falling back to the stored value (#402).
-        ScoreHeroRow(
-            day = displayMetric,
-            restScore = restScoreForDay,
-            recoveryCalibration = recoveryCalibration,
-            effortScale = effortScale,
-            liveTodayStrain = if (selectedDayOffset == 0) liveTodayStrain else null,
-            onScoreInfo = openGuide,
-        )
-
-        // The plain-English read-out — the gold Synthesis card — carries the greeting + the
-        // SOLID/CALIBRATING data-confidence pill in its top-right. Mirrors the iOS Synthesis InsightCard.
-        SynthesisHeroCard(
-            day = displayMetric,
-            recoveryCalibration = recoveryCalibration,
-        )
-
-        // Honest "why is Effort 0?" caption (#482/#480) — only when today's Effort is a real
-        // near-zero (HR present but never crossed the cardio zone), so a calm day reads as explained
-        // rather than broken. Mirrors the iOS effortZeroNote. A low-HR day honestly earns ~0.
-        // Effort accrues over a day and must never visibly drop: floor the in-progress value at the day's
-        // already-earned strain (#489/#506). displayMetric for today is today's row or null, never a prior
-        // day, so this can't resurrect a stale day — it only stops the gauge dropping below what's earned.
-        val todayEffort = if (selectedDayOffset == 0) {
-            val live = liveTodayStrain; val stored = displayMetric?.strain
-            if (live != null && stored != null) maxOf(live, stored) else (live ?: stored)
-        } else null
-        if (todayEffort != null && todayEffort < 1.0) {
-            Row(
-                modifier = Modifier.padding(horizontal = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.Top,
+        // HERO — ring + synthesis read-out, with a subtle always-on support affordance.
+        Row(verticalAlignment = Alignment.Top) {
+            Box(modifier = Modifier.weight(1f)) {
+                SectionHeader(synthesisTitle, overline = dayLabel, trailing = greetingWord())
+            }
+            IconButton(
+                onClick = onSupport,
+                modifier = Modifier.size(Metrics.iconButton),
             ) {
                 Icon(
-                    Icons.Filled.Info,
-                    contentDescription = null,
-                    tint = Palette.effortColor,
+                    Icons.Filled.Favorite,
+                    contentDescription = "Support NOOP",
+                    tint = Palette.textTertiary,
                     modifier = Modifier.size(Metrics.iconSmall),
-                )
-                Text(
-                    "No cardio load yet — Effort builds once your heart rate climbs into your effort " +
-                        "zone (around 50% of your heart-rate reserve). A calm day honestly reads near zero.",
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
                 )
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
             NoopCard(modifier = Modifier.weight(1f)) {
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    TodayRecoveryRing(today, recoveryCalibration)
+                    TodayRecoveryRing(displayMetric, recoveryCalibration)
                 }
             }
             InsightCard(
                 modifier = Modifier.weight(1f),
                 category = "Recovery",
-                status = if (recoveryCalibration != null) "Calibrating" else synthesisWord(today?.recovery),
+                status = if (recoveryCalibration != null) "Calibrating" else synthesisWord(displayMetric?.recovery),
                 detail = if (recoveryCalibration != null) {
                     "Learning your baseline — $recoveryCalibration of ${Baselines.minNightsSeed} nights."
                 } else {
-                    synthesisDetail(today)
+                    synthesisDetail(displayMetric)
                 },
-                statusColor = today?.recovery?.let { Palette.recoveryColor(it) } ?: Palette.textTertiary,
+                statusColor = displayMetric?.recovery?.let { Palette.recoveryColor(it) } ?: Palette.textTertiary,
             )
         }
 
@@ -494,10 +247,10 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
         if (selectedDayOffset == 0) ReadinessSection(days)
 
         // METRICS — uniform tile grid (two columns), each tile with a 14-day sparkline.
-        Spacer(Modifier.padding(top = (Metrics.sectionGap - 20.dp) / 2))
-        SectionHeader("Key Metrics", overline = "Today", trailing = "14-day trend")
-        MetricGrid(today, window, recoveryCalibration, unitSystem, weightKg, profileWeightKg)
-        HeartRateTrendCard(viewModel, days)
+        Spacer(Modifier.height(Metrics.selectorTopUp))
+        SectionHeader("Key Metrics", overline = dayLabel, trailing = "14-day trend")
+        MetricGrid(displayMetric, window, recoveryCalibration, unitSystem, weightKg, profileWeightKg)
+        HeartRateTrendCard(viewModel, days, selectedDay)
         TodayWorkoutsSection(footer.recentWorkouts)
         // Honest, dismissible 12-hourly donation ask — a card in the flow, never a dialog.
         DonationNudgeCard()
@@ -613,6 +366,11 @@ private fun ScoringGuideIntroCard(onOpen: () -> Unit, onDismiss: () -> Unit) {
 }
 
 @Composable
+private fun DaySelectorBar(selectedOffset: Int, onSelect: (Int) -> Unit) {
+    ThreeDaySelectorBar(selectedOffset = selectedOffset, onSelect = onSelect)
+}
+
+@Composable
 private fun TodayRecoveryRing(day: DailyMetric?, calibratingNights: Int? = null) {
     val hasRecovery = day?.recovery != null
     Box(contentAlignment = Alignment.Center) {
@@ -639,7 +397,7 @@ private fun TodayRecoveryRing(day: DailyMetric?, calibratingNights: Int? = null)
                     color = Palette.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = Metrics.space4),
                 )
             }
         }
@@ -770,7 +528,7 @@ private fun MetricGrid(
                 modifier = m,
                 label = "Steps",
                 value = d?.steps?.let { intString(it.toDouble()) } ?: NO_DATA,
-                caption = d?.steps?.let { "today" },
+                caption = d?.steps?.let { "steps" }, // neutral: the day selector can show past days
                 accent = d?.steps?.let { Palette.metricCyan } ?: Palette.textTertiary,
                 spark = emptyList(),
                 sparkColor = Palette.metricCyan,
@@ -830,14 +588,16 @@ private fun MetricGrid(
 // so the buckets — being uniform 5-min means in time order — read as an even left-to-right day curve.
 
 @Composable
-private fun HeartRateTrendCard(viewModel: AppViewModel, days: List<DailyMetric>) {
+private fun HeartRateTrendCard(viewModel: AppViewModel, days: List<DailyMetric>, selectedDay: LocalDate) {
     var buckets by remember { mutableStateOf<List<Double>>(emptyList()) }
     // Re-load when the day list changes (a sync/import updates it), and on first composition.
-    LaunchedEffect(days) {
+    LaunchedEffect(days, selectedDay) {
         val zone = ZoneId.systemDefault()
-        val startOfToday = LocalDate.now(zone).atStartOfDay(zone).toEpochSecond()
+        val start = selectedDay.atStartOfDay(zone).toEpochSecond()
+        val nextStart = selectedDay.plusDays(1).atStartOfDay(zone).toEpochSecond()
         val now = System.currentTimeMillis() / 1000
-        buckets = viewModel.repo.hrBuckets("my-whoop", startOfToday, now, 300L).map { it.avgBpm }
+        val end = if (selectedDay == LocalDate.now(zone)) now else (nextStart - 1)
+        buckets = viewModel.repo.hrBuckets("my-whoop", start, end, 300L).map { it.avgBpm }
     }
     if (buckets.size < 2) return
 
@@ -846,20 +606,31 @@ private fun HeartRateTrendCard(viewModel: AppViewModel, days: List<DailyMetric>)
     val max = buckets.max().roundToInt()
     val avg = buckets.average().roundToInt()
 
-    SectionHeader("Heart Rate", overline = "Today")
+    val selectedLabel = when (selectedDay) {
+        LocalDate.now() -> "Today"
+        LocalDate.now().minusDays(1) -> "Yesterday"
+        else -> selectedDay.format(DateTimeFormatter.ofPattern("d MMM", Locale.US))
+    }
+
+    SectionHeader("Heart Rate", overline = selectedLabel)
     NoopCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Header — mirrors the macOS ChartCard (title + subtitle, trailing read-out).
             Row(verticalAlignment = Alignment.Top) {
                 Column(modifier = Modifier.weight(1f)) {
                     Overline("Beats per minute")
+                    val subtitle = if (selectedDay == LocalDate.now()) {
+                        "5-minute average | since midnight"
+                    } else {
+                        "5-minute average | selected day"
+                    }
                     Text(
-                        "5-minute average · since midnight",
+                        subtitle,
                         style = NoopType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
-                Text("$latest bpm", style = NoopType.number(22f), color = Palette.metricRose)
+                Text("$latest bpm", style = NoopType.chartValueLarge, color = Palette.metricRose)
             }
             LineChart(
                 values = buckets,
@@ -870,7 +641,7 @@ private fun HeartRateTrendCard(viewModel: AppViewModel, days: List<DailyMetric>)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(1.dp)
+                    .height(Metrics.divider)
                     .background(Palette.hairline),
             )
             Row(modifier = Modifier.fillMaxWidth()) {
@@ -1187,14 +958,14 @@ private fun SparkStatTile(
 
 @Composable
 private fun IllnessBanner(message: String) {
-    // Frosted Bevel warning card (amber tint) — matches the Swift HealthAlertBanner.
+    val shape = RoundedCornerShape(Metrics.cornerSm)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(Metrics.cardRadius))
-            .frostedCardSurface(tint = Palette.statusWarning, cornerRadius = Metrics.cardRadius)
+            .background(Palette.statusWarning.copy(alpha = StrandAlpha.warningFill), shape)
+            .border(Metrics.divider, Palette.statusWarning.copy(alpha = StrandAlpha.warningBorder), shape)
             .padding(Metrics.space14),
-        horizontalArrangement = Arrangement.spacedBy(Metrics.space12),
+        horizontalArrangement = Arrangement.spacedBy(Metrics.space10),
         verticalAlignment = Alignment.Top,
     ) {
         Box(

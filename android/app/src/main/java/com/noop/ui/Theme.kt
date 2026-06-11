@@ -370,7 +370,7 @@ object Metrics {
     val space16 = 16.dp
     val space18 = 18.dp
     val space24 = 24.dp
-    val cardRadius = 18.dp   // Bevel continuous radius (18–22dp)
+    val cardRadius = 16.dp
     val cornerXs = 2.dp
     val cornerSm = 12.dp
     val cornerBadge = 6.dp
@@ -388,8 +388,7 @@ object Metrics {
     val iconSmall = 18.dp
     val selectorPadding = 10.dp
     val selectorSpacing = 8.dp
-    val sparkWidthWide = 48.dp   // inline trend beside a tile value — kept compact so the value (which
-                                 // shrinks to fit, #332) keeps enough room to stay legible at full size
+    val sparkWidthWide = 64.dp
     val sparkWidth = 58.dp
     val sparkHeight = 22.dp
     val stageStripHeight = 34.dp

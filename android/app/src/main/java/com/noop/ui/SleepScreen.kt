@@ -74,6 +74,8 @@ import com.noop.data.DailyMetric
 import com.noop.data.SleepSession
 import kotlinx.coroutines.launch
 import org.json.JSONArray
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -116,37 +118,22 @@ fun SleepScreen(
 ) {
     val days by vm.recentDays.collectAsStateWithLifecycle()
     val live by vm.live.collectAsStateWithLifecycle()
+    var selectedDayOffset by remember { mutableIntStateOf(0) }
+    val selectedDay = remember(selectedDayOffset) { LocalDate.now().minusDays(selectedDayOffset.toLong()) }
+    val selectedDayKey = remember(selectedDay) { selectedDay.toString() }
 
-    // Every recorded sleep BLOCK, oldest→newest — the hero's ◀/▶ chevrons walk this whole list,
-    // including same-day naps / split sleep that `sleepSessionsMerged` collapses to one-per-night
-    // for the dashboard (#170). Derived un-deduplicated: every imported session, plus the computed
-    // "-noop" sessions on days the import doesn't cover (imported-wins / computed-fills, mirroring
-    // mergeSleep but WITHOUT the per-night collapse). Keyed on `days` so a sync/import (which always
-    // rewrites dailyMetric too) reloads; these reads have no Flow. (#160, #170)
-    var sleeps by remember { mutableStateOf<List<SleepSession>>(emptyList()) }
-    // 0 = latest night, N = N sleep-sessions back. Reset to the newest night only on a REAL data
-    // reload (new sync / re-import via `days` changing). The optimistic bed/wake edit rewrites
-    // `sleeps` in place WITHOUT touching `days`, so it must not reset the browse — keeping the
-    // user on the night they just edited. (#160)
-    var nightOffset by remember { mutableIntStateOf(0) }
-    LaunchedEffect(days) {
-        sleeps = runCatching {
-            val now = System.currentTimeMillis() / 1000L
-            val imported = vm.repo.sleepSessions("my-whoop", 0L, now)
-            val computed = vm.repo.sleepSessions(vm.repo.computedDeviceId("my-whoop"), 0L, now)
-            // Key by the LOCAL wake-day (#304), matching WhoopRepository.mergeSleep — a UTC key
-            // mis-attributed a UTC+ user's early-morning wake to yesterday. REUSE the existing
-            // dayString(ts, offsetSec) overload; do not add a new one (it clashes on the JVM).
-            fun localEndDay(ts: Long): String {
-                val offsetSec = (java.util.TimeZone.getDefault().getOffset(ts * 1000) / 1000).toLong()
-                return AnalyticsEngine.dayString(ts, offsetSec)
-            }
-            val importedDays = imported.map { localEndDay(it.endTs) }.toHashSet()
-            val computedOnly = computed.filter { localEndDay(it.endTs) !in importedDays }
-            // Sort by the EFFECTIVE onset so a hand-edited bedtime orders the night correctly. (PR #395)
-            (imported + computedOnly).sortedBy { it.effectiveStartTs }
-        }.getOrDefault(emptyList())
-        nightOffset = 0
+    // The latest sleep session (for onset/wake clock + stored efficiency). Loaded once
+    // from the repo; the my-whoop daily metrics drive everything else and arrive via the
+    // shared recentDays flow.
+    var session by remember { mutableStateOf<SleepSession?>(null) }
+    LaunchedEffect(selectedDayKey) {
+        val now = System.currentTimeMillis() / 1000L
+        val from = now - 60L * 24L * 60L * 60L // 60-day lookback
+        session = runCatching {
+            vm.repo.sleepSessionsMerged("my-whoop", from, now)
+                .filter { AnalyticsEngine.dayString(it.endTs) == selectedDayKey }
+                .maxByOrNull { it.startTs }
+        }.getOrNull()
     }
 
     // Export-verbatim sleep figures (sleep_performance / consistency / need / debt) — the
@@ -165,121 +152,34 @@ fun SleepScreen(
         )
     }
 
-    val model = remember(days, session, imported) { buildSleepModel(days, session, imported) }
+    val model = remember(days, session, imported, selectedDayKey) {
+        buildSleepModel(days, session, imported, selectedDay = selectedDayKey)
+    }
 
     ScreenScaffold(title = "Sleep", subtitle = "Last night, read in two seconds.") {
+        DaySelectorBar(selectedOffset = selectedDayOffset, onSelect = { selectedDayOffset = it })
         if (model == null) {
             // While the strap is mid-offload, say so — "No nights" reads as final otherwise (#77).
             if (live.backfilling) SyncingHistoryNote(chunks = live.syncChunksThisSession)
             SleepEmptyState()
         } else {
-            // REST HERO — a scenic indigo backdrop with the night's sleep-performance score as a
-            // layered BevelGauge (Rest gradient), else a big rounded hours-slept headline. Mirrors the
-            // macOS SleepView.restHero. Presentation-only — reads the existing model figures. (Bevel)
-            RestHero(
-                score = model?.performance?.latest,
-                asleepMin = model?.stages?.asleep,
-                source = restHeroSource(imported, days),
-            )
+            Hero(model)
             Spacer(Modifier.height(Metrics.selectorTopUp))
-            // SLEEP MARKS — tap to log "going to sleep" / "I'm awake" (#461, Phase 1). LOGGING ONLY:
-            // a mark is persisted to the `sleep_mark` series + the shareable strap log; it never
-            // changes the detected sleep. Mirrors macOS SleepView.sleepMarkCard.
-            SleepMarkCard(
-                onMark = { type ->
-                    val mark = SleepMark.now(type)
-                    // The shareable strap log is the human-readable surface in a debug export.
-                    vm.ble.externalLog(mark.logLine())
-                    scope.launch {
-                        runCatching {
-                            vm.repo.upsertMetricSeries(listOf(mark.metricPoint("my-whoop")))
-                        }
-                    }
-                    Toast.makeText(context, mark.confirmation(), Toast.LENGTH_SHORT).show()
-                },
-            )
+            MetricGrid(model)
             Spacer(Modifier.height(Metrics.selectorTopUp))
-            Hero(
-                display = display,
-                clock = night?.clockLabel ?: model?.clockLabel,
-                nightOffset = nightOffset,
-                lastIndex = max(sleeps.lastIndex, 0),
-                onNavigate = { nightOffset = it },
-                session = night?.session,
-                onUpdateTimes = { s, start, end ->
-                    // Optimistic: rewrite this session in `sleeps` so every metric recomputes
-                    // immediately, then persist DURABLY off the UI thread. Mirror the persist path —
-                    // keep the IMMUTABLE detected startTs and store the corrected onset in
-                    // startTsAdjusted with userEdited=true, so display (via effectiveStartTs) tracks the
-                    // edit while the (deviceId,startTs) key never moves. (PR #260 + #395)
-                    // Reclip stagesJSON in-memory so the hypnogram strip updates instantly (same
-                    // reclip logic runs again in WhoopRepository for the durable DB copy).
-                    sleeps = sleeps.map {
-                        if (it.deviceId == s.deviceId && it.startTs == s.startTs) {
-                            val reclipped = SleepWindowReclip.reclip(it.stagesJSON, it.effectiveStartTs, it.endTs, end)
-                            it.copy(startTsAdjusted = start, endTs = end, userEdited = true,
-                                    stagesJSON = reclipped ?: it.stagesJSON)
-                        } else {
-                            it
-                        }
-                    }
-                    scope.launch { vm.updateSleepSessionTimes(s, start, end) }
-                },
-                onDeleteSession = { s ->
-                    // Delete = the edit path minus the re-insert: drop this session from `sleeps`
-                    // so every metric recomputes immediately as if the night were never recorded,
-                    // then persist the removal off the UI thread. Lets the user clear a misread or
-                    // spurious night. (#281)
-                    sleeps = sleeps.filterNot { it.deviceId == s.deviceId && it.startTs == s.startTs }
-                    scope.launch { vm.deleteSleepSession(s) }
-                },
-                onAddNap = { startTs, endTs ->
-                    // Persist the new nap as its OWN session (#508); reload `sleeps` afterwards so the
-                    // new block shows in the ◀/▶ browse without waiting for a sync. We don't optimistically
-                    // insert here because the stages are staged from raw off the UI thread.
-                    scope.launch {
-                        vm.addManualNap(startTs, endTs)
-                        sleeps = runCatching {
-                            val now = System.currentTimeMillis() / 1000L
-                            val imported = vm.repo.sleepSessions("my-whoop", 0L, now)
-                            val computed = vm.repo.sleepSessions(vm.repo.computedDeviceId("my-whoop"), 0L, now)
-                            fun localEndDay(ts: Long): String {
-                                val offsetSec = (java.util.TimeZone.getDefault().getOffset(ts * 1000) / 1000).toLong()
-                                return AnalyticsEngine.dayString(ts, offsetSec)
-                            }
-                            val importedDays = imported.map { localEndDay(it.endTs) }.toHashSet()
-                            val computedOnly = computed.filter { localEndDay(it.endTs) !in importedDays }
-                            (imported + computedOnly).sortedBy { it.effectiveStartTs }
-                        }.getOrDefault(sleeps)
-                    }
-                },
-                onPickNightDate = onPickNightDate,
-            )
-            if (model != null) {
-                Spacer(Modifier.height(Metrics.selectorTopUp))
-                MetricGrid(model, onMetricClick = { detailMetricKey = it })
-                Spacer(Modifier.height(Metrics.selectorTopUp))
-                SleepDebtLedgerCard(model.sleepDebtLedger)
-                Spacer(Modifier.height(Metrics.selectorTopUp))
-                StagesVsTypical(model)
-                Spacer(Modifier.height(Metrics.selectorTopUp))
-                DurationTrend(model)
-                Spacer(Modifier.height(Metrics.selectorTopUp))
-                HoursVsNeededCard(model)
-                Spacer(Modifier.height(Metrics.selectorTopUp))
-                SleepConsistencyCard(sleeps)
-            }
+            StagesVsTypical(model)
+            Spacer(Modifier.height(Metrics.selectorTopUp))
+            DurationTrend(model)
         }
     }
 }
 
-// MARK: - 0b. SLEEP MARKS — tap to log "going to sleep" / "I'm awake" (#461, Phase 1)
-//
-// A compact additive card with two buttons. Tapping reports the chosen mark up to [onMark], which the
-// screen persists to the `sleep_mark` metric series AND appends to the shareable strap log, then
-// confirms with a Toast. LOGGING ONLY: a mark never touches the sleep detector or the night boundaries
-// on this screen; it's a record for later tap-driven sleep bounds + calibration. Mirrors macOS
-// SleepView.sleepMarkCard.
+@Composable
+private fun DaySelectorBar(selectedOffset: Int, onSelect: (Int) -> Unit) {
+    ThreeDaySelectorBar(selectedOffset = selectedOffset, onSelect = onSelect)
+}
+
+// MARK: - 1. HERO — stage breakdown
 
 @Composable
 private fun SleepMarkCard(onMark: (SleepMarkType) -> Unit) {
@@ -310,23 +210,17 @@ private fun SleepMarkCard(onMark: (SleepMarkType) -> Unit) {
             val segments = m.realSegments ?: stageSegments(s)
             if (segments.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(modifier = Modifier.fillMaxWidth().height(34.dp)) {
+                    Box(modifier = Modifier.fillMaxWidth().height(Metrics.stageStripHeight)) {
                         Hypnogram(
                             stages = segments,
-                            modifier = Modifier.fillMaxWidth().height(34.dp),
+                            modifier = Modifier.fillMaxWidth().height(Metrics.stageStripHeight),
                         )
                     }
-                    Button(
-                        onClick = { onMark(SleepMarkType.WAKE) },
-                        modifier = Modifier.weight(1f).semantics { contentDescription = "Log waking up" },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Palette.surfaceInset,
-                            contentColor = Palette.textPrimary,
-                        ),
-                    ) {
-                        Icon(Icons.Filled.WbSunny, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("I'm awake", style = NoopType.subhead)
+                    Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space16)) {
+                        StageLegend("Deep", Palette.sleepDeep)
+                        StageLegend("Light", Palette.sleepLight)
+                        StageLegend("REM", Palette.sleepREM)
+                        StageLegend("Awake", Palette.sleepAwake)
                     }
                 }
             }
@@ -1230,8 +1124,8 @@ private fun DebtDeltaBars(ledger: SleepDebtLedger) {
 private fun StagesVsTypical(m: SleepModel) {
     val s = m.stages
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        SectionHeader("Stages vs typical", overline = "Selected night", trailing = "marker = your mean")
-        NoopCard(tint = Palette.restColor) {
+        SectionHeader("Stages vs typical", overline = "Last night", trailing = "marker = your mean")
+        NoopCard {
             Column(verticalArrangement = Arrangement.spacedBy(Metrics.space14)) {
                 StageRow("Deep", last = s.deep, typical = m.typicalDeepMin, color = Palette.sleepDeep)
                 Hairline()
@@ -1344,9 +1238,8 @@ private fun DurationTrend(m: SleepModel) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     LineChart(
                         values = pts,
-                        modifier = Modifier.fillMaxWidth().height(Metrics.compactChartHeight)
-                            .semantics { contentDescription = "Sleep hours trend chart" },
-                        color = Palette.restColor,
+                        modifier = Modifier.fillMaxWidth().height(Metrics.compactChartHeight),
+                        color = Palette.accent,
                         fill = true,
                         selectionEnabled = true,
                     )
@@ -1361,7 +1254,6 @@ private fun DurationTrend(m: SleepModel) {
             title = "Sleep Debt",
             subtitle = "Hours of sleep debt per day",
             trailing = m.trendDebtHours.lastOrNull()?.let { String.format(Locale.US, "%.1f h", it) },
-            tint = Palette.restColor,
             footer = {
                 ChartFooter(
                     listOf(
@@ -1376,8 +1268,7 @@ private fun DurationTrend(m: SleepModel) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     BarChart(
                         values = m.trendDebtHours,
-                        modifier = Modifier.fillMaxWidth().height(Metrics.compactChartHeight)
-                            .semantics { contentDescription = "Sleep debt trend chart" },
+                        modifier = Modifier.fillMaxWidth().height(Metrics.compactChartHeight),
                         color = Palette.metricRose,
                         selectionEnabled = true,
                     )
@@ -1459,7 +1350,7 @@ private fun ChartCard(
     tint: Color? = null,
     chart: @Composable () -> Unit,
 ) {
-    NoopCard(padding = Metrics.cardPadding, tint = tint) {
+    NoopCard(padding = Metrics.cardPadding) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space14)) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -1511,9 +1402,7 @@ private fun SparkTile(
     sparkColor: Color,
     onClick: (() -> Unit)? = null,
 ) {
-    val clickMod = if (onClick != null) modifier.height(Metrics.tileHeight).clickable(onClick = onClick)
-        else modifier.height(Metrics.tileHeight)
-    NoopCard(modifier = clickMod, padding = Metrics.space14) {
+    NoopCard(modifier = modifier.height(Metrics.tileHeight), padding = Metrics.space14) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Overline(label)
             Spacer(Modifier.weight(1f))
@@ -1607,6 +1496,9 @@ internal data class SleepModel(
     val typicalRemMin: Double?,
     val typicalLightMin: Double?,
     val trendHours: List<Double>,
+    val trendNeedHours: List<Double>,
+    val trendDebtHours: List<Double>,
+    val trendDates: List<String>,
     /** Persisted per-epoch segments as ordered (stage, minutes) weights — the REAL
      *  hypnogram (on-device APPROXIMATE staging) — or null → synthesized fallback. */
     val realSegments: List<Pair<String, Float>>?,
@@ -1623,8 +1515,13 @@ internal fun buildSleepModel(
     days: List<DailyMetric>,
     session: SleepSession?,
     imported: ImportedSleepSeries = ImportedSleepSeries(),
+    selectedDay: String? = null,
 ): SleepModel? {
-    val latest = days.lastOrNull { (it.deepMin ?: 0.0) + (it.remMin ?: 0.0) + (it.lightMin ?: 0.0) > 0.0 }
+    val effectiveDay = selectedDay ?: days.lastOrNull()?.day ?: return null
+    val windowDays = days.filter { it.day <= effectiveDay }
+    val latest = windowDays.lastOrNull {
+        it.day == effectiveDay && (it.deepMin ?: 0.0) + (it.remMin ?: 0.0) + (it.lightMin ?: 0.0) > 0.0
+    }
         ?: return null
 
     // Prefer stage minutes from the session's (possibly reclipped) stagesJSON when it belongs
@@ -1674,38 +1571,34 @@ internal fun buildSleepModel(
     // Per-tile metrics — each a full pass over `days`, exactly as the macOS screen.
     // Where the WHOOP export carried the figure verbatim (metricSeries), it wins per day;
     // the on-device recomputation is the APPROXIMATE fallback for strap-only days.
-    val performance = metric(days) { d ->
+    val performance = metric(windowDays) { d ->
         imported.performance[d.day]   // WHOOP's own 0–100 figure wins per day
             ?: d.totalSleepMin?.takeIf { it > 0.0 && needMin > 0.0 }
                 ?.let { minOf(100.0, it / needMin * 100.0) }   // APPROXIMATE fallback
     }
-    val efficiency = metric(metricsWindow) { d ->
+    val efficiency = metric(windowDays) { d ->
         d.efficiency?.let { if (it <= 1.0) it * 100.0 else it }
     }
     val consistency = run {
         // Prefer the imported sleep_consistency series, but only when it covers the latest
         // night — otherwise "latest" would silently be a months-old import-era value.
-        val lastDay = days.lastOrNull()?.day
+        val lastDay = windowDays.lastOrNull()?.day
         if (lastDay != null && imported.consistency[lastDay] != null) {
-            val series = days.mapNotNull { imported.consistency[it.day] }
+            val series = windowDays.mapNotNull { imported.consistency[it.day] }
             Metric(series.lastOrNull(), mean(series), series)
-        } else consistencySeries(days)   // APPROXIMATE duration-spread proxy
+        } else consistencySeries(windowDays)   // APPROXIMATE duration-spread proxy
     }
-    val hoursVsNeeded = metric(days) { d ->
+    val hoursVsNeeded = metric(windowDays) { d ->
         val need = imported.needMin[d.day] ?: needMin   // imported need wins per day
         d.totalSleepMin?.takeIf { it > 0.0 && need > 0.0 }?.let { it / need * 100.0 }
     }
-    val hoursVsNeeded = metric(metricsWindow) { d ->
-        val need = imported.needMin[d.day] ?: needMin   // imported need wins per day
-        d.totalSleepMin?.takeIf { it > 0.0 && need > 0.0 }?.let { it / need * 100.0 }
-    }
-    val restorative = metric(metricsWindow) { d ->
+    val restorative = metric(windowDays) { d ->
         val dp = d.deepMin; val rm = d.remMin; val sl = d.totalSleepMin
         if (dp != null && rm != null && sl != null && sl > 0.0) (dp + rm) / sl * 100.0 else null
     }
-    val respiratory = metric(metricsWindow) { it.respRateBpm }
+    val respiratory = metric(windowDays) { it.respRateBpm }
     val sleepDebt = run {
-        val series = days.mapNotNull { d ->
+        val series = windowDays.mapNotNull { d ->
             imported.debtMin[d.day]   // minutes, export-verbatim
                 ?: d.totalSleepMin?.takeIf { it > 0.0 && needMin > 0.0 }
                     ?.let { max(0.0, needMin - it) }   // APPROXIMATE fallback
@@ -1713,9 +1606,8 @@ internal fun buildSleepModel(
         Metric(series.lastOrNull(), mean(series), series)
     }
 
-    // 14-day trend set ending on the selected day (metricsWindow so the last bar reflects
-    // the edited session window).
-    val trendRows = metricsWindow.filter { (it.totalSleepMin ?: 0.0) > 0.0 }.takeLast(14)
+    // 14-day trend set ending on the selected day.
+    val trendRows = windowDays.filter { (it.totalSleepMin ?: 0.0) > 0.0 }.takeLast(14)
     val trendHours = trendRows.mapNotNull { it.totalSleepMin?.let { minutes -> minutes / 60.0 } }
     val trendNeedHours = trendRows.map { row -> ((imported.needMin[row.day] ?: needMin) / 60.0) }
     val trendDebtHours = trendRows.map { row ->
@@ -1724,27 +1616,6 @@ internal fun buildSleepModel(
         ((imported.debtMin[row.day] ?: max(0.0, neededMin - sleptMin)) / 60.0)
     }
     val trendDates = trendRows.map { it.day }
-
-    // Real per-epoch timeline only when the merged session IS this night — UTC OR local-tz
-    // end-day match (imported DailyMetric.day is local-tz while dayString is UTC, so a
-    // near-midnight-UTC wake only matches via the local key; selectNight attributes the
-    // night the same way). A non-matching session degrades safely to synthesis, never to
-    // a wrong night. (#160)
-    val realSegments = session
-        ?.takeIf {
-            AnalyticsEngine.dayString(it.endTs) == latest.day || localDayString(it.endTs) == latest.day
-        }
-        ?.let { parsePersistedSegments(it.stagesJSON) }
-        ?.map { seg -> seg.stage to ((seg.end - seg.start) / 60f) }
-
-    // Rolling 14-night sleep-debt ledger from the window ending on the selected night, using
-    // the SAME personal need the tiles use (`needMin`, ≥ 7.5 h — the per-user override over the
-    // 8 h default). The analytics caps to the most-recent 14 counted nights and skips no-data
-    // nights. (#242)
-    val sleepDebtLedger = SleepDebt.ledger(
-        series = windowDays.map { it.day to it.totalSleepMin },
-        needHours = needMin / 60.0,
-    )
 
     // Real per-epoch timeline only when the merged session IS this night (UTC end-day
     // match, the same attribution AnalyticsEngine uses); else synthesized fallback. Note:
@@ -1771,6 +1642,9 @@ internal fun buildSleepModel(
         typicalRemMin = typicalRemMin,
         typicalLightMin = typicalLightMin,
         trendHours = trendHours,
+        trendNeedHours = trendNeedHours,
+        trendDebtHours = trendDebtHours,
+        trendDates = trendDates,
         realSegments = realSegments,
     )
 }

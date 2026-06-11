@@ -91,8 +91,6 @@ fun TrendsScreen(vm: AppViewModel) {
 
         // --- Range control ---
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
-            // Week-in-review digest (#208) — self-hides when this week has no data.
-            WeeklyDigestCard(vm)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -299,7 +297,7 @@ private fun ChartCard(
     higherIsBetter: Boolean? = null,
     changeFmt: (Double) -> String = { "${it.roundToInt()}" },
 ) {
-    NoopCard(modifier = modifier, padding = Metrics.cardPadding, tint = tint) {
+    NoopCard(modifier = modifier, padding = Metrics.cardPadding) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Header.
             Row(verticalAlignment = Alignment.Top) {
@@ -318,7 +316,13 @@ private fun ChartCard(
             // Y-axis column on the left and a first/mid/last date X-axis row underneath, so the
             // line reads against real numbers and dates instead of a bare unlabelled curve.
             if (values.size >= 2) {
-                ChartWithAxes(values = values, dates = dates, color = color, tipColor = tipColor, formatY = formatY)
+                LineChart(
+                    values = values,
+                    modifier = Modifier.height(Metrics.chartHeight),
+                    color = color,
+                    fill = true,
+                    selectionEnabled = true,
+                )
             } else {
                 SparsePlaceholder()
             }

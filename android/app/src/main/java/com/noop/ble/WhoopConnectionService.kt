@@ -20,8 +20,8 @@ import com.noop.NoopApplication
 import com.noop.R
 import com.noop.analytics.IllnessWatch
 import com.noop.notif.IllnessAlertNotifier
-import com.noop.ui.MainActivity
 import com.noop.ui.NoopPrefs
+import com.noop.ui.appLaunchIntent
 import com.noop.widget.WidgetSnapshot
 import com.noop.widget.WidgetSnapshotStore
 import kotlinx.coroutines.CoroutineScope

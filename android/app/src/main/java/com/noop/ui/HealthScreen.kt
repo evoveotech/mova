@@ -1,6 +1,5 @@
 package com.noop.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,14 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CompareArrows
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -34,12 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -51,9 +37,7 @@ import com.noop.analytics.Baselines
 import com.noop.analytics.VitalBands
 import com.noop.ble.LiveState
 import com.noop.data.DailyMetric
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -72,7 +56,7 @@ import kotlin.math.roundToInt
 // aggregates, so the "Vital Signs" grid is sourced from today's DailyMetric.
 
 @Composable
-fun HealthScreen(vm: AppViewModel) {
+fun HealthScreen(vm: AppViewModel, onVitalClick: (String) -> Unit = {}) {
     val context = LocalContext.current
     val profile = remember { ProfileStore.from(context.applicationContext) }
     val live by vm.live.collectAsStateWithLifecycle()
@@ -103,8 +87,51 @@ fun HealthScreen(vm: AppViewModel) {
             // ScreenScaffold applies a 20dp arrangement gap between its direct children;
             // a small top-up reaches the section gap (28dp) used between macOS sections.
             HeartRateSection(live = live, hrMax = hrMax)
-            Spacer(Modifier.height(Metrics.sectionGap - 20.dp))
-            VitalsSection(today = today, days = days)
+            Spacer(Modifier.height(Metrics.selectorTopUp))
+            VitalsSection(
+                title = "Vital Signs",
+                overline = "Latest readings",
+                trailing = null,
+                vitals = latestVitals(days, UnitPrefs.temperature(LocalContext.current)),
+                onVitalClick = onVitalClick,
+                captionMode = VitalCaptionMode.AS_OF,
+            )
+        }
+    }
+}
+
+@Composable
+fun VitalSignsScreen(vm: AppViewModel, onVitalClick: (String) -> Unit = {}) {
+    val days by vm.recentDays.collectAsStateWithLifecycle()
+    var selectedDayOffset by remember { mutableIntStateOf(0) }
+    val selectedDay = remember(selectedDayOffset) { LocalDate.now().minusDays(selectedDayOffset.toLong()) }
+    val selectedDayKey = remember(selectedDay) { selectedDay.toString() }
+    val selectedMetric = remember(days, selectedDayKey) { days.lastOrNull { it.day == selectedDayKey } }
+    val tempUnit = UnitPrefs.temperature(LocalContext.current)
+    val vitals = remember(selectedMetric, days, tempUnit) {
+        selectedMetric?.let { vitalsFor(it, days, tempUnit) }.orEmpty()
+    }
+
+    ScreenScaffold(
+        title = "Vital Signs",
+        subtitle = "Historical vitals from your cached daily metrics.",
+    ) {
+        RecentDaySelectorBar(selectedOffset = selectedDayOffset, onSelect = { selectedDayOffset = it })
+        if (selectedMetric == null || vitals.all { it.value == null }) {
+            DataPendingNote(
+                title = missingVitalsTitle(selectedDayOffset),
+                body = "Try Yesterday or 2 days ago from the bar above if the strap or import did not produce a daily vitals snapshot yet.",
+            )
+        } else {
+            VitalsSection(
+                title = "Vital Signs",
+                overline = selectedDayLabel(selectedDayOffset),
+                trailing = "as of ${selectedMetric.day}",
+                vitals = vitals,
+                onVitalClick = onVitalClick,
+                footer = false,
+                captionMode = VitalCaptionMode.RANGE,
+            )
         }
     }
 }
@@ -201,11 +228,7 @@ private fun HeartRateSection(live: LiveState, hrMax: Int) {
             trailing = if (derived) "from R-R" else null,
         )
 
-        // The live HR hero floats over a Charge-world scenic backdrop (the Health screen's colour
-        // world) with the card tinted rose — heart-rate's metric accent. Mirrors HealthView.swift.
-        Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(Metrics.cardRadius))) {
-            ScenicHeroBackground(modifier = Modifier.matchParentSize(), domain = DomainTheme.Charge)
-            NoopCard(padding = Metrics.space18, tint = Palette.metricRose) {
+        NoopCard(padding = Metrics.space18) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Card header: title + subtitle on the left, live bpm read-out right.
                 Row(
@@ -440,11 +463,17 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHrBaseline() {
 // MARK: - Vitals grid (uniform StatTiles)
 
 @Composable
-private fun VitalsSection(today: DailyMetric?, days: List<DailyMetric>) {
+private fun VitalsSection(
+    title: String,
+    overline: String,
+    trailing: String? = null,
+    vitals: List<Vital>,
+    onVitalClick: (String) -> Unit,
+    footer: Boolean = true,
+    captionMode: VitalCaptionMode = VitalCaptionMode.AS_OF,
+) {
     // Temperature display preference (D#103). Skin temp is stored in °C; the toggle re-labels it to °F.
     // Display-only — banding still runs on the stored °C value.
-    val tempUnit = UnitPrefs.temperature(LocalContext.current)
-    val vitals = vitalsFor(today, days, tempUnit)
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader(title = title, overline = overline, trailing = trailing)
 
@@ -475,14 +504,16 @@ private fun VitalsSection(today: DailyMetric?, days: List<DailyMetric>) {
             }
         }
 
-        Text(
-            text = "SpO₂, respiratory rate and skin temperature are sleep-window " +
-                "aggregates from your most recent imported day; resting HR and HRV update daily. " +
-                "Once NOOP has 14 nights of history, in-range compares each vital to your own " +
-                "baseline (approximate — not medical advice); until then typical adult ranges apply.",
-            style = NoopType.footnote,
-            color = Palette.textTertiary,
-        )
+        if (footer) {
+            Text(
+                text = "SpO₂, respiratory rate and skin temperature are sleep-window " +
+                    "aggregates from your most recent imported day; resting HR and HRV update daily. " +
+                    "Once NOOP has 14 nights of history, in-range compares each vital to your own " +
+                    "baseline (approximate — not medical advice); until then typical adult ranges apply.",
+                style = NoopType.footnote,
+                color = Palette.textTertiary,
+            )
+        }
     }
 }
 
@@ -494,6 +525,10 @@ private data class Vital(
     val unit: String,
     val value: Double?,
     val format: (Double) -> String,
+    val deltaText: String? = null,
+    val readingDay: String? = null,
+    val asOfLabel: String? = null,
+    val rangeCaption: String? = null,
     /** Personal-baseline banding (population fallback until 14 trusted nights). */
     val banding: VitalBands.Result,
     /** The metric's category colour (used only when in range). */
@@ -524,7 +559,14 @@ private data class Vital(
     }
 
     val accessibilityText: String =
-        formattedValue?.let { "$label: $it, $stateCaption" } ?: "$label: no data"
+        formattedValue?.let {
+            listOfNotNull("$label: $it", asOfLabel, stateCaption).joinToString(", ")
+        } ?: "$label: no data"
+}
+
+private enum class VitalCaptionMode {
+    AS_OF,
+    RANGE,
 }
 
 /** Build the vitals, banded against the user's OWN trailing baseline once 14 trusted
@@ -541,6 +583,22 @@ private fun vitalsFor(
     val history = days.filter { row -> todayKey == null || row.day < todayKey }
     fun series(selector: (DailyMetric) -> Double?): List<Double?> =
         VitalBands.calendarSeries(history.map { it.day to selector(it) })
+    fun previous(selector: (DailyMetric) -> Double?): Double? =
+        history.asReversed().asSequence().mapNotNull(selector).firstOrNull()
+    fun deltaText(current: Double?, previous: Double?, decimals: Int = 1): String? {
+        if (current == null || previous == null) return null
+        val diff = current - previous
+        val sign = if (diff >= 0.0) "+" else "-"
+        val mag = kotlin.math.abs(diff)
+        val num = if (decimals == 0) mag.roundToInt().toString()
+        else String.format(Locale.US, "%.${decimals}f", mag)
+        return "($sign$num)"
+    }
+    fun rangeCaption(allValues: List<Double>, unit: String, format: (Double) -> String): String? {
+        val min = allValues.minOrNull() ?: return null
+        val max = allValues.maxOrNull() ?: return null
+        return "within ${format(min)} -- ${format(max)} $unit"
+    }
 
     // Skin temp is bimodal: CSV imports store ABSOLUTE °C, the on-device pipeline a ±°C
     // DEVIATION — partition the history to the displayed value's kind and pick the matching
@@ -572,16 +630,38 @@ private fun vitalsFor(
         }
         full.removeSuffix(" $skinUnitLabel")
     }
+    val previousSkin = history.asReversed().asSequence()
+        .mapNotNull { row -> row.skinTempDevC?.takeIf { VitalBands.isAbsoluteSkinTemp(it) == skinIsAbsolute } }
+        .firstOrNull()
+    val respRangeCaption = rangeCaption(days.mapNotNull { it.respRateBpm }, "rpm") { String.format(Locale.US, "%.1f", it) }
+    val spo2RangeCaption = rangeCaption(days.mapNotNull { it.spo2Pct }, "%") { String.format(Locale.US, "%.0f", it) }
+    val rhrRangeCaption = rangeCaption(days.mapNotNull { it.restingHr?.toDouble() }, "bpm") { it.roundToInt().toString() }
+    val hrvRangeCaption = rangeCaption(days.mapNotNull { it.avgHrv }, "ms") { it.roundToInt().toString() }
+    val skinRangeCaption = rangeCaption(
+        days.mapNotNull { row ->
+            row.skinTempDevC?.takeIf { VitalBands.isAbsoluteSkinTemp(it) == skinIsAbsolute }
+        },
+        skinUnitLabel,
+        skinFormat,
+    )
     return listOf(
         Vital(
             key = "resp", label = "Resp Rate", unit = "rpm",
             value = d?.respRateBpm, format = { String.format("%.1f", it) },
+            deltaText = deltaText(d?.respRateBpm, previous { it.respRateBpm }),
+            readingDay = todayKey,
+            asOfLabel = asOfLabel(todayKey),
+            rangeCaption = respRangeCaption,
             banding = VitalBands.band(d?.respRateBpm, series { it.respRateBpm }, 12.0..20.0, Baselines.respCfg),
             metricColor = Palette.metricCyan,
         ),
         Vital(
             key = "spo2", label = "Blood O₂", unit = "%",
             value = d?.spo2Pct, format = { String.format("%.0f", it) },
+            deltaText = deltaText(d?.spo2Pct, previous { it.spo2Pct }, decimals = 0),
+            readingDay = todayKey,
+            asOfLabel = asOfLabel(todayKey),
+            rangeCaption = spo2RangeCaption,
             // Population-only on purpose: an absolute <95% floor is meaningful regardless
             // of personal baseline (no "spo2" MetricCfg exists).
             banding = VitalBands.band(d?.spo2Pct, emptyList(), 95.0..100.0, null),
@@ -590,6 +670,10 @@ private fun vitalsFor(
         Vital(
             key = "rhr", label = "Resting HR", unit = "bpm",
             value = d?.restingHr?.toDouble(), format = { it.roundToInt().toString() },
+            deltaText = deltaText(d?.restingHr?.toDouble(), previous { it.restingHr?.toDouble() }, decimals = 0),
+            readingDay = todayKey,
+            asOfLabel = asOfLabel(todayKey),
+            rangeCaption = rhrRangeCaption,
             banding = VitalBands.band(
                 d?.restingHr?.toDouble(), series { it.restingHr?.toDouble() }, 40.0..60.0,
                 Baselines.restingHRCfg,
@@ -599,16 +683,64 @@ private fun vitalsFor(
         Vital(
             key = "hrv", label = "HRV", unit = "ms",
             value = d?.avgHrv, format = { it.roundToInt().toString() },
+            deltaText = deltaText(d?.avgHrv, previous { it.avgHrv }, decimals = 0),
+            readingDay = todayKey,
+            asOfLabel = asOfLabel(todayKey),
+            rangeCaption = hrvRangeCaption,
             banding = VitalBands.band(d?.avgHrv, series { it.avgHrv }, 40.0..120.0, Baselines.hrvCfg),
             metricColor = Palette.metricPurple,
         ),
         Vital(
             key = "skin", label = "Skin Temp", unit = skinUnitLabel,
             value = skin, format = skinFormat,
+            deltaText = deltaText(skin, previousSkin),
+            readingDay = todayKey,
+            asOfLabel = asOfLabel(todayKey),
+            rangeCaption = skinRangeCaption,
             banding = skinResult, metricColor = Palette.metricAmber,
         ),
     )
 }
+
+@Composable
+private fun VitalTile(
+    vital: Vital,
+    modifier: Modifier = Modifier,
+    value: String = vital.formattedValue ?: "—",
+    caption: String = vital.stateCaption,
+    accent: Color = vital.accent,
+) {
+    NoopCard(modifier = modifier.height(Metrics.tileHeight), padding = Metrics.space14) {
+        Column {
+            Overline(vital.label)
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = value,
+                style = NoopType.tileValueLarge,
+                color = accent,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = caption,
+                style = NoopType.footnote,
+                color = Palette.textTertiary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = Metrics.space2),
+            )
+        }
+    }
+}
+
+private data class VitalDetailModel(
+    val key: String,
+    val title: String,
+    val unit: String,
+    val color: Color,
+    val points: List<Pair<String, Double>>,
+    val format: (Double) -> String,
+)
 
 @Composable
 fun VitalDetailScreen(vm: AppViewModel, key: String) {

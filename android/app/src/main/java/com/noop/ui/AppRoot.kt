@@ -143,8 +143,6 @@ private enum class Destination(
     Health("health", "Health", Icons.Filled.MonitorHeart),
     VitalSigns("vital_signs", "Vital Signs", Icons.Filled.HealthAndSafety),
     VitalSignsDetail("vital_detail/{key}", "Vital Signs", Icons.Filled.HealthAndSafety),
-    LabBook("lab_book", "Lab Book", Icons.Filled.HealthAndSafety),
-    Rhythm("rhythm", "Rhythm", Icons.Filled.MonitorHeart),
     AppleHealth("apple_health", "Apple Health", Icons.Filled.HealthAndSafety),
 
     // Group: System
@@ -184,6 +182,7 @@ private val drawerGroups: List<DrawerGroup> = listOf(
         Destination.Health, Destination.VitalSigns, Destination.LabBook,
         Destination.Rhythm, Destination.AppleHealth,
     )),
+    DrawerGroup("Health", listOf(Destination.Health, Destination.VitalSigns, Destination.AppleHealth)),
     DrawerGroup("System", listOf(
         Destination.Automations, Destination.SmartAlarm, Destination.Devices, Destination.DataSources,
         Destination.FusedRecord, Destination.Notifications, Destination.Support, Destination.Settings,
@@ -413,8 +412,6 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                     HealthScreen(
                         vm = viewModel,
                         onVitalClick = { nav.navigate("vital_detail/$it") },
-                        onOpenLabBook = { nav.navigateTopLevel(Destination.LabBook.route) },
-                        onOpenFusedRecord = { nav.navigateTopLevel(Destination.FusedRecord.route) },
                     )
                 }
                 composable(Destination.VitalSigns.route) {
@@ -429,16 +426,6 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         key = backStackEntry.arguments?.getString("key").orEmpty(),
                     )
                 }
-                // --- v5 pillar screens (Wave 3 wiring) ---
-                composable(Destination.InsightsHub.route) { InsightsHubScreen(viewModel) }
-                composable(Destination.LabBook.route) { LabBookScreen(viewModel) }
-                composable(Destination.Rhythm.route) {
-                    // EXPERIMENTAL: self-gates on its own consent clickwrap (default OFF). The night
-                    // summary + per-window Poincaré results land with the rhythm capture pipeline; until
-                    // then it renders its honest "no clear reading yet" empty state behind the gate.
-                    RhythmScreen(night = null, windows = emptyList())
-                }
-                composable(Destination.FusedRecord.route) { FusedRecordRoute(viewModel) }
                 composable(Destination.AppleHealth.route) { AppleHealthScreen(viewModel) }
                 composable(Destination.Devices.route) { DevicesScreen(viewModel) }
                 composable(Destination.DataSources.route) { DataSourcesScreen(viewModel) }
