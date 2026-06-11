@@ -65,12 +65,9 @@ class AiCoach(private val repo: WhoopRepository) {
         model: String,
         consent: Boolean = false,
         customBaseUrl: String = "",
-        includeSignals: Boolean = false,
     ): String = withContext(Dispatchers.IO) {
-        // Local (Custom) servers usually need no key; the cloud providers always do. The guarded read
-        // returns the stored key ONLY if it belongs to THIS provider (or is a legacy cloud key) — so a
-        // key saved for one provider is never Bearer-sent to another provider's (or a Custom) endpoint.
-        val key = AiKeyStore.read(ctx, provider)
+        // Local (Custom) servers usually need no key; the cloud providers always do.
+        val key = AiKeyStore.read(ctx)
         if (key == null && provider != AiProvider.CUSTOM) {
             throw Exception("No API key set. Add your ${provider.displayName} key to use the coach.")
         }
@@ -128,18 +125,14 @@ class AiCoach(private val repo: WhoopRepository) {
         provider: AiProvider,
         customBaseUrl: String = "",
     ): List<String> = withContext(Dispatchers.IO) {
-        // Guarded read: only a key saved for THIS provider (or a legacy cloud key) is used — never one
-        // provider's key against another's models endpoint.
-        val key = AiKeyStore.read(ctx, provider)
+        val key = AiKeyStore.read(ctx)
         // Cloud providers need a key to list models; a local Custom server usually doesn't.
         if (key == null && provider != AiProvider.CUSTOM) return@withContext emptyList()
 
         val url = when (provider) {
             AiProvider.CUSTOM -> {
                 if (customBaseUrl.isBlank()) return@withContext emptyList()
-                // Best-effort: a bad/public-cleartext URL just yields no model list here (the chat
-                // path surfaces the precise guard error). Never throw out of fetchModels.
-                runCatching { customModelsUrl(customBaseUrl) }.getOrNull() ?: return@withContext emptyList()
+                customModelsUrl(customBaseUrl)
             }
             else -> provider.modelsEndpoint
         }
@@ -452,6 +445,11 @@ class AiCoach(private val repo: WhoopRepository) {
             else -> false
         }
     }
+
+    /** Base for the Custom provider — the user's URL with any trailing slashes trimmed. */
+    private fun customBase(url: String): String = url.trim().trimEnd('/')
+    private fun customChatUrl(url: String): String = customBase(url) + "/chat/completions"
+    private fun customModelsUrl(url: String): String = customBase(url) + "/models"
 
     // ---------------------------------------------------------------------------------------
     // Anthropic — POST /v1/messages

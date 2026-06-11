@@ -175,13 +175,6 @@ final class AICoachEngine: ObservableObject {
     @Published var customConnected: Bool {
         didSet { UserDefaults.standard.set(customConnected, forKey: Self.customConnectedKey) }
     }
-    /// SECOND opt-in (v5): also fold a SUMMARY of the new on-device signals — your strongest n-of-1
-    /// correlations and your Lab Book markers — into the coach context. OFF by default and gated behind
-    /// `dataConsent` too, so it never adds anything without both consents. Summary-only: a few one-line
-    /// sentences, NEVER raw readings — the anonymity / no-raw-egress posture is preserved.
-    @Published var includeOnDeviceSignals: Bool {
-        didSet { UserDefaults.standard.set(includeOnDeviceSignals, forKey: Self.onDeviceSignalsKey) }
-    }
 
     private let repo: Repository
     private let session: URLSession
@@ -190,7 +183,6 @@ final class AICoachEngine: ObservableObject {
     private static let modelKey = "ai.model"
     private static let consentKey = "ai.dataConsent"
     private static let customConnectedKey = "ai.customConnected"
-    private static let onDeviceSignalsKey = "ai.includeOnDeviceSignals"
 
     /// The system prompt that frames every request. Anonymous — frames the assistant only as a coach.
     private let systemPrompt = """
@@ -246,7 +238,6 @@ final class AICoachEngine: ObservableObject {
         self.dataConsent = UserDefaults.standard.bool(forKey: Self.consentKey)
         self.customBaseURL = UserDefaults.standard.string(forKey: AIProvider.customBaseURLKey) ?? ""
         self.customConnected = UserDefaults.standard.bool(forKey: Self.customConnectedKey)
-        self.includeOnDeviceSignals = UserDefaults.standard.bool(forKey: Self.onDeviceSignalsKey)
     }
 
     // MARK: Key management
@@ -262,15 +253,7 @@ final class AICoachEngine: ObservableObject {
     /// The key to send with a request: the stored key, or an empty string for the keyless Custom
     /// provider. `nil` means "not configured" — the caller surfaces `.noKey`.
     private var resolvedKey: String? {
-        if let k = AIKeyStore.read() {
-            // Only send the stored key to the provider it was SAVED for — never Bearer one provider's
-            // key (e.g. a cloud OpenAI/Anthropic secret) to another provider's endpoint, above all the
-            // arbitrary user-typed Custom URL. A legacy key with no recorded owner is assumed to belong
-            // to a cloud provider, so it is never auto-sent to Custom.
-            let owner = AIKeyStore.ownerProvider
-            if owner == provider.rawValue { return k }
-            if owner == nil && provider != .custom { return k }
-        }
+        if let k = AIKeyStore.read() { return k }
         return provider == .custom ? "" : nil
     }
 
