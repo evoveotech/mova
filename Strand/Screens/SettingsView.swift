@@ -2,9 +2,6 @@ import SwiftUI
 #if os(macOS)
 import AppKit
 #endif
-#if os(iOS)
-import UIKit
-#endif
 import UniformTypeIdentifiers
 import StrandDesign
 import StrandAnalytics
@@ -825,9 +822,6 @@ struct SettingsView: View {
     private func exportPuffinCaptures() {
         model.ble.flushPuffinCaptures()
         guard let src = live.puffinCaptureURL else { return }
-        // Suggest a friendly, timestamped name so a reporter saving several captures gets sortable,
-        // non-colliding files (#510) — e.g. noop-raw-capture-260617-1042.json.
-        let suggested = FileExport.timestampedName("noop-raw-capture", ext: "json")
         #if os(macOS)
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.json]
@@ -844,26 +838,8 @@ struct SettingsView: View {
             showBackupAlert = true
         }
         #else
-        FileExport.exportFile(at: src, suggestedName: suggested)
+        FileExport.exportFile(at: src)
         #endif
-    }
-
-    /// One-tap matched-pair export (#510): export the raw puffin capture AND the strap log together,
-    /// both stamped with the same `yyMMdd-HHmm` minute so they're obviously a pair. Reuses the existing
-    /// export utilities — `FileExport.exportPair` shares both files in one iOS share sheet, and saves
-    /// each via its own NSSavePanel on macOS (no new file plumbing).
-    private func exportRawAndLog() {
-        model.ble.flushPuffinCaptures()
-        guard let capture = live.puffinCaptureURL else {
-            backupAlertTitle = "Nothing to export"
-            backupAlertMessage = "No raw capture has been recorded yet this session."
-            showBackupAlert = true
-            return
-        }
-        let stamp = FileExport.timestamp()
-        FileExport.exportPair(
-            file: capture, fileSuggestedName: "noop-raw-capture-\(stamp).json",
-            text: live.exportableLogText(), textSuggestedName: "noop-strap-log-\(stamp).txt")
     }
 
     #if os(macOS)

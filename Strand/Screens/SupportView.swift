@@ -14,12 +14,12 @@ struct SupportView: View {
                     SectionHeader("Support the build", overline: "Optional")
                     donateCard
                 }
-                VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-                    SectionHeader("Help & Contact", overline: "Get in touch")
-                    contactCard
-                    builtOnCard
-                }
-                disclaimerCard
+                Spacer(minLength: 8)
+                Button {
+                    if let url = URL(string: "mailto:\(ProjectInfo.contactEmail)") { PlatformOpen.url(url) }
+                } label: { Label("Email", systemImage: "paperplane.fill") }
+                .buttonStyle(.bordered).tint(StrandPalette.accent)
+                .help("Email \(ProjectInfo.contactEmail)")
             }
         }
     }

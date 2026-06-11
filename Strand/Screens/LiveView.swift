@@ -1063,15 +1063,25 @@ struct LiveView: View {
 
     // MARK: - Strap-log export (issue #17 — let macOS users share the log for bug reports)
 
-    // The strap-log text builder now lives on LiveState (`exportableLogText()`) so the macOS Settings
-    // shortcut shares the exact same output (#17 / #507). These stay as thin wrappers.
+    private func strapLogText() -> String {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        #if os(iOS)
+        let osName = "iOS"
+        #else
+        let osName = "macOS"
+        #endif
+        let header = "NOOP strap log — \(osName)\nApp: \(v)\n\(osName): "
+            + ProcessInfo.processInfo.operatingSystemVersionString + "\n"
+            + String(repeating: "-", count: 40) + "\n"
+        return header + live.log.joined(separator: "\n")
+    }
+
     private func copyStrapLog() {
-        PlatformPasteboard.copy(live.exportableLogText())
+        PlatformPasteboard.copy(strapLogText())
     }
 
     private func saveStrapLog() {
-        FileExport.exportText(live.exportableLogText(),
-                              suggestedName: FileExport.timestampedName("noop-strap-log", ext: "txt"))
+        FileExport.exportText(strapLogText(), suggestedName: "noop-strap-log.txt")
     }
 }
 
