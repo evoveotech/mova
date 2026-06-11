@@ -348,13 +348,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 if (_hcWriteback.value) {
                     runCatching { HealthConnectWriter.write(appContext, repository) }
                 }
-                // Opt-in writeback: push the freshly computed nights into Health Connect so other
-                // apps see them. Idempotent (clientRecordId per metric+day), so re-running every
-                // cycle just upserts. Never let an HC hiccup (perm revoked mid-flight, provider
-                // update) break the analysis loop.
-                if (_hcWriteback.value) {
-                    runCatching { HealthConnectWriter.write(appContext, repository) }
-                }
                 delay(ANALYZE_INTERVAL_MS) // 15 min, matches the offload cadence
             }
         }
