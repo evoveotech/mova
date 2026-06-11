@@ -3,14 +3,10 @@
 NOOP is a standalone, fully **offline** companion app for WHOOP straps (4.0 and 5.0). It pairs
 directly with the strap over Bluetooth Low Energy — **no WHOOP account, no
 cloud** — stores everything on-device in SQLite, imports your WHOOP and Apple Health exports,
-and computes its own daily scores locally — **Charge** (recovery), **Effort** (strain) and **Rest**
-(sleep), an energy economy you wake with, spend, and rebuild — alongside HRV and the raw signals.
-These are honest approximations from published methods, **not WHOOP's scores**. The macOS app (in `Strand/`) is the
-reference implementation (installable via the Homebrew cask); Android (in `android/`) is a full,
-shipped app (sideload the `.apk`); and iOS ships as an **unsigned `.ipa` you sideload** with
-AltStore/SideStore — signed on your own iPhone with your own free Apple ID, so there's no App
-Store or developer account and NOOP stays anonymous (see [docs/IOS.md](IOS.md); you can still
-build it yourself in Xcode). It shares NOOP's analysis code, so its results match
+and computes recovery, strain, HRV and sleep locally. The macOS app (in `Strand/`) is the
+reference implementation; Android (in `android/`) is a full, shipped app, and iOS is a
+build-from-source-only target (build it yourself in Xcode — see [docs/IOS.md](IOS.md); not on the
+App Store/TestFlight to stay anonymous). It shares NOOP's analysis code, so its results match
 macOS; it is newer and less battle-tested, with live BLE on a physical iPhone not yet fully
 validated.
 
@@ -97,15 +93,12 @@ The home dashboard (`TodayView.swift`, titled "Control Center"). A tight, gaples
 
 - **Health alert banner** — the illness early-warning banner appears here when triggered (see
   [Illness early-warning](#illness-early-warning)).
-- **Today's Synthesis** — the signature **Charge Ring** (HRV and resting HR underneath) beside
-  a plain-English read-out ("Charge is strong and sleep was consistent.") and a state
-  word (Depleted / Low / Steady / Primed / Peak). NOOP frames the day as an energy economy: you
-  **wake with Charge**, **spend it as Effort**, and **rebuild it with Rest**.
-- **Key Metrics** — a uniform tile grid, each with a 14-day sparkline: Charge, Effort
-  (of 100), Rest (hours + efficiency), HRV, Resting HR, Blood Oxygen, Respiratory,
-  Steps (on-device only for WHOOP 5/MG; on a 4.0, NOOP shows your imported Apple Health /
-  Health Connect steps, because it can't yet read steps off the 4.0 strap over Bluetooth —
-  the 4.0 itself does count steps in the official WHOOP app — and approximate),
+- **Today's Synthesis** — the signature **Recovery Ring** (HRV and resting HR underneath) beside
+  a plain-English read-out ("Recovery is strong and sleep was consistent.") and a recovery state
+  word (Depleted / Low / Steady / Primed / Peak).
+- **Key Metrics** — a uniform tile grid, each with a 14-day sparkline: Recovery, Day Strain
+  (of 21), Sleep (hours + efficiency), HRV, Resting HR, Blood Oxygen, Respiratory,
+  Steps (WHOOP 5/MG only — the 4.0 has no step counter — and approximate),
   Weight, Calories. WHOOP metrics come from the `my-whoop` source; Steps/Weight/Calories/
   Respiratory pull from `apple-health`. Sparse series (e.g. weight) fall back to all history so
   a tile never shows empty when data exists.
