@@ -28,6 +28,7 @@ import com.noop.data.RrRow
 import com.noop.data.StreamBatch
 import com.noop.data.StreamPersistence
 import com.noop.data.WhoopRepository
+import com.noop.protocol.AlarmPayload
 import com.noop.protocol.BackfillCaptureJsonl
 import com.noop.protocol.BackfillCaptureRecord
 import com.noop.protocol.BackfillCaptureSummary
@@ -85,6 +86,11 @@ data class LiveState(
     val heartRate: Int? = null,
     val rr: List<Int> = emptyList(),
     val batteryPct: Double? = null,
+    /** Charging flag from BATTERY_LEVEL events — wire observation: u8 bit0 (4.0 @26 / 5.0 @30,
+     *  ~every 8 min on captured links). Flag only; battery % keeps its family source (#77).
+     *  Cleared on disconnect so a stale flag can't outlive the link. Twin of macOS
+     *  LiveState.charging. */
+    val charging: Boolean? = null,
     /** Wrist-wear from WRIST_ON/WRIST_OFF events. Defaults TRUE to match the macOS LiveState (Swift
      *  parity) — assume worn until the strap says otherwise. (Was false, which made the UI show
      *  "Worn: Off" forever when no WRIST_ON event arrived — issue #18.) */
@@ -105,6 +111,18 @@ data class LiveState(
      *  unknowable from the protocol, so no percent). Republished every ~10 chunks: the foreground
      *  service re-posts its notification on EVERY LiveState emission, so per-chunk would spam it. */
     val syncChunksThisSession: Int = 0,
+    /** Wall-clock (unix seconds) of the last offload that ran to HISTORY_COMPLETE, or null if none
+     *  this process. For a cloud-free app this is the honest "is sync actually working?" answer — the
+     *  UI renders it as a relative "Last synced N ago". (PR #85) */
+    val lastSyncAt: Long? = null,
+    /** Set when an offload ended abnormally (strap went quiet mid-sync / idle-watchdog fired), so a
+     *  stalled history download isn't silent. Cleared on the next successful HISTORY_COMPLETE. (PR #85) */
+    val lastSyncError: String? = null,
+    /** Set when a connect attempt fails because the strap wiped its Bluetooth bond — a firmware reset,
+     *  or the official WHOOP app re-bonding it. The OS still holds a now-stale bond, so retrying the
+     *  direct connect just re-fails. Carries an actionable forget+re-pair guide; cleared on the next
+     *  successful connect. Parity with macOS LiveState.reconnectGuide (5/MG firmware reset, 2026-06). */
+    val reconnectGuide: String? = null,
 )
 
 /**
@@ -231,6 +249,15 @@ class WhoopBleClient(
         /** Debounce between a committed backfill chunk and the on-device scoring pass it schedules. */
         private const val POST_BACKFILL_ANALYZE_DELAY_MS = 1_500L
 
+        /** ATT MTU to request on connect. The default 23 caps every notification at 20 payload bytes,
+         *  so the historical offload fragments across many notifications (slow, more reassembly). 247
+         *  is what the official app requests (and the common BLE max), letting a full type-47 record
+         *  ride one packet. Benefits both families' offload. (PR #85, iHateSubscriptions) */
+        private const val GATT_MTU = 247
+        /** Proceed to service discovery even if onMtuChanged never fires (some stacks ignore
+         *  requestMtu); keeps connect from stalling behind the MTU exchange. */
+        private const val MTU_FALLBACK_MS = 1_500L
+
         /** 5/MG raw-capture file (app filesDir; shared via Settings → "Share 5/MG capture"). */
         const val WHOOP5_CAPTURE_FILE = "whoop5-backfill-capture.jsonl"
         /** Rotation threshold (~10 MB) and absolute per-file line cap (a full overnight offload is
@@ -295,6 +322,16 @@ class WhoopBleClient(
                 else -> false // 40 REALTIME_DATA, 43 REALTIME_RAW_DATA (live flood)
             }
         }
+
+        /**
+         * The gate every offload kick passes through: a sync may start ONLY when the link is up
+         * ([connected]), the command channel is usable ([bonded]), and no offload is already running
+         * ([backfilling]). Extracted as a pure predicate so the auto-kick, the 900s periodic timer,
+         * and the manual "Sync now" button (#93) can't drift apart, and so the no-op behaviour is
+         * unit-testable without a live GATT stack. Mirrors the `requestSync` guard in BLEManager.swift.
+         */
+        fun canRequestSync(connected: Boolean, bonded: Boolean, backfilling: Boolean): Boolean =
+            connected && bonded && !backfilling
 
         /**
          * Newest plausible-unix marker in a GET_DATA_RANGE response = the strap's newest stored
@@ -422,6 +459,7 @@ class WhoopBleClient(
         cursorStore = cursorStore,
         ackTrim = { trim, endData -> ackHistoricalChunk(trim, endData) },
         onChunkCommitted = { batch -> onBackfillChunkCommitted(batch) },
+        log = { s -> log(s) },
     )
 
     /**
@@ -720,7 +758,8 @@ class WhoopBleClient(
             if (cmd != CommandNumber.TOGGLE_REALTIME_HR && cmd != CommandNumber.RUN_HAPTICS_PATTERN &&
                 cmd != CommandNumber.SEND_HISTORICAL_DATA && cmd != CommandNumber.HISTORICAL_DATA_RESULT &&
                 cmd != CommandNumber.SET_CLOCK && cmd != CommandNumber.GET_CLOCK &&
-                cmd != CommandNumber.GET_DATA_RANGE) {
+                cmd != CommandNumber.GET_DATA_RANGE &&
+                cmd != CommandNumber.SET_ALARM_TIME && cmd != CommandNumber.DISABLE_ALARM) {
                 log("send(${cmd.name}) skipped — no WHOOP 5/MG framing for this command yet")
                 return
             }
@@ -795,6 +834,20 @@ class WhoopBleClient(
      * 5/MG `send()` drops it (the 5/MG command set isn't verified for this yet).
      */
     fun armStrapAlarm(epochSec: Long) {
+        if (connectedFamily == DeviceFamily.WHOOP5) {
+            // 5/MG SET_ALARM_TIME is REVISION_4 (the strap arms its own RTC alarm + fires the wake
+            // haptic itself). EXPERIMENTAL/UNCONFIRMED on our side — gated behind the Experimental
+            // probes opt-in so a normal user can't rely on an alarm that might silently not fire.
+            // The strap maintains its RTC from the connect handshake / history sync, so no SET_CLOCK
+            // here. (PR #85, AlarmPayload)
+            if (!PuffinExperiment.from(context).isEnabled) {
+                log("Alarm: 5/MG firmware alarm needs the Experimental toggle (unconfirmed) — not armed")
+                return
+            }
+            send(CommandNumber.SET_ALARM_TIME, AlarmPayload.build(epochSec * 1000L))
+            log("Alarm: armed 5/MG rev4 EXPERIMENTAL (epoch $epochSec)")
+            return
+        }
         send(CommandNumber.SET_CLOCK, setClockPayload())
         val e = epochSec.toInt()
         val payload = byteArrayOf(
@@ -811,6 +864,13 @@ class WhoopBleClient(
 
     /** Clear the strap's firmware alarm. Port of macOS `BLEManager.disableStrapAlarm`. */
     fun disableStrapAlarm() {
+        if (connectedFamily == DeviceFamily.WHOOP5) {
+            // 5/MG DISABLE_ALARM is REVISION_2 [0x02, 0xFF]. Sent unconditionally (clearing is safe
+            // even if arming was gated off — a no-op on a strap with no alarm set). (PR #85)
+            send(CommandNumber.DISABLE_ALARM, AlarmPayload.disableRev2())
+            log("Alarm: disarmed (5/MG rev2)")
+            return
+        }
         send(CommandNumber.DISABLE_ALARM, byteArrayOf(0x01))
         log("Alarm: disarmed")
     }
@@ -867,6 +927,27 @@ class WhoopBleClient(
      *  deliberately NOT in reset() (it must survive into handleDisconnect's stale-bond fallback). */
     private var bondedDirectAttempt = false
 
+    /** Consecutive OS-bonded direct-connect attempts that died before reaching a real bond. Two in a
+     *  row = the strap genuinely wiped its pairing (firmware reset / official WHOOP app re-bond), not a
+     *  one-off transient drop — gates the in-app reconnect guide so a single flaky disconnect doesn't
+     *  nag the user. Reset to 0 on any genuine bond. (5/MG firmware reset parity, 2026-06) */
+    private var staleDirectFailures = 0
+
+    /** Guards the once-per-connect service-discovery kick. Discovery is deferred behind an MTU request
+     *  (and a fallback timeout), so this ensures it fires EXACTLY once whichever path wins. AtomicBoolean
+     *  (not @Volatile): on API 26/27 the GATT callbacks land on binder-pool threads, so onMtuChanged and
+     *  the fallback can race — compareAndSet makes the once-only claim atomic. (PR #85) */
+    private val serviceDiscoveryKicked = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** Start service discovery exactly once per connection, whichever path (onMtuChanged or the
+     *  fallback timeout) reaches here first. Idempotent via [serviceDiscoveryKicked]. */
+    @SuppressLint("MissingPermission")
+    private fun kickServiceDiscovery(g: BluetoothGatt, reason: String) {
+        if (!serviceDiscoveryKicked.compareAndSet(false, true)) return
+        log("Discovering services ($reason)")
+        g.discoverServices()
+    }
+
     @SuppressLint("MissingPermission")
     private fun connectToDevice(device: BluetoothDevice, autoConnect: Boolean = false) {
         // Reset per-connection state (mirrors the Swift flags cleared on connect/disconnect).
@@ -915,17 +996,33 @@ class WhoopBleClient(
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
             when (newState) {
                 BluetoothProfile.STATE_CONNECTED -> {
-                    // Port of didConnect: mark connected, then discover services.
+                    // Port of didConnect: mark connected, negotiate a larger ATT MTU, THEN discover.
                     handler.removeCallbacks(scanTimeoutRunnable)
-                    _state.value = _state.value.copy(connected = true, scanning = false, statusNote = null, encryptedBond = false)
-                    log("Connected — discovering services")
-                    g.discoverServices()
+                    _state.value = _state.value.copy(connected = true, scanning = false, statusNote = null, encryptedBond = false, reconnectGuide = null)
+                    serviceDiscoveryKicked.set(false)
+                    // Request the larger MTU BEFORE discovery/subscribe so the offload isn't capped at
+                    // 20-byte notifications (the official app does this in its GATT init). Discovery is
+                    // gated on the result with a fallback timeout, so a stack that ignores requestMtu
+                    // can't stall the connect. (PR #85)
+                    if (g.requestMtu(GATT_MTU)) {
+                        log("Connected — requesting MTU $GATT_MTU before discovery")
+                        handler.postDelayed({ kickServiceDiscovery(g, "mtu timeout") }, MTU_FALLBACK_MS)
+                    } else {
+                        kickServiceDiscovery(g, "requestMtu rejected")
+                    }
                 }
                 BluetoothProfile.STATE_DISCONNECTED -> {
                     // Port of didDisconnectPeripheral: tear down, then auto-rescan unless intentional.
                     handleDisconnect(status)
                 }
             }
+        }
+
+        override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
+            // Whatever the strap granted (≤ requested). Log it, then discover. kickServiceDiscovery is
+            // idempotent, so a late callback after the fallback timeout already fired is a no-op. (PR #85)
+            log("MTU negotiated: $mtu (status=$status)")
+            kickServiceDiscovery(g, "mtu=$mtu")
         }
 
         @SuppressLint("MissingPermission")
@@ -997,6 +1094,7 @@ class WhoopBleClient(
                 // realtime HR with puffin framing. Mirrors the macOS post-bond flow.
                 didBond = true
                 bondedDirectAttempt = false   // fast-path connect reached a real session (#78 fork)
+                staleDirectFailures = 0       // genuine bond — clear the wiped-bond counter (#84 parity)
                 _state.value = _state.value.copy(bonded = true, encryptedBond = true)   // genuine bond (#69)
                 log("WHOOP 5/MG: CLIENT_HELLO acked — link established; subscribing notify chars (experimental).")
                 g.getService(WHOOP5_SERVICE)?.let { svc ->
@@ -1221,8 +1319,27 @@ class WhoopBleClient(
                     }
 
                     if (!isGesture) {
-                        // Non-gesture events (BLE_BONDED, BATTERY_LEVEL, …) surface unconditionally.
-                        _state.value = _state.value.copy(lastEvent = ev)
+                        // Non-gesture events (BLE_BONDED, BATTERY_LEVEL, …) surface in "Last Event" —
+                        // except the live-HR stream toggle (BLE_REALTIME_HR_ON/OFF), which is internal
+                        // plumbing that fires on every connect and just confuses users (#92).
+                        if (!ev.startsWith("BLE_REALTIME_HR")) {
+                            _state.value = _state.value.copy(lastEvent = ev)
+                        }
+                        // Charging flag — wire observation: BATTERY_LEVEL u8 bit0 (4.0 @26 / 5.0 @30).
+                        // handleFrame also sees replayed HISTORICAL events during a backfill (old ts),
+                        // so gate exactly like the gestures below: live ungated, backfill only if fresh —
+                        // an old replayed charging=1 must not light the pill mid-sync.
+                        if (ev.startsWith("BATTERY_LEVEL")) {
+                            val ts = (parsed.parsed["event_timestamp"] as? Int)?.toLong()
+                            val nowSec = System.currentTimeMillis() / 1000L
+                            val fresh = !backfilling || (ts != null && ts > 0 &&
+                                kotlin.math.abs(nowSec - ts) <= LIVE_GESTURE_WINDOW_SECONDS)
+                            if (fresh) {
+                                (parsed.parsed["battery_charging"] as? Int)?.let {
+                                    _state.value = _state.value.copy(charging = it != 0)
+                                }
+                            }
+                        }
                     } else {
                         // Physical inputs — LIVE ONLY. handleFrame runs for EVERY frame (live AND during a
                         // backfill offload), so gate ONLY while backfilling: a replayed *historical* gesture
@@ -1853,8 +1970,22 @@ class WhoopBleClient(
      * once-per-connect kick and the 900s periodic timer, which is itself the coarse rate limit).
      */
     private fun requestSync() {
-        if (!_state.value.connected || !_state.value.bonded || backfilling) return
+        val s = _state.value
+        if (!canRequestSync(s.connected, s.bonded, backfilling)) return
         beginBackfill()
+    }
+
+    /**
+     * Public "Sync now" entry point for a user-initiated manual offload (Live screen button, #93).
+     *
+     * Deliberately just forwards to the SAME gated [requestSync] the auto-kick and the 900s periodic
+     * timer use, so a manual sync can never bypass the connected+bonded+not-already-backfilling guard.
+     * It's therefore a safe no-op when the strap isn't ready or a session is already running. Posted to
+     * the main looper because [beginBackfill] arms handler-scoped timers — the UI may call from any
+     * thread, and every other timer/GATT path is pinned to this handler (see connectGatt(..., handler)).
+     */
+    fun syncNow() {
+        handler.post { requestSync() }
     }
 
     /** Periodic-timer callback: re-runs the type-47 offload (the primary metric sync). */
@@ -1929,10 +2060,28 @@ class WhoopBleClient(
     private fun exitBackfilling(reason: String) {
         if (!backfilling) return
         backfilling = false
-        _state.value = _state.value.copy(
-            backfilling = false,
-            syncChunksThisSession = ackedChunksThisSession, // publish the final count
-        )
+        // Record an honest sync outcome so a cloud-free user can tell sync is working (or stuck):
+        // HISTORY_COMPLETE stamps lastSyncAt + clears any error; an idle-watchdog timeout surfaces a
+        // non-silent error. A plain disconnect mid-sync leaves both as-is (not a failure — the next
+        // connect re-offloads). The freshly-published count is preserved as the progress read. (PR #85)
+        val nowSec = System.currentTimeMillis() / 1000L
+        _state.value = when (reason) {
+            "HISTORY_COMPLETE" -> _state.value.copy(
+                backfilling = false,
+                syncChunksThisSession = ackedChunksThisSession,
+                lastSyncAt = nowSec,
+                lastSyncError = null,
+            )
+            "timeout" -> _state.value.copy(
+                backfilling = false,
+                syncChunksThisSession = ackedChunksThisSession,
+                lastSyncError = "Sync interrupted — the strap went quiet. It will retry on the next sync.",
+            )
+            else -> _state.value.copy(
+                backfilling = false,
+                syncChunksThisSession = ackedChunksThisSession,
+            )
+        }
         handler.removeCallbacks(backfillTimeoutRunnable)
         backfillFrameQueue.clear()
         closeWhoop5BackfillCapture(flushSummary = true)
@@ -1983,6 +2132,7 @@ class WhoopBleClient(
         _state.value = _state.value.copy(
             connected = false, bonded = false, encryptedBond = false,
             backfilling = false, syncChunksThisSession = 0,
+            charging = null,   // a stale charging flag must not outlive the link
         )
         reset()
 
@@ -1992,8 +2142,25 @@ class WhoopBleClient(
 
         if (!intentionalDisconnect) {
             if (staleDirectBond) {
-                log("Disconnected (status=$status) before the bonded fast-path reached a session — falling back to a scan")
+                staleDirectFailures++
+                log("Disconnected (status=$status) before the bonded fast-path reached a session — stale OS bond (attempt $staleDirectFailures); falling back to a scan")
                 lastDevice = null
+                // Two consecutive wiped-bond failures = the strap really reset its pairing (firmware
+                // update / official WHOOP app re-bond), not a one-off transient drop. Surface the same
+                // forget+re-pair guide the Mac shows (v1.73). We KEEP scanning so a fresh re-pair is
+                // picked up automatically and the guide clears on the next successful connect.
+                if (staleDirectFailures >= 2) {
+                    _state.value = _state.value.copy(
+                        reconnectGuide = """
+                        Your strap's Bluetooth pairing was reset — usually by a WHOOP firmware update, or the official WHOOP app reconnecting. NOOP works fine on the new firmware; you just need to re-pair:
+
+                        1. Quit the official WHOOP app (or turn off Bluetooth on that phone).
+                        2. Open Settings → Bluetooth, find your WHOOP, and Forget / Unpair it.
+                        3. Tap the band repeatedly until its LEDs flash blue (pairing mode).
+                        4. Come back here and tap Connect.
+                        """.trimIndent()
+                    )
+                }
                 handler.postDelayed({
                     if (!intentionalDisconnect) connect(selectedModel)
                 }, RECONNECT_DELAY_MS)
