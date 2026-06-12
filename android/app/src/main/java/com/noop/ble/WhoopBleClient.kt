@@ -136,6 +136,15 @@ data class LiveState(
      *  direct connect just re-fails. Carries an actionable forget+re-pair guide; cleared on the next
      *  successful connect. Parity with macOS LiveState.reconnectGuide (5/MG firmware reset, 2026-06). */
     val reconnectGuide: String? = null,
+    /** EXPERIMENTAL R22 telemetry (#174): how many of the 15 enable_r22 SET_CONFIG flags the strap has
+     *  ACKed since the last "Send enable sequence" tap. 15 = the strap accepted the whole sequence (it
+     *  returns a COMMAND_RESPONSE per flag — hardware-confirmed). Reset per attempt + per session.
+     *  Twin of macOS LiveState.r22FlagsAccepted. */
+    val r22FlagsAccepted: Int = 0,
+    /** Count of LIVE type-0x2F deep biometric records seen this session OUTSIDE a history offload — i.e.
+     *  the R22 deep stream actually flowing in realtime. 0 with flags accepted = enable taken but no deep
+     *  data yet. Twin of macOS LiveState.deepPacketsThisSession. (#174) */
+    val deepPacketsThisSession: Int = 0,
 )
 
 /**
@@ -1141,7 +1150,8 @@ class WhoopBleClient(
     fun prepareForModelSwitch() {
         disconnect()
         lastDevice = null   // don't auto-reconnect to the old strap; the next connect scans for the new model
-        _state.value = _state.value.copy(connected = false, bonded = false, encryptedBond = false)
+        _state.value = _state.value.copy(connected = false, bonded = false, encryptedBond = false,
+                                         r22FlagsAccepted = 0, deepPacketsThisSession = 0)   // #174 reset per session
     }
 
     /**
@@ -1695,11 +1705,6 @@ class WhoopBleClient(
                 // Reassemble (no-op for already-complete frames) then route each complete frame.
                 // Port of: for frame in reassembler.feed(bytes) { router.handle(frame:) }.
                 for (frame in reassembler.feed(bytes)) {
-                  // #453 defense-in-depth: this loop runs on the GATT binder thread; an uncaught throw
-                  // from ANY frame op (handleFrame, a decoder, the inline date-format, log) would crash
-                  // the whole app — the exact chain the redactPii bug escaped through. Wrap the whole
-                  // body so a bad frame drops ONE frame and the link stays up. (log() is itself total.)
-                  try {
                     noteWhoop5R22Telemetry(frame, backfilling && isOffloadFrame(frame, connectedFamily))  // #174
                     handleFrame(frame)              // UI (always) — port of router.handle(frame:)
 
@@ -1748,24 +1753,10 @@ class WhoopBleClient(
     /**
      * EXPERIMENTAL R22 telemetry (#174) — port of macOS BLEManager.noteWhoop5R22Telemetry.
      * (1) A COMMAND_RESPONSE (type 0x24) to a SET_CONFIG (0x78) = the strap ACKing one enable_r22 flag.
-     * (2) A type-0x2F record OUTSIDE our own history offload is NOT a separate live stream. #494 showed
-     *     these are historical-offload data: they appear when a SECOND BLE client pulls the strap's
-     *     history (SendHistoricalData) — the burst scales with the disconnect/backlog time, not
-     *     wall-clock — and the SET_CONFIG enable_r22_* sequence (accepted 15/15) starts no separate
-     *     stream. type-0x2F is only ever the historical offload (confirmed across #344's v20/v21 captures
-     *     too). We still surface these as a diagnostic, but as what they are — another client's backlog
-     *     reaching us over the shared notify channel — not a live R22 "unlock".
+     * (2) A type-0x2F record OUTSIDE a history offload = the R22 deep biometric stream flowing live.
      * 5/MG puffin layout: packet_type @ byte 8, the responded-to cmd @ byte 10.
-     *
-     * #174 cooldown: when our own offload ENDS, the strap can keep flushing a few trailing type-0x2F
-     * records AFTER `backfilling` has already flipped false. So we stamp [lastOffloadFrameAtMs] on every
-     * offload frame (and at HISTORY_COMPLETE) and skip a non-offload 0x2F within
-     * [DEEP_PACKET_LIVE_COOLDOWN_MS] of it. The flag-ACK counting (1) is unchanged.
      */
     private fun noteWhoop5R22Telemetry(frame: ByteArray, duringOffload: Boolean) {
-        // R22 deep-data is a WHOOP 5/MG concept only. On a WHOOP 4 a type-0x2F frame is something else
-        // entirely, so counting it as a "deep packet" gave 4.0 owners a bogus deep-data counter (#346).
-        if (connectedFamily != DeviceFamily.WHOOP5) return
         if (frame.size <= 10) return
         val type = frame[8].toInt() and 0xFF
         if (type == 0x24 && (frame[10].toInt() and 0xFF) == CommandNumber.SET_CONFIG.rawValue) {
@@ -1774,27 +1765,11 @@ class WhoopBleClient(
             val total = Whoop5Config.enableR22Sequence.size
             if (n == total) log("Deep-data: strap ACCEPTED all $n/$total R22 flags ✓ — keep it on; watching for deep packets.")
         }
-        if (type == 0x2F) {
-            if (duringOffload) {
-                // Trailing-history reference point: a 0x2F during the offload is banked history. Remember
-                // when it landed so the cooldown below can discount the few that dribble in after the end.
-                lastOffloadFrameAtMs = System.currentTimeMillis()
-                return
-            }
-            // Cooldown guard: a 0x2F within DEEP_PACKET_LIVE_COOLDOWN_MS of our own last offload
-            // frame/HISTORY_COMPLETE is a trailing historical record from that session.
-            if (lastOffloadFrameAtMs != 0L &&
-                System.currentTimeMillis() - lastOffloadFrameAtMs < DEEP_PACKET_LIVE_COOLDOWN_MS
-            ) {
-                return
-            }
-            // A 0x2F outside our offload is historical-offload data, not a live R22 stream (#494) —
-            // typically another BLE client pulling the strap's backlog over the shared notify channel.
-            // Surface it as a diagnostic, but don't claim a live-stream "unlock".
+        if (type == 0x2F && !duringOffload) {
             val n = _state.value.deepPacketsThisSession + 1
             _state.value = _state.value.copy(deepPacketsThisSession = n)
-            if (n == 1) log("Deep-data: type-0x2F received outside our offload — this is historical-offload data (another BLE client pulling the strap's history, or a trailing flush), not a live R22 stream (#494).")
-            else if (n % 50 == 0) log("Deep-data: $n type-0x2F historical-offload frames seen outside our session.")
+            if (n == 1) log("Deep-data: 🎯 FIRST live deep (R22, type-0x2F) packet received — please keep wearing it and share your strap log on #174.")
+            else if (n % 50 == 0) log("Deep-data: $n live deep (type-0x2F) packets this session.")
         }
     }
 
@@ -2288,6 +2263,7 @@ class WhoopBleClient(
         if (!s.worn) {
             log("Deep-data: the R22 stream is on-wrist only — put the strap ON, then try again."); return
         }
+        _state.value = _state.value.copy(r22FlagsAccepted = 0)   // fresh attempt
         val flags = Whoop5Config.enableR22Sequence
         log("Deep-data: sending the ${flags.size}-flag enable_r22 sequence (experimental, reversible)…")
         flags.forEachIndexed { i, flag ->
