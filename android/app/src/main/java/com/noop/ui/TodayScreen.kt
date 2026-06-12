@@ -402,9 +402,9 @@ private fun MetricGrid(
             SparkStatTile(
                 modifier = m,
                 label = "Rest",
-                value = restScore?.let { "${it.roundToInt()}%" } ?: NO_DATA,
-                caption = restCaption(d),
-                accent = restScore?.let { Palette.recoveryColor(it) } ?: Palette.textTertiary,
+                value = sleepValue(d),
+                caption = d?.efficiency?.let { String.format(Locale.US, "%.0f%% eff", it) },
+                accent = d?.totalSleepMin?.let { Palette.textPrimary } ?: Palette.textTertiary,
                 spark = w.sleepMin,
                 sparkColor = Palette.metricPurple,
                 onInfo = { onScoreInfo(ScoreSection.REST) },
