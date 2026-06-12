@@ -202,77 +202,11 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
     // moves. On-device WHOOP 5/MG steps still take precedence. (#150)
     var importedStepsForDay by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(days, selectedDayKey) {
-        // Today's steps keep moving after the manual one-shot HC import, so the stored row goes
-        // stale within minutes — top it up with ONE live StepsRecord read before the stored-row
-        // read below. Best-effort: any HC hiccup just falls through to whatever is stored. (#150)
-        if (selectedDayOffset == 0) {
-            try {
-                HealthConnectImporter.refreshTodaySteps(context, viewModel.repo)
-            } catch (_: Exception) { /* best-effort */ }
-        }
         importedStepsForDay = stepsForDay(
             viewModel.repo.appleDaily("apple-health", "0000-01-01", "9999-12-31"),
             viewModel.repo.appleDaily("health-connect", "0000-01-01", "9999-12-31"),
             selectedDayKey,
         )
-    }
-
-    // On-device steps ESTIMATE for the selected day (key "steps_est", computed "-noop" source). The
-    // Steps tile prefers a REAL step count (strap @57 counter / imported Health Connect); only when a
-    // day has NEITHER does it fall back to this estimate, shown with an "est." caption so it's never read
-    // as a measured count. resolvedSeries reads the computed source for the my-whoop key, exactly like
-    // the Explore "steps_est" metric. Null until loaded / no estimate for the day. (#150)
-    var stepsEstForDay by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(days, selectedDayKey) {
-        val byDay = runCatching {
-            viewModel.repo.resolvedSeries("steps_est", "my-whoop", "0000-00-00", "9999-99-99")
-                .values.associate { it.first to it.second }
-        }.getOrDefault(emptyMap())
-        stepsEstForDay = byDay[selectedDayKey]?.let { Math.round(it).toInt() }
-    }
-
-    // The Rest SCORE (0–100) for the selected day — IntelligenceEngine's Rest composite, written to the
-    // `sleep_performance` metric series. The Key-Metrics "Rest" tile shows THIS, with hours-in-bed kept
-    // as the caption; the tile previously showed hours where the score belonged (#248). resolvedSeries
-    // merges imported + computed sleep_performance (imported-wins), so an importer sees the export's
-    // figure and a Bluetooth-only user sees the on-device composite. Null until loaded / no night yet.
-    var restScoreForDay by remember { mutableStateOf<Double?>(null) }
-    LaunchedEffect(days, selectedDayKey) {
-        val byDay = runCatching {
-            viewModel.repo.resolvedSeries("sleep_performance", "my-whoop", "0000-00-00", "9999-99-99")
-                .values.associate { it.first to it.second }
-        }.getOrDefault(emptyMap())
-        restScoreForDay = byDay[selectedDayKey] ?: byDay.entries.maxByOrNull { it.key }?.value
-    }
-
-    // LIVE in-progress Effort for TODAY (#402) — mirrors the iOS TodayView live-Effort fix. The stored
-    // `day?.strain` lags: early in the day it shows yesterday's completed Effort (or a stale 0.0) until the
-    // heavy daily pass re-scores. So for offset 0 only, integrate today's raw HR over the SAME window the
-    // HR trend uses (the logical day's local-midnight → now) through StrainScorer with the SAME params the
-    // daily pass persists (Tanaka HR-max from age — or the manual override — the day's resting HR else the
-    // default, profile sex), and prefer it on the Effort gauge. StrainScorer returns null below
-    // `minReadings`, so before there's enough HR the gauge falls back to the stored value and never shows a
-    // fabricated number. Any past day → null (the gauge uses the stored strain). Keyed on the same inputs
-    // as the day-scoped loads so it reloads as the selector moves and as a sync/import grows the HR window.
-    var liveTodayStrain by remember { mutableStateOf<Double?>(null) }
-    LaunchedEffect(days, selectedDayKey, selectedDayOffset) {
-        liveTodayStrain = if (selectedDayOffset == 0) {
-            val zone = ZoneId.systemDefault()
-            val start = selectedDay.atStartOfDay(zone).toEpochSecond()
-            val now = System.currentTimeMillis() / 1000
-            val todayHr = runCatching { viewModel.repo.hrSamples("my-whoop", start, now) }.getOrDefault(emptyList())
-            // effMaxHR resolution matches AnalyticsEngine: manual HR-max override first, else Tanaka from age.
-            val effMaxHR = profileStore.hrMaxOverride.takeIf { it > 0 }?.toDouble()
-                ?: if (profileStore.age > 0) StrainScorer.tanakaHRmax(profileStore.age.toDouble()) else null
-            StrainScorer.strain(
-                hr = todayHr,
-                maxHR = effMaxHR,
-                restingHR = displayMetric?.restingHr?.toDouble() ?: StrainScorer.defaultRestingHR,
-                sex = profileStore.sex,
-            )
-        } else {
-            null
-        }
     }
 
     // Recovery cold-start: recovery is null until the HRV baseline crosses the seed gate
@@ -447,41 +381,9 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
 
         // METRICS — uniform tile grid (two columns), each tile with a 14-day sparkline.
         Spacer(Modifier.height(Metrics.selectorTopUp))
-        // Section header + an Edit affordance to open the local layout editor (#251). No new nav
-        // destination — a dialog over Today. The Box lets the SectionHeader keep its trailing label while
-        // the Edit control sits to its right.
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.weight(1f)) {
-                SectionHeader("Key Metrics", overline = dayLabel, trailing = "14-day trend")
-            }
-            TextButton(
-                onClick = { showMetricsEditor = true },
-                colors = ButtonDefaults.textButtonColors(contentColor = Palette.accent),
-            ) {
-                Icon(
-                    Icons.Filled.Tune,
-                    contentDescription = "Edit Key Metrics",
-                    modifier = Modifier.size(Metrics.iconSmall),
-                )
-                Spacer(Modifier.width(4.dp))
-                Text("Edit", style = NoopType.footnote)
-            }
-        }
-        MetricGrid(
-            d = displayMetric,
-            w = window,
-            recoveryCalibration = recoveryCalibration,
-            unitSystem = unitSystem,
-            effortScale = effortScale,
-            latestWeightKg = weightKg,
-            profileWeightKg = profileWeightKg,
-            importedStepsForDay = importedStepsForDay,
-            estimatedStepsForDay = stepsEstForDay,
-            restScore = restScoreForDay,
-            enabledMetrics = enabledKeyMetrics,
-            onScoreInfo = openGuide,
-        )
-        HeartRateTrendCard(viewModel, days, selectedDay, todayDate, displayMetric, effortScale)
+        SectionHeader("Key Metrics", overline = dayLabel, trailing = "14-day trend")
+        MetricGrid(displayMetric, window, recoveryCalibration, unitSystem, weightKg, profileWeightKg, importedStepsForDay)
+        HeartRateTrendCard(viewModel, days, selectedDay)
         TodayWorkoutsSection(footer.recentWorkouts)
         // Honest, dismissible 12-hourly donation ask — a card in the flow, never a dialog.
         DonationNudgeCard()
@@ -1014,10 +916,6 @@ private fun MetricGrid(
     latestWeightKg: Double? = null,
     profileWeightKg: Double = 75.0,
     importedStepsForDay: Int? = null,
-    estimatedStepsForDay: Int? = null,
-    restScore: Double? = null,
-    enabledMetrics: List<KeyMetric> = KeyMetric.defaultOrder,
-    onScoreInfo: (ScoreSection) -> Unit = {},
 ) {
     // One builder per tile, keyed by KeyMetric so the grid can be filtered + reordered per the saved
     // layout (#251). Each builder is byte-for-byte the tile that used to be hard-coded in the list — the
@@ -1105,25 +1003,17 @@ private fun MetricGrid(
                 sparkColor = Palette.accent,
             )
         },
-        KeyMetric.STEPS to { m ->
-            // Steps: prefer a REAL count — the on-device WHOOP 5/MG @57 counter (DailyMetric.steps), then
-            // the steps imported from Apple Health / Health Connect for the day. Only when a day has
-            // NEITHER do we fall back to the on-device ESTIMATE (steps_est) a WHOOP 4.0 user gets, flagged
-            // "est." so it's never mistaken for a measured count — a 4.0 counts steps in the official
-            // WHOOP app but doesn't expose them to NOOP over Bluetooth. A day with none shows "No Data".
-            // (#107, #150)
-            val realSteps = d?.steps ?: importedStepsForDay
-            val steps = realSteps ?: estimatedStepsForDay
+        { m ->
+            // Steps: prefer the on-device WHOOP 5/MG @57 counter (DailyMetric.steps); if the strap
+            // didn't supply one — e.g. a WHOOP 4.0, which counts steps in the official WHOOP app but
+            // doesn't expose them to NOOP over Bluetooth — fall back to the steps imported from Apple
+            // Health / Health Connect for the day, instead of "No Data". (#107, #150)
+            val steps = d?.steps ?: importedStepsForDay
             SparkStatTile(
                 modifier = m,
                 label = "Steps",
                 value = steps?.let { intString(it.toDouble()) } ?: NO_DATA,
-                // An estimated day reads "est." so the number is never taken as a measured count.
-                caption = when {
-                    realSteps != null -> "steps"
-                    estimatedStepsForDay != null -> "est."
-                    else -> null
-                },
+                caption = steps?.let { "steps" }, // neutral: the day selector can show past days
                 accent = steps?.let { Palette.metricCyan } ?: Palette.textTertiary,
                 spark = emptyList(),
                 sparkColor = Palette.metricCyan,
