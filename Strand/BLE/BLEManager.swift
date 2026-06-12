@@ -520,11 +520,7 @@ public final class BLEManager: NSObject, ObservableObject {
                 // must never fire on a default install. It's still reversible (just changes which
                 // data the strap emits) and is what the official app sends. Driven only by
                 // enableWhoop5DeepData(). (#174)
-                || (command == .setConfig && PuffinExperiment.deepDataEnabled)
-                // SET_DEVICE_CONFIG (the Broadcast-HR flag) is allowed ONLY while that opt-in is on —
-                // it writes one persistent device-config value so the strap advertises standard HR.
-                // Reversible; driven only by setBroadcastHr(_:). (#181)
-                || (command == .setDeviceConfig && PuffinExperiment.broadcastHrEnabled) else {
+                || (command == .setConfig && PuffinExperiment.deepDataEnabled) else {
                 log("send(\(command.label)) skipped — no WHOOP 5/MG framing for this command yet")
                 return
             }
@@ -915,51 +911,6 @@ public final class BLEManager: NSObject, ObservableObject {
         send(.sendR10R11Realtime, payload: [0x00])
     }
 
-    /// EXPERIMENTAL R22 telemetry (#174): give the user (and us) live proof of what the strap is doing.
-    /// (1) Every `COMMAND_RESPONSE` (type 0x24) to a `SET_CONFIG` (0x78) is the strap ACKing one
-    ///     `enable_r22_*` flag — hardware-confirmed in sebastianwoo's capture. 15 ACKs = full acceptance.
-    /// (2) A type-0x2F record arriving OUTSIDE a history offload is the R22 deep biometric stream
-    ///     actually flowing in realtime — the prize. (During an offload, type-0x2F is just banked
-    ///     history, already handled by the Backfiller, so we only count the live ones.)
-    /// Frame layout (5/MG puffin envelope): packet_type @ byte 8, the responded-to cmd @ byte 10.
-    ///
-    /// #174 cooldown: when an offload ENDS, the strap can keep flushing a few trailing type-0x2F
-    /// records AFTER `backfilling` has already flipped false. Those are tail-end HISTORY, not live —
-    /// counting them as "live deep packets" was a false positive. So we stamp `lastOffloadFrameAt` on
-    /// every offload frame (and at HISTORY_COMPLETE) and refuse to count a non-offload 0x2F as live
-    /// within `deepPacketLiveCooldownSeconds` of it. The flag-ACK counting (1) is unchanged.
-    private func noteWhoop5R22Telemetry(_ frame: [UInt8], duringOffload: Bool) {
-        guard frame.count > 10 else { return }
-        if frame[8] == 0x24, frame[10] == WhoopCommand.setConfig.rawValue {
-            state.r22FlagsAccepted += 1
-            let total = Whoop5Config.enableR22Sequence.count
-            if state.r22FlagsAccepted == total {
-                log("Deep-data: strap ACCEPTED all \(total)/\(total) R22 flags ✓ — keep it on; watching for deep packets.")
-            }
-        }
-        if frame[8] == 0x2F {
-            if duringOffload {
-                // Trailing-history reference point: a 0x2F arriving during the offload is banked
-                // history (handled by the Backfiller). Remember when it landed so the cooldown below
-                // can discount the few that dribble in just after the session ends.
-                lastOffloadFrameAt = Date()
-                return
-            }
-            // Cooldown guard: a 0x2F within deepPacketLiveCooldownSeconds of the last offload
-            // frame/HISTORY_COMPLETE is a trailing historical record, not the live R22 stream.
-            if let last = lastOffloadFrameAt,
-               Date().timeIntervalSince(last) < BLEManager.deepPacketLiveCooldownSeconds {
-                return
-            }
-            state.deepPacketsThisSession += 1
-            if state.deepPacketsThisSession == 1 {
-                log("Deep-data: 🎯 FIRST live deep (R22, type-0x2F) packet received — this is it. Please keep wearing it and share your strap log on #174.")
-            } else if state.deepPacketsThisSession.isMultiple(of: 50) {
-                log("Deep-data: \(state.deepPacketsThisSession) live deep (type-0x2F) packets this session.")
-            }
-        }
-    }
-
     /// EXPERIMENTAL (#174): write the official app's `enable_r22_*` SET_CONFIG sequence to a bonded
     /// WHOOP 5/MG, to switch on the deep biometric (type-0x2F "R22") streams the strap withholds from a
     /// fresh third-party connection. The exact 15-flag sequence + values are documented by judes.club
@@ -983,7 +934,6 @@ public final class BLEManager: NSObject, ObservableObject {
         guard state.worn else {
             log("Deep-data: the R22 stream is on-wrist only — put the strap ON, then try again."); return
         }
-        state.r22FlagsAccepted = 0   // fresh attempt — count this send's ACKs from zero
         let frames = Whoop5Config.enableR22Sequence
         log("Deep-data: sending the \(frames.count)-flag enable_r22 sequence (experimental, reversible)…")
         for (i, flag) in frames.enumerated() {
@@ -997,26 +947,6 @@ public final class BLEManager: NSObject, ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(80 * frames.count + 200)) { [weak self] in
             self?.log("Deep-data: sequence sent. Keep the strap on, let it sync, then share your strap log — we're looking for new deep records (type-0x2F) to start arriving. (#174)")
         }
-    }
-
-    /// EXPERIMENTAL (#181): make a bonded WHOOP 5/MG advertise its heart rate as a standard BLE HR
-    /// sensor (0x180D + the live HR in its manufacturer data) by writing the device-config flag
-    /// `whoop_live_hr_in_adv_ind_pkt` = "1" (on) / "0" (off) via SET_DEVICE_CONFIG (0x77). With it on, a
-    /// Garmin (Edge/watch), Zwift or gym HR client can pair to the WHOOP directly during a workout.
-    /// Validated on real hardware (paired on a Garmin Edge 840). Opt-in, reversible; unlike R22 it is NOT
-    /// on-wrist gated. Re-applied on each 5/MG connection. iOS/Android only (macOS can't bond a 5/MG).
-    public func setBroadcastHr(_ on: Bool) {
-        guard selectedModel.deviceFamily == .whoop5 else {
-            log("Broadcast HR: needs a WHOOP 5.0/MG strap selected — ignored."); return
-        }
-        guard state.connected, state.bonded else {
-            log("Broadcast HR: connect and bond a 5/MG strap first — ignored."); return
-        }
-        let value: UInt8 = on ? 0x31 : 0x30   // ASCII '1' / '0'
-        send(.setDeviceConfig,
-             payload: [0x01] + Whoop5Config.deviceConfigBody(name: "whoop_live_hr_in_adv_ind_pkt", value: value),
-             writeType: .withResponse)
-        log("Broadcast HR: wrote whoop_live_hr_in_adv_ind_pkt=\(on ? "1" : "0")")
     }
 
     private func startKeepAlive() {
