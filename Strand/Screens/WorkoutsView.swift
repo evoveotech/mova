@@ -638,9 +638,9 @@ struct WorkoutsView: View {
                 #endif
             }
             #if os(iOS)
-            // Each row now carries a visible "•••" actions button; the long-press contextMenu still
-            // works as a secondary path (#183).
-            Text("Tap a workout for its detail · tap ••• to re-label, edit or delete it.")
+            // The per-row actions live in a long-press context menu, which isn't discoverable on
+            // iPhone without a nudge (#183).
+            Text("Press and hold a workout to re-label, edit or delete it.")
                 .font(StrandFont.caption)
                 .foregroundStyle(StrandPalette.textTertiary)
                 .padding(.horizontal, 4)
