@@ -197,6 +197,8 @@ struct LiveView: View {
                         .font(StrandFont.caption)
                         .foregroundStyle(StrandPalette.textSecondary)
                 }
+                .buttonStyle(.borderedProminent).tint(StrandPalette.accent)
+                .help("Track a workout manually — records heart rate and effort until you end it.")
             }
             .frame(width: 210, height: 210)
             .accessibilityElement(children: .ignore)
