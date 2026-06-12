@@ -146,69 +146,6 @@ struct RawHistoryArchive {
         }
     }
 
-    /// Append `data` to `url`, fsyncing before returning so it is durable BEFORE the trim ack.
-    private func appendDurably(_ data: Data, to url: URL) throws {
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        if FileManager.default.fileExists(atPath: url.path) {
-            let handle = try FileHandle(forWritingTo: url)
-            defer { try? handle.close() }
-            try handle.seekToEnd()
-            try handle.write(contentsOf: data)
-            try handle.synchronize()   // durable BEFORE the ack — the point of the archive
-        } else {
-            try data.write(to: url, options: .atomic)
-        }
-    }
-
-    /// The `VersionKey` of one archived JSONL line, re-derived from its stored frame + family; `nil`
-    /// for a malformed/unparseable line — those get NO retention floor (evict them first, never let
-    /// garbage occupy a floor slot a real rare version could use), and are always evictable before any
-    /// real, floor-protected line.
-    private static func lineVersionKey(_ line: String) -> VersionKey? {
-        guard let fr = line.range(of: "\"family\":\""),
-              let hr = line.range(of: "\"frameHex\":\"") else { return nil }
-        let fam = String(line[fr.upperBound...].prefix { $0 != "\"" })
-        let hex = line[hr.upperBound...].prefix { $0 != "\"" }
-        guard let family = DeviceFamily(rawValue: fam), hex.count % 2 == 0 else { return nil }
-        var bytes = [UInt8](); bytes.reserveCapacity(hex.count / 2); var i = hex.startIndex
-        while i < hex.endIndex {
-            let j = hex.index(i, offsetBy: 2)
-            guard let b = UInt8(hex[i..<j], radix: 16) else { return nil }
-            bytes.append(b); i = j
-        }
-        return VersionKey(family: fam, version: RawHistoryArchive.versionByte(bytes, family: family))
-    }
-
-    /// Floor-aware cap eviction (#344), PURE so it is unit-testable. `lines` is the full
-    /// newline-terminated JSONL set, oldest-first (existing + incoming). Drops oldest SURPLUS lines
-    /// until the UTF-8 byte total fits `maxBytes`, but NEVER a line within the newest `floor` lines of
-    /// its version — so a rare never-seen layout (WHOOP 4 v19, WHOOP 5 v20/v21) always survives even
-    /// when common versions fill the archive. Bounded: if everything left is floor-protected it stops
-    /// even if still over cap (the floor wins — `floor × distinctVersions` is tiny). Mirrors the Android
-    /// RawHistoryArchive.evictLines.
-    static func evictLines(_ lines: [String], maxBytes: Int, floor: Int) -> [String] {
-        // Mark the newest `floor` indices of each version as protected (scan newest→oldest). Malformed
-        // lines (nil key) are never protected — they are evicted before any real, floor-kept line.
-        let keys = lines.map { lineVersionKey($0) }
-        var protectedIdx = Set<Int>()
-        var seen: [VersionKey: Int] = [:]
-        for idx in lines.indices.reversed() {
-            guard let k = keys[idx] else { continue }
-            let c = (seen[k] ?? 0)
-            if c < floor { protectedIdx.insert(idx); seen[k] = c + 1 }
-        }
-        var total = lines.reduce(0) { $0 + $1.utf8.count }
-        guard total > maxBytes else { return lines }
-        // Evict oldest unprotected lines first.
-        var dropped = Set<Int>()
-        for idx in lines.indices where total > maxBytes {   // ascending = oldest first
-            if protectedIdx.contains(idx) { continue }
-            dropped.insert(idx)
-            total -= lines[idx].utf8.count
-        }
-        return lines.enumerated().filter { !dropped.contains($0.offset) }.map(\.element)
-    }
-
     /// Every archived frame with its strap family, oldest first — the read-back of the JSONL that
     /// `archive` writes. Malformed lines are skipped; an absent/empty file yields []. (Hand-parsed to
     /// match the hand-built writer: the only dynamic fields are `family` and the [0-9a-f] `frameHex`.)
@@ -234,10 +171,8 @@ struct RawHistoryArchive {
     /// The strap freed these records when they were acked, so this archive is the ONLY way banked
     /// history backfills after a newly-landed layout (e.g. WHOOP 4.0 v25). Idempotent: offloaded rows
     /// dedupe by (deviceId, ts), so a re-run can't double-insert. Returns rows recovered (for logging).
-    /// Throws if a store insert fails — the caller MUST NOT advance the replay gate in that case, or
-    /// these records (whose only surviving copy is this archive) would never be retried. (#152)
     @discardableResult
-    func replay(into store: BackfillStoreWriting, deviceId: String) async throws -> Int {
+    func replay(into store: BackfillStoreWriting, deviceId: String) async -> Int {
         let archived = readAll()
         var rows = 0
         for family in Set(archived.map(\.family)) {
@@ -245,10 +180,8 @@ struct RawHistoryArchive {
             // type-47 records carry their own real-unix ts (clock offset ignored), so an identity
             // clock ref is correct here — the same fallback the Backfiller uses when clockRef is nil.
             let streams = extractHistoricalStreams(parsed, deviceClockRef: 0, wallClockRef: 0)
-            // Count rows ACTUALLY inserted, not decoded: under the per-app-version gate the archive
-            // replays every release, and dedupe makes those re-runs insert 0 — counting decoded rows
-            // would log a false "retro-decoded N" success on every update. (#152)
-            rows += (try await store.insert(streams, deviceId: deviceId)).gravity
+            rows += streams.gravity.count
+            _ = try? await store.insert(streams, deviceId: deviceId)
         }
         return rows
     }
