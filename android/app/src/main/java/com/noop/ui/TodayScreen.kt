@@ -110,13 +110,7 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
     // that blanks the dashboard (#144). Past offsets count back from this anchor. Presentation-only.
     val todayDate = logicalDayNow()
     val selectedDay = remember(selectedDayOffset, todayDate) { todayDate.minusDays(selectedDayOffset.toLong()) }
-    // The key the day-scoped read-outs (Rest score, HR window, sleep band) key on. At offset 0 it
-    // follows the resolver's `today?.day` so it tracks the row actually surfaced — including the non-UTC
-    // pre-04:00 case (#304) where Today is the LOCAL-calendar-day row, not the logical-day one. Falls
-    // back to the logical key when no row is banked yet. Past offsets use the logical key directly.
-    val selectedDayKey = remember(selectedDay, today, selectedDayOffset) {
-        if (selectedDayOffset == 0) today?.day ?: selectedDay.toString() else selectedDay.toString()
-    }
+    val selectedDayKey = remember(selectedDay) { selectedDay.toString() }
     val historicalMetric = remember(days, selectedDayKey) { days.lastOrNull { it.day == selectedDayKey } }
     val displayMetric = remember(today, historicalMetric, selectedDayOffset) {
         if (selectedDayOffset == 0) today ?: historicalMetric else historicalMetric
@@ -373,7 +367,7 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
         Spacer(Modifier.height(Metrics.selectorTopUp))
         SectionHeader("Key Metrics", overline = dayLabel, trailing = "14-day trend")
         MetricGrid(displayMetric, window, recoveryCalibration, unitSystem, weightKg, profileWeightKg, importedStepsForDay)
-        HeartRateTrendCard(viewModel, days, selectedDay)
+        HeartRateTrendCard(viewModel, days, selectedDay, todayDate)
         TodayWorkoutsSection(footer.recentWorkouts)
         // Strap battery only while the link is up AND a real reading exists — a stale % from a
         // dropped connection must not present as live (#159).
@@ -731,18 +725,11 @@ private fun HeartRateTrendCard(
     days: List<DailyMetric>,
     selectedDay: LocalDate,
     today: LocalDate,
-    displayMetric: DailyMetric? = null,
-    effortScale: EffortScale = EffortScale.HUNDRED,
 ) {
     // "Today" here is the LOGICAL day (rolls at 04:00 local), so in the small hours after midnight the
     // trend keeps the evening's curve — window start at the logical day's own midnight, "since midnight"
     // subtitle, "Today" label — rather than blanking to an empty new-calendar-day axis (#144).
-    var buckets by remember { mutableStateOf<List<HrBucket>>(emptyList()) }
-    // The night's sleep session overlapping the HR window + the day's workouts — the Overview-HR
-    // marker layers (sleep band, Charge at wake, sport glyphs at HR peaks). Loaded off the main
-    // thread alongside the buckets; each marker self-hides when its data is absent. (PR #285)
-    var sleepToday by remember { mutableStateOf<SleepSession?>(null) }
-    var workoutsToday by remember { mutableStateOf<List<WorkoutRow>>(emptyList()) }
+    var buckets by remember { mutableStateOf<List<Double>>(emptyList()) }
     // Re-load when the day list changes (a sync/import updates it), and on first composition.
     LaunchedEffect(days, selectedDay, today) {
         val zone = ZoneId.systemDefault()
@@ -750,19 +737,7 @@ private fun HeartRateTrendCard(
         val nextStart = selectedDay.plusDays(1).atStartOfDay(zone).toEpochSecond()
         val now = System.currentTimeMillis() / 1000
         val end = if (selectedDay == today) now else (nextStart - 1)
-        buckets = viewModel.repo.hrBuckets("my-whoop", start, end, 300L)
-        // The sleep that ended within the chart window (the night before / this morning) — anchors
-        // the band + the Charge-at-wake marker. A wide lower bound catches an onset before midnight.
-        sleepToday = runCatching {
-            viewModel.repo.sleepSessions("my-whoop", start - 18 * 3600L, end)
-                .filter { it.startTs <= end && it.endTs >= start }   // overlaps the window
-                .maxByOrNull { it.endTs }
-        }.getOrNull()
-        // Workouts overlapping the window — each gets a sport glyph at its in-window HR peak.
-        workoutsToday = runCatching {
-            viewModel.repo.workouts("my-whoop", start - 6 * 3600L, end)
-                .filter { it.startTs <= end && it.endTs >= start }
-        }.getOrDefault(emptyList())
+        buckets = viewModel.repo.hrBuckets("my-whoop", start, end, 300L).map { it.avgBpm }
     }
     if (buckets.size < 2) return
 
