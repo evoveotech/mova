@@ -110,7 +110,7 @@ struct BreathingView: View {
             statusRow
             orbCard
             controlRow
-            if let line = outcomeLine { outcomeCard(line) }
+            if let line = outcomeLine { outcomeFootnote(line) }
             readoutRow
             coherenceCard
             if !live.bonded { hapticHint }
@@ -315,49 +315,11 @@ struct BreathingView: View {
         return nil
     }
 
-    /// The session's HRV outcome as a frosted Rest-tinted card: a TrendChip for the
-    /// vs-start RMSSD change (when the core carries a signed %) beside the full read-out.
-    /// Presentation-only — the underlying `outcomeLine` String and bindings are unchanged.
-    private func outcomeCard(_ line: String) -> some View {
-        StrandCard(padding: 14, tint: StrandPalette.restColor) {
-            HStack(spacing: 10) {
-                Image(systemName: "wind")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(StrandPalette.restBright)
-                    .accessibilityHidden(true)
-                Text(line)
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
-                if let chip = outcomeTrend {
-                    TrendChip(text: chip.text, color: chip.color)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    /// The signed RMSSD-vs-start change pulled from the outcome core (e.g. "+18%"), for a
-    /// TrendChip. A rise in paced HRV reads positive; nil when no signed % is present
-    /// (abandoned / "—" / a "Last session:" line without a parseable lead). Display-only —
-    /// it parses the same String `outcomeLine` already shows, never new data.
-    private var outcomeTrend: (text: String, color: Color)? {
-        guard let source = endedOutcome ?? (lastStoredOutcome.isEmpty ? nil : lastStoredOutcome),
-              source != "—",
-              let pct = Self.leadingSignedPercent(source) else { return nil }
-        let sign = pct >= 0 ? "+" : "−"
-        let color = pct >= 0 ? StrandPalette.statusPositive : StrandPalette.textTertiary
-        return ("\(sign)\(abs(pct))% HRV", color)
-    }
-
-    /// Parse a leading "+18%"/"-7%" from an outcome core, returning the integer percent.
-    private static func leadingSignedPercent(_ s: String) -> Int? {
-        guard let pctRange = s.range(of: "%") else { return nil }
-        let head = s[s.startIndex..<pctRange.lowerBound]
-            .replacingOccurrences(of: "+", with: "")
-            .trimmingCharacters(in: .whitespaces)
-        return Int(head)
+    private func outcomeFootnote(_ line: String) -> some View {
+        Text(line)
+            .font(StrandFont.footnote)
+            .foregroundStyle(StrandPalette.textSecondary)
+            .frame(maxWidth: .infinity, alignment: .center)
     }
 
     // MARK: - Readouts
@@ -518,18 +480,10 @@ struct BreathingView: View {
         phaseDeadline = .distantFuture
         // Leaving mid-session (onDisappear) still banks the outcome.
         if wasRunning { captureOutcome() }
-        if reduceMotion {
-            orbProgress = 0          // Reduce Motion: no animated collapse.
-        } else {
-            withAnimation(.easeInOut(duration: 0.8)) {
-                orbProgress = 0
-            }
+        withAnimation(.easeInOut(duration: 0.8)) {
+            orbProgress = 0
         }
     }
-
-    /// Steady orb fraction held while Reduce Motion is on — a calm mid-size circle that
-    /// neither zooms nor pulses; the breath is guided by the phase word + haptics instead.
-    private let reducedSteadyOrb: CGFloat = 0.5
 
     /// End-of-session outcome: "+18% vs start · peak 64 ms" — the session MEAN
     /// rolling RMSSD vs the start baseline. Sessions under 2 minutes are treated
