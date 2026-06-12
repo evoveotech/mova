@@ -88,7 +88,7 @@ struct MetricDescriptor: Identifiable, Hashable {
 /// Canonical catalog — mirrors the WHOOP "Trend View" plus Apple Health body metrics.
 /// Keys match exactly what the importers write into metricSeries.
 enum MetricCatalog {
-    static let categories = ["Heart", "Recovery", "Sleep", "Strain", "Health", "Nutrition", "Mind"]
+    static let categories = ["Heart", "Charge", "Rest", "Effort", "Health", "Nutrition", "Mind"]
 
     static let all: [MetricDescriptor] = [
         // ── Heart
@@ -98,8 +98,7 @@ enum MetricCatalog {
         d("vo2max", "VO₂ Max", "Heart", "", "apple-health", "lungs.fill", 1, true),
 
         // ── Charge (was Recovery)
-        d("recovery", "Charge", "Charge", "%", "my-whoop", "heart.circle", 0, true,
-          "How recovered you are — led by HRV versus your personal baseline."),
+        d("recovery", "Charge", "Charge", "%", "my-whoop", "heart.circle", 0, true),
         d("hrv", "Heart Rate Variability", "Charge", "ms", "my-whoop", "waveform.path.ecg", 0, true),
         d("rhr", "Resting Heart Rate", "Charge", "bpm", "my-whoop", "heart", 0, false),
         d("resp_rate", "Respiratory Rate", "Charge", "rpm", "my-whoop", "lungs", 1, nil),
@@ -107,8 +106,7 @@ enum MetricCatalog {
         d("skin_temp", "Skin Temperature", "Charge", "°C", "my-whoop", "thermometer", 1, nil),
 
         // ── Rest (was Sleep)
-        d("sleep_performance", "Rest", "Rest", "%", "my-whoop", "moon.stars", 0, true,
-          "How restorative your sleep was — duration, efficiency, deep+REM, timing."),
+        d("sleep_performance", "Rest", "Rest", "%", "my-whoop", "moon.stars", 0, true),
         d("in_bed_min", "Time in Bed", "Rest", "min", "my-whoop", "bed.double", 0, nil),
         d("sleep_total_min", "Asleep Time", "Rest", "min", "my-whoop", "moon.zzz", 0, true),
         d("hours_vs_needed_pct", "Hours vs Needed", "Rest", "%", "my-whoop", "gauge.medium", 0, true),
@@ -123,8 +121,7 @@ enum MetricCatalog {
         d("sleep_debt_min", "Sleep Debt", "Rest", "min", "my-whoop", "exclamationmark.circle", 0, false),
 
         // ── Effort (was Strain)
-        d("strain", "Effort", "Effort", "/100", "my-whoop", "flame", 1, nil,
-          "Cardiovascular load for the day, on a 0–100 scale (was 0–21)."),
+        d("strain", "Effort", "Effort", "/100", "my-whoop", "flame", 1, nil),
         d("steps", "Steps", "Effort", "", "apple-health", "figure.walk", 0, true),
         d("hr_zones13_min", "HR Zones 1–3", "Effort", "min", "my-whoop", "heart", 0, nil),
         d("hr_zones45_min", "HR Zones 4–5", "Effort", "min", "my-whoop", "heart.fill", 0, nil),

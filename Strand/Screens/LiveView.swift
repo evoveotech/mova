@@ -269,6 +269,8 @@ struct LiveView: View {
                             .padding(.top, 4)
                     }
                 }
+                .buttonStyle(.borderedProminent).tint(StrandPalette.accent)
+                .help("Track a workout manually — records heart rate and effort until you end it.")
             }
             .frame(width: 210, height: 210)
             .accessibilityElement(children: .ignore)
@@ -803,8 +805,7 @@ struct LiveView: View {
                                 tint: model.bpm == nil ? StrandPalette.textPrimary : StrandPalette.metricRose)
                     workoutStat("Avg", w.avgHr > 0 ? "\(w.avgHr)" : "—")
                     workoutStat("Peak", w.peakHr > 0 ? "\(w.peakHr)" : "—")
-                    workoutStat("Effort", UnitFormatter.effortDisplay(w.liveStrain, scale: effortScale),
-                                tint: StrandPalette.strainColor(w.liveStrain))
+                    workoutStat("Effort", String(format: "%.1f", w.liveStrain))
                 }
                 HStack(spacing: 10) {
                     // Re-open the full live workout screen (#238) after it's been dismissed.
@@ -836,7 +837,7 @@ struct LiveView: View {
     private func workoutSavedRow(_ row: WorkoutRow) -> some View {
         let mins = Int((row.durationS ?? 0) / 60)
         let parts = ["\(mins) min", row.avgHr.map { "\($0) avg bpm" },
-                     row.strain.map { "effort \(UnitFormatter.effortDisplay($0, scale: effortScale))" }].compactMap { $0 }
+                     row.strain.map { String(format: "effort %.1f", $0) }].compactMap { $0 }
         return HStack(spacing: 8) {
             Image(systemName: "checkmark.circle.fill").foregroundStyle(StrandPalette.accent)
             Text("Workout saved · \(parts.joined(separator: " · "))")
