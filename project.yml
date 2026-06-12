@@ -110,7 +110,6 @@ targets:
       - package: StrandImport
       - package: StrandDesign
       - package: MarkdownUI
-      - package: ZIPFoundation
   StrandTests:
     type: bundle.unit-test
     platform: macOS
@@ -236,7 +235,6 @@ targets:
       - package: StrandImport
       - package: StrandDesign
       - package: MarkdownUI
-      - package: ZIPFoundation
       - target: NOOPiOSWidgets
 
   # WidgetKit + Live Activity extension — the iOS analogue of the macOS menu-bar
