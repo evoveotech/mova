@@ -236,13 +236,6 @@ object Palette {
     /** Sample the strain gradient at an Effort value on the 0..100 scale. */
     fun strainColor(strain: Double): Color = sample(strainStops, (strain / 100.0).toFloat())
 
-    /**
-     * Effort tint sampled by a 0..1 fraction (e.g. value/scaleMax), spreading the full ember→amber
-     * ramp. Prefer this for gauge tips / value-tinted accents so a high Effort reads as bright amber
-     * rather than ember. strainColor() stays for callers holding a 0..100 value.
-     */
-    fun effortTint(fraction: Double): Color = sample(strainStops, fraction.coerceIn(0.0, 1.0).toFloat())
-
     /** The state word for a recovery score, per spec §9.3. */
     fun recoveryState(score: Double): String = when {
         score < 25 -> "DEPLETED"
