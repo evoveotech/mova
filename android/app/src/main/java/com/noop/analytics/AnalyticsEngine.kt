@@ -12,6 +12,8 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 /*
@@ -370,7 +372,7 @@ object AnalyticsEngine {
         // ── Per-score confidence tiers (mirror Swift ScoreConfidence.derive decisions) ──
         val chargeConfidence = ScoreConfidence.forCharge(recovery, baselines.hrv)
         val effortConfidence = ScoreConfidence.forEffort(strain, hr.size)
-        val restConfidence = ScoreConfidence.forRest(matched.isNotEmpty(), (deepS + remS) > 0)
+        val restConfidence = ScoreConfidence.forRest(rest, sleepNeedNights)
 
         return DayResult(
             daily = daily,
