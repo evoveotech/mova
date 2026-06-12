@@ -380,7 +380,6 @@ struct CoachView: View {
             // LLM replies arrive as Markdown (bold, lists, headings, tables) —
             // rendered with the chat-bubble-sized Strand theme. User bubbles stay
             // verbatim `Text` so typed `*`/`#` never turn into surprise formatting.
-            // The reply sits on a frosted Charge-tinted surface — a card, not a flat box.
             HStack {
                 Markdown(message.text)
                     .markdownTheme(.strand)
