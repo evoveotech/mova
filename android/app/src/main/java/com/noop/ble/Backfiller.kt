@@ -145,26 +145,6 @@ class Backfiller(
     private var loggedNoCursor = false
 
     /**
-     * The trim cursor of the LAST chunk this Backfiller acked (durably persisted + confirmed to the
-     * strap). Survives across sessions on the same connection so the auto-continue gate (#364) can ask
-     * "did the offload actually advance the strap's trim this session?" — the spin-detector signal that
-     * stops it re-kicking forever when the cursor is frozen. null until the first ack. NOT reset in
-     * [begin] (it's a cross-session high-water mark, not a per-session tally). Mirrors Swift
-     * `Backfiller.lastAckedTrim`.
-     */
-    @Volatile
-    var lastAckedTrim: Long? = null
-        private set
-
-    /**
-     * Distinct historical record-layout versions logged this session. Before this, only the unmapped/
-     * reject path surfaced a version, so a HEALTHY log never revealed which layout the strap emits
-     * (v24/v25 on 4.0, v18/v26 on 5/MG) — exactly the firmware→layout signal triage needs. Reset in
-     * [begin]; each distinct layout is logged once per session. (PR #241, ryanbr.)
-     */
-    private val loggedLayoutVersions = HashSet<Int>()
-
-    /**
      * Called by [WhoopBleClient] when the strap signals a historical offload is beginning.
      * chunkOpen starts TRUE: the biometric replay streams records immediately and sends one
      * HISTORY_START then repeated HISTORY_ENDs, so we must accumulate from the outset.
@@ -177,7 +157,6 @@ class Backfiller(
         sessionMotionRows = 0
         sessionNightKeys.clear()
         loggedNoCursor = false
-        loggedLayoutVersions.clear()
         synchronized(chunkLock) {
             chunk.clear()
             chunkOpen = true

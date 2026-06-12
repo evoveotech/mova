@@ -3073,66 +3073,6 @@ class WhoopBleClient(
         Backfiller.sessionSummaryLine(
             backfiller.sessionRowsPersisted, backfiller.sessionMotionRows, backfiller.sessionNights,
         )?.let { log(it) }
-
-        // #364 auto-continue spin-detector: did THIS session move the strap's trim cursor? Compare the
-        // Backfiller's current high-water trim against where it stood when the previous session ended.
-        // A frozen cursor (console-only / refusing to trim) ⇒ don't re-kick (it would spin forever).
-        val currentTrim = backfiller.lastAckedTrim
-        val trimAdvanced = currentTrim != null && currentTrim != lastSessionEndTrim
-        lastSessionEndTrim = currentTrim
-        if (reason == "HISTORY_COMPLETE") {
-            // Ran to true completion ⇒ caught up. Clear the streak so the NEXT deep backlog (e.g. after
-            // the app's been off again) gets a fresh budget of re-kicks.
-            consecutiveAutoContinues = 0
-        } else if (reason == "timeout") {
-            // A 60s idle-cap exit while still connected, with more backlog and the trim advancing,
-            // immediately re-kicks instead of waiting the 900s periodic floor — so a deep oldest-first
-            // backlog drains in back-to-back ~60s passes. Bounded by the cap + spin-detector.
-            maybeAutoContinueBackfill(trimAdvanced)
-        }
-    }
-
-    /**
-     * #364: evaluate (and, if warranted, fire) an immediate back-to-back backfill after a 60s idle-cap
-     * exit. The "more backlog remains" test needs our persisted data frontier (max HR ts) from the
-     * repository, so it reads on [ioScope] then re-kicks back on the main looper via [requestSync] (the
-     * SAME gated path the auto-kick + periodic timer use — it re-checks connected/bonded/not-backfilling,
-     * so this can't double-start). The decision is the pure [shouldAutoContinue] so it stays unit-testable.
-     * [trimAdvanced] is the spin-detector signal computed in [exitBackfilling] (passed in because that
-     * method has already advanced [lastSessionEndTrim] past the comparison point). Android has no
-     * BackfillPolicy floor ported (only the 900s timer), so [requestSync] needs no special bypass tier —
-     * it always runs when the gate passes. Mirrors Swift `maybeAutoContinueBackfill`.
-     */
-    private fun maybeAutoContinueBackfill(trimAdvanced: Boolean) {
-        val s = _state.value
-        if (!s.connected || !s.bonded) return
-        val newest = strapNewestTs
-        val count = consecutiveAutoContinues
-        ioScope.launch {
-            val frontier = runCatching { repository.latestHrSampleTs(deviceId) }.getOrNull()
-            if (!shouldAutoContinue(
-                    stillConnected = _state.value.connected && _state.value.bonded,
-                    strapNewestTs = newest,
-                    ourFrontierTs = frontier,
-                    lastTrimAdvanced = trimAdvanced,
-                    consecutiveCount = count,
-                )
-            ) {
-                return@launch
-            }
-            handler.post {
-                // Re-check on the main looper: a real backfill may already have re-started (periodic) in
-                // the gap. requestSync's own gate handles that, but skip the log/counter churn if so.
-                if (backfilling) return@post
-                consecutiveAutoContinues += 1
-                log(
-                    "Backfill: auto-continuing (#364) — more backlog remains (strap ahead of our " +
-                        "${frontier ?: "?"} frontier) and the trim is advancing; re-kicking offload " +
-                        "$consecutiveAutoContinues/$MAX_AUTO_CONTINUES without waiting the 15-min floor.",
-                )
-                requestSync()
-            }
-        }
     }
 
     /**
