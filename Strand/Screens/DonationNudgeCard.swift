@@ -16,11 +16,11 @@ import StrandDesign
 /// the public donation-address explorers; the app itself NEVER touches the network).
 enum DonationStats {
     /// Total release-asset downloads across all releases, rounded down to a friendly floor.
-    static let downloads = 8_500
+    static let downloads = 5_000
     /// Distinct on-chain donations received across the BTC + ETH addresses.
-    static let donors = 12
+    static let donors = 7
     /// The canonical donations page (wiki).
-    static let donateURL = URL(string: "https://noop.fans/NoopApp/noop/wiki/Donations")!
+    static let donateURL = URL(string: "https://github.com/NoopApp/noop/wiki/Donations")!
 }
 
 struct DonationNudgeCard: View {
@@ -51,13 +51,10 @@ struct DonationNudgeCard: View {
 
     var body: some View {
         if shouldShow {
-            // A frosted, brand-green-tinted card — the Charge world's anchor colour — so the
-            // honest donation ask reads as a warm, on-brand moment, never a hard grey box.
-            NoopCard(tint: StrandPalette.accent) {
+            NoopCard {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 8) {
                         Image(systemName: "heart.circle.fill")
-                            .font(.system(size: 18))
                             .foregroundStyle(StrandPalette.accent)
                         Text("Enjoying NOOP?")
                             .font(StrandFont.headline)
@@ -71,13 +68,7 @@ struct DonationNudgeCard: View {
                     Text("\(DonationStats.downloads.formatted())+ downloads so far — \(DonationStats.donors) donors.")
                         .font(StrandFont.footnote.weight(.semibold))
                         .foregroundStyle(StrandPalette.textPrimary)
-                        .padding(.vertical, 6)
-                        .padding(.horizontal, 10)
-                        .background(
-                            Capsule(style: .continuous)
-                                .fill(StrandPalette.accentMuted)
-                        )
-                    Text("If it's saving you a subscription, a suggested $50+ — a fraction of a year of WHOOP — genuinely keeps the project alive. Anything is appreciated. Crypto only; the project stays anonymous.")
+                    Text("If it's saving you a subscription, one month of it — $30, $100, anything — genuinely keeps the project alive. Crypto only; the project stays anonymous.")
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
