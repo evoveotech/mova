@@ -525,23 +525,57 @@ struct TodayView: View {
         let d = displayDay
         let score = d?.recovery
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            // Screen-4 header: the day's Synthesis title + a SOLID/CALIBRATING data-confidence
-            // pill (SOLID gold once a recovery score exists, CALIBRATING slate while the baseline
-            // forms). The greeting moves to the SectionHeader's trailing slot.
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                SectionHeader(synthesisTitle, overline: "At a glance",
-                              trailing: greetingWord)
-                recoveryStatePill(score: score)
-            }
+            SectionHeader("Today’s Synthesis", overline: "At a glance",
+                          trailing: greetingWord)
+            HStack(alignment: .top, spacing: NoopMetrics.gap) {
+                // Left: the signature ring in a card. When recovery is nil the ring's own center
+                // label (which would read "0 · DEPLETED") and hover are hidden and an honest
+                // overlay takes over: "Calibrating · N of 4 nights" while the baseline seeds,
+                // else "No Data". Mirrors Android TodayScreen.TodayRecoveryRing (7b5f212).
+                NoopCard {
+                    ZStack {
+                        RecoveryRing(
+                            score: score ?? 0,
+                            supporting: ringSupporting(d),
+                            diameter: 168,
+                            showsLabel: score != nil,
+                            showsHover: score != nil
+                        )
+                        if score == nil {
+                            VStack(spacing: 4) {
+                                if let n = recoveryCalibration {
+                                    Text("Calibrating")
+                                        .font(StrandFont.title2)
+                                        .foregroundStyle(StrandPalette.textTertiary)
+                                    Text("\(n) of \(Baselines.minNightsSeed) nights")
+                                        .font(StrandFont.footnote)
+                                        .foregroundStyle(StrandPalette.textSecondary)
+                                } else {
+                                    Text("No data")
+                                        .font(StrandFont.title2)
+                                        .foregroundStyle(StrandPalette.textTertiary)
+                                    Text(ringSupporting(d))
+                                        .font(StrandFont.footnote)
+                                        .foregroundStyle(StrandPalette.textSecondary)
+                                }
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                // Both hero cards stretch to the taller one's height so their bottoms line up — the
+                // text read-out card was shorter than the ring card, leaving them visually mismatched
+                // in Today's Synthesis (#186).
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
 
-                // Right: the plain-English read-out, equal width.
+                // Right: the plain-English read-out, equal width and height.
                 InsightCard(
                     category: "Charge",
                     status: calibrationStatus ?? "\(synthesisWord(score))",
                     detail: calibrationDetail ?? "\(synthesisDetail(d))",
                     statusColor: score.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textTertiary
                 )
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             }
         }
     }
