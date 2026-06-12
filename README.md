@@ -51,8 +51,6 @@ NOOP is **free, forever** — no account, no cloud, no subscription, every featu
 
 But here's the honest reality, up front: **NOOP is built and maintained by one person, out of pocket.** Building interoperability support for WHOOP's hardware — and keeping up as its firmware changes — takes real time and real test hardware. **The project continues if the people who use it help fund it. If that doesn't happen, it can't.** No drama, no guilt — just the maths of an unfunded project.
 
-📰 **Featured in** [AOL](https://www.aol.com/articles/open-source-app-lets-whoop-231700000.html) · [Yahoo](https://tech.yahoo.com/wearables/articles/open-source-app-lets-whoop-081754863.html) · [Android Authority](https://www.androidauthority.com/open-source-whoop-app-3673542/) · [TechRadar](https://www.techradar.com/health-fitness/fitness-trackers/this-looks-awesome-theres-now-an-unofficial-open-source-app-for-reading-whoop-data-that-doesnt-need-a-subscription) · [BGR](https://www.bgr.com/2193528/noop-app-use-whoop-band-without-subscription-fee/) · [Android Central](https://www.androidcentral.com/wearables/this-open-source-app-lets-you-use-your-whoop-without-a-monthly-fee) · [Android Police](https://www.androidpolice.com/i-tried-open-source-whoop-app/) · [Notebookcheck](https://www.notebookcheck.net/Whoop-users-could-soon-be-free-from-expensive-subscriptions-thanks-to-this-open-source-app.1314364.0.html) · [Trusted Reviews](https://www.trustedreviews.com/news/this-open-source-app-could-let-whoop-users-ditch-the-subscription) — **and used by thousands.** If even a small fraction of them tipped, NOOP's future would be secure for a long time to come.
-
 If NOOP saves you a subscription, or you just want WHOOP 5.0/MG support finished and the work to keep going, **chipping in is what genuinely decides that.** It's optional, one-off, and tied to nothing about your data or access — there's no server and no record of who has or hasn't.
 
 ### How to donate — 2 minutes, even if you've never touched crypto
@@ -206,10 +204,10 @@ shared cross-platform code.
 | **Intervals** | **Silent haptic HIIT timer.** The strap buzzes every transition (triple-buzz into WORK, single into REST, 3-2-1 tick at phase ends, long buzz on finish) so you train hands-free. Falls back to a glanceable visual timer with no strap. |
 | **Explore** (Metric Explorer) | Interrogate any single metric over time, built from the metric catalog (`Strand/Data/MetricCatalog.swift`). |
 | **Compare** | Plot two metrics together / against each other over a shared timeline. |
-| **Insights** | Behavioral and correlational insights derived from your own series — including **Activity Cost**, which learns what each activity type typically costs your next-morning recovery (and how long you take to bounce back) from your own history. |
+| **Insights** | Behavioral and correlational insights derived from your own series. |
 | **Sleep** | Sleep sessions with a hypnogram, stage breakdown, efficiency, resting HR, and HRV — computed by the on-device sleep stager. Browse back through **past nights**, not just last night. |
-| **Trends** | Long-range trends across recovery, strain, sleep, and biometrics — and a **shareable one-page PDF report** (recovery / sleep / HRV / resting HR / strain over a range you choose), rendered entirely on-device for a doctor, coach, or your own records. |
-| **Workouts** | Detected and manual exercise sessions with strain and heart-rate detail. Tap any session for a full **detail view** — its HR curve over the workout, time in each HR zone, duration, avg/max HR, and the Effort it added. |
+| **Trends** | Long-range trends across recovery, strain, sleep, and biometrics. |
+| **Workouts** | Detected exercise sessions with strain and heart-rate detail. |
 | **Health** | Biometric overview (HR, HRV, SpO₂, skin temperature, respiratory rate, etc.). |
 | **Stress** | Day-level stress / autonomic load visualization. |
 | **Mind** | A quick **daily mood check-in** that correlates how you feel against your own recovery, sleep and HRV over time — so you can see what actually moves your mood. On-device and **non-clinical**: a self-reflection log, not a mental-health assessment. |
