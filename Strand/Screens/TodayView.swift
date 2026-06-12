@@ -362,16 +362,14 @@ struct TodayView: View {
                 // in Today's Synthesis (#186).
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
 
-                // Right: the plain-English read-out, equal width and height. Both hero cards share
-                // the same .center frame alignment so they sit in lockstep — the read-out card used
-                // .leading while the ring used .center, leaving the pair subtly misaligned (#234).
+                // Right: the plain-English read-out, equal width and height.
                 InsightCard(
                     category: "Charge",
                     status: calibrationStatus ?? "\(synthesisWord(score))",
                     detail: calibrationDetail ?? "\(synthesisDetail(d))",
                     statusColor: score.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textTertiary
                 )
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             }
         }
     }
