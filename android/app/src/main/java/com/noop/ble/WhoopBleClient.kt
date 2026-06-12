@@ -1279,7 +1279,10 @@ class WhoopBleClient(
                 // SET_CONFIG (the R22 deep-stream unlock) is allowed ONLY while the deep-data experiment
                 // is opted in — it writes a persistent feature flag to the strap, so it must never fire
                 // on a default install. Reversible; driven only by enableWhoop5DeepData(). (#174)
-                !(cmd == CommandNumber.SET_CONFIG && puffinExperiment.isDeepDataEnabled)) {
+                !(cmd == CommandNumber.SET_CONFIG && puffinExperiment.isDeepDataEnabled) &&
+                // SET_DEVICE_CONFIG (the Broadcast-HR flag) is allowed ONLY while that opt-in is on.
+                // Reversible; driven only by setBroadcastHr(). (#181)
+                !(cmd == CommandNumber.SET_DEVICE_CONFIG && puffinExperiment.broadcastHr)) {
                 log("send(${cmd.name}) skipped — no WHOOP 5/MG framing for this command yet")
                 return
             }
@@ -2323,6 +2326,30 @@ class WhoopBleClient(
         handler.postDelayed({
             log("Deep-data: sequence sent. Keep the strap on, let it sync, then share your strap log — we're looking for new deep records (type-0x2F) to start arriving. (#174)")
         }, 80L * flags.size + 200L)
+    }
+
+    /**
+     * EXPERIMENTAL (#181): make the strap advertise its heart rate as a standard BLE HR sensor by
+     * writing the device-config flag whoop_live_hr_in_adv_ind_pkt = "1" (on) / "0" (off) via
+     * SET_DEVICE_CONFIG (0x77). Validated on real hardware: with it on, the strap advertises 0x180D +
+     * the live HR in its manufacturer data, so a Garmin (Edge/watch), Zwift or gym HR client pairs to it
+     * directly. Reversible; opt-in. Mirrors `BLEManager.setBroadcastHr`. (Broadcast HR)
+     */
+    fun setBroadcastHr(on: Boolean) {
+        if (connectedFamily != DeviceFamily.WHOOP5) {
+            log("Broadcast HR: needs a WHOOP 5.0/MG strap — ignored."); return
+        }
+        val s = _state.value
+        if (!s.connected || !s.bonded) {
+            log("Broadcast HR: connect and bond a 5/MG strap first — ignored."); return
+        }
+        val value = if (on) 0x31 else 0x30   // ASCII '1' / '0'
+        send(
+            CommandNumber.SET_DEVICE_CONFIG,
+            byteArrayOf(0x01) + Whoop5Config.deviceConfigBody("whoop_live_hr_in_adv_ind_pkt", value),
+            withResponse = true,
+        )
+        log("Broadcast HR: wrote whoop_live_hr_in_adv_ind_pkt=" + (if (on) "1" else "0"))
     }
 
     /**
