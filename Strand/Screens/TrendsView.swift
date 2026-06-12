@@ -312,17 +312,12 @@ struct TrendsView: View {
                     fmt: { "\(Int($0.rounded()))" }
                 )
                 metricChart(
-                    // Plotted points + range stay on the stored 0–100 scale (line shape unchanged); only the
-                    // displayed numbers + unit follow the Effort-scale toggle, converted inside `fmt`. (#268)
-                    title: "Effort", unit: "/ \(UnitFormatter.effortScaleMax(effortScale))",
+                    title: "Effort", unit: "/ 100",
                     points: strainPts,
                     subtitle: strain.caption,
                     gradient: StrandPalette.strainGradient,
-                    tip: StrandPalette.effortBright,
-                    tint: StrandPalette.effortColor,
-                    higherIsBetter: nil,
                     range: valueRange(strainPts, fallback: 0...100),
-                    fmt: { UnitFormatter.effortDisplay($0, scale: effortScale) }
+                    fmt: { String(format: "%.1f", $0) }
                 )
             }
         }
@@ -379,7 +374,7 @@ struct TrendsView: View {
             return RecoveryDay(date: dt, score: d.recovery)
         }
         let title = (range == .all && repo.days.count > 365) ? "Charge — all history" : "Charge — past year"
-        return NoopCard(tint: StrandPalette.chargeColor) {
+        return NoopCard {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader("\(title)", overline: "Calendar", trailing: "\(recoveryDays.filter { $0.score != nil }.count) days")
                 if recoveryDays.isEmpty {

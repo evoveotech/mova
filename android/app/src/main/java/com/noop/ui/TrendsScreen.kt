@@ -113,8 +113,7 @@ fun TrendsScreen(vm: AppViewModel) {
             )
         }
 
-        // --- Hero — charge over time. Charge (green) world: domain card wash, a glowing line with a
-        // bright "now" end-cap, and a TrendChip for the window's move. ---
+        // --- Hero — charge over time ---
         val recAvg = recovery.values.averageOrNull()
         ChartCard(
             title = "Charge",
@@ -137,8 +136,7 @@ fun TrendsScreen(vm: AppViewModel) {
             ),
         )
 
-        // --- Small multiples — HRV / Resting HR / Effort. HRV/RHR are Charge sub-signals → the green
-        // card world (each line keeps its metric hue); Effort sits in its amber world. ---
+        // --- Small multiples — HRV / Resting HR / Effort ---
         SectionHeader("Daily signals", overline = "Trends", trailing = range.subtitle)
         MetricTrendCard(
             title = "Heart rate variability", unit = "ms",
@@ -157,9 +155,7 @@ fun TrendsScreen(vm: AppViewModel) {
             fmt = { "${it.roundToInt()}" },
         )
         MetricTrendCard(
-            // Plotted values stay on the stored 0–100 scale (line shape unchanged); only the displayed
-            // numbers + unit follow the Effort-scale toggle, converted inside `fmt`. (#268)
-            title = "Effort", unit = "/ ${UnitFormatter.effortScaleMax(effortScale)}",
+            title = "Effort", unit = "/ 100",
             color = Palette.strain066,
             tint = Palette.effortColor,
             tipColor = Palette.effortBright,
