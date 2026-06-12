@@ -1,6 +1,7 @@
 package com.noop.ble
 
 import android.content.Context
+import com.noop.data.InsertCounts
 import com.noop.data.StreamBatch
 import com.noop.data.WhoopRepository
 import com.noop.protocol.DeviceFamily
@@ -144,26 +145,6 @@ class Backfiller(
     private var loggedNoCursor = false
 
     /**
-     * The trim cursor of the LAST chunk this Backfiller acked (durably persisted + confirmed to the
-     * strap). Survives across sessions on the same connection so the auto-continue gate (#364) can ask
-     * "did the offload actually advance the strap's trim this session?" — the spin-detector signal that
-     * stops it re-kicking forever when the cursor is frozen. null until the first ack. NOT reset in
-     * [begin] (it's a cross-session high-water mark, not a per-session tally). Mirrors Swift
-     * `Backfiller.lastAckedTrim`.
-     */
-    @Volatile
-    var lastAckedTrim: Long? = null
-        private set
-
-    /**
-     * Distinct historical record-layout versions logged this session. Before this, only the unmapped/
-     * reject path surfaced a version, so a HEALTHY log never revealed which layout the strap emits
-     * (v24/v25 on 4.0, v18/v26 on 5/MG) — exactly the firmware→layout signal triage needs. Reset in
-     * [begin]; each distinct layout is logged once per session. (PR #241, ryanbr.)
-     */
-    private val loggedLayoutVersions = HashSet<Int>()
-
-    /**
      * Called by [WhoopBleClient] when the strap signals a historical offload is beginning.
      * chunkOpen starts TRUE: the biometric replay streams records immediately and sends one
      * HISTORY_START then repeated HISTORY_ENDs, so we must accumulate from the outset.
@@ -176,7 +157,6 @@ class Backfiller(
         sessionMotionRows = 0
         sessionNightKeys.clear()
         loggedNoCursor = false
-        loggedLayoutVersions.clear()
         synchronized(chunkLock) {
             chunk.clear()
             chunkOpen = true
@@ -220,6 +200,18 @@ class Backfiller(
      */
     private suspend fun finishChunk(unix: Long, trim: Long, endFrame: ByteArray) {
         val endData = endData(endFrame, family) ?: return
+
+        // #150 forensics: trim=0xFFFFFFFF is the strap's "no valid flash cursor" sentinel — it has no
+        // banked history to hand over. Surface it once so a log reads as a clock/charge state on the
+        // strap, not a NOOP decode bug (retro-decode can't help here). The ack still proceeds below.
+        if (trim == 0xFFFFFFFFL && !loggedNoCursor) {
+            loggedNoCursor = true
+            log(
+                "Backfill: strap reported no flash cursor (trim=0xFFFFFFFF) — it has no banked history to " +
+                    "offload. This is a clock/charge state on the strap, not a decode problem; fully charge " +
+                    "it and reconnect so it starts banking.",
+            )
+        }
 
         val frames = synchronized(chunkLock) {
             val snapshot = ArrayList(chunk)
@@ -265,8 +257,14 @@ class Backfiller(
                 }
             }
             try {
-                repository.insert(decoded, deviceId) // DECODED FIRST (durable)
+                val counts = repository.insert(decoded, deviceId) // DECODED FIRST (durable)
                 committed = decoded
+                // Success-side observability (#150): tally what actually persisted so the session can emit
+                // "persisted N rows (M with motion) across K night(s)" — the win-rate signal we never logged.
+                val (rows, motion, nights) = chunkTally(counts, decoded.gravity.map { it.ts } + decoded.hr.map { it.ts })
+                sessionRowsPersisted += rows
+                sessionMotionRows += motion
+                sessionNightKeys.addAll(nights)
             } catch (t: Throwable) {
                 return // do NOT advance/ack — chunk was never durably committed
             }

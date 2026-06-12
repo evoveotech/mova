@@ -2796,14 +2796,6 @@ class WhoopBleClient(
         backfillFrameQueue.clear()
         closeWhoop5BackfillCapture(flushSummary = true)
         log("Backfill: session ended — reason=$reason")
-        // Inactivity reminder (#419): read-only hook on the natural offload completion (no cadence
-        // change). Only on a true HISTORY_COMPLETE — a timeout/disconnect didn't bring a fresh window.
-        if (reason == "HISTORY_COMPLETE") {
-            maybeBuzzInactivity()
-            // L3 stress check-in (v5): same read-only hook — fire the StressOnsetDetector over the live
-            // R-R buffer. Self-gates on the BiofeedbackPrefs master/auto toggles (inert when off).
-            maybeNudgeStress()
-        }
         // Success-side summary (#150 forensics): we logged failures (decoded-to-0) but never successes,
         // so a strap log couldn't tell a banking strap from a broken one. Emit the per-session persistence
         // tally whenever anything actually landed — the win-rate signal a log previously lacked. Mirrors
@@ -2811,83 +2803,6 @@ class WhoopBleClient(
         Backfiller.sessionSummaryLine(
             backfiller.sessionRowsPersisted, backfiller.sessionMotionRows, backfiller.sessionNights,
         )?.let { log(it) }
-
-        // #364 auto-continue spin-detector: did THIS session move the strap's trim cursor? Compare the
-        // Backfiller's current high-water trim against where it stood when the previous session ended.
-        // A frozen cursor (console-only / refusing to trim) ⇒ don't re-kick (it would spin forever).
-        val currentTrim = backfiller.lastAckedTrim
-        val trimAdvanced = currentTrim != null && currentTrim != lastSessionEndTrim
-        lastSessionEndTrim = currentTrim
-        // #364 / #25: a session that ended on the 60s idle-cap OR on a true HISTORY_COMPLETE, while still
-        // connected, with more backlog and the trim advancing, immediately re-kicks instead of waiting the
-        // 900s periodic floor — so a deep oldest-first backlog drains in back-to-back ~60s passes. #25:
-        // fire on HISTORY_COMPLETE too — some straps segment a deep overnight offload into many small
-        // HISTORY_COMPLETE slices and would otherwise stall between slices until the periodic floor. The
-        // streak is NO LONGER reset unconditionally on HISTORY_COMPLETE: a sliced offload would otherwise
-        // reset it on every slice and never engage the 6-per-connection cap. shouldAutoContinue's guards
-        // make this safe (a caught-up strap returns false and stops); the streak is cleared only once that
-        // predicate proves we're caught up — inside maybeAutoContinueBackfill's else path. Bounded by the
-        // cap + spin-detector either way.
-        if (reason == "timeout" || reason == "HISTORY_COMPLETE") {
-            maybeAutoContinueBackfill(trimAdvanced, backfiller.sessionRowsPersisted)
-        }
-    }
-
-    /**
-     * #364 / #25: evaluate (and, if warranted, fire) an immediate back-to-back backfill after a 60s
-     * idle-cap exit OR a HISTORY_COMPLETE. The "more backlog remains" test needs our persisted data
-     * frontier (max HR ts) from the repository, so it reads on [ioScope] then re-kicks back on the main
-     * looper via [requestSync] (the SAME gated path the auto-kick + periodic timer use — it re-checks
-     * connected/bonded/not-backfilling, so this can't double-start). On the else (caught-up, under-cap)
-     * path it instead clears [consecutiveAutoContinues] (#25). The decision is the pure [shouldAutoContinue]
-     * so it stays unit-testable.
-     * [trimAdvanced] is the spin-detector signal computed in [exitBackfilling] (passed in because that
-     * method has already advanced [lastSessionEndTrim] past the comparison point). Android has no
-     * BackfillPolicy floor ported (only the 900s timer), so [requestSync] needs no special bypass tier —
-     * it always runs when the gate passes. Mirrors Swift `maybeAutoContinueBackfill`.
-     */
-    private fun maybeAutoContinueBackfill(trimAdvanced: Boolean, rowsPersisted: Int) {
-        val s = _state.value
-        if (!s.connected || !s.bonded) return
-        val newest = strapNewestTs
-        val count = consecutiveAutoContinues
-        ioScope.launch {
-            val frontier = runCatching { repository.latestHrSampleTs(deviceId) }.getOrNull()
-            if (!shouldAutoContinue(
-                    stillConnected = _state.value.connected && _state.value.bonded,
-                    strapNewestTs = newest,
-                    ourFrontierTs = frontier,
-                    lastTrimAdvanced = trimAdvanced,
-                    consecutiveCount = count,
-                    rowsPersistedThisSession = rowsPersisted,
-                )
-            ) {
-                // No re-kick. THIS is the real "we're done draining" signal (#25): clear the streak so the
-                // NEXT deep backlog (e.g. after the app's been off again) gets a fresh budget of re-kicks.
-                // Reset here — NOT unconditionally on every HISTORY_COMPLETE — so a strap that slices one
-                // offload into many completions can't keep resetting the cap and spin forever. EXCEPTION: if
-                // we stopped because the per-connection CAP is hit, leave the streak at/over the cap so it
-                // STAYS engaged for the rest of this connection (the 900s floor takes over); zeroing it here
-                // would immediately re-arm the cap and let a runaway strap spin again.
-                if (count < MAX_AUTO_CONTINUES) {
-                    handler.post { consecutiveAutoContinues = 0 }
-                }
-                return@launch
-            }
-            handler.post {
-                // Re-check on the main looper: a real backfill may already have re-started (periodic) in
-                // the gap. requestSync's own gate handles that, but skip the log/counter churn if so.
-                if (backfilling) return@post
-                consecutiveAutoContinues += 1
-                log(
-                    "Backfill: auto-continuing (#364/#451) — the trim advanced and the strap is still " +
-                        "handing over real records (frontier ${frontier ?: "?"}, strap-reported newest " +
-                        "${newest ?: "?"}); re-kicking offload $consecutiveAutoContinues/$MAX_AUTO_CONTINUES " +
-                        "without waiting the 15-min floor.",
-                )
-                requestSync()
-            }
-        }
     }
 
     /**
