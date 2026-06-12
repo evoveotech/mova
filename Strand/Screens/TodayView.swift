@@ -635,7 +635,7 @@ struct TodayView: View {
 
                 // Right: the plain-English read-out, equal width.
                 InsightCard(
-                    category: "Recovery",
+                    category: "Charge",
                     status: calibrationStatus ?? "\(synthesisWord(score))",
                     detail: calibrationDetail ?? "\(synthesisDetail(d))",
                     statusColor: score.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textTertiary
@@ -698,7 +698,7 @@ struct TodayView: View {
             SectionHeader("Key Metrics", overline: "Today", trailing: "14-day trend")
             LazyVGrid(columns: grid, alignment: .leading, spacing: NoopMetrics.gap) {
                 StatTile(
-                    label: "Recovery",
+                    label: "Charge",
                     value: d?.recovery.map { "\(Int($0.rounded()))%" }
                         ?? recoveryCalibration.map { "\($0)/\(Baselines.minNightsSeed)" } ?? "—",
                     caption: d?.recovery.map { StrandPalette.recoveryState($0).capitalized }
@@ -708,15 +708,15 @@ struct TodayView: View {
                     sparkColor: StrandPalette.accent
                 )
                 StatTile(
-                    label: "Day Strain",
+                    label: "Effort",
                     value: d?.strain.map { String(format: "%.1f", $0) } ?? "—",
-                    caption: "of 21",
+                    caption: "of 100",
                     accent: d?.strain.map { StrandPalette.strainColor($0) } ?? StrandPalette.textPrimary,
                     sparkline: sparks["strain"],
                     sparkColor: StrandPalette.strain066
                 )
                 StatTile(
-                    label: "Sleep",
+                    label: "Rest",
                     value: sleepValue(d),
                     caption: d?.efficiency.map { String(format: "%.0f%% eff", $0) },
                     accent: StrandPalette.textPrimary,

@@ -286,9 +286,7 @@ struct TrendsView: View {
         // Charge world — green. The hero is a domain-tinted, glowing line with a bright "now" cap.
         return ChartCard(
             title: "Charge",
-            // The range bar above already prints the authoritative reading-count caption;
-            // the hero only names its window so the count isn't doubled in one card height.
-            subtitle: rangeSubtitle,
+            subtitle: recovery.caption,
             trailing: avg.map { "\(Int($0.rounded()))" },
             height: NoopMetrics.chartHeight,
             tint: StrandPalette.chargeColor,
@@ -359,17 +357,11 @@ struct TrendsView: View {
                     fmt: { "\(Int($0.rounded()))" }
                 )
                 metricChart(
-                    // Plotted points + range stay on the stored 0–100 scale (line shape unchanged); only the
-                    // displayed numbers + unit follow the Effort-scale toggle, converted inside `fmt`. (#268)
-                    title: "Effort", unit: "/ \(UnitFormatter.effortScaleMax(effortScale))",
-                    accessibilityTitle: "Effort",
+                    title: "Effort", unit: "/ 100",
                     points: strainPts,
                     gradient: StrandPalette.strainGradient,
-                    tip: StrandPalette.effortBright,
-                    tint: StrandPalette.effortColor,
-                    higherIsBetter: nil,
                     range: valueRange(strainPts, fallback: 0...100),
-                    fmt: { UnitFormatter.effortDisplay($0, scale: effortScale) }
+                    fmt: { String(format: "%.1f", $0) }
                 )
             }
         }
@@ -432,7 +424,7 @@ struct TrendsView: View {
             return RecoveryDay(date: dt, score: d.recovery)
         }
         let title = (range == .all && repo.days.count > 365) ? "Charge — all history" : "Charge — past year"
-        return NoopCard(tint: StrandPalette.chargeColor) {
+        return NoopCard {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader("\(title)", overline: "Calendar", trailing: "\(recoveryDays.filter { $0.score != nil }.count) days")
                 if recoveryDays.isEmpty {

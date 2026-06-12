@@ -261,7 +261,7 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
             }
             InsightCard(
                 modifier = Modifier.weight(1f),
-                category = "Recovery",
+                category = "Charge",
                 status = if (recoveryCalibration != null) "Calibrating" else synthesisWord(displayMetric?.recovery),
                 detail = if (recoveryCalibration != null) {
                     "Learning your baseline — $recoveryCalibration of ${Baselines.minNightsSeed} nights."
@@ -369,7 +369,7 @@ private fun MetricGrid(
         { m ->
             SparkStatTile(
                 modifier = m,
-                label = "Recovery",
+                label = "Charge",
                 value = d?.recovery?.let { "${it.roundToInt()}%" }
                     ?: recoveryCalibration?.let { "$it/${Baselines.minNightsSeed}" } ?: NO_DATA,
                 caption = d?.recovery?.let {
@@ -384,9 +384,9 @@ private fun MetricGrid(
             SparkStatTile(
                 modifier = m,
                 label = "Effort",
-                value = d?.strain?.let { UnitFormatter.effortDisplay(it, effortScale) } ?: NO_DATA,
-                caption = d?.strain?.let { "of ${UnitFormatter.effortScaleMax(effortScale)}" },
-                accent = d?.strain?.let { Palette.effortTint(it / StrainScorer.maxStrain) } ?: Palette.textTertiary,
+                value = d?.strain?.let { String.format(Locale.US, "%.1f", it) } ?: NO_DATA,
+                caption = d?.strain?.let { "of 100" },
+                accent = d?.strain?.let { Palette.strainColor(it) } ?: Palette.textTertiary,
                 spark = w.strain,
                 sparkColor = Palette.strain066,
                 onInfo = { onScoreInfo(ScoreSection.EFFORT) },
@@ -396,9 +396,9 @@ private fun MetricGrid(
             SparkStatTile(
                 modifier = m,
                 label = "Rest",
-                value = restScore?.let { "${it.roundToInt()}%" } ?: NO_DATA,
-                caption = restCaption(d),
-                accent = restScore?.let { Palette.recoveryColor(it) } ?: Palette.textTertiary,
+                value = sleepValue(d),
+                caption = d?.efficiency?.let { String.format(Locale.US, "%.0f%% eff", it) },
+                accent = d?.totalSleepMin?.let { Palette.textPrimary } ?: Palette.textTertiary,
                 spark = w.sleepMin,
                 sparkColor = Palette.metricPurple,
                 onInfo = { onScoreInfo(ScoreSection.REST) },

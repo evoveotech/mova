@@ -111,14 +111,11 @@ fun TrendsScreen(vm: AppViewModel) {
             )
         }
 
-        // --- Hero — charge over time. Charge (green) world: domain card wash, a glowing line with a
-        // bright "now" end-cap, and a TrendChip for the window's move. ---
+        // --- Hero — charge over time ---
         val recAvg = recovery.values.averageOrNull()
         ChartCard(
             title = "Charge",
-            // The range bar above already prints the authoritative reading-count caption;
-            // the hero only names its window so the count isn't doubled in one card height.
-            subtitle = range.subtitle,
+            subtitle = recovery.caption,
             trailing = recAvg?.let { "${it.roundToInt()}" },
             color = Palette.accent,
             tipColor = Palette.chargeBright,
@@ -137,10 +134,8 @@ fun TrendsScreen(vm: AppViewModel) {
             ),
         )
 
-        // --- Small multiples — HRV / Resting HR / Effort. HRV/RHR are Charge sub-signals → the green
-        // card world (each line keeps its metric hue); Effort sits in its amber world. ---
-        // No trailing window label — the range bar's overline already states it.
-        SectionHeader("Daily signals", overline = "Trends")
+        // --- Small multiples — HRV / Resting HR / Effort ---
+        SectionHeader("Daily signals", overline = "Trends", trailing = range.subtitle)
         MetricTrendCard(
             title = "Heart rate variability", unit = "ms",
             color = Palette.metricPurple,
@@ -158,9 +153,7 @@ fun TrendsScreen(vm: AppViewModel) {
             fmt = { "${it.roundToInt()}" },
         )
         MetricTrendCard(
-            // Plotted values stay on the stored 0–100 scale (line shape unchanged); only the displayed
-            // numbers + unit follow the Effort-scale toggle, converted inside `fmt`. (#268)
-            title = "Effort", unit = "/ ${UnitFormatter.effortScaleMax(effortScale)}",
+            title = "Effort", unit = "/ 100",
             color = Palette.strain066,
             tint = Palette.effortColor,
             tipColor = Palette.effortBright,
