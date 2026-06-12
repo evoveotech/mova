@@ -33,8 +33,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.data.DailyMetric
 import com.noop.data.MoodStore
 import com.noop.ingest.NutritionCsvImporter
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -93,10 +91,6 @@ private data class MetricSpec(
      *  nutrition-csv import or the noop-mood check-in write under dedicated source ids (v2.2.0
      *  parity with the macOS MetricCatalog, whose descriptors carry key+source). */
     val seriesSource: String? = null,
-    /** A short, plain-English one-liner (the Explore header subtitle / catalog blurb). Only the
-     *  three headline scores — Charge / Effort / Rest — carry one today; everything else is null.
-     *  Mirrors macOS `MetricDescriptor.description`. */
-    val description: String? = null,
 ) {
     fun format(v: Double): String {
         if (!v.isFinite()) return "—"
