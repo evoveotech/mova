@@ -49,13 +49,6 @@ struct SleepView: View {
     /// `decodedNight` JSON-decodes, which must never run per body pass (1Hz HR ticks). (#160)
     @State private var navNight: Night?
 
-    /// Every sleep BLOCK across both sources, UN-deduplicated (`repo.allSleepSessions`) — `repo.sleeps`
-    /// keeps one winner per night for the dashboard, collapsing split-sleep days (a nap + a main
-    /// sleep on the same day) into a single block. The hero groups these by day (`navDays`) and
-    /// merges each day into one Night, so a split day reads as one correctly-totalled night with the
-    /// gaps preserved. Oldest→newest. Falls back to `repo.sleeps` until loaded. (#170)
-    @State private var allSessions: [CachedSleepSession] = []
-
     var body: some View {
         // Resolve the memoized model for THIS render. `dataKey` is O(1)-ish (counts + last-row
         // identity), so comparing it every render is cheap. When it matches the cached key we
@@ -181,10 +174,9 @@ struct SleepView: View {
         )
     }
 
-    /// "date · onset–wake" — the nav header's trailing line. A day whose sleep crosses midnight
-    /// (onset and wake on different calendar dates) shows the span, e.g. "Fri 13 → Sat 14 Jun".
+    /// "date · onset–wake" — the nav header's trailing line.
     private func headerLine(_ night: Night) -> String {
-        "\(night.spanLabel) · \(night.onsetText)–\(night.wakeText)"
+        "\(night.dateLabel) · \(night.onsetText)–\(night.wakeText)"
     }
 
     /// Full-width proportional stacked stage bar (fallback when no intervals).
@@ -568,21 +560,17 @@ struct SleepView: View {
     /// the hypnogram draws genuine segments instead of the synthetic reconstruction.
     private var latestNight: Night? { decodedNight(at: 0) }
 
-    /// The browsable block list: every sleep session un-deduplicated (incl. same-day naps / split
-    /// sleep). Falls back to `repo.sleeps` (one-per-night) until the fuller list loads, so the hero
-    /// is never empty during the first frame. (#170)
-    private var navSessions: [CachedSleepSession] {
-        allSessions.isEmpty ? repo.sleeps : allSessions
-    }
-
-    /// The browsable DAY list: every block grouped by the calendar day it ENDS on (matching the
-    /// dashboard's per-night merge), newest day first, blocks within a day oldest→newest. Each day
-    /// is ONE ◀/▶ stop, so a split-sleep day reads as a single night and the "N nights ago" label
-    /// stays truthful — two blocks of the same day are never "1 night ago" AND "2 nights ago". (#170)
-    private var navDays: [[CachedSleepSession]] {
-        let cal = Calendar.current
-        func endDay(_ s: CachedSleepSession) -> Date {
-            cal.startOfDay(for: Date(timeIntervalSince1970: TimeInterval(s.endTs)))
+    /// The night `offset` sleep-sessions back from the most recent (0 = last night), decoded into
+    /// a `Night`. Backs the hero's ◀/▶ navigation via the `navNight` cache — JSON-decodes, so it
+    /// only runs from `buildModel()` and the onChange handlers, never per render. The index clamp
+    /// is a belt-and-braces guard; the offset itself resets to 0 on every data change. (#160)
+    private func decodedNight(at offset: Int) -> Night? {
+        let sleeps = repo.sleeps
+        guard !sleeps.isEmpty else { return nil }
+        let idx = min(max(sleeps.count - 1 - offset, 0), sleeps.count - 1)
+        let s = sleeps[idx]
+        if let stages = decodeStages(s.stagesJSON), stages.total > 0 {
+            return Night(session: s, stages: stages)
         }
         let groups = Dictionary(grouping: navSessions, by: endDay)
         return groups.keys.sorted(by: >).map { key in
@@ -648,6 +636,45 @@ struct SleepView: View {
     @ViewBuilder
     private func nightNavHeader(trailing: String) -> some View {
         let lastIndex = max(navDays.count - 1, 0)
+        let title: LocalizedStringKey = nightOffset == 0 ? "Last night"
+            : (nightOffset == 1 ? "1 night ago" : "\(nightOffset) nights ago")
+        HStack(spacing: 12) {
+            Button { if nightOffset < lastIndex { nightOffset += 1 } } label: {
+                Image(systemName: "chevron.left")
+                    .font(StrandFont.headline)
+                    .foregroundStyle(nightOffset >= lastIndex ? StrandPalette.textTertiary : StrandPalette.accent)
+            }
+            .buttonStyle(.plain)
+            .disabled(nightOffset >= lastIndex)
+            .accessibilityLabel("Previous night")
+
+            SectionHeader(title, overline: "Sleep", trailing: trailing)
+
+            Button { if nightOffset > 0 { nightOffset -= 1 } } label: {
+                Image(systemName: "chevron.right")
+                    .font(StrandFont.headline)
+                    .foregroundStyle(nightOffset == 0 ? StrandPalette.textTertiary : StrandPalette.accent)
+            }
+            .buttonStyle(.plain)
+            .disabled(nightOffset == 0)
+            .accessibilityLabel("Next night")
+        }
+    }
+
+    /// The raw session row `offset` back from the newest, clamped to bounds. Backs the honest
+    /// no-stage-data header when a navigated session doesn't decode to usable stages. (#160)
+    private func sessionRow(at offset: Int) -> CachedSleepSession? {
+        let sleeps = repo.sleeps
+        guard !sleeps.isEmpty else { return nil }
+        return sleeps[min(max(sleeps.count - 1 - offset, 0), sleeps.count - 1)]
+    }
+
+    /// Header above the hypnogram with ◀/▶ to browse past nights. ◀ goes older (increasing offset),
+    /// ▶ goes newer; each is disabled at its bound. The canonical SectionHeader carries the
+    /// hierarchy so the hero reads like every other section. (#160)
+    @ViewBuilder
+    private func nightNavHeader(trailing: String) -> some View {
+        let lastIndex = max(repo.sleeps.count - 1, 0)
         let title: LocalizedStringKey = nightOffset == 0 ? "Last night"
             : (nightOffset == 1 ? "1 night ago" : "\(nightOffset) nights ago")
         HStack(spacing: 12) {
