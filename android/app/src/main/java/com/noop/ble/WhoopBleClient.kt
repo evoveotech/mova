@@ -930,10 +930,7 @@ class WhoopBleClient(
                 // SET_CONFIG (the R22 deep-stream unlock) is allowed ONLY while the deep-data experiment
                 // is opted in — it writes a persistent feature flag to the strap, so it must never fire
                 // on a default install. Reversible; driven only by enableWhoop5DeepData(). (#174)
-                !(cmd == CommandNumber.SET_CONFIG && puffinExperiment.isDeepDataEnabled) &&
-                // SET_DEVICE_CONFIG (the Broadcast-HR flag) is allowed ONLY while that opt-in is on.
-                // Reversible; driven only by setBroadcastHr(). (#181)
-                !(cmd == CommandNumber.SET_DEVICE_CONFIG && puffinExperiment.broadcastHr)) {
+                !(cmd == CommandNumber.SET_CONFIG && puffinExperiment.isDeepDataEnabled)) {
                 log("send(${cmd.name}) skipped — no WHOOP 5/MG framing for this command yet")
                 return
             }
@@ -1839,11 +1836,49 @@ class WhoopBleClient(
     }
 
     /**
-     * EXPERIMENTAL (#181): make the strap advertise its heart rate as a standard BLE HR sensor by
-     * writing the device-config flag whoop_live_hr_in_adv_ind_pkt = "1" (on) / "0" (off) via
-     * SET_DEVICE_CONFIG (0x77). Validated on real hardware: with it on, the strap advertises 0x180D +
-     * the live HR in its manufacturer data, so a Garmin (Edge/watch), Zwift or gym HR client pairs to it
-     * directly. Reversible; opt-in. Mirrors `BLEManager.setBroadcastHr`. (Broadcast HR)
+     * EXPERIMENTAL (#174): write the official app's `enable_r22_*` SET_CONFIG sequence to a bonded
+     * WHOOP 5/MG to switch on the deep biometric (type-0x2F "R22") streams the strap withholds from a
+     * fresh third-party connection. Exact 15-flag sequence + values built byte-for-byte by
+     * [Whoop5Config] (documented by judes.club + Asherlc/dofek). Port of `BLEManager.enableWhoop5DeepData`.
+     *
+     * Safety: only runs when the deep-data experiment is opted in AND the strap is a bonded, worn 5/MG.
+     * The R22 stream is on-wrist gated. Each flag is one SET_CONFIG write WITH RESPONSE, spaced ~80 ms.
+     * Reversible — it only changes which data the strap emits. After it runs, wear + sync and share the
+     * strap log so we can confirm the deeper records start flowing.
+     */
+    fun enableWhoop5DeepData() {
+        if (connectedFamily != DeviceFamily.WHOOP5) {
+            log("Deep-data: needs a WHOOP 5.0/MG strap — ignored."); return
+        }
+        if (!puffinExperiment.isDeepDataEnabled) {
+            log("Deep-data: the deep-data experiment is off — enable it in Settings first."); return
+        }
+        val s = _state.value
+        if (!s.connected || !s.bonded) {
+            log("Deep-data: connect and bond a 5/MG strap first — ignored."); return
+        }
+        if (!s.worn) {
+            log("Deep-data: the R22 stream is on-wrist only — put the strap ON, then try again."); return
+        }
+        val flags = Whoop5Config.enableR22Sequence
+        log("Deep-data: sending the ${flags.size}-flag enable_r22 sequence (experimental, reversible)…")
+        flags.forEachIndexed { i, flag ->
+            handler.postDelayed({
+                send(
+                    CommandNumber.SET_CONFIG,
+                    byteArrayOf(0x01) + Whoop5Config.payloadBody(flag.name, flag.value),
+                    withResponse = true,
+                )
+            }, 80L * i)
+        }
+        handler.postDelayed({
+            log("Deep-data: sequence sent. Keep the strap on, let it sync, then share your strap log — we're looking for new deep records (type-0x2F) to start arriving. (#174)")
+        }, 80L * flags.size + 200L)
+    }
+
+    /**
+     * SET_CLOCK(10) payload = the strap's 8-byte form: [seconds u32 LE][subseconds u32 LE].
+     * Port of `BLEManager.setClockPayload`. A wrong-length SET_CLOCK is ack'd but NOT latched.
      */
     fun setBroadcastHr(on: Boolean) {
         if (connectedFamily != DeviceFamily.WHOOP5) {
