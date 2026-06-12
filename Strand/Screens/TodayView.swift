@@ -508,45 +508,14 @@ struct TodayView: View {
         }
     }
 
-    /// One score-ring cell: a frosted tinted card carrying the ring + a domain label + the ⓘ.
-    @ViewBuilder
-    private func heroScoreCell<RingBody: View>(domain: DomainTheme, section: ScoreSection,
-                                               @ViewBuilder ring: @escaping () -> RingBody) -> some View {
-        NoopCard(padding: 12, tint: domain.color) {
-            VStack(spacing: 8) {
-                Text(domain.rawValue.capitalized)
-                    .font(StrandFont.overline)
-                    .tracking(StrandFont.overlineTracking)
-                    .textCase(.uppercase)
-                    .foregroundStyle(domain.color)
-                ring().frame(maxWidth: .infinity)
-            }
-            .frame(maxWidth: .infinity)
-            .overlay(alignment: .topTrailing) { scoreInfoButton(section) }
-        }
-    }
-
-    /// Strain value to feed the Effort gauge, on the SELECTED display scale (#313). The stored
-    /// `strain` is on NOOP's 0–100 Effort axis; `UnitFormatter.effortValue` converts it to the
-    /// user's chosen scale (0–100 native, or ×21/100 down to WHOOP's 0–21) so the arc + number
-    /// match the rest of the app's Effort read-outs. Pairs with `effortGaugeMax` for the "of N".
-    private func effortGaugeValue(_ d: DailyMetric?) -> Double? {
-        d?.strain.map { UnitFormatter.effortValue($0, scale: effortScale) }
-    }
-
-    /// The Effort gauge's scale maximum — 100 on NOOP's native axis, 21 on the WHOOP axis. Drives
-    /// the arc fraction and the gauge's "of N" caption so both follow the toggle (#313).
-    private var effortGaugeMax: Double { effortScale == .whoop ? 21 : 100 }
-
-    /// Honest overlay shown over the Charge ring when recovery is nil: calibrating count or No data.
-    @ViewBuilder
-    private func ringEmptyOverlay(d: DailyMetric?) -> some View {
-        VStack(spacing: 3) {
-            if let n = recoveryCalibration {
-                Text("Calibrating").font(StrandFont.headline).foregroundStyle(StrandPalette.textTertiary)
-                Text("\(n) of \(Baselines.minNightsSeed)").font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
-            } else {
-                ringNoData()
+                // Right: the plain-English read-out, equal width.
+                InsightCard(
+                    category: "Charge",
+                    status: calibrationStatus ?? "\(synthesisWord(score))",
+                    detail: calibrationDetail ?? "\(synthesisDetail(d))",
+                    statusColor: score.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textTertiary
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -668,20 +637,90 @@ struct TodayView: View {
     @ViewBuilder
     private var metricsSection: some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            // The section header keeps its "14-day trend" trailing label; an Edit control sits beside it
-            // to open the local layout editor (#251). No new nav destination — a sheet over Today.
-            HStack(alignment: .firstTextBaseline) {
-                SectionHeader("Key Metrics", overline: "\(selectedDayOverline)", trailing: "14-day trend")
-                Button {
-                    showingMetricsEditor = true
-                } label: {
-                    Label("Edit", systemImage: "slider.horizontal.3")
-                        .font(StrandFont.footnote)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(StrandPalette.accent)
-                .accessibilityLabel("Edit Key Metrics")
-                .help("Choose which Key Metrics show and reorder them")
+            SectionHeader("Key Metrics", overline: "Today", trailing: "14-day trend")
+            LazyVGrid(columns: grid, alignment: .leading, spacing: NoopMetrics.gap) {
+                StatTile(
+                    label: "Charge",
+                    value: d?.recovery.map { "\(Int($0.rounded()))%" }
+                        ?? recoveryCalibration.map { "\($0)/\(Baselines.minNightsSeed)" } ?? "—",
+                    caption: d?.recovery.map { StrandPalette.recoveryState($0).capitalized }
+                        ?? recoveryCalibration.map { _ in "Calibrating" },
+                    accent: d?.recovery.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textPrimary,
+                    sparkline: sparks["recovery"],
+                    sparkColor: StrandPalette.accent
+                )
+                StatTile(
+                    label: "Effort",
+                    value: d?.strain.map { String(format: "%.1f", $0) } ?? "—",
+                    caption: "of 100",
+                    accent: d?.strain.map { StrandPalette.strainColor($0) } ?? StrandPalette.textPrimary,
+                    sparkline: sparks["strain"],
+                    sparkColor: StrandPalette.strain066
+                )
+                StatTile(
+                    label: "Rest",
+                    value: sleepValue(d),
+                    caption: d?.efficiency.map { String(format: "%.0f%% eff", $0) },
+                    accent: StrandPalette.textPrimary,
+                    sparkline: sparks["sleep_total_min"],
+                    sparkColor: StrandPalette.metricPurple
+                )
+                StatTile(
+                    label: "HRV",
+                    value: d?.avgHrv.map { "\(Int($0.rounded()))" } ?? "—",
+                    caption: "ms",
+                    accent: StrandPalette.metricPurple,
+                    sparkline: sparks["hrv"],
+                    sparkColor: StrandPalette.metricPurple
+                )
+                StatTile(
+                    label: "Resting HR",
+                    value: d?.restingHr.map { "\($0)" } ?? "—",
+                    caption: "bpm",
+                    accent: StrandPalette.metricRose,
+                    sparkline: sparks["rhr"],
+                    sparkColor: StrandPalette.metricRose
+                )
+                StatTile(
+                    label: "Blood Oxygen",
+                    value: d?.spo2Pct.map { String(format: "%.0f%%", $0) } ?? "—",
+                    caption: "SpO₂",
+                    accent: StrandPalette.metricCyan,
+                    sparkline: sparks["spo2"],
+                    sparkColor: StrandPalette.metricCyan
+                )
+                StatTile(
+                    label: "Respiratory",
+                    value: d?.respRateBpm.map { String(format: "%.1f", $0) } ?? latestString("resp_rate", decimals: 1),
+                    caption: "rpm",
+                    accent: StrandPalette.accent,
+                    sparkline: sparks["resp_rate"],
+                    sparkColor: StrandPalette.accent
+                )
+                StatTile(
+                    label: "Steps",
+                    value: aLatest?.steps.map { intString(Double($0)) } ?? latestString("steps", decimals: 0),
+                    caption: "today",
+                    accent: StrandPalette.metricCyan,
+                    sparkline: sparks["steps"],
+                    sparkColor: StrandPalette.metricCyan
+                )
+                StatTile(
+                    label: "Weight",
+                    value: weightString(aLatest?.weightKg),
+                    caption: "latest",
+                    accent: StrandPalette.accent,
+                    sparkline: sparks["weight"],
+                    sparkColor: StrandPalette.accent
+                )
+                StatTile(
+                    label: "Calories",
+                    value: caloriesValue(aLatest),
+                    caption: "active",
+                    accent: StrandPalette.metricAmber,
+                    sparkline: sparks["active_kcal"],
+                    sparkColor: StrandPalette.metricAmber
+                )
             }
             // Render the enabled tiles in the saved order; an empty layout still shows the default set.
             LazyVGrid(columns: grid, alignment: .leading, spacing: NoopMetrics.gap) {
