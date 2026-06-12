@@ -146,23 +146,7 @@ data class LiveState(
      *  the R22 deep stream actually flowing in realtime. 0 with flags accepted = enable taken but no deep
      *  data yet. Twin of macOS LiveState.deepPacketsThisSession. (#174) */
     val deepPacketsThisSession: Int = 0,
-) {
-    /** Set the fresh-packet [rr] AND append the valid intervals onto the bounded [rrRecent] rolling
-     *  buffer (oldest fall off first). Non-positive sentinels are dropped from the rolling buffer.
-     *  Twin of macOS LiveState.setRRIntervals (PR#191). */
-    fun withRRIntervals(intervals: List<Int>, recentLimit: Int = 60): LiveState {
-        val valid = intervals.filter { it > 0 }
-        if (valid.isEmpty()) return copy(rr = intervals)
-        val merged = rrRecent + valid
-        val capped = if (merged.size > recentLimit) merged.takeLast(recentLimit) else merged
-        return copy(rr = intervals, rrRecent = capped)
-    }
-
-    /** Blank all live biometric readouts (HR + R-R + the rolling buffer) so a stale heart rate or R-R
-     *  strip can't outlive the link. Applied on disconnect alongside the charging/bond clears. Twin of
-     *  macOS LiveState.clearBiometrics (PR#191). */
-    fun clearedBiometrics(): LiveState = copy(heartRate = null, rr = emptyList(), rrRecent = emptyList())
-}
+)
 
 /**
  * Android CoreBluetooth-equivalent engine for the WHOOP 4.0.
@@ -1274,87 +1258,6 @@ class WhoopBleClient(
     }
 
     /**
-     * Re-point which device id live WHOOP samples store under, when the active WHOOP changes (a
-     * WHOOP↔WHOOP switch via the registry). Only the [SourceCoordinator] calls this, and only when a
-     * DIFFERENT registered WHOOP becomes active — the single-WHOOP path leaves the seeded "my-whoop" id in
-     * place (NoopApplication set it at construction; this is never called), so that path is byte-for-byte
-     * unchanged. Sets this client's [deviceId] AND re-points the in-flight [Backfiller] so the very next
-     * live flush / standard-HR persist / historical finishChunk attributes new samples to the new id —
-     * without waiting for a relaunch. The live persist sites + analyze read [deviceId] directly; the
-     * Backfiller captured its own copy at construction, so both are updated here. Port of macOS
-     * `BLEManager.setActiveDeviceId`. Empty id is ignored.
-     */
-    fun setActiveDeviceId(id: String) {
-        if (id.isEmpty()) return
-        deviceId = id
-        backfiller.deviceId = id
-    }
-
-    /**
-     * Add-a-device wizard present-scan (MW-4): scan the given WHOOP family's service and surface every
-     * nearby strap in [discoveredWhoops] WITHOUT auto-connecting. Turns on [scanningForList] so
-     * [onScanResult] accumulates rather than connecting, and clears the list for a fresh presentation. It
-     * does NOT disturb an existing connection (it never touches [gatt]/bond state) — but it does take over
-     * the single LE scanner, so the wizard MUST call [stopWhoopScan] before any normal connect resumes.
-     * Respects the runtime BLUETOOTH_SCAN/CONNECT grant exactly like [startScan]. Port of macOS
-     * `BLEManager.scanForWhoops`.
-     */
-    @SuppressLint("MissingPermission")
-    fun scanForWhoops(model: WhoopModel) {
-        val adp = adapter
-        if (adp == null || !adp.isEnabled) {
-            log("Add-a-WHOOP scan: Bluetooth not ready")
-            return
-        }
-        val sc = scanner
-        if (sc == null) {
-            log("Add-a-WHOOP scan: no BLE scanner available")
-            return
-        }
-        // Cancel the auto-connect scan's not-found/fallback timers — neither should fire during a
-        // present-scan — and stop whatever LE scan is running before re-arming our own.
-        handler.removeCallbacks(scanTimeoutRunnable)
-        handler.removeCallbacks(scanFallbackRunnable)
-        stopScan()
-        selectedModel = model
-        scanningForList = true
-        _discoveredWhoops.value = emptyList()   // fresh list each time the wizard opens the scan
-        val filters = listOf(
-            ScanFilter.Builder().setServiceUuid(ParcelUuid(model.service)).build(),
-        )
-        // LOW_LATENCY for a snappy wizard; the in-callback accumulation refreshes RSSI as straps move.
-        val settings = ScanSettings.Builder()
-            .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
-            .build()
-        scanning = true
-        try {
-            sc.startScan(filters, settings, scanCallback)
-            log("Add-a-WHOOP scan: presenting nearby ${model.displayName} straps")
-        } catch (se: SecurityException) {
-            scanning = false
-            scanningForList = false
-            log("Add-a-WHOOP scan blocked (permission): ${se.message}")
-        } catch (t: Throwable) {
-            scanning = false
-            scanningForList = false
-            log("Add-a-WHOOP scan failed to start: ${t.message}")
-        }
-    }
-
-    /**
-     * End the Add-a-device present-scan: stop scanning and clear [scanningForList] so [onScanResult]
-     * returns to its normal auto-connect behaviour. Idempotent — safe to call when not presenting. Port of
-     * macOS `BLEManager.stopWhoopScan`.
-     */
-    @SuppressLint("MissingPermission")
-    fun stopWhoopScan() {
-        if (!scanningForList) return
-        scanningForList = false
-        stopScan()
-        log("Add-a-WHOOP scan: stopped")
-    }
-
-    /**
      * Reconnect DIRECTLY to a previously-bonded strap by its address — no scan — for auto-reconnect on
      * app launch (#67). No-op if already connecting/connected, the address can't be resolved, or the
      * runtime Bluetooth permission isn't granted yet (the user will connect manually / next launch).
@@ -2090,17 +1993,8 @@ class WhoopBleClient(
      * (1) A COMMAND_RESPONSE (type 0x24) to a SET_CONFIG (0x78) = the strap ACKing one enable_r22 flag.
      * (2) A type-0x2F record OUTSIDE a history offload = the R22 deep biometric stream flowing live.
      * 5/MG puffin layout: packet_type @ byte 8, the responded-to cmd @ byte 10.
-     *
-     * #174 cooldown: when an offload ENDS, the strap can keep flushing a few trailing type-0x2F records
-     * AFTER `backfilling` has already flipped false. Those are tail-end HISTORY, not live — counting
-     * them as "live deep packets" was a false positive. So we stamp [lastOffloadFrameAtMs] on every
-     * offload frame (and at HISTORY_COMPLETE) and refuse to count a non-offload 0x2F as live within
-     * [DEEP_PACKET_LIVE_COOLDOWN_MS] of it. The flag-ACK counting (1) is unchanged.
      */
     private fun noteWhoop5R22Telemetry(frame: ByteArray, duringOffload: Boolean) {
-        // R22 deep-data is a WHOOP 5/MG concept only. On a WHOOP 4 a type-0x2F frame is something else
-        // entirely, so counting it as a "deep packet" gave 4.0 owners a bogus deep-data counter (#346).
-        if (connectedFamily != DeviceFamily.WHOOP5) return
         if (frame.size <= 10) return
         val type = frame[8].toInt() and 0xFF
         if (type == 0x24 && (frame[10].toInt() and 0xFF) == CommandNumber.SET_CONFIG.rawValue) {
@@ -2109,20 +2003,7 @@ class WhoopBleClient(
             val total = Whoop5Config.enableR22Sequence.size
             if (n == total) log("Deep-data: strap ACCEPTED all $n/$total R22 flags ✓ — keep it on; watching for deep packets.")
         }
-        if (type == 0x2F) {
-            if (duringOffload) {
-                // Trailing-history reference point: a 0x2F during the offload is banked history. Remember
-                // when it landed so the cooldown below can discount the few that dribble in after the end.
-                lastOffloadFrameAtMs = System.currentTimeMillis()
-                return
-            }
-            // Cooldown guard: a 0x2F within DEEP_PACKET_LIVE_COOLDOWN_MS of the last offload
-            // frame/HISTORY_COMPLETE is a trailing historical record, not the live R22 stream.
-            if (lastOffloadFrameAtMs != 0L &&
-                System.currentTimeMillis() - lastOffloadFrameAtMs < DEEP_PACKET_LIVE_COOLDOWN_MS
-            ) {
-                return
-            }
+        if (type == 0x2F && !duringOffload) {
             val n = _state.value.deepPacketsThisSession + 1
             _state.value = _state.value.copy(deepPacketsThisSession = n)
             if (n == 1) log("Deep-data: 🎯 FIRST live deep (R22, type-0x2F) packet received — please keep wearing it and share your strap log on #174.")
@@ -2620,6 +2501,7 @@ class WhoopBleClient(
         if (!s.worn) {
             log("Deep-data: the R22 stream is on-wrist only — put the strap ON, then try again."); return
         }
+        _state.value = _state.value.copy(r22FlagsAccepted = 0)   // fresh attempt
         val flags = Whoop5Config.enableR22Sequence
         log("Deep-data: sending the ${flags.size}-flag enable_r22 sequence (experimental, reversible)…")
         flags.forEachIndexed { i, flag ->
