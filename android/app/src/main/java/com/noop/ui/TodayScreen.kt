@@ -188,33 +188,11 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
     // moves. On-device WHOOP 5/MG steps still take precedence. (#150)
     var importedStepsForDay by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(days, selectedDayKey) {
-        // Today's steps keep moving after the manual one-shot HC import, so the stored row goes
-        // stale within minutes — top it up with ONE live StepsRecord read before the stored-row
-        // read below. Best-effort: any HC hiccup just falls through to whatever is stored. (#150)
-        if (selectedDayOffset == 0) {
-            try {
-                HealthConnectImporter.refreshTodaySteps(context, viewModel.repo)
-            } catch (_: Exception) { /* best-effort */ }
-        }
         importedStepsForDay = stepsForDay(
             viewModel.repo.appleDaily("apple-health", "0000-01-01", "9999-12-31"),
             viewModel.repo.appleDaily("health-connect", "0000-01-01", "9999-12-31"),
             selectedDayKey,
         )
-    }
-
-    // The Rest SCORE (0–100) for the selected day — IntelligenceEngine's Rest composite, written to the
-    // `sleep_performance` metric series. The Key-Metrics "Rest" tile shows THIS, with hours-in-bed kept
-    // as the caption; the tile previously showed hours where the score belonged (#248). resolvedSeries
-    // merges imported + computed sleep_performance (imported-wins), so an importer sees the export's
-    // figure and a Bluetooth-only user sees the on-device composite. Null until loaded / no night yet.
-    var restScoreForDay by remember { mutableStateOf<Double?>(null) }
-    LaunchedEffect(days, selectedDayKey) {
-        val byDay = runCatching {
-            viewModel.repo.resolvedSeries("sleep_performance", "my-whoop", "0000-00-00", "9999-99-99")
-                .values.associate { it.first to it.second }
-        }.getOrDefault(emptyMap())
-        restScoreForDay = byDay[selectedDayKey] ?: byDay.entries.maxByOrNull { it.key }?.value
     }
 
     // Recovery cold-start: recovery is null until the HRV baseline crosses the seed gate
@@ -387,40 +365,9 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
 
         // METRICS — uniform tile grid (two columns), each tile with a 14-day sparkline.
         Spacer(Modifier.height(Metrics.selectorTopUp))
-        // Section header + an Edit affordance to open the local layout editor (#251). No new nav
-        // destination — a dialog over Today. The Box lets the SectionHeader keep its trailing label while
-        // the Edit control sits to its right.
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.weight(1f)) {
-                SectionHeader("Key Metrics", overline = dayLabel, trailing = "14-day trend")
-            }
-            TextButton(
-                onClick = { showMetricsEditor = true },
-                colors = ButtonDefaults.textButtonColors(contentColor = Palette.accent),
-            ) {
-                Icon(
-                    Icons.Filled.Tune,
-                    contentDescription = "Edit Key Metrics",
-                    modifier = Modifier.size(Metrics.iconSmall),
-                )
-                Spacer(Modifier.width(4.dp))
-                Text("Edit", style = NoopType.footnote)
-            }
-        }
-        MetricGrid(
-            d = displayMetric,
-            w = window,
-            recoveryCalibration = recoveryCalibration,
-            unitSystem = unitSystem,
-            effortScale = effortScale,
-            latestWeightKg = weightKg,
-            profileWeightKg = profileWeightKg,
-            importedStepsForDay = importedStepsForDay,
-            restScore = restScoreForDay,
-            enabledMetrics = enabledKeyMetrics,
-            onScoreInfo = openGuide,
-        )
-        HeartRateTrendCard(viewModel, days, selectedDay, todayDate, displayMetric, effortScale)
+        SectionHeader("Key Metrics", overline = dayLabel, trailing = "14-day trend")
+        MetricGrid(displayMetric, window, recoveryCalibration, unitSystem, weightKg, profileWeightKg, importedStepsForDay)
+        HeartRateTrendCard(viewModel, days, selectedDay)
         TodayWorkoutsSection(footer.recentWorkouts)
         // Honest, dismissible 12-hourly donation ask — a card in the flow, never a dialog.
         DonationNudgeCard()
@@ -725,9 +672,6 @@ private fun MetricGrid(
     latestWeightKg: Double? = null,
     profileWeightKg: Double = 75.0,
     importedStepsForDay: Int? = null,
-    restScore: Double? = null,
-    enabledMetrics: List<KeyMetric> = KeyMetric.defaultOrder,
-    onScoreInfo: (ScoreSection) -> Unit = {},
 ) {
     // One builder per tile, keyed by KeyMetric so the grid can be filtered + reordered per the saved
     // layout (#251). Each builder is byte-for-byte the tile that used to be hard-coded in the list — the
@@ -815,7 +759,7 @@ private fun MetricGrid(
                 sparkColor = Palette.accent,
             )
         },
-        KeyMetric.STEPS to { m ->
+        { m ->
             // Steps: prefer the on-device WHOOP 5/MG @57 counter (DailyMetric.steps); if the strap
             // didn't supply one — e.g. a WHOOP 4.0, which counts steps in the official WHOOP app but
             // doesn't expose them to NOOP over Bluetooth — fall back to the steps imported from Apple
