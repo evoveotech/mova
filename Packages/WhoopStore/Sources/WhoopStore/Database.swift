@@ -250,66 +250,6 @@ extension WhoopStore {
                 t.primaryKey(["deviceId", "ts"])
             }
         }
-
-        // v13 (#318-adjacent): user-corrected sleep times. A `userEdited` flag on sleepSession marks a
-        // session whose wake/sleep bounds the user fixed by hand; the post-sync recompute pass preserves
-        // those bounds instead of re-upserting the strap-detected session over them (mirrors Android's
-        // `userEdited` guard in IntelligenceEngine, PR #367). Additive + nullable-safe: NOT NULL DEFAULT 0
-        // so every existing row reads as un-edited and old readers that don't SELECT it keep working.
-        migrator.registerMigration("v13") { db in
-            try db.alter(table: "sleepSession") { t in
-                t.add(column: "userEdited", .boolean).notNull().defaults(to: false)
-            }
-        }
-
-        // v14 (#318): user-corrected sleep ONSET. `startTs` stays the immutable detected key (so the
-        // recompute guard and daily override keep matching on it); the hand-set bedtime lives here.
-        // Nullable — null means "onset not edited, use startTs". Additive, so existing rows/readers are
-        // unaffected.
-        migrator.registerMigration("v14") { db in
-            try db.alter(table: "sleepSession") { t in
-                t.add(column: "startTsAdjusted", .integer)
-            }
-        }
-
-        // v15: the device registry. `deviceId` already keys every sample table (deviceId, ts), so it IS
-        // the per-device discriminator — this just gives each device a row with brand/model/capabilities,
-        // a single-active invariant (enforced in DeviceRegistryStore), and a dayOwnership override table so
-        // one source owns a day's scores (never blended). Additive: the existing WHOOP is seeded with its
-        // unchanged id "my-whoop" (zero sample-row migration). INSERT OR IGNORE so re-runs/restores are safe.
-        migrator.registerMigration("v15-device-registry") { db in
-            try db.execute(sql: """
-                CREATE TABLE IF NOT EXISTS pairedDevice (
-                    id TEXT PRIMARY KEY NOT NULL,
-                    brand TEXT NOT NULL, model TEXT NOT NULL, nickname TEXT,
-                    sourceKind TEXT NOT NULL, capabilities TEXT NOT NULL,  -- comma-joined Metric rawValues
-                    status TEXT NOT NULL, addedAt INTEGER NOT NULL, lastSeenAt INTEGER NOT NULL
-                );
-                CREATE TABLE IF NOT EXISTS dayOwnership (
-                    day TEXT PRIMARY KEY NOT NULL,   -- "YYYY-MM-DD" local day
-                    deviceId TEXT NOT NULL,          -- which device owns this day's displayed/scored metrics
-                    locked INTEGER NOT NULL DEFAULT 0 -- 1 = explicit (import-overlap decision / user); 0 = resolver default
-                );
-            """)
-            // Seed the registry with the existing WHOOP so nothing is orphaned. selectedWhoopModel lives in
-            // the app's UserDefaults; the store can't read it, so seed a neutral "WHOOP" row the app reconciles
-            // on first launch from the live model.
-            let now = Int(Date().timeIntervalSince1970)
-            try db.execute(sql: """
-                INSERT OR IGNORE INTO pairedDevice (id, brand, model, nickname, sourceKind, capabilities, status, addedAt, lastSeenAt)
-                VALUES ('my-whoop', 'WHOOP', 'WHOOP', NULL, 'liveBLE', 'hr,hrv,spo2,skinTemp,sleep,strainLoad', 'active', \(now), \(now));
-            """)
-        }
-
-        // v16: stable per-strap identity for multi-WHOOP support. `peripheralId` holds the BLE
-        // CBPeripheral.identifier.uuidString (iOS/Mac) so NOOP can tell physical straps apart and
-        // map a connected peripheral back to its registry row. Additive + nullable: the seeded
-        // 'my-whoop' row keeps peripheralId NULL (it still connects to "any WHOOP" today; it adopts
-        // its peripheral id later). New straps get id "whoop-<peripheralId>". Old readers that don't
-        // SELECT it keep working.
-        migrator.registerMigration("v16-paired-device-peripheral") { db in
-            try db.execute(sql: "ALTER TABLE pairedDevice ADD COLUMN peripheralId TEXT")
-        }
         return migrator
     }
 }
