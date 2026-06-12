@@ -24,21 +24,6 @@ Nothing about this touches NOOP's identity or Apple's servers on our side.
    and installs NOOP. First launch may need **Settings → General → VPN & Device Management → trust
    your Apple ID**.
 
-### Add NOOP as a source (recommended — auto-updates)
-
-So you never have to manually re-download, add NOOP's **source** to AltStore/SideStore once — new
-releases then show up (and re-sign) automatically:
-
-**Source URL:** `https://raw.githubusercontent.com/NoopApp/noop/main/altstore-source.json`
-
-- **AltStore:** open AltStore → **Browse** tab → tap **＋** (top-left) → paste the URL → **Add Source**.
-  NOOP appears under the source; tap **Free** / **Get** to install. From then on it updates itself on
-  AltStore's background refresh (you can also pull-to-refresh **My Apps**).
-- **SideStore:** open SideStore → **Browse** / **Sources** → **＋ Add Source** → paste the same URL → add.
-
-The source always tracks the latest release, so you're one tap from the newest build instead of
-hunting for the `.ipa` each time.
-
 > ### Two honest limitations of free-Apple-ID sideloading
 > - **7-day expiry.** Apps signed with a *free* Apple ID stop launching after 7 days and need
 >   re-signing. **AltStore/SideStore refresh this automatically** in the background — keep the
@@ -62,21 +47,6 @@ Prefer to build it yourself (which also grants HealthKit/widgets under your own 
 `xcodegen generate`, then build the **`NOOPiOS`** scheme in Xcode. The reconciliation that brought the
 [PR #42](../../../pull/42) port onto current `main` is summarised in **"Lessons from the fold-in"**
 below.
-
-> 🛠️ **Signing it under your own Apple ID** (thanks @gingerbeardman for the recipe). Apple requires a
-> bundle id and an app group that are unique to *your* developer account, so for each target that has
-> them (the `NOOPiOS` app **and** the `NOOPiOSWidgets` extension):
-> 1. **Select your Team** (Signing & Capabilities).
-> 2. **Change the bundle id** to your own reverse-domain prefix (e.g. `com.yourdomain.noop`).
-> 3. **Change the App Group** to match (e.g. `group.com.yourdomain.noop`) — the app and the widget
->    extension must share the *same* group.
->
-> Set the team + bundle prefix in **`project.yml`**, and set the App Group **once** via the
-> **`APP_GROUP_ID`** build setting there — both targets' entitlements/Info.plist reference
-> `$(APP_GROUP_ID)`, and the runtime `WidgetSnapshot.suiteName` reads it back from the Info.plist, so
-> there's a single value to change and nothing hard-coded in Swift. Then re-run `xcodegen` so the
-> change survives regeneration instead of being overwritten. The App Group is only needed for the
-> **widgets / Live Activity** — if you don't need those, you can skip wiring it and the core app still builds.
 
 > ℹ️ **Cross-platform engineering lives in [`CROSS_PLATFORM.md`](CROSS_PLATFORM.md)** — the shared-code
 > boundary across the macOS / iOS / Android clients, the `Platform.swift` shim convention, the
