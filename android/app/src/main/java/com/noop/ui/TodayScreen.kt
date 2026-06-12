@@ -145,6 +145,14 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
     // moves. On-device WHOOP 5/MG steps still take precedence. (#150)
     var importedStepsForDay by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(days, selectedDayKey) {
+        // Today's steps keep moving after the manual one-shot HC import, so the stored row goes
+        // stale within minutes — top it up with ONE live StepsRecord read before the stored-row
+        // read below. Best-effort: any HC hiccup just falls through to whatever is stored. (#150)
+        if (selectedDayOffset == 0) {
+            try {
+                HealthConnectImporter.refreshTodaySteps(context, viewModel.repo)
+            } catch (_: Exception) { /* best-effort */ }
+        }
         importedStepsForDay = stepsForDay(
             viewModel.repo.appleDaily("apple-health", "0000-01-01", "9999-12-31"),
             viewModel.repo.appleDaily("health-connect", "0000-01-01", "9999-12-31"),
@@ -280,102 +288,9 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
         MetricGrid(displayMetric, window, recoveryCalibration, unitSystem, weightKg, profileWeightKg, importedStepsForDay)
         HeartRateTrendCard(viewModel, days, selectedDay)
         TodayWorkoutsSection(footer.recentWorkouts)
-        // Honest, dismissible 12-hourly donation ask — a card in the flow, never a dialog.
-        DonationNudgeCard()
         // Strap battery only while the link is up AND a real reading exists — a stale % from a
         // dropped connection must not present as live (#159).
         TodaySourcesSection(footer, strapBatteryPct = if (live.connected) live.batteryPct?.roundToInt() else null)
-    }
-
-    // Scoring guide sheet — full-screen Dialog, mirroring Settings' What's-new presentation. Opened
-    // by the per-score ⓘ (deep-linked via guideSection) and the first-run card (guideSection = null).
-    if (showGuide) {
-        Dialog(
-            onDismissRequest = { showGuide = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-        ) {
-            Surface(modifier = Modifier.fillMaxSize(), color = Palette.surfaceBase) {
-                ScoringGuideScreen(
-                    onClose = { showGuide = false },
-                    initialSection = guideSection,
-                )
-            }
-        }
-    }
-}
-
-// MARK: - Scoring-guide affordances (ⓘ + first-run card)
-
-/**
- * The small ⓘ that opens the scoring guide. Used on the Charge ring and the Effort / Rest tiles.
- * [section] only tunes the accessibility label; the deep-link target is carried by [onClick]'s
- * call site. Icon-only, so it always carries a content description. [compact] shrinks the hit-target
- * for the tile headers (where a full 36dp button would crowd the fixed-height tile).
- */
-@Composable
-private fun ScoreInfoButton(
-    section: ScoreSection?,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    compact: Boolean = false,
-) {
-    val label = section?.let { "How ${it.label} is calculated" } ?: "How this score is calculated"
-    val button = if (compact) 24.dp else Metrics.iconButton
-    val glyph = if (compact) 16.dp else Metrics.iconSmall
-    IconButton(onClick = onClick, modifier = modifier.size(button)) {
-        Icon(
-            Icons.Outlined.Info,
-            contentDescription = label,
-            tint = Palette.textTertiary,
-            modifier = Modifier.size(glyph),
-        )
-    }
-}
-
-/**
- * One-time "New here?" card pointing first-run users at the scoring guide. A NoopCard in the Today
- * flow — never a dialog — with a primary "See how it works" action and a ✕ dismiss; both set the
- * seen-flag at the call site so the card never returns. Copy verbatim from the approved source.
- */
-@Composable
-private fun ScoringGuideIntroCard(onOpen: () -> Unit, onDismiss: () -> Unit) {
-    NoopCard {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Outlined.Info,
-                    contentDescription = null,
-                    tint = Palette.accent,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text("New here?", style = NoopType.headline, color = Palette.textPrimary)
-                Spacer(Modifier.weight(1f))
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier
-                        .size(Metrics.iconButton)
-                        .semantics { contentDescription = "Dismiss" },
-                ) {
-                    Icon(
-                        Icons.Filled.Close,
-                        contentDescription = null,
-                        tint = Palette.textTertiary,
-                        modifier = Modifier.size(Metrics.iconSmall),
-                    )
-                }
-            }
-            Text(
-                "See how Charge, Effort and Rest are calculated — and how they differ from WHOOP.",
-                style = NoopType.subhead,
-                color = Palette.textSecondary,
-            )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onOpen) {
-                    Text("See how it works", style = NoopType.captionNumber, color = Palette.accent)
-                }
-            }
-        }
     }
 }
 

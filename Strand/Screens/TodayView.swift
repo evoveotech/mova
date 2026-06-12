@@ -612,25 +612,6 @@ struct TodayView: View {
         }
     }
 
-    // MARK: - Scoring-guide info affordance
-
-    /// A small ⓘ that opens the scoring guide at the given score's section. Sized + tinted as
-    /// unobtrusive chrome so it sits in a tile/card corner without competing with the value.
-    private func scoreInfoButton(_ section: ScoreSection) -> some View {
-        Button {
-            guideSection = section
-        } label: {
-            Image(systemName: "info.circle")
-                .font(.system(size: 13, weight: .regular))
-                .foregroundStyle(StrandPalette.textTertiary)
-                .padding(8)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("How \(section.rawValue.capitalized) is calculated")
-        .help("How this score is calculated")
-    }
-
     // MARK: - Loading
 
     private func loadAll() async {
