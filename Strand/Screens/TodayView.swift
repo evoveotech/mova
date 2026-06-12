@@ -469,44 +469,19 @@ struct TodayView: View {
                         if score == nil { ringEmptyOverlay(d: d) }
                     }
                 }
-                // EFFORT — strain on the gauge, honouring the 0–100 / WHOOP-0–21 toggle (#313).
-                heroScoreCell(domain: .effort, section: .effort) {
-                    ZStack {
-                        StrainGauge(
-                            strain: effortGaugeValue(d) ?? 0,
-                            outOf: effortGaugeMax, diameter: 132,
-                            lineWidth: 13,
-                            showsLabel: d?.strain != nil, showsHover: d?.strain != nil,
-                            valueFormat: { _ in UnitFormatter.effortDisplay(d?.strain ?? 0, scale: effortScale) }
-                        )
-                        if d?.strain == nil { ringNoData() }
-                    }
-                }
-                // REST — sleep composite 0–100, reusing the recovery ring's scale.
-                heroScoreCell(domain: .rest, section: .rest) {
-                    ZStack {
-                        RecoveryRing(
-                            score: restScore ?? 0, diameter: 132,
-                            lineWidth: 13,
-                            showsLabel: restScore != nil, showsHover: restScore != nil,
-                            valueFormat: { "Rest \(Int($0.rounded()))" }
-                        )
-                        if restScore == nil { ringNoData() }
-                    }
-                }
-            }
-            .padding(NoopMetrics.gap)
-        }
-    }
+                // Both hero cards stretch to the taller one's height so their bottoms line up — the
+                // text read-out card was shorter than the ring card, leaving them visually mismatched
+                // in Today's Synthesis (#186).
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
 
-                // Right: the plain-English read-out, equal width.
+                // Right: the plain-English read-out, equal width and height.
                 InsightCard(
                     category: "Charge",
                     status: calibrationStatus ?? "\(synthesisWord(score))",
                     detail: calibrationDetail ?? "\(synthesisDetail(d))",
                     statusColor: score.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textTertiary
                 )
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             }
         }
     }
