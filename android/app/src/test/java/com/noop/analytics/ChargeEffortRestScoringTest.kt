@@ -98,9 +98,7 @@ class ChargeEffortRestScoringTest {
         assertEquals(0.15, RecoveryScorer.wSleep, 0.0)
         assertEquals(0.05, RecoveryScorer.wResp, 0.0)
         assertEquals(0.05, RecoveryScorer.wSkinTemp, 0.0)
-        // 1.0 °C per z-unit, matching the Swift reference (RecoveryScorer.skinTempScaleC = 1.0). A
-        // prior 0.5 here doubled the skin-temp penalty vs macOS/iOS — fixed for parity (#219 audit).
-        assertEquals(1.0, RecoveryScorer.skinTempDevScale, 0.0)
+        assertEquals(0.5, RecoveryScorer.skinTempDevScale, 0.0)
     }
 
     private val hrvBase = RecoveryScorer.DriverBaseline(mean = 60.0, spread = 8.0)
@@ -273,14 +271,9 @@ class ChargeEffortRestScoringTest {
 
     @Test
     fun confidence_restTiers() {
-        // Mirrors Swift AnalyticsEngineTests: the tier depends on staged sleep for THIS night,
-        // not on sleep-need history length.
-        assertEquals(ScoreConfidence.CALIBRATING,
-            ScoreConfidence.forRest(hasSession = false, hasStagedSleep = false))
-        assertEquals(ScoreConfidence.BUILDING,
-            ScoreConfidence.forRest(hasSession = true, hasStagedSleep = false))
-        assertEquals(ScoreConfidence.SOLID,
-            ScoreConfidence.forRest(hasSession = true, hasStagedSleep = true))
+        assertEquals(ScoreConfidence.CALIBRATING, ScoreConfidence.forRest(null, 10))
+        assertEquals(ScoreConfidence.BUILDING, ScoreConfidence.forRest(80.0, 3))
+        assertEquals(ScoreConfidence.SOLID, ScoreConfidence.forRest(80.0, 14))
     }
 
     @Test

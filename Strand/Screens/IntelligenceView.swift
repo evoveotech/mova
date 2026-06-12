@@ -19,9 +19,7 @@ struct IntelligenceView: View {
         // imported history, an eager VStack built every card up-front on the main thread and froze
         // the app when ALL was tapped (#345); LazyVStack only materialises what's on screen.
         ScreenScaffold(title: "Intelligence",
-                       subtitle: "NOOP scores your charge, effort and rest itself — on-device, no cloud.",
-                       lazy: true) {
-            if let f = forecast { forecastCard(f) }
+                       subtitle: "NOOP scores your charge, effort and rest itself — on-device, no cloud.") {
             explainerCard
             if intelligence.computing {
                 NoopCard(padding: 20, tint: StrandPalette.chargeColor) {
@@ -164,7 +162,9 @@ struct IntelligenceView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                .padding(20)
+                Text("Charge weighs your HRV against your personal baseline (~55%), resting heart rate (~20%), rest quality (~15%), respiration (~5%) and skin-temperature deviation (~5%). Effort is a 0–100 cardiovascular load from time in heart-rate zones. Rest is staged from movement and heart rate. Everything is computed here from the strap's raw data — it works for any day NOOP collected raw streams.")
+                    .font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -240,11 +240,9 @@ struct IntelligenceView: View {
                     SourceBadge("NOOP-computed")
                 }
                 HStack(spacing: 0) {
-                    stat("Charge", d.recovery.map { "\(Int($0.rounded()))%" } ?? "—",
-                         d.recovery.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textSecondary)
-                    stat("Effort", d.strain.map { UnitFormatter.effortDisplay($0, scale: effortScale) } ?? "—",
-                         d.strain.map { StrandPalette.strainColor($0) } ?? StrandPalette.textSecondary)
-                    stat("Rest", d.sleepMin.map { "\(Int($0 / 60))h \(Int($0.truncatingRemainder(dividingBy: 60)))m" } ?? "—", StrandPalette.restColor)
+                    stat("Charge", d.recovery.map { "\(Int($0.rounded()))%" } ?? "—", recoveryColor(d.recovery))
+                    stat("Effort", d.strain.map { String(format: "%.1f", $0) } ?? "—", StrandPalette.metricCyan)
+                    stat("Rest", d.sleepMin.map { "\(Int(($0 / 60).rounded()))h \(Int($0.truncatingRemainder(dividingBy: 60)))m" } ?? "—", StrandPalette.metricPurple)
                     stat("HRV", d.hrv.map { "\(Int($0.rounded()))" } ?? "—", StrandPalette.metricPurple)
                     stat("RHR", d.rhr.map { "\($0)" } ?? "—", StrandPalette.metricRose)
                 }
