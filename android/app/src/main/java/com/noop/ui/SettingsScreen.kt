@@ -219,7 +219,6 @@ fun SettingsScreen(vm: AppViewModel) {
     var puffinExperiments by remember { mutableStateOf(puffinExperiment.isEnabled) }
     var puffinCapture by remember { mutableStateOf(puffinExperiment.isCaptureEnabled) }
     var deepData by remember { mutableStateOf(puffinExperiment.isDeepDataEnabled) }
-    var broadcastHr by remember { mutableStateOf(puffinExperiment.broadcastHr) }
 
     // "Keep connected in the background" — drives WhoopConnectionService (foreground service). Default
     // on. SharedPreferences isn't reactive, so the Switch mirrors into a local state.
@@ -826,43 +825,6 @@ fun SettingsScreen(vm: AppViewModel) {
                     color = Palette.textTertiary,
                 )
 
-                // --- Broadcast heart rate (turn the strap into a standard BLE HR sensor). (#181) ---
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        "Broadcast heart rate (Garmin/ANT)",
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = broadcastHr,
-                        onCheckedChange = {
-                            broadcastHr = it
-                            puffinExperiment.broadcastHr = it
-                            vm.ble.setBroadcastHr(it)
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription = "Broadcast heart rate"
-                        },
-                    )
-                }
-                Text(
-                    "Makes your WHOOP 5.0/MG advertise its heart rate as a standard Bluetooth HR sensor, so a Garmin (Edge/watch), Zwift or gym equipment can use it during a workout. Applied on the next connection (and immediately if connected); writes the strap's whoop_live_hr_in_adv_ind_pkt flag. Reversible. 5/MG only.",
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
-
                 // --- R22 deep-data unlock — the one probe that writes to the strap. (#174) ---
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -901,40 +863,18 @@ fun SettingsScreen(vm: AppViewModel) {
                 if (deepData) {
                     Button(
                         onClick = { vm.ble.enableWhoop5DeepData() },
-                        enabled = live.encryptedBond && live.worn,
+                        enabled = live.bonded && live.worn,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Palette.accent, contentColor = Palette.surfaceBase,
                         ),
                     ) { Text("Send enable sequence to strap") }
                     Text(
-                        if (!live.encryptedBond) "Needs the full encrypted bond — close the official WHOOP app and pair the strap to NOOP first (a live-HR-only link can't carry the unlock)."
+                        if (!live.bonded) "Connect and bond a 5/MG strap first."
                         else if (!live.worn) "Put the strap on first — the deep stream is on-wrist only."
                         else "Wear the strap, tap once, then let it sync and share your strap log.",
                         style = NoopType.caption,
                         color = Palette.textTertiary,
                     )
-                    // Live R22 telemetry (#174): proof of what the strap is doing right now.
-                    if (live.r22FlagsAccepted > 0) {
-                        Text(
-                            if (live.r22FlagsAccepted >= 15) "✓ Strap accepted all 15 R22 flags"
-                            else "Strap accepted ${live.r22FlagsAccepted}/15 R22 flags…",
-                            style = NoopType.caption,
-                            color = if (live.r22FlagsAccepted >= 15) Palette.statusPositive else Palette.textSecondary,
-                        )
-                    }
-                    if (live.deepPacketsThisSession > 0) {
-                        Text(
-                            "🎯 Deep data is flowing — ${live.deepPacketsThisSession} R22 packet(s) this session. Please share your strap log!",
-                            style = NoopType.caption,
-                            color = Palette.statusPositive,
-                        )
-                    } else if (live.r22FlagsAccepted >= 15) {
-                        Text(
-                            "Flags accepted, but no deep packets yet — keep the strap on for a couple of minutes, then share your strap log on #174.",
-                            style = NoopType.caption,
-                            color = Palette.textTertiary,
-                        )
-                    }
                 }
 
                 Row(
