@@ -55,7 +55,7 @@ struct MetricDescriptor: Identifiable, Hashable {
 /// Canonical catalog — mirrors the WHOOP "Trend View" plus Apple Health body metrics.
 /// Keys match exactly what the importers write into metricSeries.
 enum MetricCatalog {
-    static let categories = ["Heart", "Charge", "Rest", "Effort", "Health", "Nutrition", "Mind"]
+    static let categories = ["Heart", "Recovery", "Sleep", "Strain", "Health", "Nutrition", "Mind"]
 
     static let all: [MetricDescriptor] = [
         // ── Heart
