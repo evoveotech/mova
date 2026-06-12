@@ -196,9 +196,6 @@ struct DataSourcesView: View {
             case .appleHealth:
                 #if os(macOS)
                 return [.zip, .xml, .folder]
-                #else
-                return [.zip, .xml]
-                #endif
             case .nutrition:
                 return [.commaSeparatedText, .plainText]
             }
