@@ -243,14 +243,11 @@ public struct TrendChart: View {
         // Belt-and-suspenders: also bound the whole chart (axes + overlay) to its frame so nothing
         // a Charts internal might draw outside the plot can reach the surrounding layout.
         .clipped()
-        // Collapse the Charts marks (line/area/points) into ONE meaningful VoiceOver element instead
-        // of letting VoiceOver walk raw per-mark axis values with no series context. The decorative
-        // stacked under-glow copy (showsHover:false, no label) is hidden so the same series isn't
-        // double-announced; the crisp interactive copy passes showsHover:true (default) and speaks.
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(accessibilityLabel ?? "Trend"))
-        .accessibilityValue(Text(a11ySummary))
-        .accessibilityHidden(!showsHover && accessibilityLabel == nil)
+    }
+
+    private var averageValue: Double {
+        guard !points.isEmpty else { return valueRange.lowerBound }
+        return points.map(\.value).reduce(0, +) / Double(points.count)
     }
 }
 

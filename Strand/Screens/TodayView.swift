@@ -979,17 +979,13 @@ struct TodayView: View {
         workouts = await repo.workoutRows()
         appleDays = await repo.appleDailyRows()
 
-        // HR trend for the SELECTED day — 5-minute bucket means from that logical day's local midnight.
-        // For today the window runs to now (an in-progress curve); for a navigated past day it runs the
-        // full 24h to the next midnight. The logical day rolls at 04:00 (Repository.logicalDayStart), so
-        // in the small hours after midnight today still starts at yesterday's midnight rather than
-        // blanking to an empty new-calendar-day axis (#144).
-        let dayStart = Calendar.current.startOfDay(for: selectedLogicalDay)
-        let windowStart = Int(dayStart.timeIntervalSince1970)
-        let windowEnd: Int = selectedDayOffset == 0
-            ? Int(Date().timeIntervalSince1970)
-            : Int((Calendar.current.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart).timeIntervalSince1970)
-        hrPoints = await repo.hrBuckets(from: windowStart, to: windowEnd, bucketSeconds: 300)
+        // Today's HR trend — 5-minute bucket means from the LOGICAL day's local midnight → now. The
+        // logical day rolls at 04:00 (Repository.logicalDayStart), so in the small hours after midnight
+        // the window still starts at yesterday's midnight and the chart keeps the evening's curve rather
+        // than blanking to an empty new-calendar-day axis (#144).
+        let startOfToday = Int(Repository.logicalDayStart(Date()).timeIntervalSince1970)
+        let nowTs = Int(Date().timeIntervalSince1970)
+        hrPoints = await repo.hrBuckets(from: startOfToday, to: nowTs, bucketSeconds: 300)
             .map { TrendPoint(date: Date(timeIntervalSince1970: TimeInterval($0.ts)), value: $0.bpm) }
         // Pin the chart axis to the loaded window — today midnight→now, a past day the full 24h — so
         // a gap (e.g. a morning the strap wasn't banking) shows as empty space, not a late start.
