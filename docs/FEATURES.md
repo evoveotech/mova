@@ -3,7 +3,9 @@
 NOOP is a standalone, fully **offline** companion app for WHOOP straps (4.0 and 5.0). It pairs
 directly with the strap over Bluetooth Low Energy — **no WHOOP account, no
 cloud** — stores everything on-device in SQLite, imports your WHOOP and Apple Health exports,
-and computes recovery, strain, HRV and sleep locally. The macOS app (in `Strand/`) is the
+and computes its own daily scores locally — **Charge** (recovery), **Effort** (strain) and **Rest**
+(sleep), an energy economy you wake with, spend, and rebuild — alongside HRV and the raw signals.
+These are honest approximations from published methods, **not WHOOP's scores**. The macOS app (in `Strand/`) is the
 reference implementation (installable via the Homebrew cask); Android (in `android/`) is a full,
 shipped app (sideload the `.apk`); and iOS ships as an **unsigned `.ipa` you sideload** with
 AltStore/SideStore — signed on your own iPhone with your own free Apple ID, so there's no App
@@ -95,11 +97,12 @@ The home dashboard (`TodayView.swift`, titled "Control Center"). A tight, gaples
 
 - **Health alert banner** — the illness early-warning banner appears here when triggered (see
   [Illness early-warning](#illness-early-warning)).
-- **Today's Synthesis** — the signature **Recovery Ring** (HRV and resting HR underneath) beside
-  a plain-English read-out ("Recovery is strong and sleep was consistent.") and a recovery state
-  word (Depleted / Low / Steady / Primed / Peak).
-- **Key Metrics** — a uniform tile grid, each with a 14-day sparkline: Recovery, Day Strain
-  (of 21), Sleep (hours + efficiency), HRV, Resting HR, Blood Oxygen, Respiratory,
+- **Today's Synthesis** — the signature **Charge Ring** (HRV and resting HR underneath) beside
+  a plain-English read-out ("Charge is strong and sleep was consistent.") and a state
+  word (Depleted / Low / Steady / Primed / Peak). NOOP frames the day as an energy economy: you
+  **wake with Charge**, **spend it as Effort**, and **rebuild it with Rest**.
+- **Key Metrics** — a uniform tile grid, each with a 14-day sparkline: Charge, Effort
+  (of 100), Rest (hours + efficiency), HRV, Resting HR, Blood Oxygen, Respiratory,
   Steps (on-device only for WHOOP 5/MG; on a 4.0, NOOP shows your imported Apple Health /
   Health Connect steps, because it can't yet read steps off the 4.0 strap over Bluetooth —
   the 4.0 itself does count steps in the official WHOOP app — and approximate),
@@ -338,7 +341,7 @@ time:
 - **Daily mood check-in** — log how you feel each day in a few taps. Stored on-device alongside
   the rest of your history.
 - **Correlations** — once you've logged enough days, NOOP lines your mood up against your own
-  **recovery, sleep, HRV** and other metrics, so you can see what actually moves it (e.g. "lower
+  **Charge, Rest, HRV** and other metrics, so you can see what actually moves it (e.g. "lower
   HRV days tend to read lower mood").
 - **Non-clinical by design** — this is a personal self-reflection log, **not** a mental-health
   assessment, diagnosis or therapy. It never leaves your device.
@@ -382,7 +385,7 @@ composition and more. Large exports take a minute or two.
 
 ### Nutrition (CSV)
 Import a daily-nutrition CSV exported from **Cronometer** or **MacroFactor** to bring calories and
-macros onto the same timeline as your recovery, sleep and HRV — so you can explore and correlate
+macros onto the same timeline as your Charge, Rest and HRV — so you can explore and correlate
 food against how you feel. Parsed locally; nothing is uploaded.
 
 ### WHOOP Strap (Live BLE)
@@ -487,7 +490,7 @@ of history. On-device and approximate — informational only, **not** a diagnosi
 `SettingsView.swift`:
 
 - **Profile** — age, sex, weight, height, and max heart rate (auto-estimated via Tanaka, or a
-  manual override). These power your zones, calorie estimates and recovery baselines.
+  manual override). These power your zones, calorie estimates and Charge baselines.
 - **Step calibration** — tune the stride/step estimate to your own walking so step and distance
   figures read closer to reality.
 - **Units** — choose your preferred measurement units (metric / imperial) across the app.
