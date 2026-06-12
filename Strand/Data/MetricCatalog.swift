@@ -74,7 +74,7 @@ struct MetricDescriptor: Identifiable, Hashable {
 /// Canonical catalog — mirrors the WHOOP "Trend View" plus Apple Health body metrics.
 /// Keys match exactly what the importers write into metricSeries.
 enum MetricCatalog {
-    static let categories = ["Heart", "Charge", "Rest", "Effort", "Health", "Nutrition", "Mind"]
+    static let categories = ["Heart", "Recovery", "Sleep", "Strain", "Health", "Nutrition", "Mind"]
 
     static let all: [MetricDescriptor] = [
         // ── Heart
@@ -143,24 +143,6 @@ enum MetricCatalog {
 
         // ── Mind (daily mood check-in, 1–5; non-clinical self-tracking)
         d("mood", "Mood", "Mind", "/5", "noop-mood", "face.smiling", 0, true),
-
-        // ── Mi Band (imported from Mi Fitness). Same metricSeries mechanism as Apple Health /
-        //    Nutrition, so these light up Explore, Compare and the correlation scan. Distinct
-        //    `source` keeps them comparable against the WHOOP/Apple versions rather than colliding.
-        d("avg_hr", "Average Heart Rate", "Heart", "bpm", "xiaomi-band", "heart", 0, nil),
-        d("max_hr", "Max Heart Rate", "Heart", "bpm", "xiaomi-band", "bolt.heart", 0, nil),
-        d("energy_kcal", "Calories", "Heart", "kcal", "xiaomi-band", "flame", 0, nil),
-        d("vitality", "Vitality", "Heart", "", "xiaomi-band", "sparkles", 0, true),
-        d("rhr", "Resting Heart Rate", "Charge", "bpm", "xiaomi-band", "heart", 0, false),
-        d("spo2", "Blood Oxygen", "Charge", "%", "xiaomi-band", "drop", 0, true),
-        d("sleep_total_min", "Asleep Time", "Rest", "min", "xiaomi-band", "moon.zzz", 0, true),
-        d("sleep_deep_min", "Deep (SWS) Sleep", "Rest", "min", "xiaomi-band", "moon.fill", 0, true),
-        d("sleep_rem_min", "REM Sleep", "Rest", "min", "xiaomi-band", "moon.haze", 0, true),
-        d("sleep_light_min", "Light Sleep", "Rest", "min", "xiaomi-band", "moon", 0, nil),
-        d("sleep_score", "Sleep Score", "Rest", "", "xiaomi-band", "moon.stars", 0, true),
-        d("steps", "Steps", "Effort", "", "xiaomi-band", "figure.walk", 0, true),
-        d("intensity_min", "Intensity Minutes", "Effort", "min", "xiaomi-band", "figure.run", 0, true),
-        d("stress", "Stress", "Health", "/100", "xiaomi-band", "gauge.with.dots.needle.50percent", 0, false),
     ]
 
     static func inCategory(_ c: String) -> [MetricDescriptor] { all.filter { $0.category == c } }
