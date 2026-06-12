@@ -97,12 +97,11 @@ The home dashboard (`TodayView.swift`, titled "Control Center"). A tight, gaples
 
 - **Health alert banner** — the illness early-warning banner appears here when triggered (see
   [Illness early-warning](#illness-early-warning)).
-- **Today's Synthesis** — the signature **Charge Ring** (HRV and resting HR underneath) beside
-  a plain-English read-out ("Charge is strong and sleep was consistent.") and a state
-  word (Depleted / Low / Steady / Primed / Peak). NOOP frames the day as an energy economy: you
-  **wake with Charge**, **spend it as Effort**, and **rebuild it with Rest**.
-- **Key Metrics** — a uniform tile grid, each with a 14-day sparkline: Charge, Effort
-  (of 100), Rest (hours + efficiency), HRV, Resting HR, Blood Oxygen, Respiratory,
+- **Today's Synthesis** — the signature **Recovery Ring** (HRV and resting HR underneath) beside
+  a plain-English read-out ("Recovery is strong and sleep was consistent.") and a recovery state
+  word (Depleted / Low / Steady / Primed / Peak).
+- **Key Metrics** — a uniform tile grid, each with a 14-day sparkline: Recovery, Day Strain
+  (of 21), Sleep (hours + efficiency), HRV, Resting HR, Blood Oxygen, Respiratory,
   Steps (on-device only for WHOOP 5/MG; on a 4.0, NOOP shows your imported Apple Health /
   Health Connect steps, because it can't yet read steps off the 4.0 strap over Bluetooth —
   the 4.0 itself does count steps in the official WHOOP app — and approximate),
