@@ -134,14 +134,20 @@ private struct BreathingContent: View {
     @State private var rrBuffer: [Int] = []
     @State private var rmssd: Double? = nil
 
+    // Pre/post outcome capture: the baseline locks at start (or to the first
+    // rolling value inside the session's first ~60s); mean/peak stream while
+    // running. "—" = the session ran ≥2 min but R-R data was insufficient.
     @State private var baselineRmssd: Double? = nil
     @State private var sessionRmssdSum: Double = 0
     @State private var sessionRmssdCount: Int = 0
     @State private var sessionRmssdPeak: Double = 0
     @State private var endedOutcome: String? = nil
 
+    /// Last completed session's outcome core — display-only persistence (no store
+    /// table), so the result is still visible on re-entry.
     @AppStorage("breathe.lastOutcome") private var lastStoredOutcome = ""
 
+    /// Phase driver (fast, smooth) and a once-per-second session tick.
     private let phaseTimer = Timer.publish(every: 0.05, on: .main, in: .common).autoconnect()
     private let secondTimer = Timer.publish(every: 1.0, on: .main, in: .common).autoconnect()
 
@@ -154,14 +160,13 @@ private struct BreathingContent: View {
         ScreenScaffold(title: "Breathe",
                        subtitle: "Haptic-paced breathing · find your pace · calm down") {
 
-            modeSwitch
-            StressCheckInCard(center: nudgeCenter) { startOneMinuteCue() }
-
-            switch mode {
-            case .breathe:   breatheMode
-            case .resonance: ResonanceModeView(controller: controller, live: live, lockedBpm: lockedBpm)
-            case .calm:      CalmModeView(controller: controller, live: live, model: model)
-            }
+            statusRow
+            orbCard
+            controlRow
+            if let line = outcomeLine { outcomeFootnote(line) }
+            readoutRow
+            coherenceCard
+            if !live.bonded { hapticHint }
         }
         .onReceive(phaseTimer) { now in
             guard running else { return }
@@ -388,6 +393,8 @@ private struct BreathingContent: View {
 
     // MARK: - Session outcome
 
+    /// Calm one-line outcome — fresh after a finished session, persisted on re-entry.
+    /// Hidden while running and when there is nothing honest to show.
     private var outcomeLine: String? {
         if running { return nil }
         if let endedOutcome {
@@ -397,41 +404,11 @@ private struct BreathingContent: View {
         return nil
     }
 
-    private func outcomeCard(_ line: String) -> some View {
-        StrandCard(padding: 14, tint: StrandPalette.restColor) {
-            HStack(spacing: 10) {
-                Image(systemName: "wind")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(StrandPalette.restBright)
-                    .accessibilityHidden(true)
-                Text(line)
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
-                if let chip = outcomeTrend {
-                    TrendChip(text: chip.text, color: chip.color)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    private var outcomeTrend: (text: String, color: Color)? {
-        guard let source = endedOutcome ?? (lastStoredOutcome.isEmpty ? nil : lastStoredOutcome),
-              source != "—",
-              let pct = Self.leadingSignedPercent(source) else { return nil }
-        let sign = pct >= 0 ? "+" : "−"
-        let color = pct >= 0 ? StrandPalette.statusPositive : StrandPalette.textTertiary
-        return ("\(sign)\(abs(pct))% HRV", color)
-    }
-
-    private static func leadingSignedPercent(_ s: String) -> Int? {
-        guard let pctRange = s.range(of: "%") else { return nil }
-        let head = s[s.startIndex..<pctRange.lowerBound]
-            .replacingOccurrences(of: "+", with: "")
-            .trimmingCharacters(in: .whitespaces)
-        return Int(head)
+    private func outcomeFootnote(_ line: String) -> some View {
+        Text(line)
+            .font(StrandFont.footnote)
+            .foregroundStyle(StrandPalette.textSecondary)
+            .frame(maxWidth: .infinity, alignment: .center)
     }
 
     // MARK: - Readouts
@@ -575,6 +552,8 @@ private struct BreathingContent: View {
         sessionSeconds = 0
         breathCount = 0
         endedOutcome = nil
+        // Baseline: prefer the pre-session rolling value; otherwise ingest() locks
+        // the first value that lands inside the session's first ~60s.
         baselineRmssd = rmssd
         sessionRmssdSum = 0
         sessionRmssdCount = 0
@@ -587,8 +566,9 @@ private struct BreathingContent: View {
         running = false
         ScreenIdle.keepAwake(false)
         phaseDeadline = .distantFuture
+        // Leaving mid-session (onDisappear) still banks the outcome.
         if wasRunning { captureOutcome() }
-        if reduceMotion {
+        withAnimation(.easeInOut(duration: 0.8)) {
             orbProgress = 0
         } else {
             withAnimation(.easeInOut(duration: 0.8)) {
@@ -597,8 +577,10 @@ private struct BreathingContent: View {
         }
     }
 
-    private let reducedSteadyOrb: CGFloat = 0.5
-
+    /// End-of-session outcome: "+18% vs start · peak 64 ms" — the session MEAN
+    /// rolling RMSSD vs the start baseline. Sessions under 2 minutes are treated
+    /// as abandoned: no line, nothing persisted. "—" = long enough but not enough
+    /// R-R data to compare; never invent a number.
     private func captureOutcome() {
         guard sessionSeconds >= 120 else { return }
         guard let base = baselineRmssd, base > 0, sessionRmssdCount > 0 else {
@@ -612,6 +594,8 @@ private struct BreathingContent: View {
         lastStoredOutcome = core
     }
 
+    /// Begin a breath phase: set the target, schedule its end, and (optionally)
+    /// fire the haptic cue. Inhale = 1 pulse, exhale = 2 pulses.
     private func armPhase(_ newPhase: Phase, from now: Date, buzz: Bool) {
         phase = newPhase
         let duration = (newPhase == .inhale)
@@ -652,6 +636,8 @@ private struct BreathingContent: View {
             rrBuffer.removeFirst(rrBuffer.count - rrWindow)
         }
         rmssd = computeRMSSD(rrBuffer)
+        // Outcome capture: while running, lock the baseline (first value inside
+        // ~60s when none was available at start) and stream the session mean/peak.
         if running, let r = rmssd {
             if baselineRmssd == nil && sessionSeconds <= 60 { baselineRmssd = r }
             sessionRmssdSum += r

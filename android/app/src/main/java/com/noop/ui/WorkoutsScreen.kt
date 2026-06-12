@@ -609,7 +609,7 @@ private fun SessionRow(
             Text(timeRangeLabel(row.startTs, row.endTs), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
         }
         // Sport ("detected" reads as "Activity").
-        Row(modifier = Modifier.weight(1.6f), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.weight(1.3f), verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 sportIcon(row.sport),
                 contentDescription = null,

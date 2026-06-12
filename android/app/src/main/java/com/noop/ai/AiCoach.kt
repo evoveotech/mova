@@ -80,16 +80,11 @@ class AiCoach(private val repo: WhoopRepository) {
         require(history.last().role == "user") { "The last message must be your question." }
 
         // Include the user's data ONLY with explicit consent; otherwise a note, never their numbers.
-        val groundedFull = if (consent) {
+        val grounded = if (consent) {
             // Merged read, NOT raw days(): a live-strap user's scores live under "my-whoop-noop"
             // and a raw read misses them — the coach then claimed it had no data. (#124)
             val days = runCatching { repo.daysMerged(deviceId) }.getOrDefault(emptyList())
-            // v5: a SECOND opt-in (on top of `consent`) may append a SUMMARY-ONLY line of the user's
-            // strongest on-device patterns + Lab Book markers. Summary text only — no raw rows, no
-            // per-day series — so the anonymity / no-raw-egress posture holds. Best-effort; never blocks.
-            val signals = if (includeSignals) runCatching { buildSignalsContext() }.getOrNull() else null
-            val full = if (signals.isNullOrBlank()) buildContext(days) else buildContext(days) + "\n\n" + signals
-            injectContext(history, full)
+            injectContext(history, buildContext(days))
         } else {
             injectContext(history, NO_CONSENT_NOTE)
         }

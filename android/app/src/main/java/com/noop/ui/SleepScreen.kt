@@ -24,19 +24,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -102,13 +93,15 @@ import kotlin.math.roundToInt
  *   4. A 14-day asleep-hours trend LineChart.
  *
  * Data wiring is faithful to the macOS screen: the "typical" is the mean across the
- * cached daily metrics; the per-night stage split comes from the latest DailyMetric's
- * deep/rem/light minutes. The hero hypnogram prefers the REAL per-epoch segments the
- * on-device stager persists into sleepSession.stagesJSON ([{start,end,stage}]) when the
- * merged session is the same night — labelled approximate (on-device staging). Imported
- * nights carry minutes only, so they keep the reconstructed plausible architecture
+ * cached daily metrics; the per-night stage split comes from the selected night's
+ * DailyMetric deep/rem/light minutes (the grid/trends window ends on that day, exactly
+ * as it followed the old day selector). The hero hypnogram prefers the REAL per-epoch
+ * segments the on-device stager persists into sleepSession.stagesJSON ([{start,end,stage}])
+ * when the merged session is the same night — labelled approximate (on-device staging).
+ * Imported nights carry minutes only, so they keep the reconstructed plausible architecture
  * (deep early, REM later, awake last). No data is fabricated: with no nights the screen
- * shows an honest empty state.
+ * shows an honest empty state, and a navigated night with no usable stage data says so
+ * instead of silently showing another night (#160).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,23 +111,22 @@ fun SleepScreen(
 ) {
     val days by vm.recentDays.collectAsStateWithLifecycle()
     val live by vm.live.collectAsStateWithLifecycle()
-    var selectedDayOffset by remember { mutableIntStateOf(0) }
-    val selectedDay = remember(selectedDayOffset) { LocalDate.now().minusDays(selectedDayOffset.toLong()) }
-    val selectedDayKey = remember(selectedDay) { selectedDay.toString() }
 
-    // The latest sleep session (for onset/wake clock + stored efficiency). Loaded once
-    // from the repo; the my-whoop daily metrics drive everything else and arrive via the
-    // shared recentDays flow.
-    var session by remember { mutableStateOf<SleepSession?>(null) }
-    LaunchedEffect(selectedDayKey) {
-        val now = System.currentTimeMillis() / 1000L
-        val from = now - 60L * 24L * 60L * 60L // 60-day lookback
-        session = runCatching {
-            vm.repo.sleepSessionsMerged("my-whoop", from, now)
-                .filter { AnalyticsEngine.dayString(it.endTs) == selectedDayKey }
-                .maxByOrNull { it.startTs }
-        }.getOrNull()
+    // Every recorded night, oldest→newest — the hero's ◀/▶ chevrons walk this whole list,
+    // not a fixed 3-day window (#160). Keyed on `days` so a sync/import (which always
+    // rewrites dailyMetric too) reloads; sleepSessionsMerged has no Flow.
+    var sleeps by remember { mutableStateOf<List<SleepSession>>(emptyList()) }
+    LaunchedEffect(days) {
+        sleeps = runCatching {
+            vm.repo.sleepSessionsMerged("my-whoop", 0L, System.currentTimeMillis() / 1000L)
+        }.getOrDefault(emptyList())
     }
+
+    // 0 = latest night, N = N sleep-sessions back. Snaps back to the newest night when the
+    // list itself changes (new night synced / re-import); structural equality keeps no-op
+    // reloads from resetting a browse in progress. (#160)
+    var nightOffset by remember { mutableIntStateOf(0) }
+    LaunchedEffect(sleeps) { nightOffset = 0 }
 
     // Export-verbatim sleep figures (sleep_performance / consistency / need / debt) — the
     // headline tiles prefer them over the on-device approximations. Keyed on `days` so a
@@ -152,158 +144,44 @@ fun SleepScreen(
         )
     }
 
-    val model = remember(days, session, imported, selectedDayKey) {
-        buildSleepModel(days, session, imported, selectedDay = selectedDayKey)
+    // The navigated night, decoded once per (offset, data) change — chevron taps re-pick
+    // instantly without re-parsing stagesJSON on every recomposition. (#160)
+    val night = remember(nightOffset, sleeps, days) { selectNight(sleeps, days, nightOffset) }
+
+    // The whole screen follows the selected night: the grid/trends window ends on its day,
+    // exactly as it followed the old day selector. Null when that day has no stage minutes.
+    val model = remember(days, night, imported) {
+        buildSleepModel(days, night?.session, imported, selectedDay = night?.dayKey)
     }
+    val display = remember(model, night) { heroDisplay(model, night) }
 
     ScreenScaffold(title = "Sleep", subtitle = "Last night, read in two seconds.") {
-        DaySelectorBar(selectedOffset = selectedDayOffset, onSelect = { selectedDayOffset = it })
-        if (model == null) {
+        if (model == null && night == null) {
             // While the strap is mid-offload, say so — "No nights" reads as final otherwise (#77).
             if (live.backfilling) SyncingHistoryNote(chunks = live.syncChunksThisSession)
             SleepEmptyState()
         } else {
-            Hero(model)
-            Spacer(Modifier.height(Metrics.selectorTopUp))
-            MetricGrid(model)
-            Spacer(Modifier.height(Metrics.selectorTopUp))
-            StagesVsTypical(model)
-            Spacer(Modifier.height(Metrics.selectorTopUp))
-            DurationTrend(model)
-        }
-    }
-}
-
-@Composable
-private fun DaySelectorBar(selectedOffset: Int, onSelect: (Int) -> Unit) {
-    ThreeDaySelectorBar(selectedOffset = selectedOffset, onSelect = onSelect)
-}
-
-// MARK: - 1. HERO — stage breakdown
-
-@Composable
-private fun SleepMarkCard(onMark: (SleepMarkType) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        SectionHeader(
-            "Last night",
-            overline = "Sleep",
-            trailing = m.clockLabel,
-        )
-        ChartCard(
-            title = "Stage breakdown",
-            subtitle = "${durationText(s.total)} in bed · ${m.efficiencyText} efficiency" +
-                (if (m.realSegments != null) " · approx. stages (on-device)" else ""),
-            trailing = durationText(s.asleep),
-            footer = {
-                ChartFooter(
-                    listOf(
-                        "REM" to "${durationText(s.rem)} · ${pct(s.rem, s.total)}%",
-                        "Deep" to "${durationText(s.deep)} · ${pct(s.deep, s.total)}%",
-                        "Light" to "${durationText(s.light)} · ${pct(s.light, s.total)}%",
-                        "Awake" to "${durationText(s.awake)} · ${pct(s.awake, s.total)}%",
-                    ),
-                )
-            },
-        ) {
-            // True per-epoch segments when the stager persisted them; else the reconstructed
-            // architecture: light → deep → light → rem → light → awake.
-            val segments = m.realSegments ?: stageSegments(s)
-            if (segments.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(modifier = Modifier.fillMaxWidth().height(Metrics.stageStripHeight)) {
-                        Hypnogram(
-                            stages = segments,
-                            modifier = Modifier.fillMaxWidth().height(Metrics.stageStripHeight),
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space16)) {
-                        StageLegend("Deep", Palette.sleepDeep)
-                        StageLegend("Light", Palette.sleepLight)
-                        StageLegend("REM", Palette.sleepREM)
-                        StageLegend("Awake", Palette.sleepAwake)
-                    }
-                }
+            Hero(
+                display = display,
+                clock = night?.clockLabel ?: model?.clockLabel,
+                nightOffset = nightOffset,
+                lastIndex = max(sleeps.lastIndex, 0),
+                onNavigate = { nightOffset = it },
+            )
+            if (model != null) {
+                Spacer(Modifier.height(Metrics.selectorTopUp))
+                MetricGrid(model)
+                Spacer(Modifier.height(Metrics.selectorTopUp))
+                StagesVsTypical(model)
+                Spacer(Modifier.height(Metrics.selectorTopUp))
+                DurationTrend(model)
             }
         }
     }
-}
-
-// MARK: - 0. REST HERO — scenic backdrop + sleep-performance gauge (Bevel)
-//
-// The Rest world's opening: a scenic indigo [ScenicHeroBackground] with — when the night carries a
-// 0–100 sleep-performance score — a layered [BevelGauge] in the Rest gradient; else a big rounded
-// hours-slept headline over the same backdrop. A [SourceBadge] states whether the score is WHOOP's
-// own imported figure or NOOP's on-device estimate. Mirrors the macOS SleepView.restHero. The number
-// comes straight from the existing model figures — presentation-only.
-
-@Composable
-private fun RestHero(score: Double?, asleepMin: Double?, source: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        SectionHeader("Sleep performance", overline = "Last night", trailing = "Rest")
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(Metrics.cardRadius)),
-        ) {
-            ScenicHeroBackground(modifier = Modifier.matchParentSize(), domain = DomainTheme.Rest)
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(Metrics.space24),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Metrics.space14),
-            ) {
-                if (score != null) {
-                    BevelGauge(
-                        fraction = (score / 100.0).coerceIn(0.0, 1.0),
-                        stops = Palette.restGradientStops,
-                        tipColor = Palette.restColor,
-                        numberText = "${score.roundToInt()}",
-                        captionText = "of 100",
-                        stateText = sleepScoreWord(score),
-                        diameter = 184.dp,
-                        lineWidth = 15.dp,
-                    )
-                } else {
-                    // No 0–100 score for the night — lead with hours slept as a big rounded headline.
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(Metrics.space4),
-                        modifier = Modifier.padding(vertical = Metrics.space16),
-                    ) {
-                        Text(
-                            durationText(asleepMin ?: 0.0),
-                            style = NoopType.number(46f),
-                            color = Palette.restBright,
-                        )
-                        Text("asleep last night", style = NoopType.subhead, color = Palette.textSecondary)
-                    }
-                }
-                SourceBadge(text = source, tint = Palette.restColor)
-            }
-        }
-    }
-}
-
-/** A short Rest state word for the hero gauge — same banding the synthesis hero uses. */
-private fun sleepScoreWord(score: Double): String = when {
-    score < 50.0 -> "Poor"
-    score < 70.0 -> "Fair"
-    score < 85.0 -> "Good"
-    else -> "Optimal"
-}
-
-/**
- * Whether the night's sleep-performance score is WHOOP's own imported figure or NOOP's on-device
- * approximation — so the hero is honest about provenance, like Today's badges. Mirrors the macOS
- * SleepView.sleepScoreSource.
- */
-private fun restHeroSource(imported: ImportedSleepSeries, days: List<DailyMetric>): String {
-    val lastDay = days.lastOrNull()?.day
-    return if (lastDay != null && imported.performance[lastDay] != null) "Whoop" else "On-device"
 }
 
 // MARK: - 1. HERO — stage breakdown for the navigated night
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Hero(
     display: HeroDisplay?,
@@ -311,24 +189,13 @@ private fun Hero(
     nightOffset: Int,
     lastIndex: Int,
     onNavigate: (Int) -> Unit,
-    session: SleepSession? = null,
-    onUpdateTimes: (SleepSession, Long, Long) -> Unit = { _, _, _ -> },
-    onDeleteSession: (SleepSession) -> Unit = {},
-    onAddNap: (Long, Long) -> Unit = { _, _ -> },
-    onPickNightDate: ((LocalDate) -> Unit)? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        NightNavHeader(nightOffset, lastIndex, clock, onNavigate, session, onUpdateTimes, onDeleteSession, onAddNap, onPickNightDate)
-        // The night's clock window — when you fell asleep and when you woke — as its own clearly
-        // labelled row. These were only ever in the nav-header's trailing caption, which truncates
-        // between the two chevrons on a phone, so in practice the two times people look for first
-        // were effectively hidden. Shown for every night that has a session (including the stage-less
-        // stub, where it's the only thing the hero can say). Mirrors iOS SleepView.sleepWindowRow.
-        session?.let { SleepWindowRow(it) }
+        NightNavHeader(nightOffset, lastIndex, clock, onNavigate)
         if (display == null) {
             // Honest fallback: this night recorded no usable stage data — never silently
             // substitute another night's hypnogram. (#160)
-            NoopCard(tint = Palette.restColor) {
+            NoopCard {
                 Text(
                     "No stage data recorded for this night.",
                     style = NoopType.subhead,
@@ -337,16 +204,11 @@ private fun Hero(
             }
         } else {
             val s = display.stages
-            // After a bed/wake edit the session window is the source of truth for time-in-bed,
-            // so the subtitle tracks the edit even before the stage minutes are recomputed. Uses the
-            // EFFECTIVE onset so a hand-edited bedtime is reflected. (#160 / PR #395)
-            val inBedMin = session?.let { (it.endTs - it.effectiveStartTs) / 60.0 } ?: s.total
             ChartCard(
                 title = "Stage breakdown",
-                subtitle = "${durationText(inBedMin)} in bed · ${display.efficiencyText} efficiency" +
+                subtitle = "${durationText(s.total)} in bed · ${display.efficiencyText} efficiency" +
                     (if (display.realSegments != null) " · approx. stages (on-device)" else ""),
                 trailing = durationText(s.asleep),
-                tint = Palette.restColor,
                 footer = {
                     ChartFooter(
                         listOf(
@@ -363,14 +225,12 @@ private fun Hero(
                 val segments = display.realSegments ?: stageSegments(s)
                 if (segments.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        // Hero strip with the band-min-thickness floor (so a short Awake reads as a
-                        // bar, not a tick) + an onset · midpoint · wake time axis when the session
-                        // gives clock times. Mirrors the Swift Hypnogram(showsTimeAxis:).
-                        HypnogramWithAxis(
-                            stages = segments,
-                            onsetTs = session?.effectiveStartTs,
-                            wakeTs = session?.endTs,
-                        )
+                        Box(modifier = Modifier.fillMaxWidth().height(Metrics.stageStripHeight)) {
+                            Hypnogram(
+                                stages = segments,
+                                modifier = Modifier.fillMaxWidth().height(Metrics.stageStripHeight),
+                            )
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space16)) {
                             StageLegend("Deep", Palette.sleepDeep)
                             StageLegend("Light", Palette.sleepLight)
@@ -386,6 +246,62 @@ private fun Hero(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * Hero header with ◀/▶ to browse past nights. ◀ goes older (offset+1), ▶ newer; each is
+ * disabled at its bound — tinted tertiary when disabled, accent when active. Mirrors the
+ * macOS nightNavHeader (SleepView.swift). (#160)
+ */
+@Composable
+private fun NightNavHeader(
+    offset: Int,
+    lastIndex: Int,
+    clock: String?,
+    onNavigate: (Int) -> Unit,
+) {
+    val canGoOlder = offset < lastIndex
+    val canGoNewer = offset > 0
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Metrics.space12),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(
+            onClick = { if (canGoOlder) onNavigate(offset + 1) },
+            enabled = canGoOlder,
+            modifier = Modifier.size(Metrics.iconButton),
+        ) {
+            Icon(
+                Icons.Filled.ChevronLeft,
+                contentDescription = "Previous night",
+                tint = if (canGoOlder) Palette.accent else Palette.textTertiary,
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Overline(
+                if (offset == 0) "Last night" else "$offset night${if (offset == 1) "" else "s"} ago",
+                color = Palette.textTertiary,
+            )
+            Text(
+                clock ?: "—",
+                style = NoopType.headline,
+                color = Palette.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        IconButton(
+            onClick = { if (canGoNewer) onNavigate(offset - 1) },
+            enabled = canGoNewer,
+            modifier = Modifier.size(Metrics.iconButton),
+        ) {
+            Icon(
+                Icons.Filled.ChevronRight,
+                contentDescription = "Next night",
+                tint = if (canGoNewer) Palette.accent else Palette.textTertiary,
+            )
         }
     }
 }
@@ -1124,7 +1040,7 @@ private fun DebtDeltaBars(ledger: SleepDebtLedger) {
 private fun StagesVsTypical(m: SleepModel) {
     val s = m.stages
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        SectionHeader("Stages vs typical", overline = "Last night", trailing = "marker = your mean")
+        SectionHeader("Stages vs typical", overline = "Selected night", trailing = "marker = your mean")
         NoopCard {
             Column(verticalArrangement = Arrangement.spacedBy(Metrics.space14)) {
                 StageRow("Deep", last = s.deep, typical = m.typicalDeepMin, color = Palette.sleepDeep)
@@ -1504,6 +1420,78 @@ internal data class SleepModel(
     val realSegments: List<Pair<String, Float>>?,
 )
 
+/** The night the ◀/▶ chevrons selected: its session, the day-metric key it resolves to,
+ *  its persisted per-epoch weights (or null) and the "EEE d MMM · HH:mm–HH:mm" clock. (#160) */
+internal data class HeroNight(
+    val session: SleepSession,
+    val dayKey: String,
+    val realSegments: List<Pair<String, Float>>?,
+    val clockLabel: String,
+)
+
+/** What the hero card draws for the selected night — null means no usable stage data
+ *  (renders the honest "No stage data recorded for this night." fallback). (#160) */
+internal data class HeroDisplay(
+    val stages: Stages,
+    val realSegments: List<Pair<String, Float>>?,
+    val efficiencyText: String,
+)
+
+/**
+ * Pick the night [offset] sleep-sessions back from the most recent (0 = latest), clamped
+ * so a stale offset after a data change shows the oldest night rather than nothing. The
+ * day key tries UTC then local-tz attribution of the wake timestamp — imported
+ * DailyMetric.day is local-tz while dayString is UTC, so a near-midnight-UTC wake needs
+ * the second key; both derive from THIS session's endTs, never another night. (#160)
+ */
+internal fun selectNight(
+    sleeps: List<SleepSession>,
+    days: List<DailyMetric>,
+    offset: Int,
+): HeroNight? {
+    if (sleeps.isEmpty()) return null
+    val idx = (sleeps.size - 1 - offset).coerceIn(0, sleeps.size - 1)
+    val session = sleeps[idx]
+    val utcKey = AnalyticsEngine.dayString(session.endTs)
+    val localKey = localDayString(session.endTs)
+    val dayKey = listOf(utcKey, localKey).firstOrNull { key ->
+        days.any { it.day == key && (it.deepMin ?: 0.0) + (it.remMin ?: 0.0) + (it.lightMin ?: 0.0) > 0.0 }
+    } ?: utcKey
+    val segments = parsePersistedSegments(session.stagesJSON)
+        ?.map { seg -> seg.stage to ((seg.end - seg.start) / 60f) }
+    return HeroNight(session, dayKey, segments, sessionClockLabel(session))
+}
+
+/**
+ * Resolve what the hero shows: the day-metric model when it resolved for the selected
+ * night; else the session's own persisted segments (the day row can miss while the
+ * segments exist); else null → the honest fallback. Never another night's data. (#160)
+ */
+internal fun heroDisplay(model: SleepModel?, night: HeroNight?): HeroDisplay? {
+    if (model != null) return HeroDisplay(model.stages, model.realSegments, model.efficiencyText)
+    val segments = night?.realSegments ?: return null
+    val stages = stagesFromSegments(segments) ?: return null
+    val eff = night.session.efficiency
+        ?.let { e -> "${(if (e <= 1.0) e * 100.0 else e).roundToInt()}%" } ?: "—"
+    return HeroDisplay(stages, segments, eff)
+}
+
+/** Sum (stage, minutes) weights into per-stage totals; null when nothing is > 0. */
+internal fun stagesFromSegments(segments: List<Pair<String, Float>>): Stages? {
+    var awake = 0.0; var light = 0.0; var deep = 0.0; var rem = 0.0
+    for ((stage, minutes) in segments) {
+        val m = minutes.toDouble()
+        when (stage) {
+            "wake", "awake" -> awake += m
+            "light" -> light += m
+            "deep" -> deep += m
+            "rem" -> rem += m
+        }
+    }
+    val s = Stages(awake = awake, light = light, deep = deep, rem = rem)
+    return if (s.total > 0.0) s else null
+}
+
 /**
  * Build the whole model from the cached daily metrics + the latest sleep session + the
  * export-verbatim sleep figures. Returns null when there is no usable latest night (no
@@ -1617,12 +1605,15 @@ internal fun buildSleepModel(
     }
     val trendDates = trendRows.map { it.day }
 
-    // Real per-epoch timeline only when the merged session IS this night (UTC end-day
-    // match, the same attribution AnalyticsEngine uses); else synthesized fallback. Note:
-    // imported DailyMetric.day is local-tz while dayString is UTC, so a near-midnight-UTC
-    // wake can miss the match — that degrades safely to synthesis, never to a wrong night.
+    // Real per-epoch timeline only when the merged session IS this night — UTC OR local-tz
+    // end-day match (imported DailyMetric.day is local-tz while dayString is UTC, so a
+    // near-midnight-UTC wake only matches via the local key; selectNight attributes the
+    // night the same way). A non-matching session degrades safely to synthesis, never to
+    // a wrong night. (#160)
     val realSegments = session
-        ?.takeIf { AnalyticsEngine.dayString(it.endTs) == latest.day }
+        ?.takeIf {
+            AnalyticsEngine.dayString(it.endTs) == latest.day || localDayString(it.endTs) == latest.day
+        }
         ?.let { parsePersistedSegments(it.stagesJSON) }
         ?.map { seg -> seg.stage to ((seg.end - seg.start) / 60f) }
 
@@ -1804,6 +1795,19 @@ private fun clockLabel(latest: DailyMetric, session: SleepSession?): String {
         parser.parse(latest.day)?.let { dateFmt.format(it) }
     }.getOrNull() ?: latest.day
 }
+
+/** "Wed 4 Jun · 22:50–06:48" — the night-nav header's date · onset–wake line. (#160) */
+private fun sessionClockLabel(session: SleepSession): String {
+    val timeFmt = SimpleDateFormat("HH:mm", Locale.US)
+    val dateFmt = SimpleDateFormat("EEE d MMM", Locale.US)
+    val onset = Date(session.startTs * 1000L)
+    val wake = Date(session.endTs * 1000L)
+    return "${dateFmt.format(onset)} · ${timeFmt.format(onset)}–${timeFmt.format(wake)}"
+}
+
+/** Unix seconds → "YYYY-MM-DD" in the DEVICE timezone (vs AnalyticsEngine.dayString = UTC). */
+private fun localDayString(ts: Long): String =
+    SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(ts * 1000L))
 
 /** One persisted per-epoch stage segment (wall-clock unix seconds). */
 internal data class PersistedSegment(val start: Long, val end: Long, val stage: String)
