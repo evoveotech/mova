@@ -17,6 +17,41 @@ approximate; downloads are on the [Releases](https://github.com/NoopApp/noop/rel
 
 ---
 
+## 1.95 — Sleep and recovery for WHOOP 4.0 straps on the firmware we couldn't read
+
+- **New (Mac and Android):** some WHOOP 4.0 straps run a firmware whose offloaded history NOOP
+  couldn't decode for motion — so sleep and recovery never built from the strap, even though live
+  heart rate worked. NOOP now reads that firmware's motion (the accelerometer gravity vector) and
+  per-second timestamps, which is exactly what the sleep engine needs. Once your strap banks a night,
+  sleep staging and recovery can finally build from it. Heart rate in this layout is derived from the
+  optical sensor rather than stored second-by-second, so this unlock is specifically the motion data.
+  This was reverse-engineered from real on-wrist captures shared by users on #30 — thank you. (#30)
+
+---
+
+## 1.94 — Manual workouts on WHOOP 5.0/MG get their calories and strain back
+
+- **Fixed (Mac and Android):** a workout you start yourself now fills in its calories, average heart
+  rate and strain even on a WHOOP 5.0/MG. The live heart-rate stream on 5/MG is sparse, so a manual
+  session was often saved showing ~1 kcal and no strain — now, once your strap offloads the heart rate
+  it banked during the session, NOOP re-scores that workout from the fuller data (conservatively:
+  well-scored workouts are left untouched, and a still-sparse window is a no-op). (#137)
+- **Developer (iOS):** the experimental iOS app target is now folded into `main` and builds against
+  current code (app shell, WidgetKit + Live Activity, two-way HealthKit, App Intents), with a CI job
+  compiling both the macOS and iOS targets on every change. iOS remains **build-from-source only** —
+  there is no App Store / TestFlight build, because that would require a non-anonymous Apple Developer
+  identity. Build it yourself in Xcode if you want to run it (see `docs/IOS.md`). (#42)
+
+---
+
+## 1.93 — Tidy your journal — remove and hide questions
+
+- **New (Mac and Android):** the Journal now has an **Edit mode** (tap **Edit** on the Journal card) to
+  curate your questions. Delete custom questions you've added, and hide any built-in ones you don't
+  use — hidden questions are listed under the card and can be restored anytime. (#140)
+
+---
+
 ## 1.92 — Better diagnostics for newer strap firmware — so we can decode it
 
 - **Improved (Mac and Android):** when your strap's historical records use a firmware layout NOOP
