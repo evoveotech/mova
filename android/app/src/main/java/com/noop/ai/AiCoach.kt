@@ -71,7 +71,7 @@ class AiCoach(private val repo: WhoopRepository) {
         require(history.last().role == "user") { "The last message must be your question." }
 
         // Include the user's data ONLY with explicit consent; otherwise a note, never their numbers.
-        val groundedFull = if (consent) {
+        val grounded = if (consent) {
             // Merged read, NOT raw days(): a live-strap user's scores live under "my-whoop-noop"
             // and a raw read misses them — the coach then claimed it had no data. (#124)
             val days = runCatching { repo.daysMerged(deviceId) }.getOrDefault(emptyList())

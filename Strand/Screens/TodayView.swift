@@ -950,25 +950,6 @@ struct TodayView: View {
         }
     }
 
-    // MARK: - Scoring-guide info affordance
-
-    /// A small ⓘ that opens the scoring guide at the given score's section. Sized + tinted as
-    /// unobtrusive chrome so it sits in a tile/card corner without competing with the value.
-    private func scoreInfoButton(_ section: ScoreSection) -> some View {
-        Button {
-            guideSection = section
-        } label: {
-            Image(systemName: "info.circle")
-                .font(.system(size: 13, weight: .regular))
-                .foregroundStyle(StrandPalette.textTertiary)
-                .padding(8)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("How \(section.rawValue.capitalized) is calculated")
-        .help("How this score is calculated")
-    }
-
     // MARK: - Loading
 
     private func loadAll() async {
@@ -1216,10 +1197,9 @@ struct TodayView: View {
         return f
     }()
 
-    /// Local wall-clock time for the HR trend's x-axis / tooltip — the chart spans one day, so it must
-    /// show times, not the day-granularity default ("EEE d MMM"). Also formats the workout-tile caption's
-    /// time range (#157). The "jmm" skeleton respects the device's 12-/24-hour setting (#337): "7:10 AM"
-    /// where 12-hour is preferred, "19:10" where 24-hour is — instead of forcing one on everyone.
+    /// Local wall-clock time ("HH:mm") for the HR trend's x-axis / tooltip — the chart spans one day,
+    /// so it must show times, not the day-granularity default ("EEE d MMM"). Also formats the
+    /// workout-tile caption's time range (#157).
     static let hrTimeFmt: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale.current
