@@ -18,177 +18,6 @@
       "screenshotURLs": [],
       "versions": [
         {
-          "version": "2.9.0",
-          "buildVersion": "53",
-          "date": "2026-06-13",
-          "localizedDescription": "Background GPS tracking, in-app sleep-time editing, log-for-tomorrow, Rest-score tile, vital provenance, and a read-only local MCP package.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.9.0/NOOP-v2.9.0-ios.ipa",
-          "size": 5909650,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.8.9",
-          "buildVersion": "52",
-          "date": "2026-06-13",
-          "localizedDescription": "Fixes the Android Insights-tab crash; more accurate HRV; Mac connection-status + WHOOP 5/MG R22 bond + sport-picker fixes.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.8.9/NOOP-v2.8.9-ios.ipa",
-          "size": 5890155,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.8.8",
-          "buildVersion": "51",
-          "date": "2026-06-13",
-          "localizedDescription": "Strap-log diagnostics: historical layout version + connect RSSI.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.8.8/NOOP-v2.8.8-ios.ipa",
-          "size": 5879063,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.8.7",
-          "buildVersion": "50",
-          "date": "2026-06-13",
-          "localizedDescription": "Readiness evidence + Health Connect distance + iOS Explore navigation fixes.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.8.7/NOOP-v2.8.7-ios.ipa",
-          "size": 5877629,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.8.6",
-          "buildVersion": "49",
-          "date": "2026-06-13",
-          "localizedDescription": "iPhone diagnostics + expectations, clearer labels, journal fix, v26 HR notch.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.8.6/NOOP-v2.8.6-ios.ipa",
-          "size": 5872479,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.8.5",
-          "buildVersion": "48",
-          "date": "2026-06-13",
-          "localizedDescription": "iPhone import fix (#179) + store self-heal after cross-platform restore (#222).",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.8.5/NOOP-v2.8.5-ios.ipa",
-          "size": 5842715,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.8.4",
-          "buildVersion": "47",
-          "date": "2026-06-13",
-          "localizedDescription": "In-app 'How your scores work' guide for Charge/Effort/Rest.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.8.4/NOOP-v2.8.4-ios.ipa",
-          "size": 5838754,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.8.3",
-          "buildVersion": "46",
-          "date": "2026-06-13",
-          "localizedDescription": "iOS fix: imported data + strap sync no longer stuck on locked-device data protection (#222).",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.8.3/NOOP-v2.8.3-ios.ipa",
-          "size": 5779986,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.8.2",
-          "buildVersion": "45",
-          "date": "2026-06-13",
-          "localizedDescription": "Cross-platform parity: Android scoring now matches macOS & iOS (#219).",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.8.2/NOOP-v2.8.2-ios.ipa",
-          "size": 5776857,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.8.1",
-          "buildVersion": "44",
-          "date": "2026-06-13",
-          "localizedDescription": "Battery + responsiveness: sync backoff, instant post-sync scoring, lighter notification.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.8.1/NOOP-v2.8.1-ios.ipa",
-          "size": 5778200,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.8.0",
-          "buildVersion": "43",
-          "date": "2026-06-13",
-          "localizedDescription": "New: Week in review, live body console, live HR time axis, fresher charts.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.8.0/NOOP-v2.8.0-ios.ipa",
-          "size": 5778201,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.7.0",
-          "buildVersion": "42",
-          "date": "2026-06-13",
-          "localizedDescription": "Big fix wave: clock/reconnect/local-LLM/Explore/weight + more.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.7.0/NOOP-v2.7.0-ios.ipa",
-          "size": 5583696,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.6.10",
-          "buildVersion": "41",
-          "date": "2026-06-12",
-          "localizedDescription": "5/MG deep-data: live R22 flag-accept + deep-packet confirmation.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.6.10/NOOP-v2.6.10-ios.ipa",
-          "size": 5574022,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.6.9",
-          "buildVersion": "40",
-          "date": "2026-06-12",
-          "localizedDescription": "What's New screen fits iPhone; Today's Synthesis cards align.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.6.9/NOOP-v2.6.9-ios.ipa",
-          "size": 5570768,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.6.8",
-          "buildVersion": "39",
-          "date": "2026-06-12",
-          "localizedDescription": "iPhone import now handles iCloud + large export files.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.6.8/NOOP-v2.6.8-ios.ipa",
-          "size": 5570192,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.6.7",
-          "buildVersion": "38",
-          "date": "2026-06-12",
-          "localizedDescription": "More-tab icons no longer flicker green to blue.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.6.7/NOOP-v2.6.7-ios.ipa",
-          "size": 5563111,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.6.6",
-          "buildVersion": "37",
-          "date": "2026-06-12",
-          "localizedDescription": "iPhone Workouts table now fits the screen (scrolls sideways).",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.6.6/NOOP-v2.6.6-ios.ipa",
-          "size": 5563120,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.6.5",
-          "buildVersion": "36",
-          "date": "2026-06-12",
-          "localizedDescription": "Broadcast heart rate to Garmin/Zwift/gym (WHOOP 5.0/MG, opt-in).",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.6.5/NOOP-v2.6.5-ios.ipa",
-          "size": 5562685,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.6.4",
-          "buildVersion": "35",
-          "date": "2026-06-12",
-          "localizedDescription": "Workout names now read as proper words; Intelligence Rest duration fixed.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.6.4/NOOP-v2.6.4-ios.ipa",
-          "size": 5560368,
-          "minOSVersion": "17.0"
-        },
-        {
           "version": "2.6.3",
           "buildVersion": "34",
           "date": "2026-06-12",
@@ -208,12 +37,12 @@
           "NSHealthUpdateUsageDescription": "NOOP writes the metrics it computes from your strap back into Apple Health, on-device and only when you allow it."
         }
       },
-      "version": "2.9.0",
-      "buildVersion": "53",
-      "versionDate": "2026-06-13",
-      "versionDescription": "Background GPS tracking, in-app sleep-time editing, log-for-tomorrow, Rest-score tile, vital provenance, and a read-only local MCP package.",
-      "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.9.0/NOOP-v2.9.0-ios.ipa",
-      "size": 5909650,
+      "version": "2.6.3",
+      "buildVersion": "34",
+      "versionDate": "2026-06-12",
+      "versionDescription": "Universal Mac build (Intel + Apple Silicon); iPhone import .zip fix; AltStore source added.",
+      "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.6.3/NOOP-v2.6.3-ios.ipa",
+      "size": 5557963,
       "minOSVersion": "17.0"
     }
   ],
