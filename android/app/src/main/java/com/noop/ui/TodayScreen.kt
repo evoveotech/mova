@@ -337,29 +337,24 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
                 )
             }
         }
-
-        // The three daily scores as layered ring gauges over a scenic Charge-tinted backdrop.
-        ScoreHeroRow(
-            day = displayMetric,
-            restScore = restScoreForDay,
-            recoveryCalibration = recoveryCalibration,
-            effortScale = effortScale,
-            onScoreInfo = openGuide,
-        )
-
-        // The plain-English read-out — a green-tinted Synthesis coaching card under the rings.
-        InsightCard(
-            modifier = Modifier.fillMaxWidth(),
-            category = "Synthesis",
-            status = if (recoveryCalibration != null) "Calibrating" else synthesisWord(displayMetric?.recovery),
-            detail = if (recoveryCalibration != null) {
-                "Learning your baseline — $recoveryCalibration of ${Baselines.minNightsSeed} nights."
-            } else {
-                synthesisDetail(displayMetric)
-            },
-            statusColor = displayMetric?.recovery?.let { Palette.recoveryColor(it) } ?: Palette.textTertiary,
-            tint = Palette.chargeColor,
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
+            NoopCard(modifier = Modifier.weight(1f)) {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    TodayRecoveryRing(displayMetric, recoveryCalibration)
+                }
+            }
+            InsightCard(
+                modifier = Modifier.weight(1f),
+                category = "Charge",
+                status = if (recoveryCalibration != null) "Calibrating" else synthesisWord(displayMetric?.recovery),
+                detail = if (recoveryCalibration != null) {
+                    "Learning your baseline — $recoveryCalibration of ${Baselines.minNightsSeed} nights."
+                } else {
+                    synthesisDetail(displayMetric)
+                },
+                statusColor = displayMetric?.recovery?.let { Palette.recoveryColor(it) } ?: Palette.textTertiary,
+            )
+        }
 
         // READINESS — on-device training-readiness synthesis (HRV / resting-HR / load).
         // Mirrors the macOS readinessSection: rendered only once there's enough history.
@@ -592,9 +587,9 @@ private fun MetricGrid(
             SparkStatTile(
                 modifier = m,
                 label = "Effort",
-                value = d?.strain?.let { UnitFormatter.effortDisplay(it, effortScale) } ?: NO_DATA,
-                caption = d?.strain?.let { "of ${UnitFormatter.effortScaleMax(effortScale)}" },
-                accent = d?.strain?.let { Palette.effortTint(it / StrainScorer.maxStrain) } ?: Palette.textTertiary,
+                value = d?.strain?.let { String.format(Locale.US, "%.1f", it) } ?: NO_DATA,
+                caption = d?.strain?.let { "of 100" },
+                accent = d?.strain?.let { Palette.strainColor(it) } ?: Palette.textTertiary,
                 spark = w.strain,
                 sparkColor = Palette.strain066,
                 onInfo = { onScoreInfo(ScoreSection.EFFORT) },
@@ -604,9 +599,9 @@ private fun MetricGrid(
             SparkStatTile(
                 modifier = m,
                 label = "Rest",
-                value = restScore?.let { "${it.roundToInt()}%" } ?: NO_DATA,
-                caption = restCaption(d),
-                accent = restScore?.let { Palette.recoveryColor(it) } ?: Palette.textTertiary,
+                value = sleepValue(d),
+                caption = d?.efficiency?.let { String.format(Locale.US, "%.0f%% eff", it) },
+                accent = d?.totalSleepMin?.let { Palette.textPrimary } ?: Palette.textTertiary,
                 spark = w.sleepMin,
                 sparkColor = Palette.metricPurple,
                 onInfo = { onScoreInfo(ScoreSection.REST) },
