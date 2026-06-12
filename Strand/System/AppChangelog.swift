@@ -7,7 +7,7 @@ enum AppChangelog {
 
     /// Bump this when you add a release below. The "What's New" sheet shows automatically when the
     /// stored last-seen version is behind this. (Decoupled from the bundle version on purpose.)
-    static let currentVersion = "2.0"
+    static let currentVersion = "1.96"
 
     struct Release: Identifiable {
         let version: String
@@ -19,36 +19,6 @@ enum AppChangelog {
 
     /// Newest first.
     static let releases: [Release] = [
-        Release(
-            version: "2.0",
-            title: "Clearer answers when your strap isn't banking history",
-            date: "June 2026",
-            items: [
-                "Improved (Mac, iOS and Android): your strap log now records what a sync SAVED, not only what failed — a \"persisted N rows (M with motion) across K night(s)\" line on every successful offload. NOOP previously logged only failures, so a shared log couldn't show whether history was actually banking; now it can. (#150)",
-                "Improved (Mac, iOS and Android): when the strap reports it has no stored history to hand over (its \"no flash cursor\" state), NOOP now names the real cause plainly — the strap's clock has lost sync and it isn't saving to flash, a charge/clock state on the strap, NOT a NOOP decode bug. The Troubleshooting and FAQ guides now lead with this, the most common reason recovery and sleep don't appear, with the fix: fully charge to 100% and reconnect. (#150)",
-            ]),
-        Release(
-            version: "1.99",
-            title: "Your imported steps now show on the Today screen (Android)",
-            date: "June 2026",
-            items: [
-                "New (Android): the Today screen's Steps tile now shows the steps from your Apple Health / Health Connect import when the strap didn't bank an on-device count — so a WHOOP 4.0, which NOOP can't yet read steps off over Bluetooth, shows your imported steps instead of \"No Data\" (Mac and iOS already did this). Worth saying plainly: the WHOOP 4.0 does count steps in the official WHOOP app — the only gap was that NOOP couldn't surface them yet. (#150)",
-            ]),
-        Release(
-            version: "1.98",
-            title: "The archived-sleep recovery now reaches Android too",
-            date: "June 2026",
-            items: [
-                "Recovered (Android): the reject-archive retro-decode that landed on Mac & iOS in v1.97 now runs on **Android** as well. If your WHOOP 4.0 on Android synced \"v25\" firmware records before v1.95 — when NOOP couldn't read that layout — that sleep and recovery were saved but left dark; on update NOOP now re-runs them through the current decoder and backfills those nights. (#151)",
-            ]),
-        Release(
-            version: "1.97",
-            title: "Sleep that was stuck in the archive comes back",
-            date: "June 2026",
-            items: [
-                "Recovered (Mac, iOS and Android): if your WHOOP 4.0 synced \"v25\" firmware records *before* v1.95 — when NOOP couldn't read that layout yet — those records were saved to NOOP's on-device archive but left dark, and the strap had already freed them. NOOP now re-runs that archive through the current decoder on update, so your sleep and recovery from those nights backfill. It happens once per decoder upgrade, automatically. (#151)",
-                "Fixed (Mac, iOS and Android): the AI Coach now formats its replies properly — **bold**, bullet/numbered lists and headings render, instead of showing as raw Markdown symbols. (#149)",
-            ]),
         Release(
             version: "1.96",
             title: "iOS is now a direct download — no Mac or Xcode needed",
