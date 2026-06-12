@@ -50,13 +50,11 @@ struct SleepView: View {
     /// `decodedNight` JSON-decodes, which must never run per body pass (1Hz HR ticks). (#160)
     @State private var navNight: Night?
 
-    /// Every sleep BLOCK, UN-deduplicated — `repo.sleeps` keeps one session per night for the
-    /// dashboard, which collapses split-sleep nights (a nap + a main sleep on the same day) into
-    /// a single block. The hero's ◀/▶ should be able to browse each individual block so it lines
-    /// up with the export. Derived locally from reads SleepView already has (`repo.sleepSessions`
-    /// = all imported sessions un-deduped, plus the computed-only nights `repo.sleeps` already
-    /// resolved) so Repository stays untouched. Oldest→newest. Falls back to `repo.sleeps` until
-    /// loaded. (#170)
+    /// Every sleep BLOCK across both sources, UN-deduplicated (`repo.allSleepSessions`) — `repo.sleeps`
+    /// keeps one winner per night for the dashboard, collapsing split-sleep days (a nap + a main
+    /// sleep on the same day) into a single block. The hero groups these by day (`navDays`) and
+    /// merges each day into one Night, so a split day reads as one correctly-totalled night with the
+    /// gaps preserved. Oldest→newest. Falls back to `repo.sleeps` until loaded. (#170)
     @State private var allSessions: [CachedSleepSession] = []
 
     var body: some View {
@@ -115,37 +113,19 @@ struct SleepView: View {
                     navNight = nil
                 }
             }
-            // Load EVERY sleep block (un-deduplicated) so the hero's ◀/▶ can browse split-sleep
-            // naps the dashboard collapses. Re-runs whenever a sync/import bumps refreshSeq.
-            // Snaps the browse back to the newest block once the fuller list arrives. (#170)
+            // Load EVERY sleep block across BOTH sources (un-deduplicated) so the hero's ◀/▶ can
+            // browse split-sleep days the dashboard collapses — including Bluetooth-only nights,
+            // whose blocks live under the computed source. Re-runs whenever a sync/import bumps
+            // refreshSeq; snaps back to the newest day and rebuilds the model so offset 0 reflects
+            // the freshly-loaded blocks. (#170)
             .task(id: repo.refreshSeq) {
-                allSessions = await loadAllSessions()
+                allSessions = await repo.allSleepSessions()
                 nightOffset = 0
                 navNight = nil
+                modelKey = dataKey
+                model = buildModel()
             }
         }
-    }
-
-    /// Build the UN-deduplicated block list locally, WITHOUT touching Repository: start from every
-    /// imported session (`repo.sleepSessions` is not collapsed per-night), then add the nights that
-    /// only the on-device computed source covers — those are exactly the `repo.sleeps` winners whose
-    /// end-day no imported session lands on. This reproduces the dashboard's imported-wins / computed-
-    /// fills merge while preserving same-day naps + split sleep. Oldest→newest by onset. (#170)
-    @MainActor
-    private func loadAllSessions() async -> [CachedSleepSession] {
-        let now = Int(Date().timeIntervalSince1970)
-        let span = 4000 * 86_400
-        let imported = await repo.sleepSessions(from: now - span, to: now + 86_400, limit: 4000)
-        let cal = Calendar.current
-        func endDay(_ s: CachedSleepSession) -> Date {
-            cal.startOfDay(for: Date(timeIntervalSince1970: TimeInterval(s.endTs)))
-        }
-        var importedDays = Set<Date>()
-        for s in imported { importedDays.insert(endDay(s)) }
-        // `repo.sleeps` carries one winner per night (imported OR computed). Keep only its
-        // computed-only nights — the imported ones are already in `imported`, un-deduped.
-        let computedOnly = repo.sleeps.filter { !importedDays.contains(endDay($0)) }
-        return (imported + computedOnly).sorted { $0.startTs < $1.startTs }
     }
 
     // MARK: - 1. HERO — stage breakdown
@@ -212,9 +192,10 @@ struct SleepView: View {
         )
     }
 
-    /// "date · onset–wake" — the nav header's trailing line.
+    /// "date · onset–wake" — the nav header's trailing line. A day whose sleep crosses midnight
+    /// (onset and wake on different calendar dates) shows the span, e.g. "Fri 13 → Sat 14 Jun".
     private func headerLine(_ night: Night) -> String {
-        "\(night.dateLabel) · \(night.onsetText)–\(night.wakeText)"
+        "\(night.spanLabel) · \(night.onsetText)–\(night.wakeText)"
     }
 
     /// Full-width proportional stacked stage bar (fallback when no intervals).
@@ -600,28 +581,25 @@ struct SleepView: View {
     /// the hypnogram draws genuine segments instead of the synthetic reconstruction.
     private var latestNight: Night? { decodedNight(at: 0) }
 
-    /// The browsable BLOCK list: every sleep session un-deduplicated (incl. same-day naps / split
-    /// sleep) so ◀/▶ matches the export. Falls back to `repo.sleeps` (one-per-night) until the
-    /// fuller list loads, so the hero is never empty during the first frame. (#170)
+    /// The browsable block list: every sleep session un-deduplicated (incl. same-day naps / split
+    /// sleep). Falls back to `repo.sleeps` (one-per-night) until the fuller list loads, so the hero
+    /// is never empty during the first frame. (#170)
     private var navSessions: [CachedSleepSession] {
         allSessions.isEmpty ? repo.sleeps : allSessions
     }
 
-    /// The block `offset` sessions back from the most recent (0 = last night/last block), decoded
-    /// into a `Night`. Backs the hero's ◀/▶ navigation via the `navNight` cache — JSON-decodes, so it
-    /// only runs from `buildModel()` and the onChange handlers, never per render. The index clamp
-    /// is a belt-and-braces guard; the offset itself resets to 0 on every data change. (#160, #170)
-    private func decodedNight(at offset: Int) -> Night? {
-        let sleeps = navSessions
-        guard !sleeps.isEmpty else { return nil }
-        let idx = min(max(sleeps.count - 1 - offset, 0), sleeps.count - 1)
-        let s = sleeps[idx]
-        if let stages = decodeStages(s.stagesJSON), stages.total > 0 {
-            return Night(session: s, stages: stages)
+    /// The browsable DAY list: every block grouped by the calendar day it ENDS on (matching the
+    /// dashboard's per-night merge), newest day first, blocks within a day oldest→newest. Each day
+    /// is ONE ◀/▶ stop, so a split-sleep day reads as a single night and the "N nights ago" label
+    /// stays truthful — two blocks of the same day are never "1 night ago" AND "2 nights ago". (#170)
+    private var navDays: [[CachedSleepSession]] {
+        let cal = Calendar.current
+        func endDay(_ s: CachedSleepSession) -> Date {
+            cal.startOfDay(for: Date(timeIntervalSince1970: TimeInterval(s.endTs)))
         }
         let groups = Dictionary(grouping: navSessions, by: endDay)
         return groups.keys.sorted(by: >).map { key in
-            (groups[key] ?? []).sorted { $0.effectiveStartTs < $1.effectiveStartTs }
+            (groups[key] ?? []).sorted { $0.startTs < $1.startTs }
         }
     }
 
@@ -632,14 +610,12 @@ struct SleepView: View {
     private func mergeDay(_ sessions: [CachedSleepSession]) -> Night? {
         guard let first = sessions.first,
               let last = sessions.max(by: { $0.endTs < $1.endTs }) else { return nil }
-        // Use the EFFECTIVE onset (the user's corrected bedtime when present) so the merged night's
-        // timeline base, the "Asleep" label, and the hypnogram clock all reflect the edit. (#318)
-        let onset = first.effectiveStartTs, wake = last.endTs
+        let onset = first.startTs, wake = last.endTs
         var stages = Stages(awake: 0, light: 0, deep: 0, rem: 0)
         var segs: [SleepInterval] = []
         for s in sessions {
-            let shift = TimeInterval(s.effectiveStartTs - onset)
-            if let seg = decodeSegments(s.stagesJSON, sessionStart: s.effectiveStartTs), seg.stages.total > 0 {
+            let shift = TimeInterval(s.startTs - onset)
+            if let seg = decodeSegments(s.stagesJSON, sessionStart: s.startTs), seg.stages.total > 0 {
                 stages.awake += seg.stages.awake; stages.light += seg.stages.light
                 stages.deep  += seg.stages.deep;  stages.rem   += seg.stages.rem
                 for iv in seg.intervals {
@@ -655,14 +631,7 @@ struct SleepView: View {
         let synth = CachedSleepSession(startTs: onset, endTs: wake, efficiency: eff,
                                        restingHr: nil, avgHrv: nil, stagesJSON: nil)
         let realSegs = segs.count >= 2 ? segs.sorted { $0.start < $1.start } : nil
-        return Night(session: synth, stages: stages, realSegments: realSegs, sourceBlocks: sessions)
-    }
-
-    /// The real stored blocks composing the day at `offset` (for the stage-less stub Night, so its edit
-    /// affordance still targets a real row). Empty when out of range.
-    private func dayBlocks(at offset: Int) -> [CachedSleepSession] {
-        let days = navDays
-        return offset >= 0 && offset < days.count ? days[offset] : []
+        return Night(session: synth, stages: stages, realSegments: realSegs)
     }
 
     /// The merged Night for the DAY `offset` stops back from the most recent (0 = last night).
@@ -692,45 +661,6 @@ struct SleepView: View {
     @ViewBuilder
     private func nightNavHeader(trailing: String) -> some View {
         let lastIndex = max(navDays.count - 1, 0)
-        let title: LocalizedStringKey = nightOffset == 0 ? "Last night"
-            : (nightOffset == 1 ? "1 night ago" : "\(nightOffset) nights ago")
-        HStack(spacing: 12) {
-            Button { if nightOffset < lastIndex { nightOffset += 1 } } label: {
-                Image(systemName: "chevron.left")
-                    .font(StrandFont.headline)
-                    .foregroundStyle(nightOffset >= lastIndex ? StrandPalette.textTertiary : StrandPalette.accent)
-            }
-            .buttonStyle(.plain)
-            .disabled(nightOffset >= lastIndex)
-            .accessibilityLabel("Previous night")
-
-            SectionHeader(title, overline: "Sleep", trailing: trailing)
-
-            Button { if nightOffset > 0 { nightOffset -= 1 } } label: {
-                Image(systemName: "chevron.right")
-                    .font(StrandFont.headline)
-                    .foregroundStyle(nightOffset == 0 ? StrandPalette.textTertiary : StrandPalette.accent)
-            }
-            .buttonStyle(.plain)
-            .disabled(nightOffset == 0)
-            .accessibilityLabel("Next night")
-        }
-    }
-
-    /// The raw session row `offset` back from the newest block, clamped to bounds. Backs the honest
-    /// no-stage-data header when a navigated session doesn't decode to usable stages. (#160, #170)
-    private func sessionRow(at offset: Int) -> CachedSleepSession? {
-        let sleeps = navSessions
-        guard !sleeps.isEmpty else { return nil }
-        return sleeps[min(max(sleeps.count - 1 - offset, 0), sleeps.count - 1)]
-    }
-
-    /// Header above the hypnogram with ◀/▶ to browse past nights. ◀ goes older (increasing offset),
-    /// ▶ goes newer; each is disabled at its bound. The canonical SectionHeader carries the
-    /// hierarchy so the hero reads like every other section. (#160)
-    @ViewBuilder
-    private func nightNavHeader(trailing: String) -> some View {
-        let lastIndex = max(navSessions.count - 1, 0)
         let title: LocalizedStringKey = nightOffset == 0 ? "Last night"
             : (nightOffset == 1 ? "1 night ago" : "\(nightOffset) nights ago")
         HStack(spacing: 12) {
@@ -1227,16 +1157,13 @@ private struct Night {
     /// calendar day from wake) — e.g. "Fri 13 → Sat 14 Jun" — otherwise a single date. Lets an
     /// aggregated day that started the previous evening read honestly. (#170)
     var spanLabel: String {
-        let onsetDay = Date(timeIntervalSince1970: TimeInterval(session.effectiveStartTs))
+        let onsetDay = Date(timeIntervalSince1970: TimeInterval(session.startTs))
         let wakeDay  = Date(timeIntervalSince1970: TimeInterval(session.endTs))
         let cal = Calendar.current
         if cal.isDate(onsetDay, inSameDayAs: wakeDay) { return Night.dateFmt.string(from: onsetDay) }
         return "\(Night.spanFmt.string(from: onsetDay)) → \(Night.dateFmt.string(from: wakeDay))"
     }
 
-    // Clock for the Asleep/Woke row — the times people read at a glance. The "jmm" skeleton
-    // follows the device's 12-/24-hour setting ("11:42 PM" or "23:42") instead of forcing one
-    // on everyone, matching the HR-tooltip / workout times (#337).
     private static let timeFmt: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale.current
@@ -1250,97 +1177,6 @@ private struct Night {
     private static let spanFmt: DateFormatter = {
         let f = DateFormatter(); f.dateFormat = "EEE d"; return f
     }()
-}
-
-// MARK: - Wake-time editor
-
-/// Identifies the night being edited for `.sheet(item:)`. A night's `startTs` is its stable natural
-/// key (wake-time edits never move it), so it doubles as the sheet identity.
-private struct WakeEdit: Identifiable {
-    let detectedStartTs: Int   // immutable detected key the edit writes against
-    let bedTs: Int             // current effective onset (seeds the bed picker)
-    let wakeTs: Int            // current wake (seeds the wake picker)
-    let stagesJSON: String?
-    var id: Int { detectedStartTs }
-}
-
-/// A small sheet to hand-correct a night's bed (onset) and wake (end) times. Seeds both pickers with the
-/// current values; the wake picker is bounded to after the chosen bedtime. Hands the chosen unix-second
-/// (bed, wake) back via `onSave`. Pure presentation + a single async save — persistence lives in the repo.
-private struct SleepTimeEditor: View {
-    let onSave: (Int, Int) async -> Void
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var bed: Date
-    @State private var wake: Date
-    @State private var saving = false
-
-    init(bedTs: Int, wakeTs: Int, onSave: @escaping (Int, Int) async -> Void) {
-        self.onSave = onSave
-        _bed = State(initialValue: Date(timeIntervalSince1970: TimeInterval(bedTs)))
-        _wake = State(initialValue: Date(timeIntervalSince1970: TimeInterval(wakeTs)))
-    }
-
-    /// The wake instant to save: the picked wake TIME-OF-DAY landed on the FIRST occurrence strictly after
-    /// bedtime (within 24h). The Woke picker is time-only — its calendar day is always DERIVED from bed
-    /// here — so a wake can never be dragged onto an unrelated day. That independent wake-date drag was
-    /// what silently re-bucketed a night onto the wrong day and split its stages/totals across two days
-    /// (the edit-scramble half of #406). For a normal 23:00→07:00 night this resolves 07:00 to the next
-    /// morning; for a short evening nap it resolves to the same evening.
-    private func resolvedWake() -> Date {
-        let cal = Calendar.current
-        let hm = cal.dateComponents([.hour, .minute], from: wake)
-        // `nextDate(after:matching:)` returns the first instant with that hour:minute within 24h after the
-        // anchor, so starting one minute past bed keeps wake strictly after bedtime and inside (bed, bed+24h].
-        return cal.nextDate(after: bed.addingTimeInterval(60), matching: hm, matchingPolicy: .nextTime)
-            ?? bed.addingTimeInterval(8 * 3600)
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            Text("Edit sleep times").font(StrandFont.title2).foregroundStyle(StrandPalette.textPrimary)
-            Text("Correct when you went to bed and woke. Stages are re-derived from your data; the edit is kept through the next strap sync.")
-                .font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            NoopCard(padding: NoopMetrics.cardPadding, tint: StrandPalette.restColor) {
-                VStack(alignment: .leading, spacing: 10) {
-                    DatePicker("Asleep", selection: $bed,
-                               displayedComponents: [.date, .hourAndMinute])
-                        .datePickerStyle(.compact)
-                        .font(StrandFont.body)
-                        .tint(StrandPalette.restColor)
-                    Divider().overlay(StrandPalette.hairline)
-                    // Time-only on purpose — the wake's calendar day is derived from bed (see resolvedWake),
-                    // so an edit can't move the night to a different day and scramble its stages/totals (#406).
-                    DatePicker("Woke", selection: $wake,
-                               displayedComponents: [.hourAndMinute])
-                        .datePickerStyle(.compact)
-                        .font(StrandFont.body)
-                        .tint(StrandPalette.restColor)
-                }
-            }
-
-            HStack(spacing: NoopMetrics.gap) {
-                Button("Cancel") { dismiss() }
-                    .buttonStyle(.noopGhost)
-                    .disabled(saving)
-                Spacer()
-                Button(saving ? "Saving…" : "Save") {
-                    saving = true
-                    Task {
-                        await onSave(Int(bed.timeIntervalSince1970), Int(resolvedWake().timeIntervalSince1970))
-                        dismiss()
-                    }
-                }
-                .buttonStyle(.noopPrimary)
-                .disabled(saving)
-            }
-        }
-        .padding(NoopMetrics.screenPadding)
-        .frame(minWidth: 360)
-        .background(StrandPalette.surfaceOverlay)
-    }
 }
 
 // MARK: - Preview
