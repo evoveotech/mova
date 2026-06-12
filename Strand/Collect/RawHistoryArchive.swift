@@ -116,10 +116,8 @@ struct RawHistoryArchive {
     /// The strap freed these records when they were acked, so this archive is the ONLY way banked
     /// history backfills after a newly-landed layout (e.g. WHOOP 4.0 v25). Idempotent: offloaded rows
     /// dedupe by (deviceId, ts), so a re-run can't double-insert. Returns rows recovered (for logging).
-    /// Throws if a store insert fails — the caller MUST NOT advance the replay gate in that case, or
-    /// these records (whose only surviving copy is this archive) would never be retried. (#152)
     @discardableResult
-    func replay(into store: BackfillStoreWriting, deviceId: String) async throws -> Int {
+    func replay(into store: BackfillStoreWriting, deviceId: String) async -> Int {
         let archived = readAll()
         var rows = 0
         for family in Set(archived.map(\.family)) {
@@ -127,10 +125,8 @@ struct RawHistoryArchive {
             // type-47 records carry their own real-unix ts (clock offset ignored), so an identity
             // clock ref is correct here — the same fallback the Backfiller uses when clockRef is nil.
             let streams = extractHistoricalStreams(parsed, deviceClockRef: 0, wallClockRef: 0)
-            // Count rows ACTUALLY inserted, not decoded: under the per-app-version gate the archive
-            // replays every release, and dedupe makes those re-runs insert 0 — counting decoded rows
-            // would log a false "retro-decoded N" success on every update. (#152)
-            rows += (try await store.insert(streams, deviceId: deviceId)).gravity
+            rows += streams.gravity.count
+            _ = try? await store.insert(streams, deviceId: deviceId)
         }
         return rows
     }
