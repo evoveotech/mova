@@ -4,9 +4,11 @@ NOOP is a standalone, fully **offline** companion app for WHOOP straps (4.0 and 
 directly with the strap over Bluetooth Low Energy — **no WHOOP account, no
 cloud** — stores everything on-device in SQLite, imports your WHOOP and Apple Health exports,
 and computes recovery, strain, HRV and sleep locally. The macOS app (in `Strand/`) is the
-reference implementation; Android (in `android/`) is a full, shipped app, and iOS is a
-build-from-source-only target (build it yourself in Xcode — see [docs/IOS.md](IOS.md); not on the
-App Store/TestFlight to stay anonymous). It shares NOOP's analysis code, so its results match
+reference implementation (installable via the Homebrew cask); Android (in `android/`) is a full,
+shipped app (sideload the `.apk`); and iOS ships as an **unsigned `.ipa` you sideload** with
+AltStore/SideStore — signed on your own iPhone with your own free Apple ID, so there's no App
+Store or developer account and NOOP stays anonymous (see [docs/IOS.md](IOS.md); you can still
+build it yourself in Xcode). It shares NOOP's analysis code, so its results match
 macOS; it is newer and less battle-tested, with live BLE on a physical iPhone not yet fully
 validated.
 
@@ -336,7 +338,7 @@ time:
 - **Daily mood check-in** — log how you feel each day in a few taps. Stored on-device alongside
   the rest of your history.
 - **Correlations** — once you've logged enough days, NOOP lines your mood up against your own
-  **Charge, Rest, HRV** and other metrics, so you can see what actually moves it (e.g. "lower
+  **recovery, sleep, HRV** and other metrics, so you can see what actually moves it (e.g. "lower
   HRV days tend to read lower mood").
 - **Non-clinical by design** — this is a personal self-reflection log, **not** a mental-health
   assessment, diagnosis or therapy. It never leaves your device.
@@ -380,7 +382,7 @@ composition and more. Large exports take a minute or two.
 
 ### Nutrition (CSV)
 Import a daily-nutrition CSV exported from **Cronometer** or **MacroFactor** to bring calories and
-macros onto the same timeline as your Charge, Rest and HRV — so you can explore and correlate
+macros onto the same timeline as your recovery, sleep and HRV — so you can explore and correlate
 food against how you feel. Parsed locally; nothing is uploaded.
 
 ### WHOOP Strap (Live BLE)
@@ -485,7 +487,7 @@ of history. On-device and approximate — informational only, **not** a diagnosi
 `SettingsView.swift`:
 
 - **Profile** — age, sex, weight, height, and max heart rate (auto-estimated via Tanaka, or a
-  manual override). These power your zones, calorie estimates and Charge baselines.
+  manual override). These power your zones, calorie estimates and recovery baselines.
 - **Step calibration** — tune the stride/step estimate to your own walking so step and distance
   figures read closer to reality.
 - **Units** — choose your preferred measurement units (metric / imperial) across the app.

@@ -50,6 +50,15 @@ struct SleepView: View {
     /// `decodedNight` JSON-decodes, which must never run per body pass (1Hz HR ticks). (#160)
     @State private var navNight: Night?
 
+    /// Every sleep BLOCK, UN-deduplicated — `repo.sleeps` keeps one session per night for the
+    /// dashboard, which collapses split-sleep nights (a nap + a main sleep on the same day) into
+    /// a single block. The hero's ◀/▶ should be able to browse each individual block so it lines
+    /// up with the export. Derived locally from reads SleepView already has (`repo.sleepSessions`
+    /// = all imported sessions un-deduped, plus the computed-only nights `repo.sleeps` already
+    /// resolved) so Repository stays untouched. Oldest→newest. Falls back to `repo.sleeps` until
+    /// loaded. (#170)
+    @State private var allSessions: [CachedSleepSession] = []
+
     var body: some View {
         // Resolve the memoized model for THIS render. `dataKey` is O(1)-ish (counts + last-row
         // identity), so comparing it every render is cheap. When it matches the cached key we
@@ -107,228 +116,37 @@ struct SleepView: View {
                     navNight = nil
                 }
             }
-        }
-    }
-
-    // MARK: - 0. REST HERO — scenic backdrop + sleep-performance gauge (Bevel)
-
-    /// The fill fraction (0…1) the Rest hero gauge animates to — the night's sleep-performance
-    /// score over 100. 0 when no score exists (the headline-hours hero shows instead). Cheap, so
-    /// it's read every render to drive the draw-in animation.
-    private func heroScoreFraction(_ model: SleepModel?) -> Double {
-        guard let p = model?.performance.latest else { return 0 }
-        return min(max(p / 100.0, 0), 1)
-    }
-
-    /// The Rest world's opening: a scenic indigo backdrop with — when the night carries a 0–100
-    /// sleep-performance score — a layered `BevelGauge` in the Rest gradient; otherwise a big
-    /// SF-Rounded hours-slept headline over the same backdrop. A `SourceBadge` states whether the
-    /// score is WHOOP's own imported figure or NOOP's on-device estimate. Presentation-only — the
-    /// number comes straight from the existing `model.performance.latest` / hours computation. (Bevel)
-    @ViewBuilder
-    private func restHero(_ model: SleepModel) -> some View {
-        let score = model.performance.latest
-        let frac = heroScoreFraction(model)
-        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            SectionHeader("Sleep performance", overline: "Last night", trailing: "Rest")
-            ZStack {
-                ScenicHeroBackground(domain: .rest)
-                    .clipShape(RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous))
-                VStack(spacing: 14) {
-                    if let score {
-                        BevelGauge(
-                            fraction: frac,
-                            stops: StrandPalette.restGradient.stops,
-                            tipColor: StrandPalette.restColor,
-                            numberText: "\(Int(score.rounded()))",
-                            captionText: "of 100",
-                            stateText: sleepScoreWord(score),
-                            diameter: 184,
-                            lineWidth: 15,
-                            animatedFraction: heroFraction
-                        )
-                        .padding(.top, 4)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("Sleep performance \(Int(score.rounded())) of 100")
-                    } else {
-                        // No 0–100 score for the night — lead with hours slept as a big rounded headline.
-                        VStack(spacing: 4) {
-                            Text(durationText(model.night.stages.asleep))
-                                .font(StrandFont.number(46))
-                                .foregroundStyle(StrandPalette.restBright)
-                            Text("asleep last night")
-                                .font(StrandFont.subhead)
-                                .foregroundStyle(StrandPalette.textSecondary)
-                        }
-                        .padding(.vertical, 18)
-                        .accessibilityElement(children: .combine)
-                    }
-                    SourceBadge(score != nil ? sleepScoreSource(model) : "On-device", tint: StrandPalette.restColor)
-                }
-                .padding(20)
-                .frame(maxWidth: .infinity)
+            // Load EVERY sleep block (un-deduplicated) so the hero's ◀/▶ can browse split-sleep
+            // naps the dashboard collapses. Re-runs whenever a sync/import bumps refreshSeq.
+            // Snaps the browse back to the newest block once the fuller list arrives. (#170)
+            .task(id: repo.refreshSeq) {
+                allSessions = await loadAllSessions()
+                nightOffset = 0
+                navNight = nil
             }
         }
     }
 
-    /// A short Rest state word for the hero gauge — same banding the synthesis hero uses.
-    private func sleepScoreWord(_ score: Double) -> String {
-        switch score {
-        case ..<50:  return "Poor"
-        case ..<70:  return "Fair"
-        case ..<85:  return "Good"
-        default:     return "Optimal"
+    /// Build the UN-deduplicated block list locally, WITHOUT touching Repository: start from every
+    /// imported session (`repo.sleepSessions` is not collapsed per-night), then add the nights that
+    /// only the on-device computed source covers — those are exactly the `repo.sleeps` winners whose
+    /// end-day no imported session lands on. This reproduces the dashboard's imported-wins / computed-
+    /// fills merge while preserving same-day naps + split sleep. Oldest→newest by onset. (#170)
+    @MainActor
+    private func loadAllSessions() async -> [CachedSleepSession] {
+        let now = Int(Date().timeIntervalSince1970)
+        let span = 4000 * 86_400
+        let imported = await repo.sleepSessions(from: now - span, to: now + 86_400, limit: 4000)
+        let cal = Calendar.current
+        func endDay(_ s: CachedSleepSession) -> Date {
+            cal.startOfDay(for: Date(timeIntervalSince1970: TimeInterval(s.endTs)))
         }
-    }
-
-    /// Whether the night's sleep-performance score is WHOOP's own imported figure or NOOP's
-    /// on-device approximation — so the hero is honest about provenance, like Today's badges.
-    private func sleepScoreSource(_ model: SleepModel) -> LocalizedStringKey {
-        if let lastDay = repo.days.last?.day, repo.importedSleep[lastDay]?.performancePct != nil {
-            return "Whoop"
-        }
-        return "On-device"
-    }
-
-    // MARK: - 0b. SLEEP MARKS — tap to log "going to sleep" / "I'm awake" (#461, Phase 1)
-
-    /// A compact additive card with two buttons. Tapping logs a timestamped sleep-mark — persisted to
-    /// the `sleep_mark` metric series AND appended to the shareable strap log — then confirms with a
-    /// haptic and a transient line. LOGGING ONLY: a mark never touches the sleep detector or the night
-    /// boundaries on this screen; it's a record for later tap-driven sleep bounds + calibration.
-    @ViewBuilder
-    private var sleepMarkCard: some View {
-        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            SectionHeader("Sleep marks", overline: "Tap to log", trailing: "Phase 1")
-            NoopCard(tint: StrandPalette.restColor) {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Tap when you're heading to bed or when you wake. Each tap is logged with the time — it doesn't change tonight's detected sleep.")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: NoopMetrics.gap) {
-                        Button { logMark(.bedtime) } label: {
-                            Label("Going to sleep", systemImage: "moon.zzz.fill")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.noopSecondary)
-                        .accessibilityLabel("Log going to sleep")
-
-                        Button { logMark(.wake) } label: {
-                            Label("I'm awake", systemImage: "sun.max.fill")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.noopSecondary)
-                        .accessibilityLabel("Log waking up")
-                    }
-                    if let lastMark {
-                        Text(lastMark.confirmation)
-                            .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.restColor)
-                            .transition(.opacity)
-                            .accessibilityLabel(lastMark.confirmation)
-                    }
-                }
-            }
-        }
-        // A success haptic lands when a new mark is captured (value-driven, not per-tap), matching the
-        // app's sparse tactile vocabulary. No-op on macOS.
-        .strandHaptic(.success, trigger: lastMark?.tsMs ?? 0)
-    }
-
-    /// Persist + log a tapped mark. Optimistically shows the confirmation immediately, fires the
-    /// haptic via `lastMark`, appends the human-readable strap-log line, then writes the metric-series
-    /// row through the repo's live store handle (no new Repository API, no schema change). The write is
-    /// idempotent by (deviceId, day, key). (#461)
-    private func logMark(_ type: SleepMarkType) {
-        let mark = SleepMark(type: type)
-        withAnimation(.easeOut(duration: 0.2)) { lastMark = mark }
-        // The shareable strap log is the human-readable surface that lands in a debug export.
-        live.append(log: mark.logLine)
-        Task {
-            guard let store = await repo.storeHandle() else { return }
-            try? await store.upsertMetricSeries([mark.metricPoint], deviceId: repo.deviceId)
-        }
-    }
-
-    // MARK: - 0. REST HERO — scenic backdrop + sleep-performance gauge (Bevel)
-
-    /// The fill fraction (0…1) the Rest hero gauge animates to — the night's sleep-performance
-    /// score over 100. 0 when no score exists (the headline-hours hero shows instead). Cheap, so
-    /// it's read every render to drive the draw-in animation.
-    private func heroScoreFraction(_ model: SleepModel?) -> Double {
-        guard let p = model?.performance.latest else { return 0 }
-        return min(max(p / 100.0, 0), 1)
-    }
-
-    /// The Rest world's opening: a scenic indigo backdrop with — when the night carries a 0–100
-    /// sleep-performance score — a layered `BevelGauge` in the Rest gradient; otherwise a big
-    /// SF-Rounded hours-slept headline over the same backdrop. A `SourceBadge` states whether the
-    /// score is WHOOP's own imported figure or NOOP's on-device estimate. Presentation-only — the
-    /// number comes straight from the existing `model.performance.latest` / hours computation. (Bevel)
-    @ViewBuilder
-    private func restHero(_ model: SleepModel) -> some View {
-        let score = model.performance.latest
-        let frac = heroScoreFraction(model)
-        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            SectionHeader("Sleep performance", overline: "Last night", trailing: "Rest")
-            ZStack {
-                ScenicHeroBackground(domain: .rest)
-                    .clipShape(RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous))
-                VStack(spacing: 14) {
-                    if let score {
-                        BevelGauge(
-                            fraction: frac,
-                            stops: StrandPalette.restGradient.stops,
-                            tipColor: StrandPalette.restColor,
-                            numberText: "\(Int(score.rounded()))",
-                            captionText: "of 100",
-                            stateText: sleepScoreWord(score),
-                            diameter: 184,
-                            lineWidth: 15,
-                            animatedFraction: heroFraction
-                        )
-                        .padding(.top, 4)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("Sleep performance \(Int(score.rounded())) of 100")
-                    } else {
-                        // No 0–100 score for the night — lead with hours slept as a big rounded headline.
-                        VStack(spacing: 4) {
-                            Text(durationText(model.night.stages.asleep))
-                                .font(StrandFont.number(46))
-                                .foregroundStyle(StrandPalette.restBright)
-                            Text("asleep last night")
-                                .font(StrandFont.subhead)
-                                .foregroundStyle(StrandPalette.textSecondary)
-                        }
-                        .padding(.vertical, 18)
-                        .accessibilityElement(children: .combine)
-                    }
-                    SourceBadge(score != nil ? sleepScoreSource(model) : "On-device", tint: StrandPalette.restColor)
-                }
-                .padding(20)
-                .frame(maxWidth: .infinity)
-            }
-        }
-    }
-
-    /// A short Rest state word for the hero gauge — same banding the synthesis hero uses.
-    private func sleepScoreWord(_ score: Double) -> String {
-        switch score {
-        case ..<50:  return "Poor"
-        case ..<70:  return "Fair"
-        case ..<85:  return "Good"
-        default:     return "Optimal"
-        }
-    }
-
-    /// Whether the night's sleep-performance score is WHOOP's own imported figure or NOOP's
-    /// on-device approximation — so the hero is honest about provenance, like Today's badges.
-    private func sleepScoreSource(_ model: SleepModel) -> LocalizedStringKey {
-        if let lastDay = repo.days.last?.day, repo.importedSleep[lastDay]?.performancePct != nil {
-            return "Whoop"
-        }
-        return "On-device"
+        var importedDays = Set<Date>()
+        for s in imported { importedDays.insert(endDay(s)) }
+        // `repo.sleeps` carries one winner per night (imported OR computed). Keep only its
+        // computed-only nights — the imported ones are already in `imported`, un-deduped.
+        let computedOnly = repo.sleeps.filter { !importedDays.contains(endDay($0)) }
+        return (imported + computedOnly).sorted { $0.startTs < $1.startTs }
     }
 
     // MARK: - 1. HERO — stage breakdown
@@ -783,12 +601,19 @@ struct SleepView: View {
     /// the hypnogram draws genuine segments instead of the synthetic reconstruction.
     private var latestNight: Night? { decodedNight(at: 0) }
 
-    /// The night `offset` sleep-sessions back from the most recent (0 = last night), decoded into
-    /// a `Night`. Backs the hero's ◀/▶ navigation via the `navNight` cache — JSON-decodes, so it
+    /// The browsable BLOCK list: every sleep session un-deduplicated (incl. same-day naps / split
+    /// sleep) so ◀/▶ matches the export. Falls back to `repo.sleeps` (one-per-night) until the
+    /// fuller list loads, so the hero is never empty during the first frame. (#170)
+    private var navSessions: [CachedSleepSession] {
+        allSessions.isEmpty ? repo.sleeps : allSessions
+    }
+
+    /// The block `offset` sessions back from the most recent (0 = last night/last block), decoded
+    /// into a `Night`. Backs the hero's ◀/▶ navigation via the `navNight` cache — JSON-decodes, so it
     /// only runs from `buildModel()` and the onChange handlers, never per render. The index clamp
-    /// is a belt-and-braces guard; the offset itself resets to 0 on every data change. (#160)
+    /// is a belt-and-braces guard; the offset itself resets to 0 on every data change. (#160, #170)
     private func decodedNight(at offset: Int) -> Night? {
-        let sleeps = repo.sleeps
+        let sleeps = navSessions
         guard !sleeps.isEmpty else { return nil }
         let idx = min(max(sleeps.count - 1 - offset, 0), sleeps.count - 1)
         let s = sleeps[idx]
@@ -801,10 +626,10 @@ struct SleepView: View {
         return nil
     }
 
-    /// The raw session row `offset` back from the newest, clamped to bounds. Backs the honest
-    /// no-stage-data header when a navigated session doesn't decode to usable stages. (#160)
+    /// The raw session row `offset` back from the newest block, clamped to bounds. Backs the honest
+    /// no-stage-data header when a navigated session doesn't decode to usable stages. (#160, #170)
     private func sessionRow(at offset: Int) -> CachedSleepSession? {
-        let sleeps = repo.sleeps
+        let sleeps = navSessions
         guard !sleeps.isEmpty else { return nil }
         return sleeps[min(max(sleeps.count - 1 - offset, 0), sleeps.count - 1)]
     }
@@ -814,7 +639,7 @@ struct SleepView: View {
     /// hierarchy so the hero reads like every other section. (#160)
     @ViewBuilder
     private func nightNavHeader(trailing: String) -> some View {
-        let lastIndex = max(repo.sleeps.count - 1, 0)
+        let lastIndex = max(navSessions.count - 1, 0)
         let title: LocalizedStringKey = nightOffset == 0 ? "Last night"
             : (nightOffset == 1 ? "1 night ago" : "\(nightOffset) nights ago")
         HStack(spacing: 12) {

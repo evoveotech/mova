@@ -80,6 +80,11 @@ public func extractHistoricalStreams(_ parsed: [ParsedFrame],
             // (FIX #72); a normal strap is unchanged (offset < threshold).
             guard let rawTs = p["unix"]?.intValue else { continue }
             let ts = correctedWall(rawTs)
+            // v26 PPG buffer: stash the waveform for the post-loop HR estimator. A v26 record carries
+            // no heart_rate/spo2/gravity, so it adds nothing to the branches below — handled here only.
+            if let samples = p["ppg_waveform"]?.intArrayValue, !samples.isEmpty {
+                ppgRecords.append((ts: ts, samples: samples))
+            }
             if let bpm = p["heart_rate"]?.intValue, bpm != 0 {  // skip startup hr=0
                 out.hr.append(HRSample(ts: ts, bpm: bpm))
             }
