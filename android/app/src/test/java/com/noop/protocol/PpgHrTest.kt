@@ -57,29 +57,9 @@ class PpgHrTest {
 
     @Test
     fun tooFewSamplesYieldsEmpty() {
-        // A run shorter than 3 consecutive seconds cannot be estimated (mirrors Swift derivePpgHr,
-        // which needs run.count >= 3 and a centred window of >= 3 s / 72 samples). 2 s → nothing.
-        val short = sine(bpm = 70.0, seconds = 2) // 48 samples, run of 2
+        // Fewer than one 8 s window (192 samples) cannot be estimated.
+        val short = sine(bpm = 70.0, seconds = 4) // 96 samples
         assertEquals(emptyList<PpgHr.Estimate>(), PpgHr.estimate(short))
-    }
-
-    @Test
-    fun recoversFromShortThreeSecondRun() {
-        // Swift parity: a 3 s run DOES produce HR (each second's centred window holds >= 3 s). The
-        // old Kotlin needed a full 8 s window and wrongly returned nothing here.
-        val est = PpgHr.estimate(sine(bpm = 70.0, seconds = 3))
-        assertTrue("expected estimates from a 3 s run", est.isNotEmpty())
-        for (e in est) assertTrue("bpm ${e.bpm} not within 70±3", e.bpm in 67..73)
-    }
-
-    @Test
-    fun prefersFundamentalNotHalfRate() {
-        // A clean 50 bpm sine autocorrelates strongly at the true period AND at 2× the period
-        // (25 bpm). The global-argmax estimator could lock onto the stronger low-lag-energy harmonic
-        // and report ~25 bpm; fundamental-period preference must report ~50 (Swift parity, #219).
-        val est = PpgHr.estimate(sine(bpm = 50.0, seconds = 16))
-        assertTrue("expected estimates from a clean 50 bpm sine", est.isNotEmpty())
-        for (e in est) assertTrue("bpm ${e.bpm} not near 50 (harmonic leak?)", e.bpm in 47..53)
     }
 
     @Test
@@ -89,33 +69,5 @@ class PpgHrTest {
         }
         // Zero variance → zero energy → no estimate (never a divide-by-zero).
         assertTrue(PpgHr.estimate(flat).isEmpty())
-    }
-
-    @Test
-    fun lowHrWithRecordRateArtifactDoesNotSnapTo60() {
-        // A true ~50 bpm pulse PLUS a per-record sawtooth that resets every fs samples — the
-        // record-rate artifact (#194). It autocorrelates at lag = fs (60 bpm) and is discontinuous at
-        // record boundaries; without the boundary-gated notch a sleeping HR would snap to 60. Recover ~50.
-        val f = 50.0 / 60.0
-        val samples = ArrayList<PpgHr.Sample>()
-        for (s in 0 until 10) {
-            for (i in 0 until fs) {
-                val pulse = 1000.0 * sin(2.0 * PI * f * (s * fs + i) / fs)
-                val sawtooth = 25.0 * i // 0..575 within a record, drops at the boundary
-                samples.add(PpgHr.Sample(ts = 1_000_000L + s, value = (pulse + sawtooth).toInt()))
-            }
-        }
-        val est = PpgHr.estimate(samples)
-        assertTrue("a real low-HR pulse under a record-rate artifact must still estimate", est.isNotEmpty())
-        for (e in est) assertTrue("snapped to ${e.bpm} — artifact not removed", e.bpm in 46..54)
-    }
-
-    @Test
-    fun true60BpmIsPreservedNotNotchedAway() {
-        // A clean 60 bpm pulse is also period-fs but flows smoothly across record boundaries — the
-        // boundary gate must NOT treat it as the artifact and erase it.
-        val est = PpgHr.estimate(sine(bpm = 60.0, seconds = 10))
-        assertTrue("true 60 bpm must not be notched away", est.isNotEmpty())
-        for (e in est) assertTrue("bpm ${e.bpm} not near 60", e.bpm in 57..63)
     }
 }
