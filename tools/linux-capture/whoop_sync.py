@@ -923,10 +923,6 @@ def main():
     sp.add_argument("--stall", type=float, default=15.0)
     sp.add_argument("--max", type=float, default=3000.0)
     sp.add_argument("--tries", type=int, default=6)
-    sp.add_argument("--emit-frames", default=None, metavar="PATH",
-                    help="stream each PERSISTED frame as JSONL to PATH (a file or FIFO), or '-' for "
-                         "stdout (diagnostics then go to stderr). Lets a separate consumer receive "
-                         "the live frame feed; this tool stays upload-agnostic.")
     sp.add_argument("--clock-threshold", type=int, default=30, metavar="SECONDS",
                     help="set the strap clock first if it has drifted more than this (default 30)")
     sp.add_argument("--no-clock-check", action="store_true",
