@@ -55,6 +55,12 @@ jobs:
           echo "Merging upstream/main into main..."
           git merge upstream/main --allow-unrelated-histories -X theirs -m "Merge upstream changes from NoopApp/noop [skip ci]"
 
+      - name: Pull latest from origin
+        if: steps.check_upstream.outputs.has_changes == 'true'
+        run: |
+          echo "Pulling latest changes from origin..."
+          git pull origin main --rebase -X theirs
+
       - name: Push changes
         if: steps.check_upstream.outputs.has_changes == 'true'
         run: |
