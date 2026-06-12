@@ -803,10 +803,15 @@ struct SettingsView: View {
                 // text there; macOS is wide enough to keep the icons. No trailing Spacer/ProgressView
                 // inside this HStack — either would steal a share of the equal-width row. (#188)
                 HStack(spacing: 12) {
+                    // Three labelled buttons must share a narrow iPhone row without wrapping mid-word
+                    // (the labels otherwise broke to one character per line). Equal width + shrink-to-fit
+                    // keeps each on a single line; the icon stays. (#175)
                     Button {
                         runExport()
                     } label: {
-                        backupButtonLabel("Export…", systemImage: "square.and.arrow.up")
+                        Label("Export…", systemImage: "square.and.arrow.up")
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .frame(maxWidth: .infinity).padding(.horizontal, 6)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(StrandPalette.accent)
@@ -815,7 +820,9 @@ struct SettingsView: View {
                     Button {
                         runImport()
                     } label: {
-                        backupButtonLabel("Import…", systemImage: "square.and.arrow.down")
+                        Label("Import…", systemImage: "square.and.arrow.down")
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .frame(maxWidth: .infinity).padding(.horizontal, 6)
                     }
                     .buttonStyle(.bordered)
                     .tint(StrandPalette.accent)
@@ -825,7 +832,8 @@ struct SettingsView: View {
                         runCsvExport()
                     } label: {
                         Label("Export CSV…", systemImage: "tablecells")
-                            .padding(.horizontal, 6)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .frame(maxWidth: .infinity).padding(.horizontal, 6)
                     }
                     .buttonStyle(.bordered)
                     .tint(StrandPalette.accent)
