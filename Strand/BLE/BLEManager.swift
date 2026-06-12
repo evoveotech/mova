@@ -990,9 +990,6 @@ public final class BLEManager: NSObject, ObservableObject {
         backfillTimeout = nil
         backfillFrameQueue.removeAll()
         log("Backfill: session ended — reason=\(reason)")
-        // Inactivity reminder (#419): read-only hook on the natural offload completion (no cadence
-        // change). Only on a true HISTORY_COMPLETE — a timeout/disconnect didn't bring a fresh window.
-        if reason == "HISTORY_COMPLETE" { maybeBuzzInactivity() }
         // Success-side summary (#150 forensics): we logged failures (decoded-to-0) but never successes,
         // so a strap log couldn't tell a banking strap from a broken one. Emit the per-session persistence
         // tally whenever anything actually landed — the win-rate signal a log previously lacked.
@@ -1000,12 +997,6 @@ public final class BLEManager: NSObject, ObservableObject {
            let summary = Backfiller.sessionSummaryLine(rows: bf.sessionRowsPersisted, motion: bf.sessionMotionRows, nights: bf.sessionNights) {
             log(summary)
         }
-        // #364 auto-continue spin-detector: did THIS session move the strap's trim cursor? Compare the
-        // Backfiller's current high-water trim against where it stood when the previous session ended.
-        // A frozen cursor (console-only / strap refusing to trim) ⇒ don't re-kick (it would spin forever).
-        let currentTrim = backfiller?.lastAckedTrim
-        let trimAdvanced = currentTrim != nil && currentTrim != lastSessionEndTrim
-        lastSessionEndTrim = currentTrim
         // Honest sync outcome for a cloud-free user (mirrors Android exitBackfilling, ed6a31d):
         // HISTORY_COMPLETE stamps lastSyncedAt + clears any error; the idle-watchdog timeout surfaces
         // a non-silent error. A disconnect mid-sync bypasses this path (didDisconnectPeripheral resets
