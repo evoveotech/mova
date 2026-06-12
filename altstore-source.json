@@ -18,114 +18,6 @@
       "screenshotURLs": [],
       "versions": [
         {
-          "version": "2.8.3",
-          "buildVersion": "46",
-          "date": "2026-06-13",
-          "localizedDescription": "iOS fix: imported data + strap sync no longer stuck on locked-device data protection (#222).",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.8.3/NOOP-v2.8.3-ios.ipa",
-          "size": 5779986,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.8.2",
-          "buildVersion": "45",
-          "date": "2026-06-13",
-          "localizedDescription": "Cross-platform parity: Android scoring now matches macOS & iOS (#219).",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.8.2/NOOP-v2.8.2-ios.ipa",
-          "size": 5776857,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.8.1",
-          "buildVersion": "44",
-          "date": "2026-06-13",
-          "localizedDescription": "Battery + responsiveness: sync backoff, instant post-sync scoring, lighter notification.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.8.1/NOOP-v2.8.1-ios.ipa",
-          "size": 5778200,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.8.0",
-          "buildVersion": "43",
-          "date": "2026-06-13",
-          "localizedDescription": "New: Week in review, live body console, live HR time axis, fresher charts.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.8.0/NOOP-v2.8.0-ios.ipa",
-          "size": 5778201,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.7.0",
-          "buildVersion": "42",
-          "date": "2026-06-13",
-          "localizedDescription": "Big fix wave: clock/reconnect/local-LLM/Explore/weight + more.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.7.0/NOOP-v2.7.0-ios.ipa",
-          "size": 5583696,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.6.10",
-          "buildVersion": "41",
-          "date": "2026-06-12",
-          "localizedDescription": "5/MG deep-data: live R22 flag-accept + deep-packet confirmation.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.6.10/NOOP-v2.6.10-ios.ipa",
-          "size": 5574022,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.6.9",
-          "buildVersion": "40",
-          "date": "2026-06-12",
-          "localizedDescription": "What's New screen fits iPhone; Today's Synthesis cards align.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.6.9/NOOP-v2.6.9-ios.ipa",
-          "size": 5570768,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.6.8",
-          "buildVersion": "39",
-          "date": "2026-06-12",
-          "localizedDescription": "iPhone import now handles iCloud + large export files.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.6.8/NOOP-v2.6.8-ios.ipa",
-          "size": 5570192,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.6.7",
-          "buildVersion": "38",
-          "date": "2026-06-12",
-          "localizedDescription": "More-tab icons no longer flicker green to blue.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.6.7/NOOP-v2.6.7-ios.ipa",
-          "size": 5563111,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.6.6",
-          "buildVersion": "37",
-          "date": "2026-06-12",
-          "localizedDescription": "iPhone Workouts table now fits the screen (scrolls sideways).",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.6.6/NOOP-v2.6.6-ios.ipa",
-          "size": 5563120,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.6.5",
-          "buildVersion": "36",
-          "date": "2026-06-12",
-          "localizedDescription": "Broadcast heart rate to Garmin/Zwift/gym (WHOOP 5.0/MG, opt-in).",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.6.5/NOOP-v2.6.5-ios.ipa",
-          "size": 5562685,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.6.4",
-          "buildVersion": "35",
-          "date": "2026-06-12",
-          "localizedDescription": "Workout names now read as proper words; Intelligence Rest duration fixed.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.6.4/NOOP-v2.6.4-ios.ipa",
-          "size": 5560368,
-          "minOSVersion": "17.0"
-        },
-        {
           "version": "2.6.3",
           "buildVersion": "34",
           "date": "2026-06-12",
@@ -145,12 +37,12 @@
           "NSHealthUpdateUsageDescription": "NOOP writes the metrics it computes from your strap back into Apple Health, on-device and only when you allow it."
         }
       },
-      "version": "2.8.3",
-      "buildVersion": "46",
-      "versionDate": "2026-06-13",
-      "versionDescription": "iOS fix: imported data + strap sync no longer stuck on locked-device data protection (#222).",
-      "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.8.3/NOOP-v2.8.3-ios.ipa",
-      "size": 5779986,
+      "version": "2.6.3",
+      "buildVersion": "34",
+      "versionDate": "2026-06-12",
+      "versionDescription": "Universal Mac build (Intel + Apple Silicon); iPhone import .zip fix; AltStore source added.",
+      "downloadURL": "https://github.com/NoopApp/noop/releases/download/v2.6.3/NOOP-v2.6.3-ios.ipa",
+      "size": 5557963,
       "minOSVersion": "17.0"
     }
   ],
