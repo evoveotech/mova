@@ -1075,6 +1075,12 @@ public final class BLEManager: NSObject, ObservableObject {
     ///     actually flowing in realtime — the prize. (During an offload, type-0x2F is just banked
     ///     history, already handled by the Backfiller, so we only count the live ones.)
     /// Frame layout (5/MG puffin envelope): packet_type @ byte 8, the responded-to cmd @ byte 10.
+    ///
+    /// #174 cooldown: when an offload ENDS, the strap can keep flushing a few trailing type-0x2F
+    /// records AFTER `backfilling` has already flipped false. Those are tail-end HISTORY, not live —
+    /// counting them as "live deep packets" was a false positive. So we stamp `lastOffloadFrameAt` on
+    /// every offload frame (and at HISTORY_COMPLETE) and refuse to count a non-offload 0x2F as live
+    /// within `deepPacketLiveCooldownSeconds` of it. The flag-ACK counting (1) is unchanged.
     private func noteWhoop5R22Telemetry(_ frame: [UInt8], duringOffload: Bool) {
         guard frame.count > 10 else { return }
         if frame[8] == 0x24, frame[10] == WhoopCommand.setConfig.rawValue {
@@ -1084,7 +1090,20 @@ public final class BLEManager: NSObject, ObservableObject {
                 log("Deep-data: strap ACCEPTED all \(total)/\(total) R22 flags ✓ — keep it on; watching for deep packets.")
             }
         }
-        if frame[8] == 0x2F, !duringOffload {
+        if frame[8] == 0x2F {
+            if duringOffload {
+                // Trailing-history reference point: a 0x2F arriving during the offload is banked
+                // history (handled by the Backfiller). Remember when it landed so the cooldown below
+                // can discount the few that dribble in just after the session ends.
+                lastOffloadFrameAt = Date()
+                return
+            }
+            // Cooldown guard: a 0x2F within deepPacketLiveCooldownSeconds of the last offload
+            // frame/HISTORY_COMPLETE is a trailing historical record, not the live R22 stream.
+            if let last = lastOffloadFrameAt,
+               Date().timeIntervalSince(last) < BLEManager.deepPacketLiveCooldownSeconds {
+                return
+            }
             state.deepPacketsThisSession += 1
             if state.deepPacketsThisSession == 1 {
                 log("Deep-data: 🎯 FIRST live deep (R22, type-0x2F) packet received — this is it. Please keep wearing it and share your strap log on #174.")
@@ -1518,6 +1537,7 @@ extension BLEManager: CBCentralManagerDelegate {
         state.consoleChunksThisSession = 0
         state.r22FlagsAccepted = 0
         state.deepPacketsThisSession = 0
+        lastOffloadFrameAt = nil   // #174: don't carry a stale cooldown reference into the next session
         backfillTimeout?.cancel()
         backfillTimeout = nil
         backfillFrameQueue.removeAll()
