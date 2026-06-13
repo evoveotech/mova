@@ -22,7 +22,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -309,6 +308,77 @@ fun InsightsScreen(vm: AppViewModel) {
         // --- Mind: daily mood check-in + mood ↔ body correlations (Swift Mind-lane
         //     mirror; storage contract + footnote shared verbatim across platforms) ---
         MindSection(vm)
+
+        Spacer(Modifier.height(Metrics.sectionGap - 20.dp))
+
+        // --- Personal experiment (LOCAL ONLY n-of-1 protocol) ------------------
+        run {
+            // Candidates are gated to behaviours the user actually has data for —
+            // logged journal questions ∪ imported wording, minus hidden — NOT the
+            // starter catalog (triage fix a/b). Empty → real empty-state guard.
+            val candidates = experimentCandidates(behaviours, importedQuestions, hiddenQuestions, experimentBehaviour)
+            val expOutcome = Outcome.entries.firstOrNull { it.outcomeName == experimentOutcomeName } ?: Outcome.Recovery
+            val resolvedBehaviour = resolveExperimentBehaviour(candidates, experimentBehaviour)
+            val snapshot = remember(model, behaviours, experimentStartedDay, experimentOutcomeName, experimentDurationDays, experimentBaselineDays, experimentSeq) {
+                buildExperimentSnapshot(
+                    model = model,
+                    behaviours = behaviours,
+                    startedDay = experimentStartedDay,
+                    outcome = expOutcome,
+                    behaviour = resolvedBehaviour,
+                    durationDays = experimentDurationDays,
+                    baselineDays = experimentBaselineDays,
+                )
+            }
+
+            ExperimentSection(
+                snapshot = snapshot,
+                candidates = candidates,
+                resolvedBehaviour = resolvedBehaviour,
+                outcome = expOutcome,
+                length = ExperimentLength.fromDays(experimentDurationDays),
+                onBehaviour = {
+                    experimentBehaviour = it
+                    saveExperimentString(ctx, EXP_BEHAVIOUR, it)
+                },
+                onOutcome = {
+                    experimentOutcomeName = it.outcomeName
+                    saveExperimentString(ctx, EXP_OUTCOME, it.outcomeName)
+                },
+                onLength = {
+                    experimentDurationDays = it.days
+                    saveExperimentInt(ctx, EXP_DURATION, it.days)
+                },
+                onStart = {
+                    val behaviour = resolvedBehaviour
+                    if (behaviour != null) {
+                        experimentBehaviour = behaviour
+                        saveExperimentString(ctx, EXP_BEHAVIOUR, behaviour)
+                        experimentBaselineDays = experimentDurationDays
+                        saveExperimentInt(ctx, EXP_BASELINE, experimentDurationDays)
+                        val today = journalDayKey(0L)
+                        experimentStartedDay = today
+                        saveExperimentString(ctx, EXP_STARTED, today)
+                    }
+                },
+                onEnd = {
+                    experimentStartedDay = ""
+                    saveExperimentString(ctx, EXP_STARTED, "")
+                },
+                onMark = { answeredYes ->
+                    val behaviour = snapshot?.behavior
+                    if (behaviour != null) {
+                        scope.launch {
+                            vm.repo.upsertJournal(
+                                listOf(JournalEntry(JOURNAL_DEVICE_ID, journalDayKey(0L), behaviour, answeredYes)),
+                            )
+                            journalSeq++       // refresh behaviours map (logged-today, compliance)
+                            experimentSeq++    // refresh the snapshot
+                        }
+                    }
+                },
+            )
+        }
 
         Spacer(Modifier.height(Metrics.sectionGap - 20.dp))
 
