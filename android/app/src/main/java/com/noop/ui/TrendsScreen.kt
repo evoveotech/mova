@@ -143,7 +143,9 @@ fun TrendsScreen(vm: AppViewModel) {
             fmt = { "${it.roundToInt()}" },
         )
         MetricTrendCard(
-            title = "Effort", unit = "/ 100",
+            // Plotted values stay on the stored 0–100 scale (line shape unchanged); only the displayed
+            // numbers + unit follow the Effort-scale toggle, converted inside `fmt`. (#268)
+            title = "Effort", unit = "/ ${UnitFormatter.effortScaleMax(effortScale)}",
             color = Palette.strain066,
             resolved = strain,
             fmt = { UnitFormatter.effortDisplay(it, effortScale) },

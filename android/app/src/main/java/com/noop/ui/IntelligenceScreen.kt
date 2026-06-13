@@ -80,8 +80,8 @@ fun IntelligenceScreen(vm: AppViewModel) {
         subtitle = "Charge, effort and rest — scored with the model, explained in plain terms.",
     ) {
         forecast?.let { ForecastCard(it) }
-        ExplainerCard()
-        ModelBreakdownCard()
+        ExplainerCard(effortScale)
+        ModelBreakdownCard(effortScale)
 
         if (ordered.isEmpty()) {
             // While the strap is mid-offload, say so — an empty list reads as final otherwise (#77).
@@ -128,7 +128,7 @@ fun IntelligenceScreen(vm: AppViewModel) {
                     )
                 }
             } else {
-                filtered.forEach { day -> DayCard(day) }
+                filtered.forEach { day -> DayCard(day, effortScale) }
             }
         }
     }
@@ -212,10 +212,10 @@ private fun ExplainerCard(effortScale: EffortScale) {
             Text(
                 "Charge weighs your heart-rate variability against your personal baseline " +
                     "(~55%), resting heart rate (~20%), rest quality (~15%), respiration (~5%) " +
-                    "and skin-temperature deviation (~5%). Effort is a 0–100 cardiovascular load " +
-                    "from time spent in each heart-rate zone. Rest is staged from movement and " +
-                    "heart rate. The full on-device recompute from the strap's raw streams is a " +
-                    "later port; the scores below are read from each day's cached metrics.",
+                    "and skin-temperature deviation (~5%). Effort is a 0–${UnitFormatter.effortScaleMax(effortScale)} " +
+                    "cardiovascular load from time spent in each heart-rate zone. Rest is staged " +
+                    "from movement and heart rate. The full on-device recompute from the strap's raw " +
+                    "streams is a later port; the scores below are read from each day's cached metrics.",
                 style = NoopType.subhead,
                 color = Palette.textSecondary,
             )
@@ -276,7 +276,7 @@ private fun ModelBreakdownCard(effortScale: EffortScale) {
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    "0–100 scale",
+                    "0–${UnitFormatter.effortScaleMax(effortScale)} scale",
                     style = NoopType.captionNumber,
                     color = Palette.metricCyan,
                 )
@@ -351,7 +351,7 @@ private fun DayCard(d: DailyMetric, effortScale: EffortScale) {
                 )
                 DayStat(
                     "Effort",
-                    d.strain?.let { String.format(Locale.US, "%.1f", it) } ?: "—",
+                    d.strain?.let { UnitFormatter.effortDisplay(it, effortScale) } ?: "—",
                     Palette.metricCyan,
                     Modifier.weight(1f),
                 )
