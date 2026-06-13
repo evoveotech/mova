@@ -41,6 +41,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.data.DailyMetric
 import com.noop.data.MoodStore
 import com.noop.ingest.NutritionCsvImporter
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -520,7 +522,6 @@ private fun HeroChartCard(
                             modifier = Modifier.weight(1f).height(Metrics.chartHeight),
                             color = metric.accent,
                             fill = true,
-                            selectionEnabled = true,
                         )
                     }
                     val days = windowed.map { it.day }
