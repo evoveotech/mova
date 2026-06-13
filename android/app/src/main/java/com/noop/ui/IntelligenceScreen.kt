@@ -80,8 +80,8 @@ fun IntelligenceScreen(vm: AppViewModel) {
         subtitle = "Charge, effort and rest — scored with the model, explained in plain terms.",
     ) {
         forecast?.let { ForecastCard(it) }
-        ExplainerCard(effortScale)
-        ModelBreakdownCard(effortScale)
+        ExplainerCard()
+        ModelBreakdownCard()
 
         if (ordered.isEmpty()) {
             // While the strap is mid-offload, say so — an empty list reads as final otherwise (#77).
