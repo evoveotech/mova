@@ -27,8 +27,8 @@ public struct NoopCard<Content: View>: View {
     #if os(macOS)
     @State private var hover = false
     #endif
-    public init(padding: CGFloat = NoopMetrics.cardPadding, tint: Color? = nil, @ViewBuilder content: @escaping () -> Content) {
-        self.padding = padding; self.tint = tint; self.content = content
+    public init(padding: CGFloat = NoopMetrics.cardPadding, @ViewBuilder content: @escaping () -> Content) {
+        self.padding = padding; self.content = content
     }
     public var body: some View {
         content()
@@ -43,20 +43,22 @@ public struct NoopCard<Content: View>: View {
         #endif
     }
 
-    // Touch can't hover, so iOS renders only the static resting frosted surface — no
-    // hover @State, no .onHover tracking, no .animation node. That trims the modifier
-    // count on every card, which multiplies across long scrolling lists. macOS adds the
-    // hover emphasis border on top (with the #104 animation scoping) unchanged.
+    // Touch can't hover, so iOS renders only the static resting surface — no shadow layer,
+    // no hover @State, no .onHover tracking, no .animation node. That trims the modifier
+    // count on every card, which multiplies across long scrolling lists. macOS keeps the
+    // full hover chrome (and the #104 animation scoping) unchanged.
     @ViewBuilder private var cardSurface: some View {
         let shape = RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous)
         #if os(macOS)
-        FrostedCardSurface(tint: tint, cornerRadius: NoopMetrics.cardRadius)
-            .overlay(
-                shape.strokeBorder(StrandPalette.hairlineStrong, lineWidth: 1).opacity(hover ? 1 : 0)
-            )
+        shape
+            .fill(StrandPalette.surfaceRaised)
+            .overlay(shape.strokeBorder(hover ? StrandPalette.hairlineStrong : StrandPalette.hairline, lineWidth: 1))
+            .shadow(color: .black.opacity(hover ? 0.25 : 0), radius: 10, y: 4)
             .animation(.easeOut(duration: 0.16), value: hover)
         #else
-        FrostedCardSurface(tint: tint, cornerRadius: NoopMetrics.cardRadius)
+        shape
+            .fill(StrandPalette.surfaceRaised)
+            .overlay(shape.strokeBorder(StrandPalette.hairline, lineWidth: 1))
         #endif
     }
 }

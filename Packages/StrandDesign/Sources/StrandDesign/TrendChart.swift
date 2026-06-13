@@ -225,11 +225,6 @@ public struct TrendChart: View {
         // a Charts internal might draw outside the plot can reach the surrounding layout.
         .clipped()
     }
-
-    private var averageValue: Double {
-        guard !points.isEmpty else { return valueRange.lowerBound }
-        return points.map(\.value).reduce(0, +) / Double(points.count)
-    }
 }
 
 // MARK: - Gradient → stops bridge
