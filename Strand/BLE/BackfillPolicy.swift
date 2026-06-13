@@ -37,9 +37,7 @@ enum BackfillPolicy {
             ? min(pow(2.0, Double(emptyStreak - emptyBackoffThreshold + 1)), maxEmptyBackoff)
             : 1.0
         switch trigger {
-        // .manual (user-tapped) and .autoContinue (#364 expedited backlog drain) always run — both are
-        // deliberately un-floored; .autoContinue's runaway protection lives in BLEManager's cap, not here.
-        case .manual, .autoContinue: return true
+        case .manual:                return true
         case .connect, .foreground:  return elapsed >= eventFloorSeconds
         case .strap:                 return elapsed >= eventFloorSeconds * backoff
         case .periodic:              return elapsed >= periodicFloorSeconds * backoff
