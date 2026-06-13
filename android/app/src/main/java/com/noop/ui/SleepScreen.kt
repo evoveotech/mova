@@ -271,6 +271,8 @@ fun SleepScreen(
                 Spacer(Modifier.height(Metrics.selectorTopUp))
                 MetricGrid(model, onMetricClick = { detailMetricKey = it })
                 Spacer(Modifier.height(Metrics.selectorTopUp))
+                SleepDebtLedgerCard(model.sleepDebtLedger)
+                Spacer(Modifier.height(Metrics.selectorTopUp))
                 StagesVsTypical(model)
                 Spacer(Modifier.height(Metrics.selectorTopUp))
                 DurationTrend(model)
