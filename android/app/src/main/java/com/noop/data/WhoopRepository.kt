@@ -161,53 +161,13 @@ class WhoopRepository(private val dao: WhoopDao) {
     suspend fun upsertDailyMetrics(days: List<DailyMetric>) = dao.upsertDailyMetrics(days)
     suspend fun upsertSleepSessions(sessions: List<SleepSession>) = dao.upsertSleepSessions(sessions)
 
-    /** Delete the computed source's cached daily rows whose day-key is in [from, to] (inclusive,
-     *  yyyy-MM-dd). The #277 local-day re-bucketing migration clears the computed UTC-keyed rows over
-     *  the recompute window before re-upserting LOCAL-keyed rows. Imported rows are never touched. */
-    suspend fun deleteComputedDailyInRange(deviceId: String, from: String, to: String) =
-        dao.deleteDailyMetricsInRange(deviceId, from, to)
-
-    /** Hand-correct the bed (onset) / wake (end) time of an existing sleep session, DURABLY — port
-     *  of iOS PR #395 (Repository.editSleepTimes + MetricsCache.applySleepEdit).
-     *
-     *  The corrected onset is stored in [SleepSession.startTsAdjusted] and [SleepSession.startTs] stays
-     *  the IMMUTABLE detected primary key, so this upsert REPLACEs the existing (deviceId, startTs) row
-     *  IN PLACE — no delete, no key move. [SleepSession.userEdited] is set true so the post-sync
-     *  recompute's overlap guard (IntelligenceEngine) preserves the correction instead of re-inserting
-     *  the strap-detected twin over it.
-     *
-     *  This fixes the prior Android bug: the old delete-then-reinsert MUTATED the startTs primary key,
-     *  so a later analysis run (which re-detects the night at a slightly drifted startTs) inserted a
-     *  SECOND row beside the edited one (different PK ⇒ no ON CONFLICT match), double-counting time in
-     *  bed AND reverting the edit. Every other field (efficiency, restingHr, avgHrv, stagesJSON) is
-     *  preserved via [SleepSession.copy]. */
+    /** Adjust the start/end of an existing sleep session. startTs is part of the primary key, so
+     *  this deletes the old row and re-inserts a copy at the new window — every other field
+     *  (efficiency, restingHr, avgHrv, stagesJSON) is preserved via [SleepSession.copy]. */
     suspend fun updateSleepSessionTimes(session: SleepSession, newStartTs: Long, newEndTs: Long) {
-        val reclipped = com.noop.analytics.SleepWindowReclip.reclip(
-            session.stagesJSON, session.effectiveStartTs, session.endTs, newEndTs,
-        )
-        dao.upsertSleepSessions(
-            listOf(session.copy(
-                startTsAdjusted = newStartTs,
-                endTs = newEndTs,
-                userEdited = true,
-                stagesJSON = reclipped ?: session.stagesJSON,
-            )),
-        )
-    }
-
-    /** Remove a sleep session entirely — the delete half of [updateSleepSessionTimes] with no
-     *  re-insert. (deviceId, startTs) is the primary key, so it uniquely identifies the row, letting
-     *  the user clear a misread or spurious night so the day recomputes without it (#281). */
-    suspend fun deleteSleepSession(session: SleepSession) =
         dao.deleteSleepSession(session.deviceId, session.startTs)
-
-    /** Narrow stages-ONLY write for the post-sync self-heal (port of iOS PR #449
-     *  MetricsCache.updateSleepStages, driven by [com.noop.analytics.SleepStageHealer]). Replaces a
-     *  user-edited night's stage breakdown with stages re-derived from the now-available raw, leaving
-     *  the corrected bed/wake bounds and the userEdited flag untouched. Scoped to userEdited=1 rows by
-     *  the DAO query; keyed by the IMMUTABLE detected [detectedStartTs]. Returns rows changed. */
-    suspend fun updateSleepStages(deviceId: String, detectedStartTs: Long, stagesJSON: String): Int =
-        dao.updateSleepStages(deviceId, detectedStartTs, stagesJSON)
+        dao.upsertSleepSessions(listOf(session.copy(startTs = newStartTs, endTs = newEndTs)))
+    }
     suspend fun upsertMetricSeries(rows: List<MetricSeriesRow>) = dao.upsertMetricSeries(rows)
     suspend fun upsertJournal(rows: List<JournalEntry>) = dao.upsertJournal(rows)
     suspend fun upsertWorkouts(rows: List<WorkoutRow>) = dao.upsertWorkouts(rows)
