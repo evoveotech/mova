@@ -204,35 +204,6 @@ class WhoopConnectionService : Service() {
                 }
         }
 
-        // Smart alarm light-sleep watcher (#207). While the alarm is enabled and we're inside the wake
-        // window, feed each live HR reading to the pure detector; on a lighter-phase reading, advance
-        // the GUARANTEED alarm earlier (the scheduler clamps to the window and can never move it later
-        // or cancel it — the hard deadline set via AlarmManager is independent of this collector). The
-        // FGS is the only long-lived BLE collector, so this is what lets the smart move happen with the
-        // app closed. If the service isn't running (user opted out of background) the hard deadline
-        // still fires — that's the point of the fallback.
-        alarmJob?.cancel()
-        alarmJob = scope.launch {
-            val store = SmartAlarmStore.from(this@WhoopConnectionService)
-            ble.state
-                .map { it.heartRate ?: 0 }
-                .conflate()
-                .collect { hr ->
-                    if (!store.enabled || store.scheduledDeadlineMs <= 0L) {
-                        inAlarmWindow = false
-                        return@collect
-                    }
-                    val now = System.currentTimeMillis()
-                    val inWindow = now in store.scheduledWindowStartMs until store.scheduledDeadlineMs
-                    if (inWindow && !inAlarmWindow) sleepWatcher.reset()   // fresh night
-                    inAlarmWindow = inWindow
-                    if (!inWindow) return@collect
-                    if (sleepWatcher.shouldWake(hr)) {
-                        SmartAlarmScheduler.advanceTo(this@WhoopConnectionService, store, now)
-                    }
-                }
-        }
-
         // START_NOT_STICKY: the FGS's job is to keep this process *alive* (which it does while
         // running, making OS kills unlikely). We deliberately do NOT resurrect after a kill, because
         // a fresh process has no strap/model context to reconnect with — the user reopening the app
