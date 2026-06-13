@@ -161,109 +161,13 @@ class WhoopRepository(private val dao: WhoopDao) {
     suspend fun upsertDailyMetrics(days: List<DailyMetric>) = dao.upsertDailyMetrics(days)
     suspend fun upsertSleepSessions(sessions: List<SleepSession>) = dao.upsertSleepSessions(sessions)
 
-    /** Delete the computed source's cached daily rows whose day-key is in [from, to] (inclusive,
-     *  yyyy-MM-dd). The #277 local-day re-bucketing migration clears the computed UTC-keyed rows over
-     *  the recompute window before re-upserting LOCAL-keyed rows. Imported rows are never touched. */
-    suspend fun deleteComputedDailyInRange(deviceId: String, from: String, to: String) =
-        dao.deleteDailyMetricsInRange(deviceId, from, to)
-
-    /** Hand-correct the bed (onset) / wake (end) time of an existing sleep session, DURABLY — port
-     *  of iOS PR #395 (Repository.editSleepTimes + MetricsCache.applySleepEdit).
-     *
-     *  The corrected onset is stored in [SleepSession.startTsAdjusted] and [SleepSession.startTs] stays
-     *  the IMMUTABLE detected primary key, so this upsert REPLACEs the existing (deviceId, startTs) row
-     *  IN PLACE — no delete, no key move. [SleepSession.userEdited] is set true so the post-sync
-     *  recompute's overlap guard (IntelligenceEngine) preserves the correction instead of re-inserting
-     *  the strap-detected twin over it.
-     *
-     *  This fixes the prior Android bug: the old delete-then-reinsert MUTATED the startTs primary key,
-     *  so a later analysis run (which re-detects the night at a slightly drifted startTs) inserted a
-     *  SECOND row beside the edited one (different PK ⇒ no ON CONFLICT match), double-counting time in
-     *  bed AND reverting the edit. Every other field (efficiency, restingHr, avgHrv, stagesJSON) is
-     *  preserved via [SleepSession.copy]. */
+    /** Adjust the start/end of an existing sleep session. startTs is part of the primary key, so
+     *  this deletes the old row and re-inserts a copy at the new window — every other field
+     *  (efficiency, restingHr, avgHrv, stagesJSON) is preserved via [SleepSession.copy]. */
     suspend fun updateSleepSessionTimes(session: SleepSession, newStartTs: Long, newEndTs: Long) {
-        val reclipped = com.noop.analytics.SleepWindowReclip.reclip(
-            session.stagesJSON, session.effectiveStartTs, session.endTs, newEndTs,
-        )
-        dao.upsertSleepSessions(
-            listOf(session.copy(
-                startTsAdjusted = newStartTs,
-                endTs = newEndTs,
-                userEdited = true,
-                stagesJSON = reclipped ?: session.stagesJSON,
-            )),
-        )
-    }
-
-    /** Remove a sleep session entirely — the delete half of [updateSleepSessionTimes] with no
-     *  re-insert. (deviceId, startTs) is the primary key, so it uniquely identifies the row, letting
-     *  the user clear a misread or spurious night so the day recomputes without it (#281). */
-    suspend fun deleteSleepSession(session: SleepSession) {
         dao.deleteSleepSession(session.deviceId, session.startTs)
-        // #33: record a durable tombstone so the recompute doesn't regenerate this night (mirrors the
-        // dismissedWorkout marker). `endTs` is the span the engine's overlap test uses, since a
-        // re-detected onset can drift second-to-second.
-        dao.insertDismissedSleep(listOf(DismissedSleep(session.deviceId, session.startTs, session.endTs)))
+        dao.upsertSleepSessions(listOf(session.copy(startTs = newStartTs, endTs = newEndTs)))
     }
-
-    /** Manually ADD a missed sleep session — typically a daytime NAP the detector didn't pick up (#508).
-     *  Port of iOS Repository.addManualNap + MetricsCache.insertManualSleepSession.
-     *
-     *  Stages the chosen window from the raw streams via [SleepStageHealer.restageFromRaw] (the SAME
-     *  density gate + stager the bed/wake edit's self-heal uses), falling back to a single "wake" block
-     *  when the strap has no dense data there yet — the post-sync self-heal then swaps in real stages
-     *  once the raw lands. Written under the COMPUTED source as its OWN separate session
-     *  (userEdited = true, startTsAdjusted = null), so the recompute overlap guard preserves it and it is
-     *  NEVER folded into the night's main sleep (which would mislabel the awake daytime gap as light
-     *  sleep). Purely additive — the DAO's IGNORE-on-conflict makes a same-onset add a no-op. */
-    suspend fun addManualNap(strapDeviceId: String, startTs: Long, endTs: Long) {
-        if (endTs <= startTs) return
-        val computedId = computedDeviceId(strapDeviceId)
-        val stagesJSON = com.noop.analytics.SleepStageHealer.restageFromRaw(this, strapDeviceId, startTs, endTs)
-            ?: com.noop.analytics.AnalyticsEngine.encodeStages(
-                listOf(com.noop.analytics.StageSegment(start = startTs, end = endTs, stage = "wake")),
-            )
-        dao.insertSleepSession(
-            SleepSession(
-                deviceId = computedId,
-                startTs = startTs,
-                endTs = endTs,
-                efficiency = sleepEfficiency(stagesJSON),
-                stagesJSON = stagesJSON,
-                userEdited = true,
-                startTsAdjusted = null,
-            ),
-        )
-    }
-
-    /** Asleep fraction (light+deep+rem ÷ total in-bed) of a segment-array [stagesJSON], or null when the
-     *  JSON is the fallback wake-only block / unparseable. Seeds a manual nap's efficiency so its footer
-     *  reads sensibly before the next recompute re-derives it. Mirrors iOS `sleepEfficiency`. (#508) */
-    private fun sleepEfficiency(stagesJSON: String?): Double? {
-        stagesJSON ?: return null
-        val arr = runCatching { org.json.JSONArray(stagesJSON) }.getOrNull() ?: return null
-        var asleep = 0.0
-        var total = 0.0
-        for (i in 0 until arr.length()) {
-            val o = arr.optJSONObject(i) ?: continue
-            val s = o.optLong("start", -1L)
-            val e = o.optLong("end", -1L)
-            val stage = o.optString("stage")
-            if (s < 0 || e <= s) continue
-            val dur = (e - s).toDouble()
-            total += dur
-            if (stage != "wake" && stage != "awake") asleep += dur
-        }
-        return if (total > 0 && asleep > 0) asleep / total else null
-    }
-
-    /** Narrow stages-ONLY write for the post-sync self-heal (port of iOS PR #449
-     *  MetricsCache.updateSleepStages, driven by [com.noop.analytics.SleepStageHealer]). Replaces a
-     *  user-edited night's stage breakdown with stages re-derived from the now-available raw, leaving
-     *  the corrected bed/wake bounds and the userEdited flag untouched. Scoped to userEdited=1 rows by
-     *  the DAO query; keyed by the IMMUTABLE detected [detectedStartTs]. Returns rows changed. */
-    suspend fun updateSleepStages(deviceId: String, detectedStartTs: Long, stagesJSON: String): Int =
-        dao.updateSleepStages(deviceId, detectedStartTs, stagesJSON)
     suspend fun upsertMetricSeries(rows: List<MetricSeriesRow>) = dao.upsertMetricSeries(rows)
     suspend fun upsertJournal(rows: List<JournalEntry>) = dao.upsertJournal(rows)
     suspend fun upsertWorkouts(rows: List<WorkoutRow>) = dao.upsertWorkouts(rows)
