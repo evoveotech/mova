@@ -127,7 +127,7 @@ fun IntelligenceScreen(vm: AppViewModel) {
                     )
                 }
             } else {
-                filtered.forEach { day -> DayCard(day, effortScale) }
+                filtered.forEach { day -> DayCard(day) }
             }
         }
     }
