@@ -525,53 +525,6 @@ object IntelligenceEngine {
         return r / 100.0
     }
 
-    private fun medianOfDoubles(xs: List<Double>): Double {
-        if (xs.isEmpty()) return 0.0
-        val s = xs.sorted(); val n = s.size
-        return if (n % 2 == 1) s[n / 2] else (s[n / 2 - 1] + s[n / 2]) / 2.0
-    }
-    private fun saturdayKeyOnOrBefore(dayStr: String): String = try {
-        val d = java.time.LocalDate.parse(dayStr)               // yyyy-MM-dd
-        val back = (d.dayOfWeek.value + 1) % 7                  // SAT->0, SUN->1, MON->2 ... FRI->6
-        d.minusDays(back.toLong()).toString()
-    } catch (e: Exception) { dayStr }
-
-    /**
-     * Resolve the SINGLE device that owns [day] (invariant I2), so the day is scored from exactly one
-     * source — never a mix. A locked override (dayOwnership) wins outright and skips the presence checks.
-     * Otherwise builds one [DayOwnerResolver.Candidate] per device from [candidatePriorities] with a CHEAP
-     * per-day presence flag (one `LIMIT 1` HR read per device over the night window), and returns the
-     * lowest-priority candidate that has data. Returns [importedDeviceId] when [ownerSource] is null or
-     * the resolver yields no owner — so the legacy single-source path is preserved.
-     *
-     * Single-device install: the only paired row is the seeded active 'my-whoop' (== [importedDeviceId]).
-     * Its candidate is priority 0 with hasData==true for any day the strap collected HR, so the resolver
-     * returns [importedDeviceId] and the caller's reads are byte-identical to the pre-I2 code. The presence
-     * check is the same `LIMIT 1` over the same window the caller already reads. Mirrors the Swift
-     * IntelligenceEngine.resolveDayOwner.
-     */
-    private suspend fun resolveDayOwner(
-        repo: WhoopRepository,
-        ownerSource: DayOwnerSource?,
-        candidatePriorities: List<Pair<String, Int>>,
-        day: String,
-        from: Long,
-        to: Long,
-        importedDeviceId: String,
-    ): String {
-        if (ownerSource == null) return importedDeviceId
-        // A locked override wins outright and skips the presence checks entirely.
-        ownerSource.lockedOwner(day)?.let { return it }
-        if (candidatePriorities.isEmpty()) return importedDeviceId
-        val candidates = candidatePriorities.map { (id, priority) ->
-            // Cheap presence check: a single HR row for this device in the night window marks it a
-            // candidate. (LIMIT 1 — not the full pull the caller does once an owner is chosen.)
-            val hasData = repo.hrSamples(id, from, to, 1).isNotEmpty()
-            DayOwnerResolver.Candidate(deviceId = id, priority = priority, hasData = hasData)
-        }
-        return DayOwnerResolver.resolve(day, lockedOwner = null, candidates = candidates) ?: importedDeviceId
-    }
-
     /**
      * Floor a unix-seconds timestamp to 00:00:00 of its UTC calendar day. AnalyticsEngine.dayString
      * uses UTC, so UTC midnight = ts - floorMod(ts, 86400). floorMod is correct for any sign.
