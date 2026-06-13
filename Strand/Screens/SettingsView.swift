@@ -74,15 +74,6 @@ struct SettingsView: View {
     /// "How your scores work" explainer sheet, reachable any time from About.
     @State private var showScoringGuide = false
 
-    /// Steps-estimate calibration sheet (WHOOP 4.0). Reached from the Profile card's "Steps estimate"
-    /// tap-through; explains the estimate, shows the current fit + a recent estimated-vs-phone table,
-    /// and offers a manual coefficient override. See [StepsCalibrationSheet].
-    @State private var showStepsCalibration = false
-
-    /// iOS environment-diagnostics sheet (device, iOS+build, Data Protection, background refresh,
-    /// low-power, sideload + cert expiry). iOS-only; the macOS strap log already carries OS + version.
-    @State private var showDiagnostics = false
-
     /// User-initiated GitHub release check behind the About "Check for updates" button.
     @StateObject private var updateChecker = UpdateChecker()
     @Environment(\.openURL) private var openURL
@@ -111,15 +102,6 @@ struct SettingsView: View {
         .sheet(isPresented: $showScoringGuide) {
             ScoringGuideView(onClose: { showScoringGuide = false })
         }
-        .sheet(isPresented: $showStepsCalibration) {
-            StepsCalibrationSheet(repo: model.repo, onClose: { showStepsCalibration = false })
-                .environmentObject(profile)
-        }
-        #if os(iOS)
-        .sheet(isPresented: $showDiagnostics) {
-            DiagnosticsSheet(onClose: { showDiagnostics = false })
-        }
-        #endif
     }
 
     // MARK: - Profile
@@ -1096,14 +1078,6 @@ struct SettingsView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("How your scores work")
-
-                #if os(iOS)
-                // iOS reality & diagnostics — honest expectations for a sideloaded iPhone build, plus a
-                // one-tap environment dump (device, iOS+build, Data Protection, background refresh,
-                // low-power, sideload expiry) for bug reports. iOS-only; macOS doesn't have these gotchas.
-                iosDiagnosticsRow
-                iphoneExpectations
-                #endif
 
                 // Check for updates — a single, user-initiated read of GitHub's public releases API.
                 // No background polling, no auto-update; sends nothing about you, just reads the version.
