@@ -24,8 +24,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Battery5Bar
-import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -34,14 +32,9 @@ import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -64,7 +57,6 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -143,11 +135,6 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
     // Effort display scale (#268) — drives the Effort tile's value + caption. Display-only.
     val effortScale = UnitPrefs.effortScale(context)
     val profileWeightKg = remember { ProfileStore.from(context).weightKg }
-
-    // Editable Key-Metrics layout (#251) — an ordered list of the enabled tiles, persisted display-only.
-    // SharedPreferences isn't reactive, so it's mirrored into local state and re-read when the editor saves.
-    var showMetricsEditor by remember { mutableStateOf(false) }
-    var enabledKeyMetrics by remember { mutableStateOf(KeyMetricPrefs.enabled(context)) }
 
     // "How your scores work" guide, opened from the per-score ⓘ affordances and the one-time
     // first-run card. `guideSection` carries which score to deep-link to (null = open at the top);
@@ -248,45 +235,6 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
     val nightStreakLen = remember(days, todayDate) { nightStreak(days, todayDate) }
 
     ScreenScaffold(title = "Control Center", subtitle = "Your day, read in full") {
-        // Live battery (when connected) + the recorded-nights streak, right-aligned above the day
-        // selector. Both icons carry a spoken contentDescription so the row reads cleanly aloud.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (live.connected && live.batteryPct != null) {
-                val batteryPct = live.batteryPct!!.roundToInt()
-                Icon(
-                    Icons.Filled.Battery5Bar,
-                    contentDescription = "Strap battery $batteryPct percent",
-                    tint = Palette.textTertiary,
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(
-                    "$batteryPct%",
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                    modifier = Modifier.padding(start = Metrics.space2, end = Metrics.space12),
-                )
-            }
-            if (nightStreakLen > 0) {
-                val streakColor = if (nightStreakLen >= 2) Palette.statusCritical else Palette.textTertiary
-                Icon(
-                    Icons.Filled.LocalFireDepartment,
-                    contentDescription = "$nightStreakLen night recording streak",
-                    tint = streakColor,
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(
-                    "$nightStreakLen",
-                    style = NoopType.footnote,
-                    color = streakColor,
-                    modifier = Modifier.padding(start = Metrics.space2),
-                )
-            }
-        }
-
         // One-time "New here?" card pointing at the scoring guide — dismissible, shown until the
         // user opens the guide OR closes it, after which ScoringGuidePrefs keeps it gone for good.
         if (!scoringCardSeen) {
@@ -341,6 +289,12 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
             NoopCard(modifier = Modifier.weight(1f)) {
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     TodayRecoveryRing(displayMetric, recoveryCalibration)
+                    // ⓘ — opens the scoring guide at the Charge section.
+                    ScoreInfoButton(
+                        section = ScoreSection.CHARGE,
+                        onClick = { openGuide(ScoreSection.CHARGE) },
+                        modifier = Modifier.align(Alignment.TopEnd),
+                    )
                 }
             }
             InsightCard(
@@ -363,7 +317,7 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
         // METRICS — uniform tile grid (two columns), each tile with a 14-day sparkline.
         Spacer(Modifier.height(Metrics.selectorTopUp))
         SectionHeader("Key Metrics", overline = dayLabel, trailing = "14-day trend")
-        MetricGrid(displayMetric, window, recoveryCalibration, unitSystem, weightKg, profileWeightKg, importedStepsForDay)
+        MetricGrid(displayMetric, window, recoveryCalibration, unitSystem, weightKg, profileWeightKg, importedStepsForDay, onScoreInfo = openGuide)
         HeartRateTrendCard(viewModel, days, selectedDay, todayDate)
         TodayWorkoutsSection(footer.recentWorkouts)
         // Honest, dismissible 12-hourly donation ask — a card in the flow, never a dialog.
@@ -371,6 +325,97 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
         // Strap battery only while the link is up AND a real reading exists — a stale % from a
         // dropped connection must not present as live (#159).
         TodaySourcesSection(footer, strapBatteryPct = if (live.connected) live.batteryPct?.roundToInt() else null)
+    }
+
+    // Scoring guide sheet — full-screen Dialog, mirroring Settings' What's-new presentation. Opened
+    // by the per-score ⓘ (deep-linked via guideSection) and the first-run card (guideSection = null).
+    if (showGuide) {
+        Dialog(
+            onDismissRequest = { showGuide = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            Surface(modifier = Modifier.fillMaxSize(), color = Palette.surfaceBase) {
+                ScoringGuideScreen(
+                    onClose = { showGuide = false },
+                    initialSection = guideSection,
+                )
+            }
+        }
+    }
+}
+
+// MARK: - Scoring-guide affordances (ⓘ + first-run card)
+
+/**
+ * The small ⓘ that opens the scoring guide. Used on the Charge ring and the Effort / Rest tiles.
+ * [section] only tunes the accessibility label; the deep-link target is carried by [onClick]'s
+ * call site. Icon-only, so it always carries a content description. [compact] shrinks the hit-target
+ * for the tile headers (where a full 36dp button would crowd the fixed-height tile).
+ */
+@Composable
+private fun ScoreInfoButton(
+    section: ScoreSection?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+) {
+    val label = section?.let { "How ${it.label} is calculated" } ?: "How this score is calculated"
+    val button = if (compact) 24.dp else Metrics.iconButton
+    val glyph = if (compact) 16.dp else Metrics.iconSmall
+    IconButton(onClick = onClick, modifier = modifier.size(button)) {
+        Icon(
+            Icons.Outlined.Info,
+            contentDescription = label,
+            tint = Palette.textTertiary,
+            modifier = Modifier.size(glyph),
+        )
+    }
+}
+
+/**
+ * One-time "New here?" card pointing first-run users at the scoring guide. A NoopCard in the Today
+ * flow — never a dialog — with a primary "See how it works" action and a ✕ dismiss; both set the
+ * seen-flag at the call site so the card never returns. Copy verbatim from the approved source.
+ */
+@Composable
+private fun ScoringGuideIntroCard(onOpen: () -> Unit, onDismiss: () -> Unit) {
+    NoopCard {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Outlined.Info,
+                    contentDescription = null,
+                    tint = Palette.accent,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text("New here?", style = NoopType.headline, color = Palette.textPrimary)
+                Spacer(Modifier.weight(1f))
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .size(Metrics.iconButton)
+                        .semantics { contentDescription = "Dismiss" },
+                ) {
+                    Icon(
+                        Icons.Filled.Close,
+                        contentDescription = null,
+                        tint = Palette.textTertiary,
+                        modifier = Modifier.size(Metrics.iconSmall),
+                    )
+                }
+            }
+            Text(
+                "See how Charge, Effort and Rest are calculated — and how they differ from WHOOP.",
+                style = NoopType.subhead,
+                color = Palette.textSecondary,
+            )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onOpen) {
+                    Text("See how it works", style = NoopType.captionNumber, color = Palette.accent)
+                }
+            }
+        }
     }
 }
 
@@ -564,6 +609,7 @@ private fun MetricGrid(
     latestWeightKg: Double? = null,
     profileWeightKg: Double = 75.0,
     importedStepsForDay: Int? = null,
+    onScoreInfo: (ScoreSection) -> Unit = {},
 ) {
     // One builder per tile, keyed by KeyMetric so the grid can be filtered + reordered per the saved
     // layout (#251). Each builder is byte-for-byte the tile that used to be hard-coded in the list — the
