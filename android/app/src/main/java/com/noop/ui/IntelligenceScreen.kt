@@ -101,49 +101,47 @@ fun IntelligenceScreen(vm: AppViewModel) {
                 EmptyNote()
             }
         } else {
-            item {
-                // Header row: section label left, range control right. Lets you narrow the
-                // per-day list to a recent window (lexicographic YYYY-MM-DD compare == chronological).
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Metrics.gap),
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Overline("Recent")
-                        Text("By Day", style = NoopType.title2, color = Palette.textPrimary)
-                    }
-                    SegmentedPillControl(
-                        items = IntelRange.entries.toList(),
-                        selection = range,
-                        label = { it.label },
-                        onSelect = { range = it },
-                    )
-                }
-            }
-            item {
-                Text(
-                    "${filtered.size} ${if (filtered.size == 1) "day" else "days"}",
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                )
+            var range by remember { mutableStateOf(IntelRange.Month) }
+            val filtered = remember(ordered, range) {
+                val n = range.days ?: return@remember ordered
+                val cutoff = LocalDate.now().minusDays((n - 1).toLong()).toString()
+                ordered.filter { it.day >= cutoff }
             }
 
+            // Header row: section label left, range control right. Lets you narrow the
+            // per-day list to a recent window (lexicographic YYYY-MM-DD compare == chronological).
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Metrics.gap),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Overline("Recent")
+                    Text("By Day", style = NoopType.title2, color = Palette.textPrimary)
+                }
+                SegmentedPillControl(
+                    items = IntelRange.entries.toList(),
+                    selection = range,
+                    label = { it.label },
+                    onSelect = { range = it },
+                )
+            }
+            Text(
+                "${filtered.size} ${if (filtered.size == 1) "day" else "days"}",
+                style = NoopType.footnote,
+                color = Palette.textTertiary,
+            )
+
             if (filtered.isEmpty()) {
-                item {
-                    NoopCard(padding = 18.dp) {
-                        Text(
-                            "No scored days in this window. Widen the range or import more history.",
-                            style = NoopType.subhead,
-                            color = Palette.textSecondary,
-                        )
-                    }
+                NoopCard(padding = 18.dp) {
+                    Text(
+                        "No scored days in this window. Widen the range or import more history.",
+                        style = NoopType.subhead,
+                        color = Palette.textSecondary,
+                    )
                 }
             } else {
-                // The lazily-built day list — only the visible cards are composed, so even an
-                // 800+ day "ALL" range no longer blocks the main thread. Keyed by day so scroll
-                // position and recomposition stay stable as the range changes.
-                items(filtered, key = { it.day }) { day -> DayCard(day, effortScale) }
+                filtered.forEach { day -> DayCard(day) }
             }
         }
     }
