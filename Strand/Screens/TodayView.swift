@@ -57,230 +57,8 @@ struct TodayView: View {
     @AppStorage(Self.guideCardSeenKey) private var scoringGuideCardSeen = false
     static let guideCardSeenKey = "scoringGuideCardSeen"
 
-    // THE single grid definition — every tile group reuses it so margins line up. minimum 150 (not
-    // 168) so two tiles reliably fit a phone's ~345pt content width; at 168 the grid sat on the
-    // single-vs-two-column boundary and could collapse to one full-width column on a narrow phone.
-    private let grid = [GridItem(.adaptive(minimum: 150), spacing: NoopMetrics.gap)]
-
-    /// The logical day the selector resolves to: offset 0 is today's logical day (rolls at 04:00 like
-    /// `repo.today`), past offsets count back from it. Presentation-only — used to pick which stored row
-    /// is on screen and to anchor the HR-trend window. Mirrors Android TodayScreen.selectedDay.
-    private var selectedLogicalDay: Date {
-        let base = Repository.logicalDay(Date())
-        return Calendar.current.date(byAdding: .day, value: -selectedDayOffset, to: base) ?? base
-    }
-    /// The day key the day-scoped read-outs (Rest score, HR window, sleep band) key on. At offset 0 it
-    /// follows `repo.today?.day` so it tracks the row the resolver actually surfaces — including the
-    /// non-UTC pre-04:00 case (#304) where Today is the LOCAL-calendar-day row, not the logical-day one.
-    /// Falls back to the logical key when no row is banked yet. Past offsets use the logical key directly.
-    private var selectedDayKey: String {
-        if selectedDayOffset == 0, let todayKey = repo.today?.day { return todayKey }
-        return Repository.localDayKey(selectedLogicalDay)
-    }
-
-    /// The DailyMetric shown for the selected day. Offset 0 prefers the live `repo.today` (so the small
-    /// hours after midnight still show the logical day's banked row), past offsets look the stored row up
-    /// by key. nil when no row exists for that day — every read-out then renders its honest empty state.
-    private var displayDay: DailyMetric? {
-        if selectedDayOffset == 0 {
-            return repo.today ?? repo.days.last(where: { $0.day == selectedDayKey })
-        }
-        return repo.days.last(where: { $0.day == selectedDayKey })
-    }
-
-    /// Recovery cold-start: recovery is nil until the HRV baseline crosses the seed gate
-    /// (Baselines.minNightsSeed valid nights). While calibrating, this is the count of nights
-    /// banked so far — it drives an honest "Calibrating — N of 4 nights" on the recovery ring,
-    /// the synthesis card and the Key Metrics tile instead of a bare empty state. It self-clears
-    /// the moment recovery populates, and never claims "calibrating" at/above the seed gate.
-    /// Mirrors Android TodayScreen.recoveryCalibrationNights (7b5f212). Only meaningful for today —
-    /// a past day with no recovery is missing data, not mid-calibration, so navigated days return nil.
-    private var recoveryCalibration: Int? {
-        guard selectedDayOffset == 0 else { return nil }
-        if derivedKey == todayInputKey, let d = derived { return d.calibration }
-        return computeCalibration()
-    }
-
-    /// On-device training-readiness synthesis (HRV / resting-HR / load). Read through the
-    /// memoized cache so the full-history sort inside `evaluate` runs once per data change,
-    /// not once per ~1 Hz `body` pass while HR streams.
-    private var readiness: ReadinessEngine.Readiness {
-        if derivedKey == todayInputKey, let d = derived { return d.readiness }
-        return computeReadiness()
-    }
-
-    // MARK: Memoization plumbing (absorbs the 1 Hz live-HR body flood)
-
-    /// Cached expensive derivations and the inputs they were built from.
-    private struct TodayDerived { let readiness: ReadinessEngine.Readiness; let calibration: Int? }
-
-    /// A cheap, O(1) fingerprint of the inputs `derived` depends on. Recomputed every render
-    /// (and per accessor call), but it only holds counts + the identity of the first/last and
-    /// today rows + the selected offset, so equality is fast and never walks the history.
-    private struct TodayInputKey: Equatable {
-        let loaded: Bool
-        let daysCount: Int
-        let firstDay: String?
-        let lastDay: DailyMetric?
-        let today: DailyMetric?   // covers repo.today?.recovery (calibration) and day rollover
-        let offset: Int
-        let refreshSeq: Int
-    }
-
-    private var todayInputKey: TodayInputKey {
-        TodayInputKey(
-            loaded: repo.loaded,
-            daysCount: repo.days.count,
-            firstDay: repo.days.first?.day,
-            lastDay: repo.days.last,
-            today: repo.today,
-            offset: selectedDayOffset,
-            refreshSeq: repo.refreshSeq)
-    }
-
-    private func computeReadiness() -> ReadinessEngine.Readiness {
-        ReadinessEngine.evaluate(days: repo.days, today: Repository.logicalDayKey(Date()))
-    }
-
-    private func computeCalibration() -> Int? {
-        guard selectedDayOffset == 0 else { return nil }
-        return RecoveryScorer.calibrationNights(nightlyHrv: repo.days.map(\.avgHrv),
-                                                hasRecovery: repo.today?.recovery != nil)
-    }
-
-    private func buildDerived() -> TodayDerived {
-        TodayDerived(readiness: computeReadiness(), calibration: computeCalibration())
-    }
-
-    /// Synthesis-card copy while the recovery baseline calibrates; nil otherwise. Built as
-    /// LocalizedStringKey literals so the String Catalog picks up the %lld patterns.
-    private var calibrationStatus: LocalizedStringKey? {
-        recoveryCalibration == nil ? nil : "Calibrating"
-    }
-    private var calibrationDetail: LocalizedStringKey? {
-        guard let n = recoveryCalibration else { return nil }
-        return "Learning your baseline — \(n) of \(Baselines.minNightsSeed) nights."
-    }
-
-    /// The iOS tab is already labelled "Today", and "Control Center" collides with the OS feature of
-    /// that name (on both platforms). Match the tab on iOS; keep the established name on macOS.
-    private var screenTitle: LocalizedStringKey {
-        #if os(iOS)
-        "Today"
-        #else
-        "Control Center"
-        #endif
-    }
-
-    /// The big scaffold title — suppressed on iOS, where `todayTopBar` replaces it; macOS keeps its
-    /// "Control Center" header.
-    private var scaffoldTitle: LocalizedStringKey? {
-        #if os(iOS)
-        nil
-        #else
-        screenTitle
-        #endif
-    }
-
-    #if os(iOS)
-    /// The day-nav label: relative for today/yesterday, else a short date.
-    private var dayNavLabel: String {
-        switch selectedDayOffset {
-        case 0:  return "Today"
-        case 1:  return "Yesterday"
-        default:
-            let d = Calendar.current.date(byAdding: .day, value: -selectedDayOffset, to: Date()) ?? Date()
-            return Self.navDayFmt.string(from: d)
-        }
-    }
-
-    private static let navDayFmt: DateFormatter = {
-        let f = DateFormatter(); f.dateFormat = "EEE d MMM"; f.locale = Locale(identifier: "en_US_POSIX"); return f
-    }()
-
-    /// Picker binding that converts a chosen date back to a whole-day offset (capped at today).
-    private var dayPickerBinding: Binding<Date> {
-        Binding(
-            get: { Calendar.current.date(byAdding: .day, value: -selectedDayOffset, to: Date()) ?? Date() },
-            set: { newValue in
-                let cal = Calendar.current
-                let days = cal.dateComponents([.day], from: cal.startOfDay(for: newValue),
-                                              to: cal.startOfDay(for: Date())).day ?? 0
-                selectedDayOffset = max(0, days)
-                showDayPicker = false
-            }
-        )
-    }
-
-    /// Compact WHOOP-style top bar: a profile/settings button (left), the centred ‹ Today › day-nav
-    /// (bold, tappable to jump to a date), and the strap-battery badge (right).
-    @ViewBuilder private var todayTopBar: some View {
-        ZStack {
-            // Centre — the day navigator.
-            HStack(spacing: 8) {
-                topNavChevron("chevron.left", enabled: true) { selectedDayOffset += 1 }
-                Button { showDayPicker = true } label: {
-                    Text(dayNavLabel)
-                        .font(.system(size: 18, weight: .bold, design: .rounded))
-                        .tracking(0.4)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                        .lineLimit(1)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(dayNavLabel). Pick a date")
-                .popover(isPresented: $showDayPicker) {
-                    DatePicker("", selection: dayPickerBinding, in: ...Date(), displayedComponents: [.date])
-                        .datePickerStyle(.graphical).labelsHidden().padding(12)
-                }
-                topNavChevron("chevron.right", enabled: selectedDayOffset > 0) {
-                    if selectedDayOffset > 0 { selectedDayOffset -= 1 }
-                }
-            }
-            // Sides — profile/settings (leading) + strap battery (trailing).
-            HStack {
-                Button { showSettings = true } label: {
-                    Image(systemName: "person.crop.circle")
-                        .font(.system(size: 25))
-                        .foregroundStyle(StrandPalette.textSecondary)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Profile and settings")
-                Spacer()
-                StrapBatteryBadge(pct: live.batteryPct)
-            }
-        }
-        .frame(height: 36)
-    }
-
-    private func topNavChevron(_ name: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: name)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(enabled ? StrandPalette.accent : StrandPalette.textTertiary)
-                .frame(width: 36, height: 36)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(!enabled)
-    }
-
-    /// Settings presented as a sheet from the top-bar profile button (sheets inherit the app
-    /// environment on iOS, so SettingsView gets the same objects it has under the More tab).
-    private var settingsSheet: some View {
-        NavigationStack {
-            SettingsView()
-                .background(StrandPalette.surfaceBase.ignoresSafeArea())
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Done") { showSettings = false }.foregroundStyle(StrandPalette.accent)
-                    }
-                }
-        }
-    }
-    #endif
+    // THE single grid definition — every tile group reuses it so margins line up.
+    private let grid = [GridItem(.adaptive(minimum: 168), spacing: NoopMetrics.gap)]
 
     /// Recovery cold-start: recovery is nil until the HRV baseline crosses the seed gate
     /// (Baselines.minNightsSeed valid nights). While calibrating, this is the count of nights
@@ -320,14 +98,9 @@ struct TodayView: View {
                     )
                 }
                 // One-time pointer to the scoring guide, shown once scores exist.
-                if selectedDayOffset == 0 && repo.today?.recovery != nil && !scoringGuideCardSeen {
+                if repo.today?.recovery != nil && !scoringGuideCardSeen {
                     scoringGuideFirstRunCard
                 }
-                #if os(iOS)
-                // Pull the rings up under the compact top bar — the full section gap left too much air
-                // above them now the big "Today's Synthesis" header is gone.
-                heroSection.padding(.top, -16)
-                #else
                 heroSection
                 heartRateTrendSection
                 readinessSection
@@ -356,12 +129,6 @@ struct TodayView: View {
             }
         }
         .animation(.easeOut(duration: 0.18), value: showingSupport)
-        #else
-        // iOS: present Support as an auto-sized sheet (sizes to the device, unlike the 560pt overlay).
-        .sheet(isPresented: $showingSupport) { SupportView() }
-        // Profile/settings from the top-bar button.
-        .sheet(isPresented: $showSettings) { settingsSheet }
-        #endif
         // The scoring guide, opened at a specific score from its ⓘ.
         .sheet(item: $guideSection) { section in
             ScoringGuideView(initialSection: section, onClose: { guideSection = nil })
@@ -369,6 +136,59 @@ struct TodayView: View {
         // The scoring guide opened at the top (the first-run card's primary action).
         .sheet(isPresented: $showGuideTop) {
             ScoringGuideView(onClose: { showGuideTop = false })
+        }
+    }
+
+    // MARK: First-run scoring-guide card (one-time, dismissible)
+
+    /// "New here?" — a single, dismissible card that points first-time users at the guide. Tapping the
+    /// card opens the guide; the ✕ closes it. Either action sets `scoringGuideCardSeen`, so it shows
+    /// once and never again. Mirrors the DonationNudgeCard's in-flow, never-modal pattern.
+    private var scoringGuideFirstRunCard: some View {
+        NoopCard {
+            HStack(alignment: .top, spacing: 14) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 18))
+                    .foregroundStyle(StrandPalette.accent)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("New here?")
+                        .font(StrandFont.headline)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                    Text("See how Charge, Effort and Rest are calculated — and how they differ from WHOOP.")
+                        .font(StrandFont.subhead)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button {
+                        scoringGuideCardSeen = true
+                        showGuideTop = true
+                    } label: {
+                        Label("How your scores work", systemImage: "arrow.right")
+                            .font(StrandFont.subhead)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(StrandPalette.accent)
+                    .padding(.top, 2)
+                }
+                Spacer(minLength: 0)
+                Button {
+                    scoringGuideCardSeen = true
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(StrandPalette.textTertiary)
+                        .padding(6)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Dismiss")
+            }
+            // The whole card is tappable as the primary action; the ✕ stops the tap from also firing.
+            .contentShape(Rectangle())
+            .onTapGesture {
+                scoringGuideCardSeen = true
+                showGuideTop = true
+            }
         }
     }
 
@@ -631,6 +451,10 @@ struct TodayView: View {
                         }
                     }
                     .frame(maxWidth: .infinity)
+                    // ⓘ — opens the scoring guide at Charge.
+                    .overlay(alignment: .topTrailing) {
+                        scoreInfoButton(.charge)
+                    }
                 }
                 // Both hero cards stretch to the taller one's height so their bottoms line up — the
                 // text read-out card was shorter than the ring card, leaving them visually mismatched
@@ -719,6 +543,7 @@ struct TodayView: View {
                     sparkline: sparks["strain"],
                     sparkColor: StrandPalette.strain066
                 )
+                .overlay(alignment: .topTrailing) { scoreInfoButton(.effort) }
                 StatTile(
                     label: "Rest",
                     value: sleepValue(d),
@@ -727,6 +552,7 @@ struct TodayView: View {
                     sparkline: sparks["sleep_total_min"],
                     sparkColor: StrandPalette.metricPurple
                 )
+                .overlay(alignment: .topTrailing) { scoreInfoButton(.rest) }
                 StatTile(
                     label: "HRV",
                     value: d?.avgHrv.map { "\(Int($0.rounded()))" } ?? "—",
@@ -1053,6 +879,25 @@ struct TodayView: View {
         case ..<88: return "battery.75"
         default:    return "battery.100"
         }
+    }
+
+    // MARK: - Scoring-guide info affordance
+
+    /// A small ⓘ that opens the scoring guide at the given score's section. Sized + tinted as
+    /// unobtrusive chrome so it sits in a tile/card corner without competing with the value.
+    private func scoreInfoButton(_ section: ScoreSection) -> some View {
+        Button {
+            guideSection = section
+        } label: {
+            Image(systemName: "info.circle")
+                .font(.system(size: 13, weight: .regular))
+                .foregroundStyle(StrandPalette.textTertiary)
+                .padding(8)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("How \(section.rawValue.capitalized) is calculated")
+        .help("How this score is calculated")
     }
 
     // MARK: - Loading
