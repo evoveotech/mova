@@ -86,20 +86,14 @@ object LogExport {
             logFile.writeText(header + "\n" + text)
             out.add(logFile)
 
-            // The raw 5/MG capture (JSONL of every backfilled frame) copied alongside as a matching `.bin`
-            // so the scheduled drop is a self-contained pair, mirroring the interactive shareRawAndLog. Only
-            // present when a 5/MG owner has the opt-in capture on and a history sync has run.
-            val main = File(context.filesDir, com.noop.ble.WhoopBleClient.WHOOP5_CAPTURE_FILE)
-            val prev = File(context.filesDir, "${com.noop.ble.WhoopBleClient.WHOOP5_CAPTURE_FILE}.1")
-            if (main.exists() || prev.exists()) {
-                val rawFile = File(dir, rawCaptureFilename(nowMs))
-                rawFile.outputStream().bufferedWriter().use { w ->
-                    for (f in listOf(prev, main)) if (f.exists()) f.bufferedReader().use { r -> r.copyTo(w) }
-                }
-                out.add(rawFile)
-            }
-            out.toList()
-        }.getOrDefault(emptyList())
+            // Append the last captured crash (if any) so a device-specific crash like the Insights
+            // tab (#224/#267) arrives with its real stack trace instead of being unreachable.
+            val crash = com.noop.CrashCapture.lastCrash(context)
+            val crashSection = if (crash != null) "\n\n${"─".repeat(40)}\nLast crash:\n$crash" else ""
+
+            val dir = File(context.cacheDir, "logs").apply { mkdirs() }
+            val file = File(dir, "noop-strap-log.txt")
+            file.writeText(header + "\n" + body + crashSection)
 
     /** App-private export dir for the scheduled drops — under the same cache/logs tree the FileProvider
      *  already grants, so a future "open last export" share works without a manifest change. */
