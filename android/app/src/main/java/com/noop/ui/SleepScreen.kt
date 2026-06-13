@@ -21,8 +21,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -115,6 +120,11 @@ fun SleepScreen(
     // mergeSleep but WITHOUT the per-night collapse). Keyed on `days` so a sync/import (which always
     // rewrites dailyMetric too) reloads; these reads have no Flow. (#160, #170)
     var sleeps by remember { mutableStateOf<List<SleepSession>>(emptyList()) }
+    // 0 = latest night, N = N sleep-sessions back. Reset to the newest night only on a REAL data
+    // reload (new sync / re-import via `days` changing). The optimistic bed/wake edit rewrites
+    // `sleeps` in place WITHOUT touching `days`, so it must not reset the browse — keeping the
+    // user on the night they just edited. (#160)
+    var nightOffset by remember { mutableIntStateOf(0) }
     LaunchedEffect(days) {
         sleeps = runCatching {
             val now = System.currentTimeMillis() / 1000L
@@ -124,13 +134,8 @@ fun SleepScreen(
             val computedOnly = computed.filter { AnalyticsEngine.dayString(it.endTs) !in importedDays }
             (imported + computedOnly).sortedBy { it.startTs }
         }.getOrDefault(emptyList())
+        nightOffset = 0
     }
-
-    // 0 = latest night, N = N sleep-sessions back. Snaps back to the newest night when the
-    // list itself changes (new night synced / re-import); structural equality keeps no-op
-    // reloads from resetting a browse in progress. (#160)
-    var nightOffset by remember { mutableIntStateOf(0) }
-    LaunchedEffect(sleeps) { nightOffset = 0 }
 
     // Export-verbatim sleep figures (sleep_performance / consistency / need / debt) — the
     // headline tiles prefer them over the on-device approximations. Keyed on `days` so a
@@ -148,6 +153,78 @@ fun SleepScreen(
         )
     }
 
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    // Morning-journal nudge: once per calendar day, when the freshest night ended within the last
+    // 12 hours, invite the user to log how they felt. The shown-day is persisted so the sheet never
+    // re-pops on a recomposition or a same-day re-open. (PR #260)
+    var showJournalPrompt by remember { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    LaunchedEffect(sleeps) {
+        val latestEnd = sleeps.lastOrNull()?.endTs ?: return@LaunchedEffect
+        val nowS = System.currentTimeMillis() / 1000L
+        val hoursAgo = (nowS - latestEnd) / 3600.0
+        if (hoursAgo in 0.0..12.0) {
+            val today = LocalDate.now().toString()
+            val prefs = NoopPrefs.of(context)
+            val lastPrompted = prefs.getString(NoopPrefs.KEY_LAST_JOURNAL_PROMPT, "")
+            if (lastPrompted != today) {
+                prefs.edit().putString(NoopPrefs.KEY_LAST_JOURNAL_PROMPT, today).apply()
+                showJournalPrompt = true
+            }
+        }
+    }
+
+    if (showJournalPrompt) {
+        ModalBottomSheet(
+            onDismissRequest = { showJournalPrompt = false },
+            sheetState = sheetState,
+            containerColor = Palette.surfaceRaised,
+            contentColor = Palette.textPrimary,
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(Metrics.space24),
+                verticalArrangement = Arrangement.spacedBy(Metrics.space16),
+            ) {
+                Text("Good morning!", style = NoopType.title2, color = Palette.textPrimary)
+                Text(
+                    "Your night data is in. Logging how you felt helps NOOP learn what drives your best recovery.",
+                    style = NoopType.subhead,
+                    color = Palette.textSecondary,
+                )
+                Button(
+                    onClick = { showJournalPrompt = false; onOpenJournal() },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Palette.accent),
+                ) {
+                    Text("Open Journal", style = NoopType.headline, color = Palette.surfaceBase)
+                }
+                TextButton(
+                    onClick = { showJournalPrompt = false },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Maybe later", style = NoopType.subhead, color = Palette.textTertiary)
+                }
+            }
+        }
+    }
+
+    // Tapping a metric tile opens a full-history detail sheet for that one metric. (PR #260)
+    val metricSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var detailMetricKey by remember { mutableStateOf<String?>(null) }
+    val currentDetailKey = detailMetricKey
+    if (currentDetailKey != null) {
+        ModalBottomSheet(
+            onDismissRequest = { detailMetricKey = null },
+            sheetState = metricSheetState,
+            containerColor = Palette.surfaceRaised,
+            contentColor = Palette.textPrimary,
+        ) {
+            SleepMetricDetailSheetContent(vm = vm, key = currentDetailKey)
+        }
+    }
+
     // The navigated night, decoded once per (offset, data) change — chevron taps re-pick
     // instantly without re-parsing stagesJSON on every recomposition. (#160)
     val night = remember(nightOffset, sleeps, days) { selectNight(sleeps, days, nightOffset) }
@@ -158,6 +235,13 @@ fun SleepScreen(
         buildSleepModel(days, night?.session, imported, selectedDay = night?.dayKey)
     }
     val display = remember(model, night) { heroDisplay(model, night) }
+
+    // Jump straight to a night by its (local) wake-day — the center date block opens a picker. (#160)
+    val onPickNightDate: (LocalDate) -> Unit = { targetDate ->
+        val targetStr = targetDate.toString()
+        val idx = sleeps.indexOfLast { s -> localDayString(s.endTs) == targetStr }
+        if (idx >= 0) nightOffset = sleeps.lastIndex - idx
+    }
 
     ScreenScaffold(title = "Sleep", subtitle = "Last night, read in two seconds.") {
         if (model == null && night == null) {
@@ -171,14 +255,29 @@ fun SleepScreen(
                 nightOffset = nightOffset,
                 lastIndex = max(sleeps.lastIndex, 0),
                 onNavigate = { nightOffset = it },
+                session = night?.session,
+                onUpdateTimes = { s, start, end ->
+                    // Optimistic: rewrite this session in `sleeps` so every metric recomputes
+                    // immediately, then persist (delete-then-upsert) off the UI thread. (PR #260)
+                    sleeps = sleeps.map {
+                        if (it.deviceId == s.deviceId && it.startTs == s.startTs) it.copy(startTs = start, endTs = end)
+                        else it
+                    }
+                    scope.launch { vm.updateSleepSessionTimes(s, start, end) }
+                },
+                onPickNightDate = onPickNightDate,
             )
             if (model != null) {
                 Spacer(Modifier.height(Metrics.selectorTopUp))
-                MetricGrid(model)
+                MetricGrid(model, onMetricClick = { detailMetricKey = it })
                 Spacer(Modifier.height(Metrics.selectorTopUp))
                 StagesVsTypical(model)
                 Spacer(Modifier.height(Metrics.selectorTopUp))
                 DurationTrend(model)
+                Spacer(Modifier.height(Metrics.selectorTopUp))
+                HoursVsNeededCard(model)
+                Spacer(Modifier.height(Metrics.selectorTopUp))
+                SleepConsistencyCard(sleeps)
             }
         }
     }
@@ -186,6 +285,7 @@ fun SleepScreen(
 
 // MARK: - 1. HERO — stage breakdown for the navigated night
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Hero(
     display: HeroDisplay?,
@@ -193,9 +293,12 @@ private fun Hero(
     nightOffset: Int,
     lastIndex: Int,
     onNavigate: (Int) -> Unit,
+    session: SleepSession? = null,
+    onUpdateTimes: (SleepSession, Long, Long) -> Unit = { _, _, _ -> },
+    onPickNightDate: ((LocalDate) -> Unit)? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        NightNavHeader(nightOffset, lastIndex, clock, onNavigate)
+        NightNavHeader(nightOffset, lastIndex, clock, onNavigate, session, onUpdateTimes, onPickNightDate)
         if (display == null) {
             // Honest fallback: this night recorded no usable stage data — never silently
             // substitute another night's hypnogram. (#160)
@@ -208,9 +311,12 @@ private fun Hero(
             }
         } else {
             val s = display.stages
+            // After a bed/wake edit the session window is the source of truth for time-in-bed,
+            // so the subtitle tracks the edit even before the stage minutes are recomputed. (#160)
+            val inBedMin = session?.let { (it.endTs - it.startTs) / 60.0 } ?: s.total
             ChartCard(
                 title = "Stage breakdown",
-                subtitle = "${durationText(s.total)} in bed · ${display.efficiencyText} efficiency" +
+                subtitle = "${durationText(inBedMin)} in bed · ${display.efficiencyText} efficiency" +
                     (if (display.realSegments != null) " · approx. stages (on-device)" else ""),
                 trailing = durationText(s.asleep),
                 footer = {
@@ -255,57 +361,213 @@ private fun Hero(
 }
 
 /**
- * Hero header with ◀/▶ to browse past nights. ◀ goes older (offset+1), ▶ newer; each is
- * disabled at its bound — tinted tertiary when disabled, accent when active. Mirrors the
- * macOS nightNavHeader (SleepView.swift). (#160)
+ * Hero header with ◀/▶ to browse past nights plus an accent-tinted center block that
+ * mirrors the Today page's date-nav: tapping the block opens a [DatePickerDialog] to jump
+ * to any night by date, and the edit-pen icon opens a chooser to adjust the session's
+ * bed/wake times via [TimePickerDialog]. ◀ goes older (offset+1), ▶ newer; each is disabled
+ * at its bound — tinted tertiary when disabled, accent when active. (#160)
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NightNavHeader(
     offset: Int,
     lastIndex: Int,
     clock: String?,
     onNavigate: (Int) -> Unit,
+    session: SleepSession? = null,
+    onUpdateTimes: (SleepSession, Long, Long) -> Unit = { _, _, _ -> },
+    onPickNightDate: ((LocalDate) -> Unit)? = null,
 ) {
     val canGoOlder = offset < lastIndex
     val canGoNewer = offset > 0
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(Metrics.space12),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(
-            onClick = { if (canGoOlder) onNavigate(offset + 1) },
-            enabled = canGoOlder,
-            modifier = Modifier.size(Metrics.iconButton),
-        ) {
-            Icon(
-                Icons.Filled.ChevronLeft,
-                contentDescription = "Previous night",
-                tint = if (canGoOlder) Palette.accent else Palette.textTertiary,
-            )
+    val context = LocalContext.current
+    var showTimeChoice by remember { mutableStateOf(false) }
+    var editingBed by remember { mutableStateOf(false) }
+    var editingWake by remember { mutableStateOf(false) }
+    var showDatePicker by remember { mutableStateOf(false) }
+
+    // Step 1 of the time edit: pick which end of the night to adjust (bedtime or wake-up).
+    if (showTimeChoice && session != null) {
+        val timeFmt = SimpleDateFormat("HH:mm", Locale.US)
+        val bedText = timeFmt.format(Date(session.startTs * 1000L))
+        val wakeText = timeFmt.format(Date(session.endTs * 1000L))
+        val blockShape2 = RoundedCornerShape(Metrics.cornerSm)
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showTimeChoice = false },
+            containerColor = Palette.surfaceRaised,
+            titleContentColor = Palette.textPrimary,
+            textContentColor = Palette.textSecondary,
+            title = { Text("Adjust sleep times", style = NoopType.headline) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Metrics.space6)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(blockShape2)
+                            .background(Palette.surfaceOverlay)
+                            .clickable { showTimeChoice = false; editingBed = true }
+                            .padding(horizontal = Metrics.space16, vertical = Metrics.space14),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Overline("Bedtime", color = Palette.textTertiary)
+                            Spacer(Modifier.height(Metrics.space4))
+                            Text(bedText, style = NoopType.headline, color = Palette.textPrimary)
+                        }
+                        Icon(Icons.Filled.Edit, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(20.dp))
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(blockShape2)
+                            .background(Palette.surfaceOverlay)
+                            .clickable { showTimeChoice = false; editingWake = true }
+                            .padding(horizontal = Metrics.space16, vertical = Metrics.space14),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Overline("Wake-up", color = Palette.textTertiary)
+                            Spacer(Modifier.height(Metrics.space4))
+                            Text(wakeText, style = NoopType.headline, color = Palette.textPrimary)
+                        }
+                        Icon(Icons.Filled.Edit, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(20.dp))
+                    }
+                }
+            },
+            confirmButton = {},
+        )
+    }
+
+    // Bed-time picker — keeps the original calendar date, only moves the hour/minute.
+    if (editingBed && session != null) {
+        val startCal = Calendar.getInstance().apply { timeInMillis = session.startTs * 1000L }
+        DisposableEffect(Unit) {
+            val dialog = TimePickerDialog(
+                context,
+                { _, h, m ->
+                    val cal = Calendar.getInstance().apply {
+                        timeInMillis = session.startTs * 1000L
+                        set(Calendar.HOUR_OF_DAY, h); set(Calendar.MINUTE, m)
+                    }
+                    onUpdateTimes(session, cal.timeInMillis / 1000L, session.endTs)
+                    editingBed = false
+                },
+                startCal.get(Calendar.HOUR_OF_DAY),
+                startCal.get(Calendar.MINUTE),
+                true,
+            ).apply { setTitle("Bedtime") }
+            dialog.setOnDismissListener { editingBed = false }
+            dialog.show()
+            onDispose { runCatching { dialog.dismiss() } }
         }
-        Column(modifier = Modifier.weight(1f)) {
-            Overline(
-                if (offset == 0) "Last night" else "$offset night${if (offset == 1) "" else "s"} ago",
-                color = Palette.textTertiary,
-            )
+    }
+
+    // Wake-up time picker.
+    if (editingWake && session != null) {
+        val endCal = Calendar.getInstance().apply { timeInMillis = session.endTs * 1000L }
+        DisposableEffect(Unit) {
+            val dialog = TimePickerDialog(
+                context,
+                { _, h, m ->
+                    val cal = Calendar.getInstance().apply {
+                        timeInMillis = session.endTs * 1000L
+                        set(Calendar.HOUR_OF_DAY, h); set(Calendar.MINUTE, m)
+                    }
+                    onUpdateTimes(session, session.startTs, cal.timeInMillis / 1000L)
+                    editingWake = false
+                },
+                endCal.get(Calendar.HOUR_OF_DAY),
+                endCal.get(Calendar.MINUTE),
+                true,
+            ).apply { setTitle("Wake-up time") }
+            dialog.setOnDismissListener { editingWake = false }
+            dialog.show()
+            onDispose { runCatching { dialog.dismiss() } }
+        }
+    }
+
+    // Date jump — capped at today so a future night can't be selected.
+    if (showDatePicker && onPickNightDate != null) {
+        val cal = session?.let { Calendar.getInstance().apply { timeInMillis = it.startTs * 1000L } }
+            ?: Calendar.getInstance()
+        DisposableEffect(Unit) {
+            val dialog = DatePickerDialog(
+                context,
+                { _, year, month, day ->
+                    onPickNightDate(LocalDate.of(year, month + 1, day))
+                    showDatePicker = false
+                },
+                cal.get(Calendar.YEAR),
+                cal.get(Calendar.MONTH),
+                cal.get(Calendar.DAY_OF_MONTH),
+            ).apply {
+                datePicker.maxDate = System.currentTimeMillis()
+                setOnDismissListener { showDatePicker = false }
+            }
+            dialog.show()
+            onDispose { runCatching { dialog.dismiss() } }
+        }
+    }
+
+    val nightLabel = when (offset) {
+        0 -> "Last night"
+        1 -> "1 night ago"
+        else -> "$offset nights ago"
+    }
+    val blockShape = RoundedCornerShape(Metrics.cornerSm)
+    val clockParts = clock?.split(" · ", limit = 2)
+    val dateLabel = clockParts?.getOrNull(0)
+    val timeLabel = clockParts?.getOrNull(1)
+
+    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space6)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Metrics.selectorSpacing),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = { if (canGoOlder) onNavigate(offset + 1) }, enabled = canGoOlder) {
+                Icon(Icons.Filled.ChevronLeft, contentDescription = "Previous night", tint = if (canGoOlder) Palette.accent else Palette.textTertiary)
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(blockShape)
+                    .background(Palette.accent.copy(alpha = StrandAlpha.selectedFill))
+                    .border(Metrics.divider, Palette.accent.copy(alpha = StrandAlpha.selectedBorder), blockShape)
+                    .clickable(enabled = onPickNightDate != null, onClickLabel = "Pick night date") { showDatePicker = true }
+                    .padding(vertical = Metrics.selectorPadding, horizontal = Metrics.selectorPadding),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(nightLabel, style = NoopType.caption, color = Palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (dateLabel != null) {
+                    Text(dateLabel, style = NoopType.captionNumber, color = Palette.accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            IconButton(onClick = { if (canGoNewer) onNavigate(offset - 1) }, enabled = canGoNewer) {
+                Icon(Icons.Filled.ChevronRight, contentDescription = "Next night", tint = if (canGoNewer) Palette.accent else Palette.textTertiary)
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
-                clock ?: "—",
-                style = NoopType.headline,
-                color = Palette.textPrimary,
+                timeLabel ?: clock ?: "—",
+                style = NoopType.captionNumber,
+                color = Palette.accent,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-        }
-        IconButton(
-            onClick = { if (canGoNewer) onNavigate(offset - 1) },
-            enabled = canGoNewer,
-            modifier = Modifier.size(Metrics.iconButton),
-        ) {
-            Icon(
-                Icons.Filled.ChevronRight,
-                contentDescription = "Next night",
-                tint = if (canGoNewer) Palette.accent else Palette.textTertiary,
-            )
+            if (session != null) {
+                Spacer(Modifier.width(Metrics.space6))
+                Icon(
+                    Icons.Filled.Edit,
+                    contentDescription = "Adjust sleep times",
+                    tint = Palette.textTertiary,
+                    modifier = Modifier.size(14.dp).clickable { showTimeChoice = true },
+                )
+            }
         }
     }
 
@@ -369,7 +631,7 @@ private fun MetricGrid(m: SleepModel, onMetricClick: (String) -> Unit = {}) {
                 value = pctValue(m.performance.latest),
                 caption = vsTypical(m.performance.latest, m.performance.typical, "%"),
                 accent = m.performance.latest?.let { Palette.recoveryColor(it) } ?: Palette.textPrimary,
-                spark = m.performance.series, sparkColor = Palette.restColor,
+                spark = m.performance.series, sparkColor = Palette.accent,
                 onClick = { onMetricClick("performance") },
             )
         },
@@ -399,7 +661,7 @@ private fun MetricGrid(m: SleepModel, onMetricClick: (String) -> Unit = {}) {
                 value = pctValue(m.hoursVsNeeded.latest),
                 caption = vsTypical(m.hoursVsNeeded.latest, m.hoursVsNeeded.typical, "%"),
                 accent = m.hoursVsNeeded.latest?.let { Palette.recoveryColor(minOf(100.0, it)) } ?: Palette.textPrimary,
-                spark = m.hoursVsNeeded.series, sparkColor = Palette.restColor,
+                spark = m.hoursVsNeeded.series, sparkColor = Palette.accent,
                 onClick = { onMetricClick("hours_vs_needed") },
             )
         },
@@ -677,7 +939,7 @@ private fun DurationTrend(m: SleepModel) {
                         values = pts,
                         modifier = Modifier.fillMaxWidth().height(Metrics.compactChartHeight)
                             .semantics { contentDescription = "Sleep hours trend chart" },
-                        color = Palette.restColor,
+                        color = Palette.accent,
                         fill = true,
                         selectionEnabled = true,
                     )
@@ -1391,7 +1653,7 @@ internal fun HoursVsNeededCard(m: SleepModel) {
         else -> Palette.textTertiary
     }
 
-    NoopCard(padding = Metrics.cardPadding, tint = Palette.restColor) {
+    NoopCard(padding = Metrics.cardPadding) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space14)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -1400,7 +1662,7 @@ internal fun HoursVsNeededCard(m: SleepModel) {
                 }
                 Text(trendArrow, style = NoopType.title2, color = arrowColor)
                 Spacer(Modifier.width(Metrics.space6))
-                Text("${score.roundToInt()}%", style = NoopType.chartValue, color = Palette.restColor)
+                Text("${score.roundToInt()}%", style = NoopType.chartValue, color = Palette.accent)
             }
 
             // Gradient progress bar: slept / needed.
@@ -1417,7 +1679,7 @@ internal fun HoursVsNeededCard(m: SleepModel) {
                         .fillMaxWidth((sleptH / neededH).coerceIn(0.0, 1.0).toFloat())
                         .height(Metrics.progressHeight)
                         .clip(RoundedCornerShape(Metrics.cornerPill))
-                        .background(Brush.horizontalGradient(listOf(Palette.restDeep, Palette.restBright))),
+                        .background(Brush.horizontalGradient(listOf(Palette.accent.copy(alpha = 0.6f), Palette.accent))),
                 )
             }
 
@@ -1515,7 +1777,7 @@ internal fun SleepConsistencyCard(sleeps: List<SleepSession>) {
         return String.format(Locale.US, "%02d:00", norm.toInt())
     }
 
-    NoopCard(padding = Metrics.cardPadding, tint = Palette.restColor) {
+    NoopCard(padding = Metrics.cardPadding) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space14)) {
             // Header: title + trend-score.
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1524,13 +1786,11 @@ internal fun SleepConsistencyCard(sleeps: List<SleepSession>) {
                     Text("Bedtime & wake time", style = NoopType.headline, color = Palette.textPrimary)
                     Text("Sleep window over recent nights", style = NoopType.footnote, color = Palette.textSecondary)
                 }
-                Text("${consistencyPct.roundToInt()}%", style = NoopType.chartValue, color = Palette.restColor)
+                Text("${consistencyPct.roundToInt()}%", style = NoopType.chartValue, color = Palette.accent)
             }
 
-            // Canvas chart — clipped so bars never bleed outside the 160dp box. The nightly
-            // sleep-window bars + wake marker read in the Rest world's indigo; the bed marker keeps
-            // the periwinkle (metricPurple) so the two overlays stay distinguishable. (Bevel)
-            val accentColor = Palette.restColor
+            // Canvas chart — clipped so bars never bleed outside the 160dp box.
+            val accentColor = Palette.accent
             val purpleColor = Palette.metricPurple
             val hairlineColor = Palette.hairline
             val labelArgb = Palette.textTertiary.toArgb()
@@ -1604,7 +1864,7 @@ internal fun SleepConsistencyCard(sleeps: List<SleepSession>) {
 
             Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space14)) {
                 LegendDot("Typical bedtime  $typicalBedLabel", Palette.metricPurple)
-                LegendDot("Wake  $typicalWakeLabel", Palette.restColor)
+                LegendDot("Wake  $typicalWakeLabel", Palette.accent)
             }
 
             Hairline()
@@ -1639,10 +1899,10 @@ private data class SleepMetricSpec(
 )
 
 private fun sleepMetricSpec(key: String): SleepMetricSpec = when (key) {
-    "performance"     -> SleepMetricSpec("Rest", "%", Palette.restColor) { "${it.roundToInt()}" }
+    "performance"     -> SleepMetricSpec("Rest", "%", Palette.accent) { "${it.roundToInt()}" }
     "efficiency"      -> SleepMetricSpec("Sleep Efficiency", "%", Palette.statusPositive) { "${it.roundToInt()}" }
     "consistency"     -> SleepMetricSpec("Consistency", "%", Palette.metricCyan) { "${it.roundToInt()}" }
-    "hours_vs_needed" -> SleepMetricSpec("Hours vs Needed", "%", Palette.restColor) { "${it.roundToInt()}" }
+    "hours_vs_needed" -> SleepMetricSpec("Hours vs Needed", "%", Palette.accent) { "${it.roundToInt()}" }
     "restorative"     -> SleepMetricSpec("Restorative", "%", Palette.sleepREM) { "${it.roundToInt()}" }
     "respiratory"     -> SleepMetricSpec("Respiratory Rate", "rpm", Palette.metricPurple) { String.format(Locale.US, "%.1f", it) }
     "sleep_debt"      -> SleepMetricSpec("Sleep Debt", "h", Palette.metricRose) { String.format(Locale.US, "%.1f", it) }

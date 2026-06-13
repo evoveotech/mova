@@ -161,12 +161,6 @@ class WhoopRepository(private val dao: WhoopDao) {
     suspend fun upsertDailyMetrics(days: List<DailyMetric>) = dao.upsertDailyMetrics(days)
     suspend fun upsertSleepSessions(sessions: List<SleepSession>) = dao.upsertSleepSessions(sessions)
 
-    /** Delete the computed source's cached daily rows whose day-key is in [from, to] (inclusive,
-     *  yyyy-MM-dd). The #277 local-day re-bucketing migration clears the computed UTC-keyed rows over
-     *  the recompute window before re-upserting LOCAL-keyed rows. Imported rows are never touched. */
-    suspend fun deleteComputedDailyInRange(deviceId: String, from: String, to: String) =
-        dao.deleteDailyMetricsInRange(deviceId, from, to)
-
     /** Adjust the start/end of an existing sleep session. startTs is part of the primary key, so
      *  this deletes the old row and re-inserts a copy at the new window — every other field
      *  (efficiency, restingHr, avgHrv, stagesJSON) is preserved via [SleepSession.copy]. */
@@ -174,12 +168,6 @@ class WhoopRepository(private val dao: WhoopDao) {
         dao.deleteSleepSession(session.deviceId, session.startTs)
         dao.upsertSleepSessions(listOf(session.copy(startTs = newStartTs, endTs = newEndTs)))
     }
-
-    /** Remove a sleep session entirely — the delete half of [updateSleepSessionTimes] with no
-     *  re-insert. (deviceId, startTs) is the primary key, so it uniquely identifies the row, letting
-     *  the user clear a misread or spurious night so the day recomputes without it (#281). */
-    suspend fun deleteSleepSession(session: SleepSession) =
-        dao.deleteSleepSession(session.deviceId, session.startTs)
     suspend fun upsertMetricSeries(rows: List<MetricSeriesRow>) = dao.upsertMetricSeries(rows)
     suspend fun upsertJournal(rows: List<JournalEntry>) = dao.upsertJournal(rows)
     suspend fun upsertWorkouts(rows: List<WorkoutRow>) = dao.upsertWorkouts(rows)
