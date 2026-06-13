@@ -531,6 +531,7 @@ private fun HeroChartCard(
                             modifier = Modifier.weight(1f).height(Metrics.chartHeight),
                             color = metric.accent,
                             fill = true,
+                            selectionEnabled = true,
                         )
                     }
                     val days = windowed.map { it.day }
