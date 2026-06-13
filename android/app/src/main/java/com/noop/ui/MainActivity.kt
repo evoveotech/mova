@@ -149,12 +149,6 @@ object NoopPrefs {
     /** "Keep connected in the background" — drives [com.noop.ble.WhoopConnectionService]. Default on. */
     const val KEY_BACKGROUND_CONNECTION = "noop.backgroundConnection"
 
-    /** "Continuous HRV capture" — when on (AND background connection is on), NOOP holds the dense
-     *  realtime HR stream armed even with no Live screen open, so the strap banks beat-to-beat R-R 24/7
-     *  for far better overnight HRV/recovery/sleep. Uses more battery (continuous HR streaming). Default
-     *  OFF. Drives [com.noop.ble.WhoopBleClient.setKeepStreamForData] via [AppViewModel]. */
-    const val KEY_CONTINUOUS_HRV = "noop.continuousHrv"
-
     /** The calendar day (yyyy-MM-dd) on which the morning-journal nudge was last shown — keeps the
      *  Sleep screen's "Good morning" sheet to at most once per day. */
     const val KEY_LAST_JOURNAL_PROMPT = "noop.lastJournalPromptDay"
