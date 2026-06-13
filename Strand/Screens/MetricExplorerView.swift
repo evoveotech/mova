@@ -150,30 +150,18 @@ struct MetricExplorerView: View {
         #if os(macOS)
         // macOS: Explore is a standalone detail pane, so it owns its NavigationStack.
         NavigationStack { exploreScaffold }
-            .task(id: repo.refreshSeq) { await probeEmptiness(refreshSeq: repo.refreshSeq) }
+            .task { await probeEmptiness() }
         #else
         // iOS: Explore is pushed INSIDE the More tab's NavigationStack. A nested NavigationStack made
         // tapping a metric bounce straight back to the More list (#199) — so use the ambient stack and
         // let the navigationDestination below resolve against it.
         exploreScaffold
-            .task(id: repo.refreshSeq) { await probeEmptiness(refreshSeq: repo.refreshSeq) }
+            .task { await probeEmptiness() }
         #endif
     }
 
     private var exploreScaffold: some View {
         ScreenScaffold(title: "Explore", subtitle: "Every signal, one tap deep.") {
-            // A quiet, non-blocking hint while the empty-dot probe runs its first pass. The rows below
-            // render in full immediately regardless — this only reassures during the scan, and never
-            // leaves the screen reading as a bare/empty list before the probe lands (#199).
-            if probing {
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text("Scanning your data…")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
             ForEach(MetricCatalog.categories, id: \.self) { category in
                 let metrics = MetricCatalog.inCategory(category)
                 if !metrics.isEmpty {
