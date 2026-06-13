@@ -137,7 +137,7 @@ struct TodayView: View {
                     )
                 }
                 // One-time pointer to the scoring guide, shown once scores exist.
-                if selectedDayOffset == 0 && repo.today?.recovery != nil && !scoringGuideCardSeen {
+                if repo.today?.recovery != nil && !scoringGuideCardSeen {
                     scoringGuideFirstRunCard
                 }
                 heroSection
@@ -444,6 +444,7 @@ struct TodayView: View {
                     sparkline: sparks["strain"],
                     sparkColor: StrandPalette.strain066
                 )
+                .overlay(alignment: .topTrailing) { scoreInfoButton(.effort) }
                 StatTile(
                     label: "Rest",
                     value: sleepValue(d),
@@ -452,6 +453,7 @@ struct TodayView: View {
                     sparkline: sparks["sleep_total_min"],
                     sparkColor: StrandPalette.metricPurple
                 )
+                .overlay(alignment: .topTrailing) { scoreInfoButton(.rest) }
                 StatTile(
                     label: "HRV",
                     value: d?.avgHrv.map { "\(Int($0.rounded()))" } ?? "—",
@@ -768,6 +770,25 @@ struct TodayView: View {
         case ..<88: return "battery.75"
         default:    return "battery.100"
         }
+    }
+
+    // MARK: - Scoring-guide info affordance
+
+    /// A small ⓘ that opens the scoring guide at the given score's section. Sized + tinted as
+    /// unobtrusive chrome so it sits in a tile/card corner without competing with the value.
+    private func scoreInfoButton(_ section: ScoreSection) -> some View {
+        Button {
+            guideSection = section
+        } label: {
+            Image(systemName: "info.circle")
+                .font(.system(size: 13, weight: .regular))
+                .foregroundStyle(StrandPalette.textTertiary)
+                .padding(8)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("How \(section.rawValue.capitalized) is calculated")
+        .help("How this score is calculated")
     }
 
     // MARK: - Loading
