@@ -60,6 +60,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.analytics.AnalyticsEngine
+import com.noop.analytics.SleepDebt
+import com.noop.analytics.SleepDebtLedger
 import com.noop.data.DailyMetric
 import com.noop.data.SleepSession
 import kotlinx.coroutines.launch
@@ -268,6 +270,8 @@ fun SleepScreen(
             if (model != null) {
                 Spacer(Modifier.height(Metrics.selectorTopUp))
                 MetricGrid(model, onMetricClick = { detailMetricKey = it })
+                Spacer(Modifier.height(Metrics.selectorTopUp))
+                SleepDebtLedgerCard(model.sleepDebtLedger)
                 Spacer(Modifier.height(Metrics.selectorTopUp))
                 StagesVsTypical(model)
                 Spacer(Modifier.height(Metrics.selectorTopUp))
@@ -1203,7 +1207,7 @@ private fun MetricGrid(m: SleepModel, onMetricClick: (String) -> Unit = {}) {
 internal fun SleepDebtLedgerCard(ledger: SleepDebtLedger) {
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader("Sleep-debt ledger", overline = "Last 14 nights", trailing = "running balance")
-        NoopCard(padding = Metrics.cardPadding, tint = Palette.restColor) {
+        NoopCard(padding = Metrics.cardPadding) {
             if (ledger.nightCount == 0) {
                 Text(
                     "No nights with sleep data yet — your ledger fills in as you wear the strap to bed.",
@@ -1686,6 +1690,9 @@ internal data class SleepModel(
     /** Persisted per-epoch segments as ordered (stage, minutes) weights — the REAL
      *  hypnogram (on-device APPROXIMATE staging) — or null → synthesized fallback. */
     val realSegments: List<Pair<String, Float>>?,
+    /** Rolling 14-night sleep-debt ledger: Σ(slept − personal need) across the recent
+     *  fortnight, with the per-night deltas behind it. Computed once per data change. (#242) */
+    val sleepDebtLedger: SleepDebtLedger,
 )
 
 /** The night the ◀/▶ chevrons selected: its session, the day-metric key it resolves to,
@@ -1880,6 +1887,15 @@ internal fun buildSleepModel(
         ?.let { parsePersistedSegments(it.stagesJSON) }
         ?.map { seg -> seg.stage to ((seg.end - seg.start) / 60f) }
 
+    // Rolling 14-night sleep-debt ledger from the window ending on the selected night, using
+    // the SAME personal need the tiles use (`needMin`, ≥ 7.5 h — the per-user override over the
+    // 8 h default). The analytics caps to the most-recent 14 counted nights and skips no-data
+    // nights. (#242)
+    val sleepDebtLedger = SleepDebt.ledger(
+        series = windowDays.map { it.day to it.totalSleepMin },
+        needHours = needMin / 60.0,
+    )
+
     return SleepModel(
         stages = stages,
         clockLabel = clockLabel(latest, session),
@@ -1900,6 +1916,7 @@ internal fun buildSleepModel(
         trendDebtHours = trendDebtHours,
         trendDates = trendDates,
         realSegments = realSegments,
+        sleepDebtLedger = sleepDebtLedger,
     )
 }
 
