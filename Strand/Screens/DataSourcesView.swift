@@ -15,6 +15,11 @@ struct DataSourcesView: View {
     @State private var nutritionImporting = false
     @State private var nutritionSummary: String?
     @State private var nutritionFailed = false
+    // Lifting (Hevy / Liftosaur) import state — same lightweight, self-contained pattern: parse the
+    // file, upsert workout rows under the "lifting" source, refresh. No HR Effort is touched.
+    @State private var liftingImporting = false
+    @State private var liftingSummary: String?
+    @State private var liftingFailed = false
 
     var body: some View {
         ScreenScaffold(title: "Data Sources",
@@ -22,6 +27,7 @@ struct DataSourcesView: View {
             whoopCard
             appleHealthCard
             nutritionCard
+            liftingCard
             liveCard
         }
         // A single target-aware importer avoids SwiftUI collapsing competing importers on the same screen.
@@ -50,7 +56,7 @@ struct DataSourcesView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(StrandPalette.accent)
-                .disabled(model.hasActiveImport || nutritionImporting)
+                .disabled(model.hasActiveImport || nutritionImporting || liftingImporting)
                 if importingWhoop { ProgressView().controlSize(.small) }
             }
             if let s = model.whoopImportSummary {
@@ -73,7 +79,7 @@ struct DataSourcesView: View {
                         .padding(.horizontal, 6)
                 }
                 .buttonStyle(.borderedProminent).tint(StrandPalette.accent)
-                .disabled(model.hasActiveImport || nutritionImporting)
+                .disabled(model.hasActiveImport || nutritionImporting || liftingImporting)
                 if importingAppleHealth { ProgressView().controlSize(.small) }
             }
             if let s = model.appleHealthImportSummary {
@@ -92,12 +98,31 @@ struct DataSourcesView: View {
                         .padding(.horizontal, 6)
                 }
                 .buttonStyle(.borderedProminent).tint(StrandPalette.accent)
-                .disabled(model.hasActiveImport || nutritionImporting)
+                .disabled(model.hasActiveImport || nutritionImporting || liftingImporting)
                 if nutritionImporting { ProgressView().controlSize(.small) }
             }
             if let s = nutritionSummary {
                 Text(s).font(StrandFont.subhead)
                     .foregroundStyle(nutritionFailed ? StrandPalette.statusWarning : StrandPalette.statusPositive)
+            }
+        }
+    }
+
+    private var liftingCard: some View {
+        card(title: "Lifting log (Hevy / Liftosaur)", icon: "dumbbell.fill",
+             subtitle: "Import your strength-training history from a Hevy CSV export or a Liftosaur JSON export. Each workout becomes a Strength session with a training-volume estimate (weight × reps). It's a volume figure, not a measured strain — it never changes your Effort.") {
+            HStack(spacing: 12) {
+                Button { presentImporter(.lifting) } label: {
+                    Label(liftingImporting ? "Importing…" : "Choose export…", systemImage: "tray.and.arrow.down")
+                        .padding(.horizontal, 6)
+                }
+                .buttonStyle(.borderedProminent).tint(StrandPalette.accent)
+                .disabled(model.hasActiveImport || nutritionImporting || liftingImporting)
+                if liftingImporting { ProgressView().controlSize(.small) }
+            }
+            if let s = liftingSummary {
+                Text(s).font(StrandFont.subhead)
+                    .foregroundStyle(liftingFailed ? StrandPalette.statusWarning : StrandPalette.statusPositive)
             }
         }
     }
@@ -138,46 +163,8 @@ struct DataSourcesView: View {
             model.importAppleHealth(url: url)
         case .nutrition:
             importNutrition(url: url)
-        }
-    }
-
-    /// Parse a daily-nutrition CSV and upsert it into the metric-series store under the
-    /// dedicated "nutrition-csv" source, then refresh so Explore/Insights see the new keys.
-    private func importNutrition(url: URL) {
-        nutritionImporting = true
-        nutritionSummary = nil
-        nutritionFailed = false
-        Task {
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            do {
-                let data = try Data(contentsOf: url)
-                let result = NutritionCsvImporter.parse(data: data)
-                guard result.importedDays > 0 else {
-                    nutritionSummary = "No usable rows found — check the file has a date column (yyyy-MM-dd) and daily totals."
-                    nutritionFailed = true
-                    nutritionImporting = false
-                    return
-                }
-                guard let store = await repo.storeHandle() else {
-                    nutritionSummary = "Couldn't open the local store."
-                    nutritionFailed = true
-                    nutritionImporting = false
-                    return
-                }
-                let points = result.metricPoints.map { MetricPoint(day: $0.day, key: $0.key, value: $0.value) }
-                try await store.upsertMetricSeries(points, deviceId: NutritionCsvImporter.sourceId)
-                await repo.refresh()
-                var msg = "Imported \(result.importedDays) days (\(points.count) values)"
-                if let a = result.earliestDay, let b = result.latestDay, a != b { msg += " · \(a) – \(b)" }
-                if result.skippedRows > 0 { msg += " · \(result.skippedRows) rows skipped" }
-                nutritionSummary = msg
-                nutritionFailed = false
-            } catch {
-                nutritionSummary = "Import failed: \(error.localizedDescription)"
-                nutritionFailed = true
-            }
-            nutritionImporting = false
+        case .lifting:
+            importLifting(url: url)
         }
     }
 
@@ -295,6 +282,7 @@ struct DataSourcesView: View {
         case whoop
         case appleHealth
         case nutrition
+        case lifting
 
         var allowedContentTypes: [UTType] {
             // `.folder` lets macOS users point at an *unzipped* export directory. On iOS the Files
@@ -316,6 +304,10 @@ struct DataSourcesView: View {
                 #endif
             case .nutrition:
                 return [.commaSeparatedText, .plainText]
+            case .lifting:
+                // Hevy exports .csv, Liftosaur exports .json — accept both (plus plain text, since some
+                // share sheets type a .csv as text/plain). The importer sniffs the actual format.
+                return [.commaSeparatedText, .json, .plainText]
             }
         }
     }
