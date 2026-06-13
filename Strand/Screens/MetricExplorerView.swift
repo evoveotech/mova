@@ -130,6 +130,18 @@ struct MetricExplorerView: View {
 
     private var exploreScaffold: some View {
         ScreenScaffold(title: "Explore", subtitle: "Every signal, one tap deep.") {
+            // A quiet, non-blocking hint while the empty-dot probe runs its first pass. The rows below
+            // render in full immediately regardless — this only reassures during the scan, and never
+            // leaves the screen reading as a bare/empty list before the probe lands (#199).
+            if probing {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("Scanning your data…")
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
             ForEach(MetricCatalog.categories, id: \.self) { category in
                 let metrics = MetricCatalog.inCategory(category)
                 if !metrics.isEmpty {
@@ -175,7 +187,8 @@ struct MetricExplorerView: View {
         guard emptyByID.isEmpty else { probing = false; return }
         for metric in MetricCatalog.all {
             let s = await repo.exploreSeries(key: metric.key, source: metric.source)
-            map[metric.id] = s.isEmpty
+            emptyByID[metric.id] = s.isEmpty
+            await Task.yield()
         }
         probing = false
     }
