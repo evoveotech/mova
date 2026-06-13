@@ -893,7 +893,7 @@ private struct NotificationsStep: View {
     @State private var pulse = false
     var body: some View {
         StepShell(title: "Stay in the loop",
-                  subtitle: "NOOP can tap your wrist when your Mac needs you — no glance at the screen required.") {
+                  subtitle: "NOOP can tap your wrist when your \(Platform.deviceNoun) needs you — no glance at the screen required.") {
             VStack(spacing: 24) {
                 ZStack {
                     Circle()
@@ -914,7 +914,7 @@ private struct NotificationsStep: View {
                     icon: "applewatch.radiowaves.left.and.right",
                     tint: StrandPalette.statusPositive,
                     title: "A buzz, not a banner",
-                    message: "When the Mac apps you choose send a notification, NOOP taps your strap — Slack, Calendar, Messages, whatever matters. Everything stays on this Mac."
+                    message: "When the \(Platform.deviceNoun) apps you choose send a notification, NOOP taps your strap — Slack, Calendar, Messages, whatever matters. Everything stays on \(Platform.deviceNounPhrase)."
                 )
 
                 VStack(spacing: 12) {
