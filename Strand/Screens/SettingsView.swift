@@ -571,48 +571,8 @@ struct SettingsView: View {
         }
     }
 
-    /// Rename the WHOOP 4.0's BLE advertising name. Shows the current name (read back from firmware in
-    /// the connect handshake → `LiveState.advertisingName`) and writes a new one via `renameStrap`. The
-    /// strap reboots to apply, so the new name lands on the next connect. WHOOP 4.0 only (Harvard).
-    @ViewBuilder private var strapNameControl: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Strap name").strandOverline()
-            Text("Current: \(live.advertisingName ?? "—")")
-                .font(StrandFont.subhead)
-                .foregroundStyle(StrandPalette.textSecondary)
-            HStack(spacing: 12) {
-                TextField("New strap name", text: $strapNameDraft)
-                    .textFieldStyle(.plain)
-                    .font(StrandFont.body)
-                    .foregroundStyle(StrandPalette.textPrimary)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 9)
-                    .background(StrandPalette.surfaceInset, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(StrandPalette.hairline, lineWidth: 1))
-                    .disableAutocorrection(true)
-                    .accessibilityLabel("New strap name")
-                Button {
-                    model.ble.renameStrap(strapNameDraft)
-                } label: {
-                    Label("Rename", systemImage: "pencil")
-                        .padding(.horizontal, 6)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(StrandPalette.accent)
-                .disabled(strapNameDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-            if let status = live.renameStatus {
-                Text(status)
-                    .font(StrandFont.caption)
-                    .foregroundStyle(StrandPalette.textSecondary)
-            }
-            Text("Changes the Bluetooth name your WHOOP 4.0 advertises — what you see when pairing. The strap reboots to apply, so the new name appears the next time it connects. WHOOP 4.0 only.")
-                .font(StrandFont.caption)
-                .foregroundStyle(StrandPalette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
+    // Shares LiveState.connectionStatus* with the sidebar footer (RootView) so the two never drift (#266).
+    private var strapStatusTitle: String { live.connectionStatusLabel }
 
     // Shares LiveState.connectionStatus* with the sidebar footer (RootView) so the two never drift (#266).
     private var strapStatusTitle: String { live.connectionStatusLabel }
