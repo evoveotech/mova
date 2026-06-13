@@ -103,6 +103,10 @@ private data class MetricSpec(
      *  nutrition-csv import or the noop-mood check-in write under dedicated source ids (v2.2.0
      *  parity with the macOS MetricCatalog, whose descriptors carry key+source). */
     val seriesSource: String? = null,
+    /** A short, plain-English one-liner (the Explore header subtitle / catalog blurb). Only the
+     *  three headline scores — Charge / Effort / Rest — carry one today; everything else is null.
+     *  Mirrors macOS `MetricDescriptor.description`. */
+    val description: String? = null,
 ) {
     /** True for the Effort column when the user picked WHOOP's 0–21 scale (the only value-converting case). */
     private val whoopEffort: Boolean get() = key == "strain" && effortScale == EffortScale.WHOOP
