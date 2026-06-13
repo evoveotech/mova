@@ -21,12 +21,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Battery5Bar
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
@@ -235,6 +233,45 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
     val nightStreakLen = remember(days, todayDate) { nightStreak(days, todayDate) }
 
     ScreenScaffold(title = "Control Center", subtitle = "Your day, read in full") {
+        // Live battery (when connected) + the recorded-nights streak, right-aligned above the day
+        // selector. Both icons carry a spoken contentDescription so the row reads cleanly aloud.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (live.connected && live.batteryPct != null) {
+                val batteryPct = live.batteryPct!!.roundToInt()
+                Icon(
+                    Icons.Filled.Battery5Bar,
+                    contentDescription = "Strap battery $batteryPct percent",
+                    tint = Palette.textTertiary,
+                    modifier = Modifier.size(14.dp),
+                )
+                Text(
+                    "$batteryPct%",
+                    style = NoopType.footnote,
+                    color = Palette.textTertiary,
+                    modifier = Modifier.padding(start = Metrics.space2, end = Metrics.space12),
+                )
+            }
+            if (nightStreakLen > 0) {
+                val streakColor = if (nightStreakLen >= 2) Palette.statusCritical else Palette.textTertiary
+                Icon(
+                    Icons.Filled.LocalFireDepartment,
+                    contentDescription = "$nightStreakLen night recording streak",
+                    tint = streakColor,
+                    modifier = Modifier.size(14.dp),
+                )
+                Text(
+                    "$nightStreakLen",
+                    style = NoopType.footnote,
+                    color = streakColor,
+                    modifier = Modifier.padding(start = Metrics.space2),
+                )
+            }
+        }
+
         // One-time "New here?" card pointing at the scoring guide — dismissible, shown until the
         // user opens the guide OR closes it, after which ScoringGuidePrefs keeps it gone for good.
         if (!scoringCardSeen) {
@@ -1282,141 +1319,4 @@ internal fun nightStreak(days: List<DailyMetric>, anchor: LocalDate): Int {
         cursor = cursor.minusDays(1)
     }
     return streak
-}
-
-// MARK: - Key-Metrics layout editor (#251)
-//
-// A Today-local dialog (no new nav destination — another lane owns the nav graph) for choosing which
-// Key-Metric tiles show on the Control Center and in what order. Display-only: it edits the persisted
-// `today.keyMetrics` layout, never any stored metric. A switch hides/shows a tile and the up/down arrows
-// reorder it — explicit arrows rather than drag so it behaves the same on every device. Mirrors the macOS
-// KeyMetricsEditorSheet.
-
-/** One editor row: a tile with its current enabled flag. The working list is rebuilt on each edit. */
-private data class EditableMetric(val metric: KeyMetric, val enabled: Boolean)
-
-@Composable
-private fun KeyMetricsEditorDialog(
-    initial: List<KeyMetric>,
-    onDismiss: () -> Unit,
-    onSave: (List<KeyMetric>) -> Unit,
-) {
-    // Working copy: enabled tiles first (saved order), then the disabled remainder in the default order —
-    // so toggling one on drops it at the end of the visible set, and every known tile is listed once.
-    val items = remember {
-        val enabledSet = initial.toHashSet()
-        mutableStateListOf<EditableMetric>().apply {
-            initial.forEach { add(EditableMetric(it, true)) }
-            KeyMetric.defaultOrder.filter { it !in enabledSet }.forEach { add(EditableMetric(it, false)) }
-        }
-    }
-
-    fun move(from: Int, to: Int) {
-        if (from in items.indices && to in items.indices) {
-            val item = items.removeAt(from)
-            items.add(to, item)
-        }
-    }
-
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            color = Palette.surfaceOverlay,
-            shape = RoundedCornerShape(16.dp),
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Edit Key Metrics", style = NoopType.title2, color = Palette.textPrimary)
-                    Text(
-                        "Choose which tiles show on your Control Center and reorder them with the arrows.",
-                        style = NoopType.subhead,
-                        color = Palette.textSecondary,
-                    )
-                }
-
-                Column(
-                    modifier = Modifier
-                        .heightIn(max = 360.dp)
-                        .verticalScroll(rememberScrollState()),
-                ) {
-                    items.forEachIndexed { index, item ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Switch(
-                                checked = item.enabled,
-                                onCheckedChange = { items[index] = item.copy(enabled = it) },
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = Palette.surfaceBase,
-                                    checkedTrackColor = Palette.accent,
-                                    uncheckedThumbColor = Palette.textSecondary,
-                                    uncheckedTrackColor = Palette.surfaceInset,
-                                    uncheckedBorderColor = Palette.hairline,
-                                ),
-                                modifier = Modifier.semantics { contentDescription = "Show ${item.metric.title}" },
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Text(
-                                item.metric.title,
-                                style = NoopType.body,
-                                color = if (item.enabled) Palette.textPrimary else Palette.textTertiary,
-                                modifier = Modifier.weight(1f),
-                            )
-                            IconButton(
-                                onClick = { move(index, index - 1) },
-                                enabled = index > 0,
-                                modifier = Modifier.size(Metrics.iconButton),
-                            ) {
-                                Icon(
-                                    Icons.Filled.KeyboardArrowUp,
-                                    contentDescription = "Move ${item.metric.title} up",
-                                    tint = if (index > 0) Palette.textSecondary else Palette.textTertiary,
-                                    modifier = Modifier.size(Metrics.iconSmall),
-                                )
-                            }
-                            IconButton(
-                                onClick = { move(index, index + 1) },
-                                enabled = index < items.lastIndex,
-                                modifier = Modifier.size(Metrics.iconButton),
-                            ) {
-                                Icon(
-                                    Icons.Filled.KeyboardArrowDown,
-                                    contentDescription = "Move ${item.metric.title} down",
-                                    tint = if (index < items.lastIndex) Palette.textSecondary else Palette.textTertiary,
-                                    modifier = Modifier.size(Metrics.iconSmall),
-                                )
-                            }
-                        }
-                        if (index < items.lastIndex) {
-                            HorizontalDivider(color = Palette.hairline, thickness = 1.dp)
-                        }
-                    }
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(
-                        onClick = {
-                            // Reset to the canonical default: every tile enabled, original order.
-                            items.clear()
-                            KeyMetric.defaultOrder.forEach { items.add(EditableMetric(it, true)) }
-                        },
-                        colors = ButtonDefaults.textButtonColors(contentColor = Palette.textSecondary),
-                    ) { Text("Reset", style = NoopType.body) }
-                    Spacer(Modifier.weight(1f))
-                    Button(
-                        onClick = { onSave(items.filter { it.enabled }.map { it.metric }) },
-                        // At least one tile must stay visible — an empty grid reads as a bug, not a choice.
-                        enabled = items.any { it.enabled },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Palette.accent,
-                            contentColor = Palette.surfaceBase,
-                        ),
-                    ) { Text("Done", style = NoopType.captionNumber) }
-                }
-            }
-        }
-    }
 }

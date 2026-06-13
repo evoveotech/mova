@@ -137,7 +137,7 @@ struct TodayView: View {
                     )
                 }
                 // One-time pointer to the scoring guide, shown once scores exist.
-                if repo.today?.recovery != nil && !scoringGuideCardSeen {
+                if selectedDayOffset == 0 && repo.today?.recovery != nil && !scoringGuideCardSeen {
                     scoringGuideFirstRunCard
                 }
                 heroSection
@@ -362,14 +362,16 @@ struct TodayView: View {
                 // in Today's Synthesis (#186).
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
 
-                // Right: the plain-English read-out, equal width and height.
+                // Right: the plain-English read-out, equal width and height. Both hero cards share
+                // the same .center frame alignment so they sit in lockstep — the read-out card used
+                // .leading while the ring used .center, leaving the pair subtly misaligned (#234).
                 InsightCard(
                     category: "Charge",
                     status: calibrationStatus ?? "\(synthesisWord(score))",
                     detail: calibrationDetail ?? "\(synthesisDetail(d))",
                     statusColor: score.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textTertiary
                 )
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             }
         }
     }
@@ -423,8 +425,10 @@ struct TodayView: View {
 
     @ViewBuilder
     private var metricsSection: some View {
+        let d = displayDay
+        let aLatest = appleDays.last
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            SectionHeader("Key Metrics", overline: "Today", trailing: "14-day trend")
+            SectionHeader("Key Metrics", overline: "\(selectedDayOverline)", trailing: "14-day trend")
             LazyVGrid(columns: grid, alignment: .leading, spacing: NoopMetrics.gap) {
                 StatTile(
                     label: "Charge",
@@ -813,18 +817,24 @@ struct TodayView: View {
         // composite and an importer sees the export's figure — exactly like the Rest detail screen.
         let restSeries = await repo.exploreSeries(key: "sleep_performance", source: "my-whoop")
         let restByDay = Dictionary(restSeries.map { ($0.day, $0.value) }, uniquingKeysWith: { _, last in last })
-        restScore = restByDay[Repository.logicalDayKey(Date())] ?? restSeries.last?.value
+        // The selected day's Rest, falling back to the series tail only when today itself is selected —
+        // a navigated past day with no Rest row shows "—" rather than borrowing the newest value.
+        restScore = restByDay[selectedDayKey] ?? (selectedDayOffset == 0 ? restSeries.last?.value : nil)
 
         workouts = await repo.workoutRows()
         appleDays = await repo.appleDailyRows()
 
-        // Today's HR trend — 5-minute bucket means from the LOGICAL day's local midnight → now. The
-        // logical day rolls at 04:00 (Repository.logicalDayStart), so in the small hours after midnight
-        // the window still starts at yesterday's midnight and the chart keeps the evening's curve rather
-        // than blanking to an empty new-calendar-day axis (#144).
-        let startOfToday = Int(Repository.logicalDayStart(Date()).timeIntervalSince1970)
-        let nowTs = Int(Date().timeIntervalSince1970)
-        hrPoints = await repo.hrBuckets(from: startOfToday, to: nowTs, bucketSeconds: 300)
+        // HR trend for the SELECTED day — 5-minute bucket means from that logical day's local midnight.
+        // For today the window runs to now (an in-progress curve); for a navigated past day it runs the
+        // full 24h to the next midnight. The logical day rolls at 04:00 (Repository.logicalDayStart), so
+        // in the small hours after midnight today still starts at yesterday's midnight rather than
+        // blanking to an empty new-calendar-day axis (#144).
+        let dayStart = Calendar.current.startOfDay(for: selectedLogicalDay)
+        let windowStart = Int(dayStart.timeIntervalSince1970)
+        let windowEnd: Int = selectedDayOffset == 0
+            ? Int(Date().timeIntervalSince1970)
+            : Int((Calendar.current.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart).timeIntervalSince1970)
+        hrPoints = await repo.hrBuckets(from: windowStart, to: windowEnd, bucketSeconds: 300)
             .map { TrendPoint(date: Date(timeIntervalSince1970: TimeInterval($0.ts)), value: $0.bpm) }
     }
 
