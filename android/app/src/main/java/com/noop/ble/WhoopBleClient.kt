@@ -469,40 +469,6 @@ class WhoopBleClient(
             connected && bonded && !backfilling
 
         /**
-         * #314: should a Throwable that escaped a raw GATT call trigger a full link teardown?
-         *
-         * Once the OS Bluetooth radio is turned off mid-link the binder dies, and `BluetoothGatt`'s
-         * write/read/descriptor/mtu/discover calls throw `android.os.DeadObjectException` (an unchecked
-         * `RuntimeException`); we also see `IllegalStateException` (adapter off) and `SecurityException`
-         * (permission revoked). ALL of these mean the link is unusable, so the honest answer is always
-         * `true` — there is no recoverable GATT throw. Kept as a pure, instance-free predicate so the
-         * catch policy in [safeGatt] is unit-testable without a live GATT stack (the actual call sites
-         * need a real binder, which the unit harness has no way to fake). The named types are documented
-         * here because they are the ones observed in #314 and the prompt's required catch set.
-         */
-        fun shouldTeardownOnGattThrow(t: Throwable): Boolean = when (t) {
-            is android.os.DeadObjectException,   // binder died — the #314 crash
-            is IllegalStateException,            // adapter/stack in a bad state
-            is SecurityException,                // BLUETOOTH_CONNECT revoked mid-link
-            -> true
-            // Any other RuntimeException out of a GATT call is equally unrecoverable: there is no path
-            // where continuing to drive a throwing GATT is correct, so tear down rather than crash.
-            else -> true
-        }
-
-        /**
-         * The LiveState the teardown path publishes after the link drops (#314). Pure model of the
-         * `connected = false` + biometrics-cleared transition so a test can assert the UI flips to
-         * disconnected without a live instance. Mirrors what `handleDisconnect` applies via
-         * `LiveState.clearedBiometrics().copy(...)`.
-         */
-        fun disconnectedLiveState(previous: LiveState): LiveState =
-            previous.clearedBiometrics().copy(
-                connected = false, bonded = false, encryptedBond = false,
-                backfilling = false, syncChunksThisSession = 0, charging = null,
-            )
-
-        /**
          * Pure classification of a COMPLETED (HISTORY_COMPLETE) offload, extracted from exitBackfilling
          * so it's unit-testable without a live GATT stack. Mirrors Swift
          * `BLEManager.classifyCompletedOffload`.
@@ -1119,10 +1085,6 @@ class WhoopBleClient(
     @SuppressLint("MissingPermission")
     private fun startScan(model: WhoopModel, allowFallback: Boolean) {
         handler.removeCallbacks(scanFallbackRunnable)
-        // Defensive: the normal auto-connect scan is NEVER a present-scan. Clearing the flag here means a
-        // leaked wizard present-scan (e.g. the wizard was dismissed without stopWhoopScan) can't divert
-        // this connect's onScanResult into accumulate-not-connect. No-op on the (default) single-WHOOP path.
-        scanningForList = false
         selectedModel = model
         val sc = scanner ?: run {
             log("No BLE scanner available")
@@ -1993,6 +1955,12 @@ class WhoopBleClient(
      * (1) A COMMAND_RESPONSE (type 0x24) to a SET_CONFIG (0x78) = the strap ACKing one enable_r22 flag.
      * (2) A type-0x2F record OUTSIDE a history offload = the R22 deep biometric stream flowing live.
      * 5/MG puffin layout: packet_type @ byte 8, the responded-to cmd @ byte 10.
+     *
+     * #174 cooldown: when an offload ENDS, the strap can keep flushing a few trailing type-0x2F records
+     * AFTER `backfilling` has already flipped false. Those are tail-end HISTORY, not live — counting
+     * them as "live deep packets" was a false positive. So we stamp [lastOffloadFrameAtMs] on every
+     * offload frame (and at HISTORY_COMPLETE) and refuse to count a non-offload 0x2F as live within
+     * [DEEP_PACKET_LIVE_COOLDOWN_MS] of it. The flag-ACK counting (1) is unchanged.
      */
     private fun noteWhoop5R22Telemetry(frame: ByteArray, duringOffload: Boolean) {
         if (frame.size <= 10) return
@@ -2003,7 +1971,20 @@ class WhoopBleClient(
             val total = Whoop5Config.enableR22Sequence.size
             if (n == total) log("Deep-data: strap ACCEPTED all $n/$total R22 flags ✓ — keep it on; watching for deep packets.")
         }
-        if (type == 0x2F && !duringOffload) {
+        if (type == 0x2F) {
+            if (duringOffload) {
+                // Trailing-history reference point: a 0x2F during the offload is banked history. Remember
+                // when it landed so the cooldown below can discount the few that dribble in after the end.
+                lastOffloadFrameAtMs = System.currentTimeMillis()
+                return
+            }
+            // Cooldown guard: a 0x2F within DEEP_PACKET_LIVE_COOLDOWN_MS of the last offload
+            // frame/HISTORY_COMPLETE is a trailing historical record, not the live R22 stream.
+            if (lastOffloadFrameAtMs != 0L &&
+                System.currentTimeMillis() - lastOffloadFrameAtMs < DEEP_PACKET_LIVE_COOLDOWN_MS
+            ) {
+                return
+            }
             val n = _state.value.deepPacketsThisSession + 1
             _state.value = _state.value.copy(deepPacketsThisSession = n)
             if (n == 1) log("Deep-data: 🎯 FIRST live deep (R22, type-0x2F) packet received — please keep wearing it and share your strap log on #174.")

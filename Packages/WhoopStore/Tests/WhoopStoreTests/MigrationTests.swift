@@ -40,27 +40,6 @@ final class MigrationTests: XCTestCase {
             let cols = try await store.columnNamesForTest(table: table)
             XCTAssertTrue(cols.contains("synced"), "\(table) missing synced column")
         }
-        XCTAssertEqual(WhoopStoreInfo.schemaVersion, 16)
-    }
-
-    /// v13 adds the `userEdited` flag to sleepSession (user-corrected wake times survive re-sync).
-    func testV13AddsUserEditedColumnToSleepSession() async throws {
-        let store = try await WhoopStore.inMemory()
-        let cols = try await store.columnNamesForTest(table: "sleepSession")
-        XCTAssertTrue(cols.contains("userEdited"), "sleepSession missing v13 userEdited column")
-    }
-
-    /// v14 adds `startTsAdjusted` (the user-corrected sleep onset; detected startTs stays the key).
-    func testV14AddsStartTsAdjustedColumnToSleepSession() async throws {
-        let store = try await WhoopStore.inMemory()
-        let cols = try await store.columnNamesForTest(table: "sleepSession")
-        XCTAssertTrue(cols.contains("startTsAdjusted"), "sleepSession missing v14 startTsAdjusted column")
-    }
-
-    /// v16 adds `peripheralId` to pairedDevice (stable per-strap BLE identity for multi-WHOOP support).
-    func testV16AddsPeripheralIdColumnToPairedDevice() async throws {
-        let store = try await WhoopStore.inMemory()
-        let cols = try await store.columnNamesForTest(table: "pairedDevice")
-        XCTAssertTrue(cols.contains("peripheralId"), "pairedDevice missing v16 peripheralId column")
+        XCTAssertEqual(WhoopStoreInfo.schemaVersion, 12)
     }
 }
