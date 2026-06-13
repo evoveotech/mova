@@ -407,9 +407,9 @@ struct TodayView: View {
                 .overlay(alignment: .topTrailing) { scoreInfoButton(.effort) }
                 StatTile(
                     label: "Rest",
-                    value: sleepValue(d),
-                    caption: d?.efficiency.map { String(format: "%.0f%% eff", $0) },
-                    accent: StrandPalette.textPrimary,
+                    value: restScore.map { "\(Int($0.rounded()))%" } ?? "—",
+                    caption: restCaption(d),
+                    accent: restScore.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textPrimary,
                     sparkline: sparks["sleep_total_min"],
                     sparkColor: StrandPalette.metricPurple
                 )
