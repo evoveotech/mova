@@ -15,17 +15,11 @@ import WhoopStore
 enum WorkoutSource: Equatable {
     case whoop, apple, detected, manual, lifting
 
-    /// Canonical Apple Health source id written by new imports. The early rows used the underscore
-    /// spelling, so reads must accept both — see `isAppleHealth`.
-    static let appleHealthSource = "apple-health"
-    private static let legacyAppleHealthSource = "apple_health"
-
     static func classify(_ source: String) -> WorkoutSource {
         let s = source.lowercased()
         if s.hasSuffix("-noop") { return .detected }   // BEFORE whoop: "my-whoop-noop" contains "whoop"
         if s == "manual" { return .manual }
         if s == "lifting" { return .lifting }          // imported Hevy / Liftosaur strength session
-        if isAppleHealth(s) { return .apple }          // both spellings → Apple Health
         if s.contains("whoop") { return .whoop }
         return .apple
     }

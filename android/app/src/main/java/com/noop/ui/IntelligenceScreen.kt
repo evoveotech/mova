@@ -81,8 +81,8 @@ fun IntelligenceScreen(vm: AppViewModel) {
         subtitle = "Charge, effort and rest — scored with the model, explained in plain terms.",
     ) {
         forecast?.let { ForecastCard(it) }
-        ExplainerCard()
-        ModelBreakdownCard()
+        ExplainerCard(effortScale)
+        ModelBreakdownCard(effortScale)
 
         if (ordered.isEmpty()) {
             item {
@@ -131,7 +131,7 @@ fun IntelligenceScreen(vm: AppViewModel) {
                     )
                 }
             } else {
-                filtered.forEach { day -> DayCard(day) }
+                filtered.forEach { day -> DayCard(day, effortScale) }
             }
         }
     }
@@ -198,7 +198,7 @@ private fun sleepHoursLabel(hours: Double): String {
 
 @Composable
 private fun ExplainerCard(effortScale: EffortScale) {
-    NoopCard(padding = 20.dp, tint = Palette.chargeColor) {
+    NoopCard(padding = 20.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -215,10 +215,10 @@ private fun ExplainerCard(effortScale: EffortScale) {
             Text(
                 "Charge weighs your heart-rate variability against your personal baseline " +
                     "(~55%), resting heart rate (~20%), rest quality (~15%), respiration (~5%) " +
-                    "and skin-temperature deviation (~5%). Effort is a 0–100 cardiovascular load " +
-                    "from time spent in each heart-rate zone. Rest is staged from movement and " +
-                    "heart rate. The full on-device recompute from the strap's raw streams is a " +
-                    "later port; the scores below are read from each day's cached metrics.",
+                    "and skin-temperature deviation (~5%). Effort is a 0–${UnitFormatter.effortScaleMax(effortScale)} " +
+                    "cardiovascular load from time spent in each heart-rate zone. Rest is staged " +
+                    "from movement and heart rate. The full on-device recompute from the strap's raw " +
+                    "streams is a later port; the scores below are read from each day's cached metrics.",
                 style = NoopType.subhead,
                 color = Palette.textSecondary,
             )
@@ -259,7 +259,7 @@ private fun EmptyNote() {
 
 @Composable
 private fun ModelBreakdownCard(effortScale: EffortScale) {
-    NoopCard(padding = 20.dp, tint = Palette.chargeColor) {
+    NoopCard(padding = 20.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Overline("Charge model")
             WeightRow("Heart-rate variability", "~55%", 0.55f, Palette.metricPurple)
@@ -279,7 +279,7 @@ private fun ModelBreakdownCard(effortScale: EffortScale) {
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    "0–100 scale",
+                    "0–${UnitFormatter.effortScaleMax(effortScale)} scale",
                     style = NoopType.captionNumber,
                     color = Palette.effortColor,
                 )
@@ -333,7 +333,7 @@ private fun Meter(fraction: Float, color: Color) {
 
 @Composable
 private fun DayCard(d: DailyMetric, effortScale: EffortScale) {
-    NoopCard(padding = 18.dp, tint = Palette.chargeColor) {
+    NoopCard(padding = 18.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -354,7 +354,7 @@ private fun DayCard(d: DailyMetric, effortScale: EffortScale) {
                 )
                 DayStat(
                     "Effort",
-                    d.strain?.let { String.format(Locale.US, "%.1f", it) } ?: "—",
+                    d.strain?.let { UnitFormatter.effortDisplay(it, effortScale) } ?: "—",
                     Palette.metricCyan,
                     Modifier.weight(1f),
                 )
