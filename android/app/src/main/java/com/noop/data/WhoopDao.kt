@@ -106,15 +106,6 @@ interface WhoopDao {
             "AND NOT EXISTS (SELECT 1 FROM hrSample h WHERE h.deviceId = p.deviceId AND h.ts = p.ts)" +
             ") ORDER BY ts ASC LIMIT :limit"
     )
-    suspend fun hrSamples(deviceId: String, from: Long, to: Long, limit: Int): List<HrSample>
-
-    /** RAW measured HR only — the `hrSample` table with NO v26 PPG-derived union (cf. [hrSamples]).
-     *  Backs the raw-sensor diagnostic export, which emits measured HR and PPG-derived HR as two
-     *  distinct streams so they're never conflated. Range read, ts asc, row-limited. */
-    @Query(
-        "SELECT * FROM hrSample WHERE deviceId = :deviceId AND ts >= :from AND ts <= :to " +
-            "ORDER BY ts ASC LIMIT :limit"
-    )
     suspend fun rawHrSamples(deviceId: String, from: Long, to: Long, limit: Int): List<HrSample>
 
     /** Downsampled HR for charting: mean bpm per [bucketSeconds]-wide bucket over [from, to],
