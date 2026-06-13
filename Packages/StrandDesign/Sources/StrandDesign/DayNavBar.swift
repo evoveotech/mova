@@ -41,8 +41,6 @@ public struct DayNavBar: View {
                 Image(systemName: "chevron.left")
                     .font(StrandFont.headline)
                     .foregroundStyle(StrandPalette.accent)
-                    .frame(width: 44, height: 44)        // ≥44pt hit target (HIG); glyph stays 17pt
-                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Previous day")
@@ -54,22 +52,16 @@ public struct DayNavBar: View {
                         .font(StrandFont.caption)
                         .foregroundStyle(StrandPalette.textPrimary)
                         .lineLimit(1)
-                    // On today the label already reads "Today"; the full date would just duplicate the
-                    // header, so it's shown only once you've navigated to another day (for orientation).
-                    if selectedOffset > 0 {
-                        Text(Self.fullDateFmt.string(from: selectedDay))
-                            .font(StrandFont.captionNumber)
-                            .foregroundStyle(StrandPalette.accent)
-                            .lineLimit(1)
-                    }
+                    Text(Self.fullDateFmt.string(from: selectedDay))
+                        .font(StrandFont.captionNumber)
+                        .foregroundStyle(StrandPalette.accent)
+                        .lineLimit(1)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
                 .padding(.horizontal, 10)
-                // Clean, material surface — no gold wash behind the date (that read as a murky
-                // dark-yellow block); the gold pop lives only on the date text itself.
-                .background(StrandPalette.surfaceInset, in: blockShape)
-                .overlay(blockShape.strokeBorder(StrandPalette.hairline, lineWidth: 1))
+                .background(StrandPalette.accent.opacity(0.12), in: blockShape)
+                .overlay(blockShape.strokeBorder(StrandPalette.accent.opacity(0.55), lineWidth: 1))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Pick a date")
@@ -81,8 +73,6 @@ public struct DayNavBar: View {
                 Image(systemName: "chevron.right")
                     .font(StrandFont.headline)
                     .foregroundStyle(canGoNewer ? StrandPalette.accent : StrandPalette.textTertiary)
-                    .frame(width: 44, height: 44)        // ≥44pt hit target (HIG); glyph stays 17pt
-                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(!canGoNewer)
@@ -111,7 +101,7 @@ public struct DayNavBar: View {
             .padding(12)
     }
 
-    private var blockShape: RoundedRectangle { RoundedRectangle(cornerRadius: 14, style: .continuous) }
+    private var blockShape: RoundedRectangle { RoundedRectangle(cornerRadius: 12, style: .continuous) }
 
     private static let dayFmt: DateFormatter = {
         let f = DateFormatter(); f.dateFormat = "EEE d MMM"; f.locale = Locale(identifier: "en_US_POSIX"); return f
