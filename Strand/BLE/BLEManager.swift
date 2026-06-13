@@ -437,14 +437,6 @@ public final class BLEManager: NSObject, ObservableObject {
             log("Backfill: bootstrap FAILED opening store — \(ns.domain) code=\(ns.code): \(ns.localizedDescription)")
             return
         }
-        // Route deviceId through the device registry: use the active device's id (migration v15 seeds
-        // a single 'my-whoop' row as active, so this is still "my-whoop" today — zero behaviour change).
-        // Guarded + best-effort: if the registry is empty/unreadable, deviceId stays as it was, so no
-        // crash and no behaviour change. registryQueue is nonisolated/Sendable (GRDB-serialized).
-        if let activeId = try? DeviceRegistryStore(dbQueue: store.registryQueue).activeDeviceId(),
-           !activeId.isEmpty {
-            self.deviceId = activeId
-        }
         try? await store.upsertDevice(id: deviceId, mac: nil, name: "WHOOP 4.0")
         // Research toggle — OFF by default. When disabled the app is decoded-only and never
         // persists raw frames. Flip "enableRawCapture" in UserDefaults to capture raw again.
