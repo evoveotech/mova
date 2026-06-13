@@ -8,7 +8,6 @@ import com.noop.alarm.SmartAlarmScheduler
 import com.noop.alarm.SmartAlarmStore
 import com.noop.alarm.WindDownScheduler
 import com.noop.alarm.WindDownStore
-import com.noop.analytics.HrZones
 import com.noop.analytics.IllnessWatch
 import com.noop.analytics.IntelligenceEngine
 import com.noop.analytics.RouteMath
@@ -132,20 +131,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val smartAlarmEnabled: StateFlow<Boolean> = _smartAlarmEnabled.asStateFlow()
     private val _smartAlarmMinutes = MutableStateFlow(NoopPrefs.smartAlarmMinutes(appContext))
     val smartAlarmMinutes: StateFlow<Int> = _smartAlarmMinutes.asStateFlow()
-
-    // HR-zone haptic coaching (persisted; zone-based, mirrors macOS AppModel.coachZone). Buzzes when you
-    // climb into the top zone (ease off) and — if the recovery buzz is on — when you drop back to Zone 1.
-    // Declared ABOVE the init block (like _smartAlarmEnabled) because the init HR collector calls
-    // coachZone() on its synchronous first (cached) emission; a declaration after init is null there and
-    // would NPE the constructor on a fast device where the strap is already bonded (the #84 class).
-    // Reimplemented from @cbarrado's PR #350.
-    private val _zoneCoaching = MutableStateFlow(NoopPrefs.zoneCoaching(appContext))
-    val zoneCoaching: StateFlow<Boolean> = _zoneCoaching.asStateFlow()
-    private val _zoneCoachRecovery = MutableStateFlow(NoopPrefs.zoneCoachRecovery(appContext))
-    /** Whether to also buzz on recovering to Zone 1 (the macOS default; some users want only the top-zone buzz). */
-    val zoneCoachRecovery: StateFlow<Boolean> = _zoneCoachRecovery.asStateFlow()
-    /** Last HR zone the coach saw (1..5, 0 = below Zone 1); -1 until the first sample. Mirrors macOS lastCoachZone. */
-    private var lastZone = -1
 
     // PHONE smart alarm (#207) — distinct from the strap-firmware buzz alarm above. The state lives in
     // its own [SmartAlarmStore]; the GUARANTEED wake is an exact OS alarm via [SmartAlarmScheduler],
