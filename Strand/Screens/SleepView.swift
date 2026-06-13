@@ -335,7 +335,7 @@ struct SleepView: View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("Sleep-debt ledger", overline: "Last 14 nights",
                           trailing: "running balance")
-            NoopCard(tint: StrandPalette.restColor) {
+            NoopCard {
                 if ledger.nightCount == 0 {
                     Text("No nights with sleep data yet — your ledger fills in as you wear the strap to bed.")
                         .font(StrandFont.subhead)
