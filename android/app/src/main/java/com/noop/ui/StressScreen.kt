@@ -126,15 +126,13 @@ private fun androidx.compose.foundation.layout.ColumnScope.StressContent(
     daytime: DaytimeStress.Result?,
     onBreathe: () -> Unit,
 ) {
-    // 1 · HERO — the layered Bevel gauge in the teal Stress world over a scenic hero.
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(Metrics.cardRadius)),
-    ) {
-        ScenicHeroBackground(modifier = Modifier.matchParentSize(), domain = DomainTheme.Stress)
-        NoopCard(tint = Palette.stressColor) {
-            Column(
+    // 1 · HERO — the gauge + band + one plain-English line, all in one card.
+    NoopCard {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
@@ -185,7 +183,7 @@ private fun StressDaytimeSection(day: DaytimeStress.Result, onBreathe: () -> Uni
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader("Today's Timeline", overline = "Intraday", trailing = timelineTrailing(day))
 
-        NoopCard(tint = Palette.stressColor) {
+        NoopCard {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -246,7 +244,7 @@ private fun timelineTrailing(day: DaytimeStress.Result): String {
  */
 @Composable
 private fun SustainedBreatheCard(day: DaytimeStress.Result, onBreathe: () -> Unit) {
-    NoopCard(tint = Palette.stressColor) {
+    NoopCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
