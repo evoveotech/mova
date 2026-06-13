@@ -29,10 +29,6 @@ struct LiveView: View {
     /// Drives the focal HR ring's gentle pulse — toggled on every new HR value so the ring "beats".
     @State private var heartPulse = false
 
-    /// Live workout mode (#238) — presents the full in-exercise screen while a manual workout is
-    /// active. Auto-opens when a workout begins; closing just hides it (the workout keeps recording).
-    @State private var showLiveWorkout = false
-
     var body: some View {
         ScreenScaffold(title: "Live Body Console",
                        subtitle: "Current physiology, strap trust, and session controls in one working view.") {
@@ -70,13 +66,6 @@ struct LiveView: View {
         .onChange(of: live.connected) { _ in refreshLiveSession() }
         .onChange(of: displayHR) { _ in
             withAnimation(StrandMotion.pulse) { heartPulse.toggle() }
-        }
-        // Live workout mode (#238): open the in-exercise screen the moment a workout starts.
-        .onChange(of: model.activeWorkout != nil) { active in if active { showLiveWorkout = true } }
-        .sheet(isPresented: $showLiveWorkout) {
-            LiveWorkoutView(onClose: { showLiveWorkout = false })
-                .environmentObject(model)
-                .environmentObject(live)
         }
     }
 
@@ -212,8 +201,6 @@ struct LiveView: View {
                         .font(StrandFont.caption)
                         .foregroundStyle(StrandPalette.textSecondary)
                 }
-                .buttonStyle(.borderedProminent).tint(StrandPalette.accent)
-                .help("Track a workout manually — records heart rate and effort until you end it.")
             }
             .frame(width: 210, height: 210)
             .accessibilityElement(children: .ignore)
