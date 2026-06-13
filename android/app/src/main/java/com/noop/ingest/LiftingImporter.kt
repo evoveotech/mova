@@ -262,8 +262,7 @@ object LiftingImporter {
         val sessions = ArrayList<Session>(history.length())
         var skipped = 0
         for (i in 0 until history.length()) {
-            val record = history.optJSONObject(i)
-            if (record == null) { skipped++; continue }
+            val record = history.optJSONObject(i) ?: run { skipped++; continue }
             val s = liftosaurSession(record)
             if (s != null) sessions.add(s) else skipped++
         }
@@ -299,8 +298,8 @@ object LiftingImporter {
             val setList = entry.optJSONArray("sets") ?: continue
             for (s in 0 until setList.length()) {
                 val set = setList.optJSONObject(s) ?: continue
-                // A logged set has completed reps; templates with only planned `reps` are skipped.
-                val r = if (set.has("completedReps")) liftosaurInt(set.opt("completedReps")) else null
+                // A logged set has completed reps; templates without `completedReps` are skipped.
+                val r = liftosaurInt(if (set.has("completedReps")) set.opt("completedReps") else set.opt("reps"))
                 if (r == null || r <= 0) continue
                 sets++
                 reps += r

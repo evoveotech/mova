@@ -108,6 +108,9 @@ private data class MetricSpec(
      *  three headline scores — Charge / Effort / Rest — carry one today; everything else is null.
      *  Mirrors macOS `MetricDescriptor.description`. */
     val description: String? = null,
+    /** Effort display scale (#268) — only meaningful for the "strain" column, where it converts the
+     *  stored 0–100 value + unit onto WHOOP's 0–21 axis. Default 0–100 leaves every other column alone. */
+    val effortScale: EffortScale = EffortScale.HUNDRED,
 ) {
     /** True for the Effort column when the user picked WHOOP's 0–21 scale (the only value-converting case). */
     private val whoopEffort: Boolean get() = key == "strain" && effortScale == EffortScale.WHOOP
