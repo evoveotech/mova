@@ -316,11 +316,13 @@ struct TrendsView: View {
                     fmt: { "\(Int($0.rounded()))" }
                 )
                 metricChart(
-                    title: "Effort", unit: "/ 100",
+                    // Plotted points + range stay on the stored 0–100 scale (line shape unchanged); only the
+                    // displayed numbers + unit follow the Effort-scale toggle, converted inside `fmt`. (#268)
+                    title: "Effort", unit: "/ \(UnitFormatter.effortScaleMax(effortScale))",
                     points: strainPts,
                     gradient: StrandPalette.strainGradient,
                     range: valueRange(strainPts, fallback: 0...100),
-                    fmt: { String(format: "%.1f", $0) }
+                    fmt: { UnitFormatter.effortDisplay($0, scale: effortScale) }
                 )
             }
         }
