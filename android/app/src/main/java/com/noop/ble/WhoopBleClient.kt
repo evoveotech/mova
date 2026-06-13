@@ -1457,10 +1457,7 @@ class WhoopBleClient(
                     // handshake: Android runs ONE GATT op at a time, so reading RSSI here (before
                     // requestMtu) could make requestMtu return false → MTU skipped → offload capped. A
                     // stray read after setup is harmless (just no RSSI line). (PR #241)
-                    // safeGatt: a late RSSI read can land just after the radio went off (#314) — guard it.
-                    handler.postDelayed({
-                        gattOps?.let { safeGatt("readRemoteRssi") { it.readRemoteRssiCompat() } }
-                    }, RSSI_READ_DELAY_MS)
+                    handler.postDelayed({ gatt?.readRemoteRssi() }, RSSI_READ_DELAY_MS)
                     // Request the larger MTU BEFORE discovery/subscribe so the offload isn't capped at
                     // 20-byte notifications (the official app does this in its GATT init). Discovery is
                     // gated on the result with a fallback timeout, so a stack that ignores requestMtu
