@@ -32,15 +32,9 @@ struct HealthView: View {
 
     var body: some View {
         ScreenScaffold(title: "Health Monitor",
-                       subtitle: "Live vitals, streamed from the strap.",
-                       onRefresh: { await repo.refresh() }) {
+                       subtitle: "Live vitals, streamed from the strap.") {
             if repo.days.isEmpty && !hasLiveHR {
-                VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
-                    // Even with no history yet, a freshly-connected strap can be told to sync now (#364) —
-                    // so the control is reachable before the screen has any data to show.
-                    SyncStatusSection()
-                    emptyState
-                }
+                emptyState
             } else {
                 VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
                     // Manual "Sync now" + honest sync status (#364). Its own view so the ~1Hz HR stream
@@ -427,9 +421,6 @@ private struct VitalsSection: View {
                 spacing: NoopMetrics.gap
             ) {
                 ForEach(readings) { v in
-                    // Each vital is a frosted, metric-tinted StatTile — matching Today's Key-Metrics
-                    // grid. `accent` carries the metric's colour world (rose RHR, purple HRV, cyan
-                    // SpO₂, amber skin temp), washing the card and tinting its spark trail to match.
                     StatTile(
                         label: "\(v.label)",
                         value: v.formattedValue ?? "—",
