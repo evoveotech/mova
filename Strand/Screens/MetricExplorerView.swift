@@ -140,7 +140,6 @@ struct MetricExplorerView: View {
     /// metric.id → whether its series is empty. Filled INCREMENTALLY by `probeEmptiness()`; a metric
     /// absent from the map simply has no empty-dot yet (rows never wait on it — see `MetricRow`).
     @State private var emptyByID: [String: Bool] = [:]
-    @State private var probedRefreshSeq: Int?
     /// True while the empty-dot probe is still running its first pass. Drives a small inline progress
     /// hint in the header, never gating the rows: the catalog is static, so every row's label/icon/unit
     /// must paint immediately even before any series read returns (#199).
@@ -162,6 +161,18 @@ struct MetricExplorerView: View {
 
     private var exploreScaffold: some View {
         ScreenScaffold(title: "Explore", subtitle: "Every signal, one tap deep.") {
+            // A quiet, non-blocking hint while the empty-dot probe runs its first pass. The rows below
+            // render in full immediately regardless — this only reassures during the scan, and never
+            // leaves the screen reading as a bare/empty list before the probe lands (#199).
+            if probing {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("Scanning your data…")
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
             ForEach(MetricCatalog.categories, id: \.self) { category in
                 let metrics = MetricCatalog.inCategory(category)
                 if !metrics.isEmpty {
@@ -203,14 +214,12 @@ struct MetricExplorerView: View {
     /// between reads so the run loop can lay the rows out) lets the catalog rows render immediately and
     /// the dots fill in as the probe lands. Rows already render their label/icon/unit without waiting on
     /// this — the map only ever ADDS a trailing dot.
-    private func probeEmptiness(refreshSeq: Int) async {
-        guard probedRefreshSeq != refreshSeq || emptyByID.isEmpty else { probing = false; return }
-        probedRefreshSeq = refreshSeq
-        emptyByID = [:]
-        probing = true
+    private func probeEmptiness() async {
+        guard emptyByID.isEmpty else { probing = false; return }
         for metric in MetricCatalog.all {
             let s = await repo.exploreSeries(key: metric.key, source: metric.source)
-            map[metric.id] = s.isEmpty
+            emptyByID[metric.id] = s.isEmpty
+            await Task.yield()
         }
         probing = false
     }
