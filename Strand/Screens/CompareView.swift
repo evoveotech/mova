@@ -263,7 +263,7 @@ struct CompareView: View {
     /// so a repository refresh can safely replace cached rows instead of leaving
     /// Compare on a stale pre-sync snapshot.
     private func loadSelected() async {
-        for metric in selected {
+        for metric in selected where fullSeries[metric.id] == nil {
             let s = await repo.resolvedSeries(key: metric.key, source: metric.source).values
             fullSeries[metric.id] = s
         }

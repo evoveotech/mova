@@ -68,10 +68,9 @@ struct WeeklyDigestCard: View {
         if digest.isEmpty {
             EmptyView()
         } else {
-            // Content owns its own frosted cards (the domain score row + the signals
-            // card), so it's no longer wrapped in an outer NoopCard — that would double
-            // the frost. The compact flag trims it to the three headline scores.
-            WeeklyDigestContent(digest: digest, compact: true)
+            NoopCard {
+                WeeklyDigestContent(digest: digest, compact: true)
+            }
         }
     }
 }
@@ -97,7 +96,7 @@ struct WeeklyDigestView: View {
                         message: "Once this week has a day or two of data, your week-in-review appears here.")
                 } else {
                     VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
-                        WeeklyDigestContent(digest: digest, compact: false)
+                        NoopCard { WeeklyDigestContent(digest: digest, compact: false) }
                     }
                 }
             }
@@ -113,121 +112,51 @@ struct WeeklyDigestContent: View {
     let digest: WeeklyDigest
     var compact: Bool = false
 
-    /// The Effort display scale (#268), so the Week-in-review Effort gauge matches the Today tile
-    /// and the Trends small-multiple instead of being stuck on "of 100". Charge/Rest stay 0–100.
-    @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.hundred.rawValue
-    private var effortScale: EffortScale { UnitPrefs.resolveEffortScale(effortScaleRaw) }
-
     /// Display order: the two daily scores first, then the nightly signals.
     private static let order: [WeeklyMetric] = [.charge, .effort, .rest, .hrv, .rhr]
-    /// The three headline 0–100 scores that get their own domain summary card + gauge.
-    private static let scoreOrder: [WeeklyMetric] = [.charge, .effort, .rest]
-
-    /// The Bevel colour world for each weekly metric — drives the summary card tint,
-    /// the gauge stroke and the secondary-signal accents.
-    private func domain(for m: WeeklyMetric) -> DomainTheme {
-        switch m {
-        case .charge: return .charge
-        case .effort: return .effort
-        case .rest:   return .rest
-        case .hrv:    return .rest    // HRV shares the Rest / periwinkle world
-        case .rhr:    return .stress
-        }
-    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            // Headline over a subtle scenic backdrop (Charge-tinted starfield).
+        VStack(alignment: .leading, spacing: 14) {
             header
 
-            // The three headline scores as frosted, domain-tinted summary cards — each a
-            // compact ring gauge + a week-over-week TrendChip.
-            scoreRow
+            // Focal points — the plain-English read, most salient first.
+            if !digest.focalPoints.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(Array(digest.focalPoints.enumerated()), id: \.offset) { _, line in
+                        focalRow(line)
+                    }
+                }
+            }
 
-            // Focal points + secondary signals + balance footer in one frosted card.
-            detailCard
+            Divider().overlay(StrandPalette.hairline)
+
+            // Per-metric rows.
+            VStack(spacing: 10) {
+                ForEach(rows, id: \.metric.rawValue) { row in
+                    metricRow(row)
+                }
+            }
+
+            if !compact { footer }
         }
     }
 
-    // MARK: Header (scenic hero)
+    // MARK: Header
 
     private var header: some View {
-        ZStack(alignment: .leading) {
-            ScenicHeroBackground(domain: .charge, starCount: 26)
-                .clipShape(RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous))
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Week in review").strandOverline()
-                    Text(weekRangeLabel)
-                        .font(StrandFont.title2)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                }
-                Spacer()
-                Text("\(digest.daysWithData)/7 days")
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .accessibilityLabel("\(digest.daysWithData) of 7 days had data this week")
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Week in review").strandOverline()
+                Text(weekRangeLabel)
+                    .font(StrandFont.title2)
+                    .foregroundStyle(StrandPalette.textPrimary)
             }
-            .padding(NoopMetrics.cardPadding)
+            Spacer()
+            Text("\(digest.daysWithData)/7 days")
+                .font(StrandFont.footnote)
+                .foregroundStyle(StrandPalette.textSecondary)
+                .accessibilityLabel("\(digest.daysWithData) of 7 days had data this week")
         }
-    }
-
-    // MARK: Score row — three frosted domain summary cards
-
-    private var scoreRow: some View {
-        let cols = [GridItem(.adaptive(minimum: compact ? 140 : 168), spacing: NoopMetrics.gap)]
-        return LazyVGrid(columns: cols, spacing: NoopMetrics.gap) {
-            ForEach(Self.scoreOrder, id: \.rawValue) { metric in
-                if let s = digest.summary(metric) {
-                    DigestScoreCard(summary: s,
-                                    domain: domain(for: metric),
-                                    deltaText: deltaText(s),
-                                    deltaTone: chipTone(s),
-                                    accessibility: rowAccessibility(s),
-                                    effortScale: effortScale)
-                }
-            }
-        }
-    }
-
-    // MARK: Detail card (focal points · secondary signals · footer)
-
-    @ViewBuilder
-    private var detailCard: some View {
-        let signals = secondarySignals
-        let hasFocal = !digest.focalPoints.isEmpty
-        if hasFocal || !signals.isEmpty || !compact {
-            NoopCard {
-                VStack(alignment: .leading, spacing: 14) {
-                    if hasFocal {
-                        VStack(alignment: .leading, spacing: 8) {
-                            ForEach(Array(digest.focalPoints.enumerated()), id: \.offset) { _, line in
-                                focalRow(line)
-                            }
-                        }
-                    }
-
-                    // Secondary nightly signals (HRV / RHR) as compact rows — full screen only.
-                    if !signals.isEmpty {
-                        if hasFocal { Divider().overlay(StrandPalette.hairline) }
-                        VStack(spacing: 10) {
-                            ForEach(signals, id: \.metric.rawValue) { row in
-                                metricRow(row)
-                            }
-                        }
-                    }
-
-                    if !compact { footer }
-                }
-            }
-        }
-    }
-
-    /// The nightly signals shown as rows beneath the score cards (HRV / RHR) — only on
-    /// the full screen; the compact card shows the three score cards alone.
-    private var secondarySignals: [WeeklyMetricSummary] {
-        guard !compact else { return [] }
-        return [WeeklyMetric.hrv, .rhr].compactMap { digest.summary($0) }
     }
 
     // MARK: Focal row
@@ -247,18 +176,20 @@ struct WeeklyDigestContent: View {
         .accessibilityLabel(line)
     }
 
-    // MARK: Metric row (secondary signals)
+    // MARK: Metric row
+
+    private var rows: [WeeklyMetricSummary] {
+        let visible = compact ? [WeeklyMetric.charge, .effort, .rest] : Self.order
+        return visible.compactMap { digest.summary($0) }
+    }
 
     private func metricRow(_ s: WeeklyMetricSummary) -> some View {
         HStack(spacing: 12) {
-            // Domain dot + label so each signal reads as part of its colour world.
-            Circle().fill(domain(for: s.metric).color)
-                .frame(width: 7, height: 7)
-                .accessibilityHidden(true)
+            // Label.
             Text(s.metric.label)
                 .font(StrandFont.subhead)
                 .foregroundStyle(StrandPalette.textSecondary)
-                .frame(width: 84, alignment: .leading)
+                .frame(width: 92, alignment: .leading)
 
             // This-week mean.
             Text(meanText(s))
@@ -334,13 +265,10 @@ struct WeeklyDigestContent: View {
 
     private func deltaText(_ s: WeeklyMetricSummary) -> String {
         guard s.weekOverWeek.current.n > 0, s.weekOverWeek.previous.n > 0 else { return "new" }
-        // Always speak in percent so the chip's ↑/↓ + sign reads as a delta. A sub-1% mover
-        // used to fall back to a bare "0.1" which, once the card prepended "−", looked like a
-        // truncated number rather than a change.
-        if let pct = s.weekOverWeek.pctChange {
-            return abs(pct) >= 1 ? "\(Int(abs(pct).rounded()))%" : "<1%"
+        if let pct = s.weekOverWeek.pctChange, abs(pct) >= 1 {
+            return "\(Int(abs(pct).rounded()))%"
         }
-        return "<1%"
+        return fmt1(abs(s.wowDelta))
     }
 
     /// Tone: good moves green, bad moves rose, flat/uncomparable grey — folding in
@@ -366,88 +294,6 @@ struct WeeklyDigestContent: View {
     private func fmt1(_ x: Double) -> String { String(format: "%.1f", x) }
 }
 
-// MARK: - Digest score card (one headline domain: gauge + week-over-week chip)
-
-/// A frosted, domain-tinted summary card for one 0–100 weekly score (Charge / Effort /
-/// Rest): a compact layered ring gauge for the week's mean, the domain label, and a
-/// TrendChip for the week-over-week move. Owns its own gauge draw-in @State, like Today.
-private struct DigestScoreCard: View {
-    let summary: WeeklyMetricSummary
-    let domain: DomainTheme
-    let deltaText: String
-    let deltaTone: Color
-    let accessibility: String
-    /// The Effort display scale (#268). Only consulted for the Effort card; Charge/Rest are genuine
-    /// 0–100 scores and ignore it, keeping their "of 100" caption and integer mean.
-    var effortScale: EffortScale = .hundred
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var animatedFraction: Double = 0
-
-    /// The Effort card is the only one that follows the 0–100/0–21 toggle; the rest are fixed 0–100.
-    private var isEffort: Bool { summary.metric == .effort }
-
-    private var fraction: Double {
-        guard summary.thisWeek.n > 0 else { return 0 }
-        return min(max(summary.thisWeek.mean / 100.0, 0), 1)
-    }
-    private var numberText: String {
-        guard summary.thisWeek.n > 0 else { return "—" }
-        return isEffort
-            ? UnitFormatter.effortDisplay(summary.thisWeek.mean, scale: effortScale)
-            : "\(Int(summary.thisWeek.mean.rounded()))"
-    }
-    /// "of 100" for the genuine 0–100 scores; the Effort card follows the scale toggle ("of 100"/"of 21").
-    private var captionText: String {
-        isEffort ? "of \(UnitFormatter.effortScaleMax(effortScale))" : "of 100"
-    }
-
-    var body: some View {
-        NoopCard(padding: 14, tint: domain.color) {
-            VStack(spacing: 8) {
-                HStack {
-                    Text(summary.metric.label)
-                        .font(StrandFont.overline)
-                        .tracking(StrandFont.overlineTracking)
-                        .textCase(.uppercase)
-                        .foregroundStyle(domain.color)
-                    Spacer(minLength: 0)
-                    if summary.weekOverWeek.current.n > 0, summary.weekOverWeek.previous.n > 0 {
-                        TrendChip(text: deltaSigned, color: deltaTone)
-                    }
-                }
-                BevelGauge(
-                    fraction: fraction,
-                    stops: domain.gradient.stops,
-                    tipColor: domain.bright,
-                    numberText: numberText,
-                    captionText: captionText,
-                    stateText: nil,
-                    supporting: nil,
-                    diameter: 118,
-                    lineWidth: 11,
-                    showsLabel: summary.thisWeek.n > 0,
-                    animatedFraction: animatedFraction
-                )
-                .frame(maxWidth: .infinity)
-            }
-            .frame(maxWidth: .infinity)
-        }
-        .onAppear {
-            withAnimation(StrandMotion.drawIn(reduced: reduceMotion)) { animatedFraction = fraction }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibility)
-    }
-
-    /// The week-over-week delta carrying a +/− so the TrendChip infers its arrow.
-    private var deltaSigned: String {
-        guard summary.weekOverWeek.current.n > 0, summary.weekOverWeek.previous.n > 0 else { return deltaText }
-        let sign = summary.wowDelta > 0 ? "+" : (summary.wowDelta < 0 ? "−" : "")
-        return "\(sign)\(deltaText)"
-    }
-}
-
 #if DEBUG
 private func previewDigest() -> WeeklyDigest {
     var charge: [String: Double] = [:], effort: [String: Double] = [:]
@@ -471,7 +317,7 @@ private func previewDigest() -> WeeklyDigest {
 }
 
 #Preview("Weekly digest – card") {
-    WeeklyDigestContent(digest: previewDigest(), compact: true)
+    NoopCard { WeeklyDigestContent(digest: previewDigest(), compact: true) }
         .padding(24)
         .frame(width: 420)
         .background(StrandPalette.surfaceBase)
@@ -480,7 +326,7 @@ private func previewDigest() -> WeeklyDigest {
 
 #Preview("Weekly digest – full") {
     ScrollView {
-        WeeklyDigestContent(digest: previewDigest(), compact: false)
+        NoopCard { WeeklyDigestContent(digest: previewDigest(), compact: false) }
             .padding(24)
     }
     .frame(width: 520, height: 680)
