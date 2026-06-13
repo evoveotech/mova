@@ -39,6 +39,12 @@ struct TodayView: View {
     @State private var xiaomiDays = 0
     @State private var xiaomiSleeps = 0
 
+    // The Rest SCORE (0–100) for the logical day — IntelligenceEngine's Rest composite, written to the
+    // `sleep_performance` metric series (imported export wins, computed strap fills). The Key-Metrics
+    // "Rest" tile shows THIS, formatted like Charge/Effort, with hours-in-bed kept as the caption — the
+    // tile previously showed hours where the score belonged (#248). nil until loaded / no night yet.
+    @State private var restScore: Double?
+
     // Today's heart rate as 5-minute bucket means (midnight → now), for the 24h trend chart.
     @State private var hrPoints: [TrendPoint] = []
 
@@ -540,9 +546,9 @@ struct TodayView: View {
                 .overlay(alignment: .topTrailing) { scoreInfoButton(.effort) }
                 StatTile(
                     label: "Rest",
-                    value: sleepValue(d),
-                    caption: d?.efficiency.map { String(format: "%.0f%% eff", $0) },
-                    accent: StrandPalette.textPrimary,
+                    value: restScore.map { "\(Int($0.rounded()))%" } ?? "—",
+                    caption: restCaption(d),
+                    accent: restScore.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textPrimary,
                     sparkline: sparks["sleep_total_min"],
                     sparkColor: StrandPalette.metricPurple
                 )
@@ -921,17 +927,7 @@ struct TodayView: View {
         // composite and an importer sees the export's figure — exactly like the Rest detail screen.
         let restSeries = await repo.exploreSeries(key: "sleep_performance", source: "my-whoop")
         let restByDay = Dictionary(restSeries.map { ($0.day, $0.value) }, uniquingKeysWith: { _, last in last })
-
-        // Steps ESTIMATE per day (WHOOP 4.0 motion → calibrated steps). exploreSeries reads the computed
-        // "-noop" metricSeries the IntelligenceEngine writes, exactly like the Explore "steps_est" metric.
-        // Only consulted when a day has no REAL step count (see the .steps tile), so it never overrides a
-        // measured value — it just fills the gap a 4.0 user would otherwise see as "—".
-        let stepsEstSeries = await repo.exploreSeries(key: "steps_est", source: "my-whoop")
-        stepsEstByDay = Dictionary(stepsEstSeries.map { ($0.day, Int($0.value.rounded())) },
-                                   uniquingKeysWith: { _, last in last })
-        // The selected day's Rest, falling back to the series tail only when today itself is selected —
-        // a navigated past day with no Rest row shows "—" rather than borrowing the newest value.
-        restScore = restByDay[selectedDayKey] ?? (selectedDayOffset == 0 ? restSeries.last?.value : nil)
+        restScore = restByDay[Repository.logicalDayKey(Date())] ?? restSeries.last?.value
 
         workouts = await repo.workoutRows()
         appleDays = await repo.appleDailyRows()
