@@ -321,14 +321,8 @@ struct TodayView: View {
                             Divider().overlay(StrandPalette.hairline)
                             ForEach(r.signals, id: \.key) { s in
                                 HStack(alignment: .top, spacing: 8) {
-                                    // Glyph + colour (not colour alone) so the flag reads
-                                    // for colour-blind users; hidden from VoiceOver since the
-                                    // flag word is folded into the row's combined label below.
-                                    Image(systemName: flagSymbol(s.flag))
-                                        .font(.system(size: 9, weight: .semibold))
-                                        .foregroundStyle(flagColor(s.flag))
-                                        .padding(.top, 4)
-                                        .accessibilityHidden(true)
+                                    Circle().fill(flagColor(s.flag)).frame(width: 7, height: 7)
+                                        .padding(.top, 5)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(s.label).font(StrandFont.caption)
                                             .foregroundStyle(StrandPalette.textSecondary)

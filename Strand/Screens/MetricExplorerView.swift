@@ -154,30 +154,18 @@ struct MetricExplorerView: View {
         #if os(macOS)
         // macOS: Explore is a standalone detail pane, so it owns its NavigationStack.
         NavigationStack { exploreScaffold }
-            .task(id: repo.refreshSeq) { await probeEmptiness(refreshSeq: repo.refreshSeq) }
+            .task { await probeEmptiness() }
         #else
         // iOS: Explore is pushed INSIDE the More tab's NavigationStack. A nested NavigationStack made
-        // tapping a metric bounce straight back to the More list (#199) — so use the ambient stack; the
-        // rows push their detail with a direct closure-based NavigationLink (#38).
+        // tapping a metric bounce straight back to the More list (#199) — so use the ambient stack and
+        // let the navigationDestination below resolve against it.
         exploreScaffold
-            .task(id: repo.refreshSeq) { await probeEmptiness(refreshSeq: repo.refreshSeq) }
+            .task { await probeEmptiness() }
         #endif
     }
 
     private var exploreScaffold: some View {
         ScreenScaffold(title: "Explore", subtitle: "Every signal, one tap deep.") {
-            // A quiet, non-blocking hint while the empty-dot probe runs its first pass. The rows below
-            // render in full immediately regardless — this only reassures during the scan, and never
-            // leaves the screen reading as a bare/empty list before the probe lands (#199).
-            if probing {
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text("Scanning your data…")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
             ForEach(MetricCatalog.categories, id: \.self) { category in
                 let metrics = MetricCatalog.inCategory(category)
                 if !metrics.isEmpty {
@@ -187,26 +175,11 @@ struct MetricExplorerView: View {
                         NoopCard(padding: 0) {
                             VStack(spacing: 0) {
                                 ForEach(Array(metrics.enumerated()), id: \.element.id) { idx, metric in
-                                    // Push the detail directly (closure-based), like every other More-tab
-                                    // screen. The old value + .navigationDestination(for:) pairing resolved
-                                    // against TWO registered destinations and double-pushed — the detail
-                                    // flashed then popped straight back (#38).
-                                    NavigationLink {
-                                        MetricDetailView(metric: metric)
-                                    } label: {
+                                    NavigationLink(value: metric) {
                                         MetricRow(metric: metric,
                                                   isEmpty: emptyByID[metric.id] ?? false)
                                     }
-                                    // Full-row press-down feedback (square corners — the row spans the
-                                    // card edge-to-edge, dividers between).
-                                    .buttonStyle(StrandPressableButtonStyle(cornerRadius: 0))
-                                    #if os(iOS)
-                                    // Light selection tick on tap; the simultaneousGesture leaves the
-                                    // NavigationLink push intact.
-                                    .simultaneousGesture(TapGesture().onEnded {
-                                        StrandHaptic.selection.play()
-                                    })
-                                    #endif
+                                    .buttonStyle(.plain)
                                     if idx < metrics.count - 1 {
                                         Divider().overlay(StrandPalette.hairline)
                                             .padding(.leading, 56)
@@ -219,8 +192,9 @@ struct MetricExplorerView: View {
                 }
             }
         }
-        // Rows push MetricDetailView directly (closure-based NavigationLink above) — no value/destination
-        // pairing, which is what double-pushed (#38). Nothing else registers a MetricDescriptor destination.
+        .navigationDestination(for: MetricDescriptor.self) { metric in
+            MetricDetailView(metric: metric)
+        }
     }
 
     /// One lightweight pass to learn which metrics have no series, so rows can flag them with the
