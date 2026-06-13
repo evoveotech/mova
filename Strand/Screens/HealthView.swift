@@ -31,8 +31,7 @@ struct HealthView: View {
 
     var body: some View {
         ScreenScaffold(title: "Health Monitor",
-                       subtitle: "Live vitals, streamed from the strap.",
-                       onRefresh: { await repo.refresh() }) {
+                       subtitle: "Live vitals, streamed from the strap.") {
             if repo.days.isEmpty && !hasLiveHR {
                 emptyState
             } else {
@@ -334,9 +333,6 @@ private struct VitalsSection: View {
                 spacing: NoopMetrics.gap
             ) {
                 ForEach(readings) { v in
-                    // Each vital is a frosted, metric-tinted StatTile — matching Today's Key-Metrics
-                    // grid. `accent` carries the metric's colour world (rose RHR, purple HRV, cyan
-                    // SpO₂, amber skin temp), washing the card and tinting its spark trail to match.
                     StatTile(
                         label: "\(v.label)",
                         value: v.formattedValue ?? "—",
