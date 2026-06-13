@@ -80,7 +80,7 @@ class AiCoach(private val repo: WhoopRepository) {
         require(history.last().role == "user") { "The last message must be your question." }
 
         // Include the user's data ONLY with explicit consent; otherwise a note, never their numbers.
-        val grounded = if (consent) {
+        val groundedFull = if (consent) {
             // Merged read, NOT raw days(): a live-strap user's scores live under "my-whoop-noop"
             // and a raw read misses them — the coach then claimed it had no data. (#124)
             val days = runCatching { repo.daysMerged(deviceId) }.getOrDefault(emptyList())
@@ -372,75 +372,6 @@ class AiCoach(private val repo: WhoopRepository) {
         // and give NO error — keep the partial text and append the actionable notice so it isn't silent.
         val truncated = firstChoice?.optString("finish_reason")?.lowercase() == "length"
         return if (truncated) content + TRUNCATION_NOTE else content
-    }
-
-    /** Base for the Custom provider — the user's URL with any trailing slashes trimmed. */
-    private fun customBase(url: String): String = url.trim().trimEnd('/')
-
-    private fun customChatUrl(url: String): String {
-        val base = customBase(url)
-        guardCustomUrl(base)
-        return base + "/chat/completions"
-    }
-
-    private fun customModelsUrl(url: String): String {
-        val base = customBase(url)
-        guardCustomUrl(base)
-        return base + "/models"
-    }
-
-    /**
-     * Gatekeeper for the Custom (local LLM) provider. https:// is always fine. Plain http:// is
-     * only allowed to a PRIVATE-NETWORK host — loopback, RFC1918, link-local, or *.local — because
-     * the app's network-security-config permits cleartext app-wide (Android XML can't scope a
-     * cleartext rule to a CIDR), so THIS check is what actually keeps cleartext off the public
-     * internet (#187). A public http:// host is rejected with a precise, actionable error.
-     */
-    private fun guardCustomUrl(base: String) {
-        val uri = runCatching { java.net.URI(base) }.getOrNull()
-        val host = uri?.host
-        val scheme = uri?.scheme?.lowercase()
-        require(host != null && !scheme.isNullOrBlank()) {
-            "That server URL isn't valid. Use http://<host>:<port> for a local server, or https://… for a remote one."
-        }
-        if (scheme == "https") return
-        require(scheme == "http") {
-            "Unsupported URL scheme \"$scheme\". Use http:// for a local server or https:// for a remote one."
-        }
-        require(isPrivateLanOrLoopback(host)) {
-            "Plain http:// is only allowed to a local-network server (localhost, 10.x, 172.16–31.x, " +
-                "192.168.x, 169.254.x, or a .local name). Use https:// to reach \"$host\"."
-        }
-    }
-
-    /**
-     * True when [host] is on the device's own machine or its private LAN, so plain http:// to it
-     * never crosses the public internet: loopback (localhost / 127.0.0.0/8 / ::1), RFC1918
-     * (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16), link-local (169.254.0.0/16 / fe80::/10), the
-     * emulator host alias 10.0.2.2, and any *.local mDNS name. Anything else is treated as public.
-     */
-    private fun isPrivateLanOrLoopback(host: String): Boolean {
-        val h = host.trim().trim('[', ']').lowercase()  // strip IPv6 brackets if present
-        if (h.isEmpty()) return false
-        if (h == "localhost" || h.endsWith(".localhost")) return true
-        if (h == "::1") return true
-        if (h.endsWith(".local")) return true            // mDNS / Bonjour LAN names
-        if (h.startsWith("fe80:") || h.startsWith("fc") || h.startsWith("fd")) return true  // IPv6 link-local / ULA
-
-        // IPv4 dotted-quad: validate and classify by RFC1918 / loopback / link-local.
-        val parts = h.split(".")
-        if (parts.size != 4) return false
-        val octets = parts.map { it.toIntOrNull() ?: -1 }
-        if (octets.any { it < 0 || it > 255 }) return false
-        val (a, b) = octets[0] to octets[1]
-        return when {
-            a == 127 -> true                              // 127.0.0.0/8 loopback
-            a == 10 -> true                               // 10.0.0.0/8
-            a == 172 && b in 16..31 -> true               // 172.16.0.0/12
-            a == 192 && b == 168 -> true                  // 192.168.0.0/16
-            a == 169 && b == 254 -> true                  // 169.254.0.0/16 link-local
-            else -> false
-        }
     }
 
     /** Base for the Custom provider — the user's URL with any trailing slashes trimmed. */

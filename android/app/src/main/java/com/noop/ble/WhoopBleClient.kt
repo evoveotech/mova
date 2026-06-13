@@ -145,7 +145,23 @@ data class LiveState(
      *  the R22 deep stream actually flowing in realtime. 0 with flags accepted = enable taken but no deep
      *  data yet. Twin of macOS LiveState.deepPacketsThisSession. (#174) */
     val deepPacketsThisSession: Int = 0,
-)
+) {
+    /** Set the fresh-packet [rr] AND append the valid intervals onto the bounded [rrRecent] rolling
+     *  buffer (oldest fall off first). Non-positive sentinels are dropped from the rolling buffer.
+     *  Twin of macOS LiveState.setRRIntervals (PR#191). */
+    fun withRRIntervals(intervals: List<Int>, recentLimit: Int = 60): LiveState {
+        val valid = intervals.filter { it > 0 }
+        if (valid.isEmpty()) return copy(rr = intervals)
+        val merged = rrRecent + valid
+        val capped = if (merged.size > recentLimit) merged.takeLast(recentLimit) else merged
+        return copy(rr = intervals, rrRecent = capped)
+    }
+
+    /** Blank all live biometric readouts (HR + R-R + the rolling buffer) so a stale heart rate or R-R
+     *  strip can't outlive the link. Applied on disconnect alongside the charging/bond clears. Twin of
+     *  macOS LiveState.clearBiometrics (PR#191). */
+    fun clearedBiometrics(): LiveState = copy(heartRate = null, rr = emptyList(), rrRecent = emptyList())
+}
 
 /**
  * Android CoreBluetooth-equivalent engine for the WHOOP 4.0.
@@ -3036,8 +3052,11 @@ class WhoopBleClient(
         ioScope.launch { flushLive(); flushStandardHr() }
 
         // Reset all per-connection state and clear UI flags (incl. the syncing pill — a dropped link
-        // mid-offload must not leave "Syncing strap history…" stuck on, #77).
-        _state.value = _state.value.copy(
+        // mid-offload must not leave "Syncing strap history…" stuck on, #77). clearedBiometrics() also
+        // blanks HR / R-R / the rolling buffer so a stale heart rate or R-R strip can't outlive the link
+        // (parity with macOS LiveState.clearBiometrics — PR#191; the Android client previously cleared
+        // `charging` but left heartRate/rr stale).
+        _state.value = _state.value.clearedBiometrics().copy(
             connected = false, bonded = false, encryptedBond = false,
             backfilling = false, syncChunksThisSession = 0,
             charging = null,   // a stale charging flag must not outlive the link

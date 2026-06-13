@@ -1986,6 +1986,7 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         state.connected = false
         state.encryptedBond = false   // cleared with didBond; next session must re-prove the bond (#69)
         state.charging = nil          // a stale charging flag must not outlive the link
+        state.clearBiometrics()       // and a stale HR / R-R must not outlive the link either
         didBond = false
         whoop5RealtimeArmed = false
         whoop5SessionStarted = false
