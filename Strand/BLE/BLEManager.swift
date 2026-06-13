@@ -525,14 +525,6 @@ public final class BLEManager: NSObject, ObservableObject {
             log("Backfill: bootstrap FAILED opening store — \(ns.domain) code=\(ns.code): \(ns.localizedDescription)")
             return
         }
-        // Route deviceId through the device registry: use the active device's id (migration v15 seeds
-        // a single 'my-whoop' row as active, so this is still "my-whoop" today — zero behaviour change).
-        // Guarded + best-effort: if the registry is empty/unreadable, deviceId stays as it was, so no
-        // crash and no behaviour change. registryQueue is nonisolated/Sendable (GRDB-serialized).
-        if let activeId = try? DeviceRegistryStore(dbQueue: store.registryQueue).activeDeviceId(),
-           !activeId.isEmpty {
-            self.deviceId = activeId
-        }
         try? await store.upsertDevice(id: deviceId, mac: nil, name: "WHOOP 4.0")
         // Research toggle — OFF by default. When disabled the app is decoded-only and never
         // persists raw frames. Flip "enableRawCapture" in UserDefaults to capture raw again.
@@ -875,9 +867,15 @@ public final class BLEManager: NSObject, ObservableObject {
             return false
         }
         guard let backfiller else {
-            // Store not ready yet. Do NOT force live HR — the type-47 backfill is the metric
-            // source. Just log; the next periodic backfill tick will run once the store is ready.
-            log("Backfill: store not ready — deferring to next periodic tick")
+            // Store not built yet (bootstrapStore failed or hasn't run). Do NOT force live HR — the
+            // type-47 backfill is the metric source. RE-ATTEMPT the bootstrap here so a transient
+            // first-open failure self-heals: on iOS the data-protected store is unreadable while the
+            // phone is locked, so a background-reconnect bootstrap can fail and, with no retry, stay
+            // dead forever (#222). Each periodic tick now retries; the first one that runs after the
+            // device is unlocked rebuilds the store and backfill proceeds. bootstrapStore() guards on
+            // `collector == nil`, so this is a no-op once the store is up.
+            log("Backfill: store not ready — re-attempting bootstrap, will retry next tick")
+            Task { @MainActor in await self.bootstrapStore() }
             return false
         }
         // Capture the family at begin() (not init): selectedModel is reliably set by connect() before any
