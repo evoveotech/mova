@@ -389,6 +389,9 @@ class WhoopBleClient(
         private const val WHOOP5_HISTORY_RETRY_DELAY_MS = 700L
         /** Debounce between a committed backfill chunk and the on-device scoring pass it schedules. */
         private const val POST_BACKFILL_ANALYZE_DELAY_MS = 1_500L
+        /** #174: window after the last offload frame/HISTORY_COMPLETE during which a type-0x2F frame is
+         *  treated as trailing-historical, not live. Mirrors macOS deepPacketLiveCooldownSeconds (10s). */
+        private const val DEEP_PACKET_LIVE_COOLDOWN_MS = 10_000L
 
         /** ATT MTU to request on connect. The default 23 caps every notification at 20 payload bytes,
          *  so the historical offload fragments across many notifications (slow, more reassembly). 247
@@ -473,6 +476,28 @@ class WhoopBleClient(
          */
         fun canRequestSync(connected: Boolean, bonded: Boolean, backfilling: Boolean): Boolean =
             connected && bonded && !backfilling
+
+        /**
+         * Pure classification of a COMPLETED (HISTORY_COMPLETE) offload, extracted from exitBackfilling
+         * so it's unit-testable without a live GATT stack. Mirrors Swift
+         * `BLEManager.classifyCompletedOffload`.
+         *  - first  = bankedSensorRecords: the strap handed over real sensor records (decoded this pass
+         *    OR rows persisted) — its clock is banking to flash.
+         *  - second = bankedNothing (#77/#120/#214): the offload completed but banked NO sensor records,
+         *    in EITHER shape — console-only across ≥3 diagnostic chunks, OR a near-empty metadata-only
+         *    completion (zero rows persisted) with fewer than 3 console frames. The #214 broadening is
+         *    the `rowsPersisted == 0` arm; before it a metadata-only completion slipped through silently.
+         *    The sustained-streak gate (EmptySyncTracker) still decides whether the banner fires.
+         */
+        fun classifyCompletedOffload(
+            decodedChunks: Int,
+            consoleChunks: Int,
+            rowsPersisted: Int,
+        ): Pair<Boolean, Boolean> {
+            val bankedSensorRecords = decodedChunks > 0 || rowsPersisted > 0
+            val bankedNothing = !bankedSensorRecords && (consoleChunks >= 3 || rowsPersisted == 0)
+            return Pair(bankedSensorRecords, bankedNothing)
+        }
 
         /**
          * Newest plausible-unix marker in a GET_DATA_RANGE response = the strap's newest stored
@@ -861,6 +886,11 @@ class WhoopBleClient(
     /** Genuine offload frames seen this session — zero at timeout means the strap never answered
      *  the history request at all (5/MG retry trigger, #78 fork). Main-looper only. */
     private var offloadFramesThisSession = 0
+    /** #174 deep-packet cooldown: wall time (ms) of the most recent offload frame OR HISTORY_COMPLETE.
+     *  A type-0x2F arriving just after a backfill ends (backfilling already flipped false) is a TRAILING
+     *  historical frame, not the live R22 stream, so it must not be counted as a "live deep packet".
+     *  0 = no offload reference yet this session. Mirrors macOS BLEManager.lastOffloadFrameAt. */
+    private var lastOffloadFrameAtMs = 0L
     /** One-shot per session: SEND_HISTORICAL_DATA already fired (gate + fail-open can both call). */
     private var historicalKickSent = false
     /** 5/MG zero-frame retries used this CONNECTION (max 2 — then the 900s periodic timer owns it). */
@@ -1028,9 +1058,27 @@ class WhoopBleClient(
                 return
             }
         }
-        // Filter to the strap the user picked — a single service, so a WHOOP 4.0
-        // scan never lingers on a WHOOP 5/MG wrist (or the reverse). The user
-        // chooses the model before this runs.
+        startScan(model, allowFallback = true)
+    }
+
+    /**
+     * Start a service-filtered scan for [model], re-framing for its family so a fallback rotation
+     * decodes the strap it actually finds. When [allowFallback] is true, schedule a one-shot rotation
+     * to the other WHOOP family after [SCAN_FALLBACK_DELAY_MS] of no discovery — recovers reconnect
+     * when the persisted preference is stale after an update/restore. Discovery/connect cancels both
+     * the fallback and the not-found timeout. Port of macOS BLEManager.startScan(for:allowFallback:).
+     */
+    @SuppressLint("MissingPermission")
+    private fun startScan(model: WhoopModel, allowFallback: Boolean) {
+        handler.removeCallbacks(scanFallbackRunnable)
+        selectedModel = model
+        val sc = scanner ?: run {
+            log("No BLE scanner available")
+            _state.value = _state.value.copy(scanning = false, statusNote = "Bluetooth isn't ready yet. Try again in a moment.")
+            return
+        }
+        // Filter to the strap we're targeting — a single service, so a WHOOP 4.0
+        // scan never lingers on a WHOOP 5/MG wrist (or the reverse).
         val filters = listOf(
             ScanFilter.Builder().setServiceUuid(ParcelUuid(model.service)).build(),
         )
@@ -1302,7 +1350,7 @@ class WhoopBleClient(
             log("Alarm: armed 5/MG rev4 EXPERIMENTAL (epoch $epochSec)")
             return
         }
-        send(CommandNumber.SET_CLOCK, setClockPayload())
+        sendSetClockBothForms()
         val e = epochSec.toInt()
         val payload = byteArrayOf(
             0x01,
@@ -1755,6 +1803,12 @@ class WhoopBleClient(
      * (1) A COMMAND_RESPONSE (type 0x24) to a SET_CONFIG (0x78) = the strap ACKing one enable_r22 flag.
      * (2) A type-0x2F record OUTSIDE a history offload = the R22 deep biometric stream flowing live.
      * 5/MG puffin layout: packet_type @ byte 8, the responded-to cmd @ byte 10.
+     *
+     * #174 cooldown: when an offload ENDS, the strap can keep flushing a few trailing type-0x2F records
+     * AFTER `backfilling` has already flipped false. Those are tail-end HISTORY, not live — counting
+     * them as "live deep packets" was a false positive. So we stamp [lastOffloadFrameAtMs] on every
+     * offload frame (and at HISTORY_COMPLETE) and refuse to count a non-offload 0x2F as live within
+     * [DEEP_PACKET_LIVE_COOLDOWN_MS] of it. The flag-ACK counting (1) is unchanged.
      */
     private fun noteWhoop5R22Telemetry(frame: ByteArray, duringOffload: Boolean) {
         if (frame.size <= 10) return
@@ -1765,7 +1819,20 @@ class WhoopBleClient(
             val total = Whoop5Config.enableR22Sequence.size
             if (n == total) log("Deep-data: strap ACCEPTED all $n/$total R22 flags ✓ — keep it on; watching for deep packets.")
         }
-        if (type == 0x2F && !duringOffload) {
+        if (type == 0x2F) {
+            if (duringOffload) {
+                // Trailing-history reference point: a 0x2F during the offload is banked history. Remember
+                // when it landed so the cooldown below can discount the few that dribble in after the end.
+                lastOffloadFrameAtMs = System.currentTimeMillis()
+                return
+            }
+            // Cooldown guard: a 0x2F within DEEP_PACKET_LIVE_COOLDOWN_MS of the last offload
+            // frame/HISTORY_COMPLETE is a trailing historical record, not the live R22 stream.
+            if (lastOffloadFrameAtMs != 0L &&
+                System.currentTimeMillis() - lastOffloadFrameAtMs < DEEP_PACKET_LIVE_COOLDOWN_MS
+            ) {
+                return
+            }
             val n = _state.value.deepPacketsThisSession + 1
             _state.value = _state.value.copy(deepPacketsThisSession = n)
             if (n == 1) log("Deep-data: 🎯 FIRST live deep (R22, type-0x2F) packet received — please keep wearing it and share your strap log on #174.")
@@ -2801,35 +2868,52 @@ class WhoopBleClient(
     private fun exitBackfilling(reason: String) {
         if (!backfilling) return
         backfilling = false
+        // #174: a backfill just ended. Start (or extend) the deep-packet cooldown from this instant so
+        // any type-0x2F records the strap flushes in the seconds after the session aren't miscounted as
+        // the live R22 stream — they're the offload's tail.
+        lastOffloadFrameAtMs = System.currentTimeMillis()
         // Record an honest sync outcome so a cloud-free user can tell sync is working (or stuck):
         // HISTORY_COMPLETE stamps lastSyncAt + clears any error; an idle-watchdog timeout surfaces a
         // non-silent error. A plain disconnect mid-sync leaves both as-is (not a failure — the next
         // connect re-offloads). The freshly-published count is preserved as the progress read. (PR #85)
         val nowSec = System.currentTimeMillis() / 1000L
-        // #77 family: a sync that COMPLETED but banked no sensor records across many console-only
-        // chunks ⇒ the strap isn't saving to flash (its RTC lost sync). Surface the actionable fix
-        // instead of a silent "synced". A caught-up strap (few/no console chunks) doesn't trip this.
-        val emptyBanking = reason == "HISTORY_COMPLETE" &&
-            decodedChunksThisSession == 0 && consoleChunksThisSession >= 3
+        // #77 / #214 family: a sync that COMPLETED but banked NO sensor records ⇒ the strap isn't
+        // saving to flash (its RTC lost sync). Surface the actionable fix instead of a silent "synced".
+        // The signal had ONE shape — console-only across ≥3 chunks — so a NEAR-EMPTY completion
+        // (metadata-only ENDs, zero rows persisted, FEWER than 3 console frames) slipped through to the
+        // silent branch (#214). Broaden it: a HISTORY_COMPLETE that decoded nothing AND persisted ZERO
+        // sensor rows is ALSO "banked nothing", regardless of console-frame count. The #126 guard is
+        // unchanged — the banner still only fires once SUSTAINED — so a genuinely caught-up strap that
+        // banked rows on an earlier cycle won't trip it.
+        val (bankedSensorRecords, bankedNothingRaw) = classifyCompletedOffload(
+            decodedChunks = decodedChunksThisSession,
+            consoleChunks = consoleChunksThisSession,
+            rowsPersisted = backfiller.sessionRowsPersisted,
+        )
+        val bankedNothing = reason == "HISTORY_COMPLETE" && bankedNothingRaw
         // #126: only escalate to the clock-lost banner once emptiness is SUSTAINED. A banking cycle (any
-        // decoded records) clears the streak, so a single transient empty cycle on a healthy strap stays
-        // silent. Track on every completed sync so banking cycles reset it.
+        // decoded records / rows persisted) clears the streak, so a single transient empty cycle on a
+        // healthy strap stays silent. Track on every completed sync so banking cycles reset it.
         val sustainedEmpty = if (reason == "HISTORY_COMPLETE")
             emptySyncTracker.recordCompletedSync(
-                bankedSensorRecords = decodedChunksThisSession > 0,
-                consoleOnly = decodedChunksThisSession == 0 && consoleChunksThisSession >= 3,
+                bankedSensorRecords = bankedSensorRecords,
+                consoleOnly = bankedNothingRaw,
             ) else false
-        if (emptyBanking) log(
-            "Backfill: completed but the strap banked no sensor history (console-only across " +
-                "$consoleChunksThisSession chunks); consecutive empty syncs = " +
-                "${emptySyncTracker.consecutiveEmptySyncs}.",
-        )
+        if (bankedNothing) {
+            val detail = if (consoleChunksThisSession >= 3)
+                "console-only across $consoleChunksThisSession chunks"
+            else "metadata-only, 0 sensor rows persisted"
+            log(
+                "Backfill: completed but the strap banked no sensor history ($detail); " +
+                    "consecutive empty syncs = ${emptySyncTracker.consecutiveEmptySyncs}.",
+            )
+        }
         _state.value = when (reason) {
             "HISTORY_COMPLETE" -> _state.value.copy(
                 backfilling = false,
                 syncChunksThisSession = ackedChunksThisSession,
                 lastSyncAt = nowSec,
-                lastSyncError = if (emptyBanking && sustainedEmpty)
+                lastSyncError = if (bankedNothing && sustainedEmpty)
                     "Synced, but your strap had no stored history to hand over — only its diagnostic output. This usually means its clock has lost sync, so it isn't saving data to flash. Fully charge it to 100%, then reconnect, and it should start banking again."
                 else null,
             )
@@ -3042,6 +3126,7 @@ class WhoopBleClient(
         backfillFrameQueue.clear()
         strapNewestTs = null
         offloadFramesThisSession = 0
+        lastOffloadFrameAtMs = 0L   // #174: don't carry a stale cooldown reference into the next session
         historicalKickSent = false
         whoop5HistoryAttempts = 0
         // A mid-offload link drop must still flush the capture file (summary already logged or not —

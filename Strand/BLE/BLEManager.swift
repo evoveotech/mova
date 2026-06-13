@@ -295,10 +295,6 @@ public final class BLEManager: NSObject, ObservableObject {
     /// Window after the last offload frame/HISTORY_COMPLETE during which a type-0x2F frame is treated
     /// as trailing-historical, not live. ~10 s comfortably covers the post-completion drain lull.
     static let deepPacketLiveCooldownSeconds: TimeInterval = 10
-    /// How far back the inactivity reminder (#419) reads gravity on each offload completion (4 h
-    /// comfortably spans the threshold + re-nudge cadence and a separating Active break for bout
-    /// continuity). Mirrors the Android WhoopBleClient.INACTIVITY_LOOKBACK_S.
-    static let inactivityLookbackSeconds = 4 * 3600
     /// Safety-net detector: strap reports newer data than us AND our frontier frozen 10 min ⇒ flag for
     /// reboot. behindGapSeconds avoids false positives when off-wrist / caught up. Insurance only.
     private var stuckDetector = StuckStrapDetector(stuckAfterSeconds: 600, behindGapSeconds: 300)
@@ -655,21 +651,12 @@ public final class BLEManager: NSObject, ObservableObject {
             }
             return
         }
-        // Pinned to a specific strap that isn't already open → connect it DIRECTLY by identifier. A scan
-        // would let any in-range WHOOP satisfy the connect and could land on the wrong one; the targeted
-        // retrieve can only ever return the strap we asked for.
-        if let preferred = preferredPeripheralUUID,
-           let p = central.retrievePeripherals(withIdentifiers: [preferred]).first {
-            log("Connecting to selected strap \(preferred) — targeted")
-            preparePeripheral(p)
-            central.connect(p, options: nil)
-            return
-        }
         startScan(for: model, allowFallback: true)
     }
 
     public func disconnect() {
         intentionalDisconnect = true
+        cancelScanFallback()
         // A user-initiated teardown is a clean slate: clear any #80 marginal-radio fallback so the next
         // (manual) reconnect attempts the full R10/R11 stream again rather than inheriting old suspicion.
         marginalRadio.reset()
@@ -998,6 +985,10 @@ public final class BLEManager: NSObject, ObservableObject {
         guard backfilling else { return }
         backfilling = false
         state.backfilling = false
+        // #174: a backfill just ended. Start (or extend) the deep-packet cooldown from this instant so
+        // any type-0x2F records the strap flushes in the seconds after the session aren't miscounted as
+        // the live R22 stream — they're the offload's tail.
+        lastOffloadFrameAt = Date()
         backfillTimeout?.cancel()
         backfillTimeout = nil
         backfillFrameQueue.removeAll()
@@ -1020,24 +1011,31 @@ public final class BLEManager: NSObject, ObservableObject {
             // full archive could not preserve, so "saved" is never claimed falsely.
             let archived = state.rejectedFramesThisSession
             let unarchived = state.rejectedFramesUnarchived
-            // A cycle that handed over any real sensor records (decoded, or undecodable-but-archived)
-            // proves the strap's clock is banking; a console-only cycle (no sensor records, ≥3 diagnostic
-            // chunks) is the #77 empty-banking signal. Track CONSECUTIVE empties so a single transient
-            // empty cycle (common under heavy live-HR polling) doesn't false-alarm a healthy strap (#126).
-            let bankedSensorRecords = state.decodedChunksThisSession > 0 || archived > 0 || unarchived > 0
-            let consoleOnly = !bankedSensorRecords && state.consoleChunksThisSession >= 3
+            // Classify this completed offload (pure, unit-tested in EmptyBankingClassifierTests).
+            let banking = BLEManager.classifyCompletedOffload(
+                decodedChunks: state.decodedChunksThisSession,
+                archivedFrames: archived,
+                unarchivedFrames: unarchived,
+                consoleChunks: state.consoleChunksThisSession,
+                rowsPersisted: backfiller?.sessionRowsPersisted ?? 0)
+            let bankedSensorRecords = banking.bankedSensorRecords
+            let bankedNothing = banking.bankedNothing
             let sustainedEmpty = emptySyncTracker.recordCompletedSync(
-                bankedSensorRecords: bankedSensorRecords, consoleOnly: consoleOnly)
+                bankedSensorRecords: bankedSensorRecords, consoleOnly: bankedNothing)
             if unarchived > 0 {
                 state.lastSyncError = "Synced, but \(archived + unarchived) record(s) couldn't be decoded (unrecognised strap firmware layout), and the on-device archive is full — the \(unarchived) newest weren't preserved. Please share a strap log so the layout can be mapped."
             } else if archived > 0 {
                 state.lastSyncError = "Synced, but \(archived) record(s) couldn't be decoded (unrecognised strap firmware layout). The raw bytes were saved on this Mac — please share a strap log so the layout can be mapped."
-            } else if consoleOnly {
-                // #77 family: the offload COMPLETED but the strap handed over only console/diagnostic
-                // output across many chunks — no sensor records at all — i.e. it isn't banking history
-                // to flash (its RTC has lost sync). Only escalate to the actionable banner once emptiness
+            } else if bankedNothing {
+                // #77 / #214 family: the offload COMPLETED but the strap handed over no sensor records
+                // at all — either console/diagnostic output across many chunks, OR a near-empty
+                // metadata-only completion (zero rows persisted) — i.e. it isn't banking history to
+                // flash (its RTC has lost sync). Only escalate to the actionable banner once emptiness
                 // is SUSTAINED (#126): a single empty cycle on an otherwise-banking strap stays silent.
-                log("Backfill: completed but the strap banked no sensor history (console-only across \(state.consoleChunksThisSession) chunks); consecutive empty syncs = \(emptySyncTracker.consecutiveEmptySyncs).")
+                let detail = state.consoleChunksThisSession >= 3
+                    ? "console-only across \(state.consoleChunksThisSession) chunks"
+                    : "metadata-only, 0 sensor rows persisted"
+                log("Backfill: completed but the strap banked no sensor history (\(detail)); consecutive empty syncs = \(emptySyncTracker.consecutiveEmptySyncs).")
                 state.lastSyncError = sustainedEmpty
                     ? "Synced, but your strap had no stored history to hand over — only its diagnostic output. This usually means its clock has lost sync, so it isn't saving data to flash. Fully charge it to 100%, then reconnect, and it should start banking again."
                     : nil
@@ -1452,6 +1450,12 @@ public final class BLEManager: NSObject, ObservableObject {
     ///     actually flowing in realtime — the prize. (During an offload, type-0x2F is just banked
     ///     history, already handled by the Backfiller, so we only count the live ones.)
     /// Frame layout (5/MG puffin envelope): packet_type @ byte 8, the responded-to cmd @ byte 10.
+    ///
+    /// #174 cooldown: when an offload ENDS, the strap can keep flushing a few trailing type-0x2F
+    /// records AFTER `backfilling` has already flipped false. Those are tail-end HISTORY, not live —
+    /// counting them as "live deep packets" was a false positive. So we stamp `lastOffloadFrameAt` on
+    /// every offload frame (and at HISTORY_COMPLETE) and refuse to count a non-offload 0x2F as live
+    /// within `deepPacketLiveCooldownSeconds` of it. The flag-ACK counting (1) is unchanged.
     private func noteWhoop5R22Telemetry(_ frame: [UInt8], duringOffload: Bool) {
         guard frame.count > 10 else { return }
         if frame[8] == 0x24, frame[10] == WhoopCommand.setConfig.rawValue {
@@ -1461,7 +1465,20 @@ public final class BLEManager: NSObject, ObservableObject {
                 log("Deep-data: strap ACCEPTED all \(total)/\(total) R22 flags ✓ — keep it on; watching for deep packets.")
             }
         }
-        if frame[8] == 0x2F, !duringOffload {
+        if frame[8] == 0x2F {
+            if duringOffload {
+                // Trailing-history reference point: a 0x2F arriving during the offload is banked
+                // history (handled by the Backfiller). Remember when it landed so the cooldown below
+                // can discount the few that dribble in just after the session ends.
+                lastOffloadFrameAt = Date()
+                return
+            }
+            // Cooldown guard: a 0x2F within deepPacketLiveCooldownSeconds of the last offload
+            // frame/HISTORY_COMPLETE is a trailing historical record, not the live R22 stream.
+            if let last = lastOffloadFrameAt,
+               Date().timeIntervalSince(last) < BLEManager.deepPacketLiveCooldownSeconds {
+                return
+            }
             state.deepPacketsThisSession += 1
             if state.deepPacketsThisSession == 1 {
                 log("Deep-data: 🎯 FIRST live deep (R22, type-0x2F) packet received — this is it. Please keep wearing it and share your strap log on #174.")
@@ -1750,7 +1767,7 @@ public final class BLEManager: NSObject, ObservableObject {
         }
         // Clamp rather than trap: an out-of-range alarm date (pre-1970 / post-2106) must not crash.
         let epochSec = UInt32(clamping: Int64(date.timeIntervalSince1970))
-        send(.setClock, payload: BLEManager.setClockPayload())
+        sendSetClockBothForms()
         send(.setAlarmTime, payload: WhoopCommand.setAlarmPayload(epochSec: epochSec))
         log("Alarm: armed for \(localFmt.string(from: date)) — your local wake time (sent as UTC epoch \(epochSec))")
     }
@@ -1924,27 +1941,6 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
                                advertisementData: [String: Any],
                                rssi RSSI: NSNumber) {
         let name = (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? peripheral.name ?? "unknown"
-        // Multi-WHOOP present-scan (Add-a-WHOOP wizard): collect the strap, do NOT auto-connect, and
-        // return before touching the connect flow. Only reachable when the wizard explicitly turned on
-        // `isPresentingScan` via scanForWhoops(); on the default path (false) this branch is skipped
-        // entirely and the auto-connect code below runs exactly as before.
-        if isPresentingScan {
-            let uuid = peripheral.identifier.uuidString
-            if let i = discoveredWhoops.firstIndex(where: { $0.uuid == uuid }) {
-                discoveredWhoops[i] = (uuid: uuid, name: name, rssi: RSSI.intValue)   // refresh RSSI
-            } else {
-                discoveredWhoops.append((uuid: uuid, name: name, rssi: RSSI.intValue))
-            }
-            return
-        }
-        // Multi-WHOOP preferred-peripheral filter: when the app has pinned a specific strap, ignore any
-        // OTHER discovered WHOOP and keep scanning. When `preferredPeripheralUUID == nil` (the single-
-        // WHOOP default) this guard is skipped and the original "connect to the first discovered" path
-        // below is byte-for-byte unchanged.
-        if let preferred = preferredPeripheralUUID, peripheral.identifier != preferred {
-            log("Discovered \(name) (\(peripheral.identifier)) — not the preferred strap; ignoring")
-            return
-        }
         cancelScanFallback()
         // Persist the family that actually advertised so the next scan starts on the right service —
         // this is what makes a one-time rotation stick after a stale-preference reconnect. (PR#195)
@@ -1957,7 +1953,6 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
 
     public func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
         cancelScanFallback()
-        failedConnectAttempts = 0   // a successful connect clears the reconnect backoff (#414)
         restoredPeripheral = nil
         preparePeripheral(peripheral)
         // Multi-WHOOP: publish the strap's stable BLE identity so the app can persist it onto the active
@@ -2015,6 +2010,7 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         state.consoleChunksThisSession = 0
         state.r22FlagsAccepted = 0
         state.deepPacketsThisSession = 0
+        lastOffloadFrameAt = nil   // #174: don't carry a stale cooldown reference into the next session
         backfillTimeout?.cancel()
         backfillTimeout = nil
         backfillFrameQueue.removeAll()
