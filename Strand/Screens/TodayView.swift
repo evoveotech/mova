@@ -494,8 +494,8 @@ struct TodayView: View {
                 )
                 StatTile(
                     label: "Weight",
-                    value: weightString(aLatest?.weightKg),
-                    caption: "latest",
+                    value: weightTile(aLatest?.weightKg).value,
+                    caption: weightTile(aLatest?.weightKg).caption,
                     accent: StrandPalette.accent,
                     sparkline: sparks["weight"],
                     sparkColor: StrandPalette.accent
