@@ -383,112 +383,6 @@ final class Repository: ObservableObject {
         return pts.map { ($0.day, $0.value) }
     }
 
-    // MARK: - Cross-source resolver (PR#196)
-
-    /// Product-facing daily series for a metric across every COMPATIBLE source, freshest-wins. Use this
-    /// on surfaces where the user expects the best available signal (Compare/Insights/Stress/Explore/
-    /// Today); use `series(key:source:)` where a single source must be honoured verbatim. Precedence is
-    /// explicit per `sourceCandidates`: imported WHOOP > NOOP-computed > declared-compatible Apple Health.
-    func resolvedSeries(key: String, source preferredSource: String, days: Int = 4000) async -> MetricSeriesResolution {
-        let candidates = Self.sourceCandidates(forKey: key, preferredSource: preferredSource,
-                                               actualWhoopSource: deviceId)
-        guard let store = await ensureStore() else {
-            return MetricSeriesResolution(requestedSource: preferredSource, candidates: candidates, points: [])
-        }
-        let now = Date()
-        let from = Self.dayString(now.addingTimeInterval(-Double(days) * 86_400))
-        let to = Self.dayString(now.addingTimeInterval(86_400))
-
-        // First candidate wins per day; later candidates only fill days no earlier one covered.
-        var byDay: [String: ResolvedMetricPoint] = [:]
-        for candidate in candidates {
-            let rows = await resolvedRows(store: store, candidate: candidate, from: from, to: to)
-            for row in rows where byDay[row.day] == nil {
-                byDay[row.day] = ResolvedMetricPoint(day: row.day, value: row.value,
-                                                     source: candidate.source, sourceKey: candidate.key)
-            }
-        }
-        let points = byDay.values.sorted { $0.day < $1.day }
-        return MetricSeriesResolution(requestedSource: preferredSource, candidates: candidates, points: points)
-    }
-
-    /// Read one candidate's rows for the window: its metricSeries, plus the matching DailyMetric column
-    /// for any day the metricSeries doesn't carry (a Bluetooth-only WHOOP 5 user has values in the daily
-    /// columns but not the long-format series). Ascending by day.
-    private func resolvedRows(store: WhoopStore, candidate: MetricSourceCandidate,
-                             from: String, to: String) async -> [(day: String, value: Double)] {
-        let metricRows = (try? await store.metricSeries(deviceId: candidate.source, key: candidate.key,
-                                                        from: from, to: to)) ?? []
-        var byDay = Dictionary(metricRows.map { ($0.day, $0.value) }, uniquingKeysWith: { _, last in last })
-        if let dailyRows = try? await store.dailyMetrics(deviceId: candidate.source, from: from, to: to) {
-            for row in dailyRows where byDay[row.day] == nil {
-                if let value = Self.dailyColumn(key: candidate.key, day: row) { byDay[row.day] = value }
-            }
-        }
-        return byDay.keys.sorted().compactMap { day in byDay[day].map { (day, $0) } }
-    }
-
-    /// The candidate (source, key) pairs to try for `key`, in precedence order, given the user's
-    /// `preferredSource`. The strap's real id is `actualWhoopSource` (`deviceId`), so the computed
-    /// sibling is `actualWhoopSource + "-noop"`.
-    ///  • strap-preferred → [imported strap, computed strap, compatible Apple] (Apple only for vitals
-    ///    that have a declared 1:1 mapping);
-    ///  • Apple-preferred → [Apple] (+ computed strap ONLY for steps/active_kcal, which the strap
-    ///    estimates and Apple may not carry);
-    ///  • any other source → itself only (nutrition/mood are single-source by design).
-    static func sourceCandidates(forKey key: String, preferredSource: String,
-                                 actualWhoopSource: String) -> [MetricSourceCandidate] {
-        let computedSource = actualWhoopSource + "-noop"
-        func uniqued(_ cs: [MetricSourceCandidate]) -> [MetricSourceCandidate] {
-            var seen = Set<MetricSourceCandidate>(); var out: [MetricSourceCandidate] = []
-            for c in cs where !seen.contains(c) { seen.insert(c); out.append(c) }
-            return out
-        }
-
-        if preferredSource == whoopSource || preferredSource == actualWhoopSource {
-            var candidates = [
-                MetricSourceCandidate(source: actualWhoopSource, key: key),
-                MetricSourceCandidate(source: computedSource, key: key),
-            ]
-            if let appleKey = appleCompatibleKey(forWhoopKey: key) {
-                candidates.append(MetricSourceCandidate(source: appleHealthSource, key: appleKey))
-            }
-            return uniqued(candidates)
-        }
-        if preferredSource == appleHealthSource {
-            var candidates = [MetricSourceCandidate(source: appleHealthSource, key: key)]
-            if noopComputedCanFillAppleMetric(key) {
-                candidates.append(MetricSourceCandidate(source: computedSource, key: key))
-            }
-            return uniqued(candidates)
-        }
-        return [MetricSourceCandidate(source: preferredSource, key: key)]
-    }
-
-    /// The Apple-Health series key that carries the SAME physiological quantity as a WHOOP key — used
-    /// only for the declared-compatible vitals; nil means "no Apple equivalent, don't fall back to it".
-    static func appleCompatibleKey(forWhoopKey key: String) -> String? {
-        switch key {
-        case "rhr":              return "resting_hr"
-        case "hrv", "spo2", "resp_rate", "avg_hr", "max_hr", "in_bed_min", "active_kcal":
-            return key
-        case "sleep_total_min":  return "asleep_min"
-        case "sleep_deep_min":   return "deep_min"
-        case "sleep_rem_min":    return "rem_min"
-        case "sleep_light_min":  return "core_min"
-        default:                 return nil
-        }
-    }
-
-    /// Whether the NOOP-computed strap source may fill an Apple-preferred metric. Only the two daily
-    /// totals the strap genuinely estimates (steps, calories) — never a derived WHOOP score.
-    private static func noopComputedCanFillAppleMetric(_ key: String) -> Bool {
-        switch key {
-        case "steps", "active_kcal": return true
-        default:                     return false
-        }
-    }
-
     /// The Explore read path (#199). Like `series(key:source:)` but, for the strap source
     /// ("my-whoop"), falls back to the on-device COMPUTED dailies a Bluetooth-only WHOOP 5 user
     /// has (no CSV/Health import) — so Charge/Rest/Effort/Health metrics still resolve. Three layers,
@@ -529,25 +423,22 @@ final class Repository: ObservableObject {
     /// The merged DailyMetric column backing an Explore metric key, for the days the imported/computed
     /// metricSeries doesn't cover (strap-only WHOOP 5 users). Mirrors InsightsView.dailyOutcome and
     /// Android's dailyPick, extended to every Explore "my-whoop" key that maps to a daily column.
-    /// Also handles the Apple-compatible sleep aliases (asleep_min / deep_min / rem_min / core_min) the
-    /// resolver may request when filling an Apple candidate from its daily columns. Keys with no daily
-    /// column (avg_hr / max_hr / sleep_performance …) return nil — they resolve from metricSeries only.
+    /// Keys with no daily column (avg_hr / max_hr / energy_kcal / sleep_performance / in_bed_min …)
+    /// return nil here — they resolve from metricSeries (or stay genuinely empty).
     private static func dailyColumn(key: String, day d: DailyMetric) -> Double? {
         switch key {
         case "recovery":         return d.recovery
         case "hrv":              return d.avgHrv
-        case "rhr", "resting_hr": return d.restingHr.map(Double.init)
+        case "rhr":              return d.restingHr.map(Double.init)
         case "strain":           return d.strain
         case "resp_rate":        return d.respRateBpm
         case "spo2":             return d.spo2Pct
         case "skin_temp":        return d.skinTempDevC
-        case "sleep_total_min", "asleep_min": return d.totalSleepMin
+        case "sleep_total_min":  return d.totalSleepMin
         case "sleep_efficiency": return d.efficiency
-        case "sleep_deep_min", "deep_min": return d.deepMin
-        case "sleep_rem_min", "rem_min":   return d.remMin
-        case "sleep_light_min", "core_min": return d.lightMin
-        case "steps":            return d.steps.map(Double.init)
-        case "active_kcal", "energy_kcal": return d.activeKcalEst
+        case "sleep_deep_min":   return d.deepMin
+        case "sleep_rem_min":    return d.remMin
+        case "sleep_light_min":  return d.lightMin
         default:                 return nil
         }
     }

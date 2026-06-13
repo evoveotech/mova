@@ -187,8 +187,7 @@ struct MetricExplorerView: View {
         guard emptyByID.isEmpty else { probing = false; return }
         for metric in MetricCatalog.all {
             let s = await repo.exploreSeries(key: metric.key, source: metric.source)
-            emptyByID[metric.id] = s.isEmpty
-            await Task.yield()
+            map[metric.id] = s.isEmpty
         }
         probing = false
     }

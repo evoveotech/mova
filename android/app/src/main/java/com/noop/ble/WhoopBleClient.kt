@@ -1435,6 +1435,12 @@ class WhoopBleClient(
      * (1) A COMMAND_RESPONSE (type 0x24) to a SET_CONFIG (0x78) = the strap ACKing one enable_r22 flag.
      * (2) A type-0x2F record OUTSIDE a history offload = the R22 deep biometric stream flowing live.
      * 5/MG puffin layout: packet_type @ byte 8, the responded-to cmd @ byte 10.
+     *
+     * #174 cooldown: when an offload ENDS, the strap can keep flushing a few trailing type-0x2F records
+     * AFTER `backfilling` has already flipped false. Those are tail-end HISTORY, not live — counting
+     * them as "live deep packets" was a false positive. So we stamp [lastOffloadFrameAtMs] on every
+     * offload frame (and at HISTORY_COMPLETE) and refuse to count a non-offload 0x2F as live within
+     * [DEEP_PACKET_LIVE_COOLDOWN_MS] of it. The flag-ACK counting (1) is unchanged.
      */
     private fun noteWhoop5R22Telemetry(frame: ByteArray, duringOffload: Boolean) {
         if (frame.size <= 10) return
@@ -1445,7 +1451,20 @@ class WhoopBleClient(
             val total = Whoop5Config.enableR22Sequence.size
             if (n == total) log("Deep-data: strap ACCEPTED all $n/$total R22 flags ✓ — keep it on; watching for deep packets.")
         }
-        if (type == 0x2F && !duringOffload) {
+        if (type == 0x2F) {
+            if (duringOffload) {
+                // Trailing-history reference point: a 0x2F during the offload is banked history. Remember
+                // when it landed so the cooldown below can discount the few that dribble in after the end.
+                lastOffloadFrameAtMs = System.currentTimeMillis()
+                return
+            }
+            // Cooldown guard: a 0x2F within DEEP_PACKET_LIVE_COOLDOWN_MS of the last offload
+            // frame/HISTORY_COMPLETE is a trailing historical record, not the live R22 stream.
+            if (lastOffloadFrameAtMs != 0L &&
+                System.currentTimeMillis() - lastOffloadFrameAtMs < DEEP_PACKET_LIVE_COOLDOWN_MS
+            ) {
+                return
+            }
             val n = _state.value.deepPacketsThisSession + 1
             _state.value = _state.value.copy(deepPacketsThisSession = n)
             if (n == 1) log("Deep-data: 🎯 FIRST live deep (R22, type-0x2F) packet received — please keep wearing it and share your strap log on #174.")
@@ -1837,72 +1856,6 @@ class WhoopBleClient(
         val s = _state.value
         if (!s.connected || !s.bonded) {
             log("Deep-data: connect and bond a 5/MG strap first — ignored."); return
-        }
-        if (!s.worn) {
-            log("Deep-data: the R22 stream is on-wrist only — put the strap ON, then try again."); return
-        }
-        _state.value = _state.value.copy(r22FlagsAccepted = 0)   // fresh attempt
-        val flags = Whoop5Config.enableR22Sequence
-        log("Deep-data: sending the ${flags.size}-flag enable_r22 sequence (experimental, reversible)…")
-        flags.forEachIndexed { i, flag ->
-            handler.postDelayed({
-                send(
-                    CommandNumber.SET_CONFIG,
-                    byteArrayOf(0x01) + Whoop5Config.payloadBody(flag.name, flag.value),
-                    withResponse = true,
-                )
-            }, 80L * i)
-        }
-        handler.postDelayed({
-            log("Deep-data: sequence sent. Keep the strap on, let it sync, then share your strap log — we're looking for new deep records (type-0x2F) to start arriving. (#174)")
-        }, 80L * flags.size + 200L)
-    }
-
-    /**
-     * SET_CLOCK(10) payload = the strap's 8-byte form: [seconds u32 LE][subseconds u32 LE].
-     * Port of `BLEManager.setClockPayload`. A wrong-length SET_CLOCK is ack'd but NOT latched.
-     */
-    fun setBroadcastHr(on: Boolean) {
-        if (connectedFamily != DeviceFamily.WHOOP5) {
-            log("Broadcast HR: needs a WHOOP 5.0/MG strap — ignored."); return
-        }
-        val s = _state.value
-        if (!s.connected || !s.bonded) {
-            log("Broadcast HR: connect and bond a 5/MG strap first — ignored."); return
-        }
-        val value = if (on) 0x31 else 0x30   // ASCII '1' / '0'
-        send(
-            CommandNumber.SET_DEVICE_CONFIG,
-            byteArrayOf(0x01) + Whoop5Config.deviceConfigBody("whoop_live_hr_in_adv_ind_pkt", value),
-            withResponse = true,
-        )
-        log("Broadcast HR: wrote whoop_live_hr_in_adv_ind_pkt=" + (if (on) "1" else "0"))
-    }
-
-    /**
-     * EXPERIMENTAL (#174): write the official app's `enable_r22_*` SET_CONFIG sequence to a bonded
-     * WHOOP 5/MG to switch on the deep biometric (type-0x2F "R22") streams the strap withholds from a
-     * fresh third-party connection. Exact 15-flag sequence + values built byte-for-byte by
-     * [Whoop5Config] (documented by judes.club + Asherlc/dofek). Port of `BLEManager.enableWhoop5DeepData`.
-     *
-     * Safety: only runs when the deep-data experiment is opted in AND the strap is a bonded, worn 5/MG.
-     * The R22 stream is on-wrist gated. Each flag is one SET_CONFIG write WITH RESPONSE, spaced ~80 ms.
-     * Reversible — it only changes which data the strap emits. After it runs, wear + sync and share the
-     * strap log so we can confirm the deeper records start flowing.
-     */
-    fun enableWhoop5DeepData() {
-        if (connectedFamily != DeviceFamily.WHOOP5) {
-            log("Deep-data: needs a WHOOP 5.0/MG strap — ignored."); return
-        }
-        if (!puffinExperiment.isDeepDataEnabled) {
-            log("Deep-data: the deep-data experiment is off — enable it in Settings first."); return
-        }
-        val s = _state.value
-        if (!s.connected || !s.encryptedBond) {
-            // The R22 SET_CONFIG writes go over the encrypted command channel, so the live-HR-only
-            // shortcut (bonded true, encryptedBond false on a 5/MG still owned by the official app,
-            // #69/#266) can't carry them. Require the genuine bond, or the writes silently fail (#269).
-            log("Deep-data: needs the full encrypted bond, not the live-HR-only link. Close the official WHOOP app, put the strap in pairing mode, and bond it to NOOP first — ignored."); return
         }
         if (!s.worn) {
             log("Deep-data: the R22 stream is on-wrist only — put the strap ON, then try again."); return
