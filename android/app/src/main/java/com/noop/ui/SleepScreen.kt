@@ -272,6 +272,8 @@ fun SleepScreen(
                 Spacer(Modifier.height(Metrics.selectorTopUp))
                 MetricGrid(model, onMetricClick = { detailMetricKey = it })
                 Spacer(Modifier.height(Metrics.selectorTopUp))
+                SleepDebtLedgerCard(model.sleepDebtLedger)
+                Spacer(Modifier.height(Metrics.selectorTopUp))
                 StagesVsTypical(model)
                 Spacer(Modifier.height(Metrics.selectorTopUp))
                 DurationTrend(model)
@@ -723,7 +725,7 @@ private fun MetricGrid(m: SleepModel, onMetricClick: (String) -> Unit = {}) {
 internal fun SleepDebtLedgerCard(ledger: SleepDebtLedger) {
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader("Sleep-debt ledger", overline = "Last 14 nights", trailing = "running balance")
-        NoopCard(padding = Metrics.cardPadding, tint = Palette.restColor) {
+        NoopCard(padding = Metrics.cardPadding) {
             if (ledger.nightCount == 0) {
                 Text(
                     "No nights with sleep data yet — your ledger fills in as you wear the strap to bed.",

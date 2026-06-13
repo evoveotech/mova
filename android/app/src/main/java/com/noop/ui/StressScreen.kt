@@ -150,15 +150,13 @@ private fun androidx.compose.foundation.layout.ColumnScope.StressContent(
     daytime: DaytimeStress.Result?,
     onBreathe: () -> Unit,
 ) {
-    // 1 · HERO — the layered Bevel gauge in the teal Stress world over a scenic hero.
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(Metrics.cardRadius)),
-    ) {
-        ScenicHeroBackground(modifier = Modifier.matchParentSize(), domain = DomainTheme.Stress)
-        NoopCard(tint = Palette.stressColor) {
-            Column(
+    // 1 · HERO — the gauge + band + one plain-English line, all in one card.
+    NoopCard {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
@@ -209,7 +207,7 @@ private fun StressDaytimeSection(day: DaytimeStress.Result, onBreathe: () -> Uni
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader("Today's Timeline", overline = "Intraday", trailing = timelineTrailing(day))
 
-        NoopCard(tint = Palette.stressColor) {
+        NoopCard {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -227,16 +225,13 @@ private fun StressDaytimeSection(day: DaytimeStress.Result, onBreathe: () -> Uni
                     }
                 }
 
-                // Autonomic-load LINE for the day, drawn in the same blue→gold→orange
-                // gradient as the gauge (README screen 9 "day autonomic-load line").
-                DaytimeStressLine(day.hours)
+                DaytimeStressStrip(day.hours)
 
-                // Hour ruler under the line (first / midday / last covered hour).
-                // start padding matches stressYAxisWidth so labels align with the chart area.
+                // Hour ruler under the strip (first / midday / last covered hour).
                 val lo = day.hours.firstOrNull()?.hour
                 val hi = day.hours.lastOrNull()?.hour
                 if (lo != null && hi != null) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(start = stressYAxisWidth)) {
+                    Row(modifier = Modifier.fillMaxWidth()) {
                         Text(hourLabel(lo), style = NoopType.footnote, color = Palette.textTertiary)
                         Spacer(Modifier.weight(1f))
                         Text(hourLabel((lo + hi) / 2), style = NoopType.footnote, color = Palette.textTertiary)
@@ -246,277 +241,17 @@ private fun StressDaytimeSection(day: DaytimeStress.Result, onBreathe: () -> Uni
                 }
 
                 Text(
-                    "The line traces your autonomic load across the waking day, scored " +
-                        "against your own calm hours today — the same 0–3 proxy as the score " +
-                        "above, read hour by hour. Hours without enough data are skipped.",
+                    "Each bar is one waking hour, scored against your own calm hours today — " +
+                        "the same 0–3 proxy as the score above, read hour by hour. Hours without " +
+                        "enough data are left blank.",
                     style = NoopType.footnote,
                     color = Palette.textTertiary,
                 )
             }
         }
 
-        // Totals bar — how the scored hours split across Calm (blue) / Moderate (gold) /
-        // High (burnt-orange), mirroring the README screen-9 split.
-        StressTotalsBar(day)
-
         // Sustained-high suggestion — only when the recent run stays in the HIGH band.
         if (day.sustainedHigh) SustainedBreatheCard(day, onBreathe)
-    }
-}
-
-// MARK: - Daytime autonomic-load line (gradient, same scale as the gauge)
-//
-// Interactive Canvas line over the scored waking hours. Tap or drag to scrub across hours
-// and see the stress level at a specific time in a tooltip pill. The Y-axis shows the 0–3
-// scale with hairline grid lines. Unscored hours break the line (honest gap, no interpolation).
-
-// Width reserved for the Y-axis labels. Matches the start padding on the X-axis ruler row.
-private val stressYAxisWidth = 32.dp
-
-@Composable
-private fun DaytimeStressLine(hours: List<DaytimeStress.HourPoint>) {
-    val levels = remember(hours) { hours.map { it.level } }
-    if (levels.size < 2) return
-
-    var scrubFrac by remember { mutableStateOf<Float?>(null) }
-    val gradient = remember { Brush.horizontalGradient(*Palette.stressGradientStops.toTypedArray()) }
-
-    // Capture Compose colors at composition time — DrawScope lambdas run on the render thread.
-    val hairline = Palette.hairline
-    val textTertiary = Palette.textTertiary
-    val textPrimary = Palette.textPrimary
-    val stressColor = Palette.stressColor
-    val yAxisPx = with(LocalDensity.current) { stressYAxisWidth.toPx() }
-
-    Canvas(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(100.dp)
-            .clip(RoundedCornerShape(Metrics.cornerSm))
-            .semantics { contentDescription = daytimeLineDescription(hours) }
-            .pointerInput(hours) {
-                // Single gesture handler: first touch shows the crosshair; dragging scrubs
-                // across hours; lifting the finger clears it.
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    val chartW = (size.width - yAxisPx).coerceAtLeast(1f)
-                    scrubFrac = ((down.position.x - yAxisPx) / chartW).coerceIn(0f, 1f)
-                    var ptr = down
-                    while (ptr.pressed) {
-                        val event = awaitPointerEvent()
-                        ptr = event.changes.firstOrNull() ?: break
-                        if (ptr.pressed) {
-                            ptr.consume()
-                            scrubFrac = ((ptr.position.x - yAxisPx) / chartW).coerceIn(0f, 1f)
-                        }
-                    }
-                    scrubFrac = null
-                }
-            },
-    ) {
-        val w = size.width
-        val h = size.height
-        if (w <= 0f || h <= 0f) return@Canvas
-
-        val topPad = 8.dp.toPx()
-        val botPad = 8.dp.toPx()
-        val usable = (h - topPad - botPad).coerceAtLeast(1f)
-        val chartLeft = yAxisPx
-        val chartW = (w - chartLeft).coerceAtLeast(1f)
-        val stepX = if (levels.size > 1) chartW / (levels.size - 1) else chartW
-
-        fun yFor(level: Double): Float =
-            topPad + (1f - (level / 3.0).coerceIn(0.0, 1.0).toFloat()) * usable
-
-        // Y-axis: hairline grid lines + scale labels 0 / 1 / 2 / 3.
-        val labelPaint = android.graphics.Paint().apply {
-            isAntiAlias = true
-            textSize = 22f
-            textAlign = android.graphics.Paint.Align.RIGHT
-            color = textTertiary.toArgb()
-        }
-        listOf(0.0, 1.0, 2.0, 3.0).forEach { lvl ->
-            val y = yFor(lvl)
-            drawLine(color = hairline, start = Offset(chartLeft, y), end = Offset(w, y), strokeWidth = 1f)
-            drawContext.canvas.nativeCanvas.drawText(lvl.toInt().toString(), chartLeft - 6f, y + 8f, labelPaint)
-        }
-
-        // Gradient line + fill — contiguous runs (null levels break the line).
-        var i = 0
-        while (i < levels.size) {
-            if (levels[i] == null) { i++; continue }
-            var j = i
-            val run = ArrayList<Offset>()
-            while (j < levels.size && levels[j] != null) {
-                run.add(Offset(chartLeft + j * stepX, yFor(levels[j]!!)))
-                j++
-            }
-            if (run.size >= 2) {
-                val fill = Path().apply {
-                    moveTo(run.first().x, h - botPad)
-                    run.forEach { lineTo(it.x, it.y) }
-                    lineTo(run.last().x, h - botPad)
-                    close()
-                }
-                drawPath(fill, brush = gradient, alpha = StrandAlpha.chartFillSoft + 0.10f)
-                val line = Path().apply {
-                    moveTo(run.first().x, run.first().y)
-                    for (k in 1 until run.size) lineTo(run[k].x, run[k].y)
-                }
-                drawPath(line, brush = gradient, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-            } else if (run.size == 1) {
-                drawCircle(color = StressRamp.color(levels[i]!!), radius = 2.5.dp.toPx(), center = run.first())
-            }
-            i = j
-        }
-
-        // Scrub crosshair + tooltip — only drawn while the user is touching the chart.
-        val frac = scrubFrac ?: return@Canvas
-        val scrubIdx = (frac * (levels.size - 1)).roundToInt().coerceIn(0, levels.size - 1)
-        val scrubX = chartLeft + scrubIdx * stepX
-        val pt = hours[scrubIdx]
-
-        // Dashed vertical crosshair at the selected hour.
-        drawLine(
-            color = textTertiary,
-            start = Offset(scrubX, topPad),
-            end = Offset(scrubX, h - botPad),
-            strokeWidth = 1.5.dp.toPx(),
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 4f)),
-        )
-
-        val lvl = pt.level
-        if (lvl != null) {
-            val dotY = yFor(lvl)
-            // Ring dot at the scrubbed point.
-            drawCircle(color = stressColor, radius = 5.dp.toPx(), center = Offset(scrubX, dotY))
-            drawCircle(color = Palette.tipCore, radius = 2.5.dp.toPx(), center = Offset(scrubX, dotY))
-
-            // Tooltip pill: "9 am · 1.4" — avoid String.format; use integer tenths.
-            val tenths = (lvl * 10).roundToInt().coerceIn(0, 30)
-            val label = "${hourLabel(pt.hour)} · ${tenths / 10}.${tenths % 10}"
-            val tooltipPaint = android.graphics.Paint().apply {
-                isAntiAlias = true
-                textSize = 26f
-                color = textPrimary.toArgb()
-                typeface = android.graphics.Typeface.DEFAULT_BOLD
-                textAlign = android.graphics.Paint.Align.CENTER
-            }
-            val textW = tooltipPaint.measureText(label)
-            val pillPad = 10f
-            val pillW = textW + pillPad * 2
-            val pillH = 34f
-            val pillX = (scrubX - pillW / 2f).coerceIn(chartLeft, w - pillW)
-            val pillY = (dotY - pillH - 10.dp.toPx()).coerceAtLeast(topPad)
-            drawRoundRect(
-                color = stressColor.copy(alpha = 0.18f),
-                topLeft = Offset(pillX, pillY),
-                size = Size(pillW, pillH),
-                cornerRadius = CornerRadius(pillH / 2),
-            )
-            drawContext.canvas.nativeCanvas.drawText(label, pillX + pillW / 2f, pillY + pillH * 0.68f, tooltipPaint)
-        }
-    }
-}
-
-private fun daytimeLineDescription(hours: List<DaytimeStress.HourPoint>): String {
-    val scored = hours.mapNotNull { p -> p.level?.let { p.hour to it } }
-    if (scored.isEmpty()) return "No intraday stress data yet today."
-    val parts = scored.map { "${it.first}:00 ${String.format(Locale.US, "%.1f", it.second)}" }
-    return "Hourly stress today: " + parts.joinToString(", ")
-}
-
-// MARK: - Totals bar — Calm / Moderate / High split of the scored waking hours
-//
-// A single proportional bar that splits the day's SCORED hours into the three bands
-// (Calm 0–1 = blue, Moderate 1–2 = gold, High 2–3 = burnt-orange), each segment widthed
-// by its share of the scored hours, with a small legend reading "Calm 6h · Moderate 4h ·
-// High 3h". Flat segments, hairline-separated — README screen-9 totals bar.
-
-@Composable
-private fun StressTotalsBar(day: DaytimeStress.Result) {
-    val scored = day.scored
-    if (scored.isEmpty()) return
-
-    val calm = scored.count { (it.level ?: 0.0) < 1.0 }
-    val high = scored.count { (it.level ?: 0.0) >= 2.0 }
-    val moderate = scored.size - calm - high
-    val total = scored.size.toFloat()
-
-    NoopCard(tint = Palette.stressColor) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Overline("Time in band")
-
-            // The proportional bar — three flat segments on the inset track, round outer ends.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(Metrics.progressHeight)
-                    .clip(RoundedCornerShape(Metrics.cornerBadge))
-                    .background(Palette.surfaceInset),
-            ) {
-                if (calm > 0) {
-                    Box(
-                        modifier = Modifier
-                            .weight(calm / total)
-                            .fillMaxHeight()
-                            .background(StressTotalsBand.Calm.color),
-                    )
-                }
-                if (moderate > 0) {
-                    Box(
-                        modifier = Modifier
-                            .weight(moderate / total)
-                            .fillMaxHeight()
-                            .background(StressTotalsBand.Moderate.color),
-                    )
-                }
-                if (high > 0) {
-                    Box(
-                        modifier = Modifier
-                            .weight(high / total)
-                            .fillMaxHeight()
-                            .background(StressTotalsBand.High.color),
-                    )
-                }
-            }
-
-            // Legend — one entry per non-empty band, "<swatch> Calm · 6h".
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                TotalsLegendItem(StressTotalsBand.Calm, calm)
-                TotalsLegendItem(StressTotalsBand.Moderate, moderate)
-                TotalsLegendItem(StressTotalsBand.High, high)
-            }
-        }
-    }
-}
-
-private enum class StressTotalsBand(val title: String, val color: Color) {
-    Calm("Calm", Palette.restColor),       // blue — low stress
-    Moderate("Moderate", Palette.gold),    // gold — balanced
-    High("High", Palette.statusCritical),  // burnt orange — high
-}
-
-@Composable
-private fun TotalsLegendItem(band: StressTotalsBand, hours: Int) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(Metrics.legendSwatch)
-                .clip(CircleShape)
-                .background(if (hours > 0) band.color else Palette.surfaceInset),
-        )
-        Text(
-            "${band.title} · ${hours}h",
-            style = NoopType.captionNumber,
-            color = if (hours > 0) Palette.textSecondary else Palette.textTertiary,
-        )
     }
 }
 
@@ -533,7 +268,7 @@ private fun timelineTrailing(day: DaytimeStress.Result): String {
  */
 @Composable
 private fun SustainedBreatheCard(day: DaytimeStress.Result, onBreathe: () -> Unit) {
-    NoopCard(tint = Palette.stressColor) {
+    NoopCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -568,6 +303,56 @@ private fun hourLabel(hour: Int): String {
     return "$h12 $ampm"
 }
 
+// MARK: - Daytime stress strip (one bar per waking hour)
+//
+// A compact intraday strip: each waking hour is a rounded bar whose HEIGHT and COLOR track
+// its 0–3 stress proxy on the shared StressRamp. Hours with no signal render as a faint
+// baseline tick (honest gap), never a guessed value. Mirrors macOS DaytimeStressStrip.
+
+@Composable
+private fun DaytimeStressStrip(hours: List<DaytimeStress.HourPoint>) {
+    val barHeight = 64.dp
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(barHeight)
+            .semantics { contentDescription = daytimeStripDescription(hours) },
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        for (point in hours) {
+            val level = point.level
+            if (level != null) {
+                // Map 0–3 onto a readable height; floor so even a calm hour is visible.
+                val frac = (level / 3.0).toFloat().coerceIn(0f, 1f)
+                val h = barHeight * (0.18f + 0.82f * frac)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(h.coerceAtLeast(6.dp))
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(StressRamp.color(level)),
+                )
+            } else {
+                // No-data hour: a faint baseline tick so the day's shape stays honest.
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(Palette.surfaceInset),
+                )
+            }
+        }
+    }
+}
+
+private fun daytimeStripDescription(hours: List<DaytimeStress.HourPoint>): String {
+    val scored = hours.mapNotNull { p -> p.level?.let { p.hour to it } }
+    if (scored.isEmpty()) return "No intraday stress data yet today."
+    val parts = scored.map { "${it.first}:00 ${String.format(Locale.US, "%.1f", it.second)}" }
+    return "Hourly stress today: " + parts.joinToString(", ")
+}
 
 // MARK: - 2 · Today's tiles (uniform grid)
 
