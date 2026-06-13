@@ -46,8 +46,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -108,37 +106,11 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
 
     val activeConnection = live.connected && live.bonded
 
-    // Live HR zone for the focal readout's colour world (presentation only — same shared HrZones model
-    // the live-workout screen uses). 0 = below Zone 1 / no HR yet.
-    val profile = remember { ProfileStore.from(context.applicationContext) }
-    val zoneSet = remember(profile.hrMax) { HrZones.zones(maxHR = profile.hrMax.toDouble()) }
-    val liveZone = bpm?.let { zoneSet.zoneNumber(it.toDouble()) } ?: 0
-
-    // HR-zone coaching state, shown read-only here; the toggles live in Automations.
-    val zoneCoaching by viewModel.zoneCoaching.collectAsStateWithLifecycle()
-    val zone5Bpm = zoneSet.zones.firstOrNull { it.number == 5 }?.lower?.roundToInt() ?: 0
-
     ScreenScaffold(title = "Live Body Console", subtitle = "Current physiology, strap trust, and session controls") {
-
-        // Active band row (MW-6) — names the band the console is reading, with a "Manage devices"
-        // affordance that opens the Devices screen. Additive; the connect/disconnect controls below are
-        // untouched. Mirrors the iOS Live screen's active-band header + Manage-devices link.
-        ActiveBandRow(name = activeDeviceName ?: "WHOOP", onManageDevices = onManageDevices)
 
         // Console header — the pill + a connection-mode badge (+ a live SYNCING badge during a history
         // offload), with battery / worn / last-sync stats. Mirrors the macOS consoleHeader.
         ConsoleHeader(live = live, activeConnection = activeConnection)
-
-        // Primary Connect affordance, surfaced ABOVE the fold whenever there's no link — the real
-        // Connect control otherwise lives far below, past the Signal Trust grid, so an offline user
-        // saw only inert copy up top. Gated purely on `!live.connected`, so it disappears the instant
-        // the radio connects. Mirrors the macOS offlineConnectCallout.
-        if (!live.connected) {
-            OfflineConnectCallout(
-                scanning = live.scanning,
-                onConnect = { requestConnect() },
-            )
-        }
 
         // Why it's in this state and what to try (permission, strap busy, not found…).
         live.statusNote?.let { note ->
@@ -217,13 +189,10 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
         }
 
         // Body console — focal pulsing HR ring + live physiology (R-R strip, rolling RMSSD, frame/event).
-        BodyConsole(live = live, bpm = bpm, activeConnection = activeConnection, zone = liveZone)
+        BodyConsole(live = live, bpm = bpm, activeConnection = activeConnection)
 
         // Signal Trust rail — one tile per signal that has to be current for the console to be trusted.
         SignalTrustRail(live = live, bpm = bpm, activeConnection = activeConnection)
-
-        // Max HR + the top-zone entry threshold (read-only; manage coaching in Automations).
-        MaxHrZoneCard(hrMax = profile.hrMax, zone5Bpm = zone5Bpm, coachingOn = zoneCoaching)
 
         // GPS workout sport picker — the shared sheet (also used on the Workouts screen, #115).
         var showSportPicker by remember { mutableStateOf(false) }
@@ -491,82 +460,6 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
 
 // MARK: - Console header
 
-/**
- * Read-only Max-HR + top-zone card. Max HR is the age-based value from Settings; the Zone 5 entry
- * (≥ 90% of max) is where HR-zone coaching buzzes. Managing coaching lives in Automations.
- * Reimplemented from @cbarrado's PR #350.
- */
-@Composable
-private fun MaxHrZoneCard(hrMax: Int, zone5Bpm: Int, coachingOn: Boolean) {
-    NoopCard {
-        Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-                StatTile(
-                    modifier = Modifier.weight(1f),
-                    label = "Max HR",
-                    value = "$hrMax bpm",
-                    accent = Palette.textPrimary,
-                )
-                StatTile(
-                    modifier = Modifier.weight(1f),
-                    label = "Top zone",
-                    value = "≥ $zone5Bpm bpm",
-                    accent = if (coachingOn) Palette.accent else Palette.textTertiary,
-                )
-            }
-            Text(
-                if (coachingOn)
-                    "Strap buzzes when you climb into Zone 5 (≥ $zone5Bpm bpm). Manage it in Automations → Haptic coaching."
-                else
-                    "Turn on HR-zone coaching in Automations for a wrist buzz when you reach Zone 5 (≥ $zone5Bpm bpm).",
-                style = NoopType.footnote,
-                color = Palette.textTertiary,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-}
-
-/**
- * Active band row (MW-6): names the band whose live data the console is showing, with a "Manage devices"
- * affordance that opens the Devices screen. Additive — it sits above the console header and never touches
- * the connect/disconnect controls. Mirrors the iOS Live screen's active-band header + Manage-devices link.
- */
-@Composable
-private fun ActiveBandRow(name: String, onManageDevices: () -> Unit) {
-    NoopCard(padding = 14.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Icon(
-                Icons.Filled.Watch,
-                contentDescription = null,
-                tint = Palette.accent,
-                modifier = Modifier.size(22.dp),
-            )
-            Spacer(Modifier.size(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Overline("Active band")
-                Text(name, style = NoopType.headline, color = Palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onManageDevices)
-                    .semantics { contentDescription = "Manage devices" }
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-            ) {
-                Text("Manage devices", style = NoopType.subhead, color = Palette.accent)
-                Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = Palette.accent,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
-    }
-}
-
 @Composable
 private fun ConsoleHeader(live: LiveState, activeConnection: Boolean) {
     NoopCard(padding = 14.dp) {
@@ -586,12 +479,7 @@ private fun ConsoleHeader(live: LiveState, activeConnection: Boolean) {
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 StatePill(label, tone = tone, pulsing = live.bonded || live.scanning)
-                // Suppress the redundant rose "OFFLINE" badge while fully offline — the pill already
-                // reads "Disconnected" in critical/rose. Keep it for every informative state (FULL BOND
-                // / LIVE HR ONLY / CONNECTING / PAIRED). Gate matches exactly the "OFFLINE" branch.
-                if (showsModeBadge(live, activeConnection)) {
-                    SourceBadge(connectionModeBadge(live, activeConnection), tint = connectionModeColor(live, activeConnection))
-                }
+                SourceBadge(connectionModeBadge(live, activeConnection), tint = connectionModeColor(live, activeConnection))
                 if (live.backfilling) {
                     SourceBadge("SYNCING ${live.syncChunksThisSession}", tint = Palette.metricCyan)
                 }
@@ -617,65 +505,6 @@ private fun HeaderStat(title: String, value: String) {
     }
 }
 
-// MARK: - Offline connect callout
-
-/**
- * The above-the-fold primary Connect affordance, shown only while disconnected. Promotes the formerly-
- * inert "Scan and connect…" caption into an accent NoopCard with a real, full-width Connect button (the
- * same scan action the controls row uses below), so the offline state has an obvious action up top
- * instead of burying it past the Signal Trust grid. Mirrors the macOS offlineConnectCallout.
- */
-@Composable
-private fun OfflineConnectCallout(scanning: Boolean, onConnect: () -> Unit) {
-    NoopCard(tint = Palette.accent) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(
-                    Icons.Filled.Bluetooth,
-                    contentDescription = null,
-                    tint = Palette.accent,
-                    modifier = Modifier.size(20.dp),
-                )
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Start a live stream", style = NoopType.headline, color = Palette.textPrimary)
-                    Text(
-                        "Scan and connect to start a live stream.",
-                        style = NoopType.subhead,
-                        color = Palette.textSecondary,
-                    )
-                }
-            }
-            Button(
-                onClick = onConnect,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !scanning,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Palette.accent,
-                    contentColor = Palette.surfaceBase,
-                ),
-            ) {
-                Icon(
-                    Icons.Filled.Bluetooth,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp).padding(end = 4.dp),
-                )
-                Text(
-                    if (scanning) "Searching…" else "Scan & Connect",
-                    style = NoopType.captionNumber,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Clip,
-                )
-            }
-        }
-    }
-}
-
 private fun connectionModeBadge(live: LiveState, activeConnection: Boolean): String = when {
     activeConnection && live.encryptedBond -> "FULL BOND"
     activeConnection -> "LIVE HR ONLY"
@@ -683,11 +512,6 @@ private fun connectionModeBadge(live: LiveState, activeConnection: Boolean): Str
     live.encryptedBond -> "PAIRED"
     else -> "OFFLINE"
 }
-
-/** Whether to render the connection-mode badge. False exactly when the badge would read "OFFLINE" —
- *  the pill already says "Disconnected", so the duplicate rose badge is pure redundancy. */
-private fun showsModeBadge(live: LiveState, activeConnection: Boolean): Boolean =
-    !(!activeConnection && !live.connected && !live.encryptedBond)
 
 private fun connectionModeColor(live: LiveState, activeConnection: Boolean): Color = when {
     activeConnection && live.encryptedBond -> Palette.accent
@@ -701,45 +525,33 @@ private fun lastSyncLabel(live: LiveState): String =
 // MARK: - Body console (focal HR ring + live physiology)
 
 @Composable
-private fun BodyConsole(live: LiveState, bpm: Int?, activeConnection: Boolean, zone: Int) {
-    // The console floats over an Effort-tinted scenic hero and carries the Effort wash, so the live
-    // readout reads like a Bevel hero rather than a flat panel.
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(Metrics.cardRadius)),
-    ) {
-        ScenicHeroBackground(modifier = Modifier.matchParentSize(), domain = DomainTheme.Effort)
-        NoopCard(padding = 20.dp, tint = Palette.effortColor) {
-            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                HeartReadout(live = live, bpm = bpm, activeConnection = activeConnection, zone = zone)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(Palette.hairline),
-                )
-                PhysiologyStack(live = live, activeConnection = activeConnection)
-            }
+private fun BodyConsole(live: LiveState, bpm: Int?, activeConnection: Boolean) {
+    NoopCard(padding = 20.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            HeartReadout(live = live, bpm = bpm, activeConnection = activeConnection)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(Palette.hairline),
+            )
+            PhysiologyStack(live = live, activeConnection = activeConnection)
         }
     }
 }
 
 @Composable
-private fun HeartReadout(live: LiveState, bpm: Int?, activeConnection: Boolean, zone: Int) {
-    // Tint by the live HR zone when streaming, the Effort world otherwise — the workouts/live colour world.
-    val tint = when {
-        bpm == null -> Palette.textSecondary
-        zone >= 1 -> Palette.hrZoneColor(zone)
-        else -> Palette.effortColor
-    }
-    val color by animateColorAsState(tint, tween(Motion.durationStandard), label = "hrColor")
+private fun HeartReadout(live: LiveState, bpm: Int?, activeConnection: Boolean) {
+    val color by animateColorAsState(
+        if (bpm == null) Palette.textSecondary else Palette.accentHover,
+        tween(Motion.durationStandard), label = "hrColor",
+    )
     // Pulse the ring on each new HR sample. animateFloatAsState toward a target that flips with the
     // value gives a single ease-out "beat" without an infinite loop.
     val pulseTarget = if (bpm == null) 0f else ((bpm % 2)).toFloat()
     val pulse by animateFloatAsState(pulseTarget, tween(300), label = "hrPulse")
     val ringScale = 0.96f + 0.11f * pulse
-    val ringColor = if (bpm == null) Palette.hairline else tint
+    val ringColor = if (bpm == null) Palette.hairline else Palette.accent
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -753,22 +565,13 @@ private fun HeartReadout(live: LiveState, bpm: Int?, activeConnection: Boolean, 
                 .aspectRatio(1f),
             contentAlignment = Alignment.Center,
         ) {
-            // Soft zone-tinted bloom behind the ring — the Bevel glow, breathing with each beat.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.9f)
-                    .aspectRatio(1f)
-                    .scale(0.9f + 0.1f * pulse)
-                    .clip(CircleShape)
-                    .background(tint.copy(alpha = if (bpm == null) 0f else 0.14f)),
-            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
                     .scale(ringScale)
                     .clip(CircleShape)
-                    .border(2.dp, ringColor.copy(alpha = 0.28f), CircleShape),
+                    .border(2.dp, ringColor.copy(alpha = 0.18f), CircleShape),
             )
             Box(
                 modifier = Modifier
@@ -780,9 +583,6 @@ private fun HeartReadout(live: LiveState, bpm: Int?, activeConnection: Boolean, 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(text = bpm?.toString() ?: "—", style = NoopType.number(72f), color = color)
                 Text("bpm", style = NoopType.subhead, color = Palette.textSecondary)
-                if (zone >= 1) {
-                    Text("ZONE $zone", style = NoopType.overline, color = tint)
-                }
             }
         }
         Text(
@@ -812,19 +612,8 @@ private fun PhysiologyStack(live: LiveState, activeConnection: Boolean) {
         }
         RRStrip(rrRecent = live.rrRecent)
         Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
-            // Offline: show a muted "Offline" word (dimmed to textTertiary) instead of bare accent-
-            // coloured em-dashes that read as broken live readouts. Real values + accents return on a
-            // stream. Mirrors the macOS liveProofMetric(offline:).
-            LiveProofMetric(
-                Modifier.weight(1f), "R-R",
-                if (activeConnection) (live.rr.lastOrNull()?.let { "$it ms" } ?: "—") else "Offline",
-                Palette.metricCyan, offline = !activeConnection,
-            )
-            LiveProofMetric(
-                Modifier.weight(1f), "Event",
-                if (activeConnection) (live.lastEvent ?: "—") else "Offline",
-                Palette.statusWarning, offline = !activeConnection,
-            )
+            LiveProofMetric(Modifier.weight(1f), "R-R", live.rr.lastOrNull()?.let { "$it ms" } ?: "—", Palette.metricCyan)
+            LiveProofMetric(Modifier.weight(1f), "Event", live.lastEvent ?: "—", Palette.statusWarning)
         }
     }
 }
@@ -873,11 +662,8 @@ private fun RRStrip(rrRecent: List<Int>) {
     }
 }
 
-/** One R-R / Event proof tile. When [offline] the value is dimmed to textTertiary (regardless of the
- *  passed accent) so an idle tile reads as a muted empty state, not a broken live readout in
- *  cyan/amber — matching the rrStrip's "Waiting for R-R intervals." treatment above. */
 @Composable
-private fun LiveProofMetric(modifier: Modifier, label: String, value: String, tint: Color, offline: Boolean = false) {
+private fun LiveProofMetric(modifier: Modifier, label: String, value: String, tint: Color) {
     val shape = RoundedCornerShape(10.dp)
     Column(
         modifier = modifier
@@ -888,13 +674,7 @@ private fun LiveProofMetric(modifier: Modifier, label: String, value: String, ti
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(label.uppercase(), style = NoopType.footnote, color = Palette.textTertiary)
-        Text(
-            value,
-            style = NoopType.captionNumber,
-            color = if (offline) Palette.textTertiary else tint,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Text(value, style = NoopType.captionNumber, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -999,9 +779,7 @@ private fun signalTrustSummary(live: LiveState, activeConnection: Boolean): Stri
     activeConnection && live.encryptedBond -> "Encrypted stream — deep controls and history sync available."
     activeConnection -> "Live heart rate is flowing; full strap controls need an encrypted bond."
     live.connected -> "Connected, waiting for a streaming state."
-    // The actionable "Scan and connect…" CTA now lives in the above-the-fold OfflineConnectCallout,
-    // so this ring caption stays a calm empty-state descriptor rather than a competing CTA.
-    else -> "Live heart rate appears here once a strap is connected."
+    else -> "Scan and connect to start a live stream."
 }
 
 private fun connectionModeDetail(live: LiveState, activeConnection: Boolean): String = when {
