@@ -44,10 +44,6 @@ struct TrendsView: View {
 
     @State private var range: Range = .quarter
 
-    // #436 — shareable offline trends report (PDF over a date range). The sheet owns its
-    // own range picker; this just presents it with the loaded history.
-    @State private var showingReport = false
-
     // Effort display scale (#268) — routes the Effort small-multiple's numbers + unit. Display-only.
     @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.hundred.rawValue
     private var effortScale: EffortScale { UnitPrefs.resolveEffortScale(effortScaleRaw) }
@@ -357,11 +353,13 @@ struct TrendsView: View {
                     fmt: { "\(Int($0.rounded()))" }
                 )
                 metricChart(
-                    title: "Effort", unit: "/ 100",
+                    // Plotted points + range stay on the stored 0–100 scale (line shape unchanged); only the
+                    // displayed numbers + unit follow the Effort-scale toggle, converted inside `fmt`. (#268)
+                    title: "Effort", unit: "/ \(UnitFormatter.effortScaleMax(effortScale))",
                     points: strainPts,
                     gradient: StrandPalette.strainGradient,
                     range: valueRange(strainPts, fallback: 0...100),
-                    fmt: { String(format: "%.1f", $0) }
+                    fmt: { UnitFormatter.effortDisplay($0, scale: effortScale) }
                 )
             }
         }
