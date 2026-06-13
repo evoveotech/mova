@@ -54,41 +54,13 @@ struct TodayView: View {
     // Today's heart rate as 5-minute bucket means (midnight → now), for the 24h trend chart.
     @State private var hrPoints: [TrendPoint] = []
 
-    // The night's sleep session overlapping the HR window — shaded as a band on the HR chart and
-    // used to anchor the recovery marker at wake time (WHOOP-style Overview HR annotations).
-    @State private var sleepToday: CachedSleepSession?
-
-    // TODAY's in-progress Effort (NOOP 0–100 axis), recomputed over the day's HR (local-midnight→now)
-    // each load so the gauge tracks today as it accumulates rather than waiting on the heavy daily pass
-    // to persist — which early in the day would otherwise surface yesterday's completed Effort or a stale
-    // 0.0 (#402). nil below StrainScorer.minReadings (we then fall back to the stored daily row) and on
-    // any navigated past day (those use the stored value).
-    @State private var liveTodayStrain: Double?
-
-    // The HR chart's x-axis window. Today → midnight…now; a navigated PAST day → the full calendar
-    // day (midnight…next midnight) so a morning with no banked data reads as empty space rather than
-    // the axis silently starting at the first sample (#overview-hr gap clarity).
-    @State private var hrAxis: ClosedRange<Date>?
-
     // Day navigation — 0 = today (the logical day), 1 = yesterday, … The DayNavBar chevrons and date
     // jump drive this, and every day-scoped read-out (hero synthesis, the Key-Metrics tiles, the HR
     // trend and Rest score) resolves to the selected day instead of always showing today. Mirrors the
     // Android TodayScreen.selectedDayOffset. Loads re-run when this changes (see .task(id:)).
     @State private var selectedDayOffset = 0
 
-    // Memoized repo-derived values that are expensive (a full-history sort + per-call
-    // `repo.days.map`) yet INDEPENDENT of the ~1 Hz live-HR ticks that re-evaluate `body`
-    // while a strap streams. `LiveState` publishes R-R every second, so `body` (and every
-    // section it renders) re-runs ~1 Hz; recomputing Readiness and the recovery calibration
-    // over the whole history on each of those passes is pure waste. Cache them keyed on a
-    // cheap repo fingerprint and rebuild only when that changes — the same memoization
-    // SleepView and StressView already use to absorb the live-HR re-render flood.
-    @State private var derived: TodayDerived?
-    @State private var derivedKey: TodayInputKey?
-
-    // Support sheet (donate + contact) — opened from the home toolbar on macOS, and from an
-    // in-content control on iOS (a primary tab has no NavigationStack, so a `.toolbar` item never
-    // renders on iPhone — the affordance was dead there before this in-flow button + sheet, #185-class).
+    // Support sheet (donate + contact) — always reachable from the home toolbar.
     @State private var showingSupport = false
 
     // "How your scores work" guide — presented at a specific score's section when the ⓘ on that
@@ -106,6 +78,25 @@ struct TodayView: View {
     // THE single grid definition — every tile group reuses it so margins line up.
     private let grid = [GridItem(.adaptive(minimum: 168), spacing: NoopMetrics.gap)]
 
+    /// The logical day the selector resolves to: offset 0 is today's logical day (rolls at 04:00 like
+    /// `repo.today`), past offsets count back from it. Presentation-only — used to pick which stored row
+    /// is on screen and to anchor the HR-trend window. Mirrors Android TodayScreen.selectedDay.
+    private var selectedLogicalDay: Date {
+        let base = Repository.logicalDay(Date())
+        return Calendar.current.date(byAdding: .day, value: -selectedDayOffset, to: base) ?? base
+    }
+    private var selectedDayKey: String { Repository.localDayKey(selectedLogicalDay) }
+
+    /// The DailyMetric shown for the selected day. Offset 0 prefers the live `repo.today` (so the small
+    /// hours after midnight still show the logical day's banked row), past offsets look the stored row up
+    /// by key. nil when no row exists for that day — every read-out then renders its honest empty state.
+    private var displayDay: DailyMetric? {
+        if selectedDayOffset == 0 {
+            return repo.today ?? repo.days.last(where: { $0.day == selectedDayKey })
+        }
+        return repo.days.last(where: { $0.day == selectedDayKey })
+    }
+
     /// Recovery cold-start: recovery is nil until the HRV baseline crosses the seed gate
     /// (Baselines.minNightsSeed valid nights). While calibrating, this is the count of nights
     /// banked so far — it drives an honest "Calibrating — N of 4 nights" on the recovery ring,
@@ -115,59 +106,8 @@ struct TodayView: View {
     /// a past day with no recovery is missing data, not mid-calibration, so navigated days return nil.
     private var recoveryCalibration: Int? {
         guard selectedDayOffset == 0 else { return nil }
-        if derivedKey == todayInputKey, let d = derived { return d.calibration }
-        return computeCalibration()
-    }
-
-    /// On-device training-readiness synthesis (HRV / resting-HR / load). Read through the
-    /// memoized cache so the full-history sort inside `evaluate` runs once per data change,
-    /// not once per ~1 Hz `body` pass while HR streams.
-    private var readiness: ReadinessEngine.Readiness {
-        if derivedKey == todayInputKey, let d = derived { return d.readiness }
-        return computeReadiness()
-    }
-
-    // MARK: Memoization plumbing (absorbs the 1 Hz live-HR body flood)
-
-    /// Cached expensive derivations and the inputs they were built from.
-    private struct TodayDerived { let readiness: ReadinessEngine.Readiness; let calibration: Int? }
-
-    /// A cheap, O(1) fingerprint of the inputs `derived` depends on. Recomputed every render
-    /// (and per accessor call), but it only holds counts + the identity of the first/last and
-    /// today rows + the selected offset, so equality is fast and never walks the history.
-    private struct TodayInputKey: Equatable {
-        let loaded: Bool
-        let daysCount: Int
-        let firstDay: String?
-        let lastDay: DailyMetric?
-        let today: DailyMetric?   // covers repo.today?.recovery (calibration) and day rollover
-        let offset: Int
-        let refreshSeq: Int
-    }
-
-    private var todayInputKey: TodayInputKey {
-        TodayInputKey(
-            loaded: repo.loaded,
-            daysCount: repo.days.count,
-            firstDay: repo.days.first?.day,
-            lastDay: repo.days.last,
-            today: repo.today,
-            offset: selectedDayOffset,
-            refreshSeq: repo.refreshSeq)
-    }
-
-    private func computeReadiness() -> ReadinessEngine.Readiness {
-        ReadinessEngine.evaluate(days: repo.days, today: Repository.logicalDayKey(Date()))
-    }
-
-    private func computeCalibration() -> Int? {
-        guard selectedDayOffset == 0 else { return nil }
         return RecoveryScorer.calibrationNights(nightlyHrv: repo.days.map(\.avgHrv),
                                                 hasRecovery: repo.today?.recovery != nil)
-    }
-
-    private func buildDerived() -> TodayDerived {
-        TodayDerived(readiness: computeReadiness(), calibration: computeCalibration())
     }
 
     /// Synthesis-card copy while the recovery baseline calibrates; nil otherwise. Built as
@@ -208,7 +148,7 @@ struct TodayView: View {
                     )
                 }
                 // One-time pointer to the scoring guide, shown once scores exist.
-                if repo.today?.recovery != nil && !scoringGuideCardSeen {
+                if selectedDayOffset == 0 && repo.today?.recovery != nil && !scoringGuideCardSeen {
                     scoringGuideFirstRunCard
                 }
                 heroSection
@@ -224,26 +164,6 @@ struct TodayView: View {
         // Reload when the data refreshes OR the selected day changes — the HR trend and Rest score are
         // day-scoped, so navigating must re-fetch them for the newly selected window.
         .task(id: TodayLoadKey(seq: repo.refreshSeq, offset: selectedDayOffset)) { await loadAll() }
-        // Persist the freshly-built derivations so subsequent (1 Hz) renders with the same
-        // inputs hit the cache instead of recomputing. Writing @State during `body` is not
-        // allowed, so commit it after layout — the memoized accessors already return the
-        // correct value for the change frame, so there is no flash and no missed update.
-        // macOS-13-safe single-param onChange.
-        .onChangeCompat(of: todayInputKey) { newKey in
-            derived = buildDerived()
-            derivedKey = newKey
-        }
-        .onAppear {
-            if derivedKey != todayInputKey {
-                derived = buildDerived()
-                derivedKey = todayInputKey
-            }
-        }
-        #if os(macOS)
-        // macOS hosts the Support affordance in the window toolbar (RootView's NavigationSplitView
-        // supplies the toolbar) and presents it as the fixed-width SupportModalOverlay panel. On iOS
-        // this path is unavailable (no nav bar on a primary tab) and the 560pt panel would overflow
-        // iPhone, so the in-content `supportRow` + auto-sized `.sheet` below take over instead.
         .toolbar {
             ToolbarItem {
                 Button { showingSupport = true } label: {
@@ -540,7 +460,7 @@ struct TodayView: View {
         let d = displayDay
         let score = d?.recovery
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            SectionHeader("Today’s Synthesis", overline: "At a glance",
+            SectionHeader(synthesisTitle, overline: "At a glance",
                           trailing: greetingWord)
             HStack(alignment: .top, spacing: NoopMetrics.gap) {
                 // Left: the signature ring in a card. When recovery is nil the ring's own center
@@ -587,14 +507,16 @@ struct TodayView: View {
                 // in Today's Synthesis (#186).
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
 
-                // Right: the plain-English read-out, equal width and height.
+                // Right: the plain-English read-out, equal width and height. Both hero cards share
+                // the same .center frame alignment so they sit in lockstep — the read-out card used
+                // .leading while the ring used .center, leaving the pair subtly misaligned (#234).
                 InsightCard(
                     category: "Charge",
                     status: calibrationStatus ?? "\(synthesisWord(score))",
                     detail: calibrationDetail ?? "\(synthesisDetail(d))",
                     statusColor: score.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textTertiary
                 )
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             }
         }
     }
@@ -815,8 +737,7 @@ struct TodayView: View {
                 ChartCard(
                     title: "Beats per minute",
                     subtitle: selectedDayOffset == 0 ? "5-minute average · since midnight" : "5-minute average · selected day",
-                    trailing: v.last.map { "\(Int($0.rounded())) bpm" },
-                    tint: StrandPalette.metricRose
+                    trailing: v.last.map { "\(Int($0.rounded())) bpm" }
                 ) {
                     OverviewHRChart(
                         points: hrPoints,
@@ -913,8 +834,10 @@ struct TodayView: View {
 
     @ViewBuilder
     private var metricsSection: some View {
+        let d = displayDay
+        let aLatest = appleDays.last
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            SectionHeader("Key Metrics", overline: "Today", trailing: "14-day trend")
+            SectionHeader("Key Metrics", overline: "\(selectedDayOverline)", trailing: "14-day trend")
             LazyVGrid(columns: grid, alignment: .leading, spacing: NoopMetrics.gap) {
                 StatTile(
                     label: "Charge",
@@ -1318,18 +1241,24 @@ struct TodayView: View {
         // composite and an importer sees the export's figure — exactly like the Rest detail screen.
         let restSeries = await repo.exploreSeries(key: "sleep_performance", source: "my-whoop")
         let restByDay = Dictionary(restSeries.map { ($0.day, $0.value) }, uniquingKeysWith: { _, last in last })
-        restScore = restByDay[Repository.logicalDayKey(Date())] ?? restSeries.last?.value
+        // The selected day's Rest, falling back to the series tail only when today itself is selected —
+        // a navigated past day with no Rest row shows "—" rather than borrowing the newest value.
+        restScore = restByDay[selectedDayKey] ?? (selectedDayOffset == 0 ? restSeries.last?.value : nil)
 
         workouts = await repo.workoutRows()
         appleDays = await repo.appleDailyRows()
 
-        // Today's HR trend — 5-minute bucket means from the LOGICAL day's local midnight → now. The
-        // logical day rolls at 04:00 (Repository.logicalDayStart), so in the small hours after midnight
-        // the window still starts at yesterday's midnight and the chart keeps the evening's curve rather
-        // than blanking to an empty new-calendar-day axis (#144).
-        let startOfToday = Int(Repository.logicalDayStart(Date()).timeIntervalSince1970)
-        let nowTs = Int(Date().timeIntervalSince1970)
-        hrPoints = await repo.hrBuckets(from: startOfToday, to: nowTs, bucketSeconds: 300)
+        // HR trend for the SELECTED day — 5-minute bucket means from that logical day's local midnight.
+        // For today the window runs to now (an in-progress curve); for a navigated past day it runs the
+        // full 24h to the next midnight. The logical day rolls at 04:00 (Repository.logicalDayStart), so
+        // in the small hours after midnight today still starts at yesterday's midnight rather than
+        // blanking to an empty new-calendar-day axis (#144).
+        let dayStart = Calendar.current.startOfDay(for: selectedLogicalDay)
+        let windowStart = Int(dayStart.timeIntervalSince1970)
+        let windowEnd: Int = selectedDayOffset == 0
+            ? Int(Date().timeIntervalSince1970)
+            : Int((Calendar.current.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart).timeIntervalSince1970)
+        hrPoints = await repo.hrBuckets(from: windowStart, to: windowEnd, bucketSeconds: 300)
             .map { TrendPoint(date: Date(timeIntervalSince1970: TimeInterval($0.ts)), value: $0.bpm) }
 
         // In-progress Effort for TODAY (#402): score today's strain over the SAME window the HR curve
