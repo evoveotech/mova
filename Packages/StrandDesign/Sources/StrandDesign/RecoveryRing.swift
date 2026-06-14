@@ -86,11 +86,6 @@ public struct RecoveryRing: View {
                 animatedFraction: animatedFraction,
                 bloomActive: bloomPulse
             )
-            // Brand layers over the shared gauge: the solid gold CORE DOT (so the
-            // open-ring + core-dot lock-up reads), then the micro "NOOP" wordmark
-            // sitting just ABOVE the centre number.
-            coreDot
-            if showsLabel && showsWordmark { wordmark }
             if showsHover, let pt = hoverPoint {
                 PositionedTooltip(
                     anchor: pt,
@@ -128,138 +123,8 @@ public struct RecoveryRing: View {
         }
     }
 
-    // MARK: Ring assembly
-
-    private var ring: some View {
-        ZStack {
-            // Outer bloom: a blurred copy of the filled arc, opacity scaled by score,
-            // gently breathing for life.
-            arcShape(to: animatedFraction)
-                .stroke(
-                    AngularGradient(
-                        gradient: StrandPalette.recoveryGradient,
-                        center: .center,
-                        startAngle: startAngle,
-                        endAngle: endAngle
-                    ),
-                    style: StrokeStyle(lineWidth: lineWidth * 1.05, lineCap: .round)
-                )
-                .blur(radius: bloomRadius)
-                .opacity(bloomOpacity * (bloomPulse ? 1.0 : 0.78))
-                .animation(StrandMotion.breathe(reduced: reduceMotion), value: bloomPulse)
-                .blendMode(.plusLighter)
-
-            // Faint full-span track (remainder).
-            arcShape(to: 1.0)
-                .stroke(
-                    StrandPalette.hairline.opacity(0.55),
-                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
-                )
-
-            // The filled gradient arc.
-            arcShape(to: animatedFraction)
-                .stroke(
-                    AngularGradient(
-                        gradient: StrandPalette.recoveryGradient,
-                        center: .center,
-                        startAngle: startAngle,
-                        endAngle: endAngle
-                    ),
-                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
-                )
-
-            // Luminous leading bead at the fill tip.
-            if animatedFraction > 0.001 {
-                bead
-            }
-        }
-    }
-
-    // MARK: Leading bead
-
-    private var bead: some View {
-        GeometryReader { geo in
-            let radius = (min(geo.size.width, geo.size.height) - lineWidth) / 2
-            let center = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
-            let tipAngle = startAngle.radians + (arcSpanDegrees * .pi / 180) * animatedFraction
-            let pt = CGPoint(
-                x: center.x + radius * cos(tipAngle),
-                y: center.y + radius * sin(tipAngle)
-            )
-            ZStack {
-                // soft halo
-                Circle()
-                    .fill(tipColor)
-                    .frame(width: lineWidth * 2.4, height: lineWidth * 2.4)
-                    .blur(radius: lineWidth * 0.9)
-                    .opacity(0.7)
-                    .blendMode(.plusLighter)
-                // bright core
-                Circle()
-                    .fill(Color.white)
-                    .frame(width: lineWidth * 0.62, height: lineWidth * 0.62)
-                    .overlay(Circle().fill(tipColor).opacity(0.35))
-            }
-            .position(pt)
-        }
-    }
-
-    // MARK: Center read-out
-
-    private var centerLabel: some View {
-        VStack(spacing: 2) {
-            Text(numberString)
-                .font(StrandFont.display(diameter * 0.30))
-                .foregroundStyle(StrandPalette.textPrimary)
-                .contentTransition(.numericText())
-            Text(stateWord)
-                .font(StrandFont.overline)
-                .tracking(StrandFont.overlineTracking)
-                .foregroundStyle(tipColor)
-            if let supporting {
-                Text(supporting)
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: diameter * 0.78)
-                    .padding(.top, 4)
-            }
-        }
-    }
-
     private var numberString: String {
         String(Int(score.rounded()))
-    }
-
-    // MARK: Brand layers
-
-    /// Micro "NOOP" wordmark above the number — the recovery ring carries the
-    /// lock-up so its centre reads as the "O" in NOOP. ALL-CAPS, tertiary,
-    /// letter-spacing ≈ .34em (× the cap height per the spec). Nudged up so it
-    /// sits clear above BevelGauge's centred number.
-    private var wordmark: some View {
-        let size = diameter * 0.052
-        return Text("NOOP")
-            .font(StrandFont.rounded(size, weight: .bold))
-            .tracking(size * 0.34)                 // ≈ .34em
-            .foregroundStyle(StrandPalette.textTertiary)
-            .offset(y: -diameter * 0.205)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-
-    /// The brand "on-device core" — a small solid GOLD dot at the exact centre. It belongs to the
-    /// glyph-only brand lock-up (logo / nav / onboarding), where it reads as the core of the open
-    /// ring. On a METRIC gauge the centre is occupied by the read-out number, and a dot sitting
-    /// behind the digits just muddies them (community feedback at the v3 launch), so it is hidden
-    /// whenever a number is shown — leaving a clean ring + number + micro-NOOP wordmark.
-    private var coreDot: some View {
-        Circle()
-            .fill(StrandPalette.gold)
-            .frame(width: diameter * 0.026, height: diameter * 0.026)
-            .opacity(showsLabel ? 0.0 : 1.0)       // hidden under the number; full when glyph-only
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 }
 
