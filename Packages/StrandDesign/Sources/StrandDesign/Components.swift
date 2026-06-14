@@ -129,8 +129,13 @@ public struct StatTile: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(label).strandOverline()
                 Spacer(minLength: 4)
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(value).font(StrandFont.number(26)).foregroundStyle(accent).lineLimit(1).minimumScaleFactor(0.6)
+                Text(value).font(StrandFont.number(26)).foregroundStyle(accent).lineLimit(1).minimumScaleFactor(0.6)
+                if let sparkline, sparkline.count > 1 {
+                    Sparkline(values: sparkline).frame(height: 22).padding(.top, 4)
+                        .accessibilityHidden(true)
+                }
+                HStack(spacing: 6) {
+                    if let caption { Text(caption).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary).lineLimit(1) }
                     Spacer(minLength: 0)
                     // Trend chip — the delta as a tinted pill with a direction arrow.
                     if let delta { TrendChip(text: delta, color: deltaColor) }
@@ -150,35 +155,6 @@ public struct StatTile: View {
         // One VoiceOver stop per tile (label, value, caption, delta) instead of up
         // to four fragmented stops; the decorative sparkline is hidden above.
         .accessibilityElement(children: .combine)
-    }
-}
-
-// MARK: - Trend chip — a small tinted delta pill with a direction arrow.
-
-/// A compact trend pill: an up/down/flat arrow + the delta text, tinted to `color`.
-/// Inferred direction comes from a leading +/− in the text (else flat). Sits in the
-/// corner of a StatTile or beside a metric value.
-public struct TrendChip: View {
-    let text: String
-    var color: Color = StrandPalette.textTertiary
-    public init(text: String, color: Color = StrandPalette.textTertiary) {
-        self.text = text; self.color = color
-    }
-    private var symbol: String {
-        let t = text.trimmingCharacters(in: .whitespaces)
-        if t.hasPrefix("+") || t.hasPrefix("▲") || t.lowercased().hasPrefix("up") { return "arrow.up.right" }
-        if t.hasPrefix("-") || t.hasPrefix("−") || t.hasPrefix("▼") || t.lowercased().hasPrefix("down") { return "arrow.down.right" }
-        return "minus"
-    }
-    public var body: some View {
-        HStack(spacing: 3) {
-            Image(systemName: symbol).font(.system(size: 8, weight: .bold))
-            Text(text).font(StrandFont.captionNumber)
-        }
-        .foregroundStyle(color)
-        .padding(.horizontal, 6).padding(.vertical, 2)
-        .background(color.opacity(0.14), in: Capsule(style: .continuous))
-        .accessibilityHidden(true)
     }
 }
 
@@ -301,11 +277,7 @@ public struct SegmentedPillControl<T: Hashable>: View {
                         .foregroundStyle(sel ? StrandPalette.goldDeepText : StrandPalette.textTertiary)
                         .frame(minWidth: 32)
                         .padding(.vertical, 6).padding(.horizontal, 11)
-                        .background(
-                            Capsule(style: .continuous)
-                                .fill(sel ? AnyShapeStyle(LinearGradient(gradient: StrandPalette.goldGradient, startPoint: .top, endPoint: .bottom)) : AnyShapeStyle(Color.clear))
-                                .shadow(color: sel ? StrandPalette.gold.opacity(0.4) : .clear, radius: sel ? 6 : 0, y: 1)
-                        )
+                        .background(Capsule(style: .continuous).fill(sel ? StrandPalette.accent : Color.clear))
                         // On iOS guarantee the ≥44pt touch target (height only — width is
                         // already ≥54pt) without bloating the denser Mac control, then make
                         // the whole area tappable so the transparent margin counts as a hit.

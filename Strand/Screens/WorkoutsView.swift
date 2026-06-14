@@ -35,12 +35,6 @@ struct WorkoutsView: View {
     @State private var range: Range = .all
     private let usesPreviewRows: Bool
 
-    // iPhone (.compact) can't fit the labelled "Add workout" button beside the 5-segment range pill —
-    // the button got crushed into a tall sliver (#234/#339). Stack them there; iPad/Mac keep one row.
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var hSizeClass
-    #endif
-
     /// The add/edit sheet target: `.some(nil)` = add a new workout, `.some(row)` = edit `row`,
     /// `nil` = sheet closed. Wrapped in Identifiable so `.sheet(item:)` can drive presentation.
     @State private var sheet: WorkoutSheetTarget?
