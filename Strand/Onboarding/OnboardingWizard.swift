@@ -114,7 +114,7 @@ public struct OnboardingWizard: View {
                 endRadius: glow ? 620 : 480
             )
             .blendMode(.plusLighter)
-            .opacity(glow ? 0.9 : 0.6)
+            .opacity(glow ? 0.4 : 0.28)
             .animation(StrandMotion.breathe(reduced: reduceMotion), value: glow)
             .ignoresSafeArea()
 
