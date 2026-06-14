@@ -115,15 +115,6 @@ final class IntelligenceEngine: ObservableObject {
         var nightlyRespByDay: [String: Double?] = [:]
         var nightlySkinByDay: [String: Double?] = [:]
 
-        // Device-registry snapshot for per-day owner resolution (invariant I2 — a day's scores come from
-        // exactly ONE source). Read once before the loop: the paired-device list + the active id are
-        // stable for the run. With only the seeded 'my-whoop' row paired (the default and every
-        // single-WHOOP install) the active strap is `deviceId`, so `resolveDayOwner` below returns
-        // `deviceId` for every day and the per-day reads are byte-identical to the pre-I2 behaviour.
-        let registry = DeviceRegistryStore(dbQueue: store.registryQueue)
-        let regDevices = (try? registry.all()) ?? []
-        let regActiveId = (try? registry.activeDeviceId()) ?? deviceId
-
         // Floor `now` to LOCAL midnight (#277) so each `dayStart` lands on a local-day boundary and the
         // day keys are LOCAL calendar days, consistent with the dashboard's local "today" lookup. A
         // west-of-UTC user's evening crosses midnight UTC; bucketing by UTC put it in the next UTC day,
@@ -398,21 +389,21 @@ final class IntelligenceEngine: ObservableObject {
 
     /// Floor a unix-seconds timestamp to 00:00:00 of its UTC calendar day. Mirrors the Android
     /// IntelligenceEngine.midnightUtc; the floorMod form is correct for any sign.
-    nonisolated static func midnightUtc(_ ts: Int) -> Int { ts - floorMod(ts, 86_400) }
+    static func midnightUtc(_ ts: Int) -> Int { ts - floorMod(ts, 86_400) }
 
     /// Floor a unix-seconds timestamp to 00:00:00 of its LOCAL calendar day (#277). `offsetSec` is
     /// seconds EAST of UTC. Shift into local time, floor to the local day, shift back:
     /// `ts - floorMod(ts + offsetSec, 86400)`. floorMod keeps the floor correct for negative offsets
     /// and negative timestamps. `offsetSec == 0` reduces exactly to `midnightUtc`. Mirrors the
     /// Android IntelligenceEngine.midnightLocal byte-for-byte.
-    nonisolated static func midnightLocal(_ ts: Int, offsetSec: Int) -> Int {
+    static func midnightLocal(_ ts: Int, offsetSec: Int) -> Int {
         ts - floorMod(ts + offsetSec, 86_400)
     }
 
     /// Euclidean modulo (result has the sign of the divisor) — matches Kotlin/Java Math.floorMod, so
     /// the LOCAL-midnight floor is identical across platforms for any sign of ts/offset. Swift's `%`
     /// is a remainder (sign of the dividend), which would mis-floor negative inputs.
-    nonisolated private static func floorMod(_ a: Int, _ b: Int) -> Int {
+    private static func floorMod(_ a: Int, _ b: Int) -> Int {
         let r = a % b
         return (r != 0 && (r < 0) != (b < 0)) ? r + b : r
     }
