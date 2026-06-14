@@ -290,12 +290,9 @@ struct TrendsView: View {
                 if pts.count >= 2 {
                     glowChart(points: pts,
                               gradient: StrandPalette.recoveryGradient,
-                              // Lift the ceiling ~6% so a near-100 peak and the now-cap halo
-                              // clear the top gridline, matching the padded small multiples.
-                              valueRange: 0...106,
+                              valueRange: 0...100,
                               tip: StrandPalette.chargeBright,
-                              valueFormat: { "\(Int($0.rounded()))" },
-                              accessibilityLabel: "Charge trend")
+                              valueFormat: { "\(Int($0.rounded()))" })
                 } else {
                     sparsePlaceholder
                 }
@@ -358,6 +355,9 @@ struct TrendsView: View {
                     title: "Effort", unit: "/ \(UnitFormatter.effortScaleMax(effortScale))",
                     points: strainPts,
                     gradient: StrandPalette.strainGradient,
+                    tip: StrandPalette.effortBright,
+                    tint: StrandPalette.effortColor,
+                    higherIsBetter: nil,
                     range: valueRange(strainPts, fallback: 0...100),
                     fmt: { UnitFormatter.effortDisplay($0, scale: effortScale) }
                 )
@@ -390,8 +390,7 @@ struct TrendsView: View {
             chart: {
                 if pts.count >= 2 {
                     glowChart(points: pts, gradient: gradient, valueRange: range,
-                              tip: tip, valueFormat: { "\(fmt($0)) \(unit)" },
-                              accessibilityLabel: "\(accessibilityTitle) trend")
+                              tip: tip, valueFormat: { "\(fmt($0)) \(unit)" })
                 } else {
                     sparsePlaceholder
                 }
@@ -399,9 +398,7 @@ struct TrendsView: View {
             footer: {
                 HStack {
                     ChartFooter([
-                        // Plain "MEAN" to match the bare MIN/MAX columns; the unit moves into
-                        // the value (e.g. "58 ms") so uppercasing can't render a shouty "MEAN MS".
-                        ("Mean", avg.map { "\(fmt($0)) \(unit)" } ?? "—"),
+                        ("Mean \(unit)", avg.map(fmt) ?? "—"),
                         ("Min", pts.map(\.value).min().map(fmt) ?? "—"),
                         ("Max", pts.map(\.value).max().map(fmt) ?? "—"),
                     ])
@@ -422,7 +419,7 @@ struct TrendsView: View {
             return RecoveryDay(date: dt, score: d.recovery)
         }
         let title = (range == .all && repo.days.count > 365) ? "Charge — all history" : "Charge — past year"
-        return NoopCard {
+        return NoopCard(tint: StrandPalette.chargeColor) {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader("\(title)", overline: "Calendar", trailing: "\(recoveryDays.filter { $0.score != nil }.count) days")
                 if recoveryDays.isEmpty {
@@ -465,24 +462,20 @@ struct TrendsView: View {
     /// Pure presentation: it forwards every value to the locked `TrendChart` unchanged.
     @ViewBuilder
     private func glowChart(points pts: [TrendPoint], gradient: Gradient, valueRange: ClosedRange<Double>,
-                           tip: Color, valueFormat: @escaping (Double) -> String,
-                           accessibilityLabel: String) -> some View {
+                           tip: Color, valueFormat: @escaping (Double) -> String) -> some View {
         ZStack(alignment: .topLeading) {
             // Soft underglow — the same line, blurred and dimmed, so the curve reads as lit.
-            // No accessibilityLabel + showsHover:false ⇒ TrendChart auto-hides this decorative copy
-            // from VoiceOver so the series is announced once (by the crisp copy below), not twice.
             TrendChart(points: pts, gradient: gradient, valueRange: valueRange,
                        showsArea: false, height: NoopMetrics.chartHeight, showsHover: false)
                 .blur(radius: 6)
                 .opacity(0.5)
                 .allowsHitTesting(false)
-            // The crisp, interactive line + area — the one VoiceOver reads, named by series. The "now"
-            // end-cap is drawn INSIDE this chart (nowCapColor) so it's mapped by the chart's own scales
-            // and lands on the line — the previous sibling overlay guessed the plot insets and floated
-            // the dot left/below the curve (#458).
+            // The crisp, interactive line + area.
             TrendChart(points: pts, gradient: gradient, valueRange: valueRange,
-                       showsArea: true, height: NoopMetrics.chartHeight, valueFormat: valueFormat,
-                       accessibilityLabel: accessibilityLabel, nowCapColor: tip)
+                       showsArea: true, height: NoopMetrics.chartHeight, valueFormat: valueFormat)
+            // Bright end-cap at the most-recent sample — "now".
+            NowEndCap(value: pts.last?.value, valueRange: valueRange, tip: tip)
+                .allowsHitTesting(false)
         }
     }
 
@@ -492,6 +485,44 @@ struct TrendsView: View {
             .foregroundStyle(StrandPalette.textTertiary)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             .background(StrandPalette.surfaceInset, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+// MARK: - Now end-cap
+
+/// A glowing dot pinned to the latest point of a `TrendChart` — a halo + white core in the domain
+/// tip colour, the Bevel "now" marker. Pinned to the trailing edge (the most-recent x) and mapped
+/// vertically by the value within the chart's value range. Decorative + accessibility-hidden; the
+/// real read-out is the card's trailing value and the line's own hover tooltip.
+private struct NowEndCap: View {
+    let value: Double?
+    let valueRange: ClosedRange<Double>
+    let tip: Color
+
+    private func unit(_ v: Double) -> Double {
+        let lo = valueRange.lowerBound, hi = valueRange.upperBound
+        guard hi > lo else { return 0.5 }
+        return min(max((v - lo) / (hi - lo), 0), 1)
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            if let v = value {
+                // TrendChart pads the plot ~6.5pt top/bottom; inset the mapping so the cap lands on
+                // the curve rather than the frame edge. The latest sample is always at the right edge.
+                let inset: CGFloat = 7
+                let h = max(geo.size.height - inset * 2, 1)
+                let y = inset + (1 - CGFloat(unit(v))) * h
+                let x = geo.size.width - inset
+                ZStack {
+                    Circle().fill(tip.opacity(0.30)).frame(width: 18, height: 18)
+                    Circle().fill(tip.opacity(0.65)).frame(width: 11, height: 11)
+                    Circle().fill(Color.white).frame(width: 5, height: 5)
+                }
+                .position(x: x, y: y)
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 
