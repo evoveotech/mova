@@ -42,7 +42,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -315,13 +314,33 @@ fun BreatheScreen(viewModel: AppViewModel) {
             else -> null
         }
         if (outcomeLine != null) {
-            Text(
-                outcomeLine,
-                style = NoopType.footnote,
-                color = Palette.textSecondary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            // The session's HRV outcome as a frosted Rest-tinted card with a TrendChip for the
+            // vs-start RMSSD change. Presentation-only — the same outcome String + chip source.
+            val chipSource = endedOutcome ?: lastStoredOutcome.takeIf { it.isNotEmpty() }
+            val trend = chipSource?.takeIf { it != "—" }?.let { leadingSignedPercent(it) }
+            NoopCard(padding = 14.dp, tint = Palette.restColor) {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Filled.Air,
+                        contentDescription = null,
+                        tint = Palette.restBright,
+                        modifier = Modifier.size(16.dp).padding(end = 8.dp),
+                    )
+                    Text(
+                        outcomeLine,
+                        style = NoopType.footnote,
+                        color = Palette.textSecondary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (trend != null) {
+                        val sign = if (trend >= 0) "+" else "−"
+                        TrendChip(
+                            text = "$sign${kotlin.math.abs(trend)}% HRV",
+                            color = if (trend >= 0) Palette.statusPositive else Palette.textTertiary,
+                        )
+                    }
+                }
+            }
         }
 
         // Readout tiles.
@@ -519,6 +538,17 @@ internal fun breatheOutcomeCore(
     val mean = sum / count
     val pct = ((mean - baseline) / baseline * 100).roundToInt()
     return String.format(Locale.US, "%+d%% vs start · peak %.0f ms", pct, peak)
+}
+
+/**
+ * Parse a leading "+18%"/"-7%" from an outcome core, returning the integer percent — the signed
+ * RMSSD-vs-start change shown as a TrendChip. Null when no signed % leads (abandoned / "—" line).
+ * Display-only: it reads the same String the outcome line already shows, never new data.
+ */
+internal fun leadingSignedPercent(s: String): Int? {
+    val pct = s.indexOf('%')
+    if (pct <= 0) return null
+    return s.substring(0, pct).replace("+", "").trim().toIntOrNull()
 }
 
 // MARK: - Haptic hint

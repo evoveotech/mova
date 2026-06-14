@@ -113,7 +113,8 @@ fun TrendsScreen(vm: AppViewModel) {
             )
         }
 
-        // --- Hero — charge over time ---
+        // --- Hero — charge over time. Charge (green) world: domain card wash, a glowing line with a
+        // bright "now" end-cap, and a TrendChip for the window's move. ---
         val recAvg = recovery.values.averageOrNull()
         ChartCard(
             title = "Charge",
@@ -125,6 +126,9 @@ fun TrendsScreen(vm: AppViewModel) {
             values = recovery.values,
             dates = recovery.dates,
             formatY = { "${it.roundToInt()}" },
+            change = periodChange(recovery.values),
+            higherIsBetter = true,
+            changeFmt = { "${it.roundToInt()}" },
             footer = listOf(
                 "Avg" to (recAvg?.let { "${it.roundToInt()}" } ?: EM_DASH),
                 "Peak" to (recovery.values.maxOrNull()?.let { "${it.roundToInt()}" } ?: EM_DASH),
@@ -133,7 +137,8 @@ fun TrendsScreen(vm: AppViewModel) {
             ),
         )
 
-        // --- Small multiples — HRV / Resting HR / Effort ---
+        // --- Small multiples — HRV / Resting HR / Effort. HRV/RHR are Charge sub-signals → the green
+        // card world (each line keeps its metric hue); Effort sits in its amber world. ---
         SectionHeader("Daily signals", overline = "Trends", trailing = range.subtitle)
         MetricTrendCard(
             title = "Heart rate variability", unit = "ms",
@@ -284,6 +289,12 @@ private fun ChartCard(
     modifier: Modifier = Modifier,
     dates: List<String> = emptyList(),
     formatY: (Double) -> String = { "${it.roundToInt()}" },
+    // Bevel: a domain card wash, a bright end-cap "now" colour, and an optional window-change TrendChip.
+    tint: Color? = null,
+    tipColor: Color = color,
+    change: Double? = null,
+    higherIsBetter: Boolean? = null,
+    changeFmt: (Double) -> String = { "${it.roundToInt()}" },
 ) {
     NoopCard(modifier = modifier, padding = Metrics.cardPadding, tint = tint) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -302,7 +313,7 @@ private fun ChartCard(
             // Y-axis column on the left and a first/mid/last date X-axis row underneath, so the
             // line reads against real numbers and dates instead of a bare unlabelled curve.
             if (values.size >= 2) {
-                ChartWithAxes(values = values, dates = dates, color = color, formatY = formatY)
+                ChartWithAxes(values = values, dates = dates, color = color, tipColor = tipColor, formatY = formatY)
             } else {
                 SparsePlaceholder()
             }
@@ -314,6 +325,18 @@ private fun ChartCard(
             }
         }
     }
+}
+
+/** A TrendChip for a window's period change — green/rose by whether the move is good for THIS metric. */
+@Composable
+private fun ChangeChip(change: Double?, higherIsBetter: Boolean?, fmt: (Double) -> String) {
+    if (change == null || kotlin.math.abs(change) <= 0.0001) return
+    val sign = if (change >= 0) "+" else "−"
+    val color = when (higherIsBetter) {
+        null -> Palette.textTertiary
+        else -> if ((change > 0) == higherIsBetter) Palette.statusPositive else Palette.metricRose
+    }
+    TrendChip(text = "$sign${fmt(kotlin.math.abs(change))}", color = color)
 }
 
 /**
@@ -328,6 +351,7 @@ private fun ChartWithAxes(
     dates: List<String>,
     color: Color,
     formatY: (Double) -> String,
+    tipColor: Color = color,
 ) {
     val maxV = values.max()
     val avgV = values.average()
@@ -345,13 +369,19 @@ private fun ChartWithAxes(
                 Text(formatY(avgV), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
                 Text(formatY(minV), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
             }
-            LineChart(
-                values = values,
-                modifier = Modifier.weight(1f).height(Metrics.chartHeight),
-                color = color,
-                fill = true,
-                selectionEnabled = true,
-            )
+            // The shared LineChart with a glowing "now" end-cap drawn on top — the Bevel idiom from
+            // Today's OverviewHRChart. The cap reproduces LineChart's own point geometry (same
+            // strokePx/topPad/bottomPad) so the dot lands exactly on the line's final sample.
+            Box(modifier = Modifier.weight(1f).height(Metrics.chartHeight)) {
+                LineChart(
+                    values = values,
+                    modifier = Modifier.fillMaxSize(),
+                    color = color,
+                    fill = true,
+                    selectionEnabled = true,
+                )
+                GlowEndCap(values = values, tipColor = tipColor)
+            }
         }
         if (dates.size >= 2) {
             Row(modifier = Modifier.fillMaxWidth()) {
@@ -400,6 +430,9 @@ private fun MetricTrendCard(
         values = resolved.values,
         dates = resolved.dates,
         formatY = fmt,
+        change = periodChange(resolved.values),
+        higherIsBetter = higherIsBetter,
+        changeFmt = fmt,
         footer = listOf(
             "Mean $unit" to (avg?.let { fmt(it) } ?: EM_DASH),
             "Min" to (resolved.values.minOrNull()?.let { fmt(it) } ?: EM_DASH),
