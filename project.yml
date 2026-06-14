@@ -254,14 +254,6 @@ targets:
       path: StrandiOSWidgets/Info.plist
       properties:
         CFBundleDisplayName: NOOP
-        # Version keys MUST live here in the generated-Info.plist properties — NOT hand-edited into the
-        # file — because xcodegen regenerates StrandiOSWidgets/Info.plist on every `xcodegen generate`
-        # (which every release runs for the version bump) and would otherwise rewrite them to its
-        # defaults 1.0 / 1. Inheriting $(MARKETING_VERSION)/$(CURRENT_PROJECT_VERSION) keeps the widget
-        # extension lockstep with the parent app, so iOS stops warning "extension version must match
-        # parent app" (#416). This is the durable fix; the earlier file edit silently reverted.
-        CFBundleShortVersionString: "$(MARKETING_VERSION)"
-        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         # Mirrors the app target: exposes APP_GROUP_ID to the extension at runtime (WidgetSnapshot.suiteName).
         AppGroupIdentifier: "$(APP_GROUP_ID)"
         NSExtension:
