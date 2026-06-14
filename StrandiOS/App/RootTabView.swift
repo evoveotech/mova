@@ -35,6 +35,20 @@ struct RootTabView: View {
         UITabBar.appearance().scrollEdgeAppearance = appearance
     }
 
+    init() {
+        // Plain Titanium bar: pin the background to `surfaceBase` and clear the system
+        // selection-indicator tint so there is NO gold/accent pill behind the selected
+        // icon — the gold `.tint` below colours only the selected icon + label, nothing
+        // is filled behind it. (UIKit derives a selection-indicator fill from the tint
+        // unless it's explicitly cleared.)
+        let appearance = UITabBarAppearance()
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundColor = UIColor(StrandPalette.surfaceBase)
+        appearance.selectionIndicatorTintColor = .clear
+        UITabBar.appearance().standardAppearance = appearance
+        UITabBar.appearance().scrollEdgeAppearance = appearance
+    }
+
     var body: some View {
         // The native TabView keeps every existing destination + system gesture; the signature
         // raised gold FAB is overlaid on top, bottom-centre, floating ~20pt above the bar (a
