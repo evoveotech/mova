@@ -123,14 +123,13 @@ private struct iOSRootView: View {
         // seeded simulator build can be screenshotted deterministically for verification + marketing.
         // No-op in Release (whole branch is #if DEBUG) and when the arg is absent.
         if let demo = DemoScreens.requested {
-            // Inherit the app appearance (set via the Theme picker, or `-theme.appearance light|dark`
-            // in the launch arguments) so demo/marketing shots can be taken in either scheme.
             return AnyView(
                 NavigationStack {
                     demo
                         .background(StrandPalette.surfaceBase.ignoresSafeArea())
                         .navigationBarTitleDisplayMode(.inline)
                 }
+                .preferredColorScheme(.dark)
             )
         }
         #endif
@@ -211,6 +210,32 @@ enum DemoScreens {
         }
     }
 }
+
+#if DEBUG
+/// DEBUG-only screenshot harness. Maps `--demo-screen <name>` to a single screen so a seeded
+/// simulator build can be captured deterministically (verification + marketing). Stripped from Release.
+enum DemoScreens {
+    /// The screen named by `--demo-screen <name>`, or nil if the arg is absent/unknown.
+    static var requested: AnyView? {
+        let args = CommandLine.arguments
+        guard let i = args.firstIndex(of: "--demo-screen"), i + 1 < args.count else { return nil }
+        switch args[i + 1].lowercased() {
+        case "today":    return AnyView(TodayView())
+        case "trends":   return AnyView(TrendsView())
+        case "sleep":    return AnyView(SleepView())
+        case "live":     return AnyView(LiveView())
+        case "stress":   return AnyView(StressView())
+        case "workouts": return AnyView(WorkoutsView())
+        case "health":   return AnyView(HealthView())
+        case "insights": return AnyView(InsightsView())
+        case "explore":  return AnyView(MetricExplorerView())
+        case "compare":  return AnyView(CompareView())
+        case "settings": return AnyView(SettingsView())
+        default:         return nil
+        }
+    }
+}
+#endif
 #endif
 #endif
 
