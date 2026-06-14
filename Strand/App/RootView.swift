@@ -162,7 +162,7 @@ struct RootView: View {
                 .frame(width: 8, height: 8)
                 .shadow(color: StrandPalette.accent.opacity(0.8), radius: 4)
             Text("NOOP")
-                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .font(StrandFont.rounded(20, weight: .bold))
                 .foregroundStyle(StrandPalette.textPrimary)
             Spacer()
         }
