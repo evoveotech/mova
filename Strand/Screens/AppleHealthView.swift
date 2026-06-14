@@ -180,12 +180,7 @@ struct AppleHealthView: View {
                 // manual .zip export.
                 VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
                     liveSyncCard
-                    // #348 — when the build can't carry the HealthKit entitlement there's no "Enable"
-                    // button to tap, so the empty-state copy must point at the file/Shortcuts path
-                    // instead of telling the user to tap a control that isn't shown.
-                    ComingSoon(what: health.auth == .entitlementMissing
-                               ? "Nothing here yet. This sideloaded install can't read Apple Health directly — import a Health export .zip in Data Sources, or turn on Shortcuts Export to bring your strap data into Health."
-                               : "Nothing here yet. Tap Enable Apple Health above to read your data live, or import a Health export .zip in Data Sources.")
+                    ComingSoon(what: "Nothing here yet. Tap Enable Apple Health above to read your data live, or import a Health export .zip in Data Sources.")
                 }
                 #else
                 ComingSoon(what: "Nothing imported yet. On an iPhone: Health app, tap your photo, Export All Health Data, then import the .zip here in Data Sources.")
@@ -207,7 +202,7 @@ struct AppleHealthView: View {
             }
         }
         .task(id: repo.refreshSeq) { await load() }
-        .onChangeCompat(of: range) { _ in rebuildWindowCache() }
+        .onChange(of: range) { _ in rebuildWindowCache() }
     }
 
     /// Rebuild the per-metric resolved-window cache from scratch. Called once after
@@ -340,14 +335,11 @@ struct AppleHealthView: View {
     #if os(iOS)
     @ViewBuilder
     private var liveSyncCard: some View {
-        StrandCard(padding: 20, tint: StrandPalette.metricCyan) {
+        StrandCard(padding: 20) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 10) {
                     Image(systemName: "heart.text.square.fill")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(StrandPalette.metricCyan)
-                        .frame(width: 30, height: 30)
-                        .background(StrandPalette.metricCyan.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .foregroundStyle(StrandPalette.accent)
                         .accessibilityHidden(true)
                     Text("Apple Health (Live)")
                         .font(StrandFont.headline)
@@ -366,21 +358,6 @@ struct AppleHealthView: View {
                         .foregroundStyle(StrandPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
 
-                case .entitlementMissing:
-                    // #348 — a free-signed sideload (AltStore / Sideloadly / free Apple ID) was re-signed
-                    // WITHOUT the HealthKit entitlement, so "Enable Apple Health" can never work and the
-                    // app can never appear under Settings › Health › Data Access & Devices. Give the
-                    // honest path instead of impossible Settings instructions: bring data in via a file
-                    // import or the HealthKit-free Shortcuts export.
-                    Text("This install can't connect to Apple Health directly. It was sideloaded with a free signing profile, which doesn't include Apple's Health permission — so there's nothing to enable, and NOOP won't appear under Settings › Health.")
-                        .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("To get your Apple Health data in anyway: import a Health export .zip in Data Sources, or turn on Shortcuts Export to feed your strap data into Health without the entitlement. (A build installed from the App Store or signed with a paid Apple Developer account connects directly.)")
-                        .font(StrandFont.caption)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-
                 case .unknown, .denied:
                     Text("Read your heart rate, HRV, blood oxygen, respiratory rate, sleep, steps and energy straight from Apple Health, and write NOOP's strap-derived metrics back. Everything stays on \(Platform.deviceNounPhrase).")
                         .font(StrandFont.caption)
@@ -396,7 +373,7 @@ struct AppleHealthView: View {
                         Label("Enable Apple Health", systemImage: "heart.fill")
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(StrandPalette.metricCyan)
+                    .tint(StrandPalette.accent)
                     if health.auth == .denied {
                         Text("If you don't see the prompt, enable NOOP under Settings › Health › Data Access & Devices.")
                             .font(StrandFont.footnote)
@@ -423,7 +400,7 @@ struct AppleHealthView: View {
                         Label("Sync now", systemImage: "arrow.triangle.2.circlepath")
                     }
                     .buttonStyle(.bordered)
-                    .tint(StrandPalette.metricCyan)
+                    .tint(StrandPalette.accent)
                     .disabled(health.syncing)
                 }
 
