@@ -37,7 +37,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.noop.analytics.HrZones
 import com.noop.ble.PuffinExperiment
+import kotlin.math.roundToInt
 
 /**
  * Automations — turn the strap's physical inputs (double-tap, wrist on/off) and live
@@ -62,6 +64,16 @@ fun AutomationsScreen(viewModel: AppViewModel) {
     // so the UI can say so instead of promising a wake that never fires.
     val ctx = LocalContext.current
     val experimentalOn = PuffinExperiment.from(ctx).isEnabled
+
+    // HR-zone coaching is real + persisted (zone-based, mirrors macOS): the ViewModel owns the toggle +
+    // recovery option and buzzes the strap on entering the top zone (and Zone 1 if recovery is on).
+    val profile = remember { ProfileStore.from(ctx.applicationContext) }
+    val zoneCoaching by viewModel.zoneCoaching.collectAsStateWithLifecycle()
+    val zoneCoachRecovery by viewModel.zoneCoachRecovery.collectAsStateWithLifecycle()
+    // The Zone 5 entry threshold (≥ 90% of HR-max), from the same HrZones model used everywhere.
+    val zone5Bpm = remember(profile.hrMax) {
+        HrZones.zones(maxHR = profile.hrMax.toDouble()).zones.firstOrNull { it.number == 5 }?.lower?.roundToInt() ?: 0
+    }
 
     ScreenScaffold(
         title = "Automations",
