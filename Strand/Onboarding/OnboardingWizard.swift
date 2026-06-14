@@ -88,6 +88,7 @@ public struct OnboardingWizard: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(StrandPalette.surfaceBase.ignoresSafeArea())
+        .preferredColorScheme(.dark)
         // Reduce Motion: leave the ambient bloom at its resting frame (no breathing).
         .onAppear { if !reduceMotion { glow = true } }
         // Isolated live observation — a hidden watcher slides Scan → celebration on bond
@@ -113,7 +114,7 @@ public struct OnboardingWizard: View {
                 endRadius: glow ? 620 : 480
             )
             .blendMode(.plusLighter)
-            .opacity(glow ? 0.4 : 0.28)
+            .opacity(glow ? 0.9 : 0.6)
             .animation(StrandMotion.breathe(reduced: reduceMotion), value: glow)
             .ignoresSafeArea()
 
@@ -916,6 +917,19 @@ private struct NotificationsStep: View {
                 // behind it is NSWorkspace-based (macOS-only). So drop the cross-app relay claim here and
                 // keep only what iOS genuinely does: NOOP's own strain nudges + smart alarm buzz the strap
                 // directly over BLE.
+                InfoCard(
+                    icon: "applewatch.radiowaves.left.and.right",
+                    tint: StrandPalette.statusPositive,
+                    title: "A buzz, not a banner",
+                    message: "NOOP taps your strap so an alert lands on your wrist instead of your screen — no need to reach for it. Everything stays on \(Platform.deviceNounPhrase)."
+                )
+
+                VStack(spacing: 12) {
+                    Checkline(text: "Strain nudges and your smart alarm tap your wrist the moment they fire.")
+                    Checkline(text: "It all stays on your strap and \(Platform.deviceNounPhrase) — no account, no cloud.")
+                }
+                .frame(maxWidth: 460)
+                #else
                 InfoCard(
                     icon: "applewatch.radiowaves.left.and.right",
                     tint: StrandPalette.statusPositive,
