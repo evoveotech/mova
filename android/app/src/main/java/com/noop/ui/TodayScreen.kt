@@ -349,30 +349,28 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
                 )
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-            NoopCard(modifier = Modifier.weight(1f)) {
-                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    TodayRecoveryRing(displayMetric, recoveryCalibration)
-                    // ⓘ — opens the scoring guide at the Charge section.
-                    ScoreInfoButton(
-                        section = ScoreSection.CHARGE,
-                        onClick = { openGuide(ScoreSection.CHARGE) },
-                        modifier = Modifier.align(Alignment.TopEnd),
-                    )
-                }
-            }
-            InsightCard(
-                modifier = Modifier.weight(1f),
-                category = "Charge",
-                status = if (recoveryCalibration != null) "Calibrating" else synthesisWord(displayMetric?.recovery),
-                detail = if (recoveryCalibration != null) {
-                    "Learning your baseline — $recoveryCalibration of ${Baselines.minNightsSeed} nights."
-                } else {
-                    synthesisDetail(displayMetric)
-                },
-                statusColor = displayMetric?.recovery?.let { Palette.recoveryColor(it) } ?: Palette.textTertiary,
-            )
-        }
+
+        // The three daily scores as layered ring gauges over a scenic Charge-tinted backdrop.
+        ScoreHeroRow(
+            day = displayMetric,
+            restScore = restScoreForDay,
+            recoveryCalibration = recoveryCalibration,
+            onScoreInfo = openGuide,
+        )
+
+        // The plain-English read-out — a green-tinted Synthesis coaching card under the rings.
+        InsightCard(
+            modifier = Modifier.fillMaxWidth(),
+            category = "Synthesis",
+            status = if (recoveryCalibration != null) "Calibrating" else synthesisWord(displayMetric?.recovery),
+            detail = if (recoveryCalibration != null) {
+                "Learning your baseline — $recoveryCalibration of ${Baselines.minNightsSeed} nights."
+            } else {
+                synthesisDetail(displayMetric)
+            },
+            statusColor = displayMetric?.recovery?.let { Palette.recoveryColor(it) } ?: Palette.textTertiary,
+            tint = Palette.chargeColor,
+        )
 
         // READINESS — on-device training-readiness synthesis (HRV / resting-HR / load).
         // Mirrors the macOS readinessSection: rendered only once there's enough history.
@@ -545,7 +543,6 @@ private fun ScoreHeroRow(
     day: DailyMetric?,
     restScore: Double?,
     recoveryCalibration: Int?,
-    effortScale: EffortScale,
     onScoreInfo: (ScoreSection) -> Unit,
 ) {
     val recovery = day?.recovery
@@ -577,10 +574,8 @@ private fun ScoreHeroRow(
                     if (recovery == null) RingEmptyOverlay(recoveryCalibration)
                 }
             }
-            // EFFORT — strain on the gauge, honouring the 0–100 / WHOOP-0–21 toggle (#313). The stored
-            // strain is on NOOP's 0–100 Effort axis; render it on the user's selected scale so the arc,
-            // centre number and "of N" caption all match the rest of the app's Effort read-outs.
-            val effortOutOf = if (effortScale == EffortScale.WHOOP) 21.0 else 100.0
+            // EFFORT — strain on the 0–21 gauge. The stored strain is on NOOP's 0–100 Effort axis,
+            // so map it back down to the gauge's 0–21 span for the arc + number.
             HeroScoreCell(
                 modifier = Modifier.weight(1f),
                 domain = DomainTheme.Effort,
@@ -588,9 +583,7 @@ private fun ScoreHeroRow(
             ) { ringDiameter ->
                 Box(contentAlignment = Alignment.Center) {
                     StrainGauge(
-                        strain = strain?.let { UnitFormatter.effortValue(it, effortScale) } ?: 0.0,
-                        outOf = effortOutOf,
-                        valueText = strain?.let { UnitFormatter.effortDisplay(it, effortScale) },
+                        strain = strain?.let { (it / 100.0) * 21.0 } ?: 0.0,
                         diameter = ringDiameter,
                         lineWidth = ringDiameter * 0.10f,
                         showsLabel = strain != null,
@@ -1164,6 +1157,17 @@ private fun OverviewHRChart(
                         cap = StrokeCap.Round,
                         pathEffect = dash,
                     )
+                }
+
+                // Glowing endpoint at the latest HR sample (right edge) — a Bevel chart end-cap:
+                // a soft rose halo + white core sitting on the line's final point.
+                if (n >= 2) {
+                    val lastX = size.width
+                    val lastY = yForBpm(bpm.last())
+                    val end = Offset(lastX.coerceIn(0f, size.width), lastY)
+                    drawCircle(color = Palette.metricRose.copy(alpha = 0.30f), radius = 9f, center = end)
+                    drawCircle(color = Palette.metricRose.copy(alpha = 0.65f), radius = 5.5f, center = end)
+                    drawCircle(color = Color.White, radius = 2.4f, center = end)
                 }
             }
 

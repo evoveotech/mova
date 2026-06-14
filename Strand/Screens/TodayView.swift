@@ -467,27 +467,68 @@ struct TodayView: View {
                         )
                         if score == nil { ringEmptyOverlay(d: d) }
                     }
-                    .frame(maxWidth: .infinity)
-                    // ⓘ — opens the scoring guide at Charge.
-                    .overlay(alignment: .topTrailing) {
-                        scoreInfoButton(.charge)
+                }
+                // EFFORT — strain on the 0–21 gauge.
+                heroScoreCell(domain: .effort, section: .effort) {
+                    ZStack {
+                        StrainGauge(
+                            strain: effortGaugeValue(d) ?? 0, diameter: 132,
+                            lineWidth: 13,
+                            showsLabel: d?.strain != nil, showsHover: d?.strain != nil
+                        )
+                        if d?.strain == nil { ringNoData() }
                     }
                 }
-                // Both hero cards stretch to the taller one's height so their bottoms line up — the
-                // text read-out card was shorter than the ring card, leaving them visually mismatched
-                // in Today's Synthesis (#186).
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                // REST — sleep composite 0–100, reusing the recovery ring's scale.
+                heroScoreCell(domain: .rest, section: .rest) {
+                    ZStack {
+                        RecoveryRing(
+                            score: restScore ?? 0, diameter: 132,
+                            lineWidth: 13,
+                            showsLabel: restScore != nil, showsHover: restScore != nil,
+                            valueFormat: { "Rest \(Int($0.rounded()))" }
+                        )
+                        if restScore == nil { ringNoData() }
+                    }
+                }
+            }
+            .padding(NoopMetrics.gap)
+        }
+    }
 
-                // Right: the plain-English read-out, equal width and height. Both hero cards share
-                // the same .center frame alignment so they sit in lockstep — the read-out card used
-                // .leading while the ring used .center, leaving the pair subtly misaligned (#234).
-                InsightCard(
-                    category: "Charge",
-                    status: calibrationStatus ?? "\(synthesisWord(score))",
-                    detail: calibrationDetail ?? "\(synthesisDetail(d))",
-                    statusColor: score.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textTertiary
-                )
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+    /// One score-ring cell: a frosted tinted card carrying the ring + a domain label + the ⓘ.
+    @ViewBuilder
+    private func heroScoreCell<RingBody: View>(domain: DomainTheme, section: ScoreSection,
+                                               @ViewBuilder ring: @escaping () -> RingBody) -> some View {
+        NoopCard(padding: 12, tint: domain.color) {
+            VStack(spacing: 8) {
+                Text(domain.rawValue.capitalized)
+                    .font(StrandFont.overline)
+                    .tracking(StrandFont.overlineTracking)
+                    .textCase(.uppercase)
+                    .foregroundStyle(domain.color)
+                ring().frame(maxWidth: .infinity)
+            }
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .topTrailing) { scoreInfoButton(section) }
+        }
+    }
+
+    /// Strain value to feed the Effort gauge (0–21 scale). The stored `strain` is on NOOP's
+    /// 0–100 Effort axis, so map it back down to the gauge's 0–21 span for the arc + number.
+    private func effortGaugeValue(_ d: DailyMetric?) -> Double? {
+        d?.strain.map { ($0 / 100.0) * 21.0 }
+    }
+
+    /// Honest overlay shown over the Charge ring when recovery is nil: calibrating count or No data.
+    @ViewBuilder
+    private func ringEmptyOverlay(d: DailyMetric?) -> some View {
+        VStack(spacing: 3) {
+            if let n = recoveryCalibration {
+                Text("Calibrating").font(StrandFont.headline).foregroundStyle(StrandPalette.textTertiary)
+                Text("\(n) of \(Baselines.minNightsSeed)").font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
+            } else {
+                ringNoData()
             }
         }
     }
@@ -512,7 +553,8 @@ struct TodayView: View {
                 ChartCard(
                     title: "Beats per minute",
                     subtitle: selectedDayOffset == 0 ? "5-minute average · since midnight" : "5-minute average · selected day",
-                    trailing: v.last.map { "\(Int($0.rounded())) bpm" }
+                    trailing: v.last.map { "\(Int($0.rounded())) bpm" },
+                    tint: StrandPalette.metricRose
                 ) {
                     OverviewHRChart(
                         points: hrPoints,
