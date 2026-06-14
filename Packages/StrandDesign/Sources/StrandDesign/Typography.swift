@@ -13,15 +13,16 @@ public enum StrandFont {
 
     // MARK: Family
 
-    /// The house family — Helvetica Neue, a built-in system face. Weight is applied
-    /// via `.weight()` since `Font.custom` ignores the design's default weight.
-    private static let family = "Helvetica Neue"
+    /// Display 64–80 / Bold — the gauge score number. SF Pro **Rounded** (Bevel),
+    /// tabular digits so a changing value never reflows.
+    public static func display(_ size: CGFloat = 72) -> Font {
+        .system(size: size, weight: .bold, design: .rounded).monospacedDigit()
+    }
 
-    /// Helvetica Neue at a FIXED size/weight — used by the big gauge/tile numerals (`display`,
-    /// `rounded`, `number`) that live in fixed-geometry rings/tiles where unbounded growth would
-    /// overflow. Prose and inline-number roles use `helveticaScaled` instead.
-    private static func helvetica(_ size: CGFloat, weight: Font.Weight) -> Font {
-        .custom(family, size: size).weight(weight)
+    /// A rounded-design numeric style at an arbitrary size/weight — the Bevel house
+    /// numeral. Tabular so live values align. Use anywhere a score/number is shown.
+    public static func rounded(_ size: CGFloat, weight: Font.Weight = .bold) -> Font {
+        .system(size: size, weight: weight, design: .rounded).monospacedDigit()
     }
 
     /// Like `helvetica`, but the size SCALES with the user's Dynamic Type / Larger Text setting,
@@ -90,18 +91,17 @@ public enum StrandFont {
 
     // MARK: Numeric variants (tabular digits)
 
-    /// A numeric style at an arbitrary size/weight, for live values — Helvetica
-    /// Neue, tabular digits. This is the tile/value numeral.
+    /// A numeric style at an arbitrary size/weight, for live values — SF Pro
+    /// **Rounded** (Bevel), tabular digits. This is the tile/value numeral.
     public static func number(_ size: CGFloat, weight: Font.Weight = .semibold) -> Font {
-        helvetica(size, weight: weight).monospacedDigit()
+        .system(size: size, weight: weight, design: .rounded).monospacedDigit()
     }
 
-    /// Helvetica-Neue body number — for inline live values that should align. Scales with Dynamic
-    /// Type alongside its sibling `body`/`caption` labels so a value and its label stay matched.
-    public static let bodyNumber = helveticaScaled(15, weight: .medium, relativeTo: .body).monospacedDigit()
+    /// Rounded-design body number — for inline live values that should align.
+    public static let bodyNumber = Font.system(size: 15, weight: .medium, design: .rounded).monospacedDigit()
 
-    /// Helvetica-Neue caption number — for small live values (sparklines, chips). Scales with Dynamic Type.
-    public static let captionNumber = helveticaScaled(12, weight: .medium, relativeTo: .caption).monospacedDigit()
+    /// Rounded-design caption number — for small live values (sparklines, chips).
+    public static let captionNumber = Font.system(size: 12, weight: .medium, design: .rounded).monospacedDigit()
 
     /// Mono at an arbitrary size.
     public static func mono(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
