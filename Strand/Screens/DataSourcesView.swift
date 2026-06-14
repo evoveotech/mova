@@ -25,11 +25,13 @@ struct DataSourcesView: View {
         ScreenScaffold(title: "Data Sources",
                        subtitle: "Everything stays on \(Platform.deviceNounPhrase). Bring your history in once, then it's yours.",
                        onRefresh: { await repo.refresh() }) {
-            whoopCard
-            appleHealthCard
-            nutritionCard
-            liftingCard
-            liveCard
+            VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+                whoopCard
+                appleHealthCard
+                nutritionCard
+                liftingCard
+                liveCard
+            }
         }
         // A single target-aware importer avoids SwiftUI collapsing competing importers on the same screen.
         .fileImporter(isPresented: $showingImporter,
@@ -79,7 +81,7 @@ struct DataSourcesView: View {
                     Label(importingAppleHealth ? "Working…" : "Choose export.zip…", systemImage: "tray.and.arrow.down")
                         .padding(.horizontal, 6)
                 }
-                .buttonStyle(.borderedProminent).tint(StrandPalette.accent)
+                .buttonStyle(.borderedProminent).tint(StrandPalette.metricCyan)
                 .disabled(model.hasActiveImport || nutritionImporting || liftingImporting)
                 if importingAppleHealth { ProgressView().controlSize(.small) }
             }
@@ -92,6 +94,7 @@ struct DataSourcesView: View {
 
     private var nutritionCard: some View {
         card(title: "Nutrition (.csv)", icon: "fork.knife",
+             tint: StrandPalette.metricAmber,
              subtitle: "Import daily nutrition totals — calories in, protein, carbs, fat (and weight if present) — from a Cronometer or MacroFactor CSV export. Other trackers work too if the file has a date column and daily totals.") {
             HStack(spacing: 12) {
                 Button { presentImporter(.nutrition) } label: {
@@ -111,6 +114,7 @@ struct DataSourcesView: View {
 
     private var liftingCard: some View {
         card(title: "Lifting log (Hevy / Liftosaur)", icon: "dumbbell.fill",
+             tint: DomainTheme.effort.color,
              subtitle: "Import your strength-training history from a Hevy CSV export or a Liftosaur JSON export. Each workout becomes a Strength session with a training-volume estimate (weight × reps). It's a volume figure, not a measured strain — it never changes your Effort.") {
             HStack(spacing: 12) {
                 Button { presentImporter(.lifting) } label: {

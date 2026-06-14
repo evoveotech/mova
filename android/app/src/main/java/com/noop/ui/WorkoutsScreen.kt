@@ -160,7 +160,6 @@ fun WorkoutsScreen(vm: AppViewModel) {
                 onSelect = { range = it },
                 onAdd = { dialog = DialogTarget(null) },
             )
-            postLogNote?.let { PostLogNoteBanner(it) }
             EffortHero(rows = windowRows, effectiveRange = resolved, groups = groups)
             SummarySection(rows = windowRows, effectiveRange = resolved, groups = groups)
             BreakdownSection(groups = groups, rows = windowRows)
@@ -325,9 +324,7 @@ private fun EffortHero(
                 ) {
                     Overline("Typical effort", color = Palette.effortColor)
                     StrainGauge(
-                        strain = UnitFormatter.effortValue(avgStrain, effortScale),
-                        outOf = if (effortScale == EffortScale.WHOOP) 21.0 else 100.0,
-                        valueText = UnitFormatter.effortDisplay(avgStrain, effortScale),
+                        strain = (avgStrain / 100.0) * 21.0,
                         diameter = 140.dp,
                         lineWidth = 14.dp,
                         showsLabel = strains.isNotEmpty(),

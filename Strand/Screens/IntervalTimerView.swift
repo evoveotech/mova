@@ -37,6 +37,10 @@ struct IntervalTimerView: View {
     @State private var running: Bool = false
     @State private var elapsed: Int = 0             // total elapsed seconds across the session
 
+    /// Draw-in fraction for the hero progress gauge — eased toward `intervalProgress` so the ring
+    /// fills smoothly each tick (the BevelGauge owns its own bloom; the caller owns this animation).
+    @State private var animatedProgress: Double = 0
+
     // MARK: iPhone haptics (iOS only)
     //
     // The strap buzz (`buzz`) only fires when a strap is bonded; on iPhone the device in
@@ -215,7 +219,7 @@ struct IntervalTimerView: View {
             }
         }
         // Drive the gauge's draw-in toward the live interval progress, eased per tick.
-        .onChangeCompat(of: intervalProgress) { newValue in
+        .onChange(of: intervalProgress) { newValue in
             withAnimation(.linear(duration: 0.9)) { animatedProgress = newValue }
         }
         .onAppear { animatedProgress = intervalProgress }

@@ -1,8 +1,5 @@
 package com.noop.ui
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -14,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,21 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -56,7 +38,6 @@ import com.noop.data.DailyMetric
 import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.exp
-import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -150,13 +131,15 @@ private fun androidx.compose.foundation.layout.ColumnScope.StressContent(
     daytime: DaytimeStress.Result?,
     onBreathe: () -> Unit,
 ) {
-    // 1 · HERO — the gauge + band + one plain-English line, all in one card.
-    NoopCard {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Row(
+    // 1 · HERO — the layered Bevel gauge in the teal Stress world over a scenic hero.
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Metrics.cardRadius)),
+    ) {
+        ScenicHeroBackground(modifier = Modifier.matchParentSize(), domain = DomainTheme.Stress)
+        NoopCard(tint = Palette.stressColor) {
+            Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
@@ -167,7 +150,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.StressContent(
                     Overline("Stress monitor", modifier = Modifier.weight(1f))
                     StatePill(model.band.title, tone = model.band.tone, showsDot = true)
                 }
-                StressSemicircleGauge(
+                StressHeroGauge(
                     score = model.score,
                     bandTitle = model.band.title,
                     modifier = Modifier.fillMaxWidth(),
@@ -207,7 +190,7 @@ private fun StressDaytimeSection(day: DaytimeStress.Result, onBreathe: () -> Uni
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader("Today's Timeline", overline = "Intraday", trailing = timelineTrailing(day))
 
-        NoopCard {
+        NoopCard(tint = Palette.stressColor) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -268,7 +251,7 @@ private fun timelineTrailing(day: DaytimeStress.Result): String {
  */
 @Composable
 private fun SustainedBreatheCard(day: DaytimeStress.Result, onBreathe: () -> Unit) {
-    NoopCard {
+    NoopCard(tint = Palette.stressColor) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -614,34 +597,21 @@ private fun androidx.compose.foundation.layout.ColumnScope.StressEmpty() {
     )
 }
 
-// MARK: - Stress semicircle gauge — the Titanium & Gold instrument (README screen 9)
+// MARK: - Stress hero gauge — the canonical layered BevelGauge in the teal Stress world
 //
-// The 0–3 score reads as a 180° SEMICIRCLE gauge (track Palette.surfaceInset, value arc =
-// the 3-stop stress gradient calm-blue → gold → burnt-orange, round caps) with a NEEDLE
-// swung to the value and a centred read-out (the 0–3 number + "of 3" caption + the band
-// word in gold). Clean and flat — a thin Material arc and a slim needle, no bloom/halo —
-// matching Aaron's "less glow" note. Mirrors the macOS Stress semicircle so the two
-// platforms read identically; the StressRamp stays the semantic scale on the data
-// surfaces (strip / day line / totals / tiles) below.
+// Bevel treatment: the 0–3 score reads as a layered ring gauge in the Stress teal colour
+// world (deep→bright teal stroke, stressColor glow/end-cap), sitting over the scenic hero.
+// The number is the 0–3 value, "of 3" is the caption, and the band (LOW/MEDIUM/HIGH) is the
+// state word — same data the bowl gauge showed, restyled to match the Today rings. The
+// StressRamp stays the semantic scale on the data surfaces (strip / trend / tiles) below.
 
 @Composable
-private fun StressSemicircleGauge(
+private fun StressHeroGauge(
     score: Double,
     bandTitle: String,
     modifier: Modifier = Modifier,
+    diameter: Dp = 200.dp,
 ) {
-    val fraction = (score / 3.0).coerceIn(0.0, 1.0)
-    val animated by animateFloatAsState(
-        targetValue = fraction.toFloat(),
-        animationSpec = tween(Motion.durationSlow, easing = Motion.drawIn),
-        label = "stressGaugeFill",
-    )
-    // A horizontal calm→tense sweep so the arc reads as a left-to-right scale (the needle's
-    // angle maps directly to its colour position), matching the day line's gradient.
-    val sweep = remember {
-        Brush.horizontalGradient(*Palette.stressGradientStops.toTypedArray())
-    }
-
     Box(
         modifier = modifier
             .semantics {
@@ -650,98 +620,15 @@ private fun StressSemicircleGauge(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(150.dp)
-                .drawBehind {
-                    val stroke = 16.dp.toPx()
-                    // Centre the dial on the baseline of a 180° arc; radius leaves room for
-                    // the stroke plus a small needle-hub margin.
-                    val pad = stroke / 2f + 6.dp.toPx()
-                    val radius = ((min(size.width, size.height * 2f)) - stroke) / 2f - pad
-                    val center = Offset(size.width / 2f, size.height - 8.dp.toPx())
-                    val topLeft = Offset(center.x - radius, center.y - radius)
-                    val arcSize = Size(radius * 2f, radius * 2f)
-                    val cap = Stroke(width = stroke, cap = StrokeCap.Round)
-
-                    // Track — a faint inset half-ring behind the value arc.
-                    drawArc(
-                        color = Palette.surfaceInset,
-                        startAngle = 180f,
-                        sweepAngle = 180f,
-                        useCenter = false,
-                        topLeft = topLeft,
-                        size = arcSize,
-                        style = cap,
-                    )
-
-                    // Value arc — the 3-stop stress gradient, round caps, swept to the score.
-                    if (animated > 0.001f) {
-                        drawArc(
-                            brush = sweep,
-                            startAngle = 180f,
-                            sweepAngle = 180f * animated,
-                            useCenter = false,
-                            topLeft = topLeft,
-                            size = arcSize,
-                            style = cap,
-                        )
-                    }
-
-                    // Needle — a slim tapered pointer from the hub to the value angle, tinted
-                    // to the sampled gradient colour at that position. Flat: a thin triangle +
-                    // a small hub dot, no glow.
-                    val needleColor = Palette.sample(Palette.stressGradientStops, animated)
-                    val angle = Math.toRadians((180f + 180f * animated).toDouble())
-                    val tipR = radius - stroke * 0.15f
-                    val tip = Offset(
-                        center.x + (tipR * cos(angle)).toFloat(),
-                        center.y + (tipR * sin(angle)).toFloat(),
-                    )
-                    // Two base points either side of the hub, perpendicular to the needle, so
-                    // the pointer tapers from a small base to the tip.
-                    val perp = angle + Math.PI / 2.0
-                    val baseHalf = 5.dp.toPx()
-                    val b1 = Offset(
-                        center.x + (baseHalf * cos(perp)).toFloat(),
-                        center.y + (baseHalf * sin(perp)).toFloat(),
-                    )
-                    val b2 = Offset(
-                        center.x - (baseHalf * cos(perp)).toFloat(),
-                        center.y - (baseHalf * sin(perp)).toFloat(),
-                    )
-                    val needle = Path().apply {
-                        moveTo(b1.x, b1.y)
-                        lineTo(tip.x, tip.y)
-                        lineTo(b2.x, b2.y)
-                        close()
-                    }
-                    drawPath(needle, color = needleColor)
-                    // Hub — a flat textPrimary core dot with an inset ring, anchoring the needle.
-                    drawCircle(color = Palette.surfaceInset, radius = 9.dp.toPx(), center = center)
-                    drawCircle(color = needleColor, radius = 5.dp.toPx(), center = center)
-                },
+        BevelGauge(
+            fraction = (score / 3.0).coerceIn(0.0, 1.0),
+            stops = DomainTheme.Stress.gradientStops,
+            tipColor = Palette.stressColor,
+            numberText = String.format(Locale.US, "%.1f", score),
+            captionText = "of 3",
+            stateText = bandTitle,
+            diameter = diameter,
         )
-
-        // Centred read-out sits inside the dial: the 0–3 value, "of 3", and the band word.
-        Column(
-            modifier = Modifier.padding(bottom = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = String.format(Locale.US, "%.1f", score),
-                style = NoopType.display(46f).copy(fontWeight = FontWeight.Bold),
-                color = Palette.textPrimary,
-            )
-            Text("of 3", style = NoopType.footnote, color = Palette.textTertiary)
-            Text(
-                text = bandTitle,
-                style = NoopType.overline,
-                color = Palette.accent,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-        }
     }
 }
 
