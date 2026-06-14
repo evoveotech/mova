@@ -381,38 +381,6 @@ fun TrendChip(text: String, color: Color = Palette.textTertiary, modifier: Modif
 // [tint] was ADDED (defaulted to the accent) so each tile reads as part of its colour
 // world via a faint card wash. The delta now renders as a TrendChip.
 
-// MARK: - AutoSizeValue — a single-line value that SHRINKS to fit instead of truncating
-//
-// Compose (BOM 2024.06) has no `TextAutoSize`, and the metric/workout tiles are narrow with a
-// trailing sparkline or kcal chip — so a value like "1h 52m" or a tile number was ellipsizing to
-// "1…" (#319/#332). This steps the font down (to a 0.6× floor, matching the Swift tile's
-// minimumScaleFactor) until the text fits one line, then holds. Resets when the text/style changes.
-@Composable
-internal fun AutoSizeValue(
-    text: String,
-    style: TextStyle,
-    color: Color,
-    modifier: Modifier = Modifier,
-    minScale: Float = 0.6f,
-) {
-    var scale by remember(text, style) { mutableStateOf(1f) }
-    Text(
-        text = text,
-        color = color,
-        style = style,
-        fontSize = style.fontSize * scale,
-        maxLines = 1,
-        softWrap = false,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier,
-        onTextLayout = { result ->
-            if (result.didOverflowWidth && scale > minScale) {
-                scale = maxOf(minScale, scale - 0.08f)
-            }
-        },
-    )
-}
-
 @Composable
 fun StatTile(
     label: String,
@@ -434,17 +402,16 @@ fun StatTile(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Value takes priority width and SHRINKS to fit (down to 0.6×) rather than
-                // truncating to "1…", matching the Swift tile's minimumScaleFactor (#319/#332).
-                // The chip keeps its intrinsic size at the end.
-                AutoSizeValue(
+                Text(
                     value,
                     style = NoopType.number(26f),
                     color = accent,
-                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
+                Spacer(Modifier.weight(1f))
                 if (delta != null) {
-                    Spacer(Modifier.width(8.dp))
                     TrendChip(text = delta, color = deltaColor)
                 }
             }
@@ -725,38 +692,28 @@ fun RecoveryRing(
     )
 }
 
-// MARK: - StrainGauge (NEW) — the Effort hero gauge
+// MARK: - StrainGauge (NEW) — the Effort hero gauge on the 0–21 scale
 //
-// The Effort sibling of RecoveryRing: a [BevelGauge] over the amber strain ramp. The arc fills to
-// strain/outOf, with an "of N" caption naming the scale max. `outOf` is the maximum of the scale the
-// passed [strain] is ON (default 21, WHOOP's Day-Strain axis). The Effort hero passes the value already
-// converted to the user's selected display scale (#313) plus its matching max (100 or 21) and an optional
-// [valueText] override for the centre numeral, so the arc, number and caption all read on one scale rather
-// than being hardcoded to 0–21. Stays scale-agnostic — the caller owns the conversion (EffortScale is an
-// app concern). Mirrors StrandDesign's StrainGauge so the hero row reads as three matched instruments
-// (Charge green · Effort amber · Rest indigo).
+// The Effort sibling of RecoveryRing: a [BevelGauge] over the amber strain ramp, with
+// the centre number on WHOOP's 0–21 axis and an "of 21" caption. The arc fills to
+// strain/21. Mirrors StrandDesign's StrainGauge so the hero row reads as three matched
+// instruments (Charge green · Effort amber · Rest indigo).
 
 @Composable
 fun StrainGauge(
     strain: Double,
     modifier: Modifier = Modifier,
-    outOf: Double = 21.0,
-    valueText: String? = null,
     diameter: Dp = 240.dp,
     lineWidth: Dp = 16.dp,
     showsLabel: Boolean = true,
 ) {
-    val clamped = strain.coerceIn(0.0, outOf)
-    val fraction = if (outOf > 0) clamped / outOf else 0.0
+    val clamped = strain.coerceIn(0.0, 21.0)
     BevelGauge(
-        fraction = fraction,
+        fraction = clamped / 21.0,
         stops = Palette.strainStops,
-        // Tip tint sampled by the fill FRACTION so it spans the full ember→amber ramp identically on the
-        // 0–100 and 0–21 display scales (a maxed gauge reaches the bright-amber peak, not a stuck ember).
-        tipColor = Palette.effortTint(fraction),
-        numberText = valueText
-            ?: if (clamped % 1.0 == 0.0) clamped.toInt().toString() else String.format(java.util.Locale.US, "%.1f", clamped),
-        captionText = "of ${outOf.toInt()}",
+        tipColor = Palette.strainColor((clamped / 21.0) * 100.0),
+        numberText = if (clamped % 1.0 == 0.0) clamped.toInt().toString() else String.format(java.util.Locale.US, "%.1f", clamped),
+        captionText = "of 21",
         diameter = diameter,
         lineWidth = lineWidth,
         showsLabel = showsLabel,

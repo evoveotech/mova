@@ -91,7 +91,7 @@ object Palette {
     // Sleep stages — the indigo / periwinkle "Rest" colour world.
     val sleepAwake = Color(0xFFFF6F8B) // rose (out of bed)
     val sleepLight = Color(0xFF8E97E0) // periwinkle
-    val sleepDeep = Color(0xFF6E79D8)  // indigo (lightened for legibility on the frosted card; still clearly darker than Light)
+    val sleepDeep = Color(0xFF5A63C7)  // indigo
     val sleepREM = Color(0xFFB4BDFF)   // pale periwinkle (glows)
 
     // HR zones — cool→warm ramp tuned to the Bevel worlds.
