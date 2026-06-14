@@ -118,7 +118,9 @@ fun TrendsScreen(vm: AppViewModel) {
         val recAvg = recovery.values.averageOrNull()
         ChartCard(
             title = "Charge",
-            subtitle = recovery.caption,
+            // The range bar above already prints the authoritative reading-count caption;
+            // the hero only names its window so the count isn't doubled in one card height.
+            subtitle = range.subtitle,
             trailing = recAvg?.let { "${it.roundToInt()}" },
             color = Palette.accent,
             tipColor = Palette.chargeBright,
@@ -139,7 +141,8 @@ fun TrendsScreen(vm: AppViewModel) {
 
         // --- Small multiples — HRV / Resting HR / Effort. HRV/RHR are Charge sub-signals → the green
         // card world (each line keeps its metric hue); Effort sits in its amber world. ---
-        SectionHeader("Daily signals", overline = "Trends", trailing = range.subtitle)
+        // No trailing window label — the range bar's overline already states it.
+        SectionHeader("Daily signals", overline = "Trends")
         MetricTrendCard(
             title = "Heart rate variability", unit = "ms",
             color = Palette.metricPurple,
