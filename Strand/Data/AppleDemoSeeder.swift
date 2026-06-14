@@ -34,28 +34,10 @@ enum AppleDemoSeeder {
     /// Seed only if requested AND the store is empty. Safe to call on every launch.
     static func seedIfRequested(into store: WhoopStore) async {
         guard requested else { return }
-        seedDemoDeviceIfNeeded(into: store)
         let existing = (try? await store.dailyMetrics(deviceId: whoop, from: "0000-00-00", to: "9999-99-99")) ?? []
         guard existing.isEmpty else { return }
         do { try await seed(into: store) }
         catch { NSLog("AppleDemoSeeder: seed failed — \(error)") }
-    }
-
-    /// DEBUG/demo-only: so the Devices screen renders with content under `--demo-seed`, pair a second
-    /// (non-WHOOP) strap alongside the seeded WHOOP. If the registry only holds the WHOOP, add a
-    /// `.paired` "Polar H10" — the screenshot then shows the WHOOP (Active) plus a paired strap. Status
-    /// `.paired` (not `.active`) keeps the WHOOP active, so the SourceCoordinator stays dormant and the
-    /// existing WHOOP path is untouched. No-op once a second device already exists.
-    private static func seedDemoDeviceIfNeeded(into store: WhoopStore) {
-        let registry = DeviceRegistryStore(dbQueue: store.registryQueue)
-        guard let devices = try? registry.all() else { return }
-        guard devices.allSatisfy({ $0.id == whoop }) else { return }  // only the seeded WHOOP present
-        let now = Int(Date().timeIntervalSince1970)
-        let polar = PairedDevice(
-            id: "polar-h10-demo", brand: "Polar", model: "H10", nickname: nil,
-            sourceKind: .liveBLE, capabilities: [.hr, .hrv], status: .paired,
-            addedAt: now - 86_400, lastSeenAt: now - 3_600)
-        try? registry.add(polar)
     }
 
     private static func seed(into store: WhoopStore) async throws {
@@ -195,31 +177,6 @@ enum AppleDemoSeeder {
                 journal.append(JournalEntry(day: day, question: "Did you have caffeine late in the day?", answeredYes: rng.nextDouble() < 0.30, notes: nil))
                 journal.append(JournalEntry(day: day, question: "Did you feel stressed?", answeredYes: rng.nextDouble() < 0.28, notes: nil))
             }
-        }
-
-        // --- weekly Fitness Age + VO2max estimate (the engine stamps these on each week's
-        //     Saturday; mirror that here so the Fitness Age screen renders under --demo-seed).
-        //     Trends from ~42 → ~36 (younger) as the demo "fitness" drift climbs; vo2max ~44 → ~50.
-        var fitnessAge = 42.0
-        var vo2 = 44.0
-        var vitality = 55.0      // weekly Vitality (0–100) trending up as the demo habits improve
-        var bodyAgeDemo = 40.0   // Body Age (years) trending down (younger)
-        for i in 0..<DAYS {
-            let date = cal.date(byAdding: .day, value: i, to: startDay)!
-            guard cal.component(.weekday, from: date) == 7 else { continue }  // 7 = Saturday
-            let day = isoFmt.string(from: date)
-            series.append(MetricPoint(day: day, key: "fitness_age",
-                value: round1((fitnessAge + gauss(&rng, 0.0, 0.3)).clamped(34.0, 44.0))))
-            series.append(MetricPoint(day: day, key: "vo2max_est",
-                value: round1((vo2 + gauss(&rng, 0.0, 0.4)).clamped(42.0, 52.0))))
-            series.append(MetricPoint(day: day, key: "vitality",
-                value: round1((vitality + gauss(&rng, 0.0, 1.0)).clamped(40.0, 80.0))))
-            series.append(MetricPoint(day: day, key: "body_age",
-                value: round1((bodyAgeDemo + gauss(&rng, 0.0, 0.3)).clamped(30.0, 45.0))))
-            fitnessAge -= 0.75  // ~6 yr younger across the 8 seeded Saturdays
-            vo2 += 0.75
-            vitality += 2.0
-            bodyAgeDemo -= 0.6
         }
 
         _ = try await store.upsertDailyMetrics(daily, deviceId: whoop)
