@@ -245,7 +245,9 @@ struct TrendsView: View {
         // Charge world — green. The hero is a domain-tinted, glowing line with a bright "now" cap.
         return ChartCard(
             title: "Charge",
-            subtitle: recovery.caption,
+            // The range bar above already prints the authoritative reading-count caption;
+            // the hero only names its window so the count isn't doubled in one card height.
+            subtitle: rangeSubtitle,
             trailing: avg.map { "\(Int($0.rounded()))" },
             height: NoopMetrics.chartHeight,
             tint: StrandPalette.chargeColor,
@@ -253,7 +255,9 @@ struct TrendsView: View {
                 if pts.count >= 2 {
                     glowChart(points: pts,
                               gradient: StrandPalette.recoveryGradient,
-                              valueRange: 0...100,
+                              // Lift the ceiling ~6% so a near-100 peak and the NowEndCap halo
+                              // clear the top gridline, matching the padded small multiples.
+                              valueRange: 0...106,
                               tip: StrandPalette.chargeBright,
                               valueFormat: { "\(Int($0.rounded()))" })
                 } else {
@@ -361,7 +365,9 @@ struct TrendsView: View {
             footer: {
                 HStack {
                     ChartFooter([
-                        ("Mean \(unit)", avg.map(fmt) ?? "—"),
+                        // Plain "MEAN" to match the bare MIN/MAX columns; the unit moves into
+                        // the value (e.g. "58 ms") so uppercasing can't render a shouty "MEAN MS".
+                        ("Mean", avg.map { "\(fmt($0)) \(unit)" } ?? "—"),
                         ("Min", pts.map(\.value).min().map(fmt) ?? "—"),
                         ("Max", pts.map(\.value).max().map(fmt) ?? "—"),
                     ])
