@@ -212,6 +212,26 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertNil(result.nightlySkinTempC)
     }
 
+    func testAnalyzeDayStepsAttributedByLocalDay() {
+        // A UTC-4 user's steps taken at local 21:00–22:00 on 2021-06-15 cross UTC midnight into
+        // 2021-06-16. With the matching local-day key + tzOffset, analyzeDay must attribute them to
+        // the LOCAL day 2021-06-15 (the bucket the dashboard reads), not the UTC day. Local 21:00 EDT
+        // 2021-06-15 == 01:00 UTC 2021-06-16 == 1623805200.
+        let offset = -4 * 3600
+        let day = "2021-06-15"
+        let lateEveningUtc = 1_623_805_200  // local 21:00 on 2021-06-15 (next-day UTC)
+        let steps = [StepSample(ts: lateEveningUtc, counter: 100),
+                     StepSample(ts: lateEveningUtc + 1800, counter: 360)]  // +260 within the local day
+        let result = AnalyticsEngine.analyzeDay(
+            day: day, steps: steps, profile: UserProfile(), tzOffsetSeconds: offset)
+        XCTAssertEqual(result.daily.steps, 260)
+        // Sanity: the OLD UTC bucketing would have dropped these (they're UTC day 2021-06-16) →
+        // verify offset 0 with the UTC day produces nil, proving the offset is what saves them.
+        let utcResult = AnalyticsEngine.analyzeDay(
+            day: day, steps: steps, profile: UserProfile(), tzOffsetSeconds: 0)
+        XCTAssertNil(utcResult.daily.steps)
+    }
+
     // MARK: - Rest composite (Charge/Effort/Rest)
 
     func testRestCompositePerfectNight() {
