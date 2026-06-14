@@ -1,18 +1,16 @@
 import SwiftUI
 
-// MARK: - Frosted card surface (Titanium & Gold) + StrandCard
+// MARK: - Frosted card surface (NEW — Bevel) + StrandCard
 //
-// The card surface: a flat `surfaceRaised` fill, continuous rounded corners and a
-// single 1px `hairline` border — NO shadow (the Titanium look reads off the hairline
-// + tint, not a drop shadow). The TINTED variant deepens into a navy bevel
-// (150° #15243C → #0B1424) under a faint per-domain hue wash + a hue-biased border.
-// `.frostedCardSurface(tint:…)` is the one place the look lives so StrandCard /
-// NoopCard / ad-hoc surfaces all share it. Pass a domain tint (or nil for the neutral
-// flat raised surface).
+// The Bevel card surface: a dark blue-black fill (cardFillTop → cardFillBottom),
+// continuous rounded corners, a subtle DIAGONAL accent-gradient wash, a hairline
+// rgba(255,255,255,0.06) border and a soft shadow. `.frostedCardSurface(tint:…)`
+// is the one place the look lives so StrandCard / NoopCard / ad-hoc surfaces all
+// share it. Pass a domain tint (or nil for the neutral brand-green wash).
 
 public extension View {
-    /// Apply the frosted-card surface as a background. `tint` colours the diagonal
-    /// wash + border bias; nil uses the flat raised surface with no wash.
+    /// Apply the Bevel frosted-card surface as a background. `tint` colours the
+    /// diagonal wash + border bias; nil uses a near-neutral brand wash.
     func frostedCardSurface(
         tint: Color? = nil,
         cornerRadius: CGFloat = 18,
@@ -22,14 +20,12 @@ public extension View {
     }
 }
 
-/// The frosted-card background fill and border. Standalone so it can be a
+/// The frosted-card background fill, border and shadow. Standalone so it can be a
 /// `.background { }` (animation never reaches the card's content subtree — #104).
-/// No drop shadow — the Titanium surface reads off the hairline + tint alone.
 public struct FrostedCardSurface: View {
     public var tint: Color?
     public var cornerRadius: CGFloat
     public var washStrength: Double
-    @Environment(\.colorScheme) private var scheme
 
     public init(tint: Color? = nil, cornerRadius: CGFloat = 18, washStrength: Double = 1.0) {
         self.tint = tint
@@ -37,26 +33,24 @@ public struct FrostedCardSurface: View {
         self.washStrength = washStrength
     }
 
+    private var washColor: Color { tint ?? StrandPalette.accent }
+
     public var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        // Base fill: tinted cards deepen into the 150° navy bevel (#15243C → #0B1424,
-        // = surfaceOverlay → cardFillBottom); neutral cards sit on the flat raised
-        // surface. The 150° axis ≈ top-trailing → bottom-leading.
-        let baseFill: AnyShapeStyle = tint == nil
-            ? AnyShapeStyle(StrandPalette.surfaceRaised)
-            : AnyShapeStyle(LinearGradient(
-                colors: [StrandPalette.surfaceOverlay, StrandPalette.cardFillBottom],
-                startPoint: .topTrailing, endPoint: .bottomLeading
-            ))
         shape
-            .fill(baseFill)
+            .fill(
+                LinearGradient(
+                    colors: [StrandPalette.cardFillTop, StrandPalette.cardFillBottom],
+                    startPoint: .top, endPoint: .bottom
+                )
+            )
             .overlay(
-                // A faint per-domain hue wash — only on tinted cards; neutral stays flat.
+                // The subtle diagonal accent wash over the dark fill.
                 shape.fill(
                     LinearGradient(
                         colors: [
-                            (tint ?? .clear).opacity(0.10 * washStrength),
-                            (tint ?? .clear).opacity(0.03 * washStrength),
+                            washColor.opacity(0.10 * washStrength),
+                            washColor.opacity(0.03 * washStrength),
                             .clear
                         ],
                         startPoint: .topLeading, endPoint: .bottomTrailing
@@ -64,25 +58,19 @@ public struct FrostedCardSurface: View {
                 )
             )
             .overlay(
-                // Single 1px hairline; tinted cards bias the lower edge toward the hue.
                 shape.strokeBorder(
-                    tint == nil
-                        ? AnyShapeStyle(StrandPalette.hairline)
-                        : AnyShapeStyle(LinearGradient(
-                            colors: [StrandPalette.hairline, (tint ?? .clear).opacity(0.22)],
-                            startPoint: .topLeading, endPoint: .bottomTrailing
-                        )),
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.08),
+                            StrandPalette.hairline.opacity(0.9),
+                            washColor.opacity(0.10)
+                        ],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    ),
                     lineWidth: 1
                 )
             )
-            // Elevation idiom: DARK is flat — the hairline + hue carry the edge, no shadow. LIGHT raises
-            // white cards off the warm-paper canvas with a soft resting drop shadow (the hairline alone
-            // is too faint to separate white-on-paper). Hover deepens this further in StrandCardHover.
-            .shadow(
-                color: scheme == .light ? Color(hex: "#1A2230").opacity(0.11) : .clear,
-                radius: scheme == .light ? 10 : 0,
-                x: 0, y: scheme == .light ? 3 : 0
-            )
+            .shadow(color: .black.opacity(0.35), radius: 18, x: 0, y: 10)
     }
 }
 
@@ -146,11 +134,10 @@ public struct StrandCardHover: ViewModifier {
             // Incremental hover lift on top of the surface's resting elevation: a warm soft shadow on
             // light (the white card lifts off the paper), the signature black on dark.
             .shadow(
-                color: hovering ? (scheme == .light ? Color(hex: "#1A2230").opacity(0.16)
-                                                     : Color.black.opacity(0.45)) : .clear,
-                radius: hovering ? (scheme == .light ? 14 : 16) : 0,
+                color: Color.black.opacity(hovering ? 0.45 : 0.0),
+                radius: hovering ? 16 : 0,
                 x: 0,
-                y: hovering ? (scheme == .light ? 6 : 10) : 0
+                y: hovering ? 10 : 0
             )
             .offset(y: hovering ? -1 : 0)
             .animation(StrandMotion.interactive, value: hovering)
