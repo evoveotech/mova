@@ -432,175 +432,60 @@ struct TodayView: View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader(synthesisTitle, overline: "At a glance",
                           trailing: greetingWord)
-            HStack(alignment: .top, spacing: NoopMetrics.gap) {
-                // Left: the signature ring in a card. When recovery is nil the ring's own center
-                // label (which would read "0 · DEPLETED") and hover are hidden and an honest
-                // overlay takes over: "Calibrating · N of 4 nights" while the baseline seeds,
-                // else "No Data". Mirrors Android TodayScreen.TodayRecoveryRing (7b5f212).
-                NoopCard {
-                    ZStack {
-                        RecoveryRing(
-                            score: score ?? 0,
-                            supporting: ringSupporting(d),
-                            diameter: 168,
-                            showsLabel: score != nil,
-                            showsHover: score != nil
-                        )
-                        if score == nil {
-                            VStack(spacing: 4) {
-                                if let n = recoveryCalibration {
-                                    Text("Calibrating")
-                                        .font(StrandFont.title2)
-                                        .foregroundStyle(StrandPalette.textTertiary)
-                                    Text("\(n) of \(Baselines.minNightsSeed) nights")
-                                        .font(StrandFont.footnote)
-                                        .foregroundStyle(StrandPalette.textSecondary)
-                                } else {
-                                    Text("No data")
-                                        .font(StrandFont.title2)
-                                        .foregroundStyle(StrandPalette.textTertiary)
-                                    Text(ringSupporting(d))
-                                        .font(StrandFont.footnote)
-                                        .foregroundStyle(StrandPalette.textSecondary)
-                                }
-                            }
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    // ⓘ — opens the scoring guide at Charge.
-                    .overlay(alignment: .topTrailing) {
-                        scoreInfoButton(.charge)
-                    }
-                }
-                // Both hero cards stretch to the taller one's height so their bottoms line up — the
-                // text read-out card was shorter than the ring card, leaving them visually mismatched
-                // in Today's Synthesis (#186).
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
 
-                // Right: the plain-English read-out, equal width and height. Both hero cards share
-                // the same .center frame alignment so they sit in lockstep — the read-out card used
-                // .leading while the ring used .center, leaving the pair subtly misaligned (#234).
-                InsightCard(
-                    category: "Charge",
-                    status: calibrationStatus ?? "\(synthesisWord(score))",
-                    detail: calibrationDetail ?? "\(synthesisDetail(d))",
-                    statusColor: score.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textTertiary
-                )
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-            }
+            // The three daily scores as layered ring gauges, side by side, each in its own
+            // colour world, floated over a scenic Charge-tinted backdrop. The grid reflows to a
+            // single column on a narrow (iPhone) width so the rings never crush.
+            scoreHeroRow(d: d, score: score)
+
+            // The plain-English read-out — a green-tinted Synthesis coaching card under the rings.
+            InsightCard(
+                category: "Synthesis",
+                status: calibrationStatus ?? "\(synthesisWord(score))",
+                detail: calibrationDetail ?? "\(synthesisDetail(d))",
+                statusColor: score.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textTertiary,
+                tint: StrandPalette.chargeColor
+            )
         }
-    }
-
-    /// One README "metric row": a metric-hue line icon, a secondary label, and a right-aligned bold
-    /// value with a small unit. Rows are divided by a hairline. Shared by the Today vitals card.
-    @ViewBuilder
-    private func metricRow(icon: String, label: String, value: String, unit: String, tint: Color) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: 22)
-                .accessibilityHidden(true)
-            Text(label)
-                .font(StrandFont.subhead)
-                .foregroundStyle(StrandPalette.textSecondary)
-            Spacer(minLength: 8)
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(value)
-                    .font(StrandFont.number(20))
-                    .foregroundStyle(StrandPalette.textPrimary)
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                Text(unit)
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
-            }
-        }
-        .padding(.vertical, 11)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(label): \(value) \(unit)")
-    }
-
-    /// Screen-4 insight headline — when the HRV baseline is established, the gold "primed" read
-    /// keyed on how far today's HRV sits above/below the learned baseline ("HRV 12% over baseline");
-    /// otherwise the recovery-state word. Purely a re-presentation of the existing recovery + HRV
-    /// bindings (no new computation beyond the baseline mean already available on `repo.days`).
-    private func hrvInsightStatus(_ d: DailyMetric?, score: Double?) -> String {
-        guard let pct = hrvBaselineDeltaPct(d) else { return synthesisWord(score) }
-        let sign = pct >= 0 ? "over" : "under"
-        return "HRV \(abs(pct))% \(sign) baseline"
-    }
-
-    /// The supporting line for the screen-4 insight: the primed/steady read tied to the HRV delta,
-    /// folding in the recovery-state synthesis so the card still reads as a coaching summary.
-    private func hrvInsightDetail(_ d: DailyMetric?, score: Double?) -> String {
-        guard let pct = hrvBaselineDeltaPct(d) else { return synthesisDetail(d) }
-        let lead: String
-        if pct >= 8 { lead = "Your nervous system is well-recovered — you're primed to push" }
-        else if pct >= -8 { lead = "You're in balance with your baseline — moderate strain is well-judged" }
-        else { lead = "HRV is below your baseline — ease into the day" }
-        return lead + ". " + synthesisDetail(d)
-    }
-
-    /// Today's HRV as a percentage above/below the learned baseline (mean of prior nights' avgHrv),
-    /// rounded to a whole percent. nil until there are enough banked HRV nights to form a stable
-    /// baseline (mirrors the recovery seed gate) — the insight then falls back to the state word.
-    private func hrvBaselineDeltaPct(_ d: DailyMetric?) -> Int? {
-        guard let today = d?.avgHrv, today > 0 else { return nil }
-        // Baseline = mean of the prior nights' HRV, excluding the selected day so "vs baseline"
-        // compares today against history. Needs the same seed depth recovery uses to be honest.
-        let prior = repo.days
-            .filter { $0.day != selectedDayKey }
-            .compactMap(\.avgHrv)
-            .filter { $0 > 0 }
-        guard prior.count >= Baselines.minNightsSeed else { return nil }
-        let baseline = prior.reduce(0, +) / Double(prior.count)
-        guard baseline > 0 else { return nil }
-        return Int(((today - baseline) / baseline * 100).rounded())
     }
 
     /// The three score rings (Charge / Effort / Rest) over a scenic hero background.
     @ViewBuilder
     private func scoreHeroRow(d: DailyMetric?, score: Double?) -> some View {
-        // Three EQUAL columns so Charge / Effort / Rest read as one WHOOP-style row of rings — not
-        // the old adaptive grid that fit only two per phone width and orphaned Rest beside an empty
-        // cell. Rings shrink to 96 (from the solo-hero 132) and drop the micro wordmark so the number
-        // stays legible three-up.
-        let cols = Array(repeating: GridItem(.flexible(), spacing: 6), count: 3)
+        let cols = [GridItem(.adaptive(minimum: 150), spacing: NoopMetrics.gap)]
         ZStack {
             ScenicHeroBackground(domain: .charge)
                 .clipShape(RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous))
             LazyVGrid(columns: cols, spacing: NoopMetrics.gap) {
                 // CHARGE — recovery 0–100. Honest empty / calibrating overlay when nil.
-                heroScoreCell(domain: .charge, section: .charge) { dia in
+                heroScoreCell(domain: .charge, section: .charge) {
                     ZStack {
                         RecoveryRing(
-                            score: score ?? 0, diameter: dia,
-                            lineWidth: dia * 10 / 96,
-                            showsLabel: score != nil, showsWordmark: false, showsHover: score != nil
+                            score: score ?? 0, diameter: 132,
+                            lineWidth: 13,
+                            showsLabel: score != nil, showsHover: score != nil
                         )
                         if score == nil { ringEmptyOverlay(d: d) }
                     }
                 }
-                // EFFORT — strain on the gauge, honouring the 0–100 / WHOOP-0–21 toggle (#313).
-                heroScoreCell(domain: .effort, section: .effort) { dia in
+                // EFFORT — strain on the 0–21 gauge.
+                heroScoreCell(domain: .effort, section: .effort) {
                     ZStack {
                         StrainGauge(
-                            strain: effortGaugeValue(d) ?? 0,
-                            outOf: effortGaugeMax, diameter: dia,
-                            lineWidth: dia * 10 / 96,
-                            showsLabel: d?.strain != nil, showsHover: d?.strain != nil,
-                            valueFormat: { _ in UnitFormatter.effortDisplay(d?.strain ?? 0, scale: effortScale) }
+                            strain: effortGaugeValue(d) ?? 0, diameter: 132,
+                            lineWidth: 13,
+                            showsLabel: d?.strain != nil, showsHover: d?.strain != nil
                         )
                         if d?.strain == nil { ringNoData() }
                     }
                 }
                 // REST — sleep composite 0–100, reusing the recovery ring's scale.
-                heroScoreCell(domain: .rest, section: .rest) { dia in
+                heroScoreCell(domain: .rest, section: .rest) {
                     ZStack {
                         RecoveryRing(
-                            score: restScore ?? 0, diameter: dia,
-                            lineWidth: dia * 10 / 96,
-                            showsLabel: restScore != nil, showsWordmark: false, showsHover: restScore != nil,
+                            score: restScore ?? 0, diameter: 132,
+                            lineWidth: 13,
+                            showsLabel: restScore != nil, showsHover: restScore != nil,
                             valueFormat: { "Rest \(Int($0.rounded()))" }
                         )
                         if restScore == nil { ringNoData() }
@@ -612,13 +497,9 @@ struct TodayView: View {
     }
 
     /// One score-ring cell: a frosted tinted card carrying the ring + a domain label + the ⓘ.
-    /// The ring is sized to the cell's ACTUAL width (capped at 96, with a small inset) rather than a
-    /// hard 96pt — three rings share a phone width, so a fixed 96 overflowed the ~73–94pt cells (worse
-    /// on small phones / Display Zoom), pressing the arcs against the card edges. The closure receives
-    /// the resolved diameter so the gauge + its line width scale together. Thanks @claypilat (#403).
     @ViewBuilder
     private func heroScoreCell<RingBody: View>(domain: DomainTheme, section: ScoreSection,
-                                               @ViewBuilder ring: @escaping (CGFloat) -> RingBody) -> some View {
+                                               @ViewBuilder ring: @escaping () -> RingBody) -> some View {
         NoopCard(padding: 12, tint: domain.color) {
             VStack(spacing: 8) {
                 Text(domain.rawValue.capitalized)
@@ -626,31 +507,18 @@ struct TodayView: View {
                     .tracking(StrandFont.overlineTracking)
                     .textCase(.uppercase)
                     .foregroundStyle(domain.color)
-                GeometryReader { geo in
-                    // Size the ring to the cell; the ring is intrinsically dia×dia, so just CENTER it —
-                    // don't clamp the ZStack to dia (that would wrap the calibrating / no-data overlay
-                    // text, which is wider than the ring).
-                    let dia = min(96, max(52, geo.size.width - 8))
-                    ring(dia).frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-                .frame(height: 96)   // reserve the max ring box so card heights stay uniform
+                ring().frame(maxWidth: .infinity)
             }
             .frame(maxWidth: .infinity)
             .overlay(alignment: .topTrailing) { scoreInfoButton(section) }
         }
     }
 
-    /// Strain value to feed the Effort gauge, on the SELECTED display scale (#313). The stored
-    /// `strain` is on NOOP's 0–100 Effort axis; `UnitFormatter.effortValue` converts it to the
-    /// user's chosen scale (0–100 native, or ×21/100 down to WHOOP's 0–21) so the arc + number
-    /// match the rest of the app's Effort read-outs. Pairs with `effortGaugeMax` for the "of N".
+    /// Strain value to feed the Effort gauge (0–21 scale). The stored `strain` is on NOOP's
+    /// 0–100 Effort axis, so map it back down to the gauge's 0–21 span for the arc + number.
     private func effortGaugeValue(_ d: DailyMetric?) -> Double? {
-        d?.strain.map { UnitFormatter.effortValue($0, scale: effortScale) }
+        d?.strain.map { ($0 / 100.0) * 21.0 }
     }
-
-    /// The Effort gauge's scale maximum — 100 on NOOP's native axis, 21 on the WHOOP axis. Drives
-    /// the arc fraction and the gauge's "of N" caption so both follow the toggle (#313).
-    private var effortGaugeMax: Double { effortScale == .whoop ? 21 : 100 }
 
     /// Honest overlay shown over the Charge ring when recovery is nil: calibrating count or No data.
     @ViewBuilder
@@ -685,7 +553,8 @@ struct TodayView: View {
                 ChartCard(
                     title: "Beats per minute",
                     subtitle: selectedDayOffset == 0 ? "5-minute average · since midnight" : "5-minute average · selected day",
-                    trailing: v.last.map { "\(Int($0.rounded())) bpm" }
+                    trailing: v.last.map { "\(Int($0.rounded())) bpm" },
+                    tint: StrandPalette.metricRose
                 ) {
                     OverviewHRChart(
                         points: hrPoints,
