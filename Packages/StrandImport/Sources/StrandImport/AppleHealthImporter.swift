@@ -161,7 +161,7 @@ public struct AppleHealthImporter {
         _ parser: XMLParser,
         sanitizer: SanitizingInputStream? = nil
     ) throws -> AppleHealthImportResult {
-        let delegate = HealthXMLDelegate()
+        let delegate = HealthXMLDelegate(retainRawSamples: retainRawSamples)
         parser.delegate = delegate
         parser.shouldProcessNamespaces = false
         let ok = parser.parse()
@@ -275,8 +275,9 @@ final class HealthXMLDelegate: NSObject, XMLParserDelegate {
 
     /// True once at least one usable record/workout/sleep row was parsed. Drives the tolerant-parse
     /// decision: a hard error AFTER real data was seen keeps the partial result instead of failing.
+    /// Uses `anyRecordSeen` (not `samples`) so it still fires when raw samples are dropped.
     var hasAnyRecord: Bool {
-        !samples.isEmpty || !workouts.isEmpty || !sleepIntervals.isEmpty
+        anyRecordSeen || !workouts.isEmpty || !sleepIntervals.isEmpty
     }
 
     private let dateParser = HealthDateParser()
@@ -520,16 +521,15 @@ final class HealthXMLDelegate: NSObject, XMLParserDelegate {
     /// (sanitizer-scrubbed illegal-byte runs, plus 1 if a hard parse error truncated the tail) so the
     /// summary reports a partial import honestly instead of looking complete.
     func makeResult(extraSkippedSpans: Int = 0) -> AppleHealthImportResult {
-        var dates: [Date] = []
-        dates.append(contentsOf: samples.map { $0.start })
-        dates.append(contentsOf: workouts.map { $0.start })
-        dates.append(contentsOf: sleepIntervals.map { $0.start })
-
+        // Build the summary from incrementally-tracked values, NOT from `samples`
+        // (which is empty when raw samples were dropped — issue #355).
+        // `sampleCount` is the post-dedupe sample count, matching the old
+        // `samples.count`; earliest/latest span sample + workout + sleep starts.
         let summary = ImportSummary(
             sourceKind: .appleHealth,
-            recordCount: samples.count + workouts.count,
-            earliest: dates.min(),
-            latest: dates.max(),
+            recordCount: sampleCount + workouts.count,
+            earliest: earliestDate,
+            latest: latestDate,
             countsByCategory: countsByType,
             skippedSpans: extraSkippedSpans
         )
