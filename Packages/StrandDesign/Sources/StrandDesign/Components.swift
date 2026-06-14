@@ -14,6 +14,7 @@ public enum NoopMetrics {
     public static let tileHeight: CGFloat = 108  // every metric tile is this tall
     public static let chartHeight: CGFloat = 220
     public static let hypnogramBandMinThickness: CGFloat = 14  // floor so short stages read as bars, not ticks
+    public static let tabBarClearance: CGFloat = 76  // iOS: extra bottom scroll room so the last card clears the floating tab bar
 }
 
 // MARK: - iOS sheet presentation idiom
@@ -329,5 +330,40 @@ public struct SourceBadge: View {
             .background(tint.opacity(0.16), in: Capsule(style: .continuous))
             .foregroundStyle(tint)
             .overlay(Capsule(style: .continuous).strokeBorder(tint.opacity(0.34), lineWidth: 1))
+    }
+}
+
+// MARK: - Numeric field helpers (iOS soft-keyboard)
+
+public extension View {
+    /// Configures a TextField for whole-number-or-decimal entry on iOS: the decimal-pad
+    /// keyboard (handles both integer Avg-HR and decimal calories). No-op on macOS
+    /// (hardware keyboard), so the SAME shared view compiles on both. Pair with
+    /// `.keyboardDoneToolbar(...)` on the enclosing view to add a Done button (the decimal
+    /// pad has no return key).
+    func numericKeyboard() -> some View {
+        #if os(iOS)
+        self.keyboardType(.decimalPad).textContentType(nil)
+        #else
+        self
+        #endif
+    }
+
+    /// Adds a single trailing "Done" button to the software-keyboard accessory bar that
+    /// resigns the given focus binding. iOS-only; the keyboard toolbar is hosted by the
+    /// keyboard itself, so it works inside a sheet with no NavigationStack. No-op on macOS.
+    func keyboardDoneToolbar<Value: Hashable>(_ focus: FocusState<Value?>.Binding) -> some View {
+        #if os(iOS)
+        self.toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { focus.wrappedValue = nil }
+                    .font(StrandFont.body)
+                    .foregroundStyle(StrandPalette.accent)
+            }
+        }
+        #else
+        self
+        #endif
     }
 }

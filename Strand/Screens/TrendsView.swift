@@ -296,7 +296,8 @@ struct TrendsView: View {
                               // clear the top gridline, matching the padded small multiples.
                               valueRange: 0...106,
                               tip: StrandPalette.chargeBright,
-                              valueFormat: { "\(Int($0.rounded()))" })
+                              valueFormat: { "\(Int($0.rounded()))" },
+                              accessibilityLabel: "Charge trend")
                 } else {
                     sparsePlaceholder
                 }
@@ -357,6 +358,7 @@ struct TrendsView: View {
                     // Plotted points + range stay on the stored 0–100 scale (line shape unchanged); only the
                     // displayed numbers + unit follow the Effort-scale toggle, converted inside `fmt`. (#268)
                     title: "Effort", unit: "/ \(UnitFormatter.effortScaleMax(effortScale))",
+                    accessibilityTitle: "Effort",
                     points: strainPts,
                     gradient: StrandPalette.strainGradient,
                     tip: StrandPalette.effortBright,
@@ -394,7 +396,8 @@ struct TrendsView: View {
             chart: {
                 if pts.count >= 2 {
                     glowChart(points: pts, gradient: gradient, valueRange: range,
-                              tip: tip, valueFormat: { "\(fmt($0)) \(unit)" })
+                              tip: tip, valueFormat: { "\(fmt($0)) \(unit)" },
+                              accessibilityLabel: "\(accessibilityTitle) trend")
                 } else {
                     sparsePlaceholder
                 }
@@ -468,17 +471,21 @@ struct TrendsView: View {
     /// Pure presentation: it forwards every value to the locked `TrendChart` unchanged.
     @ViewBuilder
     private func glowChart(points pts: [TrendPoint], gradient: Gradient, valueRange: ClosedRange<Double>,
-                           tip: Color, valueFormat: @escaping (Double) -> String) -> some View {
+                           tip: Color, valueFormat: @escaping (Double) -> String,
+                           accessibilityLabel: String) -> some View {
         ZStack(alignment: .topLeading) {
             // Soft underglow — the same line, blurred and dimmed, so the curve reads as lit.
+            // No accessibilityLabel + showsHover:false ⇒ TrendChart auto-hides this decorative copy
+            // from VoiceOver so the series is announced once (by the crisp copy below), not twice.
             TrendChart(points: pts, gradient: gradient, valueRange: valueRange,
                        showsArea: false, height: NoopMetrics.chartHeight, showsHover: false)
                 .blur(radius: 6)
                 .opacity(0.5)
                 .allowsHitTesting(false)
-            // The crisp, interactive line + area.
+            // The crisp, interactive line + area — the one VoiceOver reads, named by series.
             TrendChart(points: pts, gradient: gradient, valueRange: valueRange,
-                       showsArea: true, height: NoopMetrics.chartHeight, valueFormat: valueFormat)
+                       showsArea: true, height: NoopMetrics.chartHeight, valueFormat: valueFormat,
+                       accessibilityLabel: accessibilityLabel)
             // Bright end-cap at the most-recent sample — "now".
             NowEndCap(value: pts.last?.value, valueRange: valueRange, tip: tip)
                 .allowsHitTesting(false)
