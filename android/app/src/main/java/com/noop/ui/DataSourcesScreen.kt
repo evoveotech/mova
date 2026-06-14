@@ -468,6 +468,7 @@ fun DataSourcesScreen(vm: AppViewModel) {
         SourceCard(
             title = "Nutrition (CSV)",
             icon = Icons.Filled.Restaurant,
+            tint = Palette.metricAmber,
             subtitle = "Import daily calories, protein, carbs, fat and body weight from a " +
                 "nutrition CSV — a MyFitnessPal or Cronometer export, or any spreadsheet " +
                 "with a date column plus those values. Meal-level rows are summed per day.",
@@ -494,6 +495,7 @@ fun DataSourcesScreen(vm: AppViewModel) {
         SourceCard(
             title = "Lifting log (Hevy / Liftosaur)",
             icon = Icons.Filled.FitnessCenter,
+            tint = DomainTheme.Effort.color,
             subtitle = "Import your strength-training history from a Hevy CSV export or a Liftosaur " +
                 "JSON export. Each workout becomes a Strength session with a training-volume " +
                 "estimate (weight × reps) — a volume figure, not a measured strain, so it never " +

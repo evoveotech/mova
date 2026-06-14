@@ -31,6 +31,20 @@ struct LiveView: View {
     private var displayHR: Int? { model.bpm }
     private var activeConnection: Bool { live.connected && live.bonded }
 
+    /// The live HR zone for the focal readout's colour world (presentation only — same shared
+    /// `HRZones` model the live-workout screen uses). 0 = below Zone 1 / no HR yet.
+    private var liveZone: Int {
+        guard let bpm = displayHR else { return 0 }
+        return HRZones.zones(maxHR: Double(model.profile.hrMax)).zoneNumber(forBPM: Double(bpm))
+    }
+
+    /// The focal HR ring / numeral colour: the live HR-zone hue when streaming, the Effort world
+    /// otherwise — so the console reads in the Effort (amber) world like every workouts/live surface.
+    private var hrTint: Color {
+        guard displayHR != nil else { return StrandPalette.textTertiary }
+        return liveZone >= 1 ? StrandPalette.hrZoneColor(liveZone) : StrandPalette.effortColor
+    }
+
     /// Drives the focal HR ring's gentle pulse — toggled on every new HR value so the ring "beats".
     @State private var heartPulse = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -179,9 +193,10 @@ struct LiveView: View {
 
     /// The console's centrepiece: a pulsing focal HR ring beside a live-physiology stack (R-R strip,
     /// rolling RMSSD, last frame/event). Side-by-side on a wide window (Mac), stacked on a narrow one
-    /// (iPhone) via ViewThatFits.
+    /// (iPhone) via ViewThatFits. The whole console floats over an Effort-tinted scenic hero so the live
+    /// readout reads like a Bevel hero, and the card carries the Effort wash.
     private var bodyConsole: some View {
-        NoopCard(padding: 20) {
+        NoopCard(padding: 20, tint: StrandPalette.effortColor) {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .center, spacing: 24) {
                     heartReadout
@@ -197,31 +212,48 @@ struct LiveView: View {
                 }
             }
         }
+        .background {
+            ScenicHeroBackground(domain: .effort)
+                .clipShape(RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous))
+        }
     }
 
     private var heartReadout: some View {
-        VStack(alignment: .center, spacing: 8) {
+        let tint = hrTint
+        return VStack(alignment: .center, spacing: 8) {
             Text("HEART RATE")
                 .font(StrandFont.overline)
                 .tracking(StrandFont.overlineTracking)
                 .foregroundStyle(StrandPalette.textSecondary)
             ZStack {
+                // Soft zone-tinted bloom behind the ring — the Bevel "glow" that breathes with each beat.
                 Circle()
-                    .stroke((displayHR == nil ? StrandPalette.hairline : StrandPalette.accent)
-                        .opacity(heartPulse ? 0.28 : 0.10), lineWidth: 2)
+                    .fill(tint.opacity(displayHR == nil ? 0 : (heartPulse ? 0.22 : 0.10)))
+                    .blur(radius: 26)
+                    .scaleEffect(heartPulse ? 1.0 : 0.9)
+                Circle()
+                    .stroke((displayHR == nil ? StrandPalette.hairline : tint)
+                        .opacity(heartPulse ? 0.42 : 0.16), lineWidth: 2)
                     .scaleEffect(heartPulse ? 1.07 : 0.96)
                 Circle()
                     .stroke(StrandPalette.hairline, lineWidth: 1)
                     .padding(10)
                 VStack(spacing: 0) {
                     Text(displayHR.map(String.init) ?? "—")
-                        .font(.system(size: 96, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(displayHR == nil ? StrandPalette.textTertiary : StrandPalette.accent)
+                        .font(StrandFont.rounded(96, weight: .semibold))
+                        .foregroundStyle(displayHR == nil ? StrandPalette.textTertiary : tint)
                         .contentTransition(.numericText())
                         .animation(.snappy, value: displayHR)
                     Text("bpm")
                         .font(StrandFont.caption)
                         .foregroundStyle(StrandPalette.textSecondary)
+                    if liveZone >= 1 {
+                        Text("ZONE \(liveZone)")
+                            .font(StrandFont.overline)
+                            .tracking(StrandFont.overlineTracking)
+                            .foregroundStyle(tint)
+                            .padding(.top, 4)
+                    }
                 }
             }
             .frame(width: 210, height: 210)
@@ -1664,7 +1696,8 @@ struct LiveView: View {
                                 tint: model.bpm == nil ? StrandPalette.textPrimary : StrandPalette.metricRose)
                     workoutStat("Avg", w.avgHr > 0 ? "\(w.avgHr)" : "—")
                     workoutStat("Peak", w.peakHr > 0 ? "\(w.peakHr)" : "—")
-                    workoutStat("Effort", UnitFormatter.effortDisplay(w.liveStrain, scale: effortScale))
+                    workoutStat("Effort", UnitFormatter.effortDisplay(w.liveStrain, scale: effortScale),
+                                tint: StrandPalette.strainColor(w.liveStrain))
                 }
                 HStack(spacing: 10) {
                     // Re-open the full live workout screen (#238) after it's been dismissed.

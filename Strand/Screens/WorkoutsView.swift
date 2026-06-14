@@ -89,7 +89,6 @@ struct WorkoutsView: View {
                 let zonesSummary = WorkoutZones.summary(from: windowRows)
 
                 rangeBar(rows: windowRows, effectiveRange: resolved)
-                if let postLogNote { postLogBanner(postLogNote) }
                 effortHero(rows: windowRows, effectiveRange: resolved, groups: groups)
                 summarySection(rows: windowRows, effectiveRange: resolved, groups: groups)
                 breakdownSection(groups: groups, rows: windowRows)
@@ -353,8 +352,7 @@ struct WorkoutsView: View {
                 .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
                 .foregroundStyle(StrandPalette.effortColor)
             StrainGauge(
-                strain: UnitFormatter.effortValue(avgStrain, scale: effortScale),
-                outOf: effortScale == .whoop ? 21 : 100,
+                strain: (avgStrain / 100.0) * 21.0,
                 diameter: 168, lineWidth: 15,
                 showsLabel: hasData, showsHover: false,
                 valueFormat: { _ in UnitFormatter.effortDisplay(avgStrain, scale: effortScale) }

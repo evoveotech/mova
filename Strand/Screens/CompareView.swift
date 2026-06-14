@@ -377,7 +377,10 @@ struct CompareView: View {
                 subtitle: anyWidened
                     ? "Min–max normalized · sparse series widened past \(range.phrase) · \(inspectHint)"
                     : "Each line min–max normalized within \(range.phrase) · \(inspectHint)",
-                trailing: "\(nonEmpty.count) series"
+                trailing: "\(nonEmpty.count) series",
+                // Anchor the overlay card to the brand-green chrome world; each line keeps its own
+                // categorical series colour so the lines stay distinguishable against the wash.
+                tint: StrandPalette.accent
             ) {
                 // The overlay is min–max NORMALIZED 0–1, so the Effort scale never touches the line shape;
                 // only the per-series hover read-outs convert (passed through to the tooltip). (#268)
@@ -693,7 +696,7 @@ private struct OverlayChart: View {
         // Bevel "now" end-caps — a soft halo + bright core on each series' latest point, drawn on top.
         .chartOverlay { proxy in
             GeometryReader { geo in
-                let plot = proxy.plotRectCompat(in: geo)
+                let plot = geo[proxy.plotAreaFrame]
                 ForEach(endCaps) { cap in
                     if let px = proxy.position(forX: cap.date),
                        let py = proxy.position(forY: cap.norm),

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -529,13 +530,18 @@ private fun HeroChartCard(
                             Text(fmtY(avgV), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
                             Text(fmtY(minV), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
                         }
-                        LineChart(
-                            values = values,
-                            modifier = Modifier.weight(1f).height(Metrics.chartHeight),
-                            color = metric.accent,
-                            fill = true,
-                            selectionEnabled = true,
-                        )
+                        // The shared LineChart with a glowing "now" end-cap on its latest sample —
+                        // the Bevel idiom from Today's OverviewHRChart.
+                        Box(modifier = Modifier.weight(1f).height(Metrics.chartHeight)) {
+                            LineChart(
+                                values = values,
+                                modifier = Modifier.fillMaxSize(),
+                                color = metric.accent,
+                                fill = true,
+                                selectionEnabled = true,
+                            )
+                            ExploreGlowEndCap(values = values, tipColor = metric.accent)
+                        }
                     }
                     val days = windowed.map { it.day }
                     Row(modifier = Modifier.fillMaxWidth()) {
