@@ -39,9 +39,6 @@ jobs:
             DEVELOPMENT_TEAM="${DEVELOPER_TEAM}" \
             PROVISIONING_PROFILE_SPECIFIER="${PROVISIONING_PROFILE_SPECIFIER}" \
             CODE_SIGN_IDENTITY="${CODE_SIGN_IDENTITY}" \
-            APP_GROUP_ID=group.com.evoveo.noop \
-            NOOPiOS/PRODUCT_BUNDLE_IDENTIFIER=com.evoveo.noop \
-            NOOPiOSWidgets/PRODUCT_BUNDLE_IDENTIFIER=com.evoveo.noop.widgets \
             archive
 
       - name: Export IPA
