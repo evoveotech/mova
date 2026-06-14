@@ -52,10 +52,6 @@ public struct TrendChart: View {
     /// One-line VoiceOver summary (count + mean + range), built once in `init`.
     private let a11ySummary: String
 
-    /// Mean of all point values, computed once in `init` so the area fill's gradient
-    /// stop doesn't run an O(n) reduce for every mark on every render.
-    private let averageValue: Double
-
     public init(
         points: [TrendPoint],
         gradient: Gradient = StrandPalette.recoveryGradient,
@@ -76,9 +72,21 @@ public struct TrendChart: View {
         self.showsHover = showsHover
         self.valueFormat = valueFormat
         self.dateFormat = dateFormat
-        self.averageValue = sorted.isEmpty
+        self.accessibilityLabel = accessibilityLabel
+        let avg = sorted.isEmpty
             ? valueRange.lowerBound
             : sorted.map(\.value).reduce(0, +) / Double(sorted.count)
+        self.averageValue = avg
+
+        // VoiceOver one-liner: count + mean + range — formatted with the SAME valueFormat the
+        // tooltip uses, so units match. Computed once here, not per render.
+        if sorted.isEmpty {
+            self.a11ySummary = "No data"
+        } else {
+            let vals = sorted.map(\.value)
+            let lo = vals.min()!, hi = vals.max()!
+            self.a11ySummary = "\(sorted.count) points, mean \(valueFormat(avg)), range \(valueFormat(lo)) to \(valueFormat(hi))"
+        }
     }
 
     /// The x-position the cursor is hovering, in chart-local coordinates.
@@ -236,6 +244,14 @@ public struct TrendChart: View {
         // Belt-and-suspenders: also bound the whole chart (axes + overlay) to its frame so nothing
         // a Charts internal might draw outside the plot can reach the surrounding layout.
         .clipped()
+        // Collapse the Charts marks (line/area/points) into ONE meaningful VoiceOver element instead
+        // of letting VoiceOver walk raw per-mark axis values with no series context. The decorative
+        // stacked under-glow copy (showsHover:false, no label) is hidden so the same series isn't
+        // double-announced; the crisp interactive copy passes showsHover:true (default) and speaks.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(accessibilityLabel ?? "Trend"))
+        .accessibilityValue(Text(a11ySummary))
+        .accessibilityHidden(!showsHover && accessibilityLabel == nil)
     }
 }
 
