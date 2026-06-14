@@ -80,22 +80,6 @@ fun AutomationsScreen(viewModel: AppViewModel) {
         HrZones.zones(maxHR = profile.hrMax.toDouble()).zones.firstOrNull { it.number == 5 }?.lower?.roundToInt() ?: 0
     }
 
-    // Inactivity reminder (#419) — real + persisted via InactivityPrefs (opt-in, default OFF). Seeded
-    // once, written through on change (SharedPreferences isn't reactive). The buzz itself fires from the
-    // BLE offload path (WhoopBleClient.maybeBuzzInactivity → the shipped SedentaryDetector engine); this
-    // screen only edits the prefs the engine reads.
-    var inactivityEnabled by remember { mutableStateOf(InactivityPrefs.enabled(ctx)) }
-    var inactivityThreshold by remember { mutableStateOf(InactivityPrefs.thresholdMinutes(ctx)) }
-    var inactivityReNudge by remember { mutableStateOf(InactivityPrefs.reNudgeMinutes(ctx)) }
-    var inactivityBuzzLoops by remember { mutableStateOf(InactivityPrefs.buzzLoops(ctx)) }
-    var inactivityActiveHours by remember { mutableStateOf(InactivityPrefs.activeHoursEnabled(ctx)) }
-    var inactivityActiveStart by remember { mutableStateOf(InactivityPrefs.activeStartMinutes(ctx)) }
-    var inactivityActiveEnd by remember { mutableStateOf(InactivityPrefs.activeEndMinutes(ctx)) }
-    var inactivityOnlyWorn by remember { mutableStateOf(NotifPrefs.getBool(ctx, NotifPrefs.WORN, true)) }
-    // The engine also requires the global notification master (default OFF); surface that dependency so
-    // enabling the reminder while master is off isn't silently inert.
-    val notifMasterOn = NotifPrefs.getBool(ctx, NotifPrefs.MASTER, false)
-
     ScreenScaffold(
         title = "Automations",
         subtitle = "Make the strap do things — tap to act, walk away to lock, train by feel.",
