@@ -126,7 +126,7 @@ public struct Hypnogram: View {
                             let rect = bandRect(for: interval, in: geo.size)
                             let color = StrandPalette.sleepStageColor(interval.stage)
                             let dimmed = hoverIndex != nil && hoverIndex != idx
-                            // glow under REM for the "REM glowing" requirement
+                            // soft bloom under REM so the brightest sleep stage (#6FA8E8) reads as "glowing"
                             if interval.stage == .rem {
                                 RoundedRectangle(cornerRadius: rect.height / 2)
                                     .fill(color)
