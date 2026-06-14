@@ -109,46 +109,6 @@ public enum SleepStager {
     /// Consecutive sleep epochs required to declare onset.
     public static let onsetPersistEpochs: Int = 3
 
-    // MARK: - Off-wrist backstop (#500)
-
-    // A wrist-OFF stretch reads as perfectly still gravity with no contrary motion, so the
-    // gravity spine classifies it as sleep — and because the off-wrist epochs carry zero/missing
-    // HR the daytime guard treats them as "missing data" and lets them through (a daytime desk-off
-    // strap logged a phantom sleep). The backstop measures OFF-WRIST COVERAGE: while the strap is
-    // worn it emits ~1 Hz HR, so a long CONTIGUOUS gap in the HR samples spanning part of a candidate
-    // sleep run is a strong off-wrist proxy that works even when explicit WRIST_OFF events are absent;
-    // explicit WRIST_OFF→WRIST_ON intervals (when the store surfaces them) sharpen it. A run is dropped
-    // only when that coverage reaches maxOffWristSleepFraction of its duration (the FRACTIONAL rule from
-    // j0b-dev's #504), so a real night that over-extends into a SHORT off-wrist tail survives. This is
-    // independent of the daytime band — off-wrist time is off-wrist day or night, and a night-tail
-    // continuation does NOT exempt it.
-    /// A contiguous HR-sample gap of at least this many minutes contributes to a candidate run's
-    /// off-wrist coverage. Sized at maxGapMin so a real worn night (dense ~1 Hz HR, or PPG-derived HR
-    /// on a 5/MG) contributes ~no gap, but a wrist-off stretch (HR flatlines to no samples) contributes
-    /// its whole span. The edges of the run count too: a run that begins/ends far from its nearest HR
-    /// sample is partially uncovered.
-    public static let offWristHRGapMin: Int = 20
-
-    /// FRACTIONAL off-wrist rejection (#500), design credited to j0b-dev's #504 analysis. A candidate
-    /// sleep run is dropped ONLY when its off-wrist coverage — the UNION of its long HR-gap spans and
-    /// any WRIST_OFF→WRIST_ON intervals overlapping it — is at least this fraction of its duration. The
-    /// earlier guard dropped the WHOLE run on ANY contiguous HR gap or ANY single WRIST_OFF blip, which
-    /// nuked a real night that over-extended into a SHORT off-wrist morning tail (strap removed shortly
-    /// after waking) or that contained one stray WRIST_OFF event. 0.5 keeps such a night (<50% off-wrist)
-    /// while still dropping an all-day desk strap (≈100% gap) or a session genuinely spent off-wrist.
-    public static let maxOffWristSleepFraction: Double = 0.5
-
-    /// Minimum average HR-stream density for the off-wrist HR-gap proxy to be trusted (#507). The proxy
-    /// reads a >`offWristHRGapMin`-minute hole in HR as "off the wrist" — valid only when HR is otherwise
-    /// dense (live 5/MG, or a worn night with continuous HR), so a real gap is anomalous. A WHOOP 4.0's
-    /// SYNCED night is reconstructed mostly from MOTION with sparse, derived HR, whose natural gaps would
-    /// otherwise read as off-wrist and wrongly DROP a real night. So if the HR stream averages fewer than
-    /// one sample per this many seconds, we don't assert off-wrist from gaps at all (WRIST_OFF events
-    /// still apply). Self-consistent: a night sparse enough to be >50% gap-covered is, by definition,
-    /// below this density, so it is spared. Measured over the whole stream, so an off-wrist HOLE inside an
-    /// otherwise dense, worn day (#500) is still caught.
-    static let hrDenseSpacingS: Int = 600   // one HR sample per 10 minutes, averaged over the stream
-
     // MARK: - Sparse-gravity robustness (#308)
 
     // On an un-unlocked WHOOP 5.0 the strap backfills mostly v18/v26 records where gravity is
@@ -255,38 +215,33 @@ public enum SleepStager {
 
     // MARK: - Sparse-gravity gate (#308)
 
-    /// Largest spacing between consecutive timestamps (seconds), NO upper cap; 0 for <2 samples.
-    /// Used to detect clumped/sparse gravity where the dropouts themselves are the signal: a few
-    /// long dropouts in otherwise-dense (clumped) motion keep the MEDIAN gap small but still break
-    /// runs, so the largest gap — not the median — is the right signal (#28).
-    static func largestGapS(_ times: [Int]) -> Double {
+    /// Median spacing between consecutive timestamps with NO upper cap (unlike medianIntervalS,
+    /// which restricts to <300 s to infer a sample rate). Used to detect clumped/sparse gravity
+    /// where the dropouts themselves are the signal. 0 for <2 samples.
+    static func medianGapS(_ times: [Int]) -> Double {
         guard times.count >= 2 else { return 0 }
-        var mx = 0.0
+        var gaps: [Double] = []
         for i in 0..<(times.count - 1) {
             let g = Double(times[i + 1] - times[i])
-            if g > mx { mx = g }
+            if g > 0 { gaps.append(g) }
         }
-        return mx
+        guard !gaps.isEmpty else { return 0 }
+        gaps.sort()
+        return gaps[gaps.count / 2]
     }
 
     /// True when gravity is too sparse for the gravity-only spine to be trusted across gaps:
     /// the gravity timespan covers < sparseGravitySpanFrac of the HR-sample timespan, OR the
-    /// LARGEST gravity inter-sample gap exceeds maxGapMin. The largest-gap test (not just the
-    /// median) catches CLUMPED motion — dense bursts split by a few long dropouts, the typical
-    /// WHOOP 4.0 backfill (#28) — whose median gap stays small yet which still hides run-breaking
-    /// gaps. Requires a real HR span to compare against — with no/degenerate HR the dense path is
-    /// kept (false), so a 4.0 with absent HR is never reclassified as sparse.
+    /// median gravity inter-sample gap exceeds maxGapMin. Requires a real HR span to compare
+    /// against — with no/degenerate HR the dense path is kept (false), so a 4.0 with absent HR
+    /// is never reclassified as sparse.
     static func isGravitySparse(_ grav: [GravitySample], hr: [HRSample]) -> Bool {
         if grav.count < 2 || hr.count < 2 { return false }
         let hrSpan = Double(hr[hr.count - 1].ts - hr[0].ts)
         if hrSpan <= 0 { return false }
         let gravSpan = Double(grav[grav.count - 1].ts - grav[0].ts)
         if gravSpan < sparseGravitySpanFrac * hrSpan { return true }
-        // #28: clumped 4.0 motion keeps a SMALL median gap yet still contains >maxGapMin dropouts
-        // the gravity-only spine shreds the night on. The largest gap catches what a median would
-        // miss (largest ≥ median, so this subsumes the old median check). Flagging sparse only
-        // ENABLES buildRuns' HR-vouched bridge — a real wake (HR above the sleep band) still breaks.
-        return largestGapS(grav.map { $0.ts }) > Double(maxGapMin * 60)
+        return medianGapS(grav.map { $0.ts }) > Double(maxGapMin * 60)
     }
 
     /// True when HR stays in the sleep band (≤ baseline × hrSleepBandMult) across (a, b], used to

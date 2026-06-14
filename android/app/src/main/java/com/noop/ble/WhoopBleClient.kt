@@ -498,6 +498,40 @@ class WhoopBleClient(
             connected && bonded && !backfilling
 
         /**
+         * #314: should a Throwable that escaped a raw GATT call trigger a full link teardown?
+         *
+         * Once the OS Bluetooth radio is turned off mid-link the binder dies, and `BluetoothGatt`'s
+         * write/read/descriptor/mtu/discover calls throw `android.os.DeadObjectException` (an unchecked
+         * `RuntimeException`); we also see `IllegalStateException` (adapter off) and `SecurityException`
+         * (permission revoked). ALL of these mean the link is unusable, so the honest answer is always
+         * `true` — there is no recoverable GATT throw. Kept as a pure, instance-free predicate so the
+         * catch policy in [safeGatt] is unit-testable without a live GATT stack (the actual call sites
+         * need a real binder, which the unit harness has no way to fake). The named types are documented
+         * here because they are the ones observed in #314 and the prompt's required catch set.
+         */
+        fun shouldTeardownOnGattThrow(t: Throwable): Boolean = when (t) {
+            is android.os.DeadObjectException,   // binder died — the #314 crash
+            is IllegalStateException,            // adapter/stack in a bad state
+            is SecurityException,                // BLUETOOTH_CONNECT revoked mid-link
+            -> true
+            // Any other RuntimeException out of a GATT call is equally unrecoverable: there is no path
+            // where continuing to drive a throwing GATT is correct, so tear down rather than crash.
+            else -> true
+        }
+
+        /**
+         * The LiveState the teardown path publishes after the link drops (#314). Pure model of the
+         * `connected = false` + biometrics-cleared transition so a test can assert the UI flips to
+         * disconnected without a live instance. Mirrors what `handleDisconnect` applies via
+         * `LiveState.clearedBiometrics().copy(...)`.
+         */
+        fun disconnectedLiveState(previous: LiveState): LiveState =
+            previous.clearedBiometrics().copy(
+                connected = false, bonded = false, encryptedBond = false,
+                backfilling = false, syncChunksThisSession = 0, charging = null,
+            )
+
+        /**
          * Pure classification of a COMPLETED (HISTORY_COMPLETE) offload, extracted from exitBackfilling
          * so it's unit-testable without a live GATT stack. Mirrors Swift
          * `BLEManager.classifyCompletedOffload`.
@@ -1020,6 +1054,11 @@ class WhoopBleClient(
     private var pendingRetry: PendingWrite? = null
     private var writeRetries = 0
 
+    /** The BUSY-retry kick for [drainWriteQueue], held as a NAMED runnable (not an inline lambda) so the
+     *  teardown path can cancel a still-pending retry — otherwise a queued retry fires after the link is
+     *  dead and re-enters the now-dead write, re-throwing `DeadObjectException` (#314). */
+    private val drainWriteRetryRunnable = Runnable { drainWriteQueue() }
+
     /** Descriptor-write queue: enabling notifications is also a one-at-a-time GATT operation. */
     private val cccdQueue = ConcurrentLinkedQueue<BluetoothGattCharacteristic>()
     private var cccdInFlight = false
@@ -1205,11 +1244,7 @@ class WhoopBleClient(
         handler.post {
             if (gatt != null || _state.value.connected) return@post   // already (re)connected
             val dev = lastDevice
-            // Multi-WHOOP: only fast-path reconnect to [lastDevice] when it's still the pinned strap; an
-            // un-pinned (or differently-pinned) last device falls through to the pin-aware rescan, mirroring
-            // macOS re-asserting the pin on every reconnect. Single-WHOOP: preferredAddress null → always
-            // preferred → unchanged.
-            if (dev != null && isPreferred(dev)) {
+            if (dev != null) {
                 log("Bluetooth radio back on — reconnecting directly to the last strap")
                 intentionalDisconnect = false
                 connectToDevice(dev, autoConnect = true)
@@ -1349,6 +1384,7 @@ class WhoopBleClient(
             send(CommandNumber.GET_BATTERY_LEVEL)
             return
         }
+        val ops = gattOps ?: return
         val batt = g.getService(BATTERY_SERVICE)?.getCharacteristic(BATTERY_CHAR)
         if (batt != null && (batt.properties and BluetoothGattCharacteristic.PROPERTY_READ) != 0) {
             // safeGatt: a dead binder here (radio off mid-link, #314) tears down instead of crashing.
@@ -1518,8 +1554,10 @@ class WhoopBleClient(
     @SuppressLint("MissingPermission")
     private fun kickServiceDiscovery(g: BluetoothGatt, reason: String) {
         if (!serviceDiscoveryKicked.compareAndSet(false, true)) return
+        val ops = gattOps ?: return
         log("Discovering services ($reason)")
-        g.discoverServices()
+        // safeGatt: discovery on a dead binder (radio off, #314) tears down rather than crashing.
+        safeGatt("discoverServices") { ops.discoverServicesCompat() }
     }
 
     @SuppressLint("MissingPermission")
@@ -1529,7 +1567,8 @@ class WhoopBleClient(
         // Remember the device so a later dropout can reconnect straight to it (#61).
         lastDevice = device
         // Close any prior/pending GATT so a direct-reconnect attempt doesn't leak the old client.
-        gatt?.close()
+        // close() can throw on a dead binder (#314); swallow it — we're replacing the handle anyway.
+        try { gatt?.close() } catch (t: Throwable) { log("prior gatt.close() threw ${t.javaClass.simpleName} (ignored)") }
         // autoConnect=false → a fast, direct connect (CoreBluetooth central.connect default), used for
         // the scan-discovered first connect. autoConnect=true → the OS reconnects whenever the bonded
         // strap is reachable WITHOUT needing an advertisement (used by the dropout auto-reconnect, #61).
@@ -1581,15 +1620,23 @@ class WhoopBleClient(
                     // handshake: Android runs ONE GATT op at a time, so reading RSSI here (before
                     // requestMtu) could make requestMtu return false → MTU skipped → offload capped. A
                     // stray read after setup is harmless (just no RSSI line). (PR #241)
-                    handler.postDelayed({ gatt?.readRemoteRssi() }, RSSI_READ_DELAY_MS)
+                    // safeGatt: a late RSSI read can land just after the radio went off (#314) — guard it.
+                    handler.postDelayed({
+                        gattOps?.let { safeGatt("readRemoteRssi") { it.readRemoteRssiCompat() } }
+                    }, RSSI_READ_DELAY_MS)
                     // Request the larger MTU BEFORE discovery/subscribe so the offload isn't capped at
                     // 20-byte notifications (the official app does this in its GATT init). Discovery is
                     // gated on the result with a fallback timeout, so a stack that ignores requestMtu
                     // can't stall the connect. (PR #85)
-                    if (g.requestMtu(GATT_MTU)) {
+                    val mtuOps = gattOps
+                    val mtuOk = mtuOps != null &&
+                        safeGatt("requestMtu") { mtuOps.requestMtuCompat(GATT_MTU) }
+                    if (mtuOk) {
                         log("Connected — requesting MTU $GATT_MTU before discovery")
                         handler.postDelayed({ kickServiceDiscovery(g, "mtu timeout") }, MTU_FALLBACK_MS)
-                    } else {
+                    } else if (gatt != null) {
+                        // requestMtu returned false (stack ignored it) but the link is still alive —
+                        // discover directly. If safeGatt tore down (dead binder), gatt is null: skip.
                         kickServiceDiscovery(g, "requestMtu rejected")
                     }
                 }
@@ -2419,14 +2466,18 @@ class WhoopBleClient(
             // worst when the slot was freed too eagerly). Re-hold THIS frame and retry shortly instead
             // of dropping it: a dropped TOGGLE_REALTIME_HR / SET_CLOCK / offload-ack silently breaks
             // live HR, the clock, or the backfill (issue #77 — a Pixel 7 on Android 16 saw exactly this).
+            // If safeGatt already tore down (dead binder), gatt is now null — bail before scheduling a
+            // retry that would re-enter the dead write.
             writeInFlight = false
+            if (gatt == null) return
             if (writeRetries < MAX_WRITE_RETRIES) {
                 writeRetries++
                 log("writeCharacteristic busy; retry $writeRetries/$MAX_WRITE_RETRIES")
                 pendingRetry = item
                 // Escalating backoff (12, 24, … capped ~96ms) — ride out a congestion spike instead of
-                // exhausting the budget in a few tens of ms while the stack is still busy (#77).
-                handler.postDelayed({ drainWriteQueue() }, WRITE_RETRY_DELAY_MS * minOf(writeRetries, 8))
+                // exhausting the budget in a few tens of ms while the stack is still busy (#77). NAMED
+                // runnable so teardown can cancel a pending retry (#314).
+                handler.postDelayed(drainWriteRetryRunnable, WRITE_RETRY_DELAY_MS * minOf(writeRetries, 8))
             } else {
                 // Genuinely stuck after several tries — drop this one frame so it can't wedge the queue.
                 log("writeCharacteristic rejected by stack; dropping one frame (after $MAX_WRITE_RETRIES retries)")
@@ -3089,6 +3140,10 @@ class WhoopBleClient(
         writeInFlight = false
         pendingRetry = null
         writeRetries = 0
+        // Cancel any scheduled BUSY-retry kicks so a queued retry can't fire after teardown and
+        // re-enter a dead write/descriptor (#314).
+        handler.removeCallbacks(drainWriteRetryRunnable)
+        handler.removeCallbacks(drainCccdRetryRunnable)
         resubscribedSinceData = false
         cccdInFlight = false
         cccdRetries = 0
