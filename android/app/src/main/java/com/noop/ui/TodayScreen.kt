@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Battery5Bar
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -54,17 +56,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -415,7 +415,7 @@ fun TodayScreen(viewModel: AppViewModel, onSupport: () -> Unit = {}) {
             enabledMetrics = enabledKeyMetrics,
             onScoreInfo = openGuide,
         )
-        HeartRateTrendCard(viewModel, days, selectedDay, todayDate)
+        HeartRateTrendCard(viewModel, days, selectedDay, todayDate, displayMetric, effortScale)
         TodayWorkoutsSection(footer.recentWorkouts)
         // Honest, dismissible 12-hourly donation ask — a card in the flow, never a dialog.
         DonationNudgeCard()
@@ -1109,11 +1109,18 @@ private fun HeartRateTrendCard(
     days: List<DailyMetric>,
     selectedDay: LocalDate,
     today: LocalDate,
+    displayMetric: DailyMetric? = null,
+    effortScale: EffortScale = EffortScale.HUNDRED,
 ) {
     // "Today" here is the LOGICAL day (rolls at 04:00 local), so in the small hours after midnight the
     // trend keeps the evening's curve — window start at the logical day's own midnight, "since midnight"
     // subtitle, "Today" label — rather than blanking to an empty new-calendar-day axis (#144).
-    var buckets by remember { mutableStateOf<List<Double>>(emptyList()) }
+    var buckets by remember { mutableStateOf<List<HrBucket>>(emptyList()) }
+    // The night's sleep session overlapping the HR window + the day's workouts — the Overview-HR
+    // marker layers (sleep band, Charge at wake, sport glyphs at HR peaks). Loaded off the main
+    // thread alongside the buckets; each marker self-hides when its data is absent. (PR #285)
+    var sleepToday by remember { mutableStateOf<SleepSession?>(null) }
+    var workoutsToday by remember { mutableStateOf<List<WorkoutRow>>(emptyList()) }
     // Re-load when the day list changes (a sync/import updates it), and on first composition.
     LaunchedEffect(days, selectedDay, today) {
         val zone = ZoneId.systemDefault()
@@ -1121,7 +1128,19 @@ private fun HeartRateTrendCard(
         val nextStart = selectedDay.plusDays(1).atStartOfDay(zone).toEpochSecond()
         val now = System.currentTimeMillis() / 1000
         val end = if (selectedDay == today) now else (nextStart - 1)
-        buckets = viewModel.repo.hrBuckets("my-whoop", start, end, 300L).map { it.avgBpm }
+        buckets = viewModel.repo.hrBuckets("my-whoop", start, end, 300L)
+        // The sleep that ended within the chart window (the night before / this morning) — anchors
+        // the band + the Charge-at-wake marker. A wide lower bound catches an onset before midnight.
+        sleepToday = runCatching {
+            viewModel.repo.sleepSessions("my-whoop", start - 18 * 3600L, end)
+                .filter { it.startTs <= end && it.endTs >= start }   // overlaps the window
+                .maxByOrNull { it.endTs }
+        }.getOrNull()
+        // Workouts overlapping the window — each gets a sport glyph at its in-window HR peak.
+        workoutsToday = runCatching {
+            viewModel.repo.workouts("my-whoop", start - 6 * 3600L, end)
+                .filter { it.startTs <= end && it.endTs >= start }
+        }.getOrDefault(emptyList())
     }
     if (buckets.size < 2) return
 
@@ -1172,12 +1191,18 @@ private fun HeartRateTrendCard(
                     Text("$avg", style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
                     Text("$min", style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
                 }
-                LineChart(
-                    values = buckets,
+                // The HR line, with the Overview marker layers (sleep band · Charge · Effort · sport
+                // glyphs) overlaid on top — markers are positioned by mapping each event's wall-clock
+                // time onto the line's index spacing, so they sit on the same curve. (PR #285)
+                OverviewHRChart(
+                    buckets = buckets,
+                    bpm = bpm,
+                    sleep = sleepToday,
+                    workouts = workoutsToday,
+                    recovery = displayMetric?.recovery,
+                    strain = displayMetric?.strain,
+                    effortScale = effortScale,
                     modifier = Modifier.weight(1f).height(Metrics.chartHeight),
-                    color = Palette.metricRose,
-                    fill = true,
-                    selectionEnabled = true,
                 )
             }
             // X-axis: start (midnight) / midpoint / end of the selected day's window. Each bucket
@@ -1360,24 +1385,13 @@ private fun OverviewHRChart(
                 if (effortX != null && strain != null) {
                     val x = (size.width - 1f).coerceIn(0f, size.width)
                     drawLine(
-                        color = Palette.effortTint(strain / StrainScorer.maxStrain).copy(alpha = 0.85f),
+                        color = Palette.strainColor(strain).copy(alpha = 0.85f),
                         start = Offset(x, 0f),
                         end = Offset(x, size.height),
                         strokeWidth = 1.5f,
                         cap = StrokeCap.Round,
                         pathEffect = dash,
                     )
-                }
-
-                // Glowing endpoint at the latest HR sample (right edge) — a Bevel chart end-cap:
-                // a soft rose halo + white core sitting on the line's final point.
-                if (n >= 2) {
-                    val lastX = size.width
-                    val lastY = yForBpm(bpm.last())
-                    val end = Offset(lastX.coerceIn(0f, size.width), lastY)
-                    drawCircle(color = Palette.metricRose.copy(alpha = 0.30f), radius = 9f, center = end)
-                    drawCircle(color = Palette.metricRose.copy(alpha = 0.65f), radius = 5.5f, center = end)
-                    drawCircle(color = Color.White, radius = 2.4f, center = end)
                 }
             }
 
@@ -1403,7 +1417,7 @@ private fun OverviewHRChart(
             if (effortX != null && strain != null) {
                 ChartMarkerPill(
                     text = "${UnitFormatter.effortDisplay(strain, effortScale)} Effort",
-                    color = Palette.effortTint(strain / StrainScorer.maxStrain),
+                    color = Palette.strainColor(strain),
                     modifier = Modifier.markerOffset(plotW, density, topPadDp, alignEnd = true),
                 )
             }
