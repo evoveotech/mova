@@ -24,16 +24,22 @@ public enum StrandFont {
 
     // MARK: Scale (§9.2)
 
-    /// Display 64–80 / Bold — the gauge score number. SF Pro **Rounded** (Bevel),
-    /// tabular digits so a changing value never reflows.
+    /// Display 64–80 / Bold — the gauge score number. Helvetica Neue 700 with tight
+    /// tracking (≈ -0.04em), tabular digits so a changing value never reflows.
     public static func display(_ size: CGFloat = 72) -> Font {
-        .system(size: size, weight: .bold, design: .rounded).monospacedDigit()
+        helvetica(size, weight: .bold).monospacedDigit()
     }
 
-    /// A rounded-design numeric style at an arbitrary size/weight — the Bevel house
+    /// The tight tracking for big display numbers (≈ -0.04em). Apply alongside
+    /// `display(_:)` at the use site, e.g. `.tracking(StrandFont.displayTracking(72))`.
+    public static func displayTracking(_ size: CGFloat = 72) -> CGFloat {
+        -size * 0.04
+    }
+
+    /// A Helvetica-Neue numeric style at an arbitrary size/weight — the house
     /// numeral. Tabular so live values align. Use anywhere a score/number is shown.
     public static func rounded(_ size: CGFloat, weight: Font.Weight = .bold) -> Font {
-        .system(size: size, weight: weight, design: .rounded).monospacedDigit()
+        helvetica(size, weight: weight).monospacedDigit()
     }
 
     /// Title1 28 / Bold.
@@ -66,17 +72,17 @@ public enum StrandFont {
 
     // MARK: Numeric variants (tabular digits)
 
-    /// A numeric style at an arbitrary size/weight, for live values — SF Pro
-    /// **Rounded** (Bevel), tabular digits. This is the tile/value numeral.
+    /// A numeric style at an arbitrary size/weight, for live values — Helvetica
+    /// Neue, tabular digits. This is the tile/value numeral.
     public static func number(_ size: CGFloat, weight: Font.Weight = .semibold) -> Font {
-        .system(size: size, weight: weight, design: .rounded).monospacedDigit()
+        helvetica(size, weight: weight).monospacedDigit()
     }
 
-    /// Rounded-design body number — for inline live values that should align.
-    public static let bodyNumber = Font.system(size: 15, weight: .medium, design: .rounded).monospacedDigit()
+    /// Helvetica-Neue body number — for inline live values that should align.
+    public static let bodyNumber = helvetica(15, weight: .medium).monospacedDigit()
 
-    /// Rounded-design caption number — for small live values (sparklines, chips).
-    public static let captionNumber = Font.system(size: 12, weight: .medium, design: .rounded).monospacedDigit()
+    /// Helvetica-Neue caption number — for small live values (sparklines, chips).
+    public static let captionNumber = helvetica(12, weight: .medium).monospacedDigit()
 
     /// Mono at an arbitrary size.
     public static func mono(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
