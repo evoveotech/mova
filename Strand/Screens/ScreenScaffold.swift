@@ -11,15 +11,6 @@ struct ScreenScaffold<Content: View, Trailing: View>: View {
     /// (the standard iPhone gesture for a data dashboard). Defaults to nil so callers that
     /// don't opt in are unaffected — and on macOS `.refreshable` surfaces no affordance.
     var onRefresh: (() async -> Void)? = nil
-    /// Lazily materialise the content column. When `true` the inner stack is a `LazyVStack`,
-    /// so a screen whose content ends in a long `ForEach` only builds the cards on screen
-    /// rather than all of them up-front — the fix for Intelligence "ALL" freezing on an
-    /// 800+ day imported history (#345). Defaults to `false` so every existing caller keeps
-    /// the eager `VStack` and its identical layout/scroll behaviour.
-    var lazy: Bool = false
-    /// Optional element pinned to the header's trailing edge (e.g. the strap-battery badge on Today).
-    /// Defaults to `EmptyView` via the convenience init below, so other screens are unaffected.
-    @ViewBuilder var trailing: () -> Trailing
     @ViewBuilder var content: () -> Content
 
     // iPad runs the shared screens full-screen, where an uncapped column gives 120+ character lines
@@ -35,9 +26,6 @@ struct ScreenScaffold<Content: View, Trailing: View>: View {
             column
             .padding(28)
             #if os(iOS)
-            // The tab bar floats over the scroll content, so the last card sat hidden behind it.
-            // Reserve extra bottom scroll room so every screen's final card clears the floating bar.
-            .padding(.bottom, NoopMetrics.tabBarClearance)
             // iPad: cap the readable column, then centre it in the full-width scroll viewport.
             // iPhone (.compact): the inner frame is .infinity/.leading, identical to before.
             .frame(maxWidth: hSizeClass == .regular ? 700 : .infinity,
@@ -49,50 +37,6 @@ struct ScreenScaffold<Content: View, Trailing: View>: View {
         }
         .background(StrandPalette.surfaceBase)
         .modifier(RefreshableIfNeeded(onRefresh: onRefresh))
-    }
-
-    /// The header + content column. `lazy` swaps the eager `VStack` for a `LazyVStack` so a long
-    /// trailing `ForEach` (Intelligence "ALL") builds cards on demand instead of all at once. The
-    /// alignment/spacing/header are identical in both branches, so the non-lazy path is byte-for-byte
-    /// the previous layout. `@ViewBuilder` lets the two stack types resolve to one opaque return.
-    @ViewBuilder private var column: some View {
-        if lazy {
-            LazyVStack(alignment: .leading, spacing: 20) {
-                if title != nil || subtitle != nil { header }
-                content()
-            }
-        } else {
-            VStack(alignment: .leading, spacing: 20) {
-                if title != nil || subtitle != nil { header }
-                content()
-            }
-        }
-    }
-
-    private var header: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                if let title {
-                    Text(title).font(StrandFont.title1).foregroundStyle(StrandPalette.textPrimary)
-                }
-                if let subtitle {
-                    Text(subtitle).font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
-                }
-            }
-            Spacer(minLength: 0)
-            trailing()
-        }
-    }
-}
-
-extension ScreenScaffold where Trailing == EmptyView {
-    /// Convenience init for the common case with no header trailing element — keeps every existing
-    /// call site (which never passed `trailing`) source-compatible.
-    init(title: LocalizedStringKey?, subtitle: LocalizedStringKey? = nil,
-         onRefresh: (() async -> Void)? = nil, lazy: Bool = false,
-         @ViewBuilder content: @escaping () -> Content) {
-        self.init(title: title, subtitle: subtitle, onRefresh: onRefresh, lazy: lazy,
-                  trailing: { EmptyView() }, content: content)
     }
 }
 

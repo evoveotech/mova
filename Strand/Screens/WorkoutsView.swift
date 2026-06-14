@@ -46,36 +46,6 @@ struct WorkoutsView: View {
     @State private var range: Range = .all
     private let usesPreviewRows: Bool
 
-    // iPhone (.compact) can't fit the labelled "Add workout" button beside the 5-segment range pill —
-    // the button got crushed into a tall sliver (#234/#339). Stack them there; iPad/Mac keep one row.
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var hSizeClass
-    #endif
-
-    /// The add/edit sheet target: `.some(nil)` = add a new workout, `.some(row)` = edit `row`,
-    /// `nil` = sheet closed. Wrapped in Identifiable so `.sheet(item:)` can drive presentation.
-    @State private var sheet: WorkoutSheetTarget?
-
-    /// The read-only detail screen target — a tapped session. Drives a `.sheet(item:)` separate from
-    /// the add/edit sheet so a primary tap (detail) and the ••• menu (edit) never collide. (#410)
-    @State private var detail: WorkoutDetailTarget?
-
-    /// A transient one-line note shown after a manual save / relabel for a sport that already has a
-    /// solid/building ActivityCost entry — "Sessions like this usually …" (#439). Auto-clears.
-    @State private var postLogNote: String?
-
-    /// Wraps the optional edited row so `.sheet(item:)` can present add (editing == nil) or edit.
-    private struct WorkoutSheetTarget: Identifiable {
-        let editing: WorkoutRow?
-        let id = UUID()
-    }
-
-    /// Wraps a tapped row so `.sheet(item:)` can present its detail screen.
-    private struct WorkoutDetailTarget: Identifiable {
-        let row: WorkoutRow
-        let id = UUID()
-    }
-
     /// The add/edit sheet target: `.some(nil)` = add a new workout, `.some(row)` = edit `row`,
     /// `nil` = sheet closed. Wrapped in Identifiable so `.sheet(item:)` can drive presentation.
     @State private var sheet: WorkoutSheetTarget?
@@ -143,36 +113,6 @@ struct WorkoutsView: View {
                 range = defaultRange(for: allRows)
                 seededInitialRange = true
             }
-        }
-        .sheet(item: $sheet) { target in
-            ManualWorkoutSheet(editing: target.editing) { row, replacing in
-                Task {
-                    await repo.saveManualWorkout(row, replacing: replacing)
-                    await reload()
-                    // Post-log note (#439): if this sport now has a solid/building recovery-cost
-                    // entry, surface its personal-pattern sentence as a transient caption.
-                    await showPostLogNote(forSport: WorkoutSource.displaySport(row.sport))
-                }
-            }
-        }
-        .sheet(item: $detail) { target in
-            // These shared screens aren't hosted in a per-screen NavigationStack, so the read-only
-            // detail rides its own NavigationStack inside the sheet (the Done toolbar item + iOS
-            // grabber give the dismiss affordances). Mirrors HealthView presenting MetricDetailView.
-            NavigationStack {
-                WorkoutDetailView(row: target.row)
-                    .environmentObject(repo)
-            }
-            #if os(iOS)
-            .noopSheetPresentation(largeFirst: true)
-            #else
-            .frame(width: 620, height: 720)
-            #endif
-        }
-        // #459: the in-exercise view, presented when Start Workout is tapped here (same screen LiveView
-        // shows). activeWorkout is global on AppModel, so ending it from either surface stays in sync.
-        .sheet(isPresented: $showLiveWorkout) {
-            LiveWorkoutView(onClose: { showLiveWorkout = false })
         }
         .sheet(item: $sheet) { target in
             ManualWorkoutSheet(editing: target.editing) { row, replacing in
