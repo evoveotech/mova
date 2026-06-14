@@ -73,34 +73,25 @@ import kotlin.math.sin
 // Every screen composes ONLY these. Fixed dimensions + one spacing scale guarantee
 // the uniform, instrument-grade look from the reference.
 
-// MARK: - Frosted card surface (Titanium & Gold) + NoopCard
+// MARK: - Frosted card surface (Bevel) + NoopCard
 //
-// The card surface: a deep-navy fill (cardFillTop → cardFillBottom), rounded corners, a
-// very faint DIAGONAL accent-gradient wash and a flat 1px hairline border — NO shadow
-// (Titanium & Gold cards sit flat on the navy field; depth comes from the hairline + fill,
-// not a drop shadow). `Modifier.frostedCardSurface(tint = …)` is the one place the look
-// lives so NoopCard / ad-hoc surfaces all share it. Pass a domain tint (or null for the
-// neutral gold wash).
+// The Bevel card surface: a dark blue-black fill (cardFillTop → cardFillBottom),
+// rounded corners, a subtle DIAGONAL accent-gradient wash, a hairline rgba(255,255,
+// 255,0.06) border and a soft shadow. `Modifier.frostedCardSurface(tint = …)` is the
+// one place the look lives so NoopCard / ad-hoc surfaces all share it. Pass a domain
+// tint (or null for the neutral brand-green wash).
 
 /**
- * Paint the frosted-card surface (navy fill + faint diagonal accent wash + flat hairline
- * border, no shadow) behind the content. [tint] colours the wash + border bias; null uses a
- * near-neutral gold wash. Drawn with `drawBehind` so the animation/recomposition of the card's
+ * Paint the Bevel frosted-card surface (fill + diagonal accent wash + hairline border)
+ * behind the content. [tint] colours the wash + border bias; null uses a near-neutral
+ * brand-green wash. Drawn with `drawBehind` so the animation/recomposition of the card's
  * content never reaches this surface subtree. Mirrors StrandDesign's FrostedCardSurface.
  */
 fun Modifier.frostedCardSurface(
     tint: Color? = null,
     cornerRadius: Dp = Metrics.cardRadius,
     washStrength: Float = 1f,
-): Modifier = this
-    // Elevation idiom: DARK is flat (the hairline + hue carry the edge). LIGHT raises the white card
-    // off the warm-paper canvas with a soft drop shadow — the hairline alone is too faint on paper.
-    .then(
-        if (Palette.isLight)
-            Modifier.shadow(elevation = 6.dp, shape = RoundedCornerShape(cornerRadius), clip = false)
-        else Modifier
-    )
-    .drawBehind {
+): Modifier = this.drawBehind {
     val wash = tint ?: Palette.accent
     val radiusPx = cornerRadius.toPx()
     val corner = androidx.compose.ui.geometry.CornerRadius(radiusPx, radiusPx)
@@ -113,12 +104,12 @@ fun Modifier.frostedCardSurface(
         ),
         cornerRadius = corner,
     )
-    // 2) Faint diagonal accent hue wash over the navy fill (top-leading → bottom-trailing).
+    // 2) Subtle diagonal accent wash over the dark fill (top-leading → bottom-trailing).
     drawRoundRect(
         brush = Brush.linearGradient(
             colorStops = arrayOf(
-                0.0f to wash.copy(alpha = 0.08f * washStrength),
-                0.5f to wash.copy(alpha = 0.02f * washStrength),
+                0.0f to wash.copy(alpha = 0.10f * washStrength),
+                0.5f to wash.copy(alpha = 0.03f * washStrength),
                 1.0f to Color.Transparent,
             ),
             start = Offset(0f, 0f),
@@ -126,13 +117,13 @@ fun Modifier.frostedCardSurface(
         ),
         cornerRadius = corner,
     )
-    // 3) Flat 1px hairline border (no shadow) with a faint top sheen + accent bias.
+    // 3) Hairline border with a faint diagonal sheen + accent bias.
     drawRoundRect(
         brush = Brush.linearGradient(
             colorStops = arrayOf(
-                0.0f to Palette.hairlineStrong.copy(alpha = 0.55f),
-                0.5f to Palette.hairline,
-                1.0f to wash.copy(alpha = 0.14f),
+                0.0f to Color.White.copy(alpha = 0.08f),
+                0.5f to Palette.hairline.copy(alpha = 0.9f),
+                1.0f to wash.copy(alpha = 0.10f),
             ),
             start = Offset(0f, 0f),
             end = Offset(size.width, size.height),
@@ -142,11 +133,11 @@ fun Modifier.frostedCardSurface(
     )
 }
 
-// MARK: - NoopCard — the one card surface (Titanium & Gold frosted card, 16dp radius)
+// MARK: - NoopCard — the one card surface (Bevel frosted card, 16dp radius)
 //
 // PUBLIC API is unchanged (modifier, padding, content); an optional [tint] was ADDED
 // (defaulted null) so callers can opt into a per-domain accent wash without breaking
-// existing call sites. Every existing NoopCard re-skins to the navy fill + flat hairline.
+// existing call sites. Every existing NoopCard re-skins to the frosted Bevel surface.
 
 @Composable
 fun NoopCard(
@@ -384,9 +375,7 @@ fun TrendChip(text: String, color: Color = Palette.textTertiary, modifier: Modif
     val symbol = when {
         t.startsWith("+") || t.startsWith("▲") || t.lowercase().startsWith("up") -> "▲"
         t.startsWith("-") || t.startsWith("−") || t.startsWith("▼") || t.lowercase().startsWith("down") -> "▼"
-        // No sign → a plain magnitude (e.g. a workout's "874 kcal"), not a trend: show NO direction
-        // glyph. Previously this fell to "–", whose leading dash read as a negative ("-874 kcal" — #41).
-        else -> null
+        else -> "–"
     }
     Row(
         modifier = modifier
@@ -396,7 +385,7 @@ fun TrendChip(text: String, color: Color = Palette.textTertiary, modifier: Modif
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        if (symbol != null) Text(symbol, style = NoopType.captionNumber.copy(fontSize = 8.sp, fontWeight = FontWeight.Bold), color = color)
+        Text(symbol, style = NoopType.captionNumber.copy(fontSize = 8.sp, fontWeight = FontWeight.Bold), color = color)
         Text(text, style = NoopType.captionNumber, color = color, maxLines = 1)
     }
 }
@@ -406,38 +395,6 @@ fun TrendChip(text: String, color: Color = Palette.textTertiary, modifier: Modif
 // PUBLIC API unchanged (label, value, caption, accent, delta, deltaColor); an optional
 // [tint] was ADDED (defaulted to the accent) so each tile reads as part of its colour
 // world via a faint card wash. The delta now renders as a TrendChip.
-
-// MARK: - AutoSizeValue — a single-line value that SHRINKS to fit instead of truncating
-//
-// Compose (BOM 2024.06) has no `TextAutoSize`, and the metric/workout tiles are narrow with a
-// trailing sparkline or kcal chip — so a value like "1h 52m" or a tile number was ellipsizing to
-// "1…" (#319/#332). This steps the font down (to a 0.6× floor, matching the Swift tile's
-// minimumScaleFactor) until the text fits one line, then holds. Resets when the text/style changes.
-@Composable
-internal fun AutoSizeValue(
-    text: String,
-    style: TextStyle,
-    color: Color,
-    modifier: Modifier = Modifier,
-    minScale: Float = 0.6f,
-) {
-    var scale by remember(text, style) { mutableStateOf(1f) }
-    Text(
-        text = text,
-        color = color,
-        style = style,
-        fontSize = style.fontSize * scale,
-        maxLines = 1,
-        softWrap = false,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier,
-        onTextLayout = { result ->
-            if (result.didOverflowWidth && scale > minScale) {
-                scale = maxOf(minScale, scale - 0.08f)
-            }
-        },
-    )
-}
 
 @Composable
 fun StatTile(
@@ -460,17 +417,16 @@ fun StatTile(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Value takes priority width and SHRINKS to fit (down to 0.6×) rather than
-                // truncating to "1…", matching the Swift tile's minimumScaleFactor (#319/#332).
-                // The chip keeps its intrinsic size at the end.
-                AutoSizeValue(
+                Text(
                     value,
                     style = NoopType.number(26f),
                     color = accent,
-                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
+                Spacer(Modifier.weight(1f))
                 if (delta != null) {
-                    Spacer(Modifier.width(8.dp))
                     TrendChip(text = delta, color = deltaColor)
                 }
             }
@@ -529,13 +485,14 @@ fun <T> SegmentedPillControl(
     ) {
         items.forEach { item ->
             val selected = item == selection
-            // Selected segment is SELECTION CHROME → follows the accent: a gold gradient + gold-deep ink
-            // on dark; a flat blue accent + white ink on light (so light selection matches the blue
-            // chrome, not gold). Unselected stays clear with tertiary text.
+            // Selected segment fills with the brand-green gradient (accentHover → accent) and a
+            // soft green glow, mirroring StrandDesign's SegmentedPillControl; unselected stays clear.
             val pillShape = RoundedCornerShape(50)
             val pillBg = if (selected) {
-                if (Palette.isLight) Modifier.background(Palette.accent, pillShape)
-                else Modifier.background(Brush.linearGradient(*Palette.goldGradient.toTypedArray()), pillShape)
+                Modifier.background(
+                    Brush.verticalGradient(listOf(Palette.accentHover, Palette.accent)),
+                    pillShape,
+                )
             } else {
                 Modifier
             }
@@ -555,23 +512,18 @@ fun <T> SegmentedPillControl(
 
 // MARK: - BevelGauge (NEW) — the layered ring gauge primitive
 //
-// The shared instrument behind RecoveryRing and StrainGauge: an open gauge with
+// The shared instrument behind RecoveryRing and StrainGauge: a 240° open gauge with
 //   • a soft frosted inner disc (subtle radial fill, hairline rim)
 //   • a faint full-span track ring
 //   • a gradient-stroked progress arc (sweep gradient over the domain ramp)
 //   • a soft outer BLOOM whose intensity scales with the fill (breathing pulse)
 //   • a GLOWING end-cap dot at the arc tip (coloured halo + white core)
-//   • a centred big bold number with an optional wordmark / caption / state word
+//   • a centred big rounded-bold number with an optional caption + state word
 //
 // It owns no domain logic — callers pass the fraction, the ramp stops, the tip colour
 // and the centre read-out strings. RecoveryRing / StrainGauge keep their own public
 // signatures and delegate here, so every screen re-skins without a call-site change.
-//
-// The geometry defaults to the Bevel 240° instrument (gap at the bottom). Three optional
-// params (defaulted, so every existing call site is untouched) let the RecoveryRing brand
-// glyph diverge: [startDeg]/[spanDeg] override the arc (it uses −90° / ~288° = open ~80%
-// ring, clockwise), [coreDot] paints a SOLID gold core dot at the centre, and [wordmark]
-// stamps a micro ALL-CAPS "NOOP" above the number. Mirrors StrandDesign/BevelGauge.swift.
+// Mirrors StrandDesign/BevelGauge.swift.
 
 @Composable
 fun BevelGauge(
@@ -592,6 +544,8 @@ fun BevelGauge(
     wordmark: String? = null,    // RecoveryRing brand glyph: micro ALL-CAPS mark above the number
 ) {
     val frac = fraction.toFloat().coerceIn(0f, 1f)
+    val startDeg = 150f          // lower-left
+    val spanDeg = 240f           // 240° open gauge, gap centered at bottom
 
     val animatedFraction by animateFloatAsState(
         targetValue = frac,
@@ -639,9 +593,7 @@ fun BevelGauge(
                     )
 
                     // Outer bloom — a soft, lower-opacity wide arc (drawn first, under the track).
-                    // A glow only reads on the dark canvas; on the white light card it just smears the
-                    // edge, so it's suppressed there (the deepened arc carries the ring on its own).
-                    if (animatedFraction > 0.001f && !Palette.isLight) {
+                    if (animatedFraction > 0.001f) {
                         drawArc(
                             brush = sweep,
                             startAngle = startDeg,
@@ -649,8 +601,8 @@ fun BevelGauge(
                             useCenter = false,
                             topLeft = topLeft,
                             size = arcSize,
-                            style = Stroke(width = stroke * 1.15f, cap = StrokeCap.Round),
-                            alpha = bloomOpacity * 0.4f,
+                            style = Stroke(width = stroke * 1.7f, cap = StrokeCap.Round),
+                            alpha = bloomOpacity,
                         )
                     }
 
@@ -677,28 +629,21 @@ fun BevelGauge(
                             style = sweepStroke,
                         )
 
-                        // Clean Material end-cap: a small solid coloured dot + white core, no soft halo.
+                        // Glowing end-cap dot at the arc tip: coloured halo + white core.
                         val tipAngle = Math.toRadians((startDeg + spanDeg * animatedFraction).toDouble())
                         val bead = Offset(
                             center.x + radius * cos(tipAngle).toFloat(),
                             center.y + radius * sin(tipAngle).toFloat(),
                         )
-                        drawCircle(color = tipColor, radius = stroke * 0.7f, center = bead)
-                        drawCircle(color = Palette.tipCore, radius = stroke * 0.3f, center = bead)
-                    }
-
-                    // Brand glyph core: a small solid gold dot at the very centre — but ONLY in the
-                    // glyph-only lock-up (logo / nav). When a number is shown the dot sits behind the
-                    // digits and muddies them (community feedback at the v3 launch), so suppress it
-                    // whenever showsLabel — leaving a clean ring + number + micro-NOOP wordmark.
-                    if (coreDot != null && !showsLabel) {
-                        drawCircle(color = coreDot, radius = stroke * 0.40f, center = center)
+                        drawCircle(color = tipColor.copy(alpha = 0.35f), radius = stroke * 1.3f, center = bead)
+                        drawCircle(color = tipColor.copy(alpha = 0.7f), radius = stroke * 0.85f, center = bead)
+                        drawCircle(color = Color.White, radius = stroke * 0.33f, center = bead)
                     }
                 },
         )
 
         if (showsLabel) {
-            // Big bold number ≈ diameter * 0.30.
+            // Big rounded-bold number ≈ diameter * 0.30.
             val numberSp = diameter.value * 0.30f
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 // Micro ALL-CAPS NOOP wordmark above the number (RecoveryRing brand glyph).
@@ -748,84 +693,12 @@ fun BevelGauge(
     }
 }
 
-// MARK: - RecoveryRing (Titanium & Gold brand glyph) — THE signature Charge / Rest component
+// MARK: - RecoveryRing (Bevel layered gauge) — THE signature Charge / Rest component
 //
 // PUBLIC API is unchanged (score, supporting, diameter, lineWidth, showsLabel); it now
 // delegates its visuals to [BevelGauge]. An optional [valueFormat] was ADDED (defaulted)
 // so the Rest hero can show "Rest 87" while Charge keeps the bare number — same shape as
-// the macOS RecoveryRing.valueFormat. The state word + tip colour sample the recovery (gold)
-// ramp. Unlike the Bevel 240° gauge it draws the BRAND GLYPH: an open ~80% ring starting at
-// −90° (12 o'clock) clockwise, a solid gold centre core dot and a micro "NOOP" wordmark.
-
-// MARK: - GlowRing — crisp WHOOP-style score ring (Compose parity with iOS StrandDesign.GlowRing, #23)
-//
-// A clean solid arc with round caps over a clearly-visible full-circle track, a bold centred number
-// that counts up from 0, and a tight low-alpha glow hugging the arc. The arc springs in from 12
-// o'clock and re-animates when the value changes (day nav). minSdk-safe (no RenderEffect blur).
-@Composable
-fun GlowRing(
-    fraction: Float,
-    value: Double,
-    color: Color,
-    diameter: Dp,
-    lineWidth: Dp,
-    modifier: Modifier = Modifier,
-    showsLabel: Boolean = true,
-    format: (Double) -> String = { it.toInt().toString() },
-) {
-    val target = fraction.coerceIn(0f, 1f)
-    var started by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { started = true }
-    val animFraction by animateFloatAsState(
-        targetValue = if (started) target else 0f,
-        animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
-        label = "glowring-fraction",
-    )
-    val animValue by animateFloatAsState(
-        targetValue = if (started) value.toFloat() else 0f,
-        animationSpec = tween(durationMillis = 850, easing = FastOutSlowInEasing),
-        label = "glowring-value",
-    )
-    val trackColor = Palette.textPrimary.copy(alpha = 0.10f)
-    Box(modifier = modifier.size(diameter), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val stroke = lineWidth.toPx()
-            val inset = stroke / 2f
-            // Always draw a CIRCLE: size the arc off the smaller box dimension and centre it, so a
-            // non-square box (e.g. a hero ring the Row squeezes horizontally) never renders an ellipse.
-            val d = minOf(size.width, size.height)
-            val arcSize = Size(d - stroke, d - stroke)
-            val tl = Offset((size.width - d) / 2f + inset, (size.height - d) / 2f + inset)
-            // Full-circle track so the arc reads as a fraction of a circle (like WHOOP).
-            drawArc(
-                color = trackColor, startAngle = 0f, sweepAngle = 360f, useCenter = false,
-                topLeft = tl, size = arcSize, style = Stroke(width = stroke, cap = StrokeCap.Round),
-            )
-            val sweep = animFraction.coerceIn(0.0001f, 1f) * 360f
-            // Tight glow — a wider, low-alpha arc under the crisp one (minSdk-safe, no RenderEffect).
-            drawArc(
-                color = color.copy(alpha = 0.38f), startAngle = -90f, sweepAngle = sweep, useCenter = false,
-                topLeft = tl, size = arcSize, style = Stroke(width = stroke * 1.5f, cap = StrokeCap.Round),
-            )
-            // The crisp, solid arc — from 12 o'clock clockwise.
-            drawArc(
-                color = color, startAngle = -90f, sweepAngle = sweep, useCenter = false,
-                topLeft = tl, size = arcSize, style = Stroke(width = stroke, cap = StrokeCap.Round),
-            )
-        }
-        if (showsLabel) {
-            Text(
-                text = format(animValue.toDouble()),
-                style = TextStyle(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = (diameter.value * 0.34f).sp,
-                    color = Palette.textPrimary,
-                ),
-                maxLines = 1,
-            )
-        }
-    }
-}
+// the macOS RecoveryRing.valueFormat. The state word + tip colour sample the recovery ramp.
 
 @Composable
 fun RecoveryRing(
@@ -847,48 +720,32 @@ fun RecoveryRing(
         diameter = diameter,
         lineWidth = lineWidth,
         showsLabel = showsLabel,
-        // Brand-glyph geometry: open ~80% ring (288° of 360°), 12-o'clock start, clockwise,
-        // plus the solid gold core dot + micro NOOP wordmark that mark the recovery hero.
-        startDeg = -90f,
-        spanDeg = 288f,
-        coreDot = Palette.gold,
-        wordmark = "NOOP",
         modifier = modifier,
     )
 }
 
-// MARK: - StrainGauge (NEW) — the Effort hero gauge
+// MARK: - StrainGauge (NEW) — the Effort hero gauge on the 0–21 scale
 //
-// The Effort sibling of RecoveryRing: a [BevelGauge] over the amber strain ramp. The arc fills to
-// strain/outOf, with an "of N" caption naming the scale max. `outOf` is the maximum of the scale the
-// passed [strain] is ON (default 21, WHOOP's Day-Strain axis). The Effort hero passes the value already
-// converted to the user's selected display scale (#313) plus its matching max (100 or 21) and an optional
-// [valueText] override for the centre numeral, so the arc, number and caption all read on one scale rather
-// than being hardcoded to 0–21. Stays scale-agnostic — the caller owns the conversion (EffortScale is an
-// app concern). Mirrors StrandDesign's StrainGauge so the hero row reads as three matched instruments
-// (Charge gold · Effort amber · Rest blue).
+// The Effort sibling of RecoveryRing: a [BevelGauge] over the amber strain ramp, with
+// the centre number on WHOOP's 0–21 axis and an "of 21" caption. The arc fills to
+// strain/21. Mirrors StrandDesign's StrainGauge so the hero row reads as three matched
+// instruments (Charge green · Effort amber · Rest indigo).
 
 @Composable
 fun StrainGauge(
     strain: Double,
     modifier: Modifier = Modifier,
-    outOf: Double = 21.0,
-    valueText: String? = null,
     diameter: Dp = 240.dp,
     lineWidth: Dp = 16.dp,
     showsLabel: Boolean = true,
 ) {
-    val clamped = strain.coerceIn(0.0, outOf)
-    val fraction = if (outOf > 0) clamped / outOf else 0.0
+    val clamped = strain.coerceIn(0.0, 21.0)
     BevelGauge(
-        fraction = fraction,
+        fraction = clamped / 21.0,
         stops = Palette.strainStops,
-        // Tip tint sampled by the fill FRACTION so it spans the full ember→amber ramp identically on the
-        // 0–100 and 0–21 display scales (a maxed gauge reaches the bright-amber peak, not a stuck ember).
-        tipColor = Palette.effortTint(fraction),
-        numberText = valueText
-            ?: if (clamped % 1.0 == 0.0) clamped.toInt().toString() else String.format(java.util.Locale.US, "%.1f", clamped),
-        captionText = "of ${outOf.toInt()}",
+        tipColor = Palette.strainColor((clamped / 21.0) * 100.0),
+        numberText = if (clamped % 1.0 == 0.0) clamped.toInt().toString() else String.format(java.util.Locale.US, "%.1f", clamped),
+        captionText = "of 21",
         diameter = diameter,
         lineWidth = lineWidth,
         showsLabel = showsLabel,
@@ -930,30 +787,26 @@ fun ScenicHeroBackground(
             if (domain != null) {
                 drawRect(
                     brush = Brush.radialGradient(
-                        colors = listOf(domain.glow.copy(alpha = 0.06f), Color.Transparent),
+                        colors = listOf(domain.glow.copy(alpha = 0.18f), Color.Transparent),
                         center = Offset(w * 0.5f, h * 0.30f),
                         radius = maxOf(w, h) * 0.6f,
                     ),
                 )
             }
 
-            // Deterministic starfield — fixed positions/sizes so it can't flicker. A night-sky field
-            // only belongs on the dark hero; on the warm-paper light field it reads as dirt, so it's
-            // suppressed there (the radial + domain bloom carry the light hero alone).
-            if (!Palette.isLight) {
-                val wi = maxOf(1, w.toInt())
-                val topBand = maxOf(1, (h * 0.55f).toInt())
-                for (i in 0 until starCount) {
-                    val x = ((i * 73 + 31) % wi).toFloat()
-                    val y = (18 + ((i * 41) % topBand)).toFloat()
-                    val r = if (i % 9 == 0) 1.3f else 0.7f
-                    val alpha = if (i % 5 == 0) 0.34f else 0.18f
-                    drawCircle(
-                        color = Palette.scenicStar.copy(alpha = alpha),
-                        radius = r,
-                        center = Offset(x, y),
-                    )
-                }
+            // Deterministic starfield — fixed positions/sizes so it can't flicker.
+            val wi = maxOf(1, w.toInt())
+            val topBand = maxOf(1, (h * 0.55f).toInt())
+            for (i in 0 until starCount) {
+                val x = ((i * 73 + 31) % wi).toFloat()
+                val y = (18 + ((i * 41) % topBand)).toFloat()
+                val r = if (i % 9 == 0) 1.3f else 0.7f
+                val alpha = if (i % 5 == 0) 0.34f else 0.18f
+                drawCircle(
+                    color = Palette.scenicStar.copy(alpha = alpha),
+                    radius = r,
+                    center = Offset(x, y),
+                )
             }
 
             // Bottom fade so a hero number / card reads cleanly over the field.
