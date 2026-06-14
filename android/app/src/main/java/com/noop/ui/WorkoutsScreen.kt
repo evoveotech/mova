@@ -129,10 +129,9 @@ fun WorkoutsScreen(vm: AppViewModel) {
                 onSelect = { range = it },
                 onAdd = { dialog = DialogTarget(null) },
             )
-            postLogNote?.let { PostLogNoteBanner(it) }
             EffortHero(rows = windowRows, effectiveRange = resolved, groups = groups)
             SummarySection(rows = windowRows, effectiveRange = resolved, groups = groups)
-            BreakdownSection(groups)
+            BreakdownSection(groups = groups, rows = windowRows)
             ZonesSection(windowRows)
             SessionsSection(
                 rows = windowRows,
@@ -261,9 +260,7 @@ private fun EffortHero(
                 ) {
                     Overline("Typical effort", color = Palette.effortColor)
                     StrainGauge(
-                        strain = UnitFormatter.effortValue(avgStrain, effortScale),
-                        outOf = if (effortScale == EffortScale.WHOOP) 21.0 else 100.0,
-                        valueText = UnitFormatter.effortDisplay(avgStrain, effortScale),
+                        strain = (avgStrain / 100.0) * 21.0,
                         diameter = 140.dp,
                         lineWidth = 14.dp,
                         showsLabel = strains.isNotEmpty(),
@@ -465,7 +462,7 @@ private fun ZonesSection(rows: List<WorkoutRow>) {
             overline = "Whoop import",
             trailing = "${z.sessionsWithZones} of ${rows.size} session${if (rows.size == 1) "" else "s"}",
         )
-        NoopCard {
+        NoopCard(tint = Palette.effortColor) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Proportional stacked bar — the Hypnogram geometry with zone colors.
                 SegmentBar(
@@ -783,8 +780,26 @@ private fun ManualWorkoutDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
         title = {
-            Text(if (editing == null) "Add Workout" else "Edit Workout",
-                style = NoopType.title2, color = Palette.textPrimary)
+            // A small Effort-world glyph so the dialog reads as part of the workouts (amber) world.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(Palette.effortColor.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Filled.DirectionsRun,
+                        contentDescription = null,
+                        tint = Palette.effortColor,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(if (editing == null) "Add Workout" else "Edit Workout",
+                    style = NoopType.title2, color = Palette.textPrimary)
+            }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

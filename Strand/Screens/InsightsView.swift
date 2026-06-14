@@ -101,22 +101,6 @@ struct InsightsView: View {
         }
     }
 
-    /// One personal-experiment window length (and the matching baseline span).
-    private enum ExperimentLength: Int, CaseIterable, Identifiable {
-        case oneWeek = 7
-        case twoWeeks = 14
-        case fourWeeks = 28
-
-        var id: Int { rawValue }
-        var label: String {
-            switch self {
-            case .oneWeek:  return "7d"
-            case .twoWeeks: return "14d"
-            case .fourWeeks: return "28d"
-            }
-        }
-    }
-
     @State private var outcome: Outcome = .recovery
 
     // MARK: Personal-experiment state (LOCAL ONLY — UserDefaults-backed, single user)

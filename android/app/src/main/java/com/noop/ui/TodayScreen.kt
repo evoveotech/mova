@@ -1599,14 +1599,14 @@ private fun SparkStatTile(
 
 @Composable
 private fun IllnessBanner(message: String) {
-    val shape = RoundedCornerShape(Metrics.cornerSm)
+    // Frosted Bevel warning card (amber tint) — matches the Swift HealthAlertBanner.
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Palette.statusWarning.copy(alpha = StrandAlpha.warningFill), shape)
-            .border(Metrics.divider, Palette.statusWarning.copy(alpha = StrandAlpha.warningBorder), shape)
+            .clip(RoundedCornerShape(Metrics.cardRadius))
+            .frostedCardSurface(tint = Palette.statusWarning, cornerRadius = Metrics.cardRadius)
             .padding(Metrics.space14),
-        horizontalArrangement = Arrangement.spacedBy(Metrics.space10),
+        horizontalArrangement = Arrangement.spacedBy(Metrics.space12),
         verticalAlignment = Alignment.Top,
     ) {
         Box(

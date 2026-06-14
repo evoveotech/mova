@@ -269,13 +269,6 @@ private struct HeartRateSection: View {
                     .clipShape(RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous))
             }
         }
-        .onChangeCompat(of: displayHR) { newHR in
-            // Append each new live HR reading (with its arrival time) so the hero graph grows a
-            // continuous, time-stamped series — feeding the time x-axis (#198) and the #105 trace.
-            guard let v = newHR else { return }
-            hrHistory.append(LiveHRSample(date: Date(), bpm: Double(v)))
-            if hrHistory.count > 180 { hrHistory.removeFirst(hrHistory.count - 180) }
-        }
         .onChange(of: displayHR) { newHR in
             // Append each new live HR reading (with its arrival time) so the hero graph grows a
             // continuous, time-stamped series — feeding the time x-axis (#198) and the #105 trace.
@@ -439,6 +432,9 @@ private struct VitalsSection: View {
                 spacing: NoopMetrics.gap
             ) {
                 ForEach(readings) { v in
+                    // Each vital is a frosted, metric-tinted StatTile — matching Today's Key-Metrics
+                    // grid. `accent` carries the metric's colour world (rose RHR, purple HRV, cyan
+                    // SpO₂, amber skin temp), washing the card and tinting its spark trail to match.
                     StatTile(
                         label: "\(v.label)",
                         value: v.formattedValue ?? "—",

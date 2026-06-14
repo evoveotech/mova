@@ -163,7 +163,7 @@ private struct BreathingContent: View {
             statusRow
             orbCard
             controlRow
-            if let line = outcomeLine { outcomeFootnote(line) }
+            if let line = outcomeLine { outcomeCard(line) }
             readoutRow
             coherenceCard
             if !live.bonded { hapticHint }
@@ -261,6 +261,9 @@ private struct BreathingContent: View {
                         .foregroundStyle(StrandPalette.textSecondary)
                 }
 
+                // The breathing orb is the immersive hero: it floats over a calm Rest-world
+                // starfield, the scenic bloom deepening as the orb expands so the whole field
+                // breathes with the pace.
                 ZStack {
                     ScenicHeroBackground(domain: .rest, starCount: 56)
                         .clipShape(RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous))
@@ -314,6 +317,7 @@ private struct BreathingContent: View {
                     .strokeBorder(StrandPalette.restColor.opacity(0.28), lineWidth: 1)
                     .frame(width: maxDiameter, height: maxDiameter)
 
+                // Outer breathing halo — a Rest-world bloom that brightens as the orb expands.
                 Circle()
                     .fill(
                         RadialGradient(
@@ -328,6 +332,7 @@ private struct BreathingContent: View {
                     .blur(radius: 18)
                     .opacity(0.55 + 0.45 * Double(orbProgress))
 
+                // The orb body — soft indigo→periwinkle Rest gradient fill.
                 Circle()
                     .fill(
                         RadialGradient(
@@ -404,11 +409,49 @@ private struct BreathingContent: View {
         return nil
     }
 
-    private func outcomeFootnote(_ line: String) -> some View {
-        Text(line)
-            .font(StrandFont.footnote)
-            .foregroundStyle(StrandPalette.textSecondary)
-            .frame(maxWidth: .infinity, alignment: .center)
+    /// The session's HRV outcome as a frosted Rest-tinted card: a TrendChip for the
+    /// vs-start RMSSD change (when the core carries a signed %) beside the full read-out.
+    /// Presentation-only — the underlying `outcomeLine` String and bindings are unchanged.
+    private func outcomeCard(_ line: String) -> some View {
+        StrandCard(padding: 14, tint: StrandPalette.restColor) {
+            HStack(spacing: 10) {
+                Image(systemName: "wind")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(StrandPalette.restBright)
+                    .accessibilityHidden(true)
+                Text(line)
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                if let chip = outcomeTrend {
+                    TrendChip(text: chip.text, color: chip.color)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// The signed RMSSD-vs-start change pulled from the outcome core (e.g. "+18%"), for a
+    /// TrendChip. A rise in paced HRV reads positive; nil when no signed % is present
+    /// (abandoned / "—" / a "Last session:" line without a parseable lead). Display-only —
+    /// it parses the same String `outcomeLine` already shows, never new data.
+    private var outcomeTrend: (text: String, color: Color)? {
+        guard let source = endedOutcome ?? (lastStoredOutcome.isEmpty ? nil : lastStoredOutcome),
+              source != "—",
+              let pct = Self.leadingSignedPercent(source) else { return nil }
+        let sign = pct >= 0 ? "+" : "−"
+        let color = pct >= 0 ? StrandPalette.statusPositive : StrandPalette.textTertiary
+        return ("\(sign)\(abs(pct))% HRV", color)
+    }
+
+    /// Parse a leading "+18%"/"-7%" from an outcome core, returning the integer percent.
+    private static func leadingSignedPercent(_ s: String) -> Int? {
+        guard let pctRange = s.range(of: "%") else { return nil }
+        let head = s[s.startIndex..<pctRange.lowerBound]
+            .replacingOccurrences(of: "+", with: "")
+            .trimmingCharacters(in: .whitespaces)
+        return Int(head)
     }
 
     // MARK: - Readouts
@@ -431,8 +474,7 @@ private struct BreathingContent: View {
                         value: String(format: "%.1f", pace.bpm(lockedBpm: lockedBpm)),
                         unit: "br/min",
                         accent: StrandPalette.restBright,
-                        caption: String(format: "%.0f / %.0fs",
-                                        pace.inhale(lockedBpm: lockedBpm), pace.exhale(lockedBpm: lockedBpm)))
+                        caption: String(format: "%.0f / %.0fs", pace.inhale, pace.exhale))
         }
     }
 
@@ -474,6 +516,7 @@ private struct BreathingContent: View {
                     StatePill("\(coherenceLabel)", tone: coherenceTone, showsDot: true)
                 }
 
+                // A simple normalized bar — RMSSD mapped 0…120ms → 0…1, tinted with the Rest world.
                 GeometryReader { geo in
                     let frac = coherenceFraction
                     ZStack(alignment: .leading) {

@@ -139,6 +139,7 @@ fun AutomationsScreen(viewModel: AppViewModel) {
             icon = Icons.Filled.Alarm,
             title = "Smart alarm",
             blurb = "Wake to a buzz from the strap's own firmware alarm. Experimental — we haven't yet confirmed the strap reliably fires this wake on our side, so keep a backup alarm and don't rely on it alone.",
+            active = smartAlarm,
         ) {
             ToggleRow(
                 label = "Enable smart alarm",
@@ -183,6 +184,7 @@ fun AutomationsScreen(viewModel: AppViewModel) {
             icon = Icons.Filled.MonitorHeart,
             title = "Illness early-warning",
             blurb = "Watches your resting HR, HRV, skin temperature and respiration against your own 28-day baseline. On-device and approximate — informational only, not a diagnosis.",
+            active = illnessWatch,
         ) {
             ToggleRow(
                 label = "Watch for early-illness signs",

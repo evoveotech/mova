@@ -214,6 +214,7 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
                 },
             )
         }
+        }
     }
 }
 
@@ -228,7 +229,17 @@ private enum class OnboardingPage(val cta: String) {
     Profile("Save & continue"),
     Import("Continue"),
     Notifications("Continue"),
-    Done("Enter NOOP"),
+    Done("Enter NOOP");
+
+    /** The Bevel colour world the step's scenic hero is tinted toward — a gentle rotation so the
+     *  flow feels alive. Charge is the brand anchor; connection steps lean Effort, rest-y steps Rest. */
+    val domain: DomainTheme
+        get() = when (this) {
+            Welcome, WhatItDoes, Wear, Bonded, Done -> DomainTheme.Charge
+            Bluetooth, Connect -> DomainTheme.Effort
+            Expectations, Profile, Notifications -> DomainTheme.Rest
+            Import -> DomainTheme.Stress
+        }
 }
 
 // MARK: - Shell
@@ -324,9 +335,10 @@ private fun StepShell(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 title?.let {
+                    // Big SF-Rounded hero headline — the onboarding's first-impression voice.
                     Text(
                         it,
-                        style = NoopType.title1,
+                        style = NoopType.display(30f),
                         color = Palette.textPrimary,
                         textAlign = TextAlign.Center,
                     )
