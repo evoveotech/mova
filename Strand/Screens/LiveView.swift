@@ -66,6 +66,12 @@ struct LiveView: View {
                 // also appears in Settings). A 5/MG strap still bonded to the WHOOP app refuses pairing
                 // with "Encryption is insufficient" — this tells the user to free it and re-pair.
                 if let hint = live.pairingHint { pairingHintBanner(hint) }
+                // Primary Connect affordance, surfaced ABOVE the fold whenever there's no link. The real
+                // Scan & Connect control otherwise lives in `controls` (below the Signal Trust grid), so
+                // an offline user saw only inert copy up top. Gated purely on `!live.connected`, so it
+                // disappears the instant the radio connects. Shared with macOS — it reuses `scanButton`,
+                // which the wide layout already renders in `controls`.
+                if !live.connected { offlineConnectCallout }
                 bodyConsole
                 // Low-bandwidth fallback note (#80): the radio couldn't sustain the WHOOP 4 R10/R11 raw
                 // realtime burst, so live HR is riding the standard BLE Heart-Rate profile instead. Live HR
@@ -114,7 +120,9 @@ struct LiveView: View {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .center, spacing: 12) {
                     connectionPill
-                    SourceBadge(connectionModeBadge, tint: connectionModeColor)
+                    if showsModeBadge {
+                        SourceBadge(connectionModeBadge, tint: connectionModeColor)
+                    }
                     if live.backfilling {
                         SourceBadge("SYNCING \(live.syncChunksThisSession)", tint: StrandPalette.metricCyan)
                     }
@@ -124,7 +132,9 @@ struct LiveView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 12) {
                         connectionPill
-                        SourceBadge(connectionModeBadge, tint: connectionModeColor)
+                        if showsModeBadge {
+                            SourceBadge(connectionModeBadge, tint: connectionModeColor)
+                        }
                         if live.backfilling {
                             SourceBadge("SYNCING \(live.syncChunksThisSession)", tint: StrandPalette.metricCyan)
                         }
@@ -163,6 +173,15 @@ struct LiveView: View {
         if live.connected { return "CONNECTING" }
         if live.encryptedBond { return "PAIRED" }
         return "OFFLINE"
+    }
+
+    /// Whether to render the connection-mode SourceBadge. When fully offline the `connectionPill`
+    /// already reads "● Disconnected" in metricRose, so the duplicate rose "OFFLINE" badge is pure
+    /// redundancy — suppress it. We keep the badge for every informative state (FULL BOND / LIVE HR
+    /// ONLY / CONNECTING / PAIRED), where it adds signal beyond the pill. The gate matches exactly the
+    /// branch where `connectionModeBadge` would return "OFFLINE".
+    private var showsModeBadge: Bool {
+        !(!activeConnection && !live.connected && !live.encryptedBond)
     }
 
     private var connectionModeColor: Color {
@@ -296,9 +315,15 @@ struct LiveView: View {
             }
             rrStrip
             HStack(spacing: NoopMetrics.gap) {
-                liveProofMetric("R-R", rrSummary, StrandPalette.metricCyan)
-                liveProofMetric("Frame", live.lastFrameType ?? "—", StrandPalette.accent)
-                liveProofMetric("Event", live.lastEvent ?? "—", StrandPalette.statusWarning)
+                // Offline: show a muted "Offline" word (dimmed to textTertiary) instead of three bare
+                // accent-coloured em-dashes that read as broken live readouts. Once there's an active
+                // stream the real values (and their cyan/green/amber accents) return.
+                liveProofMetric("R-R", activeConnection ? rrSummary : "Offline",
+                                StrandPalette.metricCyan, offline: !activeConnection)
+                liveProofMetric("Frame", activeConnection ? (live.lastFrameType ?? "—") : "Offline",
+                                StrandPalette.accent, offline: !activeConnection)
+                liveProofMetric("Event", activeConnection ? (live.lastEvent ?? "—") : "Offline",
+                                StrandPalette.statusWarning, offline: !activeConnection)
             }
         }
     }
@@ -332,14 +357,19 @@ struct LiveView: View {
         }
     }
 
-    private func liveProofMetric(_ label: String, _ value: String, _ tint: Color) -> some View {
+    /// One R-R / Frame / Event proof tile. When `offline` is true the value is dimmed to textTertiary
+    /// (regardless of the passed accent) so an idle tile reads as a muted empty state rather than a
+    /// broken live readout in cyan/green/amber — matching the rrStrip's "Waiting for R-R intervals."
+    /// treatment just above. The callers pass a word ("Offline") instead of a bare em-dash in that case.
+    private func liveProofMetric(_ label: String, _ value: String, _ tint: Color,
+                                 offline: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label.uppercased())
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
             Text(value)
                 .font(StrandFont.captionNumber)
-                .foregroundStyle(tint)
+                .foregroundStyle(offline ? StrandPalette.textTertiary : tint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }
@@ -376,7 +406,9 @@ struct LiveView: View {
         if activeConnection && live.encryptedBond { return "Encrypted stream — deep controls and history sync available." }
         if activeConnection { return "Live heart rate is flowing; full strap controls need an encrypted bond." }
         if live.connected { return "Connected, waiting for a streaming state." }
-        return "Scan and connect to start a live stream."
+        // The actionable "Scan and connect…" CTA now lives in `offlineConnectCallout` above the fold, so
+        // this ring caption stays a calm empty-state descriptor rather than a second, competing CTA.
+        return "Live heart rate appears here once a strap is connected."
     }
 
     private var connectionModeDetail: String {
@@ -1424,9 +1456,7 @@ struct LiveView: View {
                         Text("Start a live stream")
                             .font(StrandFont.headline)
                             .foregroundStyle(StrandPalette.textPrimary)
-                        // Name the band Scan will connect to, and point pairing/switching at Devices — so
-                        // an offline user knows both what this button does and where to add a different band.
-                        Text("Scan connects to \(activeDeviceName). To pair or switch bands, open Devices.")
+                        Text("Scan and connect to start a live stream.")
                             .font(StrandFont.subhead)
                             .foregroundStyle(StrandPalette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1436,54 +1466,6 @@ struct LiveView: View {
                 scanButton
             }
         }
-    }
-
-    // MARK: - Manage devices link
-
-    /// A persistent "where to pair / switch bands" row beneath the Scan / Disconnect controls. It sends
-    /// the user to the first-class Devices manager and stays one tap away in every connection state,
-    /// naming the active band so the link reads in context. The shell routes the request via `NavRouter` —
-    /// macOS selects the Devices sidebar item, iOS presents the Devices screen.
-    private var manageDevicesRow: some View {
-        Button { router.openDevices() } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "badge.plus.radiowaves.right")
-                    .font(StrandFont.headline)
-                    .foregroundStyle(StrandPalette.accent)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Manage devices")
-                        .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                    Text(manageDevicesDetail)
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
-                    .accessibilityHidden(true)
-            }
-            .padding(12)
-            .background(StrandPalette.surfaceRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(StrandPalette.hairline, lineWidth: 1))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Manage devices")
-        .accessibilityHint("Opens the Devices screen, where you pair and switch bands.")
-    }
-
-    /// One-line subtitle for the Manage-devices row — names the active band and reads correctly whether
-    /// it's the live link ("Connected to …") or just the band Scan would target ("… is your active band").
-    private var manageDevicesDetail: String {
-        activeConnection
-            ? "Connected to \(activeDeviceName). Pair or switch bands in Devices."
-            : "\(activeDeviceName) is your active band. Pair or switch bands in Devices."
     }
 
     // MARK: - Controls
