@@ -33,24 +33,6 @@ final class IntelligenceEngine: ObservableObject {
         self.repo = repo; self.profile = profile; self.deviceId = deviceId
     }
 
-    /// Median of a list (0 when empty) — used to denoise the 7-day resting-HR for Fitness Age.
-    static func medianOf(_ xs: [Double]) -> Double {
-        guard !xs.isEmpty else { return 0 }
-        let s = xs.sorted(); let n = s.count
-        return n % 2 == 1 ? s[n / 2] : (s[n / 2 - 1] + s[n / 2]) / 2
-    }
-
-    /// The Saturday on-or-before a "yyyy-MM-dd" local-day string — the weekly key Fitness Age writes to.
-    static func saturdayKey(onOrBefore dayStr: String) -> String {
-        var cal = Calendar(identifier: .gregorian); cal.timeZone = .current
-        let fmt = DateFormatter(); fmt.calendar = cal; fmt.timeZone = cal.timeZone
-        fmt.locale = Locale(identifier: "en_US_POSIX"); fmt.dateFormat = "yyyy-MM-dd"
-        guard let d = fmt.date(from: dayStr) else { return dayStr }
-        let back = cal.component(.weekday, from: d) % 7   // Sat(7)→0, Sun(1)→1 … Fri(6)→6
-        let sat = cal.date(byAdding: .day, value: -back, to: d) ?? d
-        return fmt.string(from: sat)
-    }
-
     /// UserDefaults flag guarding the one-shot #313 full-history Effort rescore (below). Set once the
     /// pass completes so it never re-runs.
     static let effortRescoreFlagKey = "intelligence.effortRescore.v313.done"
