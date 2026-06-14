@@ -62,7 +62,7 @@ struct IntelligenceView: View {
                     .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if filtered.isEmpty {
-                    StrandCard(padding: 18) {
+                    NoopCard(padding: 18, tint: StrandPalette.chargeColor) {
                         Text("No scored days in this window. Widen the range or import more history.")
                             .font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -120,55 +120,50 @@ struct IntelligenceView: View {
                                            plannedSleepHours: plannedHours)
     }
 
+    /// Animated draw-in for the hero forecast gauge — set to the fill fraction on appear so the
+    /// arc sweeps in, exactly as TodayView drives its rings. Charge world (green).
+    @State private var heroFraction: Double = 0
+
+    /// The forecast hero — tomorrow-morning Charge as a layered BevelGauge floated over a scenic
+    /// Charge-tinted backdrop, with the plain-English estimate read-out beneath. The number, ± band
+    /// and copy are unchanged; only the container + gauge are new (presentation-only).
     private func forecastCard(_ f: RecoveryForecast) -> some View {
-        StrandCard(padding: 20) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    HStack(spacing: 10) {
-                        Image(systemName: "sunrise.fill").foregroundStyle(StrandPalette.accent)
-                            .accessibilityHidden(true)
-                        Text("Tomorrow's Charge").font(StrandFont.headline)
-                            .foregroundStyle(StrandPalette.textPrimary)
+        let frac = min(max(f.charge / 100.0, 0), 1)
+        return VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+            SectionHeader("Tomorrow's Charge", overline: "Evening forecast", trailing: "Estimate")
+            ZStack {
+                ScenicHeroBackground(domain: .charge)
+                    .clipShape(RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous))
+                VStack(spacing: 14) {
+                    BevelGauge(
+                        fraction: frac,
+                        stops: StrandPalette.recoveryStops,
+                        tipColor: StrandPalette.recoveryColor(f.charge),
+                        numberText: "\(Int(f.charge.rounded()))",
+                        captionText: "± \(Int(f.band.rounded()))",
+                        stateText: StrandPalette.recoveryState(f.charge),
+                        diameter: 184,
+                        lineWidth: 15,
+                        animatedFraction: heroFraction
+                    )
+                    .padding(.top, 4)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Tomorrow's Charge estimate \(Int(f.charge.rounded())) plus or minus \(Int(f.band.rounded()))")
+                    .onAppear {
+                        withAnimation(.easeOut(duration: 0.9)) { heroFraction = frac }
                     }
-                    Spacer()
-                    SourceBadge("Estimate")
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("You'll likely wake around \(Int(f.charge.rounded())) ± \(Int(f.band.rounded())) Charge if you sleep about \(sleepHoursLabel(f.plannedSleepHours)) tonight.")
+                            .font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text("Estimate from today's effort, your typical sleep and your \(f.nights)-night recovery baseline — not a measurement. Your real Charge is scored from tomorrow's HRV when you wake.")
+                            .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text("\(Int(f.charge.rounded()))").font(StrandFont.number(40))
-                        .foregroundStyle(recoveryColor(f.charge))
-                    Text("± \(Int(f.band.rounded()))").font(StrandFont.number(20))
-                        .foregroundStyle(StrandPalette.textTertiary)
-                    Spacer()
-                }
-                Text("You'll likely wake around \(Int(f.charge.rounded())) ± \(Int(f.band.rounded())) Charge if you sleep about \(sleepHoursLabel(f.plannedSleepHours)) tonight.")
-                    .font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("Estimate from today's effort, your typical sleep and your \(f.nights)-night recovery baseline — not a measurement. Your real Charge is scored from tomorrow's HRV when you wake.")
-                    .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    /// "~7h" / "~7h 30m" for the planned-sleep assumption (hours rounded to the nearest 30 min).
-    private func sleepHoursLabel(_ hours: Double) -> String {
-        let half = (hours * 2).rounded() / 2
-        let h = Int(half)
-        let m = Int((half - Double(h)) * 60)
-        return m == 0 ? "\(h)h" : "\(h)h \(m)m"
-    }
-
-    private var explainerCard: some View {
-        StrandCard(padding: 20) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    Image(systemName: "brain.head.profile").foregroundStyle(StrandPalette.accent)
-                        .accessibilityHidden(true)
-                    Text("How this works").font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
-                }
-                Text("Charge weighs your HRV against your personal baseline (~55%), resting heart rate (~20%), rest quality (~15%), respiration (~5%) and skin-temperature deviation (~5%). Effort is a 0–\(UnitFormatter.effortScaleMax(effortScale)) cardiovascular load from time in heart-rate zones. Rest is staged from movement and heart rate. Everything is computed here from the strap's raw data — it works for any day NOOP collected raw streams.")
-                    .font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                .padding(20)
             }
         }
     }
@@ -244,9 +239,11 @@ struct IntelligenceView: View {
                     SourceBadge("NOOP-computed")
                 }
                 HStack(spacing: 0) {
-                    stat("Charge", d.recovery.map { "\(Int($0.rounded()))%" } ?? "—", recoveryColor(d.recovery))
-                    stat("Effort", d.strain.map { UnitFormatter.effortDisplay($0, scale: effortScale) } ?? "—", StrandPalette.metricCyan)
-                    stat("Rest", d.sleepMin.map { "\(Int($0 / 60))h \(Int($0.truncatingRemainder(dividingBy: 60)))m" } ?? "—", StrandPalette.metricPurple)
+                    stat("Charge", d.recovery.map { "\(Int($0.rounded()))%" } ?? "—",
+                         d.recovery.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textSecondary)
+                    stat("Effort", d.strain.map { UnitFormatter.effortDisplay($0, scale: effortScale) } ?? "—",
+                         d.strain.map { StrandPalette.strainColor($0) } ?? StrandPalette.textSecondary)
+                    stat("Rest", d.sleepMin.map { "\(Int($0 / 60))h \(Int($0.truncatingRemainder(dividingBy: 60)))m" } ?? "—", StrandPalette.restColor)
                     stat("HRV", d.hrv.map { "\(Int($0.rounded()))" } ?? "—", StrandPalette.metricPurple)
                     stat("RHR", d.rhr.map { "\($0)" } ?? "—", StrandPalette.metricRose)
                 }
@@ -274,25 +271,6 @@ struct IntelligenceView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-}
-
-/// Recent-window options for the By Day list. `days == nil` means show everything.
-private enum IntelRange: Int, CaseIterable, Hashable {
-    case week = 7, month = 30, quarter = 90, half = 180, year = 365, all = 0
-
-    /// Trailing days the window spans; `nil` for ALL.
-    var days: Int? { self == .all ? nil : rawValue }
-
-    var label: String {
-        switch self {
-        case .week: return "W"
-        case .month: return "M"
-        case .quarter: return "3M"
-        case .half: return "6M"
-        case .year: return "1Y"
-        case .all: return "ALL"
-        }
-    }
 }
 
 /// Recent-window options for the By Day list. `days == nil` means show everything.
