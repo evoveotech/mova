@@ -8,6 +8,11 @@ import StrandDesign
 struct RootTabView: View {
     @EnvironmentObject private var repo: Repository
 
+    /// Which quick-action screen the centre FAB is presenting (nil = sheet closed).
+    @State private var quickAction: QuickAction?
+    /// Drives the FAB press-state (gentle scale, dimmed gold shadow) — design-system feedback.
+    @State private var fabPressed = false
+
     init() {
         // Plain Titanium bar: pin the background to `surfaceBase` and clear the system
         // selection-indicator tint so there is NO gold/accent pill behind the selected
@@ -27,35 +32,23 @@ struct RootTabView: View {
         // raised gold FAB is overlaid on top, bottom-centre, floating ~20pt above the bar (a
         // native TabView can't host a centre item that overflows the bar, so we float it).
         ZStack(alignment: .bottom) {
-            // Four everyday tabs flanking the raised centre FAB. The FAB sits in the gap between
-            // Trends and Sleep (no tab is buried under it). Live (real-time HR) is a "watch it now"
-            // action, so it lives in the FAB's quick-action sheet and the More list — not a tab.
-            TabView(selection: $selectedTab) {
-                tab(TodayView(), "Today", "circle.hexagongrid.fill").tag(0)
-                tab(TrendsView(), "Trends", "chart.xyaxis.line").tag(1)
-                tab(SleepView(), "Sleep", "bed.double.fill").tag(2)
-                moreTab.tag(3)
+            TabView {
+                tab(TodayView(), "Today", "circle.hexagongrid.fill")
+                tab(TrendsView(), "Trends", "chart.xyaxis.line")
+                tab(LiveView(), "Live", "waveform.path.ecg")
+                tab(SleepView(), "Sleep", "bed.double.fill")
+                moreTab
             }
             .tint(StrandPalette.accent)
-            // Tab crossfade — README §Motion: ~240ms opacity swap between tab roots, global calm
-            // easing cubic-bezier(0.22,1,0.36,1). The native bar/gestures are untouched; the
-            // animation only governs how the selected root settles in.
-            .animation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24), value: selectedTab)
 
             centreFAB
         }
         .preferredColorScheme(.dark)
         .task { await repo.refresh() }
-        // Quick-action sheet presents with the calm easing (~0.42s) per the README sheet spec —
-        // the easing is applied where `quickAction` is set (see `presentQuickAction`), keeping the
-        // animation scoped to the sheet rather than the whole shell.
         .sheet(item: $quickAction) { action in
             quickActionDestination(action)
         }
     }
-
-    /// Calm-easing curve (cubic-bezier(0.22,1,0.36,1)) at the README sheet-present duration.
-    private static let sheetEase = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.42)
 
     // MARK: - Centre FAB
 
@@ -63,7 +56,7 @@ struct RootTabView: View {
     /// goldDeepText "+" glyph, FAB shadow `0 8 18 -6 gold@.7`. Tapping opens the quick-action sheet.
     private var centreFAB: some View {
         Button {
-            withAnimation(Self.sheetEase) { quickAction = .menu }
+            quickAction = .menu
         } label: {
             Image(systemName: "plus")
                 .font(.system(size: 22, weight: .bold))
@@ -99,16 +92,12 @@ struct RootTabView: View {
         case .menu:
             QuickActionSheet { picked in
                 // Swap the menu for the chosen destination on the next runloop so the sheet
-                // re-presents cleanly (avoids dismiss/re-present races). Calm easing on re-present.
+                // re-presents cleanly (avoids dismiss/re-present races).
                 quickAction = nil
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                    withAnimation(Self.sheetEase) { quickAction = picked }
-                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { quickAction = picked }
             }
-            .presentationDetents([.height(344)])
+            .presentationDetents([.height(280)])
             .presentationDragIndicator(.hidden)
-        case .live:
-            quickScreen(LiveView())
         case .workout:
             quickScreen(WorkoutsView())
         case .journal:
@@ -208,7 +197,7 @@ struct RootTabView: View {
 /// The destinations the centre FAB can present. `.menu` is the action sheet itself; the rest
 /// route to existing screens. `Identifiable` so it drives `.sheet(item:)`.
 private enum QuickAction: Int, Identifiable {
-    case menu, live, workout, journal, breathe
+    case menu, workout, journal, breathe
     var id: Int { rawValue }
 }
 
@@ -236,7 +225,6 @@ private struct QuickActionSheet: View {
                 .padding(.bottom, 10)
 
             VStack(spacing: 8) {
-                row("Live HR", icon: "waveform.path.ecg", tint: StrandPalette.metricRose) { onPick(.live) }
                 row("Start workout", icon: "figure.run", tint: StrandPalette.effortColor) { onPick(.workout) }
                 row("Log journal", icon: "square.and.pencil", tint: StrandPalette.accent) { onPick(.journal) }
                 row("Breathe", icon: "wind", tint: StrandPalette.restColor) { onPick(.breathe) }
