@@ -195,38 +195,11 @@ final class HealthKitBridge: ObservableObject {
         let points = AppleHealthAggregator.metricPoints(aggregates)
             .map { MetricPoint(day: $0.day, key: $0.key, value: $0.value) }
 
-        // Flatten to the generic metricSeries the shared Apple Health screen, the Today apple-health
-        // sparklines, and the Metric Explorer read from — repo.series(key:source:"apple-health")
-        // queries ONLY metricSeries, so without this every tile/chart renders "—" after a successful
-        // sync. Reuse the importer's canonical key mapping so the keys match the macOS path exactly.
-        // iOS doesn't collect weight/body-comp or awake/in-bed minutes, so those stay nil and emit no
-        // points — correct.
-        let aggregates = byDay.map { (day, a) in
-            AppleDailyAggregate(
-                day: day,
-                restingHr: a.restingHr,
-                hrvSDNN: a.hrv,
-                spo2Pct: a.spo2,
-                respRate: a.respRate,
-                avgHr: a.avgHr,
-                maxHr: a.maxHr,
-                steps: a.steps,
-                activeKcal: a.activeKcal,
-                basalKcal: a.basalKcal,
-                vo2max: a.vo2max,
-                asleepMin: a.asleepMin,
-                deepMin: a.deepMin,
-                remMin: a.remMin,
-                coreMin: a.coreMin
-            )
-        }
-        let points = AppleHealthAggregator.metricPoints(aggregates)
-            .map { MetricPoint(day: $0.day, key: $0.key, value: $0.value) }
-        try? await store.upsertMetricSeries(points, deviceId: appleDeviceId)
-
-        // Only advance lastSync when the round-trip actually succeeded. A failed write-back used to
-        // be swallowed by `try?`, then lastSync moved forward — the next delta sync skipped the window
-        // and the data was never written back.
+        // Persist all the apple-health rows AND write back, advancing lastSync only when the WHOLE
+        // round-trip succeeds. The three read-side upserts used to be swallowed by `try?`, so a failed
+        // import (e.g. a disk-full GRDB write) dropped rows yet still cleared lastError and advanced
+        // lastSync — a false "success", and the next delta sync skipped the window. (Reimplemented
+        // from @vulnix0x4's PR #375.)
         do {
             try await store.upsertAppleDaily(appleRows, deviceId: appleDeviceId)
             try await store.upsertDailyMetrics(dmRows, deviceId: appleDeviceId)
@@ -405,7 +378,10 @@ final class HealthKitBridge: ObservableObject {
     // matching local formatter is strictly 1:1; using UTC instead mislabelled a full local day
     // under the previous UTC date for users east of UTC, so apple-health rows never merged with
     // the strap-computed/imported rows for the same civil day.
-    private static let dayFormatter: DateFormatter = {
+    // `nonisolated` so the HealthKit query completion handlers — which HealthKit invokes on a private
+    // background queue (a nonisolated context) — can label day buckets without a main-actor-isolation
+    // warning. They only read a thread-safe DateFormatter, so this is safe off the main actor.
+    nonisolated private static let dayFormatter: DateFormatter = {
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd"; f.timeZone = TimeZone.current; return f
     }()
