@@ -46,8 +46,8 @@ public struct NoopCard<Content: View>: View {
     #if os(macOS)
     @State private var hover = false
     #endif
-    public init(padding: CGFloat = NoopMetrics.cardPadding, @ViewBuilder content: @escaping () -> Content) {
-        self.padding = padding; self.content = content
+    public init(padding: CGFloat = NoopMetrics.cardPadding, tint: Color? = nil, @ViewBuilder content: @escaping () -> Content) {
+        self.padding = padding; self.tint = tint; self.content = content
     }
     public var body: some View {
         content()
@@ -62,22 +62,20 @@ public struct NoopCard<Content: View>: View {
         #endif
     }
 
-    // Touch can't hover, so iOS renders only the static resting surface — no shadow layer,
-    // no hover @State, no .onHover tracking, no .animation node. That trims the modifier
-    // count on every card, which multiplies across long scrolling lists. macOS keeps the
-    // full hover chrome (and the #104 animation scoping) unchanged.
+    // Touch can't hover, so iOS renders only the static resting frosted surface — no
+    // hover @State, no .onHover tracking, no .animation node. That trims the modifier
+    // count on every card, which multiplies across long scrolling lists. macOS adds the
+    // hover emphasis border on top (with the #104 animation scoping) unchanged.
     @ViewBuilder private var cardSurface: some View {
         let shape = RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous)
         #if os(macOS)
-        shape
-            .fill(StrandPalette.surfaceRaised)
-            .overlay(shape.strokeBorder(hover ? StrandPalette.hairlineStrong : StrandPalette.hairline, lineWidth: 1))
-            .shadow(color: .black.opacity(hover ? 0.25 : 0), radius: 10, y: 4)
+        FrostedCardSurface(tint: tint, cornerRadius: NoopMetrics.cardRadius)
+            .overlay(
+                shape.strokeBorder(StrandPalette.hairlineStrong, lineWidth: 1).opacity(hover ? 1 : 0)
+            )
             .animation(.easeOut(duration: 0.16), value: hover)
         #else
-        shape
-            .fill(StrandPalette.surfaceRaised)
-            .overlay(shape.strokeBorder(StrandPalette.hairline, lineWidth: 1))
+        FrostedCardSurface(tint: tint, cornerRadius: NoopMetrics.cardRadius)
         #endif
     }
 }
@@ -129,13 +127,8 @@ public struct StatTile: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(label).strandOverline()
                 Spacer(minLength: 4)
-                Text(value).font(StrandFont.number(26)).foregroundStyle(accent).lineLimit(1).minimumScaleFactor(0.6)
-                if let sparkline, sparkline.count > 1 {
-                    Sparkline(values: sparkline).frame(height: 22).padding(.top, 4)
-                        .accessibilityHidden(true)
-                }
-                HStack(spacing: 6) {
-                    if let caption { Text(caption).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary).lineLimit(1) }
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(value).font(StrandFont.number(26)).foregroundStyle(accent).lineLimit(1).minimumScaleFactor(0.6)
                     Spacer(minLength: 0)
                     // Trend chip — the delta as a tinted pill with a direction arrow.
                     if let delta { TrendChip(text: delta, color: deltaColor) }
@@ -155,6 +148,35 @@ public struct StatTile: View {
         // One VoiceOver stop per tile (label, value, caption, delta) instead of up
         // to four fragmented stops; the decorative sparkline is hidden above.
         .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Trend chip — a small tinted delta pill with a direction arrow.
+
+/// A compact trend pill: an up/down/flat arrow + the delta text, tinted to `color`.
+/// Inferred direction comes from a leading +/− in the text (else flat). Sits in the
+/// corner of a StatTile or beside a metric value.
+public struct TrendChip: View {
+    let text: String
+    var color: Color = StrandPalette.textTertiary
+    public init(text: String, color: Color = StrandPalette.textTertiary) {
+        self.text = text; self.color = color
+    }
+    private var symbol: String {
+        let t = text.trimmingCharacters(in: .whitespaces)
+        if t.hasPrefix("+") || t.hasPrefix("▲") || t.lowercased().hasPrefix("up") { return "arrow.up.right" }
+        if t.hasPrefix("-") || t.hasPrefix("−") || t.hasPrefix("▼") || t.lowercased().hasPrefix("down") { return "arrow.down.right" }
+        return "minus"
+    }
+    public var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: symbol).font(.system(size: 8, weight: .bold))
+            Text(text).font(StrandFont.captionNumber)
+        }
+        .foregroundStyle(color)
+        .padding(.horizontal, 6).padding(.vertical, 2)
+        .background(color.opacity(0.14), in: Capsule(style: .continuous))
+        .accessibilityHidden(true)
     }
 }
 
@@ -227,12 +249,8 @@ public struct InsightCard: View {
     }
     public var body: some View {
         // Defaults the card wash to the status colour so the coaching card sits in the
-        // same colour world as the score it summarises (e.g. gold for Charge). The
-        // insight card reads a touch stronger than a tile: an explicit hue wash
-        // (.14 → .04) + a matching .22 hue border on top of the frosted surface.
-        let hue = tint ?? statusColor
-        let shape = RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous)
-        return NoopCard(padding: 18, tint: hue) {
+        // same colour world as the score it summarises (e.g. green for Charge).
+        NoopCard(padding: 18, tint: tint ?? statusColor) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(category).strandOverline()
                 Text(status).font(StrandFont.rounded(28, weight: .bold)).foregroundStyle(statusColor)
@@ -277,7 +295,11 @@ public struct SegmentedPillControl<T: Hashable>: View {
                         .foregroundStyle(sel ? StrandPalette.goldDeepText : StrandPalette.textTertiary)
                         .frame(minWidth: 32)
                         .padding(.vertical, 6).padding(.horizontal, 11)
-                        .background(Capsule(style: .continuous).fill(sel ? StrandPalette.accent : Color.clear))
+                        .background(
+                            Capsule(style: .continuous)
+                                .fill(sel ? AnyShapeStyle(LinearGradient(colors: [StrandPalette.accentHover, StrandPalette.accent], startPoint: .top, endPoint: .bottom)) : AnyShapeStyle(Color.clear))
+                                .shadow(color: sel ? StrandPalette.accent.opacity(0.4) : .clear, radius: sel ? 6 : 0, y: 1)
+                        )
                         // On iOS guarantee the ≥44pt touch target (height only — width is
                         // already ≥54pt) without bloating the denser Mac control, then make
                         // the whole area tappable so the transparent margin counts as a hit.
@@ -308,205 +330,5 @@ public struct SourceBadge: View {
             .background(tint.opacity(0.16), in: Capsule(style: .continuous))
             .foregroundStyle(tint)
             .overlay(Capsule(style: .continuous).strokeBorder(tint.opacity(0.34), lineWidth: 1))
-    }
-}
-
-// MARK: - Numeric field helpers (iOS soft-keyboard)
-
-public extension View {
-    /// Configures a TextField for whole-number-or-decimal entry on iOS: the decimal-pad
-    /// keyboard (handles both integer Avg-HR and decimal calories). No-op on macOS
-    /// (hardware keyboard), so the SAME shared view compiles on both. Pair with
-    /// `.keyboardDoneToolbar(...)` on the enclosing view to add a Done button (the decimal
-    /// pad has no return key).
-    func numericKeyboard() -> some View {
-        #if os(iOS)
-        self.keyboardType(.decimalPad).textContentType(nil)
-        #else
-        self
-        #endif
-    }
-
-    /// Adds a single trailing "Done" button to the software-keyboard accessory bar that
-    /// resigns the given focus binding. iOS-only; the keyboard toolbar is hosted by the
-    /// keyboard itself, so it works inside a sheet with no NavigationStack. No-op on macOS.
-    func keyboardDoneToolbar<Value: Hashable>(_ focus: FocusState<Value?>.Binding) -> some View {
-        #if os(iOS)
-        self.toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Done") { focus.wrappedValue = nil }
-                    .font(StrandFont.body)
-                    .foregroundStyle(StrandPalette.accent)
-            }
-        }
-        #else
-        self
-        #endif
-    }
-}
-
-// MARK: - Buttons (Titanium & Gold) — ADDED additively, no existing API touched.
-//
-// Three house button styles for primary actions, secondary chrome and ghost/gold
-// CTAs. Drop in via `.buttonStyle(.noopPrimary)` etc. on any `Button`. All read off
-// the new gold tokens so they match Apple ⇄ Android. Pressed = subtle dim + scale.
-
-/// Primary call-to-action: gold-gradient fill, dark gold-deep ink (700), rounded 13.
-public struct NoopPrimaryButtonStyle: ButtonStyle {
-    public init() {}
-    public func makeBody(configuration: Configuration) -> some View {
-        let pressed = configuration.isPressed
-        return configuration.label
-            .font(StrandFont.body.weight(.bold))
-            .foregroundStyle(StrandPalette.goldDeepText)
-            .padding(.vertical, 11).padding(.horizontal, 18)
-            .frame(maxWidth: .infinity)
-            .background(
-                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .fill(LinearGradient(gradient: StrandPalette.goldGradient, startPoint: .topLeading, endPoint: .bottomTrailing))
-            )
-            // The signature gold cast-shadow (0 10px 22px -8px gold@.6).
-            .shadow(color: StrandPalette.gold.opacity(pressed ? 0.25 : 0.6), radius: 14, x: 0, y: 8)
-            .opacity(pressed ? 0.9 : 1)
-            .scaleEffect(pressed ? 0.98 : 1)
-            .animation(StrandMotion.interactive, value: pressed)
-            .contentShape(Rectangle())
-    }
-}
-
-/// Secondary: inset well + 1px white-12 border + primary text. Quieter than gold.
-public struct NoopSecondaryButtonStyle: ButtonStyle {
-    public init() {}
-    public func makeBody(configuration: Configuration) -> some View {
-        let pressed = configuration.isPressed
-        let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
-        return configuration.label
-            .font(StrandFont.body.weight(.semibold))
-            .foregroundStyle(StrandPalette.textPrimary)
-            .padding(.vertical, 11).padding(.horizontal, 18)
-            .frame(maxWidth: .infinity)
-            .background(shape.fill(StrandPalette.surfaceInset))
-            .overlay(shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
-            .opacity(pressed ? 0.82 : 1)
-            .scaleEffect(pressed ? 0.98 : 1)
-            .animation(StrandMotion.interactive, value: pressed)
-            .contentShape(Rectangle())
-    }
-}
-
-/// Ghost / gold: transparent + 1px gold@.3 hairline + gold text. Tertiary CTA.
-public struct NoopGhostButtonStyle: ButtonStyle {
-    public init() {}
-    public func makeBody(configuration: Configuration) -> some View {
-        let pressed = configuration.isPressed
-        let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
-        return configuration.label
-            .font(StrandFont.body.weight(.semibold))
-            .foregroundStyle(StrandPalette.gold)
-            .padding(.vertical, 11).padding(.horizontal, 18)
-            .frame(maxWidth: .infinity)
-            .background(shape.fill(StrandPalette.gold.opacity(pressed ? 0.10 : 0)))
-            .overlay(shape.strokeBorder(StrandPalette.gold.opacity(0.3), lineWidth: 1))
-            .scaleEffect(pressed ? 0.98 : 1)
-            .animation(StrandMotion.interactive, value: pressed)
-            .contentShape(Rectangle())
-    }
-}
-
-public extension ButtonStyle where Self == NoopPrimaryButtonStyle {
-    /// Gold-gradient primary CTA.
-    static var noopPrimary: NoopPrimaryButtonStyle { .init() }
-}
-public extension ButtonStyle where Self == NoopSecondaryButtonStyle {
-    /// Inset secondary button.
-    static var noopSecondary: NoopSecondaryButtonStyle { .init() }
-}
-public extension ButtonStyle where Self == NoopGhostButtonStyle {
-    /// Transparent gold-outline ghost button.
-    static var noopGhost: NoopGhostButtonStyle { .init() }
-}
-
-// MARK: - Score state pill (SOLID / BUILDING / CALIBRATING / LIVE)
-//
-// ADDED additively — the existing `StatePill` (tone-based, in StatePill.swift) is
-// untouched. This is the score-lifecycle chip the new design calls for: SOLID = gold
-// fill, BUILDING = blue, CALIBRATING = slate, LIVE = gold dot with a pulsing halo.
-
-public enum ScoreState: Sendable {
-    case solid        // a settled, trustworthy score
-    case building     // accruing nights, not yet settled
-    case calibrating  // baseline still forming
-    case live         // streaming right now
-
-    /// The chip's hue, drawn from the re-pointed palette (gold / blue / slate).
-    public var color: Color {
-        switch self {
-        case .solid, .live: return StrandPalette.gold
-        case .building:     return StrandPalette.sleepLight   // #4A90E2 blue
-        case .calibrating:  return StrandPalette.textTertiary // #8A94A4 slate
-        }
-    }
-    public var label: LocalizedStringKey {
-        switch self {
-        case .solid:       return "Solid"
-        case .building:    return "Building"
-        case .calibrating: return "Calibrating"
-        case .live:        return "Live"
-        }
-    }
-    var pulsing: Bool { self == .live }
-}
-
-/// The score-lifecycle chip: dot + hue@.12 fill + hue@.32 border + hue text. LIVE
-/// pulses its dot. `text` overrides the default state label (e.g. "Building — 2 of 4").
-public struct ScoreStatePill: View {
-    public var state: ScoreState
-    public var text: LocalizedStringKey?
-    public init(_ state: ScoreState, text: LocalizedStringKey? = nil) {
-        self.state = state; self.text = text
-    }
-    public var body: some View {
-        let hue = state.color
-        return HStack(spacing: 6) {
-            PulseDot(color: hue, pulsing: state.pulsing, size: 7)
-            Text(text ?? state.label)
-                .font(StrandFont.overline)
-                .tracking(0.4)
-                .foregroundStyle(hue)
-        }
-        .padding(.horizontal, 10).padding(.vertical, 5)
-        .background(Capsule(style: .continuous).fill(hue.opacity(0.12)))
-        .overlay(Capsule(style: .continuous).stroke(hue.opacity(0.32), lineWidth: 1))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(text ?? state.label)
-    }
-}
-
-/// A small dot with an optional breathing pulse halo (LIVE). Honours Reduce Motion.
-/// Local to the score pill so it doesn't disturb StatePill.swift's ConnectionDot.
-private struct PulseDot: View {
-    var color: Color
-    var pulsing: Bool
-    var size: CGFloat
-    @State private var animate = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    var body: some View {
-        ZStack {
-            if pulsing {
-                Circle().fill(color)
-                    .frame(width: size, height: size)
-                    .scaleEffect(animate ? 2.4 : 1.0)
-                    .opacity(animate ? 0.0 : 0.5)
-                    .blendMode(.plusLighter)
-            }
-            Circle().fill(color)
-                .frame(width: size, height: size)
-                .shadow(color: color.opacity(0.8), radius: pulsing ? 4 : 2)
-        }
-        .frame(width: size, height: size)
-        .onAppear { if pulsing && !reduceMotion { animate = true } }
-        .animation(pulsing && !reduceMotion ? StrandMotion.breathe : nil, value: animate)
-        .accessibilityHidden(true)
     }
 }
