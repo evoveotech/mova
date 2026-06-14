@@ -1,0 +1,79 @@
+name: Mirror NOOP iOS Releases
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Run every 4 hours (6 times daily)
+    - cron: '0 */4 * * *'
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    
+    permissions:
+      contents: write
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Get latest release from NoopApp/noop
+        id: latest
+        run: |
+          curl -s \
+            https://api.github.com/repos/NoopApp/noop/releases/latest \
+            > release.json
+          
+          echo "tag=$(jq -r .tag_name release.json)" >> $GITHUB_OUTPUT
+          echo "body<<EOF" >> $GITHUB_OUTPUT
+          jq -r .body release.json >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+      
+      - name: Check if release already exists
+        id: exists
+        run: |
+          if gh release view "${{ steps.latest.outputs.tag }}" >/dev/null 2>&1; then
+            echo "exists=true" >> $GITHUB_OUTPUT
+            echo "Release ${{ steps.latest.outputs.tag }} already exists, skipping"
+          else
+            echo "exists=false" >> $GITHUB_OUTPUT
+            echo "Release ${{ steps.latest.outputs.tag }} does not exist, will create"
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      
+      - name: Download iOS IPA from NoopApp/noop
+        if: steps.exists.outputs.exists == 'false'
+        run: |
+          URL=$(jq -r '
+            .assets[]
+            | select(.name | endswith(".ipa"))
+            | .browser_download_url
+          ' release.json)
+          
+          if [ -z "$URL" ]; then
+            echo "Error: No IPA asset found in release"
+            exit 1
+          fi
+          
+          echo "Downloading IPA from: $URL"
+          wget "$URL" -O noop.ipa
+          
+          if [ ! -s noop.ipa ]; then
+            echo "Error: Downloaded file is empty"
+            exit 1
+          fi
+          
+          echo "Downloaded IPA successfully"
+          ls -lh noop.ipa
+      
+      - name: Create release and upload IPA
+        if: steps.exists.outputs.exists == 'false'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.latest.outputs.tag }}
+          body: ${{ steps.latest.outputs.body }}
+          files: noop.ipa
+          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
