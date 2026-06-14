@@ -71,8 +71,10 @@ public struct StrainGauge: View {
     @State private var animatedFraction: Double = 0
     @State private var bloomPulse = false
 
-    private var fraction: Double { min(max(strain / 21.0, 0), 1) }
-    private var tipColor: Color { StrandPalette.strainColor(strain) }
+    private var fraction: Double { min(max(strain / outOf, 0), 1) }
+    /// The strain ramp colour expects a 0–21 value; map the fraction onto that span so the tint
+    /// is identical whether the gauge is showing 0–100 or 0–21.
+    private var tipColor: Color { StrandPalette.strainColor(fraction * 21.0) }
 
     public var body: some View {
         ZStack {
@@ -81,7 +83,7 @@ public struct StrainGauge: View {
                 stops: StrandPalette.strainStops,
                 tipColor: tipColor,
                 numberText: strainString,
-                captionText: showsLabel ? "of 21" : nil,
+                captionText: showsLabel ? "of \(Int(outOf.rounded()))" : nil,
                 stateText: showsLabel ? strainWord : nil,
                 supporting: supporting,
                 diameter: diameter,
