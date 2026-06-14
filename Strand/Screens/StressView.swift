@@ -142,99 +142,6 @@ struct StressView: View {
             SectionHeader("Today's Timeline", overline: "Intraday",
                           trailing: timelineTrailing(day))
 
-            NoopCard {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack {
-                        Text("Stress through the day").strandOverline()
-                        Spacer()
-                        if let peak = day.peak, let lvl = peak.level {
-                            Text("peak \(String(format: "%.1f", lvl)) · \(hourLabel(peak.hour))")
-                                .font(StrandFont.captionNumber)
-                                .foregroundStyle(StressRamp.color(lvl))
-                        }
-                    }
-
-                    DaytimeStressStrip(hours: day.hours)
-
-                    // Hour ruler under the strip (first / midday / last covered hour).
-                    if let lo = day.hours.first?.hour, let hi = day.hours.last?.hour {
-                        HStack {
-                            Text(hourLabel(lo)).font(StrandFont.footnote)
-                                .foregroundStyle(StrandPalette.textTertiary)
-                            Spacer()
-                            Text(hourLabel((lo + hi) / 2)).font(StrandFont.footnote)
-                                .foregroundStyle(StrandPalette.textTertiary)
-                            Spacer()
-                            Text(hourLabel(hi)).font(StrandFont.footnote)
-                                .foregroundStyle(StrandPalette.textTertiary)
-                        }
-                    }
-
-                    Text("Each bar is one waking hour, scored against your own calm hours today — the same 0–3 proxy as the score above, read hour by hour. Hours without enough data are left blank.")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-
-            // Sustained-high suggestion — only when the recent run stays in the HIGH band.
-            if day.sustainedHigh { sustainedBreatheCard(day) }
-        }
-    }
-
-    /// "avg 1.4 · 9h" summary for the timeline header, from the scored hours.
-    private func timelineTrailing(_ day: DaytimeStress.Result) -> String {
-        let n = day.scored.count
-        guard let mean = day.dayMean else { return "\(n)h" }
-        return "avg " + String(format: "%.1f", mean) + " · \(n)h"
-    }
-
-    /// A passive, in-app nudge to run a Breathe session after a sustained high-stress run.
-    /// No notification — just a card with a CTA that opens the existing trainer.
-    private func sustainedBreatheCard(_ day: DaytimeStress.Result) -> some View {
-        NoopCard {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 10) {
-                    Image(systemName: "lungs.fill")
-                        .foregroundStyle(StrandPalette.accent)
-                    Text("Sustained high stress").strandOverline()
-                    Spacer()
-                    StatePill("\(day.sustainedRun)h elevated", tone: .warning, showsDot: true)
-                }
-                Text("Your last \(day.sustainedRun) hours have stayed in the high band. A few minutes of paced breathing can help downshift your nervous system.")
-                    .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button {
-                    showBreathe = true
-                } label: {
-                    Label("Start a Breathe session", systemImage: "wind")
-                        .font(StrandFont.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(StrandPalette.accent)
-            }
-        }
-    }
-
-    /// "6 am" / "2 pm" style hour-of-day label.
-    private func hourLabel(_ hour: Int) -> String {
-        let h = ((hour % 24) + 24) % 24
-        let ampm = h < 12 ? "am" : "pm"
-        let h12 = h % 12 == 0 ? 12 : h % 12
-        return "\(h12) \(ampm)"
-    }
-
-    // MARK: 3 · Daytime timeline (intraday, same 0–3 proxy)
-
-    @ViewBuilder
-    private func daytimeSection(_ day: DaytimeStress.Result) -> some View {
-        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            SectionHeader("Today's Timeline", overline: "Intraday",
-                          trailing: timelineTrailing(day))
-
             NoopCard(tint: StrandPalette.stressColor) {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack {
@@ -783,7 +690,6 @@ struct StressHeroGauge: View {
     let band: StressBand
     var diameter: CGFloat = 220
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var animatedFraction: Double = 0
 
     private var fraction: Double { min(max(score / 3.0, 0), 1) }
@@ -803,58 +709,8 @@ struct StressHeroGauge: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Stress \(String(format: "%.1f", score)) of 3, \(band.title)")
         .onAppear {
-            withAnimation(StrandMotion.drawIn(reduced: reduceMotion)) { animatedFraction = fraction }
+            withAnimation(StrandMotion.drawIn) { animatedFraction = fraction }
         }
-    }
-}
-
-// MARK: - Daytime stress strip (one bar per waking hour)
-//
-// A compact intraday strip: each waking hour is a rounded bar whose HEIGHT and COLOR
-// track its 0–3 stress proxy on the shared StressRamp. Hours with no signal render as a
-// faint baseline tick (honest gap), never a guessed value.
-
-struct DaytimeStressStrip: View {
-    let hours: [DaytimeStress.HourPoint]
-
-    private let barHeight: CGFloat = 64
-
-    var body: some View {
-        HStack(alignment: .bottom, spacing: 3) {
-            ForEach(hours, id: \.startTs) { point in
-                bar(for: point)
-            }
-        }
-        .frame(height: barHeight)
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilitySummary)
-    }
-
-    @ViewBuilder
-    private func bar(for point: DaytimeStress.HourPoint) -> some View {
-        if let level = point.level {
-            // Map 0–3 onto a readable height; floor so even a calm hour is visible.
-            let frac = CGFloat(min(max(level / 3.0, 0), 1))
-            let h = max(6, barHeight * (0.18 + 0.82 * frac))
-            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(StressRamp.color(level))
-                .frame(height: h)
-                .frame(maxWidth: .infinity)
-        } else {
-            // No-data hour: a faint baseline tick so the day's shape stays honest.
-            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(StrandPalette.surfaceInset)
-                .frame(height: 6)
-                .frame(maxWidth: .infinity)
-        }
-    }
-
-    private var accessibilitySummary: String {
-        let scored = hours.compactMap { p in p.level.map { (p.hour, $0) } }
-        guard !scored.isEmpty else { return "No intraday stress data yet today." }
-        let parts = scored.map { "\($0.0):00 \(String(format: "%.1f", $0.1))" }
-        return "Hourly stress today: " + parts.joined(separator: ", ")
     }
 }
 
