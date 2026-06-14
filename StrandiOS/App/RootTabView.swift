@@ -8,14 +8,6 @@ import StrandDesign
 struct RootTabView: View {
     @EnvironmentObject private var repo: Repository
 
-    /// Which quick-action screen the centre FAB is presenting (nil = sheet closed).
-    @State private var quickAction: QuickAction?
-    /// Drives the FAB press-state (gentle scale, dimmed gold shadow) — design-system feedback.
-    @State private var fabPressed = false
-    /// Selected tab — bound so tab switches can crossfade (README §Motion: ~240ms opacity swap
-    /// between tab roots, calm easing). Defaults to Today.
-    @State private var selectedTab: Int = 0
-
     init() {
         // Plain Titanium bar: pin the background to `surfaceBase` and clear the system
         // selection-indicator tint so there is NO gold/accent pill behind the selected
