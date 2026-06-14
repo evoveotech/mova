@@ -582,19 +582,4 @@ A live snapshot of the last 30 days — issues, pull requests, pushes, and the p
 forward. Huge thanks to everyone filing reports, sharing strap logs, and reverse-engineering the
 protocol alongside us — this project is built on it.
 
-<p>
-  <img alt="Open issues" src="https://img.shields.io/github/issues/NoopApp/noop?style=flat-square&label=open&color=E8B84B">
-  <img alt="Issues resolved" src="https://img.shields.io/github/issues-closed/NoopApp/noop?style=flat-square&label=resolved&color=C8902F">
-  <a href="https://github.com/NoopApp/noop/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/NoopApp/noop?style=flat-square&color=E8B84B"></a>
-  <img alt="Forks" src="https://img.shields.io/github/forks/NoopApp/noop?style=flat-square&color=6B737B">
-  <img alt="Commits per month" src="https://img.shields.io/github/commit-activity/m/NoopApp/noop?style=flat-square&label=commits%2Fmo&color=C8902F">
-  <img alt="Last commit" src="https://img.shields.io/github/last-commit/NoopApp/noop?style=flat-square&label=last%20commit&color=6B737B">
-</p>
-
 ![Repobeats analytics image](https://repobeats.axiom.co/api/embed/97acba228c083adca8453a1ebf15f18dad2894be.svg "Repobeats analytics image")
-
-### Star history
-
-If NOOP's useful to you, a ⭐ genuinely helps it reach more WHOOP users — and it's the single best free way to support the project.
-
-[![Star History Chart](https://api.star-history.com/svg?repos=NoopApp/noop&type=Date)](https://star-history.com/#NoopApp/noop&Date)
