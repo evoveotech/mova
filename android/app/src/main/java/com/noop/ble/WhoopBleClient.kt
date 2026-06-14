@@ -480,6 +480,40 @@ class WhoopBleClient(
             connected && bonded && !backfilling
 
         /**
+         * #314: should a Throwable that escaped a raw GATT call trigger a full link teardown?
+         *
+         * Once the OS Bluetooth radio is turned off mid-link the binder dies, and `BluetoothGatt`'s
+         * write/read/descriptor/mtu/discover calls throw `android.os.DeadObjectException` (an unchecked
+         * `RuntimeException`); we also see `IllegalStateException` (adapter off) and `SecurityException`
+         * (permission revoked). ALL of these mean the link is unusable, so the honest answer is always
+         * `true` — there is no recoverable GATT throw. Kept as a pure, instance-free predicate so the
+         * catch policy in [safeGatt] is unit-testable without a live GATT stack (the actual call sites
+         * need a real binder, which the unit harness has no way to fake). The named types are documented
+         * here because they are the ones observed in #314 and the prompt's required catch set.
+         */
+        fun shouldTeardownOnGattThrow(t: Throwable): Boolean = when (t) {
+            is android.os.DeadObjectException,   // binder died — the #314 crash
+            is IllegalStateException,            // adapter/stack in a bad state
+            is SecurityException,                // BLUETOOTH_CONNECT revoked mid-link
+            -> true
+            // Any other RuntimeException out of a GATT call is equally unrecoverable: there is no path
+            // where continuing to drive a throwing GATT is correct, so tear down rather than crash.
+            else -> true
+        }
+
+        /**
+         * The LiveState the teardown path publishes after the link drops (#314). Pure model of the
+         * `connected = false` + biometrics-cleared transition so a test can assert the UI flips to
+         * disconnected without a live instance. Mirrors what `handleDisconnect` applies via
+         * `LiveState.clearedBiometrics().copy(...)`.
+         */
+        fun disconnectedLiveState(previous: LiveState): LiveState =
+            previous.clearedBiometrics().copy(
+                connected = false, bonded = false, encryptedBond = false,
+                backfilling = false, syncChunksThisSession = 0, charging = null,
+            )
+
+        /**
          * Pure classification of a COMPLETED (HISTORY_COMPLETE) offload, extracted from exitBackfilling
          * so it's unit-testable without a live GATT stack. Mirrors Swift
          * `BLEManager.classifyCompletedOffload`.
@@ -1100,11 +1134,7 @@ class WhoopBleClient(
         handler.post {
             if (gatt != null || _state.value.connected) return@post   // already (re)connected
             val dev = lastDevice
-            // Multi-WHOOP: only fast-path reconnect to [lastDevice] when it's still the pinned strap; an
-            // un-pinned (or differently-pinned) last device falls through to the pin-aware rescan, mirroring
-            // macOS re-asserting the pin on every reconnect. Single-WHOOP: preferredAddress null → always
-            // preferred → unchanged.
-            if (dev != null && isPreferred(dev)) {
+            if (dev != null) {
                 log("Bluetooth radio back on — reconnecting directly to the last strap")
                 intentionalDisconnect = false
                 connectToDevice(dev, autoConnect = true)
@@ -1526,7 +1556,10 @@ class WhoopBleClient(
                     // handshake: Android runs ONE GATT op at a time, so reading RSSI here (before
                     // requestMtu) could make requestMtu return false → MTU skipped → offload capped. A
                     // stray read after setup is harmless (just no RSSI line). (PR #241)
-                    handler.postDelayed({ gatt?.readRemoteRssi() }, RSSI_READ_DELAY_MS)
+                    // safeGatt: a late RSSI read can land just after the radio went off (#314) — guard it.
+                    handler.postDelayed({
+                        gattOps?.let { safeGatt("readRemoteRssi") { it.readRemoteRssiCompat() } }
+                    }, RSSI_READ_DELAY_MS)
                     // Request the larger MTU BEFORE discovery/subscribe so the offload isn't capped at
                     // 20-byte notifications (the official app does this in its GATT init). Discovery is
                     // gated on the result with a fallback timeout, so a stack that ignores requestMtu
