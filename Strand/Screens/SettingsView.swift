@@ -51,6 +51,9 @@ struct SettingsView: View {
     @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.hundred.rawValue
     // Live-HR Live Activity (Lock Screen + Dynamic Island), iOS only (#336). Default on.
     @AppStorage(UnitPrefs.liveActivityKey) private var liveActivityEnabled = true
+    // Alternate app icon (iOS only) — false = Titanium (primary AppIcon), true = Blue Titanium
+    // ("AppIcon-Navy"). Display-only preference; the live switch goes through setAlternateIconName.
+    @AppStorage("appIcon.alt") private var useNavyIcon = false
     private var unitSystem: UnitSystem { UnitSystem(rawValue: unitSystemRaw) ?? .metric }
     private var temperatureUnit: TemperatureUnit {
         UnitPrefs.resolveTemperature(system: unitSystem, override: temperatureRaw)
@@ -353,7 +356,7 @@ struct SettingsView: View {
                     .pickerStyle(.segmented)
                     .fixedSize()
                     .accessibilityLabel("App icon")
-                    .onChangeCompat(of: useNavyIcon) { applyAppIcon($0) }
+                    .onChange(of: useNavyIcon) { applyAppIcon($0) }
                 }
             }
         }
