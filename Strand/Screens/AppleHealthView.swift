@@ -335,14 +335,11 @@ struct AppleHealthView: View {
     #if os(iOS)
     @ViewBuilder
     private var liveSyncCard: some View {
-        StrandCard(padding: 20, tint: StrandPalette.metricCyan) {
+        StrandCard(padding: 20) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 10) {
                     Image(systemName: "heart.text.square.fill")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(StrandPalette.metricCyan)
-                        .frame(width: 30, height: 30)
-                        .background(StrandPalette.metricCyan.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .foregroundStyle(StrandPalette.accent)
                         .accessibilityHidden(true)
                     Text("Apple Health (Live)")
                         .font(StrandFont.headline)
@@ -376,7 +373,7 @@ struct AppleHealthView: View {
                         Label("Enable Apple Health", systemImage: "heart.fill")
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(StrandPalette.metricCyan)
+                    .tint(StrandPalette.accent)
                     if health.auth == .denied {
                         Text("If you don't see the prompt, enable NOOP under Settings › Health › Data Access & Devices.")
                             .font(StrandFont.footnote)
@@ -403,7 +400,7 @@ struct AppleHealthView: View {
                         Label("Sync now", systemImage: "arrow.triangle.2.circlepath")
                     }
                     .buttonStyle(.bordered)
-                    .tint(StrandPalette.metricCyan)
+                    .tint(StrandPalette.accent)
                     .disabled(health.syncing)
                 }
 
