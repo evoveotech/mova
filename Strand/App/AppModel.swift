@@ -165,11 +165,6 @@ final class AppModel: ObservableObject {
             guard let self, bonded, self.behavior.smartAlarmEnabled else { return }
             self.applySmartAlarm()
         }.store(in: &hrCancellables)
-        // The firmware alarm is a single absolute instant with no recurrence, and was re-armed ONLY on
-        // a (re)bond or a settings change. A strap that stays continuously bonded (a Mac in range) would
-        // fire once and never re-arm — silent from day two. Re-arm daily so an always-on session keeps
-        // waking the user.
-        scheduleDailySmartAlarmRearm()
         // Re-apply "Continuous HRV capture" on every (re)bond: if on, the strap should hold the dense
         // realtime stream armed even with no Live screen open, so it banks beat-to-beat R-R 24/7 for
         // better overnight HRV/recovery/sleep. The BLE reconciler arms it on the off→on edge; pushing it
