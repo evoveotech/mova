@@ -78,12 +78,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -557,10 +553,8 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
 /** A centre-FAB quick action: a display title, an icon and the destination route it opens. */
 private data class QuickAction(val title: String, val icon: ImageVector, val route: String)
 
-/** The quick actions on the gold centre FAB, each routing to an existing destination. Live HR leads
- *  — it moved off the bottom bar (so the FAB no longer overlaps a tab) but stays one tap away here. */
+/** The three quick actions on the gold centre FAB, each routing to an existing destination. */
 private val quickActions: List<QuickAction> = listOf(
-    QuickAction("Live HR", Destination.Live.icon, Destination.Live.route),
     QuickAction("Start workout", Icons.Filled.FitnessCenter, Destination.Workouts.route),
     QuickAction("Log journal", Icons.Filled.Edit, Destination.Insights.route),
     QuickAction("Breathe", Icons.Filled.Air, Destination.Breathe.route),
@@ -571,7 +565,7 @@ private val quickActions: List<QuickAction> = listOf(
 private fun navBarItemColors() = NavigationBarItemDefaults.colors(
     selectedIconColor = Palette.accent,
     selectedTextColor = Palette.textPrimary,
-    indicatorColor = androidx.compose.ui.graphics.Color.Transparent, // no gold pill behind the selected tab — just the gold icon
+    indicatorColor = Color.Transparent, // no gold pill behind the selected tab — just the gold icon
 
     unselectedIconColor = Palette.textSecondary,
     unselectedTextColor = Palette.textSecondary,
