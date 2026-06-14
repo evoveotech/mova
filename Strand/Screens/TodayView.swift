@@ -904,7 +904,12 @@ struct TodayView: View {
         case .steps:
             StatTile(
                 label: "Steps",
-                value: aLatest?.steps.map { intString(Double($0)) } ?? latestString("steps", decimals: 0),
+                // Prefer the strap's own on-device @57 step counter (DailyMetric.steps, WHOOP 5/MG);
+                // fall back to Apple Health steps for the day only when the strap supplied none (e.g.
+                // a WHOOP 4.0, which doesn't expose steps over BLE). Mirrors Android (#276/#150).
+                value: (d?.steps).map { intString(Double($0)) }
+                    ?? aLatest?.steps.map { intString(Double($0)) }
+                    ?? latestString("steps", decimals: 0),
                 caption: "today",
                 accent: StrandPalette.metricCyan,
                 sparkline: sparks["steps"],
