@@ -90,6 +90,16 @@ object SleepStager {
     const val daytimeBandEndHour: Int = 20
 
     /**
+     * A still sleep run that resumes within this gap of an overnight sleep chain is the
+     * night's TAIL — a late wake past the daytime-band start, or a brief morning stir then
+     * back to sleep — not an isolated daytime nap, so it skips the daytime guard. Without
+     * this, a real sleep that ran past ~11:00 local had its tail rejected as a "nap" and the
+     * displayed wake time was truncated to late morning (late sleepers / shift workers).
+     * Reimplemented from @vulnix0x4's PR #353.
+     */
+    const val nightContinuationGapMin: Int = 90
+
+    /**
      * A daytime window must run at least this long (minutes) to count — short still daytime
      * stretches are the dominant false-positive and are rejected outright.
      */
@@ -467,6 +477,18 @@ object SleepStager {
     }
 
     /**
+     * True when a run's ONSET (start), in LOCAL time, falls OUTSIDE the daytime band — i.e. the
+     * sleep began at night, not during the day. Anchors a continuous-sleep chain: only a chain
+     * that began overnight may carry its tail past the daytime-band start (a late wake).
+     * Reimplemented from @vulnix0x4's PR #353.
+     */
+    internal fun isOvernightOnset(start: Long, tzOffsetSeconds: Long): Boolean {
+        val secOfDay = Math.floorMod(start + tzOffsetSeconds, secondsPerDay)
+        val hour = (secOfDay / 3_600L).toInt()
+        return !(hour >= daytimeBandStartHour && hour < daytimeBandEndHour)
+    }
+
+    /**
      * Stricter bar for a daytime-centered window (#90). A real daytime nap clears it; a long
      * sedentary still stretch (the false-positive this guards) does not, because it is either
      * too short or never shows a genuine cardiac dip below the day median. Overnight windows
@@ -545,7 +567,9 @@ object SleepStager {
             // must clear a stricter bar (≥daytimeMinSleepMin AND a real resting-HR dip).
             // Overnight windows skip this entirely. restingHR is computed here (reused below).
             val resting = sessionRestingHR(start = p.start, end = p.end, hr = hrS)
-            if (isDaytimeCenter(p, tzOffsetSeconds) && !passesDaytimeGuard(p, resting, baseline)) continue
+            val continuesChain = chainPrevEnd?.let { p.start - it <= continuationGapS } ?: false
+            val isNightTail = continuesChain && chainFromOvernight   // the night's tail, not a nap
+            if (isDaytimeCenter(p, tzOffsetSeconds) && !passesDaytimeGuard(p, resting, baseline) && !isNightTail) continue
             val stages = stageSession(start = p.start, end = p.end, grav = grav,
                 hr = hrS, rr = rrS, resp = respS)
             val eff = efficiency(start = p.start, end = p.end, stages = stages)
