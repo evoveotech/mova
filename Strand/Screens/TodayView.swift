@@ -54,13 +54,24 @@ struct TodayView: View {
     // Today's heart rate as 5-minute bucket means (midnight → now), for the 24h trend chart.
     @State private var hrPoints: [TrendPoint] = []
 
+    // The night's sleep session overlapping the HR window — shaded as a band on the HR chart and
+    // used to anchor the recovery marker at wake time (WHOOP-style Overview HR annotations).
+    @State private var sleepToday: CachedSleepSession?
+
+    // The HR chart's x-axis window. Today → midnight…now; a navigated PAST day → the full calendar
+    // day (midnight…next midnight) so a morning with no banked data reads as empty space rather than
+    // the axis silently starting at the first sample (#overview-hr gap clarity).
+    @State private var hrAxis: ClosedRange<Date>?
+
     // Day navigation — 0 = today (the logical day), 1 = yesterday, … The DayNavBar chevrons and date
     // jump drive this, and every day-scoped read-out (hero synthesis, the Key-Metrics tiles, the HR
     // trend and Rest score) resolves to the selected day instead of always showing today. Mirrors the
     // Android TodayScreen.selectedDayOffset. Loads re-run when this changes (see .task(id:)).
     @State private var selectedDayOffset = 0
 
-    // Support sheet (donate + contact) — always reachable from the home toolbar.
+    // Support sheet (donate + contact) — opened from the home toolbar on macOS, and from an
+    // in-content control on iOS (a primary tab has no NavigationStack, so a `.toolbar` item never
+    // renders on iPhone — the affordance was dead there before this in-flow button + sheet, #185-class).
     @State private var showingSupport = false
 
     // "How your scores work" guide — presented at a specific score's section when the ⓘ on that
@@ -158,12 +169,23 @@ struct TodayView: View {
                 workoutsSection
                 // Honest, dismissible 12-hourly donation ask — a card in the flow, never a modal.
                 DonationNudgeCard()
+                #if os(iOS)
+                // iOS entry point to Support (donate + contact). macOS opens the same sheet from the
+                // toolbar heart, but a primary tab on iPhone has no nav bar to host a `.toolbar` item,
+                // so the affordance lives in-content here and presents SupportView as an auto-sized sheet.
+                supportRow
+                #endif
                 sourcesSection
             }
         }
         // Reload when the data refreshes OR the selected day changes — the HR trend and Rest score are
         // day-scoped, so navigating must re-fetch them for the newly selected window.
         .task(id: TodayLoadKey(seq: repo.refreshSeq, offset: selectedDayOffset)) { await loadAll() }
+        #if os(macOS)
+        // macOS hosts the Support affordance in the window toolbar (RootView's NavigationSplitView
+        // supplies the toolbar) and presents it as the fixed-width SupportModalOverlay panel. On iOS
+        // this path is unavailable (no nav bar on a primary tab) and the 560pt panel would overflow
+        // iPhone, so the in-content `supportRow` + auto-sized `.sheet` below take over instead.
         .toolbar {
             ToolbarItem {
                 Button { showingSupport = true } label: {
@@ -181,6 +203,10 @@ struct TodayView: View {
             }
         }
         .animation(.easeOut(duration: 0.18), value: showingSupport)
+        #else
+        // iOS: present Support as an auto-sized sheet (sizes to the device, unlike the 560pt overlay).
+        .sheet(isPresented: $showingSupport) { SupportView() }
+        #endif
         // The scoring guide, opened at a specific score from its ⓘ.
         .sheet(item: $guideSection) { section in
             ScoringGuideView(initialSection: section, onClose: { guideSection = nil })
@@ -244,64 +270,6 @@ struct TodayView: View {
         }
     }
 
-    // MARK: First-run scoring-guide card (one-time, dismissible)
-
-    /// "New here?" — a single, dismissible card that points first-time users at the guide. Tapping the
-    /// card opens the guide; the ✕ closes it. Either action sets `scoringGuideCardSeen`, so it shows
-    /// once and never again. Mirrors the DonationNudgeCard's in-flow, never-modal pattern.
-    private var scoringGuideFirstRunCard: some View {
-        NoopCard {
-            HStack(alignment: .top, spacing: 14) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 18))
-                    .foregroundStyle(StrandPalette.accent)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("New here?")
-                        .font(StrandFont.headline)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                    Text("See how Charge, Effort and Rest are calculated — and how they differ from WHOOP.")
-                        .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Button {
-                        scoringGuideCardSeen = true
-                        showGuideTop = true
-                    } label: {
-                        Label("How your scores work", systemImage: "arrow.right")
-                            .font(StrandFont.subhead)
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(StrandPalette.accent)
-                    .padding(.top, 2)
-                }
-                Spacer(minLength: 0)
-                Button {
-                    scoringGuideCardSeen = true
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(StrandPalette.textTertiary)
-                        .padding(6)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Dismiss")
-            }
-            // The whole card is tappable as the primary action; the ✕ stops the tap from also firing.
-            .contentShape(Rectangle())
-            .onTapGesture {
-                #if os(iOS)
-                StrandHaptic.selection.play()
-                #endif
-                scoringGuideCardSeen = true
-                showGuideTop = true
-            }
-        }
-        // Press-down feedback for the tappable card surface.
-        .strandPressable()
-    }
-
     #if os(iOS)
     // MARK: Support entry point (iOS) — the in-content stand-in for the macOS toolbar heart.
 
@@ -309,10 +277,7 @@ struct TodayView: View {
     /// target; reuses the heart.fill + metricRose styling and the accessibility copy of the macOS
     /// toolbar button so both platforms read identically. iOS-only — macOS keeps the toolbar item.
     private var supportRow: some View {
-        Button {
-            StrandHaptic.selection.play()
-            showingSupport = true
-        } label: {
+        Button { showingSupport = true } label: {
             NoopCard {
                 HStack(spacing: 14) {
                     Image(systemName: "heart.fill")
@@ -336,8 +301,7 @@ struct TodayView: View {
                 }
             }
         }
-        // Press-down feedback for the full-card button surface.
-        .buttonStyle(StrandPressableButtonStyle())
+        .buttonStyle(.plain)
         .accessibilityLabel("Support NOOP — donate or get in touch")
     }
     #endif
@@ -373,8 +337,14 @@ struct TodayView: View {
                             Divider().overlay(StrandPalette.hairline)
                             ForEach(r.signals, id: \.key) { s in
                                 HStack(alignment: .top, spacing: 8) {
-                                    Circle().fill(flagColor(s.flag)).frame(width: 7, height: 7)
-                                        .padding(.top, 5)
+                                    // Glyph + colour (not colour alone) so the flag reads
+                                    // for colour-blind users; hidden from VoiceOver since the
+                                    // flag word is folded into the row's combined label below.
+                                    Image(systemName: flagSymbol(s.flag))
+                                        .font(.system(size: 9, weight: .semibold))
+                                        .foregroundStyle(flagColor(s.flag))
+                                        .padding(.top, 4)
+                                        .accessibilityHidden(true)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(s.label).font(StrandFont.caption)
                                             .foregroundStyle(StrandPalette.textSecondary)
@@ -792,7 +762,7 @@ struct TodayView: View {
         guard let strain = displayDay?.strain, let date = hrPoints.last?.date else { return nil }
         return .init(date: date,
                      label: "\(UnitFormatter.effortDisplay(strain, scale: effortScale)) Effort",
-                     color: StrandPalette.effortTint(fraction: strain / StrainScorer.maxStrain), alignment: .trailing)
+                     color: StrandPalette.strainColor(strain), alignment: .trailing)
     }
 
     // MARK: (b) METRICS — one uniform grid of 104pt StatTiles, every cell filled.

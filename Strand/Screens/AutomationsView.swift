@@ -24,8 +24,7 @@ struct AutomationsView: View {
 
     private var doubleTapCard: some View {
         Section2(icon: "hand.tap.fill", title: "Double-tap",
-                 blurb: "Double-tap the strap to trigger an action on \(Platform.deviceNounPhrase). (The strap exposes a single double-tap gesture.)",
-                 active: behavior.doubleTapAction != .none) {
+                 blurb: "Double-tap the strap to trigger an action on \(Platform.deviceNounPhrase). (The strap exposes a single double-tap gesture.)") {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Text("When I double-tap").font(StrandFont.body).foregroundStyle(StrandPalette.textPrimary)
@@ -81,8 +80,7 @@ struct AutomationsView: View {
 
     private var wearCard: some View {
         Section2(icon: "figure.walk.motion", title: "Wear & presence",
-                 blurb: wearBlurb,
-                 active: wearActive) {
+                 blurb: wearBlurb) {
             VStack(spacing: 0) {
                 #if os(macOS)
                 ToggleRow(label: "Lock the Mac when I take the strap off",
@@ -123,8 +121,7 @@ struct AutomationsView: View {
 
     private var alarmCard: some View {
         Section2(icon: "alarm.fill", title: "Smart alarm",
-                 blurb: "Wake to a wrist buzz. This arms the strap's own firmware alarm, so it still fires if \(Platform.deviceNounPhrase) is asleep or NOOP is closed.",
-                 active: behavior.smartAlarmEnabled) {
+                 blurb: "Wake to a wrist buzz. This arms the strap's own firmware alarm, so it still fires if \(Platform.deviceNounPhrase) is asleep or NOOP is closed.") {
             VStack(spacing: 0) {
                 ToggleRow(label: "Enable smart alarm", help: "Arms the strap to buzz at your wake time.",
                           isOn: $behavior.smartAlarmEnabled)
@@ -196,17 +193,6 @@ struct AutomationsView: View {
 
     /// Wear & presence blurb. macOS mentions the auto-lock affordance (and the Apple-Watch unlock
     /// caveat); iOS, where that toggle is hidden, describes the Shortcut-driven presence reactions.
-    /// Wear & presence is "active" when any of its reactions are configured: a wrist-on/off Shortcut,
-    /// or (macOS) the auto-lock toggle. Presentation-only — drives the card's accent state.
-    private var wearActive: Bool {
-        let shortcuts = !behavior.wristOffShortcut.isEmpty || !behavior.wristOnShortcut.isEmpty
-        #if os(macOS)
-        return shortcuts || behavior.autoLockOnWristOff
-        #else
-        return shortcuts
-        #endif
-    }
-
     private var wearBlurb: String {
         #if os(macOS)
         "React when the strap comes off or goes on. Note: macOS reserves true auto-UNLOCK for Apple Watch — this can lock, not unlock."
