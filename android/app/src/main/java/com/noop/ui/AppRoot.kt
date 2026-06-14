@@ -570,7 +570,7 @@ private val quickActions: List<QuickAction> = listOf(
 private fun navBarItemColors() = NavigationBarItemDefaults.colors(
     selectedIconColor = Palette.accent,
     selectedTextColor = Palette.textPrimary,
-    indicatorColor = Color.Transparent, // no gold pill behind the selected tab — just the gold icon
+    indicatorColor = androidx.compose.ui.graphics.Color.Transparent, // no gold pill behind the selected tab — just the gold icon
 
     unselectedIconColor = Palette.textSecondary,
     unselectedTextColor = Palette.textSecondary,
