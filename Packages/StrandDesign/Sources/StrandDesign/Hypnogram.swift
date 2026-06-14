@@ -103,9 +103,17 @@ public struct Hypnogram: View {
                             .stroke(StrandPalette.hairline.opacity(0.4), lineWidth: 1)
                         }
 
-                    // connecting risers
-                    risers(in: geo.size)
-                        .accessibilityHidden(true)
+                        // time-axis vertical hairlines: onset · midpoint · wake
+                        if showsTimeAxis, nightStart != nil {
+                            ForEach([0.0, 0.5, 1.0], id: \.self) { frac in
+                                let x = geo.size.width * frac
+                                Path { p in
+                                    p.move(to: CGPoint(x: x, y: 0))
+                                    p.addLine(to: CGPoint(x: x, y: geo.size.height))
+                                }
+                                .stroke(StrandPalette.hairline.opacity(0.4), lineWidth: 1)
+                            }
+                        }
 
                         // connecting risers
                         risers(in: geo.size)
@@ -132,18 +140,11 @@ public struct Hypnogram: View {
                                 .frame(width: rect.width, height: rect.height)
                                 .opacity(dimmed ? 0.45 : 1.0)
                                 .position(x: rect.midX, y: rect.midY)
-                                .accessibilityHidden(true)
+                                // Per-band detail for VoiceOver (the parent card footer only
+                                // voices aggregate stage totals; hover is dead on touch).
+                                .accessibilityElement()
+                                .accessibilityLabel(Text("\(interval.stage.label), \(timeLabel(interval.start)) to \(timeLabel(interval.end)), \(Int((interval.duration / 60).rounded())) minutes"))
                         }
-                        RoundedRectangle(cornerRadius: rect.height / 2)
-                            .fill(color)
-                            .frame(width: rect.width, height: rect.height)
-                            .opacity(dimmed ? 0.45 : 1.0)
-                            .position(x: rect.midX, y: rect.midY)
-                            // Per-band detail for VoiceOver (the parent card footer only
-                            // voices aggregate stage totals; hover is dead on touch).
-                            .accessibilityElement()
-                            .accessibilityLabel(Text("\(interval.stage.label), \(timeLabel(interval.start)) to \(timeLabel(interval.end)), \(Int((interval.duration / 60).rounded())) minutes"))
-                    }
 
                         // Hover affordance: crosshair, band highlight ring, tooltip.
                         if showsHover, let idx = hoverIndex, idx < intervals.count {
