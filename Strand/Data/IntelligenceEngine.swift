@@ -115,6 +115,15 @@ final class IntelligenceEngine: ObservableObject {
         var nightlyRespByDay: [String: Double?] = [:]
         var nightlySkinByDay: [String: Double?] = [:]
 
+        // Device-registry snapshot for per-day owner resolution (invariant I2 — a day's scores come from
+        // exactly ONE source). Read once before the loop: the paired-device list + the active id are
+        // stable for the run. With only the seeded 'my-whoop' row paired (the default and every
+        // single-WHOOP install) the active strap is `deviceId`, so `resolveDayOwner` below returns
+        // `deviceId` for every day and the per-day reads are byte-identical to the pre-I2 behaviour.
+        let registry = DeviceRegistryStore(dbQueue: store.registryQueue)
+        let regDevices = (try? registry.all()) ?? []
+        let regActiveId = (try? registry.activeDeviceId()) ?? deviceId
+
         // Floor `now` to LOCAL midnight (#277) so each `dayStart` lands on a local-day boundary and the
         // day keys are LOCAL calendar days, consistent with the dashboard's local "today" lookup. A
         // west-of-UTC user's evening crosses midnight UTC; bucketing by UTC put it in the next UTC day,
