@@ -554,37 +554,6 @@ class WhoopBleClient(
     private val _state = MutableStateFlow(LiveState())
     val state: StateFlow<LiveState> = _state.asStateFlow()
 
-    // MARK: Multi-WHOOP (additive — inert on the single-WHOOP path; MW-2/MW-3 parity with iOS BLEManager).
-
-    /**
-     * Pin connections to ONE specific strap by its [BluetoothDevice.address] (the Android analogue of the
-     * iOS CBPeripheral identifier). When non-null, [onScanResult]'s normal connect path connects ONLY to
-     * the device whose `address == preferredAddress` and ignores every other discovered WHOOP. When null
-     * (the only state a single-WHOOP user is ever in) the discover path is byte-for-byte unchanged — it
-     * connects to the FIRST WHOOP discovered. The app sets this to the active device's persisted
-     * `peripheralId`; setting it does NOT start/stop/redirect an in-flight connection on its own. Mirrors
-     * macOS `BLEManager.preferredPeripheralUUID`.
-     */
-    @Volatile
-    var preferredAddress: String? = null
-
-    /** A WHOOP strap surfaced by the Add-a-device wizard's present-scan ([scanForWhoops]) WITHOUT
-     *  auto-connecting. [address] is the BLE MAC; [name] the advertised name (may be null); [rssi] the
-     *  signal. Twin of the iOS `discoveredWhoops` tuple (uuid/name/rssi). */
-    data class DiscoveredWhoop(val address: String, val name: String?, val rssi: Int)
-
-    private val _discoveredWhoops = MutableStateFlow<List<DiscoveredWhoop>>(emptyList())
-    /** WHOOP straps seen while [scanningForList] is true (the Add-a-device wizard's present-scan), WITHOUT
-     *  auto-connecting. Cleared at the start of each [scanForWhoops]. Empty/unused on the default path. */
-    val discoveredWhoops: StateFlow<List<DiscoveredWhoop>> = _discoveredWhoops.asStateFlow()
-
-    /** Add-a-WHOOP wizard present-scan flag: while true, [onScanResult] ACCUMULATES every discovered strap
-     *  into [discoveredWhoops] instead of auto-connecting. Turned on by [scanForWhoops], off by
-     *  [stopWhoopScan]. Default false leaves the auto-connect path untouched. Written on the main looper
-     *  (scan lifecycle) and read in the GATT/scan callback — @Volatile for cross-thread visibility. */
-    @Volatile
-    private var scanningForList = false
-
     /**
      * Multi-source seam (Phase 1B): publish a live HR/R-R reading that came from a NON-WHOOP source
      * (the isolated [StandardHrSource], driven by [SourceCoordinator]) into the SAME [state] flow the

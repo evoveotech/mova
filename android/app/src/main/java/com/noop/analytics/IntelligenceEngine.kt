@@ -148,48 +148,6 @@ object IntelligenceEngine {
         flagSet()
     }
 
-    /** History span for the one-shot Effort rescore — large enough to cover any real wear history,
-     *  matching the Swift `historyDays` default. */
-    const val EFFORT_RESCORE_HISTORY_DAYS: Int = 4000
-
-    /**
-     * One-shot, on-upgrade FULL-history Effort rescore (#313 PART B). The Effort hero gauge + numbers
-     * moved from the old 0–21 axis to NOOP's own 0–100 axis. On-device computed rows since v2.6.0 already
-     * store 0–100, but rows the engine computed on an OLDER build (capped at [maxDays] per run, so deep
-     * history was never revisited) may still hold 0–21 strain.
-     *
-     * The SAFE fix is to recompute strain FROM SOURCE for every day with raw HR — those regenerate at
-     * 0–100 with NO double-rescale risk — rather than a blind `strain*100/21` multiply that would
-     * double-rescale the large population already on 0–100 (→ ~0–476). We do that by running the normal
-     * [analyzeRecent] once with the [maxDays] cap lifted to the full history, then persist a flag (via the
-     * injected [flagGet]/[flagSet]) so it runs exactly once. IMPORTED rows are never rewritten here (the
-     * engine only ever writes under the "-noop" computed source) — those are handled by re-import. A day
-     * already on 0–100 is recomputed from the same raw HR and lands on 0–100 again: UNCHANGED axis.
-     *
-     * The flag get/set are passed in so this stays a pure-JVM analytics object (no Android Context). The
-     * caller (AppViewModel) wires them to [com.noop.ui.NoopPrefs]. Mirrors Swift
-     * IntelligenceEngine.runEffortRescoreIfNeeded.
-     */
-    suspend fun runEffortRescoreIfNeeded(
-        repo: WhoopRepository,
-        profile: UserProfile = UserProfile(),
-        importedDeviceId: String = "my-whoop",
-        maxHROverride: Double? = null,
-        flagGet: () -> Boolean,
-        flagSet: () -> Unit,
-        historyDays: Int = EFFORT_RESCORE_HISTORY_DAYS,
-    ) {
-        if (flagGet()) return
-        analyzeRecent(
-            repo = repo,
-            profile = profile,
-            maxDays = historyDays,
-            importedDeviceId = importedDeviceId,
-            maxHROverride = maxHROverride,
-        )
-        flagSet()
-    }
-
     private suspend fun analyzeRecentOnCpu(
         repo: WhoopRepository,
         profile: UserProfile = UserProfile(),
@@ -612,6 +570,42 @@ object IntelligenceEngine {
         val scaled = Baselines.deviation(v, b).delta * 100.0
         val r = if (scaled >= 0) Math.floor(scaled + 0.5) else Math.ceil(scaled - 0.5)
         return r / 100.0
+    }
+
+    /**
+     * Resolve the SINGLE device that owns [day] (invariant I2), so the day is scored from exactly one
+     * source — never a mix. A locked override (dayOwnership) wins outright and skips the presence checks.
+     * Otherwise builds one [DayOwnerResolver.Candidate] per device from [candidatePriorities] with a CHEAP
+     * per-day presence flag (one `LIMIT 1` HR read per device over the night window), and returns the
+     * lowest-priority candidate that has data. Returns [importedDeviceId] when [ownerSource] is null or
+     * the resolver yields no owner — so the legacy single-source path is preserved.
+     *
+     * Single-device install: the only paired row is the seeded active 'my-whoop' (== [importedDeviceId]).
+     * Its candidate is priority 0 with hasData==true for any day the strap collected HR, so the resolver
+     * returns [importedDeviceId] and the caller's reads are byte-identical to the pre-I2 code. The presence
+     * check is the same `LIMIT 1` over the same window the caller already reads. Mirrors the Swift
+     * IntelligenceEngine.resolveDayOwner.
+     */
+    private suspend fun resolveDayOwner(
+        repo: WhoopRepository,
+        ownerSource: DayOwnerSource?,
+        candidatePriorities: List<Pair<String, Int>>,
+        day: String,
+        from: Long,
+        to: Long,
+        importedDeviceId: String,
+    ): String {
+        if (ownerSource == null) return importedDeviceId
+        // A locked override wins outright and skips the presence checks entirely.
+        ownerSource.lockedOwner(day)?.let { return it }
+        if (candidatePriorities.isEmpty()) return importedDeviceId
+        val candidates = candidatePriorities.map { (id, priority) ->
+            // Cheap presence check: a single HR row for this device in the night window marks it a
+            // candidate. (LIMIT 1 — not the full pull the caller does once an owner is chosen.)
+            val hasData = repo.hrSamples(id, from, to, 1).isNotEmpty()
+            DayOwnerResolver.Candidate(deviceId = id, priority = priority, hasData = hasData)
+        }
+        return DayOwnerResolver.resolve(day, lockedOwner = null, candidates = candidates) ?: importedDeviceId
     }
 
     /**
