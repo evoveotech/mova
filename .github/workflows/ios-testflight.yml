@@ -16,45 +16,59 @@ jobs:
 
       - name: Comment out duplicate code in LiveView.swift
         run: |
-          # Create a Python script to comment out duplicate code blocks
+          # Create a Python script to comment out duplicate declarations
           cat > /tmp/comment_duplicates.py << 'EOF'
           import re
           
           file_path = "Strand/Screens/LiveView.swift"
           
           with open(file_path, 'r') as f:
-              lines = f.readlines()
+              content = f.read()
           
-          # Pattern to match the MARK comment
-          mark_pattern = re.compile(r'^    // MARK: - Signal trust')
+          # List of duplicate function/variable names to comment out
+          duplicates = [
+              'rrStrip',
+              'liveProofMetric',
+              'rrBarHeight',
+              'rollingRMSSD',
+              'rrSummary',
+              'signalTrustSummary',
+              'connectionModeDetail',
+              'sessionConsole',
+              'sessionPrompt',
+              'sessionActions',
+              'signalTrustRail',
+              'signalTiles',
+              'batteryTint',
+              'lastSyncLabel',
+              'syncDetail'
+          ]
           
-          # Find all occurrences and comment out duplicates (keep first one)
-          mark_count = 0
-          in_duplicate_block = False
+          # Track which declarations we've seen
+          seen = set()
+          lines = content.split('\n')
           result = []
           
-          for i, line in enumerate(lines):
-              if mark_pattern.match(line):
-                  mark_count += 1
-                  if mark_count > 1:
-                      in_duplicate_block = True
-                      result.append('// ' + line if not line.startswith('//') else line)
-                      continue
+          for line in lines:
+              # Check if this line contains a declaration
+              is_duplicate = False
+              for dup in duplicates:
+                  # Match patterns like "private var rrStrip:" or "private func liveProofMetric("
+                  if re.search(rf'private (var|func) {re.escape(dup)}', line):
+                      if dup in seen:
+                          is_duplicate = True
+                          break
+                      seen.add(dup)
               
-              if in_duplicate_block:
-                  # Check if we've reached another MARK section (end of duplicate)
-                  if re.match(r'^    // MARK: -', line) and 'DUPLICATE' not in line:
-                      in_duplicate_block = False
-                      result.append('// ' + line if not line.startswith('//') else line)
-                  else:
-                      result.append('// ' + line if not line.startswith('//') else line)
+              if is_duplicate:
+                  result.append('// ' + line if not line.strip().startswith('//') else line)
               else:
                   result.append(line)
           
           with open(file_path, 'w') as f:
-              f.writelines(result)
+              f.write('\n'.join(result))
           
-          print("Commented out duplicate code blocks")
+          print("Commented out duplicate declarations")
           EOF
           
           python3 /tmp/comment_duplicates.py

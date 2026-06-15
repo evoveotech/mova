@@ -555,7 +555,7 @@ struct LiveView: View {
 
     /// A compact bar strip of the recent R-R buffer — the proof the console is genuinely live (a
     /// single HR number can look frozen; a moving R-R strip can't). Empty state shows muted ticks.
-    private var rrStrip: some View {
+//     private var rrStrip: some View {
         let values = Array(live.rrRecent.suffix(18))
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .bottom, spacing: 5) {
@@ -586,7 +586,7 @@ struct LiveView: View {
     /// (regardless of the passed accent) so an idle tile reads as a muted empty state rather than a
     /// broken live readout in cyan/green/amber — matching the rrStrip's "Waiting for R-R intervals."
     /// treatment just above. The callers pass a word ("Offline") instead of a bare em-dash in that case.
-    private func liveProofMetric(_ label: String, _ value: String, _ tint: Color,
+//     private func liveProofMetric(_ label: String, _ value: String, _ tint: Color,
                                  offline: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label.uppercased())
@@ -607,14 +607,14 @@ struct LiveView: View {
         .accessibilityLabel("\(label): \(value)")
     }
 
-    private func rrBarHeight(_ rr: Int) -> CGFloat {
+//     private func rrBarHeight(_ rr: Int) -> CGFloat {
         let clamped = min(max(rr, 420), 1_180)
         return 16 + CGFloat(clamped - 420) / 760 * 42
     }
 
     /// A "feel" RMSSD over the recent R-R buffer — time-gap-unaware on purpose (a live indicator, not a
     /// clinical figure; it's blanked on disconnect by clearBiometrics). nil until ≥3 intervals land.
-    private var rollingRMSSD: Double? {
+//     private var rollingRMSSD: Double? {
         let values = Array(live.rrRecent.suffix(12)).map(Double.init)
         guard values.count >= 3 else { return nil }
         let diffs = zip(values.dropFirst(), values).map { $0 - $1 }
@@ -622,12 +622,12 @@ struct LiveView: View {
         return sqrt(meanSquare)
     }
 
-    private var rrSummary: String {
+//     private var rrSummary: String {
         guard let last = live.rr.last else { return "—" }
         return "\(last) ms"
     }
 
-    private var signalTrustSummary: String {
+//     private var signalTrustSummary: String {
         if activeConnection && live.encryptedBond { return "Encrypted stream — deep controls and history sync available." }
         if activeConnection { return "Live heart rate is flowing; full strap controls need an encrypted bond." }
         if live.connected { return "Connected, waiting for a streaming state." }
@@ -636,7 +636,7 @@ struct LiveView: View {
         return "Live heart rate appears here once a strap is connected."
     }
 
-    private var connectionModeDetail: String {
+//     private var connectionModeDetail: String {
         if activeConnection && live.encryptedBond { return "Full strap stream is active." }
         if activeConnection { return "Heart rate stream is active." }
         if live.connected { return "Radio connected, stream not yet trusted." }
@@ -648,7 +648,7 @@ struct LiveView: View {
     /// The "Signal Trust" rail — one tile per signal that has to be current for the console to be
     /// trustworthy (HR, R-R, connection, history sync, battery, wear). Each tile's value AND tint are
     /// gated on a live link where it matters, so an offline console never shows a false-green signal.
-    private var signalTrustRail: some View {
+//     private var signalTrustRail: some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("Signal Trust", overline: "Proof that the console is current")
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 168), spacing: NoopMetrics.gap)],
@@ -660,7 +660,7 @@ struct LiveView: View {
         }
     }
 
-    private var signalTiles: [SignalTrustTile.Model] {
+//     private var signalTiles: [SignalTrustTile.Model] {
         [
             .init(title: "Heart rate",
                   value: displayHR.map { "\($0) bpm" } ?? "Missing",
@@ -698,14 +698,14 @@ struct LiveView: View {
         ]
     }
 
-    private var batteryTint: Color {
+//     private var batteryTint: Color {
         guard let pct = live.batteryPct else { return StrandPalette.textTertiary }
         if pct <= 15 { return StrandPalette.metricRose }
         if pct <= 30 { return StrandPalette.statusWarning }
         return StrandPalette.accent
     }
 
-    private var lastSyncLabel: String {
+//     private var lastSyncLabel: String {
         guard let ts = live.lastSyncedAt else { return "Never" }
         let date = Date(timeIntervalSince1970: ts)
         let formatter = RelativeDateTimeFormatter()
@@ -713,7 +713,7 @@ struct LiveView: View {
         return formatter.localizedString(for: date, relativeTo: Date())
     }
 
-    private var syncDetail: String {
+//     private var syncDetail: String {
         if let err = live.lastSyncError { return err }
         if live.backfilling { return "\(live.decodedChunksThisSession) decoded, \(live.consoleChunksThisSession) console" }
         return live.lastSyncedAt == nil ? "No completed offload yet" : "Last offload completed"
@@ -721,7 +721,7 @@ struct LiveView: View {
 
     // MARK: - Session console (record / inspect the current stream)
 
-    @ViewBuilder private var sessionConsole: some View {
+//     @ViewBuilder private var sessionConsole: some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("Session", overline: "Record or inspect the current stream")
             if let w = model.activeWorkout {
@@ -747,7 +747,7 @@ struct LiveView: View {
         }
     }
 
-    private var sessionPrompt: some View {
+//     private var sessionPrompt: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Ready for a marked effort.")
                 .font(StrandFont.headline)
@@ -761,7 +761,7 @@ struct LiveView: View {
         }
     }
 
-    private var sessionActions: some View {
+//     private var sessionActions: some View {
         HStack(spacing: 10) {
             Button { model.startWorkout() } label: {
                 Label("Start workout", systemImage: "figure.run")
@@ -785,7 +785,7 @@ struct LiveView: View {
 
     /// A compact bar strip of the recent R-R buffer — the proof the console is genuinely live (a
     /// single HR number can look frozen; a moving R-R strip can't). Empty state shows muted ticks.
-    private var rrStrip: some View {
+//     private var rrStrip: some View {
         let values = Array(live.rrRecent.suffix(18))
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .bottom, spacing: 5) {
@@ -816,7 +816,7 @@ struct LiveView: View {
     /// (regardless of the passed accent) so an idle tile reads as a muted empty state rather than a
     /// broken live readout in cyan/green/amber — matching the rrStrip's "Waiting for R-R intervals."
     /// treatment just above. The callers pass a word ("Offline") instead of a bare em-dash in that case.
-    private func liveProofMetric(_ label: String, _ value: String, _ tint: Color,
+//     private func liveProofMetric(_ label: String, _ value: String, _ tint: Color,
                                  offline: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label.uppercased())
@@ -837,14 +837,14 @@ struct LiveView: View {
         .accessibilityLabel("\(label): \(value)")
     }
 
-    private func rrBarHeight(_ rr: Int) -> CGFloat {
+//     private func rrBarHeight(_ rr: Int) -> CGFloat {
         let clamped = min(max(rr, 420), 1_180)
         return 16 + CGFloat(clamped - 420) / 760 * 42
     }
 
     /// A "feel" RMSSD over the recent R-R buffer — time-gap-unaware on purpose (a live indicator, not a
     /// clinical figure; it's blanked on disconnect by clearBiometrics). nil until ≥3 intervals land.
-    private var rollingRMSSD: Double? {
+//     private var rollingRMSSD: Double? {
         let values = Array(live.rrRecent.suffix(12)).map(Double.init)
         guard values.count >= 3 else { return nil }
         let diffs = zip(values.dropFirst(), values).map { $0 - $1 }
@@ -852,12 +852,12 @@ struct LiveView: View {
         return sqrt(meanSquare)
     }
 
-    private var rrSummary: String {
+//     private var rrSummary: String {
         guard let last = live.rr.last else { return "—" }
         return "\(last) ms"
     }
 
-    private var signalTrustSummary: String {
+//     private var signalTrustSummary: String {
         if activeConnection && live.encryptedBond { return "Encrypted stream — deep controls and history sync available." }
         if activeConnection { return "Live heart rate is flowing; full strap controls need an encrypted bond." }
         if live.connected { return "Connected, waiting for a streaming state." }
@@ -866,7 +866,7 @@ struct LiveView: View {
         return "Live heart rate appears here once a strap is connected."
     }
 
-    private var connectionModeDetail: String {
+//     private var connectionModeDetail: String {
         if activeConnection && live.encryptedBond { return "Full strap stream is active." }
         if activeConnection { return "Heart rate stream is active." }
         if live.connected { return "Radio connected, stream not yet trusted." }
@@ -878,7 +878,7 @@ struct LiveView: View {
     /// The "Signal Trust" rail — one tile per signal that has to be current for the console to be
     /// trustworthy (HR, R-R, connection, history sync, battery, wear). Each tile's value AND tint are
     /// gated on a live link where it matters, so an offline console never shows a false-green signal.
-    private var signalTrustRail: some View {
+//     private var signalTrustRail: some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("Signal Trust", overline: "Proof that the console is current")
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 168), spacing: NoopMetrics.gap)],
@@ -890,7 +890,7 @@ struct LiveView: View {
         }
     }
 
-    private var signalTiles: [SignalTrustTile.Model] {
+//     private var signalTiles: [SignalTrustTile.Model] {
         [
             .init(title: "Heart rate",
                   value: displayHR.map { "\($0) bpm" } ?? "Missing",
@@ -928,14 +928,14 @@ struct LiveView: View {
         ]
     }
 
-    private var batteryTint: Color {
+//     private var batteryTint: Color {
         guard let pct = live.batteryPct else { return StrandPalette.textTertiary }
         if pct <= 15 { return StrandPalette.metricRose }
         if pct <= 30 { return StrandPalette.statusWarning }
         return StrandPalette.accent
     }
 
-    private var lastSyncLabel: String {
+//     private var lastSyncLabel: String {
         guard let ts = live.lastSyncedAt else { return "Never" }
         let date = Date(timeIntervalSince1970: ts)
         let formatter = RelativeDateTimeFormatter()
@@ -943,7 +943,7 @@ struct LiveView: View {
         return formatter.localizedString(for: date, relativeTo: Date())
     }
 
-    private var syncDetail: String {
+//     private var syncDetail: String {
         if let err = live.lastSyncError { return err }
         if live.backfilling { return "\(live.decodedChunksThisSession) decoded, \(live.consoleChunksThisSession) console" }
         return live.lastSyncedAt == nil ? "No completed offload yet" : "Last offload completed"
@@ -951,7 +951,7 @@ struct LiveView: View {
 
     // MARK: - Session console (record / inspect the current stream)
 
-    @ViewBuilder private var sessionConsole: some View {
+//     @ViewBuilder private var sessionConsole: some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("Session", overline: "Record or inspect the current stream")
             if let w = model.activeWorkout {
@@ -977,7 +977,7 @@ struct LiveView: View {
         }
     }
 
-    private var sessionPrompt: some View {
+//     private var sessionPrompt: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Ready for a marked effort.")
                 .font(StrandFont.headline)
@@ -991,7 +991,7 @@ struct LiveView: View {
         }
     }
 
-    private var sessionActions: some View {
+//     private var sessionActions: some View {
         HStack(spacing: 10) {
             Button { model.startWorkout() } label: {
                 Label("Start workout", systemImage: "figure.run")
@@ -1015,7 +1015,7 @@ struct LiveView: View {
 
     /// A compact bar strip of the recent R-R buffer — the proof the console is genuinely live (a
     /// single HR number can look frozen; a moving R-R strip can't). Empty state shows muted ticks.
-    private var rrStrip: some View {
+//     private var rrStrip: some View {
         let values = Array(live.rrRecent.suffix(18))
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .bottom, spacing: 5) {
@@ -1042,7 +1042,7 @@ struct LiveView: View {
         }
     }
 
-    private func liveProofMetric(_ label: String, _ value: String, _ tint: Color) -> some View {
+//     private func liveProofMetric(_ label: String, _ value: String, _ tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label.uppercased())
                 .font(StrandFont.footnote)
@@ -1062,14 +1062,14 @@ struct LiveView: View {
         .accessibilityLabel("\(label): \(value)")
     }
 
-    private func rrBarHeight(_ rr: Int) -> CGFloat {
+//     private func rrBarHeight(_ rr: Int) -> CGFloat {
         let clamped = min(max(rr, 420), 1_180)
         return 16 + CGFloat(clamped - 420) / 760 * 42
     }
 
     /// A "feel" RMSSD over the recent R-R buffer — time-gap-unaware on purpose (a live indicator, not a
     /// clinical figure; it's blanked on disconnect by clearBiometrics). nil until ≥3 intervals land.
-    private var rollingRMSSD: Double? {
+//     private var rollingRMSSD: Double? {
         let values = Array(live.rrRecent.suffix(12)).map(Double.init)
         guard values.count >= 3 else { return nil }
         let diffs = zip(values.dropFirst(), values).map { $0 - $1 }
@@ -1077,19 +1077,19 @@ struct LiveView: View {
         return sqrt(meanSquare)
     }
 
-    private var rrSummary: String {
+//     private var rrSummary: String {
         guard let last = live.rr.last else { return "—" }
         return "\(last) ms"
     }
 
-    private var signalTrustSummary: String {
+//     private var signalTrustSummary: String {
         if activeConnection && live.encryptedBond { return "Encrypted stream — deep controls and history sync available." }
         if activeConnection { return "Live heart rate is flowing; full strap controls need an encrypted bond." }
         if live.connected { return "Connected, waiting for a streaming state." }
         return "Scan and connect to start a live stream."
     }
 
-    private var connectionModeDetail: String {
+//     private var connectionModeDetail: String {
         if activeConnection && live.encryptedBond { return "Full strap stream is active." }
         if activeConnection { return "Heart rate stream is active." }
         if live.connected { return "Radio connected, stream not yet trusted." }
@@ -1101,7 +1101,7 @@ struct LiveView: View {
     /// The "Signal Trust" rail — one tile per signal that has to be current for the console to be
     /// trustworthy (HR, R-R, connection, history sync, battery, wear). Each tile's value AND tint are
     /// gated on a live link where it matters, so an offline console never shows a false-green signal.
-    private var signalTrustRail: some View {
+//     private var signalTrustRail: some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("Signal Trust", overline: "Proof that the console is current")
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 168), spacing: NoopMetrics.gap)],
@@ -1113,7 +1113,7 @@ struct LiveView: View {
         }
     }
 
-    private var signalTiles: [SignalTrustTile.Model] {
+//     private var signalTiles: [SignalTrustTile.Model] {
         [
             .init(title: "Heart rate",
                   value: displayHR.map { "\($0) bpm" } ?? "Missing",
@@ -1151,14 +1151,14 @@ struct LiveView: View {
         ]
     }
 
-    private var batteryTint: Color {
+//     private var batteryTint: Color {
         guard let pct = live.batteryPct else { return StrandPalette.textTertiary }
         if pct <= 15 { return StrandPalette.metricRose }
         if pct <= 30 { return StrandPalette.statusWarning }
         return StrandPalette.accent
     }
 
-    private var lastSyncLabel: String {
+//     private var lastSyncLabel: String {
         guard let ts = live.lastSyncedAt else { return "Never" }
         let date = Date(timeIntervalSince1970: ts)
         let formatter = RelativeDateTimeFormatter()
@@ -1166,7 +1166,7 @@ struct LiveView: View {
         return formatter.localizedString(for: date, relativeTo: Date())
     }
 
-    private var syncDetail: String {
+//     private var syncDetail: String {
         if let err = live.lastSyncError { return err }
         if live.backfilling { return "\(live.decodedChunksThisSession) decoded, \(live.consoleChunksThisSession) console" }
         return live.lastSyncedAt == nil ? "No completed offload yet" : "Last offload completed"
@@ -1174,7 +1174,7 @@ struct LiveView: View {
 
     // MARK: - Session console (record / inspect the current stream)
 
-    @ViewBuilder private var sessionConsole: some View {
+//     @ViewBuilder private var sessionConsole: some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("Session", overline: "Record or inspect the current stream")
             if let w = model.activeWorkout {
@@ -1200,7 +1200,7 @@ struct LiveView: View {
         }
     }
 
-    private var sessionPrompt: some View {
+//     private var sessionPrompt: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Ready for a marked effort.")
                 .font(StrandFont.headline)
@@ -1214,7 +1214,7 @@ struct LiveView: View {
         }
     }
 
-    private var sessionActions: some View {
+//     private var sessionActions: some View {
         HStack(spacing: 10) {
             Button { model.startWorkout() } label: {
                 Label("Start workout", systemImage: "figure.run")
