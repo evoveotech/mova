@@ -2,6 +2,7 @@ package com.noop.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,12 +38,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.analytics.HrZones
+import com.noop.analytics.RouteMath
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.floor
@@ -62,6 +68,7 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
     val unitSystem = UnitPrefs.system(context)
     val bpm by vm.bpm.collectAsStateWithLifecycle()
     val activeWorkout by vm.activeWorkout.collectAsStateWithLifecycle()
+    val completedSummary by vm.completedWorkoutSummary.collectAsStateWithLifecycle()
 
     DisposableEffect(Unit) {
         vm.requestRealtimeHr()
@@ -74,7 +81,24 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
     }
 
     val w = activeWorkout
-    LaunchedEffect(w == null) { if (w == null) onClose() }
+    LaunchedEffect(w == null, completedSummary == null) {
+        if (w == null && completedSummary == null) onClose()
+    }
+    if (w == null && completedSummary == null) return
+
+    val summary = completedSummary
+    if (summary != null && w == null) {
+        WorkoutSummaryScreen(
+            summary = summary,
+            unitSystem = unitSystem,
+            onDone = {
+                vm.clearCompletedWorkoutSummary()
+                onClose()
+            },
+        )
+        return
+    }
+
     if (w == null) return
 
     val zoneSet = remember(profile.hrMax) { HrZones.zones(maxHR = profile.hrMax.toDouble()) }
@@ -211,7 +235,7 @@ private fun GpsWorkoutScreen(
                     onClick = {
                         showEndConfirm = false
                         vm.endWorkout()
-                        onClose()
+                        if (!workout.gpsEnabled) onClose()
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Palette.statusCritical,
@@ -554,4 +578,195 @@ private fun livePace(secPerKm: Double?, system: UnitSystem): String {
     val minutes = total / 60
     val seconds = total % 60
     return String.format("%d:%02d%s", minutes, seconds, unit)
+}
+
+@Composable
+private fun WorkoutSummaryScreen(
+    summary: AppViewModel.CompletedWorkoutSummary,
+    unitSystem: UnitSystem,
+    onDone: () -> Unit,
+) {
+    val row = summary.row
+    val avgPace = if ((row.distanceM ?: 0.0) > 0.0 && (row.durationS ?: 0.0) > 0.0) {
+        livePace((row.durationS ?: 0.0) / ((row.distanceM ?: 0.0) / 1000.0), unitSystem)
+    } else {
+        "—"
+    }
+
+    Box(modifier = Modifier.fillMaxSize().background(Palette.surfaceBase)) {
+        ScenicHeroBackground(modifier = Modifier.matchParentSize(), domain = DomainTheme.Effort)
+        Column(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Overline("Workout summary", color = Palette.effortColor)
+                Text(row.sport, style = NoopType.title1, color = Palette.textPrimary)
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
+                SummaryStatTile(
+                    modifier = Modifier.weight(1f),
+                    label = "Distance",
+                    value = row.distanceM?.let { UnitFormatter.distanceFromMeters(it, unitSystem) } ?: "—",
+                )
+                SummaryStatTile(
+                    modifier = Modifier.weight(1f),
+                    label = "Duration",
+                    value = digitalDuration((row.durationS ?: 0.0).roundToInt().toLong()),
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
+                SummaryStatTile(
+                    modifier = Modifier.weight(1f),
+                    label = "Avg HR",
+                    value = row.avgHr?.let { "$it bpm" } ?: "—",
+                )
+                SummaryStatTile(
+                    modifier = Modifier.weight(1f),
+                    label = "Avg pace",
+                    value = avgPace,
+                )
+            }
+
+            RoutePreviewCard(route = summary.route)
+            ZoneBreakdownCard(zoneSeconds = summary.zoneSeconds)
+
+            if (summary.badges.isNotEmpty()) {
+                NoopCard(padding = 18.dp, tint = Palette.effortColor) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Overline("New badges", color = Palette.effortColor)
+                        summary.badges.forEach { badge ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Palette.surfaceInset.copy(alpha = 0.55f))
+                                    .border(1.dp, Palette.hairline, RoundedCornerShape(12.dp))
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .clip(CircleShape)
+                                        .background(Palette.accent),
+                                )
+                                Column {
+                                    Text(badge.title, style = NoopType.subhead, color = Palette.textPrimary)
+                                    Text(badge.detail, style = NoopType.footnote, color = Palette.textTertiary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            Button(
+                onClick = onDone,
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(vertical = 14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Palette.accent,
+                    contentColor = Palette.surfaceBase,
+                ),
+            ) { Text("Done", style = NoopType.headline) }
+        }
+    }
+}
+
+@Composable
+private fun SummaryStatTile(modifier: Modifier = Modifier, label: String, value: String) {
+    NoopCard(modifier = modifier, padding = 18.dp, tint = Palette.effortColor) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(label, style = NoopType.footnote, color = Palette.textSecondary)
+            Text(value, style = NoopType.title2, color = Palette.textPrimary)
+        }
+    }
+}
+
+@Composable
+private fun RoutePreviewCard(route: List<com.noop.analytics.RouteMath.LatLng>) {
+    NoopCard(padding = 18.dp, tint = Palette.effortColor) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Overline("Route preview", color = Palette.effortColor)
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Palette.surfaceInset.copy(alpha = 0.55f))
+                    .border(1.dp, Palette.hairline, RoundedCornerShape(14.dp)),
+            ) {
+                val normalized = RouteMath.normalizeToBox(route, size.width, size.height, pad = 18f)
+                if (normalized.size >= 2) {
+                    val path = Path()
+                    path.moveTo(normalized.first().first, normalized.first().second)
+                    normalized.drop(1).forEach { point ->
+                        path.lineTo(point.first, point.second)
+                    }
+                    drawPath(
+                        path = path,
+                        color = Palette.accent,
+                        style = Stroke(width = 8f, cap = StrokeCap.Round),
+                    )
+                    drawCircle(
+                        color = Palette.metricCyan,
+                        radius = 10f,
+                        center = Offset(normalized.first().first, normalized.first().second),
+                    )
+                    drawCircle(
+                        color = Palette.statusCritical,
+                        radius = 10f,
+                        center = Offset(normalized.last().first, normalized.last().second),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ZoneBreakdownCard(zoneSeconds: List<Long>) {
+    val total = zoneSeconds.sum().coerceAtLeast(1L).toFloat()
+    NoopCard(padding = 18.dp, tint = Palette.effortColor) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Overline("Heart rate zones", color = Palette.effortColor)
+            zoneSeconds.forEachIndexed { index, seconds ->
+                val zone = index + 1
+                val ratio = (seconds / total).coerceIn(0f, 1f)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Zone $zone", style = NoopType.captionNumber, color = Palette.textPrimary)
+                        Spacer(Modifier.weight(1f))
+                        Text(formatZoneDuration(seconds), style = NoopType.captionNumber, color = Palette.textTertiary)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(12.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Palette.surfaceInset),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(ratio)
+                                .height(12.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Palette.hrZoneColor(zone)),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun formatZoneDuration(seconds: Long): String {
+    val minutes = seconds / 60
+    val secs = seconds % 60
+    return if (minutes > 0) String.format("%d:%02d", minutes, secs) else "${secs}s"
 }

@@ -407,10 +407,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val announcementPending: Boolean = false,
     )
 
+    data class WorkoutSummaryBadge(
+        val title: String,
+        val detail: String,
+    )
+
+    data class CompletedWorkoutSummary(
+        val row: WorkoutRow,
+        val route: List<RouteMath.LatLng>,
+        val zoneSeconds: List<Long>,
+        val badges: List<WorkoutSummaryBadge> = emptyList(),
+    )
+
     private val _activeWorkout = MutableStateFlow<ActiveWorkout?>(null)
     val activeWorkout: StateFlow<ActiveWorkout?> = _activeWorkout.asStateFlow()
     private val _lastWorkout = MutableStateFlow<WorkoutRow?>(null)
     val lastWorkout: StateFlow<WorkoutRow?> = _lastWorkout.asStateFlow()
+    private val _completedWorkoutSummary = MutableStateFlow<CompletedWorkoutSummary?>(null)
+    val completedWorkoutSummary: StateFlow<CompletedWorkoutSummary?> = _completedWorkoutSummary.asStateFlow()
 
     /** Mirrors the process-level [GpsSession] route into [_activeWorkout] for live display. The route
      *  itself is collected by [WhoopConnectionService], not here, so it survives the screen turning off
@@ -426,6 +440,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     ) {
         if (_activeWorkout.value != null) return
         _lastWorkout.value = null
+        _completedWorkoutSummary.value = null
         val startMs = System.currentTimeMillis()
         val unitSystem = UnitPrefs.system(appContext)
         val splitDistanceM = WorkoutAudioFormatter.splitDistanceMeters(unitSystem)
@@ -531,6 +546,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             routePolyline = if (track.size >= 2) RouteMath.encode(track) else null,
         )
         _lastWorkout.value = row
+        if (w.gpsEnabled && track.size >= 2) {
+            _completedWorkoutSummary.value = CompletedWorkoutSummary(
+                row = row,
+                route = track,
+                zoneSeconds = workoutZoneSeconds(samples),
+            )
+            viewModelScope.launch {
+                val badges = buildWorkoutSummaryBadges(row)
+                val current = _completedWorkoutSummary.value
+                if (current?.row?.startTs == row.startTs && current.row.sport == row.sport) {
+                    _completedWorkoutSummary.value = current.copy(badges = badges)
+                }
+            }
+        } else {
+            _completedWorkoutSummary.value = null
+        }
         buzz(2)
         handleCompletedWorkout(w, row)
         viewModelScope.launch {
@@ -539,6 +570,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 runCatching { HealthConnectWriter.writeExercise(appContext, row, w.sport.exerciseType) }
             }
         }
+    }
+
+    fun clearCompletedWorkoutSummary() {
+        _completedWorkoutSummary.value = null
     }
 
     /** Append the current smoothed bpm to the active workout and recompute its running strain. Called
@@ -569,6 +604,81 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val announcing = workout.copy(nextSplitDistanceM = nextThreshold, announcementPending = true)
         _activeWorkout.value = announcing
         announceWorkoutCheckpoint(announcing, settings)
+    }
+
+    private fun workoutZoneSeconds(samples: List<HrSample>): List<Long> {
+        if (samples.isEmpty()) return List(5) { 0L }
+        val zones = LongArray(5)
+        val zoneSet = HrZones.zones(maxHR = profileStore.hrMax.toDouble())
+        for (i in samples.indices) {
+            val sample = samples[i]
+            val zone = zoneSet.zoneNumber(sample.bpm.toDouble()).coerceIn(1, 5)
+            val duration = when {
+                i < samples.lastIndex -> (samples[i + 1].ts - sample.ts).coerceIn(1L, 10L)
+                i > 0 -> (sample.ts - samples[i - 1].ts).coerceIn(1L, 10L)
+                else -> 1L
+            }
+            zones[zone - 1] += duration
+        }
+        return zones.toList()
+    }
+
+    private suspend fun buildWorkoutSummaryBadges(row: WorkoutRow): List<WorkoutSummaryBadge> = withContext(Dispatchers.IO) {
+        val durationSport = row.distanceM != null && row.distanceM > 0.0
+        if (!durationSport) return@withContext emptyList()
+
+        val history = repository.workouts(deviceId, 0L, System.currentTimeMillis() / 1000)
+            .filter { it.source == "manual" && (it.distanceM ?: 0.0) > 0.0 }
+            .filterNot { it.startTs == row.startTs && it.sport == row.sport }
+
+        val allDistance = history.filter { (it.distanceM ?: 0.0) > 0.0 }
+        val sameSport = allDistance.filter { it.sport.equals(row.sport, ignoreCase = true) }
+        val pace = row.distanceM?.let { dist ->
+            row.durationS?.takeIf { it > 0.0 }?.let { secs -> secs / (dist / 1000.0) }
+        }
+
+        val badges = buildList {
+            if (allDistance.size >= 3) {
+                val bestDistance = allDistance.maxOfOrNull { it.distanceM ?: 0.0 } ?: 0.0
+                val bestDuration = allDistance.maxOfOrNull { it.durationS ?: 0.0 } ?: 0.0
+                val bestPace = allDistance.mapNotNull { past ->
+                    val dist = past.distanceM ?: return@mapNotNull null
+                    val secs = past.durationS ?: return@mapNotNull null
+                    if (dist <= 0.0 || secs <= 0.0) null else secs / (dist / 1000.0)
+                }.minOrNull()
+
+                row.distanceM?.takeIf { it > bestDistance }?.let {
+                    add(WorkoutSummaryBadge("Longest distance", "New overall record"))
+                }
+                row.durationS?.takeIf { it > bestDuration }?.let {
+                    add(WorkoutSummaryBadge("Longest duration", "New overall record"))
+                }
+                if (pace != null && bestPace != null && pace < bestPace) {
+                    add(WorkoutSummaryBadge("Best pace", "New overall record"))
+                }
+            }
+
+            if (sameSport.size >= 3) {
+                val bestDistance = sameSport.maxOfOrNull { it.distanceM ?: 0.0 } ?: 0.0
+                val bestDuration = sameSport.maxOfOrNull { it.durationS ?: 0.0 } ?: 0.0
+                val bestPace = sameSport.mapNotNull { past ->
+                    val dist = past.distanceM ?: return@mapNotNull null
+                    val secs = past.durationS ?: return@mapNotNull null
+                    if (dist <= 0.0 || secs <= 0.0) null else secs / (dist / 1000.0)
+                }.minOrNull()
+
+                row.distanceM?.takeIf { it > bestDistance }?.let {
+                    add(WorkoutSummaryBadge("Longest ${row.sport}", "New sport record"))
+                }
+                row.durationS?.takeIf { it > bestDuration }?.let {
+                    add(WorkoutSummaryBadge("Longest ${row.sport} duration", "New sport record"))
+                }
+                if (pace != null && bestPace != null && pace < bestPace) {
+                    add(WorkoutSummaryBadge("Best ${row.sport} pace", "New sport record"))
+                }
+            }
+        }
+        badges
     }
 
     private fun announceWorkoutCheckpoint(workout: ActiveWorkout, settings: WorkoutAudioSettings) {
