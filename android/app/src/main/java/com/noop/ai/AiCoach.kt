@@ -87,13 +87,64 @@ class AiCoach(private val repo: WhoopRepository) {
         // the data context, so it is always kept; the middle is dropped, the recent tail retained.
         val grounded = trimmedHistory(groundedFull, MAX_HISTORY_TURNS)
 
-        when (provider) {
+        completeInternal(
+            ctx = ctx,
+            history = grounded,
+            provider = provider,
+            model = model,
+            customBaseUrl = customBaseUrl,
+            systemPrompt = SYSTEM_PROMPT,
+        )
+    }
+
+    /**
+     * Generic one-shot completion over the user's chosen provider/model, reusing the same secure key
+     * storage and HTTP plumbing as the chat coach. The caller supplies the full prompt/history and a
+     * task-specific [systemPrompt].
+     */
+    suspend fun complete(
+        ctx: Context,
+        history: List<ChatMsg>,
+        provider: AiProvider,
+        model: String,
+        customBaseUrl: String = "",
+        systemPrompt: String,
+    ): String = withContext(Dispatchers.IO) {
+        require(history.isNotEmpty()) { "Ask a question first." }
+        completeInternal(
+            ctx = ctx,
+            history = history,
+            provider = provider,
+            model = model,
+            customBaseUrl = customBaseUrl,
+            systemPrompt = systemPrompt,
+        )
+    }
+
+    private fun completeInternal(
+        ctx: Context,
+        history: List<ChatMsg>,
+        provider: AiProvider,
+        model: String,
+        customBaseUrl: String,
+        systemPrompt: String,
+    ): String {
+        val key = AiKeyStore.read(ctx)
+        if (key == null && provider != AiProvider.CUSTOM) {
+            throw Exception("No API key set. Add your ${provider.displayName} key to use the coach.")
+        }
+        if (provider == AiProvider.CUSTOM) {
+            require(customBaseUrl.isNotBlank()) { "Set your server URL first." }
+            require(model.isNotBlank()) { "Pick a model your server serves." }
+        }
+
+        return when (provider) {
             AiProvider.OPENAI ->
-                callOpenAiCompatible(provider, provider.endpoint, model, key, grounded)
+                callOpenAiCompatible(provider, provider.endpoint, model, key, history, systemPrompt)
             AiProvider.ANTHROPIC ->
-                callAnthropic(provider, model, key!!, grounded)
+                callAnthropic(provider, model, key!!, history, systemPrompt)
             AiProvider.CUSTOM ->
-                callOpenAiCompatible(provider, customChatUrl(customBaseUrl), model, key, grounded)
+                callOpenAiCompatible(provider, customChatUrl(customBaseUrl), model, key, history, systemPrompt)
         }
     }
 
@@ -264,9 +315,10 @@ class AiCoach(private val repo: WhoopRepository) {
         model: String,
         key: String?,
         history: List<ChatMsg>,
+        systemPrompt: String,
     ): String {
         val messages = JSONArray()
-        messages.put(JSONObject().put("role", "system").put("content", SYSTEM_PROMPT))
+        messages.put(JSONObject().put("role", "system").put("content", systemPrompt))
         for (m in history) {
             // OpenAI roles map 1:1 to "user"/"assistant".
             messages.put(JSONObject().put("role", m.role).put("content", m.text))
@@ -381,6 +433,7 @@ class AiCoach(private val repo: WhoopRepository) {
         model: String,
         key: String,
         history: List<ChatMsg>,
+        systemPrompt: String,
     ): String {
         // Anthropic has no system role inside messages: the system prompt is a top-level field
         // and messages alternate user/assistant.
@@ -392,7 +445,7 @@ class AiCoach(private val repo: WhoopRepository) {
         val body = JSONObject()
             .put("model", model)
             .put("max_tokens", 900)
-            .put("system", SYSTEM_PROMPT)
+            .put("system", systemPrompt)
             .put("messages", messages)
             .toString()
 

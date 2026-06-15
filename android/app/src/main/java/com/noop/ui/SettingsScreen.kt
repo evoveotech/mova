@@ -257,6 +257,17 @@ fun SettingsScreen(vm: AppViewModel) {
     // Effort display scale (#268) — show NOOP's native 0–100 Effort or WHOOP's 0–21 Day Strain axis.
     // Display-only; the stored value never changes. Mirrors into local state like the toggles above.
     var effortScale by remember { mutableStateOf(UnitPrefs.effortScale(context)) }
+    val workoutAudioDefaults = remember { WorkoutAudioPrefs.read(context) }
+    var workoutAudioEnabled by remember { mutableStateOf(workoutAudioDefaults.enabled) }
+    var workoutAudioAiEnabled by remember { mutableStateOf(workoutAudioDefaults.aiEnabled) }
+    var workoutFeedbackStyle by remember { mutableStateOf(workoutAudioDefaults.feedbackStyle) }
+    var workoutCoachAttitude by remember { mutableStateOf(workoutAudioDefaults.coachAttitude) }
+    var workoutSpeakDistance by remember { mutableStateOf(workoutAudioDefaults.speakDistance) }
+    var workoutSpeakPace by remember { mutableStateOf(workoutAudioDefaults.speakPace) }
+    var workoutSpeakAvgHr by remember { mutableStateOf(workoutAudioDefaults.speakAvgHr) }
+    var workoutSpeakZone by remember { mutableStateOf(workoutAudioDefaults.speakZone) }
+    var workoutSpeakEndSummary by remember { mutableStateOf(workoutAudioDefaults.speakEndSummary) }
+    val workoutAiAvailable = remember(rev) { vm.canUseAiWorkoutFeedback() }
 
     // App icon (v3 "Titanium & Gold") — machined-titanium (.IconDefault) or blued-titanium (.IconNavy).
     // SharedPreferences isn't reactive, so the segmented control drives this local mirror; flipping it
@@ -536,6 +547,157 @@ fun SettingsScreen(vm: AppViewModel) {
                     onSelect = { navy ->
                         appIconNavy = navy
                         setAppIcon(context, navy)
+                    },
+                )
+            }
+        }
+
+        SettingsSection(
+            icon = Icons.Filled.Campaign,
+            title = "Workout audio",
+            blurb = "Optional spoken split updates for GPS workouts, using on-device speech or your configured coach model.",
+        ) {
+            Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Audio feedback", style = NoopType.subhead, color = Palette.textPrimary)
+                        Text(
+                            "Speak split updates during manually started GPS sessions.",
+                            style = NoopType.footnote,
+                            color = Palette.textTertiary,
+                        )
+                    }
+                    Switch(
+                        checked = workoutAudioEnabled,
+                        onCheckedChange = {
+                            workoutAudioEnabled = it
+                            WorkoutAudioPrefs.setEnabled(context, it)
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Palette.surfaceBase,
+                            checkedTrackColor = Palette.accent,
+                            uncheckedThumbColor = Palette.textSecondary,
+                            uncheckedTrackColor = Palette.surfaceInset,
+                            uncheckedBorderColor = Palette.hairline,
+                        ),
+                    )
+                }
+                RowDivider()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("AI workout coach", style = NoopType.subhead, color = Palette.textPrimary)
+                        Text(
+                            if (workoutAiAvailable) {
+                                "Replace standard split speech with your configured coach model."
+                            } else {
+                                "Unavailable until Coach is configured and allowed to use your data."
+                            },
+                            style = NoopType.footnote,
+                            color = Palette.textTertiary,
+                        )
+                    }
+                    Switch(
+                        checked = workoutAudioAiEnabled,
+                        onCheckedChange = {
+                            workoutAudioAiEnabled = it
+                            WorkoutAudioPrefs.setAiEnabled(context, it)
+                        },
+                        enabled = workoutAudioEnabled && workoutAiAvailable,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Palette.surfaceBase,
+                            checkedTrackColor = Palette.accent,
+                            uncheckedThumbColor = Palette.textSecondary,
+                            uncheckedTrackColor = Palette.surfaceInset,
+                            uncheckedBorderColor = Palette.hairline,
+                        ),
+                    )
+                }
+                RowDivider()
+                FormRow(label = "Feedback style") {
+                    SegmentedPillControl(
+                        items = WorkoutFeedbackStyle.entries,
+                        selection = workoutFeedbackStyle,
+                        label = {
+                            when (it) {
+                                WorkoutFeedbackStyle.ENCOURAGING -> "Encouraging"
+                                WorkoutFeedbackStyle.STRICT -> "Strict"
+                                WorkoutFeedbackStyle.NEUTRAL -> "Neutral"
+                            }
+                        },
+                        onSelect = {
+                            workoutFeedbackStyle = it
+                            WorkoutAudioPrefs.setFeedbackStyle(context, it)
+                        },
+                    )
+                }
+                RowDivider()
+                FormRow(label = "Coach attitude") {
+                    SegmentedPillControl(
+                        items = WorkoutCoachAttitude.entries,
+                        selection = workoutCoachAttitude,
+                        label = {
+                            when (it) {
+                                WorkoutCoachAttitude.FRIENDLY -> "Friendly"
+                                WorkoutCoachAttitude.PROFESSIONAL -> "Professional"
+                            }
+                        },
+                        onSelect = {
+                            workoutCoachAttitude = it
+                            WorkoutAudioPrefs.setCoachAttitude(context, it)
+                        },
+                    )
+                }
+                RowDivider()
+                AudioToggleRow(
+                    label = "Speak total distance",
+                    checked = workoutSpeakDistance,
+                    onCheckedChange = {
+                        workoutSpeakDistance = it
+                        WorkoutAudioPrefs.setSpeakDistance(context, it)
+                    },
+                )
+                RowDivider()
+                AudioToggleRow(
+                    label = "Speak pace",
+                    checked = workoutSpeakPace,
+                    onCheckedChange = {
+                        workoutSpeakPace = it
+                        WorkoutAudioPrefs.setSpeakPace(context, it)
+                    },
+                )
+                RowDivider()
+                AudioToggleRow(
+                    label = "Speak average heart rate",
+                    checked = workoutSpeakAvgHr,
+                    onCheckedChange = {
+                        workoutSpeakAvgHr = it
+                        WorkoutAudioPrefs.setSpeakAvgHr(context, it)
+                    },
+                )
+                RowDivider()
+                AudioToggleRow(
+                    label = "Speak heart rate zone",
+                    checked = workoutSpeakZone,
+                    onCheckedChange = {
+                        workoutSpeakZone = it
+                        WorkoutAudioPrefs.setSpeakZone(context, it)
+                    },
+                )
+                RowDivider()
+                AudioToggleRow(
+                    label = "Speak end summary",
+                    checked = workoutSpeakEndSummary,
+                    onCheckedChange = {
+                        workoutSpeakEndSummary = it
+                        WorkoutAudioPrefs.setSpeakEndSummary(context, it)
                     },
                 )
             }
@@ -1393,6 +1555,40 @@ private fun FormRow(label: String, control: @Composable () -> Unit) {
             modifier = Modifier.weight(1f),
         )
         control()
+    }
+}
+
+@Composable
+private fun AudioToggleRow(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            label,
+            style = NoopType.body,
+            color = Palette.textPrimary,
+            modifier = Modifier.weight(1f),
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Palette.surfaceBase,
+                checkedTrackColor = Palette.accent,
+                uncheckedThumbColor = Palette.textSecondary,
+                uncheckedTrackColor = Palette.surfaceInset,
+                uncheckedBorderColor = Palette.hairline,
+            ),
+        )
     }
 }
 
