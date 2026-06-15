@@ -567,25 +567,6 @@ class WhoopBleClient(
             return newest
         }
 
-        /** OLDEST plausible record timestamp in a GET_DATA_RANGE frame — the start of the strap's stored
-         *  history. Same scan as [dataRangeNewestUnix] but keeps the minimum, so one connect can report the
-         *  full banked SPAN (oldest…newest) = the backlog DEPTH a deep oldest-first drain must cover before
-         *  recent nights land (#364). Mirrors Swift `BLEManager.dataRangeOldestUnix`. */
-        fun dataRangeOldestUnix(frame: ByteArray): Long? {
-            if (frame.size <= 7) return null
-            var oldest: Long? = null
-            var i = 7
-            while (i + 4 <= frame.size) {
-                val w = (frame[i].toLong() and 0xFFL) or
-                    ((frame[i + 1].toLong() and 0xFFL) shl 8) or
-                    ((frame[i + 2].toLong() and 0xFFL) shl 16) or
-                    ((frame[i + 3].toLong() and 0xFFL) shl 24)
-                if (w in 1_700_000_000L..1_900_000_000L) oldest = minOf(oldest ?: Long.MAX_VALUE, w)
-                i += 4
-            }
-            return oldest
-        }
-
         /** #364 auto-continue cap: consecutive immediate re-kicks per connection before falling back to
          *  the 900s periodic timer. 6 × ~60s ≈ 6 min of back-to-back draining without letting a
          *  misbehaving strap monopolise Bluetooth. Mirrors Swift BackfillContinuation.defaultMaxAutoContinues. */
@@ -622,25 +603,15 @@ class WhoopBleClient(
             ourFrontierTs: Long?,
             lastTrimAdvanced: Boolean,
             consecutiveCount: Int,
-            rowsPersistedThisSession: Int = 0,
             maxAutoContinues: Int = MAX_AUTO_CONTINUES,
             behindGapSeconds: Long = AUTO_CONTINUE_BEHIND_GAP_SECONDS,
         ): Boolean {
             if (!stillConnected) return false                          // 1
             if (consecutiveCount >= maxAutoContinues) return false      // 4 (cap)
             if (!lastTrimAdvanced) return false                        // 3 (don't spin on a frozen cursor)
-            // 2a: strap reports newer data than we hold — reliable WHEN its clock epoch is sane.
-            val newest = strapNewestTs
-            val frontier = ourFrontierTs
-            if (newest != null && frontier != null && (newest - frontier) > behindGapSeconds) return true
-            // 2b (#451): GET_DATA_RANGE's "newest" can read a STALE / wrong-epoch value — a strap that was
-            // fully discharged (or carries a previous owner's history) banks records across multiple clock
-            // epochs and can latch an OLD one (e.g. 2024 when the real newest is 2026). That false "already
-            // past it" would stop the drain after ONE session and make the user tap the strap to re-trigger
-            // (#364 / #451). But guard #3 proved the trim advanced, so if this session also PERSISTED REAL
-            // SENSOR ROWS the strap is still handing over real backlog — keep going. Empty / console-only
-            // ENDs persist 0 rows, so a stuck or caught-up strap won't spin; the cap bounds it regardless.
-            return rowsPersistedThisSession > 0
+            val newest = strapNewestTs ?: return false                 // 2 (unknown)
+            val frontier = ourFrontierTs ?: return false               // 2 (unknown)
+            return (newest - frontier) > behindGapSeconds              // 2 (more backlog remains)
         }
     }
 
@@ -3117,6 +3088,66 @@ class WhoopBleClient(
         Backfiller.sessionSummaryLine(
             backfiller.sessionRowsPersisted, backfiller.sessionMotionRows, backfiller.sessionNights,
         )?.let { log(it) }
+
+        // #364 auto-continue spin-detector: did THIS session move the strap's trim cursor? Compare the
+        // Backfiller's current high-water trim against where it stood when the previous session ended.
+        // A frozen cursor (console-only / refusing to trim) ⇒ don't re-kick (it would spin forever).
+        val currentTrim = backfiller.lastAckedTrim
+        val trimAdvanced = currentTrim != null && currentTrim != lastSessionEndTrim
+        lastSessionEndTrim = currentTrim
+        if (reason == "HISTORY_COMPLETE") {
+            // Ran to true completion ⇒ caught up. Clear the streak so the NEXT deep backlog (e.g. after
+            // the app's been off again) gets a fresh budget of re-kicks.
+            consecutiveAutoContinues = 0
+        } else if (reason == "timeout") {
+            // A 60s idle-cap exit while still connected, with more backlog and the trim advancing,
+            // immediately re-kicks instead of waiting the 900s periodic floor — so a deep oldest-first
+            // backlog drains in back-to-back ~60s passes. Bounded by the cap + spin-detector.
+            maybeAutoContinueBackfill(trimAdvanced)
+        }
+    }
+
+    /**
+     * #364: evaluate (and, if warranted, fire) an immediate back-to-back backfill after a 60s idle-cap
+     * exit. The "more backlog remains" test needs our persisted data frontier (max HR ts) from the
+     * repository, so it reads on [ioScope] then re-kicks back on the main looper via [requestSync] (the
+     * SAME gated path the auto-kick + periodic timer use — it re-checks connected/bonded/not-backfilling,
+     * so this can't double-start). The decision is the pure [shouldAutoContinue] so it stays unit-testable.
+     * [trimAdvanced] is the spin-detector signal computed in [exitBackfilling] (passed in because that
+     * method has already advanced [lastSessionEndTrim] past the comparison point). Android has no
+     * BackfillPolicy floor ported (only the 900s timer), so [requestSync] needs no special bypass tier —
+     * it always runs when the gate passes. Mirrors Swift `maybeAutoContinueBackfill`.
+     */
+    private fun maybeAutoContinueBackfill(trimAdvanced: Boolean) {
+        val s = _state.value
+        if (!s.connected || !s.bonded) return
+        val newest = strapNewestTs
+        val count = consecutiveAutoContinues
+        ioScope.launch {
+            val frontier = runCatching { repository.latestHrSampleTs(deviceId) }.getOrNull()
+            if (!shouldAutoContinue(
+                    stillConnected = _state.value.connected && _state.value.bonded,
+                    strapNewestTs = newest,
+                    ourFrontierTs = frontier,
+                    lastTrimAdvanced = trimAdvanced,
+                    consecutiveCount = count,
+                )
+            ) {
+                return@launch
+            }
+            handler.post {
+                // Re-check on the main looper: a real backfill may already have re-started (periodic) in
+                // the gap. requestSync's own gate handles that, but skip the log/counter churn if so.
+                if (backfilling) return@post
+                consecutiveAutoContinues += 1
+                log(
+                    "Backfill: auto-continuing (#364) — more backlog remains (strap ahead of our " +
+                        "${frontier ?: "?"} frontier) and the trim is advancing; re-kicking offload " +
+                        "$consecutiveAutoContinues/$MAX_AUTO_CONTINUES without waiting the 15-min floor.",
+                )
+                requestSync()
+            }
+        }
     }
 
     /**

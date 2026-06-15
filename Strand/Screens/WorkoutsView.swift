@@ -103,6 +103,7 @@ struct WorkoutsView: View {
 
                 HStack { startLiveWorkoutButton; Spacer() }
                 rangeBar(rows: windowRows, effectiveRange: resolved)
+                if let postLogNote { postLogBanner(postLogNote) }
                 effortHero(rows: windowRows, effectiveRange: resolved, groups: groups)
                 summarySection(rows: windowRows, effectiveRange: resolved, groups: groups)
                 breakdownSection(groups: groups, rows: windowRows)
@@ -154,11 +155,6 @@ struct WorkoutsView: View {
             #else
             .frame(minWidth: 560, minHeight: 640)
             #endif
-        }
-        // #459: the in-exercise view, presented when Start Workout is tapped here (same screen LiveView
-        // shows). activeWorkout is global on AppModel, so ending it from either surface stays in sync.
-        .sheet(isPresented: $showLiveWorkout) {
-            LiveWorkoutView(onClose: { showLiveWorkout = false })
         }
     }
 
@@ -639,7 +635,7 @@ struct WorkoutsView: View {
             #if os(iOS)
             // Each row now carries a visible "•••" actions button; the long-press contextMenu still
             // works as a secondary path (#183).
-            Text("Tap ••• on a workout to re-label, edit or delete it.")
+            Text("Tap a workout for its detail · tap ••• to re-label, edit or delete it.")
                 .font(StrandFont.caption)
                 .foregroundStyle(StrandPalette.textTertiary)
                 .padding(.horizontal, 4)
@@ -740,24 +736,6 @@ struct WorkoutsView: View {
         .contextMenu { rowMenu(row) }
         .accessibilityAddTraits(.isButton)
         .accessibilityHint("Opens workout detail")
-    }
-
-    /// The same actions as `rowMenu`, surfaced as a tappable "•••" button so they're discoverable on
-    /// both macOS (no right-click needed) and iOS (no long-press needed). Borderless + hidden
-    /// indicator keeps it to a bare glyph that fits the row's metric rhythm.
-    private func rowActionsMenu(_ row: WorkoutRow) -> some View {
-        Menu {
-            rowMenu(row)
-        } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(StrandPalette.textTertiary)
-                .frame(width: ColWidth.action, height: RowMetrics.rowHeight)
-                .contentShape(Rectangle())
-        }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
     }
 
     /// The same actions as `rowMenu`, surfaced as a tappable "•••" button so they're discoverable on

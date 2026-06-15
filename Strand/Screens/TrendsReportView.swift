@@ -65,15 +65,13 @@ enum ReportRange: Int, CaseIterable, Identifiable {
 /// `days` array and today's local day key.
 enum TrendsReportData {
 
-    /// The seven day→value maps the engine consumes, keyed by ReportMetric.
+    /// The five day→value maps the engine consumes, keyed by ReportMetric.
     static func metricMaps(from days: [DailyMetric]) -> [ReportMetric: [String: Double]] {
         var recovery: [String: Double] = [:]
         var sleepHours: [String: Double] = [:]
         var hrv: [String: Double] = [:]
         var restingHr: [String: Double] = [:]
         var strain: [String: Double] = [:]
-        var respRate: [String: Double] = [:]
-        var skinTempDev: [String: Double] = [:]
         for d in days {
             if let v = d.recovery { recovery[d.day] = v }
             // Sleep is reported in HOURS to match the metric's unit; totalSleepMin is the
@@ -82,14 +80,10 @@ enum TrendsReportData {
             if let v = d.avgHrv { hrv[d.day] = v }
             if let v = d.restingHr { restingHr[d.day] = Double(v) }
             if let v = d.strain { strain[d.day] = v }
-            // In-sleep physiology (v7 columns). Absent on days the strap didn't measure them.
-            if let v = d.respRateBpm { respRate[d.day] = v }
-            if let v = d.skinTempDevC { skinTempDev[d.day] = v }
         }
         return [
             .recovery: recovery, .sleepHours: sleepHours, .hrv: hrv,
             .restingHr: restingHr, .strain: strain,
-            .respRate: respRate, .skinTempDev: skinTempDev,
         ]
     }
 
@@ -144,13 +138,11 @@ private extension ReportMetric {
     /// The line/accent colour for the metric, keeping each its long-standing hue.
     var accent: Color {
         switch self {
-        case .recovery:    return StrandPalette.chargeColor
-        case .strain:      return StrandPalette.effortColor
-        case .sleepHours:  return StrandPalette.restColor
-        case .hrv:         return StrandPalette.metricPurple
-        case .restingHr:   return StrandPalette.metricRose
-        case .respRate:    return StrandPalette.metricCyan   // breath / air — teal
-        case .skinTempDev: return StrandPalette.metricRose   // temperature — warm (shares RHR's hue)
+        case .recovery:   return StrandPalette.chargeColor
+        case .strain:     return StrandPalette.effortColor
+        case .sleepHours: return StrandPalette.restColor
+        case .hrv:        return StrandPalette.metricPurple
+        case .restingHr:  return StrandPalette.metricRose
         }
     }
 
@@ -304,10 +296,8 @@ struct TrendsReportPage: View {
             TrendChip(text: "steady", color: StrandPalette.textTertiary)
         } else {
             let up = d > 0
-            // Signed-deviation metric (skin-temp Δ): show the move, no good/bad verdict.
-            let color: Color = stat.metric.framesGoodBad
-                ? (up == stat.metric.higherIsBetter ? StrandPalette.statusPositive : StrandPalette.metricRose)
-                : StrandPalette.textTertiary
+            let good = up == stat.metric.higherIsBetter
+            let color = good ? StrandPalette.statusPositive : StrandPalette.metricRose
             let sign = up ? "+" : "−"
             TrendChip(text: "\(sign)\(round1Text(abs(d)))", color: color)
         }
@@ -325,7 +315,7 @@ struct TrendsReportPage: View {
                     Text("Not enough data in this range yet")
                         .font(StrandFont.headline)
                         .foregroundStyle(StrandPalette.textPrimary)
-                    Text("No recovery, sleep, HRV, resting-HR, strain, respiratory-rate or skin-temp readings fell inside \(range.longName.lowercased()). Wear your strap a few more days, or pick a wider range, then export again.")
+                    Text("No recovery, sleep, HRV, resting-HR or strain readings fell inside \(range.longName.lowercased()). Wear your strap a few more days, or pick a wider range, then export again.")
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -339,17 +329,6 @@ struct TrendsReportPage: View {
     private var footer: some View {
         VStack(alignment: .leading, spacing: 4) {
             Divider().overlay(StrandPalette.hairline)
-            // Provenance legend (#457): a clinician (or anyone) reading this needs to know which numbers
-            // are directly measured vs. NOOP's own derived scores. HRV / Resting HR come off the strap;
-            // Recovery and Strain are computed on-device and are NOT clinical measures.
-            Text("How to read this: HRV, Resting HR, Sleep duration, Respiratory rate and Skin temperature "
-                + "are measured from the strap (skin temp is shown as the deviation from your own baseline). "
-                + "Recovery and Strain are NOOP's own on-device scores, not clinical measures — Recovery "
-                + "is a daily readiness composite (HRV, resting HR, sleep and skin-temp trend), and Strain "
-                + "is cardiovascular load derived from heart rate.")
-                .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
             Text("Generated by NOOP on \(generatedOn) · all on-device, no account, no cloud.")
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
@@ -361,13 +340,9 @@ struct TrendsReportPage: View {
 
     // MARK: Formatting
 
-    /// Whole-number for the 0–100 scores + bpm + ms; one decimal for sleep hours,
-    /// respiratory rate and skin-temp Δ. Skin-temp is a signed deviation from baseline, so
-    /// a positive reading gets an explicit "+" to keep it from reading as an absolute temp.
+    /// Whole-number for the 0–100 scores + bpm + ms; one decimal for sleep hours.
     private func valueText(_ v: Double, _ unit: String) -> String {
-        let oneDecimal = (unit == "h" || unit == "br/min" || unit == "°C")
-        var num = oneDecimal ? round1Text(v) : "\(Int(v.rounded()))"
-        if unit == "°C" && v > 0 { num = "+\(num)" }
+        let num = unit == "h" ? round1Text(v) : "\(Int(v.rounded()))"
         return unit.isEmpty ? num : "\(num) \(unit)"
     }
 
@@ -493,13 +468,7 @@ struct TrendsReportSheet: View {
         let name = "NOOP-trends-\(report.start)_to_\(report.end).pdf"
         TrendsReportRenderer.exportPDF(page: page(for: report), suggestedName: name)
         exporting = false
-        #if os(macOS)
-        // macOS NSSavePanel is modal and has already returned by now, so closing the report sheet is fine.
         dismiss()
-        #endif
-        // iOS (#455): do NOT dismiss here. The share sheet is presented ON TOP of this report sheet; calling
-        // dismiss() would tear this sheet — and the share sheet with it — straight back down, so the user
-        // saw nothing. Leave the report up; the share sheet sits over it and returns here when closed.
     }
 }
 
