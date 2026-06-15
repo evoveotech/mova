@@ -34,33 +34,6 @@ private struct BreathingContent: View {
     /// suppressed — the breath is cued by the phase word + haptics instead. (a11y)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// The L1/L2 session controller (walks the engines, fires the buzz path). View-owned, created lazily
-    /// from the environment model + live state on first appear (a `@StateObject` can't read the
-    /// environment at init, so we build it in `.onAppear`). Self-contained — the spec's view-specific
-    /// controller; it never edits the shared AppModel.
-    @StateObject private var controllerBox = ControllerBox()
-    /// The L3 passive-nudge surface — Wave 3 injects a shared instance; this local fallback keeps the
-    /// card surface present whether or not central wiring has landed.
-    @StateObject private var fallbackNudge = StressNudgeCenter()
-    @Environment(\.stressNudgeCenter) private var injectedNudge
-
-    private var controller: BiofeedbackController { controllerBox.controller(model: model, live: live) }
-    private var nudgeCenter: StressNudgeCenter { injectedNudge ?? fallbackNudge }
-
-    // MARK: Mode
-
-    private enum Mode: Hashable, CaseIterable {
-        case breathe, resonance, calm
-        var label: String {
-            switch self {
-            case .breathe:   return "Breathe"
-            case .resonance: return "Resonance"
-            case .calm:      return "Calm me"
-            }
-        }
-    }
-    @State private var mode: Mode = .breathe
-
     // MARK: Pace presets
 
     private enum Pace: Hashable {
@@ -611,14 +584,18 @@ private struct BreathingContent: View {
         phaseDeadline = .distantFuture
         // Leaving mid-session (onDisappear) still banks the outcome.
         if wasRunning { captureOutcome() }
-        withAnimation(.easeInOut(duration: 0.8)) {
-            orbProgress = 0
+        if reduceMotion {
+            orbProgress = 0          // Reduce Motion: no animated collapse.
         } else {
             withAnimation(.easeInOut(duration: 0.8)) {
                 orbProgress = 0
             }
         }
     }
+
+    /// Steady orb fraction held while Reduce Motion is on — a calm mid-size circle that
+    /// neither zooms nor pulses; the breath is guided by the phase word + haptics instead.
+    private let reducedSteadyOrb: CGFloat = 0.5
 
     /// End-of-session outcome: "+18% vs start · peak 64 ms" — the session MEAN
     /// rolling RMSSD vs the start baseline. Sessions under 2 minutes are treated
@@ -647,6 +624,9 @@ private struct BreathingContent: View {
         phaseDeadline = now.addingTimeInterval(duration)
 
         if reduceMotion {
+            // Reduce Motion: hold the orb steady rather than scaling it between 0.42x and
+            // full every phase. The breath cue is carried entirely by the phase word
+            // ("Breathe in…/out…") and the haptic pulses below, so nothing is lost.
             orbProgress = reducedSteadyOrb
         } else {
             withAnimation(.easeInOut(duration: duration)) {

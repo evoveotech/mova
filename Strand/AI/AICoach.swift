@@ -253,7 +253,15 @@ final class AICoachEngine: ObservableObject {
     /// The key to send with a request: the stored key, or an empty string for the keyless Custom
     /// provider. `nil` means "not configured" — the caller surfaces `.noKey`.
     private var resolvedKey: String? {
-        if let k = AIKeyStore.read() { return k }
+        if let k = AIKeyStore.read() {
+            // Only send the stored key to the provider it was SAVED for — never Bearer one provider's
+            // key (e.g. a cloud OpenAI/Anthropic secret) to another provider's endpoint, above all the
+            // arbitrary user-typed Custom URL. A legacy key with no recorded owner is assumed to belong
+            // to a cloud provider, so it is never auto-sent to Custom.
+            let owner = AIKeyStore.ownerProvider
+            if owner == provider.rawValue { return k }
+            if owner == nil && provider != .custom { return k }
+        }
         return provider == .custom ? "" : nil
     }
 
@@ -424,6 +432,20 @@ final class AICoachEngine: ObservableObject {
             messages: messages,
             session: session
         )
+    }
+
+    /// Sliding window over the chat: the FIRST user turn (it carries the metrics context) plus the most
+    /// recent `maxHistoryMessages`, dropping the middle. Sending the whole growing history crowds out the
+    /// reply on small-context local servers (Ollama defaults to a 2048-token window — the Custom
+    /// provider's main use case) and balloons token cost/latency on cloud providers. (parity with Android)
+    private static let maxHistoryMessages = 10
+    private func windowedMessages() -> [ChatMessage] {
+        guard messages.count > Self.maxHistoryMessages + 1,
+              let firstUser = messages.firstIndex(where: { $0.role == .user }) else { return messages }
+        let recentStart = messages.count - Self.maxHistoryMessages
+        // If the first user turn already falls inside the recent window, that window covers it.
+        if firstUser >= recentStart { return Array(messages.suffix(Self.maxHistoryMessages)) }
+        return [messages[firstUser]] + Array(messages[recentStart...])
     }
 
     /// The chat as `(role, content)` pairs, with the metrics context prepended to the first user turn.

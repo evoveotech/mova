@@ -27,8 +27,7 @@ struct StrandApp: App {
                 // card observes the SAME instance the central detector (AppModel.evaluateStress) posts to.
                 .environment(\.stressNudgeCenter, model.stressNudgeCenter)
                 .frame(minWidth: 1000, minHeight: 700)
-                .preferredColorScheme(AppearanceMode.resolve(appearanceRaw).colorScheme)
-                .chartStyle(chartStyleRaw)
+                .preferredColorScheme(.dark)
                 // Dynamic Type now scales the prose/label roles (StrandFont). Cap the upper end so the
                 // fixed-geometry tiles/gauges stay legible at the largest accessibility sizes rather than
                 // clipping; the common Larger-Text range still scales fully.

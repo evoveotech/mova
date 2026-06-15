@@ -30,15 +30,20 @@ import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.SportsTennis
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -514,6 +519,7 @@ private fun ZoneStat(zone: Int, minutes: Double, total: Double, modifier: Modifi
 
 // MARK: - All sessions (one NoopCard, uniform fixed-height rows)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SessionsSection(
     rows: List<WorkoutRow>,
@@ -522,6 +528,8 @@ private fun SessionsSection(
     onDismiss: (WorkoutRow) -> Unit,
     onDelete: (WorkoutRow) -> Unit,
 ) {
+    var selectedRow by remember { mutableStateOf<WorkoutRow?>(null) }
+
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader(title = "All Sessions", overline = "Log", trailing = "${rows.size} total")
         NoopCard(padding = 0.dp) {
@@ -536,6 +544,7 @@ private fun SessionsSection(
                         onRelabel = onRelabel,
                         onDismiss = onDismiss,
                         onDelete = onDelete,
+                        onClick = { selectedRow = it },
                     )
                     if (idx != rows.lastIndex) FullDivider(alpha = 0.5f)
                 }
@@ -544,7 +553,7 @@ private fun SessionsSection(
     }
 
     selectedRow?.let { row ->
-        WorkoutDetailSheet(vm = vm, row = row, onDismiss = { selectedRow = null })
+        WorkoutDetailSheet(row = row, onDismiss = { selectedRow = null })
     }
 }
 
@@ -591,12 +600,14 @@ private fun SessionRow(
     onRelabel: (WorkoutRow, String) -> Unit,
     onDismiss: (WorkoutRow) -> Unit,
     onDelete: (WorkoutRow) -> Unit,
+    onClick: (WorkoutRow) -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(background)
-            .height(48.dp)
+            .clickable { onClick(row) }
+            .height(56.dp)
             .padding(start = Metrics.cardPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -639,6 +650,73 @@ private fun SessionRow(
             SourceBadge(srcLabel, tint = srcTint)
         }
         RowActionsMenu(row, onEdit, onRelabel, onDismiss, onDelete)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WorkoutDetailSheet(row: WorkoutRow, onDismiss: () -> Unit) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = Palette.surfaceOverlay,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    sportIcon(row.sport),
+                    contentDescription = null,
+                    tint = Palette.effortColor,
+                    modifier = Modifier.size(22.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(WorkoutEditing.displaySport(row.sport), style = NoopType.title2, color = Palette.textPrimary)
+                    Text(dateLabel(row.startTs), style = NoopType.footnote, color = Palette.textTertiary)
+                }
+                val (srcLabel, srcTint) = row.sourceBadge
+                SourceBadge(srcLabel, tint = srcTint)
+            }
+            CardDivider()
+            DetailRow("Time", timeRangeLabel(row.startTs, row.endTs))
+            DetailRow("Duration", durationLabel(row.durationS))
+            if (row.avgHr != null) DetailRow("Avg HR", "${row.avgHr} bpm")
+            if (row.maxHr != null) DetailRow("Max HR", "${row.maxHr} bpm")
+            if (row.energyKcal != null) DetailRow("Calories", "${grouped(row.energyKcal)} kcal")
+            if (row.distanceM != null) {
+                val unitSystem = UnitPrefs.system(LocalContext.current)
+                DetailRow("Distance", UnitFormatter.distanceFromKilometers(row.distanceM / 1000.0, unitSystem))
+            }
+            if (row.strain != null) DetailRow("Strain", oneDecimal(row.strain))
+            if (!row.notes.isNullOrBlank()) DetailRow("Notes", row.notes)
+        }
+    }
+}
+
+@Composable
+private fun DetailRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Overline(label)
+        Text(
+            value,
+            style = NoopType.body,
+            color = Palette.textPrimary,
+            maxLines = 3,
+            textAlign = TextAlign.End,
+            modifier = Modifier.padding(start = 16.dp),
+        )
     }
 }
 

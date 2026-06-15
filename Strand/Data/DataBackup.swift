@@ -181,12 +181,11 @@ enum DataBackup {
 
             do {
                 try fm.copyItem(at: source, to: dbURL)
-                // Restore sidecars only for legacy plain-SQLite backups whose WAL wasn't
-                // checkpointed at export. ZIP imports are always checkpointed; no sidecars expected.
-                if extractedDir == nil {
-                    restoreSidecar(from: source, toMainPath: dbPath, suffix: "-wal")
-                    restoreSidecar(from: source, toMainPath: dbPath, suffix: "-shm")
-                }
+                // Restore the backup's own -wal/-shm if present: a macOS backup taken before a
+                // checkpoint folds committed pages into those sidecars, so importing only the main
+                // file would silently drop them. SQLite folds them in on the next open.
+                restoreSidecar(from: source, toMainPath: dbPath, suffix: "-wal")
+                restoreSidecar(from: source, toMainPath: dbPath, suffix: "-shm")
             } catch {
                 // The live DB was just removed and the replacement didn't land. Roll back to the
                 // snapshot so a failed import leaves the user's data exactly as it was, instead of a
@@ -299,6 +298,18 @@ enum DataBackup {
     /// Copy a legacy backup's `<source><suffix>` sidecar next to the live DB if it exists, so an
     /// old plain-SQLite backup whose WAL wasn't checkpointed at export restores its committed pages
     /// (SQLite folds them in on open). Not called for ZIP imports (those are always checkpointed).
+    private static func restoreSidecar(from source: URL, toMainPath dbPath: String, suffix: String) {
+        let fm = FileManager.default
+        let src = URL(fileURLWithPath: source.path + suffix)
+        guard fm.fileExists(atPath: src.path) else { return }
+        let dst = URL(fileURLWithPath: dbPath + suffix)
+        if fm.fileExists(atPath: dst.path) { try? fm.removeItem(at: dst) }
+        try? fm.copyItem(at: src, to: dst)
+    }
+
+    /// Copy a backup's `<source><suffix>` sidecar next to the live DB if it exists, so a backup whose
+    /// WAL wasn't checkpointed at export restores its committed pages (SQLite folds them in on open).
+    /// Best-effort — failures are ignored. Pairs with `copySidecarsIfPresent` on the export side.
     private static func restoreSidecar(from source: URL, toMainPath dbPath: String, suffix: String) {
         let fm = FileManager.default
         let src = URL(fileURLWithPath: source.path + suffix)
