@@ -141,10 +141,6 @@ struct RootView: View {
         .onChangeCompat(of: router.requestedDestination) { dest in
             switch dest {
             case .devices: selection = .devices
-            case .insightsHub: selection = .insightsHub
-            case .labBook: selection = .labBook
-            case .fusedRecord: selection = .fusedRecord
-            case .rhythm: selection = .rhythm
             case nil: break
             }
             if dest != nil { router.requestedDestination = nil }
