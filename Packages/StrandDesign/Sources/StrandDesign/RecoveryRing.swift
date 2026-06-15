@@ -90,7 +90,7 @@ public struct RecoveryRing: View {
             // open-ring + core-dot lock-up reads), then the micro "NOOP" wordmark
             // sitting just ABOVE the centre number.
             coreDot
-            if showsLabel { wordmark }
+            if showsLabel && showsWordmark { wordmark }
             if showsHover, let pt = hoverPoint {
                 PositionedTooltip(
                     anchor: pt,
