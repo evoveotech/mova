@@ -2,7 +2,6 @@ package com.noop
 
 import android.app.Application
 import android.util.Log
-import com.noop.ble.SourceCoordinator
 import com.noop.ble.WhoopBleClient
 import com.noop.data.DeviceRegistry
 import com.noop.data.WhoopDatabase
