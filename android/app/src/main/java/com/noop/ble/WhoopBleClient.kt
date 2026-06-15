@@ -290,15 +290,8 @@ class WhoopBleClient(
      * [DeviceRegistry.activeDeviceId] (see NoopApplication), falling back to [DEFAULT_DEVICE_ID]
      * ("my-whoop") — which matches the Swift default and the rest of the Android app, so behaviour
      * is unchanged today while the registry takes over as the single source of the active id.
-     *
-     * MUTABLE (multi-WHOOP, MW-3): [setActiveDeviceId] re-points it so a WHOOP→WHOOP switch attributes
-     * new samples to the newly-active WHOOP immediately, without waiting for a relaunch. The single-WHOOP
-     * path NEVER reassigns it (the coordinator only calls [setActiveDeviceId] for a non-legacy WHOOP), so
-     * with one WHOOP it stays "my-whoop" throughout — byte-for-byte today's behaviour. The live persist
-     * sites + the analyze pass read this field directly; the [Backfiller] captured its own copy at
-     * construction, so [setActiveDeviceId] re-points that too (see there).
      */
-    private var deviceId: String = DEFAULT_DEVICE_ID,
+    private val deviceId: String = DEFAULT_DEVICE_ID,
     /** Durable trim-cursor store for the offload safe-trim watermark (see [Backfiller]). */
     private val cursorStore: TrimCursorStore = PrefsTrimCursorStore(context),
     /**
@@ -334,6 +327,13 @@ class WhoopBleClient(
          */
         const val DEFAULT_DEVICE_ID = "my-whoop"
 
+
+        /**
+         * Fallback device id when the registry has no active device yet (fresh install before the v8
+         * migration seeds it, or an all-archived registry). Matches the Swift default and the legacy
+         * hardcoded id, so behaviour is unchanged today — the registry resolves to exactly this string.
+         */
+        const val DEFAULT_DEVICE_ID = "my-whoop"
 
 
         // MARK: GATT UUIDs (authoritative, from BLEManager.swift / FINDINGS.md).
