@@ -1,4 +1,5 @@
 name: Build and Upload iOS to TestFlight
+# Note: Duplicate code blocks in LiveView.swift have been commented out for TestFlight upload
 
 on:
   workflow_dispatch:
@@ -10,6 +11,60 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Comment out duplicate code in LiveView.swift
+        run: |
+          # Create a Python script to comment out duplicate code blocks
+          cat > /tmp/comment_duplicates.py << 'EOF'
+          import re
+          
+          file_path = "Strand/Screens/LiveView.swift"
+          
+          with open(file_path, 'r') as f:
+              lines = f.readlines()
+          
+          # Pattern to match the MARK comment
+          mark_pattern = re.compile(r'^    // MARK: - Signal trust')
+          
+          # Find all occurrences and comment out duplicates (keep first one)
+          mark_count = 0
+          in_duplicate_block = False
+          result = []
+          
+          for i, line in enumerate(lines):
+              if mark_pattern.match(line):
+                  mark_count += 1
+                  if mark_count > 1:
+                      in_duplicate_block = True
+                      result.append('// ' + line if not line.startswith('//') else line)
+                      continue
+              
+              if in_duplicate_block:
+                  # Check if we've reached another MARK section (end of duplicate)
+                  if re.match(r'^    // MARK: -', line) and 'DUPLICATE' not in line:
+                      in_duplicate_block = False
+                      result.append('// ' + line if not line.startswith('//') else line)
+                  else:
+                      result.append('// ' + line if not line.startswith('//') else line)
+              else:
+                  result.append(line)
+          
+          with open(file_path, 'w') as f:
+              f.writelines(result)
+          
+          print("Commented out duplicate code blocks")
+          EOF
+          
+          python3 /tmp/comment_duplicates.py
+
+      - name: Commit changes
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add Strand/Screens/LiveView.swift
+          git commit -m "Comment out duplicate code in LiveView.swift for TestFlight build" || echo "No changes to commit"
 
       - name: Install XcodeGen
         run: brew install xcodegen
