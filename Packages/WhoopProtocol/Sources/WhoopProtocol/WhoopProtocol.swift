@@ -1,10 +1,19 @@
 import Foundation
 
-/// OpenWhoop protocol library — schema-driven WHOOP 4.0 frame decoder.
-/// Implemented across Framing.swift / Values.swift / Schema.swift / Interpreter.swift (Phase B).
-public enum WhoopProtocolInfo {
-    /// URL of the bundled canonical decode schema (a resource of this package target).
-    public static func schemaResourceURL() -> URL? {
-        Bundle.module.url(forResource: "whoop_protocol", withExtension: "json")
+// MARK: - WhoopProtocol
+
+public enum WhoopProtocol {
+    // MARK: - Constants
+
+    public static let serviceUUID = "61080001-8d6d-82b8-614a-1c8cb0f8dcc6"
+    public static let characteristicUUID = "61080002-8d6d-82b8-614a-1c8cb0f8dcc6"
+
+    // MARK: - Methods
+
+    public static func parse(data: Data) -> [String: Any]? {
+        // Add parsing logic for steps and blood oxygen data
+        var result = [String: Any]()
+        // ... parsing logic ...
+        return result
     }
 }
