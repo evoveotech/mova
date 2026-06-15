@@ -160,6 +160,7 @@ fun WorkoutsScreen(vm: AppViewModel) {
                 onSelect = { range = it },
                 onAdd = { dialog = DialogTarget(null) },
             )
+            postLogNote?.let { PostLogNoteBanner(it) }
             EffortHero(rows = windowRows, effectiveRange = resolved, groups = groups)
             SummarySection(rows = windowRows, effectiveRange = resolved, groups = groups)
             BreakdownSection(groups = groups, rows = windowRows)
@@ -614,7 +615,7 @@ private fun SessionsSection(
     }
 
     selectedRow?.let { row ->
-        WorkoutDetailSheet(row = row, onDismiss = { selectedRow = null })
+        WorkoutDetailSheet(vm = vm, row = row, onDismiss = { selectedRow = null })
     }
 }
 
@@ -716,8 +717,32 @@ private fun SessionRow(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun WorkoutDetailSheet(row: WorkoutRow, onDismiss: () -> Unit) {
+private fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: () -> Unit) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    // Per-window reads (#410): the HR curve (downsampled bucket means) and the HR-zone split. Zones
+    // prefer the imported per-workout percentages (a WHOOP-computed split); only when the row carries
+    // none do we derive zone-minutes from the strap's own raw HR — so we never overwrite a real
+    // imported split with an on-device approximation.
+    var hrCurve by remember(row.startTs) { mutableStateOf<List<Double>>(emptyList()) }
+    var zoneMinutes by remember(row.startTs) { mutableStateOf<List<Double>?>(null) }
+    var zonesFromImport by remember(row.startTs) { mutableStateOf(false) }
+    LaunchedEffect(row.startTs, row.endTs) {
+        hrCurve = vm.workoutHrBuckets(row.startTs, row.endTs).map { it.avgBpm }
+        val imported = parseZonePercents(row.zonesJSON)
+        if (imported != null) {
+            val durMin = (row.durationS ?: (row.endTs - row.startTs).toDouble()) / 60.0
+            if (durMin > 0.0) {
+                zoneMinutes = imported.map { durMin * it / 100.0 }
+                zonesFromImport = true
+            }
+        }
+        if (zoneMinutes == null) {
+            zoneMinutes = vm.workoutZoneMinutes(row.startTs, row.endTs)
+            zonesFromImport = false
+        }
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -758,6 +783,55 @@ private fun WorkoutDetailSheet(row: WorkoutRow, onDismiss: () -> Unit) {
             }
             if (row.strain != null) DetailRow("Strain", oneDecimal(row.strain))
             if (!row.notes.isNullOrBlank()) DetailRow("Notes", row.notes)
+
+            // HR curve over the session window (#410). A faint baseline shows under 2 points.
+            if (hrCurve.size > 1) {
+                CardDivider()
+                Overline("Heart rate")
+                LineChart(
+                    values = hrCurve,
+                    modifier = Modifier.height(Metrics.compactChartHeight),
+                    color = Palette.effortColor,
+                    fill = true,
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val lo = hrCurve.minOrNull()?.roundToInt() ?: 0
+                    val hi = hrCurve.maxOrNull()?.roundToInt() ?: 0
+                    MiniStat("Avg", row.avgHr?.let { "$it bpm" } ?: "–", Modifier.weight(1f))
+                    MiniStat("Peak", (row.maxHr ?: hi).let { "$it bpm" }, Modifier.weight(1f))
+                    MiniStat("Low", "$lo bpm", Modifier.weight(1f))
+                }
+            }
+
+            // HR-zone split — imported percentages when present, else derived from strap HR (#410).
+            zoneMinutes?.let { z ->
+                val total = z.sum()
+                if (total > 0.0) {
+                    CardDivider()
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Overline("HR zones", modifier = Modifier.weight(1f))
+                        Text(
+                            if (zonesFromImport) "Whoop import" else "From strap HR",
+                            style = NoopType.footnote,
+                            color = Palette.textTertiary,
+                        )
+                    }
+                    SegmentBar(
+                        segments = z.mapIndexed { i, m -> Palette.hrZoneColor(i + 1) to (m / total).toFloat() },
+                        modifier = Modifier.fillMaxWidth(),
+                        height = 24.dp,
+                    )
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        z.forEachIndexed { i, m -> ZoneStat(i + 1, m, total, Modifier.weight(1f)) }
+                    }
+                    Text(
+                        if (zonesFromImport) "WHOOP's imported per-zone split for this session."
+                        else "Time in each %HRmax zone, derived from the strap's heart rate over this window — approximate.",
+                        style = NoopType.footnote,
+                        color = Palette.textTertiary,
+                    )
+                }
+            }
         }
     }
 }
