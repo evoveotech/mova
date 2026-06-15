@@ -11,6 +11,7 @@ import com.noop.alarm.WindDownStore
 import com.noop.analytics.HrZones
 import com.noop.analytics.IllnessWatch
 import com.noop.analytics.IntelligenceEngine
+import com.noop.analytics.RegistryDayOwnerSource
 import com.noop.analytics.RouteMath
 import com.noop.analytics.Sport
 import com.noop.analytics.Calories
@@ -93,21 +94,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun setActiveDevice(id: String) {
         noopApp.deviceRegistry.setActive(id)
         noopApp.sourceCoordinator.onActiveDeviceChanged(id)
-        refreshActiveDeviceName()
-    }
-
-    /** The active band's display name (nickname, else collapsed brand+model), surfaced on the Live screen
-     *  (MW-6). Null until the first registry read resolves; falls back to "WHOOP" in the UI when null. */
-    private val _activeDeviceName = MutableStateFlow<String?>(null)
-    val activeDeviceName: StateFlow<String?> = _activeDeviceName.asStateFlow()
-
-    /** Re-read the active device row and republish its display name. Called at launch + after a setActive. */
-    fun refreshActiveDeviceName() {
-        viewModelScope.launch {
-            val all = runCatching { noopApp.deviceRegistry.all() }.getOrDefault(emptyList())
-            val active = all.firstOrNull { it.status == com.noop.data.DeviceStatus.active.name }
-            _activeDeviceName.value = active?.let { displayName(it) }
-        }
     }
 
     /** Archive (remove) a device — keeps its row + samples (invariant I4). */
@@ -133,40 +119,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             liveSink = { _, _ -> },
             persist = { _, _ -> },
         )
-
-    // MARK: - Add-a-device wizard (multi-WHOOP, MW-4) — thin pass-throughs to the BLE client.
-
-    /** WHOOP straps surfaced by the wizard's present-scan ([presentWhoopScan]), WITHOUT auto-connecting.
-     *  The wizard observes this directly so its pick list updates as straps appear. */
-    val discoveredWhoops: StateFlow<List<com.noop.ble.WhoopBleClient.DiscoveredWhoop>> = ble.discoveredWhoops
-
-    /**
-     * Point the WHOOP scan at a specific family, then present nearby straps WITHOUT auto-connecting (the
-     * Add-a-device wizard's WHOOP path). [prepareForModelSwitch] first idles the engine + clears any
-     * sticky bond/connection, then [WhoopBleClient.scanForWhoops] takes over the LE scanner in present-
-     * mode (it stops the connect scan and re-arms an accumulate-not-connect scan). Mirrors the macOS
-     * AppModel.presentWhoopScan. The persisted family selection is updated too so a later real connect to
-     * the chosen strap targets the right family.
-     */
-    fun presentWhoopScan(model: WhoopModel) {
-        _selectedModel.value = model
-        ble.prepareForModelSwitch()
-        ble.scanForWhoops(model)
-    }
-
-    /** End the WHOOP present-scan (idempotent). Call on leaving the wizard's pick step / on dismiss. */
-    fun stopWhoopScan() = ble.stopWhoopScan()
-
-    /**
-     * Register a paired device and (optionally) make it the active one — the Add-a-device wizard's single
-     * write path. [addPairedDevice] upserts the row; when [makeActive] is true [setActiveDevice] promotes
-     * it (which also tells the [SourceCoordinator] the active device changed, so it pins the WHOOP /
-     * starts the strap source). Mirrors the macOS AppModel.registerDevice.
-     */
-    suspend fun registerDevice(device: com.noop.data.PairedDeviceRow, makeActive: Boolean) {
-        addPairedDevice(device)
-        if (makeActive) setActiveDevice(device.id)
-    }
 
     // Body profile (age/sex/weight/height + HR-max override) — the same SharedPreferences
     // store the Settings screen edits. Feeds the on-device scorer's HRmax/zones/calories.
@@ -284,6 +236,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
+        // Multi-source coordinator (Phase 1B): reconcile the live source against the registry's active
+        // device ONCE at launch. DORMANT for a single-WHOOP install (the default) — it no-ops and the
+        // existing WHOOP flow below runs unchanged; it only acts when a non-WHOOP strap is the active
+        // device. The Devices screen (next task) calls onActiveDeviceChanged after a setActive.
+        noopApp.sourceCoordinator.start()
         // Smooth HR from each LiveState emission, and re-arm the strap's firmware alarm whenever it
         // (re)bonds. A smart-alarm time changed while the strap was away never reached it — the send
         // is gated on bond — so the strap kept the OLD time and fired at it (#59). Gated on enabled so
@@ -398,16 +355,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         // registry. A single-WHOOP install resolves to [deviceId] for every day, so the
                         // reads stay byte-identical; multi-source installs score each day from one source.
                         ownerSource = RegistryDayOwnerSource(noopApp.deviceRegistry),
-                        // Steps-estimate calibration: feed the user's manual override in (null = auto-fit),
-                        // and mirror the fitted/manual model back into ProfileStore so the Settings/Steps
-                        // screen can show + adjust it. Mirrors the macOS engine writing into ProfileStore.
-                        manualStepCoefficient = profileStore.stepsManualOverride,
-                        persistStepsCalibration = { cal ->
-                            profileStore.stepsCalibrationCoefficient = cal.coefficient
-                            profileStore.stepsCalibrationSampleDays = cal.sampleDays
-                            profileStore.stepsCalibrationConfidence = cal.confidence
-                            profileStore.stepsCalibrationManual = cal.manual
-                        },
                     )
                     // analyzeRecent now hops to Dispatchers.Default; a scope cancellation surfaces as a
                     // CancellationException that runCatching would otherwise swallow, breaking the loop's

@@ -101,8 +101,9 @@ object IntelligenceEngine {
         importedDeviceId: String = "my-whoop",
         maxHROverride: Double? = null,
         nowSeconds: Long = System.currentTimeMillis() / 1000L,
+        ownerSource: DayOwnerSource? = null,
     ): List<Computed> = withContext(Dispatchers.Default) {
-        analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride, nowSeconds)
+        analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride, nowSeconds, ownerSource)
     }
 
     /** History span for the one-shot Effort rescore — large enough to cover any real wear history,
@@ -154,6 +155,7 @@ object IntelligenceEngine {
         importedDeviceId: String = "my-whoop",
         maxHROverride: Double? = null,
         nowSeconds: Long = System.currentTimeMillis() / 1000L,
+        ownerSource: DayOwnerSource? = null,
     ): List<Computed> {
         val hrvCfg = Baselines.metricCfg["hrv"] ?: return emptyList()
         val rhrCfg = Baselines.metricCfg["resting_hr"] ?: return emptyList()
@@ -169,48 +171,6 @@ object IntelligenceEngine {
         // for an hour-of-day band). Computed once per run.
         val tzOffsetSeconds =
             java.util.TimeZone.getDefault().getOffset(nowSeconds * 1_000L) / 1_000L
-
-        // ── Pass 1: detect + aggregate each offloaded night, scoring against the
-        // imported-only baseline. For a BLE-only user repo.days(importedDeviceId) is
-        // empty, so the HRV baseline is NOT usable and res.recovery is null here — but
-        // the per-night avgHrv/restingHr are computed WITHOUT any baseline dependency
-        // (SleepStager + AnalyticsEngine), so we harvest them to SEED the baseline and
-        // re-score in pass 2. Collected oldest-first to match foldHistory's replay order.
-        // foldHistory winsorizes outliers. days() is oldest-first (Swift ascending).
-        val hist = repo.days(importedDeviceId)
-        val hrvBase1 = Baselines.foldHistory(hist.map { it.avgHrv }, hrvCfg)
-        val rhrBase1 = Baselines.foldHistory(hist.map { it.restingHr?.toDouble() }, rhrCfg)
-        val baselines1 = ProfileBaselines(hrv = hrvBase1, restingHR = rhrBase1)
-
-        // Keep each night's small DayResult (daily metrics + detected sessions), NOT the raw
-        // streams: every field except recovery is baseline-independent, so pass 2 only re-scores
-        // the cheap recovery composite. The raw hr/rr/... lists are freed after each analyzeDay,
-        // keeping memory bounded over a full multi-night offload history.
-        val scoredNights = ArrayList<DayResult>()
-
-        // In-memory nightly values harvested in pass 1, used to seed the pass-2 baseline.
-        // Keyed by day so the union with imported history de-dupes cleanly per UTC day.
-        val nightlyHrvByDay = LinkedHashMap<String, Double?>()
-        val nightlyRhrByDay = LinkedHashMap<String, Double?>()
-        // Wear-gated nightly skin-temp means (on-device only — imported rows carry the deviation, not
-        // the raw mean, so the skin-temp baseline is seeded purely from these). (PR #85)
-        val nightlySkinByDay = LinkedHashMap<String, Double?>()
-        // On-device RSA respiration estimates, unioned with imported respRateBpm below to seed the
-        // resp baseline the recovery composite's wResp=0.05 term scores against.
-        val nightlyRespByDay = LinkedHashMap<String, Double?>()
-
-        // Floor `now` to LOCAL midnight (#277) so each `dayStart` lands on a local-day boundary and the
-        // day keys are LOCAL calendar days, consistent with the dashboard's local "today" lookup. A
-        // west-of-UTC user's evening crosses midnight UTC; bucketing by UTC put it in the next UTC day,
-        // which the local read never found (Toronto/UTC-4 report).
-        val nowLocalMidnight = midnightLocal(nowSeconds, tzOffsetSeconds)
-        for (offset in 0 until maxDays) {
-            val dayStart = nowLocalMidnight - offset * SECONDS_PER_DAY
-            val day = AnalyticsEngine.dayString(dayStart, tzOffsetSeconds)
-            // Read a generous window around the night that ends on `day`; the stager finds
-            // the span. (30 h before, 12 h after — matches the Swift window.)
-            val from = dayStart - 30 * 3_600L
-            val to = dayStart + 12 * 3_600L
 
         // Device-registry snapshot for per-day owner resolution (invariant I2 — a day's scores come from
         // exactly ONE source). Read ONCE before the loop: the paired-device list is stable for the run.
@@ -258,17 +218,10 @@ object IntelligenceEngine {
         for (offset in 0 until maxDays) {
             val dayStart = nowLocalMidnight - offset * SECONDS_PER_DAY
             val day = AnalyticsEngine.dayString(dayStart, tzOffsetSeconds)
-            // Read a generous window around the night that ends on `day`; the stager finds the span.
+            // Read a generous window around the night that ends on `day`; the stager finds
+            // the span. (30 h before, 12 h after — matches the Swift window.)
             val from = dayStart - 30 * 3_600L
-            // Sleep read-window END. For a PAST day the night may end any time before the NEXT local
-            // midnight (late sleepers / weekend lie-ins / shift workers wake well after noon), so a
-            // hard `dayStart + 18h` (6 PM) bound TRUNCATED the read at exactly 18:00 — and a real wake
-            // past it was reported as a flat 18:00 wake (#500). Read a PAST day through to the next
-            // local midnight so the stager sees the whole night; TODAY keeps the 18:00 cap (the DAO
-            // clamps to now anyway, and an in-progress nap shouldn't be read as a finished night).
-            // Matches the Swift window.
-            val nextMidnight = dayStart + SECONDS_PER_DAY
-            val to = if (dayStart < nowLocalMidnight) nextMidnight else dayStart + 18 * 3_600L
+            val to = dayStart + 12 * 3_600L
 
             // I2: pick the single device that OWNS this day, and read ITS streams below. With one device
             // this resolves to [importedDeviceId] (active strap, has data → priority 0), so nothing
@@ -279,11 +232,11 @@ object IntelligenceEngine {
 
             val hr = repo.hrSamples(owner, from, to, STREAM_LIMIT)
             if (hr.size < MIN_HR_SAMPLES) continue // need real raw data, not a stray sample
-            val rr = repo.rrIntervals(importedDeviceId, from, to, STREAM_LIMIT)
-            val resp = repo.respSamples(importedDeviceId, from, to, STREAM_LIMIT)
-            val grav = repo.gravitySamples(importedDeviceId, from, to, STREAM_LIMIT)
-            val steps = repo.stepSamples(importedDeviceId, from, to, STREAM_LIMIT)
-            val skin = repo.skinTempSamples(importedDeviceId, from, to, STREAM_LIMIT)
+            val rr = repo.rrIntervals(owner, from, to, STREAM_LIMIT)
+            val resp = repo.respSamples(owner, from, to, STREAM_LIMIT)
+            val grav = repo.gravitySamples(owner, from, to, STREAM_LIMIT)
+            val steps = repo.stepSamples(owner, from, to, STREAM_LIMIT)
+            val skin = repo.skinTempSamples(owner, from, to, STREAM_LIMIT)
 
             // Calendar-day window for the ADDITIVE daily totals (steps + calories). The night window
             // above is anchored to the current time-of-day and ends at dayStart+12h, so for a PAST
@@ -295,8 +248,10 @@ object IntelligenceEngine {
             // is inclusive, so end at +86400-1s; analyzeDay also filters to the day). (#277)
             val dayMidnight = midnightLocal(dayStart, tzOffsetSeconds)
             val dayEnd = dayMidnight + SECONDS_PER_DAY - 1
-            val dayHr = repo.hrSamples(importedDeviceId, dayMidnight, dayEnd, STREAM_LIMIT)
-            val daySteps = repo.stepSamples(importedDeviceId, dayMidnight, dayEnd, STREAM_LIMIT)
+            // Same [owner] as the night window above (I2): the additive day totals must come from the one
+            // device that owns the day, never a mix.
+            val dayHr = repo.hrSamples(owner, dayMidnight, dayEnd, STREAM_LIMIT)
+            val daySteps = repo.stepSamples(owner, dayMidnight, dayEnd, STREAM_LIMIT)
 
             val res = AnalyticsEngine.analyzeDay(
                 day = day,
@@ -615,6 +570,42 @@ object IntelligenceEngine {
         val scaled = Baselines.deviation(v, b).delta * 100.0
         val r = if (scaled >= 0) Math.floor(scaled + 0.5) else Math.ceil(scaled - 0.5)
         return r / 100.0
+    }
+
+    /**
+     * Resolve the SINGLE device that owns [day] (invariant I2), so the day is scored from exactly one
+     * source — never a mix. A locked override (dayOwnership) wins outright and skips the presence checks.
+     * Otherwise builds one [DayOwnerResolver.Candidate] per device from [candidatePriorities] with a CHEAP
+     * per-day presence flag (one `LIMIT 1` HR read per device over the night window), and returns the
+     * lowest-priority candidate that has data. Returns [importedDeviceId] when [ownerSource] is null or
+     * the resolver yields no owner — so the legacy single-source path is preserved.
+     *
+     * Single-device install: the only paired row is the seeded active 'my-whoop' (== [importedDeviceId]).
+     * Its candidate is priority 0 with hasData==true for any day the strap collected HR, so the resolver
+     * returns [importedDeviceId] and the caller's reads are byte-identical to the pre-I2 code. The presence
+     * check is the same `LIMIT 1` over the same window the caller already reads. Mirrors the Swift
+     * IntelligenceEngine.resolveDayOwner.
+     */
+    private suspend fun resolveDayOwner(
+        repo: WhoopRepository,
+        ownerSource: DayOwnerSource?,
+        candidatePriorities: List<Pair<String, Int>>,
+        day: String,
+        from: Long,
+        to: Long,
+        importedDeviceId: String,
+    ): String {
+        if (ownerSource == null) return importedDeviceId
+        // A locked override wins outright and skips the presence checks entirely.
+        ownerSource.lockedOwner(day)?.let { return it }
+        if (candidatePriorities.isEmpty()) return importedDeviceId
+        val candidates = candidatePriorities.map { (id, priority) ->
+            // Cheap presence check: a single HR row for this device in the night window marks it a
+            // candidate. (LIMIT 1 — not the full pull the caller does once an owner is chosen.)
+            val hasData = repo.hrSamples(id, from, to, 1).isNotEmpty()
+            DayOwnerResolver.Candidate(deviceId = id, priority = priority, hasData = hasData)
+        }
+        return DayOwnerResolver.resolve(day, lockedOwner = null, candidates = candidates) ?: importedDeviceId
     }
 
     /**
