@@ -3457,6 +3457,16 @@ class WhoopBleClient(
         }
     }
 
+    /** Scrub personal identifiers from a strap-log line so it's safe to share publicly (#445, @maddognik):
+     *  BLE MAC addresses are masked to their first + last byte, and the WHOOP's SERIAL — carried in its
+     *  device name ("WHOOP 4C1594026") and tied to the owner's account — is removed. Applied at the single
+     *  log sink so EVERY line is covered, including the generic-HR diagnostics. MACs require colons, so hex
+     *  command payloads (no colons) are untouched; the model names "WHOOP 4.0"/"5.0" (dotted, short) don't
+     *  match the serial pattern. */
+    private fun redactPii(s: String): String = s
+        .replace(MAC_RE, "$1:••:••:••:••:$3")
+        .replace(WHOOP_SERIAL_RE, "WHOOP <serial>")
+
     /**
      * Write a line into the SAME in-app strap-log ring buffer the user exports via [exportLogText],
      * from an ISOLATED BLE source (e.g. [StandardHrSource]) that must never import or share state with
