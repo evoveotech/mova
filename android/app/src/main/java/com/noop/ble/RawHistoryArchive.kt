@@ -166,6 +166,76 @@ class RawHistoryArchive(
         /** ~5 MB cap; above this [append] evicts oldest surplus (floor-aware) to make room (#344). */
         const val REJECTED_ARCHIVE_MAX_BYTES = 5L * 1024 * 1024
 
+        /**
+         * Per distinct layout VERSION, keep at least this many of the newest archived lines, immune to
+         * cap eviction. A never-seen version (WHOOP 4 v19, WHOOP 5 v20/v21 — `frame[5]` / `frame[9]`,
+         * the hist_version byte) emits only a handful of frames, so this floor guarantees those rare
+         * samples survive while the most-populous versions shed their oldest surplus. Bounded: the floor
+         * holds at most floor x distinctVersions lines, a tiny set. Mirrors the macOS RawHistoryArchive
+         * perVersionFloor. (#344)
+         */
+        const val PER_VERSION_FLOOR = 64
+
+        /**
+         * The hist_version byte distinguishing one historical layout from another: `frame[5]` on WHOOP
+         * 4, `frame[9]` on WHOOP 5/MG (the puffin envelope is 4 bytes longer). Same indices the reject
+         * filter uses. Frames too short to carry it fall back to a sentinel so they still form a bucket.
+         */
+        fun versionByte(frame: ByteArray, family: DeviceFamily): Int {
+            val idx = if (family == DeviceFamily.WHOOP5) 9 else 5
+            return if (frame.size > idx) frame[idx].toInt() and 0xFF else -1
+        }
+
+        /**
+         * A per-version retention key. Family is part of the key so a WHOOP 4 v18 and a WHOOP 5 v18 are
+         * kept as distinct buckets (their layouts differ despite the shared version number).
+         */
+        private data class VersionKey(val family: String, val version: Int)
+
+        /**
+         * The [VersionKey] of one archived JSONL line, re-derived from its stored frame + family; null
+         * for a malformed line (which then gets NO retention floor — it is evicted before any real,
+         * floor-protected line, so garbage can never occupy a slot a real rare version could use).
+         */
+        private fun lineVersionKey(line: String): VersionKey? {
+            val parsed = parseArchiveLine(line) ?: return null
+            val tag = if (parsed.second == DeviceFamily.WHOOP5) "whoop5" else "whoop4"
+            return VersionKey(tag, versionByte(parsed.first, parsed.second))
+        }
+
+        /**
+         * Floor-aware cap eviction (#344), PURE so it is JVM-unit-testable without a Context. [lines] is
+         * the full newline-terminated JSONL set, oldest-first (existing ++ incoming). Drops oldest
+         * SURPLUS lines until the UTF-8 byte total fits [maxBytes], but NEVER a line within the newest
+         * [floor] lines of its version — so a rare never-seen layout (WHOOP 4 v19, WHOOP 5 v20/v21)
+         * always survives even when common versions fill the archive. Bounded: if everything left is
+         * floor-protected it stops even if still over cap (the floor wins — floor x distinctVersions is
+         * tiny). Mirrors the macOS RawHistoryArchive.evictLines.
+         */
+        fun evictLines(lines: List<String>, maxBytes: Long, floor: Int): List<String> {
+            // Mark the newest [floor] indices of each version as protected (scan newest -> oldest).
+            // Malformed lines (null key) are never protected — evicted before any real, floor-kept line.
+            val keys = lines.map { lineVersionKey(it) }
+            val protectedIdx = HashSet<Int>()
+            val seen = HashMap<VersionKey, Int>()
+            for (idx in lines.indices.reversed()) {
+                val k = keys[idx] ?: continue
+                val c = seen[k] ?: 0
+                if (c < floor) { protectedIdx.add(idx); seen[k] = c + 1 }
+            }
+            var total = lines.sumOf { it.toByteArray(Charsets.UTF_8).size.toLong() }
+            if (total <= maxBytes) return lines
+            // Evict oldest unprotected lines first.
+            val dropped = HashSet<Int>()
+            for (idx in lines.indices) {                       // ascending = oldest first
+                if (total <= maxBytes) break
+                if (idx in protectedIdx) continue
+                dropped.add(idx)
+                total -= lines[idx].toByteArray(Charsets.UTF_8).size.toLong()
+            }
+            return lines.filterIndexed { idx, _ -> idx !in dropped }
+        }
+
         /** Where the once-per-app-version replay marker lives. */
         const val REPLAY_PREFS = "noop_reject_replay"
         const val KEY_REPLAYED_APP_VERSION = "replayed_app_version"
