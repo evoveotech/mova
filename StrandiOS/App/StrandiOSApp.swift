@@ -164,7 +164,7 @@ private struct iOSRootView: View {
         // combined terms+version update. Gate on terms being current, and re-check when they're
         // accepted (onAppear already fired before acceptance), so What's New shows right after.
         .onAppear { showWhatsNewIfDue() }
-        .onChange(of: acceptedTerms) { _, _ in showWhatsNewIfDue() }
+        .onChange(of: acceptedTerms) { _ in showWhatsNewIfDue() }
     }
 
     private func showWhatsNewIfDue() {
@@ -172,36 +172,6 @@ private struct iOSRootView: View {
         if onboarded && acceptedTerms == Terms.currentVersion
             && lastSeenChangelog != AppChangelog.currentVersion {
             showWhatsNew = true
-        }
-    }
-}
-
-#if DEBUG
-/// DEBUG-only screenshot harness. Maps `--demo-screen <name>` to a single screen so a seeded
-/// simulator build can be captured deterministically (verification + marketing). Stripped from Release.
-enum DemoScreens {
-    /// The screen named by `--demo-screen <name>`, or nil if the arg is absent/unknown.
-    static var requested: AnyView? {
-        let args = CommandLine.arguments
-        guard let i = args.firstIndex(of: "--demo-screen"), i + 1 < args.count else { return nil }
-        switch args[i + 1].lowercased() {
-        case "today":    return AnyView(TodayView())
-        case "trends":   return AnyView(TrendsView())
-        case "sleep":    return AnyView(SleepView())
-        case "live":     return AnyView(LiveView())
-        case "stress":   return AnyView(StressView())
-        case "workouts": return AnyView(WorkoutsView())
-        case "health":   return AnyView(HealthView())
-        case "insights": return AnyView(InsightsView())
-        case "explore":  return AnyView(MetricExplorerView())
-        case "compare":  return AnyView(CompareView())
-        case "settings": return AnyView(SettingsView())
-        case "devices":  return AnyView(DevicesView())
-        case "devicescatalog": return AnyView(DeviceCardCatalog())
-        case "fitnessage": return AnyView(FitnessAgeDemoScreen())
-        case "vitality": return AnyView(VitalityDemoScreen())
-        case "addwizard": return AnyView(AddWizardDemoHost())
-        default:         return nil
         }
     }
 }
