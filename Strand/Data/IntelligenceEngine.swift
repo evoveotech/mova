@@ -115,6 +115,15 @@ final class IntelligenceEngine: ObservableObject {
         var nightlyRespByDay: [String: Double?] = [:]
         var nightlySkinByDay: [String: Double?] = [:]
 
+        // Device-registry snapshot for per-day owner resolution (invariant I2 — a day's scores come from
+        // exactly ONE source). Read once before the loop: the paired-device list + the active id are
+        // stable for the run. With only the seeded 'my-whoop' row paired (the default and every
+        // single-WHOOP install) the active strap is `deviceId`, so `resolveDayOwner` below returns
+        // `deviceId` for every day and the per-day reads are byte-identical to the pre-I2 behaviour.
+        let registry = DeviceRegistryStore(dbQueue: store.registryQueue)
+        let regDevices = (try? registry.all()) ?? []
+        let regActiveId = (try? registry.activeDeviceId()) ?? deviceId
+
         // Floor `now` to LOCAL midnight (#277) so each `dayStart` lands on a local-day boundary and the
         // day keys are LOCAL calendar days, consistent with the dashboard's local "today" lookup. A
         // west-of-UTC user's evening crosses midnight UTC; bucketing by UTC put it in the next UTC day,
@@ -156,12 +165,6 @@ final class IntelligenceEngine: ObservableObject {
             // one device that owns the day, never a mix.
             let dayHr = (try? await store.hrSamples(deviceId: owner, from: dayMid, to: dayEnd, limit: 200_000)) ?? []
             let daySteps = (try? await store.stepSamples(deviceId: owner, from: dayMid, to: dayEnd, limit: 200_000)) ?? []
-            // Full calendar-day gravity for WORKOUT detection. The night window above ends at
-            // dayStart+12h (≈ noon), so an afternoon/evening workout sits outside it and was only
-            // detected once a later pass re-read it through the next night window — a ~day lag. This
-            // [localMidnight, localMidnight+24h) read (today: clamped to `now` by the store) lets the
-            // detector see the whole day, so a 5 pm run shows up on the same day.
-            let dayGrav = (try? await store.gravitySamples(deviceId: owner, from: dayMid, to: dayEnd, limit: 200_000)) ?? []
 
             let res = await Task.detached(priority: .utility) {
                 AnalyticsEngine.analyzeDay(day: day, hr: hr, rr: rr, resp: resp, gravity: grav,
