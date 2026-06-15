@@ -148,6 +148,7 @@ targets:
           - "App/ContentView.swift"
           - "MenuBar"
           - "Data/NotificationSettingsStore.swift"
+          - "Data/AppleDemoSeeder.swift"
           - "Screens/NotificationSettingsView.swift"
           # macOS-only AppIntents (BuzzStrap/MarkMoment) — iOS uses StrandiOS/System/NOOPAppIntents.swift.
           # Without this exclude both compile into the iOS target and collide on NOOPAppIntents.stringsdata.

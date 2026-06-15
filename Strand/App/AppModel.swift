@@ -164,7 +164,7 @@ final class AppModel: ObservableObject {
         // IntelligenceEngine computes, persists under "my-whoop-noop", and refreshes the dashboard.
         Task { [weak self] in
             guard let self else { return }
-            #if DEBUG
+            #if DEBUG && os(macOS)
             // DEBUG-only: when launched with `--demo-seed`, populate a deterministic synthetic
             // dataset so an empty simulator/dev build can walk every screen (verification + marketing
             // screenshots). No-op in Release (whole seeder is #if DEBUG) and once data already exists.
