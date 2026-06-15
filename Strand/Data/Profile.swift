@@ -14,10 +14,11 @@ final class ProfileStore: ObservableObject {
     @Published var waistCm: Double { didSet { d.set(waistCm, forKey: K.waist) } }
     /// 0 = auto-estimate from age.
     @Published var hrMaxOverride: Int { didSet { d.set(hrMaxOverride, forKey: K.hrMax) } }
-    /// Step-calibration divisor (#139): counter ticks per real step for the @57 motion
-    /// counter. 1.0 = raw pass-through (default — no behavior change). Clamped 0.5–4.0.
+    /// Step-calibration divisor (#139/#132): counter ticks per real step for the @57 motion
+    /// counter. 1.0 = raw pass-through (default — no behavior change). Clamped 0.5–30.0
+    /// (WHOOP 5/MG motion-counter overcount can reach ~24×, so the ceiling has to be high).
     @Published var stepTicksPerStep: Double {
-        didSet { d.set(min(max(stepTicksPerStep, 0.5), 4.0), forKey: K.stepScale) }
+        didSet { d.set(min(max(stepTicksPerStep, 0.5), 30.0), forKey: K.stepScale) }
     }
 
     private let d = UserDefaults.standard
@@ -34,7 +35,7 @@ final class ProfileStore: ObservableObject {
         heightCm = d.object(forKey: K.height) as? Double ?? 178
         waistCm = d.object(forKey: K.waist) as? Double ?? 0
         hrMaxOverride = d.object(forKey: K.hrMax) as? Int ?? 0
-        stepTicksPerStep = min(max(d.object(forKey: K.stepScale) as? Double ?? 1.0, 0.5), 4.0)
+        stepTicksPerStep = min(max(d.object(forKey: K.stepScale) as? Double ?? 1.0, 0.5), 30.0)
     }
 
     /// The manual override to feed into `StepsEstimateEngine.calibrate(_:manualOverride:)`:
