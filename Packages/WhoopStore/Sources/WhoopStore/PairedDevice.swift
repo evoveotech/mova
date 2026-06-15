@@ -8,7 +8,6 @@ public struct PairedDevice: Equatable, Sendable, Identifiable {
     public var brand: String              // "WHOOP", "Polar", "Garmin", "Oura"
     public var model: String              // "WHOOP 4.0", "H10", "Forerunner 265", "Oura (import)"
     public var nickname: String?          // user-renamable; nil → show brand+model
-    public var peripheralId: String?      // CBPeripheral.identifier.uuidString (iOS/Mac); nil until adopted
     public var sourceKind: SourceKind
     public var capabilities: Set<Metric>
     public var status: DeviceStatus
@@ -16,24 +15,14 @@ public struct PairedDevice: Equatable, Sendable, Identifiable {
     public var lastSeenAt: Int
 
     public init(id: String, brand: String, model: String, nickname: String? = nil,
-                peripheralId: String? = nil,
                 sourceKind: SourceKind, capabilities: Set<Metric>, status: DeviceStatus,
                 addedAt: Int, lastSeenAt: Int) {
         self.id = id; self.brand = brand; self.model = model; self.nickname = nickname
-        self.peripheralId = peripheralId
         self.sourceKind = sourceKind; self.capabilities = capabilities; self.status = status
         self.addedAt = addedAt; self.lastSeenAt = lastSeenAt
     }
 
-    /// A user nickname wins; otherwise "Brand Model" — but collapse to just the model when it already
-    /// carries the brand (so a WHOOP whose model is also "WHOOP" reads "WHOOP", not "WHOOP WHOOP", and a
-    /// future "WHOOP 4.0" model reads "WHOOP 4.0").
-    public var displayName: String {
-        if let nickname { return nickname }
-        if model.isEmpty || model == brand { return brand }
-        if model.localizedCaseInsensitiveContains(brand) { return model }
-        return "\(brand) \(model)"
-    }
+    public var displayName: String { nickname ?? "\(brand) \(model)" }
 }
 
 public enum DeviceStatus: String, Sendable, CaseIterable { case active, paired, archived }
