@@ -311,16 +311,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 lastBonded = state.bonded
             }
         }
-        // Multi-WHOOP identity adoption: feed the connected strap's BLE address into the coordinator so the
-        // active WHOOP row adopts it on first connect (and a different-but-registered strap is logged, not
-        // overwritten). The Kotlin analogue of Swift's `connectedPeripheralUUID.removeDuplicates().sink`
-        // (SourceCoordinator.swift:111-114) — connectedPeripheralAddress is a StateFlow, which already only
-        // emits distinct values (operator fusion), so no distinctUntilChanged is needed. Inert on the
-        // single-WHOOP path: my-whoop simply learns its strap's address once.
-        viewModelScope.launch {
-            ble.connectedPeripheralAddress
-                .collect { addr -> noopApp.sourceCoordinator.connectedPeripheralChanged(addr) }
-        }
         // Re-arm the strap's firmware alarm once per process-alive day. The firmware alarm is a single
         // absolute instant with NO recurrence and was previously re-armed ONLY on the bond edge — so a
         // strap that stays continuously bonded (a phone in range overnight) would fire once and then
@@ -1073,23 +1063,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         const val ANALYZE_INTERVAL_MS = 15 * 60 * 1_000L
         /** Daily re-arm cadence for the single-instant strap firmware alarm (secondary buzz cue). */
         const val STRAP_ALARM_REARM_INTERVAL_MS = 24 * 60 * 60 * 1_000L
-    }
-}
-
-/**
- * HR-zone coaching buzz decision (pure; mirrors macOS AppModel.coachZone). Returns how many haptic
- * loops to fire on a zone change, or 0 for none:
- *  - Climbing into the top zone (5) from below → 3 loops ("ease off").
- *  - Dropping back to Zone 1 or below from above → 1 loop, only when [recoveryEnabled].
- * No buzz on the first observation ([previousZone] == -1) or when the zone is unchanged.
- * Reimplemented from @cbarrado's PR #350.
- */
-internal fun zoneCoachBuzzLoops(previousZone: Int, zone: Int, recoveryEnabled: Boolean): Int {
-    if (previousZone == -1 || zone == previousZone) return 0
-    return when {
-        zone == 5 && previousZone < 5 -> 3
-        zone <= 1 && previousZone > 1 && recoveryEnabled -> 1
-        else -> 0
     }
 }
 

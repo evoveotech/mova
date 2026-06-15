@@ -518,10 +518,18 @@ struct BreathingView: View {
         phaseDeadline = .distantFuture
         // Leaving mid-session (onDisappear) still banks the outcome.
         if wasRunning { captureOutcome() }
-        withAnimation(.easeInOut(duration: 0.8)) {
-            orbProgress = 0
+        if reduceMotion {
+            orbProgress = 0          // Reduce Motion: no animated collapse.
+        } else {
+            withAnimation(.easeInOut(duration: 0.8)) {
+                orbProgress = 0
+            }
         }
     }
+
+    /// Steady orb fraction held while Reduce Motion is on — a calm mid-size circle that
+    /// neither zooms nor pulses; the breath is guided by the phase word + haptics instead.
+    private let reducedSteadyOrb: CGFloat = 0.5
 
     /// End-of-session outcome: "+18% vs start · peak 64 ms" — the session MEAN
     /// rolling RMSSD vs the start baseline. Sessions under 2 minutes are treated
