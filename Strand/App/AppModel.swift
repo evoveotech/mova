@@ -249,7 +249,13 @@ final class AppModel: ObservableObject {
             setWhoopPreferredPeripheral: { [weak self] uuid in self?.ble.setPreferredPeripheral(uuid) },
             setWhoopActiveDeviceId: { [weak self] id in self?.ble.setActiveDeviceId(id) },
             // The engine's last-connected WHOOP uuid drives first-connect identity adoption.
-            connectedPeripheralUUID: ble.$connectedPeripheralUUID.eraseToAnyPublisher())
+            connectedPeripheralUUID: ble.$connectedPeripheralUUID.eraseToAnyPublisher(),
+            // Generic-HR connect lifecycle → the SAME strap log BLEManager writes to (`live.append(log:)`),
+            // so a "connected but no data" report (issue #421) is no longer blind to the Polar/Wahoo/etc
+            // path. Timestamp matches BLEManager.log()'s "HH:mm:ss" so the lines read consistently.
+            straplog: { [weak self] line in
+                self?.live.append(log: "[\(AppModel.logTimeFormatter.string(from: Date()))] \(line)")
+            })
         coordinator.start()
         self.deviceRegistry = registry
         self.sourceCoordinator = coordinator
