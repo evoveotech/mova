@@ -133,7 +133,6 @@ struct BackfillContinuation {
     static func shouldAutoContinue(stillConnected: Bool,
                                    strapNewestTs: Int?,
                                    ourFrontierTs: Int?,
-                                   rowsPersistedThisSession: Int = 0,
                                    lastTrimAdvanced: Bool,
                                    consecutiveCount: Int,
                                    maxAutoContinues: Int = defaultMaxAutoContinues,
@@ -141,19 +140,8 @@ struct BackfillContinuation {
         guard stillConnected else { return false }                 // 1
         guard consecutiveCount < maxAutoContinues else { return false }   // 4 (cap)
         guard lastTrimAdvanced else { return false }               // 3 (don't spin on a frozen cursor)
-        // 2a: the strap reports newer data than we hold — reliable WHEN its clock epoch is sane.
-        if let newest = strapNewestTs, let frontier = ourFrontierTs, (newest - frontier) > behindGapSeconds {
-            return true
-        }
-        // 2b (#451): GET_DATA_RANGE's "newest" can read a STALE / wrong-epoch value — a strap that was
-        // fully discharged (or carries a previous owner's history) banks records across multiple clock
-        // epochs, and the data-range "newest" can latch an OLD one (e.g. 2024 when the real newest is 2026).
-        // That false "we're already past it" would stop the drain after ONE session and make the user
-        // tap the strap to re-trigger (exactly #364 / #451). But guard #3 already proved the trim advanced,
-        // so if this session also PERSISTED REAL SENSOR ROWS the strap is demonstrably still handing over
-        // real backlog — keep going. Empty / console-only ENDs persist 0 rows, so a genuinely stuck or
-        // caught-up strap still won't spin, and the consecutive cap bounds it either way.
-        return rowsPersistedThisSession > 0
+        guard let newest = strapNewestTs, let frontier = ourFrontierTs else { return false }  // 2 (unknown)
+        return (newest - frontier) > behindGapSeconds              // 2 (more backlog remains)
     }
 }
 
@@ -1000,6 +988,12 @@ public final class BLEManager: NSObject, ObservableObject {
            let summary = Backfiller.sessionSummaryLine(rows: bf.sessionRowsPersisted, motion: bf.sessionMotionRows, nights: bf.sessionNights) {
             log(summary)
         }
+        // #364 auto-continue spin-detector: did THIS session move the strap's trim cursor? Compare the
+        // Backfiller's current high-water trim against where it stood when the previous session ended.
+        // A frozen cursor (console-only / strap refusing to trim) ⇒ don't re-kick (it would spin forever).
+        let currentTrim = backfiller?.lastAckedTrim
+        let trimAdvanced = currentTrim != nil && currentTrim != lastSessionEndTrim
+        lastSessionEndTrim = currentTrim
         // Honest sync outcome for a cloud-free user (mirrors Android exitBackfilling, ed6a31d):
         // HISTORY_COMPLETE stamps lastSyncedAt + clears any error; the idle-watchdog timeout surfaces
         // a non-silent error. A disconnect mid-sync bypasses this path (didDisconnectPeripheral resets
@@ -1056,8 +1050,7 @@ public final class BLEManager: NSObject, ObservableObject {
         // backlog drains in back-to-back ~60s passes rather than one-per-15-min. Bounded by the
         // consecutive-cap and the spin-detector inside the pure predicate.
         if reason == "timeout" {
-            maybeAutoContinueBackfill(trimAdvanced: trimAdvanced,
-                                      rowsPersisted: backfiller?.sessionRowsPersisted ?? 0)
+            maybeAutoContinueBackfill(trimAdvanced: trimAdvanced)
         }
     }
 
@@ -1071,7 +1064,7 @@ public final class BLEManager: NSObject, ObservableObject {
     /// `trimAdvanced` is the spin-detector signal computed in exitBackfilling (did this session move the
     /// trim cursor vs the previous one) — passed in because exitBackfilling has already advanced
     /// `lastSessionEndTrim` past the comparison point by the time this Task runs.
-    private func maybeAutoContinueBackfill(trimAdvanced: Bool, rowsPersisted: Int) {
+    private func maybeAutoContinueBackfill(trimAdvanced: Bool) {
         // Cheap pre-checks first (no Task if we already know we won't continue): still connected, under
         // the cap, and the trim moved. The frontier read only happens when those already hold.
         guard state.connected, state.bonded else { return }
@@ -1083,7 +1076,6 @@ public final class BLEManager: NSObject, ObservableObject {
                 stillConnected: state.connected && state.bonded,
                 strapNewestTs: newest,
                 ourFrontierTs: frontier,
-                rowsPersistedThisSession: rowsPersisted,
                 lastTrimAdvanced: trimAdvanced,
                 consecutiveCount: count) else { return }
             // Guard against a race: a real backfill may already have re-started (periodic/connect) in the
@@ -1091,7 +1083,7 @@ public final class BLEManager: NSObject, ObservableObject {
             // log/counter churn if so.
             guard !backfilling else { return }
             consecutiveAutoContinues += 1
-            log("Backfill: auto-continuing (#364/#451) — the trim advanced and the strap is still handing over real records (frontier \(frontier.map(String.init) ?? "?"), strap-reported newest \(newest.map(String.init) ?? "?")); re-kicking offload \(consecutiveAutoContinues)/\(BackfillContinuation.defaultMaxAutoContinues) without waiting the 15-min floor.")
+            log("Backfill: auto-continuing (#364) — more backlog remains (strap ahead of our \(frontier.map(String.init) ?? "?") frontier) and the trim is advancing; re-kicking offload \(consecutiveAutoContinues)/\(BackfillContinuation.defaultMaxAutoContinues) without waiting the 15-min floor.")
             // .autoContinue bypasses the BackfillPolicy floor (the whole point — don't wait 15 min);
             // requestSync still re-checks connected/bonded/not-backfilling before kicking, and the
             // consecutive-cap above is the runaway guard.
