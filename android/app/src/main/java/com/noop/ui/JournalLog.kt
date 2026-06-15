@@ -202,7 +202,8 @@ fun JournalLogCard(
             } else {
                 JournalChip("Edit", selected = false) { editing = true }
                 Spacer(Modifier.width(6.dp))
-                JournalChip("Tomorrow", selected = dayOffset == -1L) { onDayOffset(-1L) }
+                // Chronological left→right: Yesterday · Today · Tomorrow (#443).
+                JournalChip("Yesterday", selected = dayOffset == 1L) { onDayOffset(1L) }
                 Spacer(Modifier.width(6.dp))
                 JournalChip("Today", selected = dayOffset == 0L) { onDayOffset(0L) }
                 Spacer(Modifier.width(6.dp))
