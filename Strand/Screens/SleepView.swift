@@ -86,7 +86,7 @@ struct SleepView: View {
             }
             // Animate the Rest hero gauge in once content resolves, and re-draw when the
             // sleep-performance score changes (a sync / re-import). macOS-13-safe single-param onChange.
-            .onChange(of: heroScoreFraction(resolved)) { newFraction in
+            .onChangeCompat(of: heroScoreFraction(resolved)) { newFraction in
                 withAnimation(.easeOut(duration: 0.9)) { heroFraction = newFraction }
             }
             .onAppear {
@@ -105,7 +105,7 @@ struct SleepView: View {
             }
             // The navigated night is decoded once per ◀/▶ press, never per body pass —
             // `decodedNight` JSON-decodes and body re-evaluates at 1Hz while HR streams. (#160)
-            .onChange(of: nightOffset) { newOffset in
+            .onChangeCompat(of: nightOffset) { newOffset in
                 navNight = newOffset == 0 ? nil : decodedNight(at: newOffset)
             }
             .onAppear {
