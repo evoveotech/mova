@@ -599,9 +599,25 @@ private fun WorkoutSummaryScreen(
             modifier = Modifier.fillMaxSize().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Overline("Workout summary", color = Palette.effortColor)
-                Text(row.sport, style = NoopType.title1, color = Palette.textPrimary)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Overline("Workout summary", color = Palette.effortColor)
+                    Text(row.sport, style = NoopType.title1, color = Palette.textPrimary)
+                }
+                OutlinedButton(
+                    onClick = onDone,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.textPrimary),
+                ) {
+                    Text("Close", style = NoopType.captionNumber)
+                }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
