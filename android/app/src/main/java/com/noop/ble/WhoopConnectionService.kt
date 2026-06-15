@@ -24,6 +24,7 @@ import com.noop.alarm.SmartAlarmStore
 import com.noop.analytics.IllnessWatch
 import com.noop.location.GpsSession
 import com.noop.location.LocationTracker
+import com.noop.notif.BatteryAlertNotifier
 import com.noop.notif.IllnessAlertNotifier
 import com.noop.ui.NoopPrefs
 import com.noop.ui.appLaunchIntent
