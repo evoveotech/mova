@@ -44,6 +44,10 @@ struct TrendsView: View {
 
     @State private var range: Range = .quarter
 
+    // #436 — shareable offline trends report (PDF over a date range). The sheet owns its
+    // own range picker; this just presents it with the loaded history.
+    @State private var showingReport = false
+
     // Effort display scale (#268) — routes the Effort small-multiple's numbers + unit. Display-only.
     @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.hundred.rawValue
     private var effortScale: EffortScale { UnitPrefs.resolveEffortScale(effortScaleRaw) }
