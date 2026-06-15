@@ -2332,6 +2332,12 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                     let d = ISO8601DateFormatter()
                     d.formatOptions = [.withFullDate, .withTime, .withColonSeparatorInTime, .withSpaceBetweenDateAndTime]
                     log("Strap newest banked record: \(d.string(from: Date(timeIntervalSince1970: TimeInterval(newest)))) (from data range)")
+                    // Also surface the OLDEST banked record so one connect shows the full backlog SPAN — the
+                    // depth a deep oldest-first drain has to cover before recent nights land (#364).
+                    if let oldest = BLEManager.dataRangeOldestUnix(from: frame), oldest < newest {
+                        let spanDays = (newest - oldest) / 86_400
+                        log("Strap banked history span: \(d.string(from: Date(timeIntervalSince1970: TimeInterval(oldest)))) → newest (~\(spanDays) day\(spanDays == 1 ? "" : "s") of backlog, drained oldest-first)")
+                    }
                 }
                 // Clock correlation runs in both live and backfill modes. Once established it
                 // unblocks both the Collector (live path) and the Backfiller (chunk decoding).
