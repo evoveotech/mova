@@ -993,15 +993,7 @@ struct FitnessAgeDemoScreen: View {
         ScreenScaffold(title: "Health Monitor", subtitle: "Fitness Age", onRefresh: {}) {
             FitnessAgeSection()
         }
-    }
-}
-
-/// Deterministic render target for `--demo-screen vitality` (pair with `--demo-seed`).
-struct VitalityDemoScreen: View {
-    var body: some View {
-        ScreenScaffold(title: "Health Monitor", subtitle: "Vitality", onRefresh: {}) {
-            VitalitySection()
-        }
+        .preferredColorScheme(.dark)
     }
 }
 #endif
