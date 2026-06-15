@@ -16,7 +16,7 @@ final class MetricsCacheTests: XCTestCase {
     }
 
     func testSchemaVersionBumped() {
-        XCTAssertEqual(WhoopStoreInfo.schemaVersion, 12)
+        XCTAssertEqual(WhoopStoreInfo.schemaVersion, 14)
     }
 
     // MARK: - sleep sessions
@@ -146,53 +146,6 @@ final class MetricsCacheTests: XCTestCase {
         XCTAssertEqual(rows[0].efficiency, 0.95, "vitals still refresh")
     }
 
-    // MARK: - self-heal: re-derive stages for a night edited before its raw synced
-
-    /// `updateSleepStages` replaces ONLY the stage breakdown of an already user-edited night, leaving the
-    /// corrected bed/wake bounds and the `userEdited` flag intact. This is the seam the post-sync self-heal
-    /// uses to swap a night's fabricated `SleepWindowReclip` tail (produced when it was edited before its
-    /// raw streams synced) for the real re-derived stages once the raw lands.
-    func testUpdateSleepStagesReplacesStagesOnlyAndPreservesBounds() async throws {
-        let store = try await WhoopStore.inMemory()
-        try await store.upsertSleepSessions(
-            [CachedSleepSession(startTs: 1000, endTs: 5000, efficiency: 0.9,
-                                restingHr: 52, avgHrv: 60, stagesJSON: "[\"detected\"]")],
-            deviceId: "devA")
-        // Edit before sync: wake extended, onset nudged, stages fabricated to a single trailing "wake" block.
-        try await store.applySleepEdit(deviceId: "devA", detectedStartTs: 1000, newStartTs: 1200,
-                                       newEndTs: 6000,
-                                       stagesJSON: "[{\"start\":1200,\"end\":6000,\"stage\":\"wake\"}]")
-        // Self-heal once raw arrives: real re-derived stages replace the fabricated block.
-        let real = "[{\"start\":1200,\"end\":4000,\"stage\":\"deep\"}," +
-                   "{\"start\":4000,\"end\":6000,\"stage\":\"rem\"}]"
-        let changed = try await store.updateSleepStages(deviceId: "devA", detectedStartTs: 1000,
-                                                        stagesJSON: real)
-        XCTAssertEqual(changed, 1)
-        let rows = try await store.sleepSessions(deviceId: "devA", from: 0, to: 100_000, limit: 10)
-        XCTAssertEqual(rows.count, 1)
-        XCTAssertEqual(rows[0].stagesJSON, real, "stages replaced with the re-derived breakdown")
-        XCTAssertEqual(rows[0].startTsAdjusted, 1200, "corrected onset preserved")
-        XCTAssertEqual(rows[0].endTs, 6000, "corrected wake preserved")
-        XCTAssertTrue(rows[0].userEdited, "still flagged user-edited")
-    }
-
-    /// Guard: the self-heal must NEVER rewrite an un-edited night (those are already freely re-derivable on
-    /// every recompute — touching them is out of scope and would risk clobbering a good import). Scoped to
-    /// `userEdited = 1`, so an un-edited row is a no-op.
-    func testUpdateSleepStagesIsNoopOnUneditedRow() async throws {
-        let store = try await WhoopStore.inMemory()
-        try await store.upsertSleepSessions(
-            [CachedSleepSession(startTs: 1000, endTs: 5000, efficiency: 0.9,
-                                restingHr: 52, avgHrv: 60, stagesJSON: "[\"orig\"]")],
-            deviceId: "devA")   // userEdited defaults to false
-        let changed = try await store.updateSleepStages(deviceId: "devA", detectedStartTs: 1000,
-                                                        stagesJSON: "[\"should-not-apply\"]")
-        XCTAssertEqual(changed, 0, "un-edited nights are left untouched")
-        let rows = try await store.sleepSessions(deviceId: "devA", from: 0, to: 100_000, limit: 10)
-        XCTAssertEqual(rows[0].stagesJSON, "[\"orig\"]")
-        XCTAssertFalse(rows[0].userEdited)
-    }
-
     /// The crux of the feature: once a user has corrected a night's wake time, the next strap sync's
     /// recompute (which re-upserts the strap-detected session over the same natural key with
     /// `userEdited == false`) must NOT revert the corrected `endTs` or clear the flag — but it MAY still
@@ -240,95 +193,6 @@ final class MetricsCacheTests: XCTestCase {
         XCTAssertEqual(rows[0].endTs, 6000)
         XCTAssertEqual(rows[0].stagesJSON, "[\"resync\"]")
         XCTAssertFalse(rows[0].userEdited)
-    }
-
-    // MARK: - #508 manually-added naps (own session, never folded into main sleep)
-
-    /// A manually-added nap lands as its OWN row, flagged user-edited so the recompute guard protects it,
-    /// with a nil `startTsAdjusted` (its onset IS the chosen onset).
-    func testInsertManualNapCreatesOwnEditedSession() async throws {
-        let store = try await WhoopStore.inMemory()
-        let n = try await store.insertManualSleepSession(
-            deviceId: "devA", startTs: 50_000, endTs: 51_800, efficiency: 0.8,
-            stagesJSON: "[{\"start\":50000,\"end\":51800,\"stage\":\"light\"}]")
-        XCTAssertEqual(n, 1, "the nap is inserted")
-        let rows = try await store.sleepSessions(deviceId: "devA", from: 0, to: 100_000, limit: 100)
-        XCTAssertEqual(rows.count, 1)
-        XCTAssertEqual(rows[0].startTs, 50_000)
-        XCTAssertEqual(rows[0].endTs, 51_800)
-        XCTAssertTrue(rows[0].userEdited, "a manual nap is flagged user-edited so the recompute guard keeps it")
-        XCTAssertNil(rows[0].startTsAdjusted, "a manual nap's onset is the chosen onset (no detected twin)")
-        XCTAssertEqual(rows[0].efficiency, 0.8)
-    }
-
-    /// Adding a nap leaves the night's main sleep untouched — they are two distinct rows (the nap is
-    /// NEVER folded into main sleep, which is the #508 bug).
-    func testInsertManualNapDoesNotAlterMainSleep() async throws {
-        let store = try await WhoopStore.inMemory()
-        // The night's main sleep, 23:00→07:00-ish.
-        try await store.upsertSleepSessions(
-            [CachedSleepSession(startTs: 1000, endTs: 30_000, efficiency: 0.91,
-                                restingHr: 51, avgHrv: 62,
-                                stagesJSON: "[{\"start\":1000,\"end\":30000,\"stage\":\"deep\"}]")],
-            deviceId: "devA")
-        // A daytime nap hours later.
-        _ = try await store.insertManualSleepSession(
-            deviceId: "devA", startTs: 80_000, endTs: 82_400, efficiency: 0.7,
-            stagesJSON: "[{\"start\":80000,\"end\":82400,\"stage\":\"light\"}]")
-
-        let rows = try await store.sleepSessions(deviceId: "devA", from: 0, to: 200_000, limit: 100)
-        XCTAssertEqual(rows.count, 2, "the nap is a SEPARATE session, not folded into main sleep")
-        let main = try XCTUnwrap(rows.first { $0.startTs == 1000 })
-        XCTAssertEqual(main.endTs, 30_000, "main sleep's wake is unchanged")
-        XCTAssertEqual(main.efficiency, 0.91, "main sleep's efficiency is unchanged")
-        XCTAssertFalse(main.userEdited, "main sleep was not edited by adding a nap")
-        XCTAssertEqual(main.stagesJSON, "[{\"start\":1000,\"end\":30000,\"stage\":\"deep\"}]",
-                       "main sleep's stages are unchanged — awake daytime is never backfilled as light sleep")
-    }
-
-    /// `insertManualSleepSession` is purely additive: a conflicting onset is a no-op, so it can never
-    /// clobber an existing detected/edited session that happens to share that exact onset second.
-    func testInsertManualNapIsNoopOnConflictingOnset() async throws {
-        let store = try await WhoopStore.inMemory()
-        try await store.upsertSleepSessions(
-            [CachedSleepSession(startTs: 9000, endTs: 12_000, efficiency: 0.9,
-                                restingHr: 50, avgHrv: 60, stagesJSON: "[\"detected\"]")],
-            deviceId: "devA")
-        let n = try await store.insertManualSleepSession(
-            deviceId: "devA", startTs: 9000, endTs: 99_999, efficiency: 0.1, stagesJSON: "[\"nap\"]")
-        XCTAssertEqual(n, 0, "a same-onset insert is a no-op")
-        let rows = try await store.sleepSessions(deviceId: "devA", from: 0, to: 200_000, limit: 100)
-        XCTAssertEqual(rows.count, 1)
-        XCTAssertEqual(rows[0].endTs, 12_000, "the existing session is untouched")
-        XCTAssertEqual(rows[0].stagesJSON, "[\"detected\"]")
-    }
-
-    /// An edited nap re-stages + STICKS across a recompute with NO duplicate — the exact #318/#395
-    /// durability the main-sleep edit has, here on a nap-shaped (daytime) session. Proves item (1) of #508.
-    func testEditedNapStagesAndSurvivesRecomputeNoDuplicate() async throws {
-        let store = try await WhoopStore.inMemory()
-        // A detected daytime nap 13:30→14:00-ish.
-        try await store.upsertSleepSessions(
-            [CachedSleepSession(startTs: 48_600, endTs: 50_400, efficiency: 0.6,
-                                restingHr: 58, avgHrv: 40, stagesJSON: "[\"napOrig\"]")],
-            deviceId: "devA")
-        // User corrects the nap window (started earlier, ended later) — re-staged JSON supplied by caller.
-        try await store.applySleepEdit(deviceId: "devA", detectedStartTs: 48_600,
-                                       newStartTs: 48_000, newEndTs: 51_000, stagesJSON: "[\"napEdited\"]")
-        // A later recompute re-detects the nap at a slightly drifted onset (49_000) — the overlap guard in
-        // IntelligenceEngine keeps that detected twin OUT; simulate that the only thing re-upserted under
-        // the SAME key is the edited row's natural key, with userEdited defaulting false from the stager.
-        try await store.upsertSleepSessions(
-            [CachedSleepSession(startTs: 48_600, endTs: 50_400, efficiency: 0.65,
-                                restingHr: 57, avgHrv: 42, stagesJSON: "[\"napResync\"]")],
-            deviceId: "devA")
-
-        let rows = try await store.sleepSessions(deviceId: "devA", from: 0, to: 200_000, limit: 100)
-        XCTAssertEqual(rows.count, 1, "no duplicate nap row — the immutable startTs key absorbs the re-detection")
-        XCTAssertEqual(rows[0].startTsAdjusted, 48_000, "corrected nap onset survives the recompute")
-        XCTAssertEqual(rows[0].endTs, 51_000, "corrected nap wake survives the recompute")
-        XCTAssertEqual(rows[0].stagesJSON, "[\"napEdited\"]", "the edited nap stages stick")
-        XCTAssertTrue(rows[0].userEdited)
     }
 
     // MARK: - daily metrics

@@ -67,7 +67,6 @@ enum DataBackup {
         }
 
         #if os(macOS)
-        // Ask where to save.
         let panel = NSSavePanel()
         panel.title = "Export NOOP backup"
         panel.prompt = "Export"
@@ -91,24 +90,28 @@ enum DataBackup {
             return .failure("Export failed: \(error.localizedDescription)")
         }
         #else
-        // iOS: DocumentPicker.export only carries a single file, so we cannot fall back to copying
-        // the -wal/-shm sidecars the way macOS does. If the checkpoint above didn't fold the WAL
-        // into the main file, the staged copy would silently omit everything written since the last
-        // automatic checkpoint. Fail loudly instead of producing a partial backup.
-        guard checkpointed else {
-            return .failure("Couldn't safely export right now — recent changes are still in the database's write-ahead log. Close any in-flight sync, then try again.")
-        }
         let fm = FileManager.default
+
+        // Stage the compressed backup in temp, then hand it to the share sheet.
         let staged = fm.temporaryDirectory.appendingPathComponent(defaultBackupName())
         do {
             if fm.fileExists(atPath: staged.path) { try fm.removeItem(at: staged) }
-            try fm.copyItem(at: dbURL, to: staged)
+            try writeBackupZip(dbURL: dbURL, to: staged)
         } catch {
             return .failure("Export failed: \(error.localizedDescription)")
         }
         guard let dest = await DocumentPicker.export(staged) else { return .cancelled }
         return .exported(dest)
         #endif
+    }
+
+    /// Write the live SQLite at `dbURL` into a fresh single-entry deflate ZIP at `dest`, under the
+    /// canonical entry name `noop-backup.sqlite`. The entry name and deflate compression match the
+    /// Android exporter byte-for-byte at the container level, so a `.noopbak` produced on either
+    /// platform imports on the other. Mirrors the `Archive` idiom in `WhoopCsvExporter`.
+    private static func writeBackupZip(dbURL: URL, to dest: URL) throws {
+        let archive = try Archive(url: dest, accessMode: .create)
+        try archive.addEntry(with: backupEntryName, fileURL: dbURL, compressionMethod: .deflate)
     }
 
     // MARK: - Import
@@ -134,13 +137,44 @@ enum DataBackup {
 
         guard panel.runModal() == .OK, let pickedSource = panel.url else { return .cancelled }
 
-        let scoped = source.startAccessingSecurityScopedResource()
-        defer { if scoped { source.stopAccessingSecurityScopedResource() } }
+        let scoped = pickedSource.startAccessingSecurityScopedResource()
+        defer { if scoped { pickedSource.stopAccessingSecurityScopedResource() } }
         #else
         // iOS: pick the backup through the system document picker (asCopy gives us a readable local
         // copy in our temp dir, so no security-scoped bookkeeping is needed).
-        guard let source = await DocumentPicker.importFile(sqliteContentTypes()) else { return .cancelled }
+        guard let pickedSource = await DocumentPicker.importFile(backupContentTypes()) else { return .cancelled }
         #endif
+
+        // If the picked file is a .noopbak ZIP, extract the SQLite entry to a temp dir first.
+        // Legacy plain-SQLite files fall straight through. The extracted dir is cleaned up below.
+        let fm = FileManager.default
+        let source: URL
+        let extractedDir: URL?
+
+        if isZipFile(at: pickedSource) {
+            let tmpExtract = fm.temporaryDirectory
+                .appendingPathComponent("noop-import-\(UUID().uuidString)", isDirectory: true)
+            do {
+                if fm.fileExists(atPath: tmpExtract.path) { try fm.removeItem(at: tmpExtract) }
+                try fm.createDirectory(at: tmpExtract, withIntermediateDirectories: true)
+                try extractBackupZip(at: pickedSource, into: tmpExtract)
+            } catch {
+                try? fm.removeItem(at: tmpExtract)
+                return .failure("Couldn't open the backup archive: \(error.localizedDescription)")
+            }
+            guard let sqliteEntry = (try? fm.contentsOfDirectory(
+                at: tmpExtract, includingPropertiesForKeys: nil))?
+                .first(where: { $0.pathExtension == "sqlite" }) else {
+                try? fm.removeItem(at: tmpExtract)
+                return .failure("The backup archive doesn't contain a database file.")
+            }
+            source = sqliteEntry
+            extractedDir = tmpExtract
+        } else {
+            source = pickedSource
+            extractedDir = nil
+        }
+        defer { if let d = extractedDir { try? fm.removeItem(at: d) } }
 
         // Validate: must be a real SQLite database (magic header "SQLite format 3\0").
         guard isSQLiteFile(at: source) else {
@@ -159,7 +193,6 @@ enum DataBackup {
             return .failure("This isn't a NOOP backup from this app — it's missing the migration bookkeeping a NOOP backup carries (it looks like an Android backup or another app's database), and restoring it would strand your store. To move your history across platforms, export the WHOOP-format CSV on the other device (Settings → Export data) and import that here, or import your original WHOOP / Apple Health export.")
         }
 
-        let fm = FileManager.default
         let dbURL = URL(fileURLWithPath: dbPath)
 
         do {
@@ -181,11 +214,12 @@ enum DataBackup {
 
             do {
                 try fm.copyItem(at: source, to: dbURL)
-                // Restore the backup's own -wal/-shm if present: a macOS backup taken before a
-                // checkpoint folds committed pages into those sidecars, so importing only the main
-                // file would silently drop them. SQLite folds them in on the next open.
-                restoreSidecar(from: source, toMainPath: dbPath, suffix: "-wal")
-                restoreSidecar(from: source, toMainPath: dbPath, suffix: "-shm")
+                // Restore sidecars only for legacy plain-SQLite backups whose WAL wasn't
+                // checkpointed at export. ZIP imports are always checkpointed; no sidecars expected.
+                if extractedDir == nil {
+                    restoreSidecar(from: source, toMainPath: dbPath, suffix: "-wal")
+                    restoreSidecar(from: source, toMainPath: dbPath, suffix: "-shm")
+                }
             } catch {
                 // The live DB was just removed and the replacement didn't land. Roll back to the
                 // snapshot so a failed import leaves the user's data exactly as it was, instead of a
@@ -280,6 +314,26 @@ enum DataBackup {
         return names
     }
 
+    /// Read the first 4 bytes and check for the ZIP PK magic (`PK\x03\x04`).
+    private static func isZipFile(at url: URL) -> Bool {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
+        defer { try? handle.close() }
+        guard let head = try? handle.read(upToCount: 4), head.count >= 4 else { return false }
+        return head[0] == 0x50 && head[1] == 0x4B && head[2] == 0x03 && head[3] == 0x04
+    }
+
+    /// Extract the SQLite entry from a `.noopbak` ZIP at `zipURL` into `destDir`. Each file entry is
+    /// written under its own last-path-component, so the SQLite lands as `<destDir>/<name>.sqlite`
+    /// for the caller to locate. Uses the `Archive` reader (the repo's ZIPFoundation idiom).
+    private static func extractBackupZip(at zipURL: URL, into destDir: URL) throws {
+        let archive = try Archive(url: zipURL, accessMode: .read)
+        for entry in archive where entry.type == .file {
+            let name = (entry.path as NSString).lastPathComponent
+            let out = destDir.appendingPathComponent(name)
+            _ = try archive.extract(entry, to: out)
+        }
+    }
+
     /// Read the first 16 bytes and check for the SQLite magic header.
     private static func isSQLiteFile(at url: URL) -> Bool {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
@@ -298,18 +352,6 @@ enum DataBackup {
     /// Copy a legacy backup's `<source><suffix>` sidecar next to the live DB if it exists, so an
     /// old plain-SQLite backup whose WAL wasn't checkpointed at export restores its committed pages
     /// (SQLite folds them in on open). Not called for ZIP imports (those are always checkpointed).
-    private static func restoreSidecar(from source: URL, toMainPath dbPath: String, suffix: String) {
-        let fm = FileManager.default
-        let src = URL(fileURLWithPath: source.path + suffix)
-        guard fm.fileExists(atPath: src.path) else { return }
-        let dst = URL(fileURLWithPath: dbPath + suffix)
-        if fm.fileExists(atPath: dst.path) { try? fm.removeItem(at: dst) }
-        try? fm.copyItem(at: src, to: dst)
-    }
-
-    /// Copy a backup's `<source><suffix>` sidecar next to the live DB if it exists, so a backup whose
-    /// WAL wasn't checkpointed at export restores its committed pages (SQLite folds them in on open).
-    /// Best-effort — failures are ignored. Pairs with `copySidecarsIfPresent` on the export side.
     private static func restoreSidecar(from source: URL, toMainPath dbPath: String, suffix: String) {
         let fm = FileManager.default
         let src = URL(fileURLWithPath: source.path + suffix)

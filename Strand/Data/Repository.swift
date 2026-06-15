@@ -97,99 +97,6 @@ struct RepositoryFreshness: Equatable, Sendable {
     var hasAnyHistory: Bool { importedDays > 0 || computedDays > 0 || appleDays > 0 }
 }
 
-/// Per-day sleep figures the WHOOP export carried verbatim (metricSeries rows written by
-/// WhoopImporter under the imported deviceId). SleepView prefers these over its on-device
-/// APPROXIMATE recomputations.
-struct ImportedSleepFigures: Equatable {
-    var performancePct: Double?   // "sleep_performance", 0–100
-    var consistencyPct: Double?   // "sleep_consistency", 0–100
-    var needMin: Double?          // "sleep_need_min", minutes
-    var debtMin: Double?          // "sleep_debt_min", minutes
-}
-
-// MARK: - Cross-source resolver model (PR#196 — fresher live charts/metrics)
-//
-// Product surfaces (Compare, Insights, Stress, Explore, Today) historically read rows under the EXACT
-// requested source. That hid freshly-computed and Apple-compatible data that sat under a different
-// device id. `Repository.resolvedSeries` resolves a metric over an explicit source PRECEDENCE — imported
-// WHOOP wins, NOOP-computed fills the days it doesn't cover, and Apple Health only fills declared-
-// compatible vitals on days neither strap source has. These types model that resolution; the exact-source
-// reads (`series(key:source:)`) stay available for surfaces that must not mix sources.
-
-/// One day's resolved value plus the source that actually supplied it (so a caption can name it).
-struct ResolvedMetricPoint: Equatable, Sendable {
-    let day: String
-    let value: Double
-    let source: String
-    let sourceKey: String
-}
-
-/// A candidate (source, key) pair the resolver will try, in precedence order.
-struct MetricSourceCandidate: Equatable, Hashable, Sendable {
-    let source: String
-    let key: String
-}
-
-/// The full result of resolving one metric: which sources were tried, and the merged per-day points.
-struct MetricSeriesResolution: Equatable, Sendable {
-    let requestedSource: String
-    let candidates: [MetricSourceCandidate]
-    let points: [ResolvedMetricPoint]
-
-    /// Plain `(day, value)` rows — the shape the chart/correlation code already consumes.
-    var values: [(day: String, value: Double)] { points.map { ($0.day, $0.value) } }
-
-    /// Distinct sources that actually contributed a point, in first-seen order (for a caption).
-    var usedSources: [String] {
-        var seen = Set<String>()
-        var ordered: [String] = []
-        for point in points where !seen.contains(point.source) {
-            seen.insert(point.source)
-            ordered.append(point.source)
-        }
-        return ordered
-    }
-}
-
-/// Source provenance for daily rows before product surfaces merge them. The UI uses this to say
-/// where a vital came from without changing the stored data.
-enum DailyMetricSource: Equatable {
-    case whoopImport
-    case noopComputed
-    case appleHealth
-    case localCache
-
-    var vitalPriority: Int {
-        switch self {
-        case .whoopImport:  return 0
-        case .noopComputed: return 1
-        case .appleHealth:  return 2
-        case .localCache:   return 3
-        }
-    }
-}
-
-struct SourcedDailyMetric: Equatable {
-    let metric: DailyMetric
-    let source: DailyMetricSource
-}
-
-/// A compact snapshot of how much history each source holds, fed to the Data Sources "Freshness
-/// Pipeline" card and the Android equivalent. Counts only — no per-day rows leave the refresh.
-struct RepositoryFreshness: Equatable, Sendable {
-    var importedDays: Int = 0
-    var computedDays: Int = 0
-    var appleDays: Int = 0
-    var importedSleeps: Int = 0
-    var computedSleeps: Int = 0
-    var earliestDay: String?
-    var latestDay: String?
-
-    static let empty = RepositoryFreshness()
-
-    var hasAnyHistory: Bool { importedDays > 0 || computedDays > 0 || appleDays > 0 }
-}
-
 /// Read model over the on-device WhoopStore. Opens its own handle (WAL + busy-timeout makes the
 /// two-handle BLEManager+Repository pattern safe) and publishes the dashboard caches the screens bind to.
 @MainActor
@@ -490,7 +397,63 @@ final class Repository: ObservableObject {
         var importedDays = Set<Date>()
         for s in imported { importedDays.insert(endDay(s)) }
         let computedKept = computed.filter { !importedDays.contains(endDay($0)) }
-        return (imported + computedKept).sorted { $0.startTs < $1.startTs }
+        return (imported + computedKept).sorted { $0.effectiveStartTs < $1.effectiveStartTs }
+    }
+
+    /// Hand-correct a night's bed (onset) and/or wake (end) time. `detectedStartTs` is the immutable
+    /// detected key; the corrected onset is stored in `startTsAdjusted` so the key never moves (the
+    /// recompute guard + daily override keep matching on it). The merged session list carries no source
+    /// deviceId (same reason as the journal reads below), so this applies under BOTH the imported and
+    /// computed sources — only the namespace that holds the night updates; the other is a no-op.
+    ///
+    /// Stages are **re-derived from the raw streams** for the corrected `[newStartTs, newEndTs]` window
+    /// via `SleepStager.stageSession` — exactly what WHOOP does, so extending a boundary recovers real
+    /// stages instead of a fabricated "awake" block. Only when the night has no raw data (an imported
+    /// night) does it fall back to reshaping the stored summary (`SleepWindowReclip`). Refreshes so the
+    /// hero re-reads the corrected night immediately.
+    func editSleepTimes(detectedStartTs: Int, oldEndTs: Int, storedStagesJSON: String?,
+                        newStartTs: Int, newEndTs: Int) async {
+        guard let store = await ensureStore() else { return }
+        // Raw streams live under the strap `deviceId`; read a 1h margin around the corrected window.
+        let lo = newStartTs - 3_600, hi = newEndTs + 3_600
+        let grav = (try? await store.gravitySamples(deviceId: deviceId, from: lo, to: hi, limit: 200_000)) ?? []
+        let inWindowGravity = grav.lazy.filter { $0.ts >= newStartTs && $0.ts <= newEndTs }.count
+        let windowSeconds = max(1, newEndTs - newStartTs)
+        // Re-derive stages from raw only when the strap DENSELY covers the window (a real worn night) —
+        // a couple of stray samples (e.g. an imported night with incidental strap data) must NOT trigger
+        // a degenerate stageSession that overwrites a good breakdown. ~1 sample / 2 min is the floor.
+        let hasStageableData = inWindowGravity >= max(20, windowSeconds / 120)
+
+        let stagesJSON: String?
+        if hasStageableData {
+            let hr = (try? await store.hrSamples(deviceId: deviceId, from: lo, to: hi, limit: 200_000)) ?? []
+            let rr = (try? await store.rrIntervals(deviceId: deviceId, from: lo, to: hi, limit: 200_000)) ?? []
+            let resp = (try? await store.respSamples(deviceId: deviceId, from: lo, to: hi, limit: 200_000)) ?? []
+            // Stage OFF the main actor — Repository is @MainActor and staging a multi-hour window from
+            // tens of thousands of samples would otherwise freeze the UI on Save (mirrors analyzeRecent).
+            let segs = await Task.detached(priority: .utility) {
+                SleepStager.stageSession(start: newStartTs, end: newEndTs,
+                                         grav: grav, hr: hr, rr: rr, resp: resp)
+            }.value
+            stagesJSON = AnalyticsEngine.encodeStages(segs)
+        } else {
+            // No usable strap data (imported night): reshape the stored summary on the wake side. Onset
+            // edits on such nights move only the effective bedtime/`startTsAdjusted`, not the timeline.
+            stagesJSON = SleepWindowReclip.reclip(stagesJSON: storedStagesJSON, sessionStart: detectedStartTs,
+                                                  oldEnd: oldEndTs, newEnd: newEndTs)
+        }
+        // Apply to the source that actually OWNS this block. Try the computed source first; only fall
+        // back to the imported source when no computed row matched — so we never edit a coincidental
+        // same-startTs row in the other namespace (which the old unconditional double-write could do).
+        let computedChanged = (try? await store.applySleepEdit(
+            deviceId: computedDeviceId, detectedStartTs: detectedStartTs,
+            newStartTs: newStartTs, newEndTs: newEndTs, stagesJSON: stagesJSON)) ?? 0
+        if computedChanged == 0 {
+            _ = try? await store.applySleepEdit(
+                deviceId: deviceId, detectedStartTs: detectedStartTs,
+                newStartTs: newStartTs, newEndTs: newEndTs, stagesJSON: stagesJSON)
+        }
+        await refresh()
     }
 
     // MARK: - Metric explorer reads (generic substrate)
