@@ -149,9 +149,11 @@ private struct BreathingContent: View {
             guard running else { return }
             sessionSeconds += 1
         }
+        // Pull new R-R intervals into the rolling buffer as they arrive.
         .onChangeCompat(of: live.rr) { rr in
             ingest(rr)
         }
+        // Changing pace mid-session re-arms the current phase cleanly.
         .onChangeCompat(of: pace) { _ in
             if running { armPhase(.inhale, from: Date(), buzz: false) }
         }
