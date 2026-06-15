@@ -133,159 +133,6 @@ struct BackfillContinuation {
     static func shouldAutoContinue(stillConnected: Bool,
                                    strapNewestTs: Int?,
                                    ourFrontierTs: Int?,
-                                   rowsPersistedThisSession: Int = 0,
-                                   lastTrimAdvanced: Bool,
-                                   consecutiveCount: Int,
-                                   maxAutoContinues: Int = defaultMaxAutoContinues,
-                                   behindGapSeconds: Int = defaultBehindGapSeconds) -> Bool {
-        guard stillConnected else { return false }                 // 1
-        guard consecutiveCount < maxAutoContinues else { return false }   // 4 (cap)
-        guard lastTrimAdvanced else { return false }               // 3 (don't spin on a frozen cursor)
-        // 2a: the strap reports newer data than we hold — reliable WHEN its clock epoch is sane.
-        if let newest = strapNewestTs, let frontier = ourFrontierTs, (newest - frontier) > behindGapSeconds {
-            return true
-        }
-        // 2b (#451): GET_DATA_RANGE's "newest" can read a STALE / wrong-epoch value — a strap that was
-        // fully discharged (or carries a previous owner's history) banks records across multiple clock
-        // epochs, and the data-range "newest" can latch an OLD one (e.g. 2024 when the real newest is 2026).
-        // That false "we're already past it" would stop the drain after ONE session and make the user
-        // tap the strap to re-trigger (exactly #364 / #451). But guard #3 already proved the trim advanced,
-        // so if this session also PERSISTED REAL SENSOR ROWS the strap is demonstrably still handing over
-        // real backlog — keep going. Empty / console-only ENDs persist 0 rows, so a genuinely stuck or
-        // caught-up strap still won't spin, and the consecutive cap bounds it either way.
-        return rowsPersistedThisSession > 0
-    }
-}
-
-/// Detects a marginal Bluetooth radio that can't sustain the WHOOP 4 R10/R11 raw realtime stream
-/// (#80). On a flaky radio (2016 Mac / OpenCore) the link dies the *instant* NOOP arms that
-/// high-bandwidth burst, then the auto-rescan reconnects, re-arms, and dies again — an endless loop.
-///
-/// The tell is a CONNECTION TIMEOUT that lands shortly after we armed realtime: arm → die → rescan →
-/// arm → die. We don't trip on a single drop (links die for benign reasons), but on >= `tripThreshold`
-/// CONSECUTIVE arm-then-quick-timeout cycles. Once tripped, the caller skips arming R10/R11 on the next
-/// connect and relies on the independent low-bandwidth 0x2A37 standard HR profile, which NOOP already
-/// subscribes — live HR survives on a radio that otherwise couldn't, and even if 0x2A37 stays silent the
-/// arm/die loop stops. Pure + value-typed so the decision is unit-testable without a CoreBluetooth seam.
-struct MarginalRadioDetector {
-    /// How many consecutive arm-then-quick-timeout cycles before we fall back to standard-HR-only.
-    /// 2 (not 1): one drop is noise; two in a row right after arming is the radio buckling under the burst.
-    let tripThreshold: Int
-    /// A timeout only counts as "right after arming" if it lands within this window. A drop minutes into a
-    /// healthy session is unrelated to the arm burst and must NOT be blamed on it (that would mis-trip a
-    /// good radio whose link merely flaps later).
-    let quickTimeoutWindow: TimeInterval
-
-    private(set) var consecutiveArmTimeouts = 0
-    /// True once we've tripped: the next connect should skip the R10/R11 arm and run standard-HR-only.
-    private(set) var tripped = false
-
-    init(tripThreshold: Int = 2, quickTimeoutWindow: TimeInterval = 20) {
-        self.tripThreshold = tripThreshold
-        self.quickTimeoutWindow = quickTimeoutWindow
-    }
-
-    /// A connection ended. `wasArmed` = we had armed R10/R11 this connection; `secondsSinceArm` = how long
-    /// after arming the link ended (nil if we never armed); `timedOut` = the drop looks like a connection
-    /// timeout (vs. an intentional disconnect, a bond reset, etc.). Returns true if THIS event tripped the
-    /// fallback (a freshly-crossed threshold), so the caller can log/surface it exactly once.
-    mutating func connectionEnded(wasArmed: Bool, secondsSinceArm: TimeInterval?, timedOut: Bool) -> Bool {
-        // Only a timeout that lands within the window after we actually armed the burst is evidence the
-        // radio choked on the arm. Anything else (clean session that later flapped, non-timeout error,
-        // never armed) breaks the streak — a single healthy spell should clear prior suspicion.
-        let armCausedTimeout = wasArmed && timedOut
-            && (secondsSinceArm.map { $0 <= quickTimeoutWindow } ?? false)
-        guard armCausedTimeout else {
-            consecutiveArmTimeouts = 0
-            return false
-        }
-        consecutiveArmTimeouts += 1
-        if !tripped && consecutiveArmTimeouts >= tripThreshold {
-            tripped = true
-            return true        // freshly tripped — caller logs/surfaces once
-        }
-        return false
-    }
-
-    /// Clear all suspicion: a clean session is flowing, or the user explicitly re-requested the full
-    /// stream (Live re-open / manual Start HR). Lets a transient radio hiccup recover instead of
-    /// permanently pinning the user to standard-HR mode.
-    mutating func reset() {
-        consecutiveArmTimeouts = 0
-        tripped = false
-    }
-}
-
-/// Decides when a completed sync that handed over only the strap's console/diagnostic output (no sensor
-/// records) is sustained enough to warn that the strap's clock has lost sync and it isn't banking to flash
-/// (#77 / #91 / #120). A SINGLE empty cycle is common on a perfectly healthy strap — the strap can hand
-/// back a console-only window, especially under heavy live-HR polling — so warning on one cycle
-/// false-alarms users whose clock is fine (#126). We require CONSECUTIVE empty cycles; any cycle that banks
-/// real sensor records clears the streak. Pure value type → unit-testable without a CoreBluetooth seam.
-struct EmptySyncTracker {
-    /// Consecutive console-only completed syncs before the clock-lost banner shows. 3 (not 1): a genuinely
-    /// un-banking strap is console-only on EVERY cycle, so 3 is reached within minutes, while a transient
-    /// empty cycle amid healthy ones never accumulates.
-    let threshold: Int
-    private(set) var consecutiveEmptySyncs = 0
-
-    init(threshold: Int = 3) { self.threshold = threshold }
-
-    /// Record a COMPLETED (HISTORY_COMPLETE) offload. `bankedSensorRecords` = the strap handed over real
-    /// sensor records this cycle (decoded, or undecodable-but-archived — either way the clock is banking).
-    /// `consoleOnly` = it handed over only diagnostic frames and no sensor records. Returns true only once
-    /// emptiness is SUSTAINED (≥ threshold consecutive console-only cycles) — the caller shows the
-    /// "clock has lost sync" banner only then. Any banking cycle, or a caught-up cycle with nothing to
-    /// offload, clears the streak.
-    mutating func recordCompletedSync(bankedSensorRecords: Bool, consoleOnly: Bool) -> Bool {
-        guard consoleOnly, !bankedSensorRecords else {
-            consecutiveEmptySyncs = 0
-            return false
-        }
-        consecutiveEmptySyncs += 1
-        return consecutiveEmptySyncs >= threshold
-    }
-}
-
-/// Decides whether a backfill session that ended on the 60s IDLE cap (not a true HISTORY_COMPLETE)
-/// should immediately re-kick another offload instead of tearing down to wait the 15-min periodic floor
-/// (#364). The real bug: the strap offloads OLDEST-first at ~60s/session, so on a deep backlog (e.g. the
-/// app was off for days) each connection drains only ~one session's worth of the OLDEST data, then waits
-/// 15 minutes — so "last night" can take many connections to reach even while the strap stays connected
-/// the whole time. Auto-continuing closes that gap: keep re-offloading back-to-back while the strap is
-/// still connected, there's demonstrably more backlog, and we're still making progress.
-///
-/// Pure + value-typed so the decision is unit-testable without a CoreBluetooth seam (Backfill
-/// ContinuationTests). Mirrored byte-for-behaviour on Android (WhoopBleClient.shouldAutoContinue).
-///
-/// The four guards (ALL must hold):
-///  1. `stillConnected` — connected + bonded; a dropped link goes through the normal reconnect path.
-///  2. backlog remains — the strap's newest banked record (`strapNewestTs`, from GET_DATA_RANGE) is
-///     still AHEAD of our persisted data frontier (`ourFrontierTs` = max persisted HR ts) by more than
-///     `behindGapSeconds`. Comparing the frontier (not the trim u32, which climbs on empty ENDs even
-///     when stuck) is what separates "more to fetch" from "caught up / off-wrist" — same idiom as
-///     StuckStrapDetector. nil on either side ⇒ unknown ⇒ don't auto-continue (let the floor handle it).
-///  3. `lastTrimAdvanced` — the just-ended session actually moved the strap's trim cursor. If the cursor
-///     is frozen (strap handing back console-only / refusing to trim), re-kicking would spin forever
-///     burning battery; stop and let the periodic floor retry slowly.
-///  4. `consecutiveCount < maxAutoContinues` — a hard per-connection cap so a pathological strap can't
-///     pin the radio. Once hit, fall back to the 15-min floor.
-struct BackfillContinuation {
-    /// Hard cap on consecutive auto-continues per connection (resets on disconnect). 6 × ~60s ≈ 6 min of
-    /// back-to-back draining — enough to chew through a multi-night backlog far faster than the 15-min
-    /// floor, without letting a misbehaving strap monopolise Bluetooth.
-    static let defaultMaxAutoContinues = 6
-    /// How far ahead the strap must be (seconds) before "more backlog remains" is real, not clock noise.
-    /// Matches StuckStrapDetector.behindGapSeconds (5 min) so the two agree on "behind".
-    static let defaultBehindGapSeconds = 300
-
-    /// `stillConnected`: link up + command channel usable. `strapNewestTs`: newest record the strap holds
-    /// (GET_DATA_RANGE). `ourFrontierTs`: newest record WE'VE persisted (max HR ts). `lastTrimAdvanced`:
-    /// the just-ended session moved the trim cursor. `consecutiveCount`: auto-continues already done this
-    /// connection. Returns true to immediately re-kick beginBackfill; false to tear down to the floor.
-    static func shouldAutoContinue(stillConnected: Bool,
-                                   strapNewestTs: Int?,
-                                   ourFrontierTs: Int?,
                                    lastTrimAdvanced: Bool,
                                    consecutiveCount: Int,
                                    maxAutoContinues: Int = defaultMaxAutoContinues,
@@ -346,6 +193,10 @@ public final class BLEManager: NSObject, ObservableObject {
     /// Window after the last offload frame/HISTORY_COMPLETE during which a type-0x2F frame is treated
     /// as trailing-historical, not live. ~10 s comfortably covers the post-completion drain lull.
     static let deepPacketLiveCooldownSeconds: TimeInterval = 10
+    /// How far back the inactivity reminder (#419) reads gravity on each offload completion (4 h
+    /// comfortably spans the threshold + re-nudge cadence and a separating Active break for bout
+    /// continuity). Mirrors the Android WhoopBleClient.INACTIVITY_LOOKBACK_S.
+    static let inactivityLookbackSeconds = 4 * 3600
     /// Safety-net detector: strap reports newer data than us AND our frontier frozen 10 min ⇒ flag for
     /// reboot. behindGapSeconds avoids false positives when off-wrist / caught up. Insurance only.
     private var stuckDetector = StuckStrapDetector(stuckAfterSeconds: 600, behindGapSeconds: 300)
@@ -1134,6 +985,9 @@ public final class BLEManager: NSObject, ObservableObject {
         backfillTimeout = nil
         backfillFrameQueue.removeAll()
         log("Backfill: session ended — reason=\(reason)")
+        // Inactivity reminder (#419): read-only hook on the natural offload completion (no cadence
+        // change). Only on a true HISTORY_COMPLETE — a timeout/disconnect didn't bring a fresh window.
+        if reason == "HISTORY_COMPLETE" { maybeBuzzInactivity() }
         // Success-side summary (#150 forensics): we logged failures (decoded-to-0) but never successes,
         // so a strap log couldn't tell a banking strap from a broken one. Emit the per-session persistence
         // tally whenever anything actually landed — the win-rate signal a log previously lacked.
@@ -1816,44 +1670,6 @@ public final class BLEManager: NSObject, ObservableObject {
         }
         send(.runAlarm, payload: [0x01])
         log("Alarm: test buzz fired (patternId=2, runAlarm)")
-    }
-
-    /// Haptic Clock (#460): buzz the current wall-clock time out on the strap so the user can read it
-    /// off their wrist without a screen. The pure, unit-tested `HapticClock` encoder turns now into an
-    /// ordered pulse list (long = a "ten", short = a "unit", in HH-tens / HH-units / MM-tens / MM-units
-    /// order); we then schedule each pulse with `DispatchQueue.main.asyncAfter`, firing the EXISTING
-    /// maverick notification buzz (`runHapticsPattern`, remapped to the cmd-0x13 notify body in `send`)
-    /// at each pulse's start. Only the SCHEDULE is new — the buzz itself is the hardware-confirmed one.
-    ///
-    /// `is24h` controls 12- vs 24-hour reading; a Settings toggle should supply it (default 12h — see
-    /// `concerns`). Public so a Settings button can trigger it. Long-press / double-tap strap input is
-    /// hardware-dependent and not wired (no tap event is parsed yet — see `hardwareUnverifiable`).
-    ///
-    /// Each WHOOP notification buzz is a fixed-length motor pulse, so we can't vary the on-time per
-    /// pulse from the app; instead we map a LONG pulse to two stacked buzzes and a SHORT pulse to one,
-    /// which the wrist feels as "longer vs shorter". Pulse-feel timing can only be confirmed on a real
-    /// strap motor — best-effort here (see `hardwareUnverifiable`).
-    public func buzzTimeNow(is24h: Bool = false, at date: Date = Date()) {
-        let cal = Calendar.current
-        let comps = cal.dateComponents([.hour, .minute], from: date)
-        let pulses = HapticClock.pulses(hour: comps.hour ?? 0, minute: comps.minute ?? 0, is24h: is24h)
-        guard !pulses.isEmpty else {
-            log("Haptic Clock: nothing to buzz (00:00 in 24h form).")
-            return
-        }
-        log("Haptic Clock: buzzing \(pulses.count) pulses for the current time (\(is24h ? "24h" : "12h")).")
-        // Walk the encoder's pulse list, converting each (durationMs,gapMs) into a scheduled buzz.
-        // A long pulse is felt as a heavier buzz (2 stacked loops); a short pulse as a light one (1).
-        var offsetMs = 0
-        for pulse in pulses {
-            let loops = pulse.isLong ? 2 : 1
-            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(offsetMs)) { [weak self] in
-                // patternId/loops payload — send() remaps this to the 5/MG maverick notify buzz; on a
-                // WHOOP 4.0 it's the native runHapticsPattern. Same call the inactivity nudge uses.
-                self?.send(.runHapticsPattern, payload: [2, UInt8(clamping: loops), 0, 0, 0])
-            }
-            offsetMs += pulse.durationMs + pulse.gapMs
-        }
     }
 
     /// Inactivity reminder (#419): on each natural offload completion, run the shipped, unit-tested

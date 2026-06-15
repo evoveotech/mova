@@ -20,6 +20,8 @@ import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.BatteryStd
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.MonitorHeart
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
@@ -35,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.analytics.HrZones
@@ -76,6 +79,22 @@ fun AutomationsScreen(viewModel: AppViewModel) {
     val zone5Bpm = remember(profile.hrMax) {
         HrZones.zones(maxHR = profile.hrMax.toDouble()).zones.firstOrNull { it.number == 5 }?.lower?.roundToInt() ?: 0
     }
+
+    // Inactivity reminder (#419) — real + persisted via InactivityPrefs (opt-in, default OFF). Seeded
+    // once, written through on change (SharedPreferences isn't reactive). The buzz itself fires from the
+    // BLE offload path (WhoopBleClient.maybeBuzzInactivity → the shipped SedentaryDetector engine); this
+    // screen only edits the prefs the engine reads.
+    var inactivityEnabled by remember { mutableStateOf(InactivityPrefs.enabled(ctx)) }
+    var inactivityThreshold by remember { mutableStateOf(InactivityPrefs.thresholdMinutes(ctx)) }
+    var inactivityReNudge by remember { mutableStateOf(InactivityPrefs.reNudgeMinutes(ctx)) }
+    var inactivityBuzzLoops by remember { mutableStateOf(InactivityPrefs.buzzLoops(ctx)) }
+    var inactivityActiveHours by remember { mutableStateOf(InactivityPrefs.activeHoursEnabled(ctx)) }
+    var inactivityActiveStart by remember { mutableStateOf(InactivityPrefs.activeStartMinutes(ctx)) }
+    var inactivityActiveEnd by remember { mutableStateOf(InactivityPrefs.activeEndMinutes(ctx)) }
+    var inactivityOnlyWorn by remember { mutableStateOf(NotifPrefs.getBool(ctx, NotifPrefs.WORN, true)) }
+    // The engine also requires the global notification master (default OFF); surface that dependency so
+    // enabling the reminder while master is off isn't silently inert.
+    val notifMasterOn = NotifPrefs.getBool(ctx, NotifPrefs.MASTER, false)
 
     ScreenScaffold(
         title = "Automations",
@@ -189,6 +208,111 @@ fun AutomationsScreen(viewModel: AppViewModel) {
                             "Connect your strap to arm this — it's set on the strap's own firmware alarm. Still experimental, so keep a backup alarm until you've confirmed it wakes you.",
                         style = NoopType.footnote, color = Palette.textTertiary,
                     )
+                }
+            }
+        }
+
+        // Inactivity reminder (#419) — real + persisted via InactivityPrefs; opt-in, default OFF.
+        SettingsSection(
+            icon = Icons.Filled.Timer,
+            title = "Inactivity reminder",
+            blurb = "A gentle wrist buzz when you've been sitting too long — a nudge to get up and move. Inferred from the strap's motion on each history sync, so it lags real time by a sync or two.",
+            active = inactivityEnabled,
+        ) {
+            ToggleRow(
+                label = "Enable inactivity reminder",
+                help = "Buzzes after you've been sitting past your threshold.",
+                checked = inactivityEnabled,
+                onChange = {
+                    inactivityEnabled = it
+                    InactivityPrefs.setBool(ctx, InactivityPrefs.ENABLED, it)
+                },
+            )
+            if (inactivityEnabled) {
+                if (!notifMasterOn) {
+                    RowDivider()
+                    Text(
+                        "Notifications are off, so this can't buzz yet — turn on the master switch in " +
+                            "Settings → Notifications to let it through.",
+                        style = NoopType.footnote, color = Palette.statusWarning,
+                    )
+                }
+                RowDivider()
+                StepperRow(
+                    label = "Sitting for",
+                    help = "Minutes seated before the first nudge.",
+                    value = inactivityThreshold, suffix = "min", range = 15..120, step = 15,
+                    onChange = {
+                        inactivityThreshold = it
+                        InactivityPrefs.setInt(ctx, InactivityPrefs.THRESHOLD_MIN, it)
+                    },
+                )
+                RowDivider()
+                StepperRow(
+                    label = "Re-nudge every",
+                    help = "If you're still seated, buzz again this often.",
+                    value = inactivityReNudge, suffix = "min", range = 15..120, step = 15,
+                    onChange = {
+                        inactivityReNudge = it
+                        InactivityPrefs.setInt(ctx, InactivityPrefs.RENUDGE_MIN, it)
+                    },
+                )
+                RowDivider()
+                StepperRow(
+                    label = "Buzz strength",
+                    help = "How strong the buzz is.",
+                    value = inactivityBuzzLoops, suffix = "×", range = 1..4, step = 1,
+                    onChange = {
+                        inactivityBuzzLoops = it
+                        InactivityPrefs.setInt(ctx, InactivityPrefs.BUZZ_LOOPS, it)
+                    },
+                )
+                RowDivider()
+                ToggleRow(
+                    label = "Only when worn",
+                    help = "Don't buzz when the strap is off your wrist.",
+                    checked = inactivityOnlyWorn,
+                    onChange = {
+                        inactivityOnlyWorn = it
+                        // Reuses the shared notification only-when-worn gate (NotifPrefs.WORN).
+                        NotifPrefs.setBool(ctx, NotifPrefs.WORN, it)
+                    },
+                )
+                RowDivider()
+                ToggleRow(
+                    label = "Only during active hours",
+                    help = "Only nudge during your active hours.",
+                    checked = inactivityActiveHours,
+                    onChange = {
+                        inactivityActiveHours = it
+                        InactivityPrefs.setBool(ctx, InactivityPrefs.ACTIVE_HOURS_ENABLED, it)
+                    },
+                )
+                if (inactivityActiveHours) {
+                    RowDivider()
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("From", style = NoopType.body, color = Palette.textPrimary)
+                        Spacer(Modifier.weight(1f))
+                        TimeChip(
+                            minutes = inactivityActiveStart,
+                            accessibilityLabel = "Active hours start",
+                            onPicked = {
+                                inactivityActiveStart = it
+                                InactivityPrefs.setInt(ctx, InactivityPrefs.ACTIVE_START_MIN, it)
+                            },
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("to", style = NoopType.body, color = Palette.textSecondary)
+                        Spacer(Modifier.width(8.dp))
+                        TimeChip(
+                            minutes = inactivityActiveEnd,
+                            accessibilityLabel = "Active hours end",
+                            onPicked = {
+                                inactivityActiveEnd = it
+                                InactivityPrefs.setInt(ctx, InactivityPrefs.ACTIVE_END_MIN, it)
+                            },
+                        )
+                    }
                 }
             }
         }
