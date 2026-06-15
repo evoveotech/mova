@@ -22,11 +22,4 @@ class WorkoutAudioFormatterTest {
         assertEquals("1 kilometer total", WorkoutAudioFormatter.totalDistanceSpeech(1000.0, UnitSystem.METRIC))
         assertEquals("2 kilometers total", WorkoutAudioFormatter.totalDistanceSpeech(2000.0, UnitSystem.METRIC))
     }
-
-    @Test
-    fun honorificUsesExistingSexField() {
-        assertEquals("meneer", WorkoutAudioFormatter.coachHonorific("male"))
-        assertEquals("mevrouw", WorkoutAudioFormatter.coachHonorific("female"))
-        assertEquals(null, WorkoutAudioFormatter.coachHonorific("nonbinary"))
-    }
 }

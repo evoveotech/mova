@@ -2,43 +2,11 @@ package com.noop.ui
 
 import android.content.Context
 import android.speech.tts.TextToSpeech
-import com.noop.ai.AiKeyStore
-import com.noop.ai.AiProvider
-import org.json.JSONArray
-import org.json.JSONObject
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlin.math.floor
 import kotlin.math.roundToInt
-
-enum class WorkoutFeedbackStyle(val raw: String) {
-    ENCOURAGING("encouraging"),
-    STRICT("strict"),
-    NEUTRAL("neutral");
-
-    companion object {
-        fun fromRaw(raw: String?): WorkoutFeedbackStyle =
-            entries.firstOrNull { it.raw == raw } ?: ENCOURAGING
-    }
-}
-
-enum class WorkoutCoachAttitude(val raw: String) {
-    FRIENDLY("friendly"),
-    PROFESSIONAL("professional");
-
-    companion object {
-        fun fromRaw(raw: String?): WorkoutCoachAttitude =
-            entries.firstOrNull { it.raw == raw } ?: FRIENDLY
-    }
-}
 
 data class WorkoutAudioSettings(
     val enabled: Boolean = false,
-    val aiEnabled: Boolean = false,
-    val feedbackStyle: WorkoutFeedbackStyle = WorkoutFeedbackStyle.ENCOURAGING,
-    val coachAttitude: WorkoutCoachAttitude = WorkoutCoachAttitude.FRIENDLY,
     val speakDistance: Boolean = true,
     val speakPace: Boolean = true,
     val speakAvgHr: Boolean = true,
@@ -46,34 +14,18 @@ data class WorkoutAudioSettings(
     val speakEndSummary: Boolean = true,
 )
 
-data class WorkoutAudioHistoryEntry(
-    val sport: String,
-    val startedAtEpochSec: Long,
-    val distanceM: Double,
-    val avgPaceSecPerKm: Double?,
-    val avgHr: Int?,
-    val aiClosingFeedback: String? = null,
-)
-
 object WorkoutAudioPrefs {
     private const val KEY_ENABLED = "noop.workoutAudio.enabled"
-    private const val KEY_AI_ENABLED = "noop.workoutAudio.aiEnabled"
-    private const val KEY_FEEDBACK_STYLE = "noop.workoutAudio.feedbackStyle"
-    private const val KEY_COACH_ATTITUDE = "noop.workoutAudio.coachAttitude"
     private const val KEY_SPEAK_DISTANCE = "noop.workoutAudio.speakDistance"
     private const val KEY_SPEAK_PACE = "noop.workoutAudio.speakPace"
     private const val KEY_SPEAK_AVG_HR = "noop.workoutAudio.speakAvgHr"
     private const val KEY_SPEAK_ZONE = "noop.workoutAudio.speakZone"
     private const val KEY_SPEAK_END_SUMMARY = "noop.workoutAudio.speakEndSummary"
-    private const val KEY_HISTORY = "noop.workoutAudio.history"
 
     fun read(context: Context): WorkoutAudioSettings {
         val prefs = NoopPrefs.of(context)
         return WorkoutAudioSettings(
             enabled = prefs.getBoolean(KEY_ENABLED, false),
-            aiEnabled = prefs.getBoolean(KEY_AI_ENABLED, false),
-            feedbackStyle = WorkoutFeedbackStyle.fromRaw(prefs.getString(KEY_FEEDBACK_STYLE, null)),
-            coachAttitude = WorkoutCoachAttitude.fromRaw(prefs.getString(KEY_COACH_ATTITUDE, null)),
             speakDistance = prefs.getBoolean(KEY_SPEAK_DISTANCE, true),
             speakPace = prefs.getBoolean(KEY_SPEAK_PACE, true),
             speakAvgHr = prefs.getBoolean(KEY_SPEAK_AVG_HR, true),
@@ -84,18 +36,6 @@ object WorkoutAudioPrefs {
 
     fun setEnabled(context: Context, enabled: Boolean) {
         NoopPrefs.of(context).edit().putBoolean(KEY_ENABLED, enabled).apply()
-    }
-
-    fun setAiEnabled(context: Context, enabled: Boolean) {
-        NoopPrefs.of(context).edit().putBoolean(KEY_AI_ENABLED, enabled).apply()
-    }
-
-    fun setFeedbackStyle(context: Context, style: WorkoutFeedbackStyle) {
-        NoopPrefs.of(context).edit().putString(KEY_FEEDBACK_STYLE, style.raw).apply()
-    }
-
-    fun setCoachAttitude(context: Context, attitude: WorkoutCoachAttitude) {
-        NoopPrefs.of(context).edit().putString(KEY_COACH_ATTITUDE, attitude.raw).apply()
     }
 
     fun setSpeakDistance(context: Context, enabled: Boolean) {
@@ -117,76 +57,9 @@ object WorkoutAudioPrefs {
     fun setSpeakEndSummary(context: Context, enabled: Boolean) {
         NoopPrefs.of(context).edit().putBoolean(KEY_SPEAK_END_SUMMARY, enabled).apply()
     }
-
-    fun canUseAiWorkoutFeedback(context: Context): Boolean {
-        if (!AiKeyStore.readConsent(context)) return false
-        val provider = AiKeyStore.readProvider(context)
-        val model = AiKeyStore.readModel(context, provider).trim()
-        if (model.isBlank()) return false
-        return when (provider) {
-            AiProvider.CUSTOM -> AiKeyStore.readCustomConnected(context)
-            else -> AiKeyStore.hasKey(context)
-        }
-    }
-
-    fun history(context: Context): List<WorkoutAudioHistoryEntry> =
-        runCatching {
-            val raw = NoopPrefs.of(context).getString(KEY_HISTORY, "[]") ?: "[]"
-            val arr = JSONArray(raw)
-            buildList(arr.length()) {
-                for (i in 0 until arr.length()) {
-                    val obj = arr.optJSONObject(i) ?: continue
-                    add(
-                        WorkoutAudioHistoryEntry(
-                            sport = obj.optString("sport"),
-                            startedAtEpochSec = obj.optLong("startedAtEpochSec"),
-                            distanceM = obj.optDouble("distanceM"),
-                            avgPaceSecPerKm = obj.optDouble("avgPaceSecPerKm")
-                                .takeUnless { it.isNaN() || it <= 0.0 },
-                            avgHr = obj.optInt("avgHr").takeIf { it > 0 },
-                            aiClosingFeedback = obj.optString("aiClosingFeedback")
-                                .takeIf { it.isNotBlank() },
-                        ),
-                    )
-                }
-            }
-        }.getOrDefault(emptyList())
-
-    fun saveHistoryEntry(context: Context, entry: WorkoutAudioHistoryEntry) {
-        val existing = history(context)
-            .filterNot { it.sport == entry.sport && it.startedAtEpochSec == entry.startedAtEpochSec }
-            .sortedByDescending { it.startedAtEpochSec }
-        val next = listOf(entry) + existing
-        val arr = JSONArray()
-        next.take(20).forEach { item ->
-            arr.put(
-                JSONObject()
-                    .put("sport", item.sport)
-                    .put("startedAtEpochSec", item.startedAtEpochSec)
-                    .put("distanceM", item.distanceM)
-                    .put("avgPaceSecPerKm", item.avgPaceSecPerKm)
-                    .put("avgHr", item.avgHr)
-                    .put("aiClosingFeedback", item.aiClosingFeedback),
-            )
-        }
-        NoopPrefs.of(context).edit().putString(KEY_HISTORY, arr.toString()).apply()
-    }
-
-    fun recentHistoryForSport(
-        context: Context,
-        sport: String,
-        beforeEpochSec: Long,
-        limit: Int = 3,
-    ): List<WorkoutAudioHistoryEntry> =
-        history(context)
-            .filter { it.sport.equals(sport, ignoreCase = true) && it.startedAtEpochSec < beforeEpochSec }
-            .sortedByDescending { it.startedAtEpochSec }
-            .take(limit)
 }
 
 object WorkoutAudioFormatter {
-    private val dateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM uuuu")
-
     fun splitDistanceMeters(system: UnitSystem): Double =
         if (system == UnitSystem.IMPERIAL) 1609.344 else 1000.0
 
@@ -194,14 +67,20 @@ object WorkoutAudioFormatter {
         if (system == UnitSystem.IMPERIAL) "mile" else "kilometer"
 
     fun totalDistanceSpeech(distanceM: Double, system: UnitSystem): String {
-        val value = if (system == UnitSystem.IMPERIAL) UnitFormatter.kmToMiles(distanceM / 1000.0) else distanceM / 1000.0
+        val value =
+            if (system == UnitSystem.IMPERIAL) UnitFormatter.kmToMiles(distanceM / 1000.0)
+            else distanceM / 1000.0
         val rounded = String.format(Locale.US, "%.2f", value).trimEnd('0').trimEnd('.')
         val noun = if (value < 1.5) splitLabel(system) else splitLabel(system) + "s"
         return "$rounded $noun total"
     }
 
     fun paceSpeech(paceSecPerKm: Double, system: UnitSystem): String {
-        val secs = if (system == UnitSystem.IMPERIAL) paceSecPerKm / UnitFormatter.MILES_PER_KILOMETER else paceSecPerKm
+        val secs = if (system == UnitSystem.IMPERIAL) {
+            paceSecPerKm / UnitFormatter.MILES_PER_KILOMETER
+        } else {
+            paceSecPerKm
+        }
         return "${durationSpeech(secs)} per ${splitLabel(system)}"
     }
 
@@ -278,26 +157,6 @@ object WorkoutAudioFormatter {
         } else {
             "$sport session complete. ${parts.joinToString(". ")}."
         }
-    }
-
-    fun coachHonorific(sex: String): String? = when (sex.lowercase(Locale.US)) {
-        "male" -> "meneer"
-        "female" -> "mevrouw"
-        else -> null
-    }
-
-    fun describePreviousSession(entry: WorkoutAudioHistoryEntry, system: UnitSystem): String {
-        val date = Instant.ofEpochSecond(entry.startedAtEpochSec)
-            .atZone(ZoneId.systemDefault())
-            .toLocalDate()
-            .format(dateFormatter)
-        val parts = ArrayList<String>()
-        parts += "Date: $date"
-        parts += "Distance: ${totalDistanceSpeech(entry.distanceM, system)}"
-        entry.avgPaceSecPerKm?.let { parts += "Average pace: ${paceSpeech(it, system)}" }
-        entry.avgHr?.let { parts += "Average heart rate: $it beats per minute" }
-        entry.aiClosingFeedback?.let { parts += "Previous coach closing feedback: $it" }
-        return parts.joinToString(". ")
     }
 }
 

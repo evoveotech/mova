@@ -259,15 +259,11 @@ fun SettingsScreen(vm: AppViewModel) {
     var effortScale by remember { mutableStateOf(UnitPrefs.effortScale(context)) }
     val workoutAudioDefaults = remember { WorkoutAudioPrefs.read(context) }
     var workoutAudioEnabled by remember { mutableStateOf(workoutAudioDefaults.enabled) }
-    var workoutAudioAiEnabled by remember { mutableStateOf(workoutAudioDefaults.aiEnabled) }
-    var workoutFeedbackStyle by remember { mutableStateOf(workoutAudioDefaults.feedbackStyle) }
-    var workoutCoachAttitude by remember { mutableStateOf(workoutAudioDefaults.coachAttitude) }
     var workoutSpeakDistance by remember { mutableStateOf(workoutAudioDefaults.speakDistance) }
     var workoutSpeakPace by remember { mutableStateOf(workoutAudioDefaults.speakPace) }
     var workoutSpeakAvgHr by remember { mutableStateOf(workoutAudioDefaults.speakAvgHr) }
     var workoutSpeakZone by remember { mutableStateOf(workoutAudioDefaults.speakZone) }
     var workoutSpeakEndSummary by remember { mutableStateOf(workoutAudioDefaults.speakEndSummary) }
-    val workoutAiAvailable = remember(rev) { vm.canUseAiWorkoutFeedback() }
 
     // App icon (v3 "Titanium & Gold") — machined-titanium (.IconDefault) or blued-titanium (.IconNavy).
     // SharedPreferences isn't reactive, so the segmented control drives this local mirror; flipping it
@@ -584,75 +580,6 @@ fun SettingsScreen(vm: AppViewModel) {
                             uncheckedTrackColor = Palette.surfaceInset,
                             uncheckedBorderColor = Palette.hairline,
                         ),
-                    )
-                }
-                RowDivider()
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("AI workout coach", style = NoopType.subhead, color = Palette.textPrimary)
-                        Text(
-                            if (workoutAiAvailable) {
-                                "Replace standard split speech with your configured coach model."
-                            } else {
-                                "Unavailable until Coach is configured and allowed to use your data."
-                            },
-                            style = NoopType.footnote,
-                            color = Palette.textTertiary,
-                        )
-                    }
-                    Switch(
-                        checked = workoutAudioAiEnabled,
-                        onCheckedChange = {
-                            workoutAudioAiEnabled = it
-                            WorkoutAudioPrefs.setAiEnabled(context, it)
-                        },
-                        enabled = workoutAudioEnabled && workoutAiAvailable,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                    )
-                }
-                RowDivider()
-                FormRow(label = "Feedback style") {
-                    SegmentedPillControl(
-                        items = WorkoutFeedbackStyle.entries,
-                        selection = workoutFeedbackStyle,
-                        label = {
-                            when (it) {
-                                WorkoutFeedbackStyle.ENCOURAGING -> "Encouraging"
-                                WorkoutFeedbackStyle.STRICT -> "Strict"
-                                WorkoutFeedbackStyle.NEUTRAL -> "Neutral"
-                            }
-                        },
-                        onSelect = {
-                            workoutFeedbackStyle = it
-                            WorkoutAudioPrefs.setFeedbackStyle(context, it)
-                        },
-                    )
-                }
-                RowDivider()
-                FormRow(label = "Coach attitude") {
-                    SegmentedPillControl(
-                        items = WorkoutCoachAttitude.entries,
-                        selection = workoutCoachAttitude,
-                        label = {
-                            when (it) {
-                                WorkoutCoachAttitude.FRIENDLY -> "Friendly"
-                                WorkoutCoachAttitude.PROFESSIONAL -> "Professional"
-                            }
-                        },
-                        onSelect = {
-                            workoutCoachAttitude = it
-                            WorkoutAudioPrefs.setCoachAttitude(context, it)
-                        },
                     )
                 }
                 RowDivider()

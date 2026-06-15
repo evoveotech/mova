@@ -54,14 +54,10 @@ import kotlinx.coroutines.delay
 fun StartWorkoutSheet(vm: AppViewModel, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val audioDefaults = remember { WorkoutAudioPrefs.read(context.applicationContext) }
-    val aiAvailable = remember { vm.canUseAiWorkoutFeedback() }
     var query by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf<Sport>(WorkoutSport.default) }
     var gpsOn by remember(selected) { mutableStateOf(selected.isDistanceSport) }
     var audioOn by remember(selected) { mutableStateOf(selected.isDistanceSport && audioDefaults.enabled) }
-    var aiOn by remember(selected) {
-        mutableStateOf(selected.isDistanceSport && audioDefaults.enabled && audioDefaults.aiEnabled && aiAvailable)
-    }
     val filtered = WorkoutSport.all.filter { it.name.contains(query, ignoreCase = true) }
     val sportScroll = rememberScrollState()
     // Live workout mode (#238): once a workout begins, the sheet transitions IN PLACE into the full
@@ -74,7 +70,6 @@ fun StartWorkoutSheet(vm: AppViewModel, onDismiss: () -> Unit) {
             selected,
             gpsEnabled = gpsOn && granted,
             audioFeedbackEnabled = audioOn,
-            aiFeedbackEnabled = aiOn,
         )
         showLiveWorkout = true
     }
@@ -112,8 +107,6 @@ fun StartWorkoutSheet(vm: AppViewModel, onDismiss: () -> Unit) {
                                     selected = sp
                                     gpsOn = sp.isDistanceSport
                                     audioOn = sp.isDistanceSport && audioDefaults.enabled
-                                    aiOn = sp.isDistanceSport && audioDefaults.enabled &&
-                                        audioDefaults.aiEnabled && aiAvailable
                                 }
                                 .padding(vertical = 10.dp),
                         ) {
@@ -138,10 +131,8 @@ fun StartWorkoutSheet(vm: AppViewModel, onDismiss: () -> Unit) {
                         gpsOn = it
                         if (!it) {
                             audioOn = false
-                            aiOn = false
                         } else {
                             audioOn = audioDefaults.enabled
-                            aiOn = audioDefaults.enabled && audioDefaults.aiEnabled && aiAvailable
                         }
                     })
                 }
@@ -159,33 +150,8 @@ fun StartWorkoutSheet(vm: AppViewModel, onDismiss: () -> Unit) {
                     }
                     Switch(
                         checked = audioOn,
-                        onCheckedChange = {
-                            audioOn = it
-                            if (!it) aiOn = false
-                        },
+                        onCheckedChange = { audioOn = it },
                         enabled = gpsOn,
-                    )
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("AI coach", style = NoopType.body, color = Palette.textPrimary)
-                        Text(
-                            if (aiAvailable) {
-                                "Use your configured coach model for spoken split feedback."
-                            } else {
-                                "Configure Coach and enable data access to use AI workout feedback."
-                            },
-                            style = NoopType.footnote,
-                            color = Palette.textTertiary,
-                        )
-                    }
-                    Switch(
-                        checked = aiOn,
-                        onCheckedChange = { aiOn = it },
-                        enabled = gpsOn && audioOn && aiAvailable,
                     )
                 }
             }
@@ -199,7 +165,6 @@ fun StartWorkoutSheet(vm: AppViewModel, onDismiss: () -> Unit) {
                         selected,
                         gpsEnabled = false,
                         audioFeedbackEnabled = false,
-                        aiFeedbackEnabled = false,
                     )
                     showLiveWorkout = true
                 }

@@ -17,10 +17,6 @@ import com.noop.analytics.HrZones
 import com.noop.analytics.StrainScorer
 import com.noop.analytics.UserProfile
 import com.noop.analytics.WorkoutSport
-import com.noop.ai.AiCoach
-import com.noop.ai.AiKeyStore
-import com.noop.ai.AiProvider
-import com.noop.ai.ChatMsg
 import com.noop.location.GpsSession
 import kotlinx.coroutines.Job
 import com.noop.ble.LiveState
@@ -69,7 +65,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // Offline store — process-wide, shared with the background service.
     private val repository: WhoopRepository = noopApp.repository
-    private val workoutAiCoach = AiCoach(repository)
     private val workoutAudioAnnouncer = WorkoutAudioAnnouncer(appContext)
 
     // BLE client — process-owned; emits LiveState and persists decoded live + historical streams
@@ -392,7 +387,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val sport: Sport,
         val gpsEnabled: Boolean,
         val audioEnabled: Boolean,
-        val aiFeedbackEnabled: Boolean,
         val splitDistanceM: Double,
         val nextSplitDistanceM: Double,
         val samples: List<HrSample> = emptyList(),
@@ -402,8 +396,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val liveStrain: Double = 0.0,
         val avgHr: Int = 0,
         val peakHr: Int = 0,
-        val spokenMessages: List<String> = emptyList(),
-        val lastAiClosingSummary: String? = null,
         val announcementPending: Boolean = false,
     )
 
@@ -436,7 +428,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         sport: Sport = WorkoutSport.default,
         gpsEnabled: Boolean = false,
         audioFeedbackEnabled: Boolean = false,
-        aiFeedbackEnabled: Boolean = false,
     ) {
         if (_activeWorkout.value != null) return
         _lastWorkout.value = null
@@ -445,13 +436,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val unitSystem = UnitPrefs.system(appContext)
         val splitDistanceM = WorkoutAudioFormatter.splitDistanceMeters(unitSystem)
         val audioEnabled = gpsEnabled && audioFeedbackEnabled
-        val aiEnabled = audioEnabled && aiFeedbackEnabled && WorkoutAudioPrefs.canUseAiWorkoutFeedback(appContext)
         _activeWorkout.value = ActiveWorkout(
             startMs = startMs,
             sport = sport,
             gpsEnabled = gpsEnabled,
             audioEnabled = audioEnabled,
-            aiFeedbackEnabled = aiEnabled,
             splitDistanceM = splitDistanceM,
             nextSplitDistanceM = splitDistanceM,
         )
@@ -497,7 +486,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             sport = sport,
             gpsEnabled = true,
             audioEnabled = settings.enabled,
-            aiFeedbackEnabled = settings.enabled && settings.aiEnabled && WorkoutAudioPrefs.canUseAiWorkoutFeedback(appContext),
             splitDistanceM = splitDistanceM,
             nextSplitDistanceM = splitDistanceM,
             track = s.track, distanceM = s.distanceM, paceSecPerKm = s.paceSecPerKm,
@@ -682,7 +670,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun announceWorkoutCheckpoint(workout: ActiveWorkout, settings: WorkoutAudioSettings) {
-        val fallback = WorkoutAudioFormatter.defaultSplitMessage(
+        val message = WorkoutAudioFormatter.defaultSplitMessage(
             settings = settings,
             distanceM = workout.distanceM,
             paceSecPerKm = workout.paceSecPerKm,
@@ -690,73 +678,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             zone = currentWorkoutZone(),
             system = UnitPrefs.system(appContext),
         )
-        val shouldUseAi = workout.aiFeedbackEnabled && settings.aiEnabled && WorkoutAudioPrefs.canUseAiWorkoutFeedback(appContext)
         viewModelScope.launch {
-            val spoken = if (shouldUseAi) {
-                runCatching { generateWorkoutCheckpointWithAi(workout, settings) }.getOrElse { fallback }
-            } else {
-                fallback
-            }
             val current = _activeWorkout.value
             if (current?.startMs != workout.startMs) return@launch
-            workoutAudioAnnouncer.speak(spoken)
-            _activeWorkout.value = current.copy(
-                spokenMessages = (current.spokenMessages + spoken).takeLast(6),
-                announcementPending = false,
-            )
+            workoutAudioAnnouncer.speak(message)
+            _activeWorkout.value = current.copy(announcementPending = false)
         }
-    }
-
-    private suspend fun generateWorkoutCheckpointWithAi(
-        workout: ActiveWorkout,
-        settings: WorkoutAudioSettings,
-    ): String {
-        val provider = AiKeyStore.readProvider(appContext)
-        val model = AiKeyStore.readModel(appContext, provider)
-        val unitSystem = UnitPrefs.system(appContext)
-        val prompt = buildString {
-            appendLine("Create one short spoken workout checkpoint message for text to speech.")
-            appendLine("Keep it under 45 words. No markdown, no lists, no emojis.")
-            appendLine("Sport: ${workout.sport.name}")
-            appendLine("Distance so far: ${WorkoutAudioFormatter.totalDistanceSpeech(workout.distanceM, unitSystem)}")
-            workout.paceSecPerKm?.let { appendLine("Current pace: ${WorkoutAudioFormatter.paceSpeech(it, unitSystem)}") }
-            workout.avgHr.takeIf { it > 0 }?.let { appendLine("Average heart rate: $it bpm") }
-            appendLine("Current heart rate zone: ${currentWorkoutZone()}")
-            appendLine("Checkpoint number: ${(workout.distanceM / workout.splitDistanceM).toInt().coerceAtLeast(1)}")
-            appendLine("Feedback style: ${settings.feedbackStyle.raw}")
-            appendLine("Coach attitude: ${settings.coachAttitude.raw}")
-            appendLine("Professional honorific: ${WorkoutAudioFormatter.coachHonorific(profileStore.sex) ?: "none"}")
-            if (workout.spokenMessages.isNotEmpty()) {
-                appendLine("Previous messages this session:")
-                workout.spokenMessages.forEach { appendLine("- $it") }
-            }
-            val recent = WorkoutAudioPrefs.recentHistoryForSport(
-                context = appContext,
-                sport = workout.sport.name,
-                beforeEpochSec = workout.startMs / 1000,
-                limit = 3,
-            )
-            if (recent.isNotEmpty()) {
-                appendLine("Recent sessions for this sport:")
-                recent.forEachIndexed { index, entry ->
-                    appendLine("${index + 1}. ${WorkoutAudioFormatter.describePreviousSession(entry, unitSystem)}")
-                }
-                appendLine("If this is the first checkpoint, briefly hint at the most recent prior session.")
-            }
-        }
-        return workoutAiCoach.complete(
-            ctx = appContext,
-            history = listOf(ChatMsg("user", prompt)),
-            provider = provider,
-            model = model,
-            customBaseUrl = AiKeyStore.readCustomBaseUrl(appContext),
-            systemPrompt = workoutCoachSystemPrompt(settings),
-        )
     }
 
     private fun handleCompletedWorkout(workout: ActiveWorkout, row: WorkoutRow) {
         val settings = WorkoutAudioPrefs.read(appContext)
-        val fallback = WorkoutAudioFormatter.defaultEndSummary(
+        val summary = WorkoutAudioFormatter.defaultEndSummary(
             settings = settings,
             sport = workout.sport.name,
             distanceM = row.distanceM,
@@ -765,102 +697,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             peakHr = row.maxHr,
             system = UnitPrefs.system(appContext),
         )
-        val saveHistory: (String?) -> Unit = { aiClosing ->
-            val pace = if ((row.distanceM ?: 0.0) > 0.0 && (row.durationS ?: 0.0) > 0.0) {
-                row.durationS!! / ((row.distanceM ?: 0.0) / 1000.0)
-            } else null
-            WorkoutAudioPrefs.saveHistoryEntry(
-                appContext,
-                WorkoutAudioHistoryEntry(
-                    sport = row.sport,
-                    startedAtEpochSec = row.startTs,
-                    distanceM = row.distanceM ?: 0.0,
-                    avgPaceSecPerKm = pace,
-                    avgHr = row.avgHr,
-                    aiClosingFeedback = aiClosing,
-                ),
-            )
-        }
-
         if (!workout.audioEnabled || !settings.enabled || !settings.speakEndSummary) {
-            saveHistory(null)
             return
         }
-
-        val shouldUseAi = workout.aiFeedbackEnabled && settings.aiEnabled && WorkoutAudioPrefs.canUseAiWorkoutFeedback(appContext)
-        if (!shouldUseAi) {
-            workoutAudioAnnouncer.speak(fallback)
-            saveHistory(null)
-            return
-        }
-
-        viewModelScope.launch {
-            val spoken = runCatching { generateWorkoutSummaryWithAi(workout, row, settings) }.getOrElse { fallback }
-            workoutAudioAnnouncer.speak(spoken)
-            saveHistory(spoken.takeUnless { it == fallback })
-        }
-    }
-
-    private suspend fun generateWorkoutSummaryWithAi(
-        workout: ActiveWorkout,
-        row: WorkoutRow,
-        settings: WorkoutAudioSettings,
-    ): String {
-        val provider = AiKeyStore.readProvider(appContext)
-        val model = AiKeyStore.readModel(appContext, provider)
-        val unitSystem = UnitPrefs.system(appContext)
-        val prompt = buildString {
-            appendLine("Create one short spoken end-of-session summary for text to speech.")
-            appendLine("Keep it under 65 words. No markdown, no lists, no emojis.")
-            appendLine("Sport: ${row.sport}")
-            row.distanceM?.takeIf { it > 0.0 }?.let {
-                appendLine("Distance: ${WorkoutAudioFormatter.totalDistanceSpeech(it, unitSystem)}")
-            }
-            row.durationS?.takeIf { it > 0.0 }?.let {
-                appendLine("Duration: ${WorkoutAudioFormatter.durationSpeech(it)}")
-            }
-            if ((row.distanceM ?: 0.0) > 0.0 && (row.durationS ?: 0.0) > 0.0) {
-                appendLine("Average pace: ${WorkoutAudioFormatter.summaryPaceSpeech(row.distanceM!!, row.durationS!!, unitSystem)}")
-            }
-            row.avgHr?.let { appendLine("Average heart rate: $it bpm") }
-            row.maxHr?.let { appendLine("Peak heart rate: $it bpm") }
-            row.strain?.let { appendLine("Effort: ${UnitFormatter.effortDisplay(it, UnitPrefs.effortScale(appContext))}") }
-            appendLine("Feedback style: ${settings.feedbackStyle.raw}")
-            appendLine("Coach attitude: ${settings.coachAttitude.raw}")
-            appendLine("Professional honorific: ${WorkoutAudioFormatter.coachHonorific(profileStore.sex) ?: "none"}")
-            if (workout.spokenMessages.isNotEmpty()) {
-                appendLine("Previous messages this session:")
-                workout.spokenMessages.forEach { appendLine("- $it") }
-            }
-            val recent = WorkoutAudioPrefs.recentHistoryForSport(
-                context = appContext,
-                sport = row.sport,
-                beforeEpochSec = row.startTs,
-                limit = 3,
-            )
-            if (recent.isNotEmpty()) {
-                appendLine("Recent sessions for this sport:")
-                recent.forEachIndexed { index, entry ->
-                    appendLine("${index + 1}. ${WorkoutAudioFormatter.describePreviousSession(entry, unitSystem)}")
-                }
-            }
-        }
-        return workoutAiCoach.complete(
-            ctx = appContext,
-            history = listOf(ChatMsg("user", prompt)),
-            provider = provider,
-            model = model,
-            customBaseUrl = AiKeyStore.readCustomBaseUrl(appContext),
-            systemPrompt = workoutCoachSystemPrompt(settings),
-        )
+        workoutAudioAnnouncer.speak(summary)
     }
 
     private fun currentWorkoutZone(): Int {
         val bpm = _bpm.value ?: return 0
         return HrZones.zones(maxHR = profileStore.hrMax.toDouble()).zoneNumber(bpm.toDouble())
     }
-
-    fun canUseAiWorkoutFeedback(): Boolean = WorkoutAudioPrefs.canUseAiWorkoutFeedback(appContext)
 
     // MARK: - Workouts screen (load + manual edit · relabel · dismiss · delete) (#107)
     //
@@ -1301,25 +1147,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         /** Daily re-arm cadence for the single-instant strap firmware alarm (secondary buzz cue). */
         const val STRAP_ALARM_REARM_INTERVAL_MS = 24 * 60 * 60 * 1_000L
 
-        private fun workoutCoachSystemPrompt(settings: WorkoutAudioSettings): String {
-            val stance = when (settings.feedbackStyle) {
-                WorkoutFeedbackStyle.ENCOURAGING -> "Be upbeat, motivating and concise."
-                WorkoutFeedbackStyle.STRICT -> "Be firm, demanding and concise."
-                WorkoutFeedbackStyle.NEUTRAL -> "Be matter-of-fact, calm and concise."
-            }
-            val attitude = when (settings.coachAttitude) {
-                WorkoutCoachAttitude.FRIENDLY ->
-                    "Use natural, spontaneous language like a friendly coach."
-                WorkoutCoachAttitude.PROFESSIONAL ->
-                    "Use polished professional language. If a Dutch honorific is provided, use it naturally; otherwise stay formal without inventing one."
-            }
-            return (
-                "You are a workout voice coach generating short Dutch spoken feedback for text to speech. " +
-                    "$stance $attitude " +
-                    "Use only the supplied workout facts. Keep the output compact and easy to say aloud. " +
-                    "Never use markdown, bullet points, emojis, or medical claims."
-                )
-        }
     }
 }
 

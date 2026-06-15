@@ -3,199 +3,197 @@ import StrandDesign
 import StrandAnalytics
 import WhoopStore
 
-/// Live workout mode (#238) — the in-exercise screen: a big live heart rate, the current HR zone,
-/// elapsed time, and live effort building, all from the SAME live feed and scorers the rest of the
-/// app uses (no invented numbers). Presented while a manual workout is active, entered from the
-/// Start-workout control on Live. End stops the workout and dismisses.
-///
-/// Live HR is the smoothed `AppModel.bpm`; the zone is derived from the user's HR-max via the shared
-/// `HRZones` model; elapsed time ticks from the workout's start (a TimelineView, no manual Timer);
-/// effort is the running `ActiveWorkout.liveStrain` (StrainScorer over the captured window).
+/// Full-screen manual-workout experience shared by iPhone and Mac. The active session uses two
+/// swipeable pages: one for the live signal, one for the total session view. When the workout ends,
+/// the same screen swaps to a summary instead of dismissing immediately.
 struct LiveWorkoutView: View {
     @EnvironmentObject private var model: AppModel
     let onClose: () -> Void
 
-    /// Effort display scale (#268) — routes the live Effort read-out through the shared helper so it
-    /// matches every other surface. Display-only; the captured value stays stored 0–100.
     @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.hundred.rawValue
     private var effortScale: EffortScale { UnitPrefs.resolveEffortScale(effortScaleRaw) }
 
     private var zoneSet: HRZoneSet { HRZones.zones(maxHR: Double(model.profile.hrMax)) }
     private var zone: Int { model.bpm.map { zoneSet.zoneNumber(forBPM: Double($0)) } ?? 0 }
 
+    @State private var page = 0
+    @State private var showEndConfirm = false
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                header
-                heroHeartRate
-                effortGauge
-                zoneRail
-                statsGrid
-                Spacer(minLength: 12)
-                endButton
+        Group {
+            if let summary = model.completedWorkoutSummary, model.activeWorkout == nil {
+                WorkoutSummaryView(summary: summary, effortScale: effortScale, onDone: closeSummary)
+            } else if let workout = model.activeWorkout {
+                activeWorkoutView(workout)
+            } else {
+                Color.clear.onAppear { onClose() }
             }
-            .padding(28)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        // A scenic Effort-tinted backdrop behind the whole in-exercise screen, fading to the base — the
-        // live workout reads as an Effort-world hero, not a flat panel.
         .background {
             ScenicHeroBackground(domain: .effort)
                 .ignoresSafeArea()
         }
-        // If the workout ended elsewhere (process restart cleared it), close the screen.
-        .onChangeCompat(of: model.activeWorkout == nil) { gone in if gone { onClose() } }
+        .onChangeCompat(of: model.activeWorkout == nil && model.completedWorkoutSummary == nil) { gone in
+            if gone { onClose() }
+        }
     }
 
-    private var header: some View {
+    private func activeWorkoutView(_ workout: AppModel.ActiveWorkout) -> some View {
+        VStack(alignment: .leading, spacing: 20) {
+            workoutHeader(workout)
+
+            TabView(selection: $page) {
+                livePage(workout).tag(0)
+                totalsPage(workout).tag(1)
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+
+            pageRail
+
+            Button(role: .destructive) {
+                showEndConfirm = true
+            } label: {
+                Text("End workout")
+                    .font(StrandFont.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(StrandPalette.metricRose)
+        }
+        .padding(28)
+        .alert("End workout?", isPresented: $showEndConfirm) {
+            Button("Continue", role: .cancel) {}
+            Button("End session", role: .destructive) {
+                model.endWorkout()
+            }
+        } message: {
+            Text("This stops the current session and saves the workout.")
+        }
+    }
+
+    private func workoutHeader(_ workout: AppModel.ActiveWorkout) -> some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("RECORDING WORKOUT")
-                    .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
+                    .font(StrandFont.overline)
+                    .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.metricRose)
                 Text("Workout")
-                    .font(StrandFont.title1).foregroundStyle(StrandPalette.textPrimary)
+                    .font(StrandFont.title1)
+                    .foregroundStyle(StrandPalette.textPrimary)
             }
             Spacer()
-            if let start = model.activeWorkout?.start {
-                TimelineView(.periodic(from: .now, by: 1)) { _ in
-                    Text(Self.elapsed(since: start))
-                        .font(StrandFont.number(34)).monospacedDigit()
-                        .foregroundStyle(StrandPalette.textPrimary)
-                }
+            TimelineView(.periodic(from: .now, by: 1)) { _ in
+                Text(elapsedString(since: workout.start))
+                    .font(StrandFont.number(34))
+                    .monospacedDigit()
+                    .foregroundStyle(StrandPalette.textPrimary)
             }
         }
     }
 
-    private var heroHeartRate: some View {
+    private func livePage(_ workout: AppModel.ActiveWorkout) -> some View {
         let tint = zone >= 1 ? StrandPalette.hrZoneColor(zone) : StrandPalette.effortColor
         return NoopCard(padding: 24, tint: StrandPalette.effortColor) {
-            VStack(spacing: 6) {
-                Text("HEART RATE")
-                    .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                Text(model.bpm.map { "\($0)" } ?? "—")
-                    .font(StrandFont.rounded(80, weight: .semibold))
-                    .foregroundStyle(tint)
-                    // A soft zone-tinted halo behind the numeral — the Bevel glow.
-                    .background(
-                        Circle().fill(tint.opacity(model.bpm == nil ? 0 : 0.16)).blur(radius: 30)
-                    )
-                    .contentTransition(.numericText())
-                    .animation(.snappy, value: model.bpm)
-                Text("bpm").font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
-                Text(zone >= 1 ? "Zone \(zone) · \(Self.zoneName(zone))" : "Below Zone 1")
+            VStack(spacing: 18) {
+                VStack(spacing: 4) {
+                    Text("CURRENT HEART RATE")
+                        .font(StrandFont.overline)
+                        .tracking(StrandFont.overlineTracking)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                    Text(model.bpm.map { "\($0)" } ?? "—")
+                        .font(StrandFont.rounded(80, weight: .semibold))
+                        .foregroundStyle(tint)
+                    Text("bpm")
+                        .font(StrandFont.subhead)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                }
+
+                liveHeroRow(
+                    leftTitle: "PACE",
+                    leftValue: "—",
+                    leftDetail: "Not tracked on this platform",
+                    rightTitle: "EFFORT",
+                    rightValue: UnitFormatter.effortDisplay(workout.liveStrain, scale: effortScale),
+                    rightTint: StrandPalette.strainColor(workout.liveStrain)
+                )
+
+                Text(zone >= 1 ? "Zone \(zone) · \(zoneName(zone))" : "Below Zone 1")
                     .font(StrandFont.captionNumber)
                     .foregroundStyle(tint)
+                    .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
-    /// The accumulating Effort, on the same layered StrainGauge the rest of the app uses — the live
-    /// `liveStrain` is on NOOP's 0–100 Effort axis. The gauge renders on the user's selected Effort
-    /// scale (#313): 0–100 native, or rescaled to WHOOP's 0–21, matching the rest of the app's
-    /// read-outs (mirrors TodayView's effort hero). Display-only — the captured value stays 0–100.
-    private var effortGauge: some View {
-        let strain = model.activeWorkout?.liveStrain ?? 0
-        return NoopCard(padding: 18, tint: StrandPalette.effortColor) {
-            VStack(spacing: 10) {
-                Text("EFFORT BUILDING")
-                    .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
-                    .foregroundStyle(StrandPalette.effortColor)
-                StrainGauge(
-                    strain: UnitFormatter.effortValue(strain, scale: effortScale),
-                    outOf: effortScale == .whoop ? 21 : 100,
-                    diameter: 150, lineWidth: 14, showsHover: false,
-                    valueFormat: { _ in UnitFormatter.effortDisplay(strain, scale: effortScale) }
-                )
-                .frame(maxWidth: .infinity)
-            }
-            .frame(maxWidth: .infinity)
-        }
-    }
-
-    private var zoneRail: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("HR ZONE")
-                .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
-                .foregroundStyle(StrandPalette.textSecondary)
-            HStack(spacing: 6) {
-                ForEach(1...5, id: \.self) { z in
-                    let active = z == zone
-                    let color = StrandPalette.hrZoneColor(z)
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(active ? color : color.opacity(0.18))
-                        .frame(height: active ? 44 : 34)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .strokeBorder(active ? color : StrandPalette.hairline, lineWidth: 1)
-                        )
-                        .overlay(
-                            Text("Z\(z)")
-                                .font(StrandFont.captionNumber)
-                                .foregroundStyle(active ? StrandPalette.surfaceBase : StrandPalette.textTertiary)
-                        )
+    private func totalsPage(_ workout: AppModel.ActiveWorkout) -> some View {
+        NoopCard(padding: 24, tint: StrandPalette.effortColor) {
+            VStack(spacing: 18) {
+                VStack(spacing: 4) {
+                    Text("WORKOUT TOTAL")
+                        .font(StrandFont.overline)
+                        .tracking(StrandFont.overlineTracking)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                    TimelineView(.periodic(from: .now, by: 1)) { _ in
+                        Text(elapsedString(since: workout.start))
+                            .font(StrandFont.rounded(60, weight: .semibold))
+                            .foregroundStyle(StrandPalette.textPrimary)
+                    }
                 }
+
+                liveHeroRow(
+                    leftTitle: "AVG HR",
+                    leftValue: workout.avgHr > 0 ? "\(workout.avgHr)" : "—",
+                    leftDetail: workout.avgHr > 0 ? "beats per minute" : "Waiting for heart rate",
+                    rightTitle: "PEAK HR",
+                    rightValue: workout.peakHr > 0 ? "\(workout.peakHr)" : "—",
+                    rightTint: workout.peakHr > 0 ? StrandPalette.metricRose : StrandPalette.textPrimary
+                )
             }
-            if let band = zoneSet.zones.first(where: { $0.number == zone }) {
-                Text("Zone \(zone): \(Int(band.lower))–\(Int(band.upper)) bpm (\(Int(band.lowerPct * 100))–\(Int(band.upperPct * 100))% max HR)")
-                    .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
-            } else {
-                Text("Warming up — keep moving to climb into Zone 1.")
-                    .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
-            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
-    private var statsGrid: some View {
-        let w = model.activeWorkout
-        return HStack(spacing: NoopMetrics.gap) {
-            stat("AVG", (w?.avgHr ?? 0) > 0 ? "\(w!.avgHr)" : "—",
-                 tint: (w?.avgHr ?? 0) > 0 ? StrandPalette.metricRose : StrandPalette.textPrimary)
-            stat("PEAK", (w?.peakHr ?? 0) > 0 ? "\(w!.peakHr)" : "—",
-                 tint: (w?.peakHr ?? 0) > 0 ? StrandPalette.metricRose : StrandPalette.textPrimary)
-            stat("EFFORT", UnitFormatter.effortDisplay(w?.liveStrain ?? 0, scale: effortScale),
-                 tint: StrandPalette.strainColor(w?.liveStrain ?? 0))
+    private var pageRail: some View {
+        HStack(spacing: 10) {
+            pageChip(index: 0)
+            pageChip(index: 1)
         }
+        .frame(maxWidth: .infinity)
     }
 
-    private func stat(_ title: String, _ value: String, tint: Color = StrandPalette.textPrimary) -> some View {
-        NoopCard(padding: 14, tint: tint) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(title)
-                    .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                Text(value)
-                    .font(StrandFont.number(26))
-                    .foregroundStyle(tint)
-                    .lineLimit(1).minimumScaleFactor(0.6)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    private var endButton: some View {
-        Button(role: .destructive) {
-            model.endWorkout()
-            onClose()
+    private func pageChip(index: Int) -> some View {
+        let active = page == index
+        return Button {
+            withAnimation(.snappy) { page = index }
         } label: {
-            Text("End workout")
-                .font(StrandFont.headline)
-                .frame(maxWidth: .infinity).padding(.vertical, 10)
+            Capsule(style: .continuous)
+                .fill(active ? StrandPalette.accent : StrandPalette.surfaceInset)
+                .frame(width: active ? 34 : 18, height: 10)
+                .overlay(
+                    Capsule(style: .continuous)
+                        .stroke(active ? StrandPalette.accent : StrandPalette.hairline, lineWidth: 1)
+                )
         }
-        .buttonStyle(.borderedProminent)
-        .tint(StrandPalette.statusCritical)
+        .buttonStyle(.plain)
+        .accessibilityLabel(index == 0 ? "Live page" : "Totals page")
     }
 
-    // MARK: - Helpers
+    private func closeSummary() {
+        model.clearCompletedWorkoutSummary()
+        onClose()
+    }
 
-    private static func elapsed(since start: Date) -> String {
+    private func elapsedString(since start: Date) -> String {
         let s = max(0, Int(Date().timeIntervalSince(start)))
-        return String(format: "%d:%02d", s / 60, s % 60)
+        return s >= 3600
+            ? String(format: "%d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60)
+            : String(format: "%d:%02d", s / 60, s % 60)
     }
 
-    private static func zoneName(_ zone: Int) -> String {
+    private func zoneName(_ zone: Int) -> String {
         switch zone {
         case 1: return "Recovery"
         case 2: return "Fat burn"
@@ -205,4 +203,185 @@ struct LiveWorkoutView: View {
         default: return ""
         }
     }
+}
+
+private struct WorkoutSummaryView: View {
+    let summary: AppModel.CompletedWorkoutSummary
+    let effortScale: EffortScale
+    let onDone: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("WORKOUT SUMMARY")
+                        .font(StrandFont.overline)
+                        .tracking(StrandFont.overlineTracking)
+                        .foregroundStyle(StrandPalette.effortColor)
+                    Text(summary.row.sport)
+                        .font(StrandFont.title1)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                }
+                Spacer()
+                Button("Close", action: onDone)
+                    .buttonStyle(.bordered)
+                    .tint(StrandPalette.textPrimary)
+            }
+
+            HStack(spacing: NoopMetrics.gap) {
+                summaryTile("Duration", durationString(summary.row.durationS))
+                summaryTile("Avg HR", summary.row.avgHr.map { "\($0) bpm" } ?? "—")
+            }
+            HStack(spacing: NoopMetrics.gap) {
+                summaryTile("Peak HR", summary.row.maxHr.map { "\($0) bpm" } ?? "—")
+                summaryTile("Effort", summary.row.strain.map { UnitFormatter.effortDisplay($0, scale: effortScale) } ?? "—")
+            }
+
+            NoopCard(padding: 18, tint: StrandPalette.effortColor) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("HEART RATE ZONES")
+                        .font(StrandFont.overline)
+                        .tracking(StrandFont.overlineTracking)
+                        .foregroundStyle(StrandPalette.effortColor)
+                    ForEach(Array(summary.zoneSeconds.enumerated()), id: \.offset) { index, seconds in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Text("Zone \(index + 1)")
+                                    .font(StrandFont.captionNumber)
+                                    .foregroundStyle(StrandPalette.textPrimary)
+                                Spacer()
+                                Text(zoneDuration(seconds))
+                                    .font(StrandFont.captionNumber)
+                                    .foregroundStyle(StrandPalette.textTertiary)
+                            }
+                            GeometryReader { proxy in
+                                ZStack(alignment: .leading) {
+                                    Capsule().fill(StrandPalette.surfaceInset)
+                                    Capsule()
+                                        .fill(StrandPalette.hrZoneColor(index + 1))
+                                        .frame(width: barWidth(total: summary.zoneSeconds.reduce(0, +), seconds: seconds, maxWidth: proxy.size.width))
+                                }
+                            }
+                            .frame(height: 12)
+                        }
+                    }
+                }
+            }
+
+            if !summary.badges.isEmpty {
+                NoopCard(padding: 18, tint: StrandPalette.effortColor) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("NEW BADGES")
+                            .font(StrandFont.overline)
+                            .tracking(StrandFont.overlineTracking)
+                            .foregroundStyle(StrandPalette.effortColor)
+                        ForEach(Array(summary.badges.enumerated()), id: \.offset) { _, badge in
+                            HStack(alignment: .top, spacing: 10) {
+                                Circle()
+                                    .fill(StrandPalette.accent)
+                                    .frame(width: 10, height: 10)
+                                    .padding(.top, 5)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(badge.title)
+                                        .font(StrandFont.subhead)
+                                        .foregroundStyle(StrandPalette.textPrimary)
+                                    Text(badge.detail)
+                                        .font(StrandFont.footnote)
+                                        .foregroundStyle(StrandPalette.textTertiary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(minLength: 12)
+
+            Button(action: onDone) {
+                Text("Done")
+                    .font(StrandFont.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(StrandPalette.accent)
+        }
+        .padding(28)
+    }
+
+    private func summaryTile(_ title: String, _ value: String) -> some View {
+        NoopCard(padding: 18, tint: StrandPalette.effortColor) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title.uppercased())
+                    .font(StrandFont.overline)
+                    .tracking(StrandFont.overlineTracking)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                Text(value)
+                    .font(StrandFont.number(24))
+                    .foregroundStyle(StrandPalette.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func durationString(_ duration: Double?) -> String {
+        let total = max(0, Int(duration ?? 0))
+        let hours = total / 3600
+        let minutes = (total % 3600) / 60
+        let seconds = total % 60
+        return hours > 0
+            ? String(format: "%d:%02d:%02d", hours, minutes, seconds)
+            : String(format: "%d:%02d", minutes, seconds)
+    }
+
+    private func zoneDuration(_ seconds: Int) -> String {
+        let minutes = seconds / 60
+        let remainder = seconds % 60
+        return minutes > 0 ? String(format: "%d:%02d", minutes, remainder) : "\(remainder)s"
+    }
+
+    private func barWidth(total: Int, seconds: Int, maxWidth: CGFloat) -> CGFloat {
+        guard total > 0 else { return 0 }
+        return maxWidth * CGFloat(seconds) / CGFloat(total)
+    }
+}
+
+private func liveHeroRow(
+    leftTitle: String,
+    leftValue: String,
+    leftDetail: String,
+    rightTitle: String,
+    rightValue: String,
+    rightTint: Color
+) -> some View {
+    HStack(spacing: NoopMetrics.gap) {
+        liveHeroStat(title: leftTitle, value: leftValue, detail: leftDetail, tint: StrandPalette.textPrimary)
+        liveHeroStat(title: rightTitle, value: rightValue, detail: "", tint: rightTint)
+    }
+}
+
+private func liveHeroStat(title: String, value: String, detail: String, tint: Color) -> some View {
+    NoopCard(padding: 18, tint: tint) {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(StrandFont.overline)
+                .tracking(StrandFont.overlineTracking)
+                .foregroundStyle(StrandPalette.textSecondary)
+            Text(value)
+                .font(StrandFont.number(28))
+                .foregroundStyle(tint)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text(detail)
+                .font(StrandFont.footnote)
+                .foregroundStyle(StrandPalette.textTertiary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .frame(maxWidth: .infinity)
 }

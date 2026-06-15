@@ -51,6 +51,8 @@ final class AppModel: ObservableObject {
     @Published var activeWorkout: ActiveWorkout?
     /// The just-ended workout, for a brief inline confirmation on Live (cleared on the next start).
     @Published var lastWorkout: WorkoutRow?
+    /// Full-screen workout summary shown after ending a manual workout.
+    @Published var completedWorkoutSummary: CompletedWorkoutSummary?
 
     /// A manual workout in progress. `samples` accumulate from the smoothed live `bpm`; `liveStrain`
     /// is recomputed as the window grows so the active card can show strain building in real time.
@@ -60,6 +62,15 @@ final class AppModel: ObservableObject {
         var liveStrain: Double = 0
         var avgHr: Int = 0
         var peakHr: Int = 0
+    }
+    struct WorkoutSummaryBadge: Equatable {
+        let title: String
+        let detail: String
+    }
+    struct CompletedWorkoutSummary: Equatable {
+        let row: WorkoutRow
+        let zoneSeconds: [Int]
+        var badges: [WorkoutSummaryBadge] = []
     }
     /// Illness/strain early-warning (recent RHR up + HRV down + skin-temp up vs baseline). nil = clear.
     @Published var healthAlert: String?
@@ -250,6 +261,7 @@ final class AppModel: ObservableObject {
     func startWorkout() {
         guard activeWorkout == nil else { return }
         lastWorkout = nil
+        completedWorkoutSummary = nil
         activeWorkout = ActiveWorkout(start: Date())
         buzz(loops: 1)
     }
@@ -260,7 +272,7 @@ final class AppModel: ObservableObject {
         guard let w = activeWorkout else { return }
         activeWorkout = nil
         let samples = w.samples
-        guard samples.count >= 2 else { lastWorkout = nil; return }
+        guard samples.count >= 2 else { lastWorkout = nil; completedWorkoutSummary = nil; return }
         let end = Date()
         let avg = Int((Double(samples.map(\.bpm).reduce(0, +)) / Double(samples.count)).rounded())
         let peak = samples.map(\.bpm).max() ?? 0
@@ -276,6 +288,16 @@ final class AppModel: ObservableObject {
             energyKcal: kcal > 0 ? kcal : nil, avgHr: avg, maxHr: peak, strain: strain,
             distanceM: nil, zonesJSON: nil, notes: nil)
         lastWorkout = row
+        completedWorkoutSummary = CompletedWorkoutSummary(
+            row: row,
+            zoneSeconds: workoutZoneSeconds(samples)
+        )
+        Task { [weak self] in
+            guard let self else { return }
+            let badges = await self.buildWorkoutSummaryBadges(for: row)
+            guard self.completedWorkoutSummary?.row.startTs == row.startTs else { return }
+            self.completedWorkoutSummary?.badges = badges
+        }
         buzz(loops: 2)
         Task { [weak self] in
             guard let self else { return }
@@ -296,6 +318,69 @@ final class AppModel: ObservableObject {
         w.avgHr = Int((Double(w.samples.map(\.bpm).reduce(0, +)) / Double(w.samples.count)).rounded())
         w.liveStrain = StrainScorer.strain(w.samples, maxHR: Double(profile.hrMax), sex: profile.sex) ?? 0
         activeWorkout = w
+    }
+
+    func clearCompletedWorkoutSummary() {
+        completedWorkoutSummary = nil
+    }
+
+    private func workoutZoneSeconds(_ samples: [HRSample]) -> [Int] {
+        guard !samples.isEmpty else { return [0, 0, 0, 0, 0] }
+        let zoneSet = HRZones.zones(maxHR: Double(profile.hrMax))
+        var totals = [Int](repeating: 0, count: 5)
+        for i in samples.indices {
+            let sample = samples[i]
+            let zone = max(1, min(5, zoneSet.zoneNumber(forBPM: Double(sample.bpm))))
+            let duration: Int
+            if i < samples.count - 1 {
+                duration = min(10, max(1, samples[i + 1].ts - sample.ts))
+            } else if i > 0 {
+                duration = min(10, max(1, sample.ts - samples[i - 1].ts))
+            } else {
+                duration = 1
+            }
+            totals[zone - 1] += duration
+        }
+        return totals
+    }
+
+    private func buildWorkoutSummaryBadges(for row: WorkoutRow) async -> [WorkoutSummaryBadge] {
+        let history = await repo.workoutRows()
+            .filter { $0.source == "manual" }
+            .filter { !($0.startTs == row.startTs && $0.sport == row.sport) }
+        let sameSport = history.filter { $0.sport.caseInsensitiveCompare(row.sport) == .orderedSame }
+        var badges: [WorkoutSummaryBadge] = []
+
+        if history.count >= 3 {
+            let bestDuration = history.compactMap(\.durationS).max() ?? 0
+            let bestAvgHr = history.compactMap(\.avgHr).max() ?? 0
+            let bestEffort = history.compactMap(\.strain).max() ?? 0
+            if let duration = row.durationS, duration > bestDuration {
+                badges.append(WorkoutSummaryBadge(title: "Longest duration", detail: "New overall record"))
+            }
+            if let avgHr = row.avgHr, avgHr > bestAvgHr {
+                badges.append(WorkoutSummaryBadge(title: "Highest average heart rate", detail: "New overall record"))
+            }
+            if let strain = row.strain, strain > bestEffort {
+                badges.append(WorkoutSummaryBadge(title: "Highest effort", detail: "New overall record"))
+            }
+        }
+
+        if sameSport.count >= 3 {
+            let bestDuration = sameSport.compactMap(\.durationS).max() ?? 0
+            let bestAvgHr = sameSport.compactMap(\.avgHr).max() ?? 0
+            let bestEffort = sameSport.compactMap(\.strain).max() ?? 0
+            if let duration = row.durationS, duration > bestDuration {
+                badges.append(WorkoutSummaryBadge(title: "Longest \(row.sport)", detail: "New sport record"))
+            }
+            if let avgHr = row.avgHr, avgHr > bestAvgHr {
+                badges.append(WorkoutSummaryBadge(title: "Highest \(row.sport) average heart rate", detail: "New sport record"))
+            }
+            if let strain = row.strain, strain > bestEffort {
+                badges.append(WorkoutSummaryBadge(title: "Highest \(row.sport) effort", detail: "New sport record"))
+            }
+        }
+        return badges
     }
 
     /// Drop the smoothing window and blank the hero number so a resume / re-attach shows "—"
