@@ -696,7 +696,7 @@ private struct OverlayChart: View {
         // Bevel "now" end-caps — a soft halo + bright core on each series' latest point, drawn on top.
         .chartOverlay { proxy in
             GeometryReader { geo in
-                let plot = geo[proxy.plotAreaFrame]
+                let plot = proxy.plotRectCompat(in: geo)
                 ForEach(endCaps) { cap in
                     if let px = proxy.position(forX: cap.date),
                        let py = proxy.position(forY: cap.norm),
