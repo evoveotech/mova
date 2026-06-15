@@ -44,9 +44,7 @@ final class AppModel: ObservableObject {
     /// Observable cache over the paired-device registry; `activeDeviceId` drives the source coordinator.
     /// Built lazily once the store opens (see `wireSourceCoordinator`). nil until then — with no generic
     /// strap paired the active id stays "my-whoop", so this never affects the WHOOP startup path.
-    /// `@Published` so the Devices screen re-renders the moment the registry is wired in (it observes
-    /// `model.deviceRegistry`); nested `registry.$devices` changes are observed by the screen directly.
-    @Published private(set) var deviceRegistry: DeviceRegistry?
+    private(set) var deviceRegistry: DeviceRegistry?
     /// Runs exactly one device's live BLE at a time. DORMANT whenever WHOOP is active (the default and
     /// every no-strap case): it only acts when a non-WHOOP generic strap becomes the active device,
     /// pausing WHOOP and running the isolated `StandardHRSource`. nil until wired (post store-open).
@@ -254,6 +252,27 @@ final class AppModel: ObservableObject {
                 try? await Task.sleep(nanoseconds: 900_000_000_000)  // 15 min, matches the offload cadence
             }
         }
+    }
+
+    /// Build the device registry + source coordinator once the store is open, then start observing.
+    /// Tiny and guarded: with no generic strap paired the active id is "my-whoop", so the coordinator
+    /// observes WHOOP-active and stays a NO-OP — the existing `scan()`/`disconnect()` WHOOP flow is
+    /// untouched. The coordinator only acts if/when a non-WHOOP strap becomes the active device.
+    /// `startWhoop`/`stopWhoop` are thin closures over BLEManager's EXISTING public methods (via the
+    /// model's `scan()` / `disconnect()`), so the coordinator never references BLEManager directly.
+    private func wireSourceCoordinator() async {
+        guard sourceCoordinator == nil, let store = await repo.storeHandle() else { return }
+        let registry = DeviceRegistry(store: DeviceRegistryStore(dbQueue: store.registryQueue))
+        registry.reload()
+        let coordinator = SourceCoordinator(
+            registry: registry,
+            live: live,
+            storeHandle: { [weak self] in await self?.repo.storeHandle() },
+            startWhoop: { [weak self] in self?.scan() },
+            stopWhoop: { [weak self] in self?.disconnect() })
+        coordinator.start()
+        self.deviceRegistry = registry
+        self.sourceCoordinator = coordinator
     }
 
     private func refreshAfterCompletedBackfill() async {
