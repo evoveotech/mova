@@ -1216,6 +1216,9 @@ public final class BLEManager: NSObject, ObservableObject {
     /// every offload frame (and at HISTORY_COMPLETE) and refuse to count a non-offload 0x2F as live
     /// within `deepPacketLiveCooldownSeconds` of it. The flag-ACK counting (1) is unchanged.
     private func noteWhoop5R22Telemetry(_ frame: [UInt8], duringOffload: Bool) {
+        // R22 deep-data is a WHOOP 5/MG concept only. On a WHOOP 4 a type-0x2F frame is something else
+        // entirely, so counting it as a "deep packet" gave 4.0 owners a bogus deep-data counter (#346).
+        guard selectedModel.deviceFamily == .whoop5 else { return }
         guard frame.count > 10 else { return }
         if frame[8] == 0x24, frame[10] == WhoopCommand.setConfig.rawValue {
             state.r22FlagsAccepted += 1
@@ -1709,6 +1712,7 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
 
     public func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
         cancelScanFallback()
+        failedConnectAttempts = 0   // a successful connect clears the reconnect backoff (#414)
         restoredPeripheral = nil
         preparePeripheral(peripheral)
         // Multi-WHOOP: publish the strap's stable BLE identity so the app can persist it onto the active
