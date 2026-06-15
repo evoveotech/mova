@@ -1430,6 +1430,51 @@ class WhoopBleClient(
     }
 
     /**
+     * Inactivity reminder (#419): on each natural offload completion, run the shipped, unit-tested
+     * [SedentaryDetector] over the freshly-arrived gravity window and buzz the wrist if the user has
+     * been seated too long. NO offload-timer change — a read-only hook on an event that already happens,
+     * so the nudge lags the stillness by the offload cadence (~7-15 min). Best-effort.
+     *
+     * All gating + de-dup lives in the engine: we only supply honest inputs (recent gravity, the live
+     * worn flag, the prefs→[SedentaryConfig]/[SedentaryState]) and persist the engine's `nextState`. The
+     * engine acts only when this offload advanced the newest gravity ts (a replayed / no-new-rows sync
+     * can't re-buzz), only for a bout whose end is still current, only through its mayBuzz gate (master /
+     * quiet hours / worn / active-hours-by-bout-end-time), and either re-nudges a continuing bout on the
+     * user's cadence or alerts a distinct new bout separated by movement.
+     */
+    private fun maybeBuzzInactivity() {
+        if (!InactivityPrefs.enabled(context)) return
+        ioScope.launch {
+            try {
+                val nowSec = System.currentTimeMillis() / 1000L
+                val from = nowSec - INACTIVITY_LOOKBACK_S
+                val grav = repository.gravitySamples(deviceId, from, nowSec)
+                if (grav.isEmpty()) return@launch
+
+                val decision = SedentaryDetector.evaluate(
+                    gravity = grav,
+                    state = InactivityPrefs.state(context),
+                    config = InactivityPrefs.config(context),
+                    worn = _state.value.worn,
+                    nowSec = nowSec,
+                    tzOffsetSec = InactivityPrefs.tzOffsetSec(nowSec),
+                )
+                // Persist the advanced de-dup state every run (the engine always advances
+                // lastProcessedGravityTs when a window arrived), so a replayed window can't re-buzz.
+                InactivityPrefs.saveState(context, decision.nextState)
+
+                if (decision.shouldBuzz) {
+                    handler.post { buzz(decision.buzzLoops) }
+                    val mins = ((decision.bout?.durationS ?: 0.0) / 60).toInt()
+                    log("Inactivity: nudged after a $mins-min sedentary stretch.")
+                }
+            } catch (t: Throwable) {
+                log("Inactivity: check failed (${t.message})")
+            }
+        }
+    }
+
+    /**
      * Rename the WHOOP 4.0's BLE advertising name (the name the OS shows in Bluetooth) via
      * SET_ADVERTISING_NAME (cmd 77). Payload `[0x00,0x00] + UTF-8 name + [0x00]`, clamped to 24 UTF-8
      * bytes so it can't overflow the advertising packet; the strap reboots to apply, so the new name
@@ -3081,6 +3126,9 @@ class WhoopBleClient(
         backfillFrameQueue.clear()
         closeWhoop5BackfillCapture(flushSummary = true)
         log("Backfill: session ended — reason=$reason")
+        // Inactivity reminder (#419): read-only hook on the natural offload completion (no cadence
+        // change). Only on a true HISTORY_COMPLETE — a timeout/disconnect didn't bring a fresh window.
+        if (reason == "HISTORY_COMPLETE") maybeBuzzInactivity()
         // Success-side summary (#150 forensics): we logged failures (decoded-to-0) but never successes,
         // so a strap log couldn't tell a banking strap from a broken one. Emit the per-session persistence
         // tally whenever anything actually landed — the win-rate signal a log previously lacked. Mirrors
