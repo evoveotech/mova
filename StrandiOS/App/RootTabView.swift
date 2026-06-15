@@ -35,28 +35,6 @@ struct RootTabView: View {
         UITabBar.appearance().scrollEdgeAppearance = appearance
     }
 
-    /// Which quick-action screen the centre FAB is presenting (nil = sheet closed).
-    @State private var quickAction: QuickAction?
-    /// Drives the FAB press-state (gentle scale, dimmed gold shadow) — design-system feedback.
-    @State private var fabPressed = false
-    /// Selected tab — bound so tab switches can crossfade (README §Motion: ~240ms opacity swap
-    /// between tab roots, calm easing). Defaults to Today.
-    @State private var selectedTab: Int = 0
-
-    init() {
-        // Plain Titanium bar: pin the background to `surfaceBase` and clear the system
-        // selection-indicator tint so there is NO gold/accent pill behind the selected
-        // icon — the gold `.tint` below colours only the selected icon + label, nothing
-        // is filled behind it. (UIKit derives a selection-indicator fill from the tint
-        // unless it's explicitly cleared.)
-        let appearance = UITabBarAppearance()
-        appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = UIColor(StrandPalette.surfaceBase)
-        appearance.selectionIndicatorTintColor = .clear
-        UITabBar.appearance().standardAppearance = appearance
-        UITabBar.appearance().scrollEdgeAppearance = appearance
-    }
-
     var body: some View {
         // The native TabView keeps every existing destination + system gesture; the signature
         // raised gold FAB is overlaid on top, bottom-centre, floating ~20pt above the bar (a
@@ -86,6 +64,18 @@ struct RootTabView: View {
         // animation scoped to the sheet rather than the whole shell.
         .sheet(item: $quickAction) { action in
             quickActionDestination(action)
+        }
+        // Live's "Manage devices" affordance (and any future cross-screen link to Devices) routes here:
+        // present the Devices manager in its own nav stack, the same way the quick-action screens do.
+        .sheet(isPresented: $showDevices) {
+            devicesScreen
+        }
+        // Honour a router request to open Devices, then clear it so the same tap can fire again later.
+        .onChange(of: router.requestedDestination) { _, dest in
+            if dest == .devices {
+                showDevices = true
+                router.requestedDestination = nil
+            }
         }
     }
 
@@ -164,6 +154,24 @@ struct RootTabView: View {
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Done") { quickAction = nil }
+                            .foregroundStyle(StrandPalette.accent)
+                    }
+                }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    /// The Devices manager wrapped in its own nav stack + Done button (mirrors `quickScreen`, but
+    /// dismisses the dedicated `showDevices` sheet rather than the quick-action item).
+    private var devicesScreen: some View {
+        NavigationStack {
+            DevicesView()
+                .background(StrandPalette.surfaceBase.ignoresSafeArea())
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbarBackground(StrandPalette.surfaceBase, for: .navigationBar)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Done") { showDevices = false }
                             .foregroundStyle(StrandPalette.accent)
                     }
                 }
