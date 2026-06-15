@@ -19,7 +19,8 @@ struct IntelligenceView: View {
         // imported history, an eager VStack built every card up-front on the main thread and froze
         // the app when ALL was tapped (#345); LazyVStack only materialises what's on screen.
         ScreenScaffold(title: "Intelligence",
-                       subtitle: "NOOP scores your charge, effort and rest itself — on-device, no cloud.") {
+                       subtitle: "NOOP scores your charge, effort and rest itself — on-device, no cloud.",
+                       lazy: true) {
             if let f = forecast { forecastCard(f) }
             explainerCard
             if intelligence.computing {
