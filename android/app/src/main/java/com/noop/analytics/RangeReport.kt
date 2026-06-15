@@ -27,79 +27,37 @@ import kotlin.math.roundToLong
  * does NOT depend on WeeklyDigest.
  */
 
-/**
- * The metrics a range report can summarise. WORKOUTS and STRESS (#457) lead the list so
- * they rank first in the report; the rest keep their established order.
- */
+/** The five metrics a range report can summarise. */
 enum class ReportMetric {
-    WORKOUTS,      // logged workouts per day, count
-    STRESS,        // daily stress score, 0–3 (lower is calmer)
-    RECOVERY,      // Charge / recovery, 0–100
-    SLEEP_HOURS,   // time asleep, hours
-    HRV,           // heart-rate variability, ms
-    RESTING_HR,    // resting heart rate, bpm
-    STRAIN,        // Effort / strain, 0–100
-    RESP_RATE,     // respiratory rate during sleep, breaths/min
-    SKIN_TEMP_DEV; // skin-temperature deviation from baseline, °C (signed)
+    RECOVERY,    // Charge / recovery, 0–100
+    SLEEP_HOURS, // time asleep, hours
+    HRV,         // heart-rate variability, ms
+    RESTING_HR,  // resting heart rate, bpm
+    STRAIN;      // Effort / strain, 0–100
 
     /** Human label for the metric (matches the rest of the app's naming). */
     val label: String
         get() = when (this) {
-            WORKOUTS -> "Workouts"
-            STRESS -> "Stress"
             RECOVERY -> "Recovery"
             SLEEP_HOURS -> "Sleep"
             HRV -> "HRV"
             RESTING_HR -> "Resting HR"
             STRAIN -> "Strain"
-            RESP_RATE -> "Respiratory rate"
-            SKIN_TEMP_DEV -> "Skin temp"
         }
 
-    /** Display unit suffix (empty for the unitless 0–100 scores and the 0–3 stress index). */
+    /** Display unit suffix (empty for the unitless 0–100 scores). */
     val unit: String
         get() = when (this) {
-            RECOVERY, STRAIN, STRESS -> ""
-            WORKOUTS -> "/day"
+            RECOVERY, STRAIN -> ""
             SLEEP_HOURS -> "h"
             HRV -> "ms"
             RESTING_HR -> "bpm"
-            RESP_RATE -> "br/min"
-            SKIN_TEMP_DEV -> "°C"
         }
 
-    /**
-     * Whether the metric's values are shown to one decimal place (fractional scores /
-     * rates) rather than as whole numbers. Workouts is a whole count; stress is a 0–3
-     * index shown to one decimal so small moves read.
-     */
-    val usesOneDecimal: Boolean
-        get() = when (this) {
-            SLEEP_HOURS, RESP_RATE, SKIN_TEMP_DEV, STRESS, WORKOUTS -> true
-            else -> false
-        }
-
-    /**
-     * True when a HIGHER value is the better outcome. Resting HR, respiratory rate and
-     * stress are the metrics where lower is better. (Ignored for valence-free metrics —
-     * see [framesGoodBad].)
-     */
+    /** True when a HIGHER value is the better outcome (Resting HR is the lone exception). */
     val higherIsBetter: Boolean
         get() = when (this) {
-            RESTING_HR, RESP_RATE, STRESS -> false
-            else -> true
-        }
-
-    /**
-     * Whether a rising/falling move carries a clear good/bad valence. False for a signed
-     * deviation metric (skin-temp Δ) and for workout count (more or fewer sessions is a
-     * lifestyle choice, not inherently good/bad) — the report then shows the trend
-     * direction without a "good sign / worth a look" verdict and colours the change chip
-     * neutrally.
-     */
-    val framesGoodBad: Boolean
-        get() = when (this) {
-            SKIN_TEMP_DEV, WORKOUTS -> false
+            RESTING_HR -> false
             else -> true
         }
 
@@ -110,24 +68,17 @@ enum class ReportMetric {
      */
     val trendSlopeThreshold: Double
         get() = when (this) {
-            WORKOUTS -> 0.03      // workouts / day (~0.2/week — a clear shift in habit)
-            STRESS -> 0.02        // stress points / day (~0.14/week on the 0–3 scale)
-            RECOVERY -> 0.5       // recovery points / day
-            STRAIN -> 0.5         // Effort points / day
-            SLEEP_HOURS -> 0.05   // hours / day (~3 min/day)
-            HRV -> 0.4            // ms / day
-            RESTING_HR -> 0.2     // bpm / day
-            RESP_RATE -> 0.1      // breaths/min / day (~0.7/week flags illness onset)
-            SKIN_TEMP_DEV -> 0.03 // °C / day (~0.2°C/week)
+            RECOVERY -> 0.5     // recovery points / day
+            STRAIN -> 0.5       // Effort points / day
+            SLEEP_HOURS -> 0.05 // hours / day (~3 min/day)
+            HRV -> 0.4          // ms / day
+            RESTING_HR -> 0.2   // bpm / day
         }
 
     companion object {
         /** Stable iteration order, mirroring Swift's ReportMetric.allCases. */
         val allCases: List<ReportMetric> =
-            listOf(
-                WORKOUTS, STRESS, RECOVERY, SLEEP_HOURS, HRV, RESTING_HR, STRAIN,
-                RESP_RATE, SKIN_TEMP_DEV,
-            )
+            listOf(RECOVERY, SLEEP_HOURS, HRV, RESTING_HR, STRAIN)
     }
 }
 
@@ -292,8 +243,7 @@ object RangeReportEngine {
             ReportTrend.FALLING -> "trending down"
             ReportTrend.FLAT -> "holding steady"
         }
-        val frame = if (s.trend == ReportTrend.FLAT || !s.metric.framesGoodBad) {
-            // Flat, or a signed-deviation metric with no inherent good/bad direction.
+        val frame = if (s.trend == ReportTrend.FLAT) {
             ""
         } else {
             val up = s.trend == ReportTrend.RISING
