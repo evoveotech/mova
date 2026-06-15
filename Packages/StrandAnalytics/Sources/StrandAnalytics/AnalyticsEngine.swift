@@ -271,7 +271,12 @@ public enum AnalyticsEngine {
                 skinTempDev: skinTempDevC)  // symmetric penalty; drops + renormalizes when nil
         }
 
-        // ── Strain / "Effort" (day cardiovascular load over the full HR window) ──
+        // ── Strain / "Effort" (cardiovascular load over the full CALENDAR day) ──
+        // Integrate dayHr ([localMidnight, localMidnight+24h), clamped to `now` for today) when the
+        // caller supplies it, so Effort covers the WHOLE day — an afternoon/evening workout lands in
+        // today's Effort same-day instead of being cut off at the night window's ≈ noon bound, and
+        // the prior evening's HR (the night window's −30h tail) no longer bleeds in. Falls back to the
+        // night `hr` for pure-function callers/tests.
         let effMaxHR: Double? = maxHROverride ?? (profile.age > 0 ? StrainScorer.tanakaHRmax(age: profile.age) : nil)
         let restForStrain = restingHRDaily.map(Double.init) ?? StrainScorer.defaultRestingHR
         let strain = StrainScorer.strain(dayHr ?? hr, maxHR: effMaxHR, restingHR: restForStrain,

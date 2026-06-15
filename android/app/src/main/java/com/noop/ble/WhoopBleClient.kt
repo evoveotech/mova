@@ -1623,11 +1623,6 @@ class WhoopBleClient(
                     // Port of didConnect: mark connected, negotiate a larger ATT MTU, THEN discover.
                     handler.removeCallbacks(scanTimeoutRunnable)
                     _state.value = _state.value.copy(connected = true, advertisingName = g.device.name, scanning = false, statusNote = null, encryptedBond = false, reconnectGuide = null)
-                    // Multi-WHOOP: publish the connected strap's stable BLE address so SourceCoordinator can
-                    // adopt it onto the active registry device's peripheralId on first connect. Additive twin
-                    // of macOS BLEManager.connectedPeripheralUUID (set in didConnect). Decoupled from the
-                    // registry — the coordinator observes this; the connect flow below is unchanged.
-                    _connectedPeripheralAddress.value = g.device.address
                     serviceDiscoveryKicked.set(false)
                     // Capture link signal strength (logged via onReadRemoteRssi) — the scan
                     // "Discovered … (rssi …)" line never fires on a direct/auto-reconnect, so a weak-link
