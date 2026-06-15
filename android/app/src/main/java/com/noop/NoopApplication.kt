@@ -2,6 +2,7 @@ package com.noop
 
 import android.app.Application
 import android.util.Log
+import com.noop.ble.SourceCoordinator
 import com.noop.ble.WhoopBleClient
 import com.noop.data.DeviceRegistry
 import com.noop.data.WhoopDatabase
@@ -71,11 +72,6 @@ class NoopApplication : Application() {
      * [WhoopBleClient.publishExternalLiveHr]. [SourceCoordinator.start] reconciles once against the
      * current active id at launch (a no-op for a single-WHOOP install); the Devices screen (next task)
      * calls [SourceCoordinator.onActiveDeviceChanged] after a setActive.
-     *
-     * Multi-WHOOP identity adoption: AppViewModel's init collects [WhoopBleClient.connectedPeripheralAddress]
-     * (distinctUntilChanged) into [SourceCoordinator.connectedPeripheralChanged] — the Kotlin analogue of
-     * macOS wiring `BLEManager.connectedPeripheralUUID` into the coordinator's adoption sink. Kept beside
-     * the other `ble`-flow collectors there (this Application owns no CoroutineScope of its own).
      */
     val sourceCoordinator: SourceCoordinator by lazy {
         SourceCoordinator(
@@ -85,14 +81,6 @@ class NoopApplication : Application() {
             liveSink = { hr, rr -> ble.publishExternalLiveHr(hr, rr) },
             startWhoop = { ble.connect() },
             stopWhoop = { ble.disconnect() },
-            // Multi-WHOOP (MW-2/MW-3): pin the connection to the active WHOOP's persisted address and
-            // re-attribute live samples to it on a WHOOP→WHOOP switch. Both inert on the single-WHOOP
-            // path — the coordinator only invokes them for a non-legacy WHOOP / a non-null peripheralId.
-            setWhoopPreferredAddress = { addr -> ble.preferredAddress = addr },
-            setWhoopActiveDeviceId = { id -> ble.setActiveDeviceId(id) },
-            // Generic-HR connect lifecycle → the SAME in-app strap log the user exports, so a
-            // "connected but no data" report (issue #421) is no longer blind to the Polar/Wahoo/etc path.
-            straplog = { ble.externalLog(it) },
         )
     }
 }
