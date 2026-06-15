@@ -644,6 +644,12 @@ public final class BLEManager: NSObject, ObservableObject {
                 || command == .runAlarm || command == .disableAlarm
                 || command == .sendHistoricalData || command == .historicalDataResult
                 || command == .setClock || command == .getClock
+                // Destructive strap-management commands (reboot / power-cycle / force-trim). Their
+                // opcodes are SHARED with WHOOP 4 — the official app's unified command enum
+                // (`EnumC58479e`) uses the same 29/32/25 on puffin as on harvard (unlike haptics,
+                // which has a maverick-specific 0x13). They flow through puffinCommandFrame below,
+                // and the UI gates them behind an explicit confirmation (WhoopCommand.isDangerous).
+                || command == .rebootStrap || command == .powerCycleStrap || command == .forceTrim
                 // SET_CONFIG (the R22 deep-stream unlock) is allowed ONLY while the deep-data
                 // experiment is opted in — it writes a persistent feature flag to the strap, so it
                 // must never fire on a default install. It's still reversible (just changes which

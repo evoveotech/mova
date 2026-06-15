@@ -63,6 +63,10 @@ struct LiveView: View {
     /// active. Auto-opens when a workout begins; closing just hides it (the workout keeps recording).
     @State private var showLiveWorkout = false
 
+    /// Confirmation gates for the destructive strap commands (reboot / erase data).
+    @State private var confirmingReboot = false
+    @State private var confirmingErase = false
+
     var body: some View {
         ScreenScaffold(title: "Live Body Console",
                        subtitle: "Current physiology, strap trust, and session controls in one working view.") {
@@ -97,6 +101,9 @@ struct LiveView: View {
                 // sticky across disconnects — so after the first pairing the picker vanished for good.)
                 if !activeConnection { modelPicker }
                 controls
+                // Reboot / Erase work on both families — same opcodes on WHOOP 4 (harvard) and 5/MG
+                // (puffin), via the shared command enum. Each is gated behind a confirmation dialog.
+                dangerZone
                 manageDevicesRow
                 logCard
             }
@@ -891,6 +898,56 @@ struct LiveView: View {
         }
         .buttonStyle(.bordered)
         .disabled(!live.connected)
+    }
+
+    // MARK: - Danger zone (destructive strap commands)
+
+    /// Reboot / Erase — the strap-management commands the official WHOOP app exposes. Both require an
+    /// active bonded connection and an explicit confirmation; Erase is irreversible.
+    private var dangerZone: some View {
+        NoopCard {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("DANGER ZONE").font(StrandFont.overline).tracking(StrandFont.overlineTracking)
+                    .foregroundStyle(StrandPalette.statusCritical)
+                Text("Reboot or erase the strap itself. Erase is irreversible — it deletes the strap's "
+                     + "on-device history. Sync first so your data is safely stored here.")
+                    .font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 12) {
+                    Button { confirmingReboot = true } label: {
+                        Label("Reboot Device", systemImage: "arrow.clockwise.circle")
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .frame(maxWidth: .infinity).padding(.vertical, 8)
+                    }
+                    .buttonStyle(.bordered).tint(StrandPalette.statusWarning)
+                    .disabled(!activeConnection)
+                    .help("Reboot the strap's firmware (requires an active connection). Non-destructive.")
+
+                    Button(role: .destructive) { confirmingErase = true } label: {
+                        Label("Erase Data", systemImage: "trash")
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .frame(maxWidth: .infinity).padding(.vertical, 8)
+                    }
+                    .buttonStyle(.bordered).tint(StrandPalette.statusCritical)
+                    .disabled(!activeConnection)
+                    .help("Irreversibly erase ALL stored history on the strap (requires an active connection).")
+                }
+            }
+        }
+        .confirmationDialog("Reboot the strap?", isPresented: $confirmingReboot, titleVisibility: .visible) {
+            Button("Reboot Device") { model.rebootStrap() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The strap will restart and drop its Bluetooth link. You'll need to re-scan to "
+                 + "reconnect. Any in-progress sync is interrupted. Stored data is kept.")
+        }
+        .confirmationDialog("Erase all data on the strap?", isPresented: $confirmingErase, titleVisibility: .visible) {
+            Button("Erase Data", role: .destructive) { model.eraseStrapData() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This permanently deletes ALL biometric history stored on the strap. Anything not "
+                 + "already synced here is lost forever. This cannot be undone.")
+        }
     }
 
     private func refreshLiveSession() {

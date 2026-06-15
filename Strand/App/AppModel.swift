@@ -457,6 +457,27 @@ final class AppModel: ObservableObject {
         ble.send(.runHapticsPattern, payload: [pattern, loops, 0, 0, 0])
     }
 
+    // MARK: - ⚠️ Dangerous strap commands (reboot / erase) — confirmation-gated in the UI
+
+    /// Reboot the strap's firmware (the official app's "Reboot Device"). Drops the BLE link; the
+    /// strap re-advertises after boot and the user re-scans. Non-destructive to stored data, but
+    /// interrupts any in-flight sync. Works on WHOOP 4 (harvard) and WHOOP 5/MG (puffin) — same
+    /// opcode 29, empty body (matches decompiled `rh0.C45476d0`, which passes a null payload).
+    /// MUST be called only behind an explicit user confirmation (see `WhoopCommand.isDangerous`).
+    func rebootStrap() {
+        live.append(log: "⚠️ Sending REBOOT_STRAP")
+        ble.send(.rebootStrap, payload: [])
+    }
+
+    /// IRREVERSIBLE: erase ALL stored biometric history on the strap via force-trim (the official
+    /// app's "Erase Data"). Anything not already offloaded to this Mac is gone. Works on WHOOP 4
+    /// and WHOOP 5/MG — same opcode 25 and the same 0xFEFEFEFE "trim everything" payload.
+    /// MUST be called only behind an explicit user confirmation.
+    func eraseStrapData() {
+        live.append(log: "⚠️ Sending FORCE_TRIM (erase all stored data)")
+        ble.send(.forceTrim, payload: WhoopCommand.forceTrimAllPayload)
+    }
+
     /// Arm (or clear) the strap's firmware alarm from the smart-alarm settings. The firmware alarm
     /// fires even if the Mac is asleep / NOOP is closed. No-op until bonded (send is gated on bond).
     func applySmartAlarm() {

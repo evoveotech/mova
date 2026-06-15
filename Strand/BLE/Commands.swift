@@ -1,12 +1,15 @@
 import Foundation
 import WhoopProtocol
 
-/// Curated, SAFE WHOOP command set for *sending* to the strap.
+/// Curated WHOOP command set for *sending* to the strap.
 ///
 /// Raw values are the on-wire command codes (from whoomp/scripts/packet.py `CommandNumber`).
-/// This is intentionally a *subset*: destructive / dangerous commands
-/// (reboot, firmware load, force-trim, ship-mode, power-cycle, fuel-gauge reset, BLE DFU)
-/// are deliberately EXCLUDED so the in-app command sender can never brick or wipe the device.
+/// The bulk of this enum is the SAFE subset. A small set of destructive commands the official
+/// app exposes (reboot / power-cycle the device, erase its data via force-trim) lives in the
+/// clearly-marked "⚠️ DANGEROUS" section below and is flagged by `isDangerous` — callers must
+/// gate those behind an explicit confirmation. The most dangerous codes (firmware load,
+/// ship-mode, fuel-gauge reset, BLE DFU) remain intentionally EXCLUDED so the in-app command
+/// sender can never brick the device.
 public enum WhoopCommand: UInt8, CaseIterable {
     case toggleRealtimeHR      = 3
     case reportVersionInfo     = 7
@@ -77,6 +80,42 @@ public enum WhoopCommand: UInt8, CaseIterable {
     /// Cancel / disarm the currently-armed firmware alarm. Payload [0x01].
     case disableAlarm          = 69
 
+    // MARK: - ⚠️ DANGEROUS commands (the official app's "Reboot" / "Erase data")
+    //
+    // These mirror the destructive controls the official WHOOP app exposes (reboot a device,
+    // erase its data). They were deliberately excluded from the safe subset above; they are
+    // included here ONLY behind this clearly-marked section so a caller can fire them
+    // intentionally. The command sender UI must gate these behind an explicit confirmation
+    // (see `WhoopCommand.isDangerous`). Do NOT add them to casual one-tap flows.
+
+    /// Reboot the strap's firmware. The strap drops the BLE link and re-advertises after boot.
+    /// Non-destructive to stored data, but interrupts any in-flight sync. Empty body (matches the
+    /// official app's builder `rh0.C45476d0`, which passes a null payload).
+    /// (CommandNumber.REBOOT_STRAP) — the app's "Reboot Device".
+    case rebootStrap           = 29
+
+    /// Hard power-cycle the strap (deeper than a firmware reboot). Empty body.
+    /// (CommandNumber.POWER_CYCLE_STRAP).
+    case powerCycleStrap       = 32
+
+    /// ⚠️ IRREVERSIBLE: force-trim ALL stored biometric history on the strap. This is the
+    /// destructive "erase data" — it deletes the strap's on-device history (the same trim the
+    /// offload ACK does per-chunk, but forced across everything). Anything not already offloaded
+    /// to the local DB is gone. (CommandNumber.FORCE_TRIM) — the app's "Erase Data".
+    /// Payload = `forceTrimAllPayload` (two int32 = the app's 0xFEFEFEFE sentinel, NOT [0x00]).
+    /// Same opcode on WHOOP 4 (harvard) and WHOOP 5/MG (puffin) — the official app's unified
+    /// command enum (`EnumC58479e`) shares it across both families.
+    case forceTrim             = 25
+
+    /// True for the destructive commands in the dangerous section above. The command sender UI
+    /// should require an explicit confirmation before sending any command where this is true.
+    public var isDangerous: Bool {
+        switch self {
+        case .rebootStrap, .powerCycleStrap, .forceTrim: return true
+        default: return false
+        }
+    }
+
     /// Human-readable label for the command sender UI.
     public var label: String {
         switch self {
@@ -107,6 +146,9 @@ public enum WhoopCommand: UInt8, CaseIterable {
         case .getAlarmTime:          return "Get Alarm Time"
         case .runAlarm:              return "Run Alarm"
         case .disableAlarm:          return "Disable Alarm"
+        case .rebootStrap:           return "⚠️ Reboot Device"
+        case .powerCycleStrap:       return "⚠️ Power Cycle Device"
+        case .forceTrim:             return "⚠️ Erase Data (force-trim)"
         }
     }
 
@@ -149,6 +191,13 @@ public enum WhoopCommand: UInt8, CaseIterable {
         while clamped.utf8.count > maxAdvertisingNameBytes { clamped.removeLast() }
         return [0x00, 0x00] + Array(clamped.utf8) + [0x00]
     }
+
+    /// FORCE_TRIM (25) payload: the official app's "erase everything" form. The app builds it as
+    /// two little-endian int32 range args both set to -16843010 (`0xFEFEFEFE`) — a sentinel that
+    /// trims the entire stored range (decompiled `rh0.C45484g`: `new C45484g(-16843010, -16843010)`,
+    /// 8-byte LE buffer). Byte order is moot here: 0xFEFEFEFE is a palindrome. Verified identical on
+    /// WHOOP 4 (harvard) and WHOOP 5/MG (puffin) — same opcode, same payload via the unified builder.
+    public static let forceTrimAllPayload: [UInt8] = [0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE]
 
     /// COMMAND packet type byte (PacketType.COMMAND).
     static let commandType: UInt8 = 35
