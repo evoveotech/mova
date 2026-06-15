@@ -145,6 +145,10 @@ struct InsightsView: View {
 
     // MARK: Native-logging state for the journal card
 
+    /// Ranked activity-recovery costs (#439). Computed at load via ActivityCostEngine over the tagged
+    /// activity days and daily Charge; empty when nothing clears the engine's minSessions gate.
+    @State private var activityCosts: [ActivityCost] = []
+
     /// Distinct imported question strings, so the card adopts the export's exact wording.
     @State private var importedQuestions: [String] = []
     /// The selected day's native answers (question → answeredYes) — drives the chip state.
@@ -264,6 +268,36 @@ struct InsightsView: View {
         case "rhr":      return d.restingHr.map(Double.init)
         default:         return nil
         }
+    }
+
+    // MARK: - Activity Cost input shaping (#439)
+    //
+    // The engine is pure + unit-tested; ALL the DB→input shaping lives here in the view. Sessions
+    // become [sport: Set<localDayKey>] and the merged daily metrics become [localDayKey: Charge], then
+    // ActivityCostEngine.evaluate ranks the per-sport recovery cost. Keying both sides on the LOCAL
+    // calendar day (DailyMetric.day's calendar) keeps the engine's D+1 next-morning lookups aligned.
+
+    // `internal` (not private) so the Workouts post-log note (#439) reuses the exact same input
+    // shaping rather than duplicating it — one source of truth for [sport: days] / [day: Charge].
+    static func computeActivityCosts(workouts: [WorkoutRow], days: [DailyMetric]) -> [ActivityCost] {
+        // Local-day offset so the activity day key lands on the SAME calendar as DailyMetric.day
+        // (which IntelligenceEngine/WhoopImporter both bucket by local midnight, #277).
+        let tzOffset = TimeZone.current.secondsFromGMT()
+        var activityDaysBySport: [String: Set<String>] = [:]
+        for w in workouts {
+            // displaySport collapses the detector's "detected" token into one "Activity" bucket and
+            // de-camelCases WHOOP sport names; manual/imported labels pass through unchanged.
+            let sport = WorkoutSource.displaySport(w.sport)
+            guard !sport.isEmpty else { continue }
+            let day = AnalyticsEngine.dayString(w.startTs, offsetSec: tzOffset)
+            activityDaysBySport[sport, default: []].insert(day)
+        }
+        var recoveryByDay: [String: Double] = [:]
+        for d in days {
+            if let r = d.recovery { recoveryByDay[d.day] = r }
+        }
+        return ActivityCostEngine.evaluate(activityDaysBySport: activityDaysBySport,
+                                           recoveryByDay: recoveryByDay)
     }
 
     // MARK: - Memoized recomputation

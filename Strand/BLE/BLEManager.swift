@@ -247,6 +247,57 @@ struct EmptySyncTracker {
     }
 }
 
+/// Decides whether a backfill session that ended on the 60s IDLE cap (not a true HISTORY_COMPLETE)
+/// should immediately re-kick another offload instead of tearing down to wait the 15-min periodic floor
+/// (#364). The real bug: the strap offloads OLDEST-first at ~60s/session, so on a deep backlog (e.g. the
+/// app was off for days) each connection drains only ~one session's worth of the OLDEST data, then waits
+/// 15 minutes — so "last night" can take many connections to reach even while the strap stays connected
+/// the whole time. Auto-continuing closes that gap: keep re-offloading back-to-back while the strap is
+/// still connected, there's demonstrably more backlog, and we're still making progress.
+///
+/// Pure + value-typed so the decision is unit-testable without a CoreBluetooth seam (Backfill
+/// ContinuationTests). Mirrored byte-for-behaviour on Android (WhoopBleClient.shouldAutoContinue).
+///
+/// The four guards (ALL must hold):
+///  1. `stillConnected` — connected + bonded; a dropped link goes through the normal reconnect path.
+///  2. backlog remains — the strap's newest banked record (`strapNewestTs`, from GET_DATA_RANGE) is
+///     still AHEAD of our persisted data frontier (`ourFrontierTs` = max persisted HR ts) by more than
+///     `behindGapSeconds`. Comparing the frontier (not the trim u32, which climbs on empty ENDs even
+///     when stuck) is what separates "more to fetch" from "caught up / off-wrist" — same idiom as
+///     StuckStrapDetector. nil on either side ⇒ unknown ⇒ don't auto-continue (let the floor handle it).
+///  3. `lastTrimAdvanced` — the just-ended session actually moved the strap's trim cursor. If the cursor
+///     is frozen (strap handing back console-only / refusing to trim), re-kicking would spin forever
+///     burning battery; stop and let the periodic floor retry slowly.
+///  4. `consecutiveCount < maxAutoContinues` — a hard per-connection cap so a pathological strap can't
+///     pin the radio. Once hit, fall back to the 15-min floor.
+struct BackfillContinuation {
+    /// Hard cap on consecutive auto-continues per connection (resets on disconnect). 6 × ~60s ≈ 6 min of
+    /// back-to-back draining — enough to chew through a multi-night backlog far faster than the 15-min
+    /// floor, without letting a misbehaving strap monopolise Bluetooth.
+    static let defaultMaxAutoContinues = 6
+    /// How far ahead the strap must be (seconds) before "more backlog remains" is real, not clock noise.
+    /// Matches StuckStrapDetector.behindGapSeconds (5 min) so the two agree on "behind".
+    static let defaultBehindGapSeconds = 300
+
+    /// `stillConnected`: link up + command channel usable. `strapNewestTs`: newest record the strap holds
+    /// (GET_DATA_RANGE). `ourFrontierTs`: newest record WE'VE persisted (max HR ts). `lastTrimAdvanced`:
+    /// the just-ended session moved the trim cursor. `consecutiveCount`: auto-continues already done this
+    /// connection. Returns true to immediately re-kick beginBackfill; false to tear down to the floor.
+    static func shouldAutoContinue(stillConnected: Bool,
+                                   strapNewestTs: Int?,
+                                   ourFrontierTs: Int?,
+                                   lastTrimAdvanced: Bool,
+                                   consecutiveCount: Int,
+                                   maxAutoContinues: Int = defaultMaxAutoContinues,
+                                   behindGapSeconds: Int = defaultBehindGapSeconds) -> Bool {
+        guard stillConnected else { return false }                 // 1
+        guard consecutiveCount < maxAutoContinues else { return false }   // 4 (cap)
+        guard lastTrimAdvanced else { return false }               // 3 (don't spin on a frozen cursor)
+        guard let newest = strapNewestTs, let frontier = ourFrontierTs else { return false }  // 2 (unknown)
+        return (newest - frontier) > behindGapSeconds              // 2 (more backlog remains)
+    }
+}
+
 /// CoreBluetooth engine for the WHOOP 4.0: scan-by-service → connect → discover →
 /// BOND (one confirmed write) → subscribe → reassemble char-05 frames → FrameRouter.
 /// Cannot run in the simulator; verified manually on-device (Task C6).
@@ -366,11 +417,9 @@ public final class BLEManager: NSObject, ObservableObject {
     static let backfillLastAtKey = "backfillLastAt"
     /// Prevents a second backfill from starting on a same-process reconnect to the same strap.
     private var backfillStarted = false
-    /// #364 auto-continue: how many times we've immediately re-kicked a backfill after a 60s idle-cap OR
-    /// HISTORY_COMPLETE exit on THIS connection. Bounded by BackfillContinuation.maxAutoContinues so a
-    /// pathological strap can't pin the radio. Reset to 0 once shouldAutoContinue proves we're caught up
-    /// (its else path, under the cap) and on disconnect — NOT unconditionally on every HISTORY_COMPLETE,
-    /// so a strap that slices one offload into many completions can't reset the cap each slice (#25).
+    /// #364 auto-continue: how many times we've immediately re-kicked a backfill after a 60s idle-cap
+    /// exit on THIS connection. Bounded by BackfillContinuation.maxAutoContinues so a pathological strap
+    /// can't pin the radio. Reset to 0 on a real HISTORY_COMPLETE (we're caught up) and on disconnect.
     private var consecutiveAutoContinues = 0
     /// #364 spin-detector: the trim cursor as of the END of the previous backfill session this
     /// connection. exitBackfilling compares the current Backfiller.lastAckedTrim against this to decide
@@ -1092,6 +1141,12 @@ public final class BLEManager: NSObject, ObservableObject {
            let summary = Backfiller.sessionSummaryLine(rows: bf.sessionRowsPersisted, motion: bf.sessionMotionRows, nights: bf.sessionNights) {
             log(summary)
         }
+        // #364 auto-continue spin-detector: did THIS session move the strap's trim cursor? Compare the
+        // Backfiller's current high-water trim against where it stood when the previous session ended.
+        // A frozen cursor (console-only / strap refusing to trim) ⇒ don't re-kick (it would spin forever).
+        let currentTrim = backfiller?.lastAckedTrim
+        let trimAdvanced = currentTrim != nil && currentTrim != lastSessionEndTrim
+        lastSessionEndTrim = currentTrim
         // Honest sync outcome for a cloud-free user (mirrors Android exitBackfilling, ed6a31d):
         // HISTORY_COMPLETE stamps lastSyncedAt + clears any error; the idle-watchdog timeout surfaces
         // a non-silent error. A disconnect mid-sync bypasses this path (didDisconnectPeripheral resets
@@ -1135,37 +1190,34 @@ public final class BLEManager: NSObject, ObservableObject {
                 state.lastSyncError = nil
             }
             UserDefaults.standard.set(state.lastSyncedAt, forKey: "lastSyncedAt")
+            // We ran the offload to true completion ⇒ caught up. Clear the auto-continue streak so the
+            // NEXT deep backlog (e.g. after the app's been off again) gets a fresh budget of re-kicks.
+            consecutiveAutoContinues = 0
         } else if reason == "timeout" {
             state.lastSyncError = "Sync interrupted — the strap went quiet. It will retry on the next sync."
         }
         checkStrapLiveness()         // safety-net: strap ahead of us AND our frontier frozen ⇒ stuck?
-        // #364 / #25: a session that ended on the 60s IDLE cap OR on a true HISTORY_COMPLETE while still
-        // connected, with more backlog to fetch and the trim still advancing, immediately re-kicks another
-        // offload instead of tearing down to wait the 15-min floor — so a deep oldest-first backlog drains
-        // in back-to-back ~60s passes rather than one-per-15-min. #25: fire on HISTORY_COMPLETE too — some
-        // straps segment a deep overnight offload into many small HISTORY_COMPLETE slices and would
-        // otherwise stall between slices until the periodic floor. The pure shouldAutoContinue guards make
-        // this safe: a genuinely caught-up strap (newest within behindGapSeconds of the frontier and 0 rows)
-        // returns false and stops; that else path is also where the consecutive streak is cleared. Bounded
-        // by the consecutive-cap and the spin-detector inside the pure predicate either way.
-        if reason == "timeout" || reason == "HISTORY_COMPLETE" {
-            maybeAutoContinueBackfill(trimAdvanced: trimAdvanced,
-                                      rowsPersisted: backfiller?.sessionRowsPersisted ?? 0)
+        // #364: a session that ended on the 60s IDLE cap (NOT a real HISTORY_COMPLETE) while still
+        // connected, with more backlog to fetch and the trim still advancing, immediately re-kicks
+        // another offload instead of tearing down to wait the 15-min floor — so a deep oldest-first
+        // backlog drains in back-to-back ~60s passes rather than one-per-15-min. Bounded by the
+        // consecutive-cap and the spin-detector inside the pure predicate.
+        if reason == "timeout" {
+            maybeAutoContinueBackfill(trimAdvanced: trimAdvanced)
         }
     }
 
-    /// #364 / #25: evaluate (and, if warranted, fire) an immediate back-to-back backfill after a 60s
-    /// idle-cap exit OR a HISTORY_COMPLETE. The "more backlog remains" test needs our persisted data
-    /// frontier (max HR ts), which only the Collector can read, so this hops onto a Task exactly like
-    /// `checkStrapLiveness`. The decision itself is the pure `BackfillContinuation.shouldAutoContinue` so it
-    /// stays unit-testable; this method only gathers the inputs, bumps the counter (or clears it on the
-    /// caught-up else path — see #25), and re-kicks via the SAME gated requestSync path (so it still
-    /// respects connected/bonded and can't double-start). The `.autoContinue` trigger ⇒
+    /// #364: evaluate (and, if warranted, fire) an immediate back-to-back backfill after a 60s idle-cap
+    /// exit. The "more backlog remains" test needs our persisted data frontier (max HR ts), which only
+    /// the Collector can read, so this hops onto a Task exactly like `checkStrapLiveness`. The decision
+    /// itself is the pure `BackfillContinuation.shouldAutoContinue` so it stays unit-testable; this
+    /// method only gathers the inputs, bumps the counter, and re-kicks via the SAME gated requestSync
+    /// path (so it still respects connected/bonded and can't double-start). The `.autoContinue` trigger ⇒
     /// the BackfillPolicy 15-min floor is bypassed for this expedited continuation (the cap is the guard).
     /// `trimAdvanced` is the spin-detector signal computed in exitBackfilling (did this session move the
     /// trim cursor vs the previous one) — passed in because exitBackfilling has already advanced
     /// `lastSessionEndTrim` past the comparison point by the time this Task runs.
-    private func maybeAutoContinueBackfill(trimAdvanced: Bool, rowsPersisted: Int) {
+    private func maybeAutoContinueBackfill(trimAdvanced: Bool) {
         // Cheap pre-checks first (no Task if we already know we won't continue): still connected, under
         // the cap, and the trim moved. The frontier read only happens when those already hold.
         guard state.connected, state.bonded else { return }
@@ -1177,58 +1229,18 @@ public final class BLEManager: NSObject, ObservableObject {
                 stillConnected: state.connected && state.bonded,
                 strapNewestTs: newest,
                 ourFrontierTs: frontier,
-                rowsPersistedThisSession: rowsPersisted,
                 lastTrimAdvanced: trimAdvanced,
-                consecutiveCount: count) else {
-                // No re-kick. THIS is the real "we're done draining" signal (#25): clear the auto-continue
-                // streak so the NEXT deep backlog (e.g. after the app's been off again) gets a fresh budget
-                // of re-kicks. Reset here — NOT unconditionally on every HISTORY_COMPLETE — so a strap that
-                // slices one offload into many completions can't keep resetting the cap and spin forever.
-                // EXCEPTION: if we stopped because the per-connection CAP is hit, leave the streak at/over
-                // the cap so it STAYS engaged for the rest of this connection (the 15-min floor takes over);
-                // zeroing it here would immediately re-arm the cap and let a runaway strap spin again.
-                if count < BackfillContinuation.defaultMaxAutoContinues {
-                    consecutiveAutoContinues = 0
-                }
-                return
-            }
+                consecutiveCount: count) else { return }
             // Guard against a race: a real backfill may already have re-started (periodic/connect) in the
             // gap before this Task ran. requestSync's own gate (!backfilling) handles that, but skip the
             // log/counter churn if so.
             guard !backfilling else { return }
             consecutiveAutoContinues += 1
-            log("Backfill: auto-continuing (#364/#451) — the trim advanced and the strap is still handing over real records (frontier \(frontier.map(String.init) ?? "?"), strap-reported newest \(newest.map(String.init) ?? "?")); re-kicking offload \(consecutiveAutoContinues)/\(BackfillContinuation.defaultMaxAutoContinues) without waiting the 15-min floor.")
+            log("Backfill: auto-continuing (#364) — more backlog remains (strap ahead of our \(frontier.map(String.init) ?? "?") frontier) and the trim is advancing; re-kicking offload \(consecutiveAutoContinues)/\(BackfillContinuation.defaultMaxAutoContinues) without waiting the 15-min floor.")
             // .autoContinue bypasses the BackfillPolicy floor (the whole point — don't wait 15 min);
             // requestSync still re-checks connected/bonded/not-backfilling before kicking, and the
             // consecutive-cap above is the runaway guard.
             requestSync(.autoContinue)
-        }
-    }
-
-    /// On-device archive for HISTORICAL_DATA record frames that failed decode (#77 / #91).
-    private let rejectedHistoryArchive = RawHistoryArchive()
-
-    /// Durably archive undecodable record frames (append-only JSONL, fsynced) BEFORE the Backfiller
-    /// acks the trim — the user's only remaining copy of an unmapped firmware's records once the
-    /// strap frees them, and the corpus a later layout mapping re-ingests. Updates the session
-    /// counters that drive the honest sync status. Returns false ONLY on a genuine write failure,
-    /// which makes the Backfiller hold the cursor/ack so the strap re-sends the chunk (no data loss
-    /// either way). Frames carry sensor payloads, not identifiers — no serials/MACs are archived.
-    private func archiveRejectedFrames(_ frames: [[UInt8]], trim: UInt32, family: DeviceFamily) -> Bool {
-        switch rejectedHistoryArchive.archive(frames, trim: trim, family: family) {
-        case .written(let count):
-            state.rejectedFramesThisSession += count
-            return true
-        case .capReached(let count):
-            // Cap reached: succeed WITHOUT writing (wedging the offload over a full archive would be
-            // worse; ample sample bytes exist by now), counted separately so the sync status never
-            // claims "saved" for bytes that were not.
-            state.rejectedFramesUnarchived += count
-            log("Backfill: rejected-frame archive is FULL — \(count) frame(s) NOT preserved (acking anyway so the offload can finish)")
-            return true
-        case .failed:
-            log("Backfill: rejected-frame archive FAILED — holding ack so the strap re-sends")
-            return false
         }
     }
 

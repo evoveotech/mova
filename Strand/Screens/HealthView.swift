@@ -36,7 +36,12 @@ struct HealthView: View {
                        subtitle: "Live vitals, streamed from the strap.",
                        onRefresh: { await repo.refresh() }) {
             if repo.days.isEmpty && !hasLiveHR {
-                emptyState
+                VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
+                    // Even with no history yet, a freshly-connected strap can be told to sync now (#364) —
+                    // so the control is reachable before the screen has any data to show.
+                    SyncStatusSection()
+                    emptyState
+                }
             } else {
                 VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
                     // Manual "Sync now" + honest sync status (#364). Its own view so the ~1Hz HR stream
@@ -1095,7 +1100,6 @@ private struct VitalsSection: View {
         .environmentObject(live)
         .environmentObject(ProfileStore())
         .environmentObject(AppModel())
-        .environmentObject(NavRouter())
         .frame(width: 900, height: 760)
         .preferredColorScheme(.dark)
 }

@@ -65,25 +65,14 @@ enum ReportRange: Int, CaseIterable, Identifiable {
 /// `days` array and today's local day key.
 enum TrendsReportData {
 
-    /// The nine day→value maps the engine consumes, keyed by ReportMetric.
-    ///
-    /// `stressByDay` is the persisted daily stress series ("yyyy-MM-dd" → 0–3), the same
-    /// stored series the Stress screen prioritises (#457). It isn't carried on `DailyMetric`,
-    /// so the caller loads it and passes it in; absent days simply stay out of the report.
-    static func metricMaps(from days: [DailyMetric],
-                           stressByDay: [String: Double] = [:]) -> [ReportMetric: [String: Double]] {
-        var workouts: [String: Double] = [:]
+    /// The five day→value maps the engine consumes, keyed by ReportMetric.
+    static func metricMaps(from days: [DailyMetric]) -> [ReportMetric: [String: Double]] {
         var recovery: [String: Double] = [:]
         var sleepHours: [String: Double] = [:]
         var hrv: [String: Double] = [:]
         var restingHr: [String: Double] = [:]
         var strain: [String: Double] = [:]
-        var respRate: [String: Double] = [:]
-        var skinTempDev: [String: Double] = [:]
         for d in days {
-            // Workouts logged that day (#457). The count is always present on a recorded day
-            // (0 on a rest day), so the row reflects the full window's activity cadence.
-            if let c = d.exerciseCount { workouts[d.day] = Double(c) }
             if let v = d.recovery { recovery[d.day] = v }
             // Sleep is reported in HOURS to match the metric's unit; totalSleepMin is the
             // persisted minutes asleep. Days with no in-bed sleep stay absent.
@@ -91,19 +80,10 @@ enum TrendsReportData {
             if let v = d.avgHrv { hrv[d.day] = v }
             if let v = d.restingHr { restingHr[d.day] = Double(v) }
             if let v = d.strain { strain[d.day] = v }
-            // In-sleep physiology (v7 columns). Absent on days the strap didn't measure them.
-            if let v = d.respRateBpm { respRate[d.day] = v }
-            if let v = d.skinTempDevC { skinTempDev[d.day] = v }
         }
-        // Daily stress score (#457), clamped to its 0–3 scale. Stored-only — the report never
-        // re-derives a stress value (unlike the live Stress screen), so a day with no banked
-        // stress simply has no Stress row contribution.
-        let stress = stressByDay.mapValues { Swift.min(Swift.max($0, 0), 3) }
         return [
-            .workouts: workouts, .stress: stress,
             .recovery: recovery, .sleepHours: sleepHours, .hrv: hrv,
             .restingHr: restingHr, .strain: strain,
-            .respRate: respRate, .skinTempDev: skinTempDev,
         ]
     }
 
@@ -131,20 +111,18 @@ enum TrendsReportData {
         return (start, end)
     }
 
-    /// Build the full report for a range from a DailyMetric history (+ the stored daily
-    /// stress series, for the Stress row — #457).
+    /// Build the full report for a range from a DailyMetric history.
     static func report(for range: ReportRange, days: [DailyMetric],
-                       today: String, stressByDay: [String: Double] = [:]) -> RangeReport {
+                       today: String) -> RangeReport {
         let (start, end) = window(for: range, days: days, today: today)
-        return RangeReportEngine.build(metrics: metricMaps(from: days, stressByDay: stressByDay),
-                                       start: start, end: end)
+        return RangeReportEngine.build(metrics: metricMaps(from: days), start: start, end: end)
     }
 
     /// The in-range sparkline series (chronological values) for one metric — the same
     /// window the engine summarised, so the line and the stats agree.
     static func series(_ metric: ReportMetric, from days: [DailyMetric],
-                       start: String, end: String, stressByDay: [String: Double] = [:]) -> [Double] {
-        let map = metricMaps(from: days, stressByDay: stressByDay)[metric] ?? [:]
+                       start: String, end: String) -> [Double] {
+        let map = metricMaps(from: days)[metric] ?? [:]
         return map.filter { $0.key >= start && $0.key <= end }
             .sorted { $0.key < $1.key }
             .map(\.value)
@@ -160,15 +138,11 @@ private extension ReportMetric {
     /// The line/accent colour for the metric, keeping each its long-standing hue.
     var accent: Color {
         switch self {
-        case .workouts:    return StrandPalette.effortColor  // activity → the Effort world
-        case .stress:      return StrandPalette.stressColor  // the Stress world hue
-        case .recovery:    return StrandPalette.chargeColor
-        case .strain:      return StrandPalette.effortColor
-        case .sleepHours:  return StrandPalette.restColor
-        case .hrv:         return StrandPalette.metricPurple
-        case .restingHr:   return StrandPalette.metricRose
-        case .respRate:    return StrandPalette.metricCyan   // breath / air — teal
-        case .skinTempDev: return StrandPalette.metricRose   // temperature — warm (shares RHR's hue)
+        case .recovery:   return StrandPalette.chargeColor
+        case .strain:     return StrandPalette.effortColor
+        case .sleepHours: return StrandPalette.restColor
+        case .hrv:        return StrandPalette.metricPurple
+        case .restingHr:  return StrandPalette.metricRose
         }
     }
 
@@ -277,6 +251,7 @@ struct TrendsReportPage: View {
     private func metricCard(_ stat: MetricRangeStat) -> some View {
         let metric = stat.metric
         let spark = series[metric] ?? []
+        let unit = metric.unit
         return NoopCard(tint: metric.accent) {
             VStack(alignment: .leading, spacing: 10) {
                 // Title + mean read-out + trend chip.
@@ -304,9 +279,9 @@ struct TrendsReportPage: View {
 
                 // The numbers: min / max (with the day each fell on) + readings count.
                 ChartFooter([
-                    ("Avg", valueText(stat.mean, metric)),
-                    ("Min", "\(valueText(stat.min.value, metric)) · \(prettyDate(stat.min.day))"),
-                    ("Max", "\(valueText(stat.max.value, metric)) · \(prettyDate(stat.max.day))"),
+                    ("Avg", valueText(stat.mean, unit)),
+                    ("Min", "\(valueText(stat.min.value, unit)) · \(prettyDate(stat.min.day))"),
+                    ("Max", "\(valueText(stat.max.value, unit)) · \(prettyDate(stat.max.day))"),
                     ("Days", "\(stat.n)"),
                 ])
             }
@@ -321,10 +296,8 @@ struct TrendsReportPage: View {
             TrendChip(text: "steady", color: StrandPalette.textTertiary)
         } else {
             let up = d > 0
-            // Signed-deviation metric (skin-temp Δ): show the move, no good/bad verdict.
-            let color: Color = stat.metric.framesGoodBad
-                ? (up == stat.metric.higherIsBetter ? StrandPalette.statusPositive : StrandPalette.metricRose)
-                : StrandPalette.textTertiary
+            let good = up == stat.metric.higherIsBetter
+            let color = good ? StrandPalette.statusPositive : StrandPalette.metricRose
             let sign = up ? "+" : "−"
             TrendChip(text: "\(sign)\(round1Text(abs(d)))", color: color)
         }
@@ -342,7 +315,7 @@ struct TrendsReportPage: View {
                     Text("Not enough data in this range yet")
                         .font(StrandFont.headline)
                         .foregroundStyle(StrandPalette.textPrimary)
-                    Text("No workout, stress, recovery, sleep, HRV, resting-HR, strain, respiratory-rate or skin-temp readings fell inside \(range.longName.lowercased()). Wear your strap a few more days, or pick a wider range, then export again.")
+                    Text("No recovery, sleep, HRV, resting-HR or strain readings fell inside \(range.longName.lowercased()). Wear your strap a few more days, or pick a wider range, then export again.")
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -356,18 +329,6 @@ struct TrendsReportPage: View {
     private var footer: some View {
         VStack(alignment: .leading, spacing: 4) {
             Divider().overlay(StrandPalette.hairline)
-            // Provenance legend (#457): a clinician (or anyone) reading this needs to know which numbers
-            // are directly measured vs. NOOP's own derived scores. HRV / Resting HR come off the strap;
-            // Recovery and Strain are computed on-device and are NOT clinical measures.
-            Text("How to read this: HRV, Resting HR, Sleep duration, Respiratory rate and Skin temperature "
-                + "are measured from the strap (skin temp is shown as the deviation from your own baseline). "
-                + "Workouts is the count of activities you logged or that were detected. Recovery, Strain and "
-                + "Stress are NOOP's own on-device scores, not clinical measures — Recovery is a daily readiness "
-                + "composite (HRV, resting HR, sleep and skin-temp trend), Strain is cardiovascular load derived "
-                + "from heart rate, and Stress is a 0–3 autonomic-load index from resting HR and HRV.")
-                .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
             Text("Generated by NOOP on \(generatedOn) · all on-device, no account, no cloud.")
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
@@ -379,21 +340,14 @@ struct TrendsReportPage: View {
 
     // MARK: Formatting
 
-    /// Whole-number for the 0–100 scores + bpm + ms + workout count; one decimal for sleep
-    /// hours, respiratory rate, skin-temp Δ and the 0–3 stress score (`metric.usesOneDecimal`).
-    /// Skin-temp is a signed deviation from baseline, so a positive reading gets an explicit
-    /// "+" to keep it from reading as an absolute temp.
-    private func valueText(_ v: Double, _ metric: ReportMetric) -> String {
-        let unit = metric.unit
-        // Workouts is a fractional rate in the AVG read-out but a whole count at min/max; one
-        // decimal keeps the averaged cadence honest (e.g. "0.4 /day") without faking precision.
-        var num = metric.usesOneDecimal ? round1Text(v) : "\(Int(v.rounded()))"
-        if metric == .skinTempDev && v > 0 { num = "+\(num)" }
+    /// Whole-number for the 0–100 scores + bpm + ms; one decimal for sleep hours.
+    private func valueText(_ v: Double, _ unit: String) -> String {
+        let num = unit == "h" ? round1Text(v) : "\(Int(v.rounded()))"
         return unit.isEmpty ? num : "\(num) \(unit)"
     }
 
     private func meanText(_ stat: MetricRangeStat) -> String {
-        valueText(stat.mean, stat.metric)
+        valueText(stat.mean, stat.metric.unit)
     }
 
     private func round1Text(_ x: Double) -> String {
@@ -417,25 +371,20 @@ struct TrendsReportPage: View {
 /// Trends screen's "Export trends report" button.
 struct TrendsReportSheet: View {
     let days: [DailyMetric]
-    @EnvironmentObject private var repo: Repository
     @Environment(\.dismiss) private var dismiss
     @State private var range: ReportRange = .days90
     @State private var exporting = false
-    /// Stored daily stress series ("yyyy-MM-dd" → 0–3), for the Stress row (#457). Loaded
-    /// once from the same "my-whoop" series the Stress screen reads; empty until it arrives.
-    @State private var stressByDay: [String: Double] = [:]
 
     private var today: String { Repository.localDayKey(Date()) }
 
     private var report: RangeReport {
-        TrendsReportData.report(for: range, days: days, today: today, stressByDay: stressByDay)
+        TrendsReportData.report(for: range, days: days, today: today)
     }
 
     private func seriesMap(start: String, end: String) -> [ReportMetric: [Double]] {
         var out: [ReportMetric: [Double]] = [:]
         for metric in ReportMetric.allCases {
-            out[metric] = TrendsReportData.series(metric, from: days, start: start, end: end,
-                                                  stressByDay: stressByDay)
+            out[metric] = TrendsReportData.series(metric, from: days, start: start, end: end)
         }
         return out
     }
@@ -506,16 +455,10 @@ struct TrendsReportSheet: View {
             .padding(24)
         }
         .background(StrandPalette.surfaceBase)
-        .frame(width: 460, height: 640)
+        .frame(minWidth: 420, minHeight: 560)
         #if os(iOS)
         .noopSheetPresentation(largeFirst: true)
         #endif
-        // Load the stored daily stress series for the Stress row (#457). The same
-        // "my-whoop" series the Stress screen prioritises; the report never re-derives it.
-        .task {
-            let pts = await repo.series(key: "stress", source: "my-whoop")
-            stressByDay = Dictionary(pts.map { ($0.day, $0.value) }, uniquingKeysWith: { _, b in b })
-        }
     }
 
     @MainActor
@@ -525,13 +468,7 @@ struct TrendsReportSheet: View {
         let name = "NOOP-trends-\(report.start)_to_\(report.end).pdf"
         TrendsReportRenderer.exportPDF(page: page(for: report), suggestedName: name)
         exporting = false
-        #if os(macOS)
-        // macOS NSSavePanel is modal and has already returned by now, so closing the report sheet is fine.
         dismiss()
-        #endif
-        // iOS (#455): do NOT dismiss here. The share sheet is presented ON TOP of this report sheet; calling
-        // dismiss() would tear this sheet — and the share sheet with it — straight back down, so the user
-        // saw nothing. Leave the report up; the share sheet sits over it and returns here when closed.
     }
 }
 
@@ -585,7 +522,6 @@ private func previewDays() -> [DailyMetric] {
 
 #Preview("Trends report — sheet") {
     TrendsReportSheet(days: previewDays())
-        .environmentObject(Repository(deviceId: "preview"))
         .frame(width: 480, height: 640)
         .preferredColorScheme(.dark)
 }
