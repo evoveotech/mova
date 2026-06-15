@@ -1991,11 +1991,6 @@ class WhoopBleClient(
                     // can't fall in the unix-range window. (#78 fork)
                     val cmdOff = if (connectedFamily == DeviceFamily.WHOOP5) 10 else 6
                     if (frame.size > cmdOff && (frame[cmdOff].toInt() and 0xFF) == CommandNumber.GET_DATA_RANGE.rawValue) {
-                        // #451: dump raw GET_DATA_RANGE response bytes unconditionally (even if decode returns
-                        // null) so a stale/wrong-epoch "newest" can be told apart from a frame-alignment bug in
-                        // dataRangeNewestUnix straight from a normal strap-log export. Mirrors the Swift line.
-                        val hex = frame.joinToString("") { "%02x".format(it) }
-                        log("Get Data Range raw frame (#451 — for offset analysis): $hex")
                         dataRangeNewestUnix(frame)?.let {
                             strapNewestTs = it
                             // Observability for "last night didn't sync" (#364): log the NEWEST record the
@@ -2004,15 +1999,6 @@ class WhoopBleClient(
                             // a genuinely un-banked night (newest is older) — mirrors the Swift line.
                             val fmt = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
                             log("Strap newest banked record: ${fmt.format(java.util.Date(it * 1000L))} (from data range)")
-                            // Also surface the OLDEST banked record → the full backlog SPAN, i.e. the depth a
-                            // deep oldest-first drain must cover before recent nights land (#364). Mirrors Swift.
-                            dataRangeOldestUnix(frame)?.let { oldest ->
-                                if (oldest < it) {
-                                    val spanDays = (it - oldest) / 86_400L
-                                    log("Strap banked history span: ${fmt.format(java.util.Date(oldest * 1000L))} → newest " +
-                                        "(~$spanDays day${if (spanDays == 1L) "" else "s"} of backlog, drained oldest-first)")
-                                }
-                            }
                         }
                     }
 
