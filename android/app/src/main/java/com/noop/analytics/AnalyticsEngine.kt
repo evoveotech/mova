@@ -144,14 +144,20 @@ object AnalyticsEngine {
         resp: List<RespSample> = emptyList(),
         gravity: List<GravitySample> = emptyList(),
         steps: List<StepSample> = emptyList(),
-        // Calendar-day-scoped overrides for the ADDITIVE daily totals (steps + activeKcalEst) ONLY.
-        // When null, the totals fall back to the same window the rest of the analysis uses (preserving
-        // the pure-function contract). The caller (IntelligenceEngine) supplies a full
-        // [midnightUtc(day), midnightUtc(day)+86400) read here so a PAST day's late hours — which fall
-        // outside the ~42h night-detection window when the current UTC time-of-day is before noon — are
-        // still counted. Sleep / recovery / strain / workouts keep using hr/rr/resp/gravity/steps.
+        // Calendar-day-scoped overrides for the ADDITIVE daily totals (steps + activeKcalEst) AND
+        // workout detection + strain. When null, each falls back to the same night window the rest of
+        // the analysis uses (preserving the pure-function contract). The caller (IntelligenceEngine)
+        // supplies a full [localMidnight(day), localMidnight(day)+86400) read here so a day's late
+        // hours — which fall outside the ~42h night window (it ends at dayStart+12h ≈ noon) — are still
+        // seen. dayHr/daySteps drive the additive step + calorie totals; dayHr/dayGravity ALSO feed
+        // WorkoutDetector so an afternoon/evening workout is detected on its OWN calendar day instead of
+        // lagging to the next pass; dayHr ALSO drives strain ("Effort") so the day's load reflects the
+        // WHOLE calendar day, not midnight→noon (+ the night window's −30h prior-evening bleed). A
+        // workout straddling local midnight splits at the day boundary (same tradeoff as the totals).
+        // Sleep / recovery keep using hr/rr/resp/gravity — staging needs the pre-midnight night span.
         dayHr: List<HrSample>? = null,
         daySteps: List<StepSample>? = null,
+        dayGravity: List<GravitySample>? = null,
         // Wear-gated nightly skin-temp mean is harvested here (baseline-independent); IntelligenceEngine
         // seeds a personal baseline from these means across nights and re-derives skinTempDevC in pass 2
         // (same two-pass shape as avgHrv→recovery). (PR #85)
