@@ -50,9 +50,7 @@ final class AppModel: ObservableObject {
     /// Observable cache over the paired-device registry; `activeDeviceId` drives the source coordinator.
     /// Built lazily once the store opens (see `wireSourceCoordinator`). nil until then — with no generic
     /// strap paired the active id stays "my-whoop", so this never affects the WHOOP startup path.
-    /// `@Published` so the Devices screen re-renders the moment the registry is wired in (it observes
-    /// `model.deviceRegistry`); nested `registry.$devices` changes are observed by the screen directly.
-    @Published private(set) var deviceRegistry: DeviceRegistry?
+    private(set) var deviceRegistry: DeviceRegistry?
     /// Runs exactly one device's live BLE at a time. DORMANT whenever WHOOP is active (the default and
     /// every no-strap case): it only acts when a non-WHOOP generic strap becomes the active device,
     /// pausing WHOOP and running the isolated `StandardHRSource`. nil until wired (post store-open).
@@ -241,21 +239,7 @@ final class AppModel: ObservableObject {
             live: live,
             storeHandle: { [weak self] in await self?.repo.storeHandle() },
             startWhoop: { [weak self] in self?.scan() },
-            stopWhoop: { [weak self] in self?.disconnect() },
-            // WHOOP targeting hooks — thin wrappers over BLEManager's existing additive setters, so the
-            // coordinator never references BLEManager directly (mirrors the start/stop injection). On the
-            // single-WHOOP path these are setPreferredPeripheral(nil) and (no setActiveDeviceId call),
-            // i.e. the BLE engine's defaults — no behaviour change.
-            setWhoopPreferredPeripheral: { [weak self] uuid in self?.ble.setPreferredPeripheral(uuid) },
-            setWhoopActiveDeviceId: { [weak self] id in self?.ble.setActiveDeviceId(id) },
-            // The engine's last-connected WHOOP uuid drives first-connect identity adoption.
-            connectedPeripheralUUID: ble.$connectedPeripheralUUID.eraseToAnyPublisher(),
-            // Generic-HR connect lifecycle → the SAME strap log BLEManager writes to (`live.append(log:)`),
-            // so a "connected but no data" report (issue #421) is no longer blind to the Polar/Wahoo/etc
-            // path. Timestamp matches BLEManager.log()'s "HH:mm:ss" so the lines read consistently.
-            straplog: { [weak self] line in
-                self?.live.append(log: "[\(AppModel.logTimeFormatter.string(from: Date()))] \(line)")
-            })
+            stopWhoop: { [weak self] in self?.disconnect() })
         coordinator.start()
         self.deviceRegistry = registry
         self.sourceCoordinator = coordinator
