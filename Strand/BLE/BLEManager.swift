@@ -607,32 +607,6 @@ public final class BLEManager: NSObject, ObservableObject {
         preferredPeripheralUUID = uuid
     }
 
-    /// True when `p` is the strap we're pinned to — or when no pin is set (the single-WHOOP default, so
-    /// any WHOOP is acceptable and the legacy first-found behaviour is preserved byte-for-byte). The
-    /// attach/reconnect paths consult this so they can never adopt the WRONG already-connected strap on a
-    /// multi-WHOOP setup (the registry said one strap, the radio stayed on another — multi-WHOOP switch bug).
-    private func isPreferredPeripheral(_ p: CBPeripheral) -> Bool {
-        guard let preferred = preferredPeripheralUUID else { return true }
-        return p.identifier == preferred
-    }
-
-    /// Re-point which device id live WHOOP samples store under, when the active WHOOP changes (a
-    /// WHOOP↔WHOOP switch via the registry). Only the `SourceCoordinator` calls this, and only when a
-    /// DIFFERENT registered WHOOP becomes active — the single-WHOOP path leaves the seeded "my-whoop" id
-    /// in place (bootstrapStore set it; this is never called), so that path is byte-for-byte unchanged.
-    /// Sets the manager's `deviceId` AND re-points the in-flight Collector/Backfiller so the very next
-    /// flush / standard-HR persist / historical finishChunk attributes new samples to the new id —
-    /// without waiting for a relaunch or a full strap-switch store rebuild. The Collector reads
-    /// `deviceId` at persist time (live + 0x2A37 standard-HR paths) and the Backfiller at finishChunk,
-    /// so updating their mutable `deviceId` here is sufficient. Additive: nothing on the single-WHOOP
-    /// path invokes it, so with one WHOOP the id stays "my-whoop" throughout.
-    public func setActiveDeviceId(_ id: String) {
-        guard !id.isEmpty else { return }
-        deviceId = id
-        collector?.deviceId = id
-        backfiller?.deviceId = id
-    }
-
     /// Add-a-WHOOP wizard: scan the selected family's WHOOP service and surface every nearby strap in
     /// `discoveredWhoops` WITHOUT auto-connecting. Turns on the `isPresentingScan` flag that diverts
     /// `didDiscover` to collect-not-connect, and uses duplicate-allowing scanning so RSSI refreshes.
@@ -1740,6 +1714,27 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
                                advertisementData: [String: Any],
                                rssi RSSI: NSNumber) {
         let name = (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? peripheral.name ?? "unknown"
+        // Multi-WHOOP present-scan (Add-a-WHOOP wizard): collect the strap, do NOT auto-connect, and
+        // return before touching the connect flow. Only reachable when the wizard explicitly turned on
+        // `isPresentingScan` via scanForWhoops(); on the default path (false) this branch is skipped
+        // entirely and the auto-connect code below runs exactly as before.
+        if isPresentingScan {
+            let uuid = peripheral.identifier.uuidString
+            if let i = discoveredWhoops.firstIndex(where: { $0.uuid == uuid }) {
+                discoveredWhoops[i] = (uuid: uuid, name: name, rssi: RSSI.intValue)   // refresh RSSI
+            } else {
+                discoveredWhoops.append((uuid: uuid, name: name, rssi: RSSI.intValue))
+            }
+            return
+        }
+        // Multi-WHOOP preferred-peripheral filter: when the app has pinned a specific strap, ignore any
+        // OTHER discovered WHOOP and keep scanning. When `preferredPeripheralUUID == nil` (the single-
+        // WHOOP default) this guard is skipped and the original "connect to the first discovered" path
+        // below is byte-for-byte unchanged.
+        if let preferred = preferredPeripheralUUID, peripheral.identifier != preferred {
+            log("Discovered \(name) (\(peripheral.identifier)) — not the preferred strap; ignoring")
+            return
+        }
         cancelScanFallback()
         // Persist the family that actually advertised so the next scan starts on the right service —
         // this is what makes a one-time rotation stick after a stale-preference reconnect. (PR#195)
