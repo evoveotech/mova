@@ -550,6 +550,16 @@ public final class BLEManager: NSObject, ObservableObject {
             }
             return
         }
+        // Pinned to a specific strap that isn't already open → connect it DIRECTLY by identifier. A scan
+        // would let any in-range WHOOP satisfy the connect and could land on the wrong one; the targeted
+        // retrieve can only ever return the strap we asked for.
+        if let preferred = preferredPeripheralUUID,
+           let p = central.retrievePeripherals(withIdentifiers: [preferred]).first {
+            log("Connecting to selected strap \(preferred) — targeted")
+            preparePeripheral(p)
+            central.connect(p, options: nil)
+            return
+        }
         startScan(for: model, allowFallback: true)
     }
 
@@ -592,6 +602,15 @@ public final class BLEManager: NSObject, ObservableObject {
             return
         }
         preferredPeripheralUUID = uuid
+    }
+
+    /// True when `p` is the strap we're pinned to — or when no pin is set (the single-WHOOP default, so
+    /// any WHOOP is acceptable and the legacy first-found behaviour is preserved byte-for-byte). The
+    /// attach/reconnect paths consult this so they can never adopt the WRONG already-connected strap on a
+    /// multi-WHOOP setup (the registry said one strap, the radio stayed on another — multi-WHOOP switch bug).
+    private func isPreferredPeripheral(_ p: CBPeripheral) -> Bool {
+        guard let preferred = preferredPeripheralUUID else { return true }
+        return p.identifier == preferred
     }
 
     /// Re-point which device id live WHOOP samples store under, when the active WHOOP changes (a

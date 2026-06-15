@@ -628,6 +628,14 @@ class WhoopBleClient(
     @Volatile
     var preferredAddress: String? = null
 
+    /** True when [dev] is the strap we're pinned to — or when no pin is set (single-WHOOP default, any
+     *  WHOOP acceptable). The involuntary-reconnect fast paths consult this so they can never re-attach to a
+     *  non-pinned strap, mirroring macOS/iOS BLEManager.isPreferredPeripheral (multi-WHOOP parity). */
+    private fun isPreferred(dev: BluetoothDevice): Boolean {
+        val p = preferredAddress ?: return true
+        return dev.address.equals(p, ignoreCase = true)
+    }
+
     /** A WHOOP strap surfaced by the Add-a-device wizard's present-scan ([scanForWhoops]) WITHOUT
      *  auto-connecting. [address] is the BLE MAC; [name] the advertised name (may be null); [rssi] the
      *  signal. Twin of the iOS `discoveredWhoops` tuple (uuid/name/rssi). */
@@ -637,6 +645,11 @@ class WhoopBleClient(
     /** WHOOP straps seen while [scanningForList] is true (the Add-a-device wizard's present-scan), WITHOUT
      *  auto-connecting. Cleared at the start of each [scanForWhoops]. Empty/unused on the default path. */
     val discoveredWhoops: StateFlow<List<DiscoveredWhoop>> = _discoveredWhoops.asStateFlow()
+
+    private val _connectedPeripheralAddress = MutableStateFlow<String?>(null)
+    /** The BLE address of the strap currently connected, or null when disconnected. Twin of macOS
+     *  BLEManager.connectedPeripheralUUID — drives SourceCoordinator's first-connect identity adoption. */
+    val connectedPeripheralAddress: StateFlow<String?> = _connectedPeripheralAddress.asStateFlow()
 
     /** Add-a-WHOOP wizard present-scan flag: while true, [onScanResult] ACCUMULATES every discovered strap
      *  into [discoveredWhoops] instead of auto-connecting. Turned on by [scanForWhoops], off by
@@ -1205,7 +1218,11 @@ class WhoopBleClient(
         handler.post {
             if (gatt != null || _state.value.connected) return@post   // already (re)connected
             val dev = lastDevice
-            if (dev != null) {
+            // Multi-WHOOP: only fast-path reconnect to [lastDevice] when it's still the pinned strap; an
+            // un-pinned (or differently-pinned) last device falls through to the pin-aware rescan, mirroring
+            // macOS re-asserting the pin on every reconnect. Single-WHOOP: preferredAddress null → always
+            // preferred → unchanged.
+            if (dev != null && isPreferred(dev)) {
                 log("Bluetooth radio back on — reconnecting directly to the last strap")
                 intentionalDisconnect = false
                 connectToDevice(dev, autoConnect = true)
@@ -1696,6 +1713,11 @@ class WhoopBleClient(
                     // Port of didConnect: mark connected, negotiate a larger ATT MTU, THEN discover.
                     handler.removeCallbacks(scanTimeoutRunnable)
                     _state.value = _state.value.copy(connected = true, advertisingName = g.device.name, scanning = false, statusNote = null, encryptedBond = false, reconnectGuide = null)
+                    // Multi-WHOOP: publish the connected strap's stable BLE address so SourceCoordinator can
+                    // adopt it onto the active registry device's peripheralId on first connect. Additive twin
+                    // of macOS BLEManager.connectedPeripheralUUID (set in didConnect). Decoupled from the
+                    // registry — the coordinator observes this; the connect flow below is unchanged.
+                    _connectedPeripheralAddress.value = g.device.address
                     serviceDiscoveryKicked.set(false)
                     // Capture link signal strength (logged via onReadRemoteRssi) — the scan
                     // "Discovered … (rssi …)" line never fires on a direct/auto-reconnect, so a weak-link
