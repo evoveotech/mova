@@ -26,6 +26,7 @@ final class ProfileStore: ObservableObject {
         static let age = "profile.age", sex = "profile.sex", weight = "profile.weightKg"
         static let height = "profile.heightCm", hrMax = "profile.hrMaxOverride"
         static let stepScale = "profile.stepTicksPerStep"
+        static let waist = "profile.waistCm"
     }
 
     init() {
