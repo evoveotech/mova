@@ -198,11 +198,11 @@ enum DemoScreens {
         case "compare":  return AnyView(CompareView())
         case "settings": return AnyView(SettingsView())
         case "devices":  return AnyView(DevicesView())
+        case "addwizard": return AnyView(AddWizardDemoHost())
         default:         return nil
         }
     }
 }
-#endif
 #endif
 #endif
 
