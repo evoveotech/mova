@@ -34,15 +34,6 @@ struct WorkoutsView: View {
     @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.hundred.rawValue
     private var effortScale: EffortScale { UnitPrefs.resolveEffortScale(effortScaleRaw) }
 
-    // Imperial/Metric display preference (D#103). Workout distances are stored in metres; the toggle
-    // re-labels them to miles/yards. Display-only — nothing on disk changes.
-    @AppStorage(UnitPrefs.systemKey) private var unitSystemRaw = UnitSystem.metric.rawValue
-    private var unitSystem: UnitSystem { UnitSystem(rawValue: unitSystemRaw) ?? .metric }
-
-    // Effort display scale (#268) — drives the effort hero's read-out. Display-only.
-    @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.hundred.rawValue
-    private var effortScale: EffortScale { UnitPrefs.resolveEffortScale(effortScaleRaw) }
-
     /// All loaded sessions, newest first. Seedable for previews.
     @State private var allRows: [WorkoutRow]
     @State private var loaded: Bool
@@ -94,7 +85,9 @@ struct WorkoutsView: View {
                     ComingSoon(what: loaded
                         ? "No workouts yet. They come from your WHOOP and Apple Health history. Import in Data Sources to bring them in — or add one you tracked elsewhere."
                         : "Loading your sessions…")
-                    if loaded { addWorkoutButton }
+                    if loaded {
+                        HStack(spacing: 10) { startLiveWorkoutButton; addWorkoutButton }
+                    }
                 }
             } else {
                 // Compute the windowed rows and per-sport groups ONCE per body
@@ -162,6 +155,11 @@ struct WorkoutsView: View {
             #else
             .frame(minWidth: 560, minHeight: 640)
             #endif
+        }
+        // #459: the in-exercise view, presented when Start Workout is tapped here (same screen LiveView
+        // shows). activeWorkout is global on AppModel, so ending it from either surface stays in sync.
+        .sheet(isPresented: $showLiveWorkout) {
+            LiveWorkoutView(onClose: { showLiveWorkout = false })
         }
     }
 
@@ -289,6 +287,23 @@ struct WorkoutsView: View {
         .buttonStyle(.bordered)
         .tint(StrandPalette.accent)
         .accessibilityLabel("Add a workout")
+    }
+
+    /// #459: begin (or jump back into) a live, manually-tracked workout straight from Workouts — the
+    /// place people instinctively look — instead of only from the Live screen. Starts the session and
+    /// presents the in-exercise view directly (no cross-view auto-present race with LiveView's sheet).
+    private var startLiveWorkoutButton: some View {
+        Button {
+            if model.activeWorkout == nil { model.startWorkout() }
+            showLiveWorkout = true
+        } label: {
+            Label(model.activeWorkout == nil ? "Start Workout" : "View active workout",
+                  systemImage: model.activeWorkout == nil ? "figure.run" : "timer")
+                .font(StrandFont.subhead)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(StrandPalette.accent)
+        .accessibilityLabel(model.activeWorkout == nil ? "Start a workout" : "View the active workout")
     }
 
     /// The latest session start (anchors every window — windows are relative to the
