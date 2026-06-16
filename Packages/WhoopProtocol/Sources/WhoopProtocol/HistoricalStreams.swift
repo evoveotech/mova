@@ -64,7 +64,16 @@ public func extractHistoricalStreams(_ parsed: [ParsedFrame],
         let snapped = (clockOffset >= 0
             ? (clockOffset + snapGranularity / 2)
             : (clockOffset - snapGranularity / 2)) / snapGranularity * snapGranularity
-        return rawTs + snapped
+        let corrected = rawTs + snapped
+        // FIX (zeroed / again-reset strap RTC): if the strap clock has fallen to
+        // ~epoch while the record's rawTs is ALREADY true-unix, clockOffset is
+        // spuriously huge and this "correction" hurls the sample decades into the
+        // future (observed in the field: year 2081, which silently breaks sleep &
+        // recovery because the night never lands on the right day). A historical
+        // record can never post-date its own capture, so when the corrected value
+        // overshoots wall time the offset was bogus — keep the raw real-unix ts.
+        guard corrected <= wallClockRef + snapGranularity else { return rawTs }
+        return corrected
     }
     var out = Streams()
     // v26 optical-PPG records (issue #156): no measured HR/motion, just the 24 Hz waveform. Collect
