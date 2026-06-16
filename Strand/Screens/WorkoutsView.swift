@@ -156,6 +156,11 @@ struct WorkoutsView: View {
             .frame(minWidth: 560, minHeight: 640)
             #endif
         }
+        // #459: the in-exercise view, presented when Start Workout is tapped here (same screen LiveView
+        // shows). activeWorkout is global on AppModel, so ending it from either surface stays in sync.
+        .sheet(isPresented: $showLiveWorkout) {
+            LiveWorkoutView(onClose: { showLiveWorkout = false })
+        }
     }
 
     /// Present the read-only detail for a tapped row. The primary affordance; the ••• menu stays the
