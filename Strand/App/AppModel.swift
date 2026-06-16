@@ -62,6 +62,12 @@ final class AppModel: ObservableObject {
     /// Timestamps of moments marked via a double-tap (persisted).
     @Published var moments: [Date] = []
 
+    /// Timestamps of "sleep marks" tapped on the strap (#461) — bedtime / wake / mid-night marks the
+    /// user double-taps without screenshots or remembering the time. Persisted; each also writes a
+    /// greppable "Sleep mark @ HH:mm" line into the strap log. Phase-1 foundation for tap-driven sleep
+    /// bounds + personal sleep-stage calibration.
+    @Published var sleepMarks: [Date] = []
+
     /// An in-progress manually-tracked workout (requested by users who want to start a session
     /// themselves rather than rely on auto-detection). Holds the start time + the live HR collected
     /// since; on End the window is scored via `StrainScorer` and saved as a `WorkoutRow` (source
@@ -218,13 +224,6 @@ final class AppModel: ObservableObject {
             .map { Date(timeIntervalSince1970: $0) }
         sleepMarks = (UserDefaults.standard.array(forKey: "sleepMarks") as? [Double] ?? [])
             .map { Date(timeIntervalSince1970: $0) }
-
-        AppModel.shared = self   // publish for App Intents (Shortcuts) — see the static above (#42)
-
-        // Seed the BLE client with the persisted "Continuous HRV capture" intent so `wantsRealtime`
-        // reflects it from launch — the reconciler then arms the dense stream as soon as the strap bonds
-        // (and the bond sink above re-applies it on every reconnect).
-        ble.setKeepRealtimeForData(PuffinExperiment.keepRealtimeForDataEnabled)
 
         AppModel.shared = self   // publish for App Intents (Shortcuts) — see the static above (#42)
 
@@ -598,7 +597,6 @@ final class AppModel: ObservableObject {
         case .buzzBack: buzz(loops: 1)
         case .markMoment: markMoment()
         case .sleepMark: markSleep()
-        case .hapticClock: ble.buzzTimeNow(is24h: Self.localeUses24HourClock)
         case .runShortcut: MacActions.runShortcut(shortcut)
         }
     }
