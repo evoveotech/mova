@@ -118,12 +118,11 @@ val DarkTokens = PaletteTokens(
 )
 
 val LightTokens = PaletteTokens(
-    surfaceBase = Color(0xFFEAE3D4), surfaceRaised = Color(0xFFFFFFFF), surfaceOverlay = Color(0xFFFFFFFF),
-    surfaceInset = Color(0xFFDFD8C8), hairline = Color(0xFFD8D0BD), hairlineStrong = Color(0xFFC7BCA4),
+    surfaceBase = Color(0xFFF4F1EA), surfaceRaised = Color(0xFFFFFFFF), surfaceOverlay = Color(0xFFFFFFFF),
+    surfaceInset = Color(0xFFECE7DC), hairline = Color(0xFFE4DECF), hairlineStrong = Color(0xFFD2C9B6),
     textPrimary = Color(0xFF1A2230), textSecondary = Color(0xFF4C5564), textTertiary = Color(0xFF7C8696),
     glowAmbient = Color(0xFFF0E4C0),
-    // Light chrome accent shifts to the deep brand blue (gold reserved for the recovery world + FAB).
-    accent = Color(0xFF234F9E), accentHover = Color(0xFF1C3F80), accentMuted = Color(0xFFE4ECF6), focusRing = Color(0xFF2F6FCB),
+    accent = Color(0xFFB07D17), accentHover = Color(0xFF946612), accentMuted = Color(0xFFF4E8C8), focusRing = Color(0xFFC8902F),
     recovery000 = Color(0xFF8F6212), recovery030 = Color(0xFFA87718), recovery055 = Color(0xFFC28E26),
     recovery078 = Color(0xFFD2A23A), recovery100 = Color(0xFFE0B44C),
     strain000 = Color(0xFF7E460E), strain033 = Color(0xFFA4621B), strain066 = Color(0xFFC2792E), strain100 = Color(0xFFD89240),
@@ -141,82 +140,6 @@ val LightTokens = PaletteTokens(
     goldDeepText = Color(0xFF3A2708), signalYellow = Color(0xFFE8A800),
     titaniumTop = Color(0xFFDDE1E6), titaniumMid = Color(0xFFBBC2C9), titaniumLow = Color(0xFF98A0A8), titaniumDeep = Color(0xFF6B737B),
     tipCore = Color(0xFF241B06),
-)
-
-// MARK: - Chart style (data-viz colour mode) + the Classic throwback ramps
-
-enum class ChartStyle(val storageValue: String, val label: String) {
-    TITANIUM("titanium", "Titanium"),
-    CLASSIC("classic", "Classic");
-
-    companion object {
-        fun fromStorage(raw: String?): ChartStyle = entries.firstOrNull { it.storageValue == raw } ?: TITANIUM
-    }
-}
-
-/** Chart-colour preference, persisted in `noop_prefs` and mirrored in snapshot state so a flip
- *  re-colours every gauge/chart live (the Palette ramp accessors read [ChartStylePrefs.style]). */
-object ChartStylePrefs {
-    private const val FILE = "noop_prefs"
-    private const val KEY = "chart.style"
-    private fun prefs(ctx: Context): SharedPreferences =
-        ctx.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-
-    var style by mutableStateOf(ChartStyle.TITANIUM)
-        private set
-
-    fun load(ctx: Context) {
-        style = ChartStyle.fromStorage(prefs(ctx).getString(KEY, ChartStyle.TITANIUM.storageValue))
-    }
-
-    fun set(ctx: Context, value: ChartStyle) {
-        style = value
-        prefs(ctx).edit().putString(KEY, value.storageValue).apply()
-    }
-}
-
-/** The Classic (throwback) data ramps — light/dark tuned. Picked by the Palette accessors when
- *  ChartStylePrefs.style == CLASSIC. Surfaces/text/accent are never classic — only data encodings. */
-data class ClassicRamp(
-    val recovery: List<Pair<Float, Color>>,
-    val strain: List<Pair<Float, Color>>,
-    val stress: List<Pair<Float, Color>>,
-    val sleepAwake: Color, val sleepLight: Color, val sleepDeep: Color, val sleepREM: Color,
-    val zone1: Color, val zone2: Color, val zone3: Color, val zone4: Color, val zone5: Color,
-    val statusPositive: Color, val statusWarning: Color, val statusCritical: Color,
-    val metricCyan: Color, val metricPurple: Color, val metricAmber: Color, val metricRose: Color,
-    val chargeColor: Color, val chargeDeep: Color, val chargeBright: Color,
-    val effortColor: Color, val effortDeep: Color, val effortBright: Color,
-    val restColor: Color, val restDeep: Color, val restBright: Color,
-    val stressColor: Color, val stressDeep: Color, val stressBright: Color,
-)
-
-val ClassicDark = ClassicRamp(
-    recovery = listOf(0.0f to Color(0xFFE5483B), 0.30f to Color(0xFFEE8B3C), 0.55f to Color(0xFFF2C53D), 0.78f to Color(0xFFA6D04E), 1.0f to Color(0xFF46B45A)),
-    strain = listOf(0.0f to Color(0xFF7FB2E8), 0.33f to Color(0xFF4A90E2), 0.66f to Color(0xFF2F6FCB), 1.0f to Color(0xFF1E4FA0)),
-    stress = listOf(0.0f to Color(0xFF46B45A), 0.5f to Color(0xFFF2C53D), 1.0f to Color(0xFFE5483B)),
-    sleepAwake = Color(0xFFC9CCD6), sleepLight = Color(0xFF6FA8E8), sleepDeep = Color(0xFF2A4C8F), sleepREM = Color(0xFF8E6FD6),
-    zone1 = Color(0xFF9AA7B5), zone2 = Color(0xFF46B45A), zone3 = Color(0xFFF2C53D), zone4 = Color(0xFFEE8B3C), zone5 = Color(0xFFE5483B),
-    statusPositive = Color(0xFF46B45A), statusWarning = Color(0xFFF2C53D), statusCritical = Color(0xFFE5483B),
-    metricCyan = Color(0xFF3FA9C9), metricPurple = Color(0xFF8E6FD6), metricAmber = Color(0xFFF2C53D), metricRose = Color(0xFFE5483B),
-    chargeColor = Color(0xFF46B45A), chargeDeep = Color(0xFF2E9E4F), chargeBright = Color(0xFF86D98E),
-    effortColor = Color(0xFF4A90E2), effortDeep = Color(0xFF2F6FCB), effortBright = Color(0xFF7FB2E8),
-    restColor = Color(0xFF6FA8E8), restDeep = Color(0xFF2A4C8F), restBright = Color(0xFF8E6FD6),
-    stressColor = Color(0xFFF2C53D), stressDeep = Color(0xFF46B45A), stressBright = Color(0xFFE5483B),
-)
-
-val ClassicLight = ClassicRamp(
-    recovery = listOf(0.0f to Color(0xFFCB3A2F), 0.30f to Color(0xFFD87328), 0.55f to Color(0xFFCFA528), 0.78f to Color(0xFF74A53A), 1.0f to Color(0xFF2E9E4F)),
-    strain = listOf(0.0f to Color(0xFF5E92D6), 0.33f to Color(0xFF3A74C4), 0.66f to Color(0xFF284F9C), 1.0f to Color(0xFF1C3E80)),
-    stress = listOf(0.0f to Color(0xFF2E9E4F), 0.5f to Color(0xFFCFA528), 1.0f to Color(0xFFCB3A2F)),
-    sleepAwake = Color(0xFF8C95A3), sleepLight = Color(0xFF3A80D6), sleepDeep = Color(0xFF203E73), sleepREM = Color(0xFF6A4FC0),
-    zone1 = Color(0xFF828D9B), zone2 = Color(0xFF2E9E4F), zone3 = Color(0xFFCFA528), zone4 = Color(0xFFD87328), zone5 = Color(0xFFCB3A2F),
-    statusPositive = Color(0xFF2E9E4F), statusWarning = Color(0xFFCFA528), statusCritical = Color(0xFFCB3A2F),
-    metricCyan = Color(0xFF2E92B4), metricPurple = Color(0xFF6A4FC0), metricAmber = Color(0xFFCFA528), metricRose = Color(0xFFCB3A2F),
-    chargeColor = Color(0xFF2E9E4F), chargeDeep = Color(0xFF207A3C), chargeBright = Color(0xFF5FBE6E),
-    effortColor = Color(0xFF3A74C4), effortDeep = Color(0xFF284F9C), effortBright = Color(0xFF5E92D6),
-    restColor = Color(0xFF3A80D6), restDeep = Color(0xFF203E73), restBright = Color(0xFF6A4FC0),
-    stressColor = Color(0xFFCFA528), stressDeep = Color(0xFF2E9E4F), stressBright = Color(0xFFCB3A2F),
 )
 
 // MARK: - Appearance preference (System / Light / Dark)
