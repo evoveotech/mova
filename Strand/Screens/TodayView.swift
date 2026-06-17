@@ -98,21 +98,6 @@ struct TodayView: View {
     // iOS top-bar state: the date-jump popover and the profile/settings sheet.
     @State private var showDayPicker = false
     @State private var showSettings = false
-    /// The Updates inbox sheet (opened by the header bell). Shared across both platforms.
-    @State private var showUpdatesInbox = false
-
-    /// The NEWEST day-key (max yyyy-MM-dd in `repo.days`) announced to the inbox. Persisted (not @State)
-    /// so a relaunch over the same history never re-announces (#521). We trigger on a strictly-newer KEY,
-    /// not a count: a recompute that deletes-then-reinserts the window dips/recovers the count but keeps
-    /// the same max key, so churn can't masquerade as new history. Empty = no baseline yet (first load
-    /// just records the key silently — we only announce genuine forward growth).
-    @AppStorage("today.lastAnnouncedDayKey") private var lastAnnouncedDayKey = ""
-
-    // Per-card "dismissed into the inbox" flags for the two Today info-cards. A small × on each card
-    // sets these (and posts a `.dismissedCard` update); "Restore to Today" in the inbox flips them back
-    // (via the shared `TodayCardDismissal.flagKey`). @AppStorage matches the file's existing prefs style.
-    @AppStorage(TodayCardDismissal.flagKey("scoresBuilding")) private var scoresBuildingDismissed = false
-    @AppStorage(TodayCardDismissal.flagKey("newHere")) private var newHereDismissed = false
 
     // Memoized repo-derived values that are expensive (a full-history sort + per-call
     // `repo.days.map`) yet INDEPENDENT of the ~1 Hz live-HR ticks that re-evaluate `body`
@@ -460,36 +445,18 @@ struct TodayView: View {
                     if selectedDayOffset > 0 { selectedDayOffset -= 1 }
                 }
             }
-            // Sides — profile/settings (leading) + updates/quick-action (trailing). The strap-battery
-            // reading lives on the dashboard metrics row (#57 removed the duplicate header badge that
-            // overlapped the day-nav label).
+            // Sides — profile/settings (leading) + strap battery (trailing).
             HStack {
                 Button { showSettings = true } label: {
-                    // Shows the user's chosen profile photo (Circle-cropped) if set, else the
-                    // default person.crop.circle icon. Still opens Settings on tap.
-                    ProfileAvatarView(imageData: profile.avatarImageData, size: 26)
+                    Image(systemName: "person.crop.circle")
+                        .font(.system(size: 25))
+                        .foregroundStyle(StrandPalette.textSecondary)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Profile and settings")
                 Spacer()
-                // Updates "ringer" — before the +. Bell with a gold unread badge.
-                updateBell
-                // Quick-action "+" — moved here from the tab bar to balance the avatar on the left and
-                // free the bottom bar to four clean tabs. Routes to the shell's quick-action sheet.
-                Button { router.requestQuickActions() } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(StrandPalette.goldDeepText)
-                        .frame(width: 34, height: 34)
-                        .background(Circle().fill(LinearGradient(gradient: StrandPalette.goldGradient,
-                                                                 startPoint: .topLeading, endPoint: .bottomTrailing)))
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .padding(.leading, 8)
-                .accessibilityLabel("Quick actions")
-                .accessibilityHint("Start a workout, log your journal, or breathe")
+                StrapBatteryBadge(pct: live.batteryPct)
             }
         }
         .frame(height: 36)
@@ -522,36 +489,6 @@ struct TodayView: View {
         }
     }
     #endif
-
-    /// The Updates "ringer": a bell button (~30pt) with a small gold unread-count badge. Tapping opens
-    /// the Updates inbox sheet. Shared by the iOS top bar and the macOS toolbar.
-    private var updateBell: some View {
-        Button { showUpdatesInbox = true } label: {
-            Image(systemName: updateStore.unreadCount > 0 ? "bell.badge" : "bell")
-                .font(.system(size: 18))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(StrandPalette.textSecondary)
-                .frame(width: 30, height: 30)
-                .overlay(alignment: .topTrailing) {
-                    if updateStore.unreadCount > 0 {
-                        Text("\(min(updateStore.unreadCount, 99))")
-                            .font(.system(size: 10, weight: .bold, design: .rounded))
-                            .monospacedDigit()
-                            .foregroundStyle(StrandPalette.goldDeepText)
-                            .padding(.horizontal, 4).padding(.vertical, 1)
-                            .frame(minWidth: 15)
-                            .background(Capsule().fill(StrandPalette.gold))
-                            .offset(x: 6, y: -4)
-                            .accessibilityHidden(true)
-                    }
-                }
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(updateStore.unreadCount > 0
-                            ? "Updates, \(updateStore.unreadCount) unread"
-                            : "Updates")
-    }
 
     var body: some View {
         ScreenScaffold(title: scaffoldTitle, onRefresh: { await repo.refresh() }) {
@@ -963,62 +900,29 @@ struct TodayView: View {
         let d = displayDay
         let score = d?.recovery
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            // Component 3 — the honest recording-status chip leads the hero on TODAY: "Recording" when
-            // the strap is connected and saving, "Last synced Xm ago" when it isn't but recently was, or
-            // "Not recording" otherwise, each with a one-line what-to-do. A navigated past day shows none.
-            recordingStatusChip
-
             // The WHOOP-style three-ring hero leads the screen directly — the "AT A GLANCE / Today's
             // Synthesis" header was redundant with the rings, so it's gone. Charge centred + enlarged,
             // flanked by smaller Rest and Effort rings over the scenic backdrop.
             scoreHeroRow(d: d, score: score)
 
-            // Component 2 — when Charge has no real today value, an explained state with its detail +
-            // next step replaces a bare blank, sitting directly under the rings. The CALIBRATING case is
-            // already richly explained by the data-confidence pill + calibration Synthesis card + the ring
-            // overlay below, so the note shows for the two states the existing UI doesn't spell out a next
-            // step for — "Last night · <date>" (carry-over) and "Needs the strap" — keeping the hero from
-            // saying "calibrating" twice in two phrasings. `.scored` renders nothing (the ring has the
-            // value). TODAY-only: the "No data for today" copy would be wrong on a navigated past day, and
-            // a past day with no score is missing data the user can't act on now, so it keeps a bare ring.
-            if selectedDayOffset == 0 && !chargeScoreState.isCalibrating {
-                explainedScoreNote(chargeScoreState)
-            }
-
-            // The greeting + SOLID/CALIBRATING data-confidence pill ride in their OWN header row
-            // ABOVE the card, not as a top-trailing overlay over it (#527). The old overlay reserved
-            // a fixed 188pt inset on the card's overline + status rows so the cluster wouldn't collide
-            // with them on a narrow iPhone — but that squeezed the big status word below its natural
-            // width, so a single word ("Calibrating") was force-broken mid-word ("Calibrati/ng").
-            // A separate row CAN'T overlap the "SYNTHESIS" overline or the status word, and lets the
-            // card keep its FULL width (titleTrailingInset: 0) so the status stays one line.
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(greetingWord)
-                    .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                Spacer(minLength: 8)
-                recoveryStatePill(score: score)
-                    .layoutPriority(1)   // the pill keeps its width; the greeting yields/scales first
-            }
-            .accessibilityElement(children: .combine)
-
-            // The plain-English read-out — the gold Synthesis card. Full width now the greeting/pill
-            // moved to their own row, so the status word never gets squeezed into a mid-word break.
-            //
-            // Carry-over (#543): when today isn't scored and we're not mid-calibration, the Synthesis read
-            // mirrors the carried Charge ring — it summarises the LAST scored day (status word + detail
-            // from that row) with a "Last night · <date>" provenance appended, rather than blanking to
-            // "No Data" / "No metrics yet" while live HR ticks. Calibration still owns its own copy, and
-            // today's own synthesis wins the instant tonight is scored.
+            // The plain-English read-out — the gold Synthesis card — carries the greeting + the
+            // SOLID/CALIBRATING data-confidence pill in its top-right (moved off the removed header).
             InsightCard(
                 category: "Synthesis",
-                status: calibrationStatus ?? "\(synthesisCardStatus(d, score: score))",
-                detail: calibrationDetail ?? "\(synthesisCardDetail(d, score: score))",
-                statusColor: synthesisCardColor(score: score),
+                status: calibrationStatus ?? "\(hrvInsightStatus(d, score: score))",
+                detail: calibrationDetail ?? "\(hrvInsightDetail(d, score: score))",
+                statusColor: score.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textTertiary,
                 tint: StrandPalette.chargeColor
             )
+            .overlay(alignment: .topTrailing) {
+                HStack(spacing: 8) {
+                    Text(greetingWord)
+                        .font(StrandFont.subhead)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                    recoveryStatePill(score: score)
+                }
+                .padding(18)
+            }
 
             // Honest "why is Effort 0?" caption (#482/#480) — only when today's Effort is a real
             // near-zero, so a calm day reads as explained rather than broken.
@@ -1038,113 +942,6 @@ struct TodayView: View {
 
             // HRV / Resting HR / Respiratory — the vitals that drive recovery, below the guidance.
             recoveryVitalsCard(d)
-        }
-    }
-
-    // MARK: Component 3 — recording-status chip
-
-    /// The honest recording chip on TODAY: a status word (Recording / Last synced Xm ago / Not recording),
-    /// its detail line, and — when not recording — a tap that opens Devices to connect. A connected,
-    /// recording strap shows a live pulse dot; otherwise a steady dot in the state's hue. Rendered only at
-    /// offset 0 (a past day isn't "recording"); `recordingState` is nil otherwise, so this is empty.
-    @ViewBuilder
-    private var recordingStatusChip: some View {
-        if let state = recordingState {
-            let isLive = state == .recording
-            let hue: Color = {
-                switch state {
-                case .recording:    return StrandPalette.statusPositive
-                case .lastSynced:   return StrandPalette.statusWarning
-                case .notRecording: return StrandPalette.textTertiary
-                }
-            }()
-            // "Not recording" is the only actionable state (tap to connect) — wrap it in a Button; the
-            // other two are read-outs. A Group keeps one body shape either way.
-            Group {
-                if case .notRecording = state {
-                    Button {
-                        StrandHaptic.selection.play()
-                        router.openDevices()
-                    } label: { recordingChipBody(state: state, hue: hue, isLive: isLive) }
-                    .buttonStyle(StrandPressableButtonStyle())
-                } else {
-                    recordingChipBody(state: state, hue: hue, isLive: isLive)
-                }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(state.accessibilityText)
-            .accessibilityAddTraits(state == .notRecording ? .isButton : [])
-        }
-    }
-
-    /// The recording chip's visual body: a status dot, the bold status word, and the detail line. Shared
-    /// by the read-out and the tappable "Not recording" variant so they read identically.
-    @ViewBuilder
-    private func recordingChipBody(state: RecordingState, hue: Color, isLive: Bool) -> some View {
-        HStack(spacing: 10) {
-            // A pulsing dot when live, a steady one otherwise — colour AND motion, not hue alone.
-            RecordingDot(color: hue, pulsing: isLive)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(state.label)
-                    .font(StrandFont.subhead.weight(.semibold))
-                    .foregroundStyle(StrandPalette.textPrimary)
-                    .lineLimit(1)
-                Text(state.detail)
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-            }
-            Spacer(minLength: 0)
-            if case .notRecording = state {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(StrandPalette.textTertiary)
-                    .accessibilityHidden(true)
-            }
-        }
-        .padding(.horizontal, 12).padding(.vertical, 9)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(StrandPalette.surfaceInset))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(hue.opacity(0.28), lineWidth: 1))
-    }
-
-    // MARK: Component 2 — explained score note (calibrating / carried / needs-strap)
-
-    /// A small explained-state note for a score whose value isn't a real today number: the state title
-    /// (Calibrating / Last night · <date> / Needs the strap), its detail line, and the implicit next step
-    /// the detail copy carries. Renders NOTHING for `.scored` (the ring/tile shows the number itself), so
-    /// a score never shows a bare blank without a state, a reason and a next step. (spec 2026-06-20)
-    @ViewBuilder
-    private func explainedScoreNote(_ state: MetricTileState) -> some View {
-        if let title = state.title, let detail = state.detail {
-            let symbol: String = {
-                switch state {
-                case .calibrating:      return "gauge.with.dots.needle.bottom.50percent"
-                case .carriedLastNight: return "clock.arrow.circlepath"
-                case .needsStrap:       return "exclamationmark.circle"
-                case .scored:           return "info.circle"
-                }
-            }()
-            HStack(alignment: .top, spacing: 8) {
-                Image(systemName: symbol)
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(StrandFont.footnote.weight(.semibold))
-                        .foregroundStyle(StrandPalette.textSecondary)
-                    Text(detail)
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 2)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(state.accessibilityText ?? "")
         }
     }
 
@@ -1335,10 +1132,8 @@ struct TodayView: View {
             let center = min(150, max(110, (geo.size.width - 12) / 2.3))
             let side = (center * 0.66).rounded()
             HStack(alignment: .bottom, spacing: 18) {
-                // Component 4 — the Charge ring badges its real per-day merge winner (On-device / Whoop /
-                // Apple Health); Rest does too via its tile. Effort has no cross-source merge, so no badge.
-                heroRingColumn(section: .rest, domain: .rest, provenanceKey: "sleep_performance") { restRing(diameter: side) }
-                heroRingColumn(section: .charge, domain: .charge, provenanceKey: "recovery") { chargeRing(score: score, d: d, diameter: center) }
+                heroRingColumn(section: .rest, domain: .rest) { restRing(diameter: side) }
+                heroRingColumn(section: .charge, domain: .charge) { chargeRing(score: score, d: d, diameter: center) }
                 heroRingColumn(section: .effort, domain: .effort) { effortRing(d: d, diameter: side) }
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .center)
@@ -1352,10 +1147,9 @@ struct TodayView: View {
     /// of the row width.
     @ViewBuilder
     private func heroRingColumn<RingBody: View>(
-        section: ScoreSection, domain: DomainTheme, provenanceKey: String? = nil,
-        @ViewBuilder ring: () -> RingBody
+        section: ScoreSection, domain: DomainTheme, @ViewBuilder ring: () -> RingBody
     ) -> some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             ring()
             Button { guideSection = section } label: {
                 HStack(spacing: 3) {
@@ -1371,22 +1165,6 @@ struct TodayView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("How \(domain.rawValue.capitalized) is calculated")
-            // Component 4 — the real per-day source under the ring (only when this score has a value for
-            // the day AND we resolved its winner; a calibrating / empty ring shows no provenance badge).
-            if let key = provenanceKey, ringHasValue(key), let label = provenanceLabel(key) {
-                SourceBadge("\(label)", tint: provenanceTint(key))
-                    .accessibilityLabel("Source: \(label)")
-            }
-        }
-    }
-
-    /// Whether the score behind a provenance key has a real value for the selected day — gates the ring's
-    /// provenance badge so it only appears alongside an actual number (Charge = recovery, Rest = restScore).
-    private func ringHasValue(_ metricKey: String) -> Bool {
-        switch metricKey {
-        case "recovery":          return displayDay?.recovery != nil
-        case "sleep_performance": return restScore != nil
-        default:                  return false
         }
     }
 
@@ -1511,6 +1289,38 @@ struct TodayView: View {
     @ViewBuilder
     private func ringNoData() -> some View {
         Text("No data").font(StrandFont.headline).foregroundStyle(StrandPalette.textSecondary)
+    }
+
+    /// Strap-battery badge for the Today header (WHOOP-style): the percentage + a clean custom battery
+    /// glyph that fills proportionally and turns red when low. Renders nothing until the strap reports a
+    /// battery level, so a disconnected/sim state shows no stray icon.
+    private struct StrapBatteryBadge: View {
+        let pct: Double?
+        var body: some View {
+            if let pct {
+                let frac = max(0.06, min(1, pct / 100))
+                let fill = pct <= 15 ? StrandPalette.statusCritical : StrandPalette.textSecondary
+                HStack(spacing: 6) {
+                    Text("\(Int(pct.rounded()))%")
+                        .font(StrandFont.captionNumber)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                    HStack(spacing: 1.5) {
+                        ZStack(alignment: .leading) {
+                            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                .stroke(StrandPalette.textTertiary, lineWidth: 1.5)
+                                .frame(width: 24, height: 12)
+                            RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                                .fill(fill)
+                                .frame(width: max(2, 20 * frac), height: 7)
+                                .padding(.leading, 2)
+                        }
+                        Capsule().fill(StrandPalette.textTertiary).frame(width: 2, height: 5)
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Strap battery \(Int(pct.rounded())) percent")
+            }
+        }
     }
 
     // MARK: HEART RATE — today's continuous HR, off the strap's own ~1Hz history.
