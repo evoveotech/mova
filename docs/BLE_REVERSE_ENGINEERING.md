@@ -493,6 +493,42 @@ samples are raw AC-coupled ADC counts — PPG has no absolute unit — so no sca
 high-entropy `23–26` and the footer are left raw (no internal ground truth). Reproduce the proof with
 `tools/linux-capture/analyze_v26_waveform.py`; parity tests `Whoop5PpgWaveformTests.swift`.
 
+### The WHOOP 5.0 / MG type-47 records (versions 20 & 21) — bulk multi-channel sensor stream
+
+Newer 5/MG firmware also serves two **large** type-47 records alongside v18/v26: **version 20 (2140 B)**
+and **version 21 (1244 B)**, emitted as a **pair per second**. Older builds had no map for them, fell back
+to "unmapped layout", and stored nothing — so the offload completed but no data landed (issue #344). Both
+reuse the v18 record header, confirmed across the captured frames:
+
+| Offset | Field | Notes |
+|---|---|---|
+| 9 | layout version | 20 (len 2140) / 21 (len 1244) |
+| 10 | `layout_marker` (u8) | `0x81` (v20) / `0x80` (v21), constant per version |
+| 11 | `record_index` (u32 LE) | monotonic +1/record — the same lifetime counter as v18 |
+| 15 | `unix` (u32 LE) | real seconds, +1 s/record (v18's slot) |
+
+Integrity is the standard trailing **CRC32** over the payload (`frame[8 : len-4]`) — it validates on every
+captured frame of both versions, which is what lets the body offsets be trusted.
+
+The bodies are blocks of fixed-length **sample channels**:
+
+- **v21 (1244 B):** a `(100, 100, 3)` descriptor near `@22`, then **three 100-sample i16 channels at
+  `@28` / `@228` / `@428`** (200 B apart). Each is a bounded pulsatile waveform at its own DC baseline
+  (≈1820 / 720 / 3630) — the signature of optical (PPG) channels.
+- **v20 (2140 B):** **five channel blocks**, each preceded by a **presence byte** (`0x19` = active,
+  `0x00` = empty/zero-filled). An active block holds **two 50-sample i32 channels**. Presence bytes at
+  `@0x1a / 0x1c0 / 0x366 / 0x50c / 0x6b2`; the ten channel slots start at
+  `@0x2f / 0xf7 / 0x1d5 / 0x29d / 0x37b / 0x443 / 0x521 / 0x5e9 / 0x6c7 / 0x78f`. i32 LE is the correct
+  width (only that alignment yields smooth waveforms; an empty block's 200-byte slots are all-zero across
+  every frame, matching its `0x00` presence byte). So v20 carries the same sensor set as v21 at i32 /
+  50-sample resolution.
+
+`decodeWhoop5HistoricalV2021` exposes `layout_marker`, `record_index`, `unix`, and the active channels as
+**raw sample arrays with no invented scale** (an optical waveform has no absolute unit). Which channel is
+which optical LED — and which carries motion/accelerometer — is **not** determinable from a stationary
+capture and needs a **labelled (e.g. deliberately moving) window**, so no per-channel identity is asserted.
+Tests: `Whoop5HistoricalV2021Tests.swift`.
+
 > The v18 per-second record's own optical region (bytes [57:120]) carries **no simple summary of this
 > PPG** (no field tracks its DC or AC amplitude), and its SpO₂ / skin-temp channels have no internal
 > proxy — HR, R-R, gravity and PPG morphology don't determine blood-oxygen or temperature. Those remain

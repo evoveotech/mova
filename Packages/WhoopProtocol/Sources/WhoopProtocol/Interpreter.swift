@@ -40,6 +40,12 @@ public struct ParsedFrame: Codable, Equatable {
     return Int(Int16(bitPattern: raw))
 }
 
+@inline(__always) private func readI32(_ f: [UInt8], _ off: Int) -> Int? {
+    guard off + 4 <= f.count else { return nil }
+    let raw = UInt32(f[off]) | (UInt32(f[off + 1]) << 8) | (UInt32(f[off + 2]) << 16) | (UInt32(f[off + 3]) << 24)
+    return Int(Int32(bitPattern: raw))
+}
+
 @inline(__always) private func readF32(_ f: [UInt8], _ off: Int) -> Double? {
     guard off + 4 <= f.count else { return nil }
     let bits = UInt32(f[off]) | (UInt32(f[off + 1]) << 8) | (UInt32(f[off + 2]) << 16) | (UInt32(f[off + 3]) << 24)
@@ -293,6 +299,10 @@ private func decodeWhoop5Historical(_ frame: [UInt8], fb: FieldBuilder, payloadE
         decodeWhoop5HistoricalV26(frame, fb: fb)
         return
     }
+    if version == 20 || version == 21 {
+        decodeWhoop5HistoricalV2021(frame, fb: fb, version: version, payloadEnd: payloadEnd)
+        return
+    }
     guard version == 18 else {
         // Unknown historical layout — describe it faithfully without inventing offsets.
         if let payloadEnd = payloadEnd, 11 < payloadEnd, payloadEnd <= frame.count {
@@ -396,6 +406,74 @@ private func decodeWhoop5HistoricalV26(_ frame: [UInt8], fb: FieldBuilder) {
                note: "optical PPG @24 Hz, LE-i16 ADC counts")
         fb.parsed["ppg_sample_count"] = .int(samples.count)
     }
+}
+
+/// Decode WHOOP 5.0 type-47 **version-20 / version-21** records — the bulk multi-channel sensor stream
+/// the strap serves alongside the v18 per-second summary. These are large records (v20 = 2140 B, v21 =
+/// 1244 B) that earlier builds could not decode (issue #344): the offload "completed" but stored nothing.
+///
+/// Both versions reuse the v18 record header — layout version @9, a marker byte @10 (0x81 on v20, 0x80 on
+/// v21), the monotonic u32 record index @11 (the same lifetime counter as v18), and the u32 unix second
+/// @15. Their bodies are blocks of fixed-length sample channels, established from captured frames:
+///   • v21 (1244 B): a (100, 100, 3) descriptor near @22, then three 100-sample i16 channels at @28 /
+///     @228 / @428 (200 B apart), each a bounded pulsatile waveform at its own DC baseline.
+///   • v20 (2140 B): five channel blocks, each preceded by a presence byte (0x19 = active, 0x00 =
+///     empty / zero-filled); an active block holds two 50-sample i32 channels. The presence bytes sit at
+///     @0x1a / @0x1c0 / @0x366 / @0x50c / @0x6b2; the ten channel slots start at
+///     @0x2f / 0xf7 / 0x1d5 / 0x29d / 0x37b / 0x443 / 0x521 / 0x5e9 / 0x6c7 / 0x78f.
+///
+/// Channels are exposed as raw sample arrays with NO invented scale or unit (an optical waveform has no
+/// absolute unit). Which channel maps to which optical LED — and which carries motion — needs a labelled
+/// capture (e.g. a deliberate moving window), so no per-channel identity is asserted here.
+private func decodeWhoop5HistoricalV2021(_ frame: [UInt8], fb: FieldBuilder, version: Int, payloadEnd: Int?) {
+    if frame.count > 10 {
+        fb.add(10, 1, "layout_marker", "meta", value: .int(Int(frame[10])))
+    }
+    if let idx = readU32(frame, 11) {
+        fb.add(11, 4, "record_index", "meta", value: .int(idx), note: "monotonic lifetime record index")
+    }
+    if let unix = readU32(frame, 15) {
+        fb.add(15, 4, "unix", "time", value: .int(unix), note: "real unix seconds")
+    }
+    if version == 21 {
+        // Three 100-sample i16 channels, 200 B apart.
+        for (ch, start) in [(0, 28), (1, 228), (2, 428)] {
+            var samples: [Int] = []
+            for i in 0..<100 {
+                guard let v = readI16(frame, start + i * 2) else { break }
+                samples.append(v)
+            }
+            if samples.count == 100 {
+                fb.add(start, 200, "optical_ch\(ch)", "ppg", value: .intArray(samples),
+                       note: "raw i16 channel samples (no absolute unit)")
+            }
+        }
+        fb.parsed["sensor_channel_samples"] = .int(100)
+        return
+    }
+    // version == 20: five blocks of two 50-sample i32 channels, each block gated by a presence byte.
+    let blocks: [(present: Int, ch0: Int, ch1: Int)] = [
+        (0x1a, 0x2f, 0xf7), (0x1c0, 0x1d5, 0x29d), (0x366, 0x37b, 0x443),
+        (0x50c, 0x521, 0x5e9), (0x6b2, 0x6c7, 0x78f),
+    ]
+    var present = 0
+    for (b, blk) in blocks.enumerated() {
+        guard frame.count > blk.present, frame[blk.present] != 0 else { continue }
+        for (half, start) in [(0, blk.ch0), (1, blk.ch1)] {
+            var samples: [Int] = []
+            for i in 0..<50 {
+                guard let v = readI32(frame, start + i * 4) else { break }
+                samples.append(v)
+            }
+            if samples.count == 50 {
+                fb.add(start, 200, "channel_b\(b)_\(half)", "sensor", value: .intArray(samples),
+                       note: "raw i32 channel samples (no absolute unit)")
+                present += 1
+            }
+        }
+    }
+    fb.parsed["sensor_channel_samples"] = .int(50)
+    fb.parsed["sensor_channels_present"] = .int(present)
 }
 
 /// Decode WHOOP 5.0 METADATA (type 49) chunk fields so the historical-offload state machine can act
