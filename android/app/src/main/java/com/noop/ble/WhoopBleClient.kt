@@ -338,14 +338,6 @@ class WhoopBleClient(
         const val DEFAULT_DEVICE_ID = "my-whoop"
 
 
-        /**
-         * Fallback device id when the registry has no active device yet (fresh install before the v8
-         * migration seeds it, or an all-archived registry). Matches the Swift default and the legacy
-         * hardcoded id, so behaviour is unchanged today — the registry resolves to exactly this string.
-         */
-        const val DEFAULT_DEVICE_ID = "my-whoop"
-
-
         // MARK: GATT UUIDs (authoritative, from BLEManager.swift / FINDINGS.md).
         //
         // WHOOP 4.0 custom service + its four characteristics. The shared contract also lists a

@@ -601,7 +601,8 @@ struct SettingsView: View {
                     Button("Copy") { PlatformPasteboard.copy(live.exportableLogText()) }
                         .buttonStyle(.plain).font(StrandFont.mono).foregroundStyle(StrandPalette.accent)
                     Button("Save…") {
-                        FileExport.exportText(live.exportableLogText(), suggestedName: "noop-strap-log.txt")
+                        FileExport.exportText(live.exportableLogText(),
+                                              suggestedName: FileExport.timestampedName("noop-strap-log", ext: "txt"))
                     }
                     .buttonStyle(.plain).font(StrandFont.mono).foregroundStyle(StrandPalette.accent)
                 }
@@ -917,150 +918,6 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Diagnostics (every model)
-
-    /// Raw-sensor CSV export — a read-only diagnostic over the decoded streams NOOP already stores
-    /// (HR, R-R, motion, steps, PPG-HR, SpO₂, skin temp, resp, events). Split out of the 5/MG card so it
-    /// stays visible on EVERY model (#22): a WHOOP 4.0 owner still needs this to share decoded data.
-    private var rawSensorDiagnosticsCard: some View {
-        SettingsSection(
-            icon: "doc.text.magnifyingglass",
-            title: "Diagnostics",
-            blurb: "A read-only export of the decoded sensor streams NOOP already stores. Works on any strap — nothing is written to your device, and nothing is uploaded."
-        ) {
-            VStack(alignment: .leading, spacing: 10) {
-                // MARK: Export raw sensor data (CSV) — a read-only diagnostic over the decoded streams
-                // NOOP already stores (HR, R-R, motion, steps, PPG-HR, SpO₂, skin temp, resp, events).
-                Button {
-                    exportRawSensorCSV()
-                } label: {
-                    if rawCsvBusy {
-                        HStack(spacing: 6) {
-                            ProgressView().controlSize(.small)
-                            Text("Exporting…")
-                        }
-                        .padding(.horizontal, 6)
-                    } else {
-                        Label("Export raw sensor data (CSV)", systemImage: "square.and.arrow.up")
-                            .padding(.horizontal, 6)
-                    }
-                }
-                .buttonStyle(.bordered)
-                .tint(StrandPalette.accent)
-                .disabled(rawCsvBusy)
-
-                #if os(macOS)
-                if let url = lastRawCsvURL {
-                    Button {
-                        NSWorkspace.shared.activateFileViewerSelecting([url])
-                    } label: {
-                        Label("Reveal in Finder", systemImage: "folder")
-                            .padding(.horizontal, 6)
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(StrandPalette.accent)
-                }
-                #endif
-
-                Text("Dumps the last 24 hours of decoded per-sample sensor streams (heart rate, R-R, motion, steps, SpO₂, skin temperature, respiration, events) to a single CSV — all on \(Platform.deviceNounPhrase), nothing uploaded. Share it to help prototype and test sleep, activity and strength algorithms.")
-                    .font(StrandFont.caption)
-                    .foregroundStyle(StrandPalette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    /// Export the last 24h of decoded sensor streams for the connected strap to a CSV, then save (macOS
-    /// NSSavePanel) or share (iOS share sheet) — the same pattern as exportPuffinCaptures(). The store
-    /// handle and the strap deviceId both come from the app's single "my-whoop" id.
-    private func exportRawSensorCSV() {
-        rawCsvBusy = true
-        Task {
-            let since = Date().timeIntervalSince1970 - 24 * 60 * 60
-            guard let store = await model.repo.storeHandle() else {
-                await MainActor.run {
-                    rawCsvBusy = false
-                    backupAlertTitle = "Export failed"
-                    backupAlertMessage = "Couldn't open the local store."
-                    showBackupAlert = true
-                }
-                return
-            }
-            do {
-                let url = try await store.exportRawCSV(deviceId: model.deviceId, since: since)
-                await MainActor.run {
-                    rawCsvBusy = false
-                    lastRawCsvURL = url
-                    #if os(macOS)
-                    let panel = NSSavePanel()
-                    panel.allowedContentTypes = [.commaSeparatedText]
-                    panel.nameFieldStringValue = url.lastPathComponent
-                    panel.canCreateDirectories = true
-                    guard panel.runModal() == .OK, let dest = panel.url else { return }
-                    let fm = FileManager.default
-                    do {
-                        if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
-                        try fm.copyItem(at: url, to: dest)
-                    } catch {
-                        backupAlertTitle = "Export failed"
-                        backupAlertMessage = error.localizedDescription
-                        showBackupAlert = true
-                    }
-                    #else
-                    FileExport.exportFile(at: url)
-                    #endif
-                }
-            } catch {
-                await MainActor.run {
-                    rawCsvBusy = false
-                    backupAlertTitle = "Export failed"
-                    backupAlertMessage = error.localizedDescription
-                    showBackupAlert = true
-                }
-
-                Divider().overlay(StrandPalette.hairline)
-
-                // MARK: Export raw sensor data (CSV) — a read-only diagnostic over the decoded streams
-                // NOOP already stores (HR, R-R, motion, steps, PPG-HR, SpO₂, skin temp, resp, events).
-                Button {
-                    exportRawSensorCSV()
-                } label: {
-                    if rawCsvBusy {
-                        HStack(spacing: 6) {
-                            ProgressView().controlSize(.small)
-                            Text("Exporting…")
-                        }
-                        .padding(.horizontal, 6)
-                    } else {
-                        Label("Export raw sensor data (CSV)", systemImage: "square.and.arrow.up")
-                            .padding(.horizontal, 6)
-                    }
-                }
-                .buttonStyle(.bordered)
-                .tint(StrandPalette.accent)
-                .disabled(rawCsvBusy)
-
-                #if os(macOS)
-                if let url = lastRawCsvURL {
-                    Button {
-                        NSWorkspace.shared.activateFileViewerSelecting([url])
-                    } label: {
-                        Label("Reveal in Finder", systemImage: "folder")
-                            .padding(.horizontal, 6)
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(StrandPalette.accent)
-                }
-                #endif
-
-                Text("Dumps the last 24 hours of decoded per-sample sensor streams (heart rate, R-R, motion, steps, SpO₂, skin temperature, respiration, events) to a single CSV — all on \(Platform.deviceNounPhrase), nothing uploaded. Share it to help prototype and test sleep, activity and strength algorithms.")
-                    .font(StrandFont.caption)
-                    .foregroundStyle(StrandPalette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
     /// Export the last 24h of decoded sensor streams for the connected strap to a CSV, then save (macOS
     /// NSSavePanel) or share (iOS share sheet) — the same pattern as exportPuffinCaptures(). The store
     /// handle and the strap deviceId both come from the app's single "my-whoop" id.
@@ -1117,6 +974,9 @@ struct SettingsView: View {
     private func exportPuffinCaptures() {
         model.ble.flushPuffinCaptures()
         guard let src = live.puffinCaptureURL else { return }
+        // Suggest a friendly, timestamped name so a reporter saving several captures gets sortable,
+        // non-colliding files (#510) — e.g. noop-raw-capture-260617-1042.json.
+        let suggested = FileExport.timestampedName("noop-raw-capture", ext: "json")
         #if os(macOS)
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.json]
@@ -1133,8 +993,26 @@ struct SettingsView: View {
             showBackupAlert = true
         }
         #else
-        FileExport.exportFile(at: src)
+        FileExport.exportFile(at: src, suggestedName: suggested)
         #endif
+    }
+
+    /// One-tap matched-pair export (#510): export the raw puffin capture AND the strap log together,
+    /// both stamped with the same `yyMMdd-HHmm` minute so they're obviously a pair. Reuses the existing
+    /// export utilities — `FileExport.exportPair` shares both files in one iOS share sheet, and saves
+    /// each via its own NSSavePanel on macOS (no new file plumbing).
+    private func exportRawAndLog() {
+        model.ble.flushPuffinCaptures()
+        guard let capture = live.puffinCaptureURL else {
+            backupAlertTitle = "Nothing to export"
+            backupAlertMessage = "No raw capture has been recorded yet this session."
+            showBackupAlert = true
+            return
+        }
+        let stamp = FileExport.timestamp()
+        FileExport.exportPair(
+            file: capture, fileSuggestedName: "noop-raw-capture-\(stamp).json",
+            text: live.exportableLogText(), textSuggestedName: "noop-strap-log-\(stamp).txt")
     }
 
     #if os(macOS)
