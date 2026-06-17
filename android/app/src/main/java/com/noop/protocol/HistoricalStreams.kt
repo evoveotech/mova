@@ -275,12 +275,34 @@ private fun decodeWhoop5Historical(frame: ByteArray): Map<String, Any?>? {
     // @59 a per-step cadence-like byte (never 0; lower when moving faster). Raw — no unit asserted.
     frame.histU8(59)?.let { out["step_cadence"] = it }
     frame.histU8(63)?.let { if (it in 0..2) out["motion_wear_quality"] = it }
-    // skin temp: raw u16 (the store keeps it raw, /100 at display). Gate on a plausible thermal
-    // range using the SAME scale-agnostic predicate as Swift (Interpreter.swift:350-351): raw/128 in
-    // 5…45 °C. A tighter /100·20…45 band silently dropped valid early-donning samples (the 17.5 °C
-    // on-wrist warming curve) that Mac/iOS keep — the gate is only a garbage filter, the absolute
-    // scale lives in the consumer, so this keeps the three platforms' stored set identical. (Parity.)
-    frame.histU16(73)?.let { if ((it / 128.0) in 5.0..45.0) out["skin_temp_raw"] = it }
+    // Auxiliary thermal readings adjacent to the main skin-temperature register, read off a digital
+    // skin-temperature sensor. Carried raw; °C = raw/10. Signed i16, gated to a plausible thermal range
+    // so a wrong offset on an unmapped layout stores nothing rather than garbage.
+    frame.histI16(69)?.let { if ((it / 10.0) in 0.0..60.0) out["temp_aux_1_raw"] = it }
+    frame.histI16(71)?.let { if ((it / 10.0) in 0.0..60.0) out["temp_aux_2_raw"] = it }
+    // skin temp: raw u16 (the store keeps it raw, /100 at display). Gate on a plausible thermal range:
+    // °C = raw/100 — gives physiological worn temperatures (median ~34 °C across two straps), whereas a
+    // /128 reading lands at a non-physiological ~27 °C. The gate is only a garbage filter; the absolute
+    // scale lives in the consumer.
+    frame.histU16(73)?.let { if ((it / 100.0) in 5.0..45.0) out["skin_temp_raw"] = it }
+    // @75 a 16-bit status word; NOT a deep-sleep marker (low nibble 0 across observed records, equal
+    // awake/asleep — the "80=deep" reading is a misread).
+    frame.histU16(75)?.let { out["status_word"] = it }
+    // @77 / @79 two further 16-bit status words adjacent to @75; carried raw, meaning not pinned.
+    frame.histU16(77)?.let { out["status_word_1"] = it }
+    frame.histU16(79)?.let { out["status_word_2"] = it }
+    // @81 packs several band flags into one byte. High nibble (bits 4-5) tracks a scored night:
+    // 0 wake / 1 still / 2 asleep / 3 up. bits 2-3 a wake-quality field; bits 0-1 an on-wrist flag.
+    // Deep/REM/light are computed off-band, not here.
+    frame.histU8(81)?.let {
+        out["sleep_state"] = (it shr 4) and 3
+        out["wake_quality"] = (it shr 2) and 3
+        out["onwrist"] = it and 3
+    }
+    // @82 a single raw byte adjacent to the flag byte; carried raw, meaning not pinned.
+    frame.histU8(82)?.let { out["aux_byte_82"] = it }
+    // @113 a float32 (observed range ~ -5.3..0, 0 = unset); purpose unknown, carried raw.
+    frame.histF32(113)?.let { if (it.isFinite()) out["unknown_f32_113"] = it }
     return out
 }
 
