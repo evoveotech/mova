@@ -168,11 +168,12 @@ object AnalyticsEngine {
         // Default 0 keeps pure-function callers/tests on UTC; IntelligenceEngine passes the device's
         // real offset.
         tzOffsetSeconds: Long = 0L,
-        // WRIST_OFF event timestamps (unix seconds) for the off-wrist sleep backstop (#500). The
-        // HR-gap proxy in detectSleep is the primary guard; these explicit events are a bonus drop.
-        // Default empty keeps pure-function callers/tests event-free; IntelligenceEngine passes the
-        // night window's WRIST_OFF events.
-        wristOff: List<Long> = emptyList(),
+        // Off-wrist [start, end) intervals (unix seconds) for the off-wrist sleep backstop (#500),
+        // paired from WRIST_OFF/WRIST_ON events by [offWristIntervals]. The HR-gap proxy in detectSleep
+        // is the always-on guard; these explicit intervals sharpen it under the FRACTIONAL rule (#504) —
+        // a session is dropped only when its off-wrist coverage reaches maxOffWristSleepFraction. Default
+        // empty keeps pure-function callers/tests event-free; IntelligenceEngine passes the night window's intervals.
+        wristOff: List<Pair<Long, Long>> = emptyList(),
         // Personal sleep need (hours) for the Rest "duration vs need" component. null → 8 h default.
         // IntelligenceEngine refines it from the user's recent average asleep hours. (Charge/Effort/Rest)
         sleepNeedHours: Double? = null,

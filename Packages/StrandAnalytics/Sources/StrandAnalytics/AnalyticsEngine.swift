@@ -195,12 +195,14 @@ public enum AnalyticsEngine {
                                   // false-sleep guard (#90). Default 0 keeps pure-function callers/tests
                                   // on UTC; IntelligenceEngine passes the device's real offset.
                                   tzOffsetSeconds: Int = 0,
-                                  // WRIST_OFF event timestamps (unix seconds) for the off-wrist sleep
-                                  // backstop (#500). The HR-gap proxy in detectSleep is the primary
-                                  // guard; these explicit events are a bonus drop. Default empty keeps
-                                  // pure-function callers/tests event-free; IntelligenceEngine passes
-                                  // the night window's WRIST_OFF events.
-                                  wristOff: [Int] = [],
+                                  // Off-wrist `[start, end)` intervals (unix seconds) for the off-wrist
+                                  // sleep backstop (#500), paired from WRIST_OFF/WRIST_ON events by
+                                  // `offWristIntervals`. The HR-gap proxy in detectSleep is the always-on
+                                  // guard; these explicit intervals sharpen it under the FRACTIONAL rule
+                                  // (#504) — a session is dropped only when its off-wrist coverage reaches
+                                  // maxOffWristSleepFraction. Default empty keeps pure-function callers/
+                                  // tests event-free; IntelligenceEngine passes the night window's intervals.
+                                  wristOff: [(start: Int, end: Int)] = [],
                                   // Rest composite (Charge/Effort/Rest) personalization. Both default to
                                   // their neutral form so pure-function callers/tests get a well-defined
                                   // Rest from a single night; IntelligenceEngine refines them from history.
