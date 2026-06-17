@@ -169,6 +169,11 @@ final class IntelligenceEngine: ObservableObject {
             let grav = (try? await store.gravitySamples(deviceId: owner, from: from, to: to, limit: 200_000)) ?? []
             let steps = (try? await store.stepSamples(deviceId: owner, from: from, to: to, limit: 200_000)) ?? []
             let skin = (try? await store.skinTempSamples(deviceId: owner, from: from, to: to, limit: 200_000)) ?? []
+            // Wrist-wear events over the same window, paired into off-wrist intervals so the detector can
+            // reject off-wrist stillness as false sleep (#500). Empty when the strap emitted no wrist
+            // events (e.g. app not connected when it came off) — then analyzeDay's wear filter is a no-op.
+            let wristEvents = (try? await store.events(deviceId: owner, from: from, to: to, limit: 200_000)) ?? []
+            let offWrist = AnalyticsEngine.offWristIntervals(events: wristEvents, windowEnd: to)
 
             // Calendar-day window for the ADDITIVE daily totals (steps + calories). The night window
             // above is anchored to the current time-of-day and ends at dayStart+12h, so for a PAST
@@ -196,7 +201,8 @@ final class IntelligenceEngine: ObservableObject {
                                            dayGravity: dayGrav,
                                            skinTemp: skin,
                                            profile: up, baselines: baselines1, maxHROverride: maxHR,
-                                           tzOffsetSeconds: tzOffset)
+                                           tzOffsetSeconds: tzOffset,
+                                           offWrist: offWrist)
             }.value
             nightlyHrvByDay[res.daily.day] = res.daily.avgHrv
             nightlyRhrByDay[res.daily.day] = res.daily.restingHr.map(Double.init)

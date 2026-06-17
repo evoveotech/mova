@@ -14,6 +14,34 @@ import WhoopProtocol
 
 public enum AnalyticsEngine {
 
+    /// A detected sleep session is rejected as off-wrist (#500) when at least this fraction of its
+    /// duration overlaps a WRIST_OFF interval. Half lets a real night survive the strap being removed
+    /// shortly after waking, while an all-day desk session (≈1.0 overlap) is dropped.
+    public static let maxOffWristSleepFraction: Double = 0.5
+
+    /// Pair the strap's WRIST_OFF/WRIST_ON events into off-wrist `[start, end)` intervals for the sleep
+    /// detector's wear filter (#500). Each WRIST_OFF opens an interval that closes at the next WRIST_ON,
+    /// or at `windowEnd` if the strap is still off at the end of the read window. Events need not be
+    /// pre-sorted; kinds are formatted "NAME(n)" (e.g. "WRIST_OFF(10)"), matched by prefix. Repeated
+    /// OFFs/ONs without a partner are coalesced.
+    public static func offWristIntervals(events: [WhoopEvent], windowEnd: Int) -> [(start: Int, end: Int)] {
+        let wear = events
+            .filter { $0.kind.hasPrefix("WRIST_OFF") || $0.kind.hasPrefix("WRIST_ON") }
+            .sorted { $0.ts < $1.ts }
+        var intervals: [(start: Int, end: Int)] = []
+        var offStart: Int? = nil
+        for e in wear {
+            if e.kind.hasPrefix("WRIST_OFF") {
+                if offStart == nil { offStart = e.ts }            // ignore repeated OFFs
+            } else {                                              // WRIST_ON closes an open off-wrist span
+                if let s = offStart, e.ts > s { intervals.append((start: s, end: e.ts)) }
+                offStart = nil
+            }
+        }
+        if let s = offStart, windowEnd > s { intervals.append((start: s, end: windowEnd)) }
+        return intervals
+    }
+
     /// Baselines passed in by the caller (built from prior nights via Baselines).
     public struct ProfileBaselines: Sendable {
         public let hrv: BaselineState?
@@ -181,11 +209,28 @@ public enum AnalyticsEngine {
                                   //     regular). nil → the consistency term is neutral (0.5) since a single
                                   //     day carries no regularity signal — the caller supplies it from history.
                                   sleepNeedHours: Double = Rest.defaultNeedHours,
-                                  sleepConsistency: Double? = nil) -> DayResult {
+                                  sleepConsistency: Double? = nil,
+                                  // Off-wrist intervals (unix seconds) from the strap's WRIST_OFF/WRIST_ON
+                                  // events. A detected session covered mostly by off-wrist time is dropped:
+                                  // a strap sitting on a desk is perfectly still AND emits no live HR,
+                                  // which the detector otherwise reads as a resting "dip" and accepts as
+                                  // sleep (#500). Empty = no wear filtering, so the pure-function/test
+                                  // contract is unchanged.
+                                  offWrist: [(start: Int, end: Int)] = []) -> DayResult {
 
         // ── Sleep detection + staging ─────────────────────────────────────────
-        let allSessions = SleepStager.detectSleep(hr: hr, rr: rr, resp: resp, gravity: gravity,
-                                                  tzOffsetSeconds: tzOffsetSeconds)
+        let detected = SleepStager.detectSleep(hr: hr, rr: rr, resp: resp, gravity: gravity,
+                                               tzOffsetSeconds: tzOffsetSeconds)
+        // Drop sessions whose time is mostly off-wrist (#500): overlap fraction ≥ the threshold ⇒ the
+        // "sleep" is the strap off the wrist (still + no real HR), not the wearer asleep. A real night
+        // with the strap only briefly off (e.g. removed minutes after waking) overlaps little and stays.
+        let allSessions = offWrist.isEmpty ? detected : detected.filter { s in
+            let dur = max(1, s.end - s.start)
+            let off = offWrist.reduce(0) { acc, w in
+                acc + max(0, min(w.end, s.end) - max(w.start, s.start))
+            }
+            return Double(off) / Double(dur) < maxOffWristSleepFraction
+        }
         // Sessions attributed to `day` = those whose end falls on `day` (LOCAL day, #277). `day` is
         // the caller's local-day key; attribute by the same offset so the bucket and the key agree.
         let matched = allSessions.filter { dayString($0.end, offsetSec: tzOffsetSeconds) == day }
