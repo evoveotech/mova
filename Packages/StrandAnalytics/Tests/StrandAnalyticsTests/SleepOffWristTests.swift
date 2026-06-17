@@ -57,6 +57,34 @@ final class SleepOffWristTests: XCTestCase {
         return (start, end, hr, rr, grav)
     }
 
+    /// Faithful #500 reproduction: a strap on a desk DURING THE DAY — perfectly still gravity plus the
+    /// sparse low HR that BLE reconnect-flapping produces off-wrist — is wrongly detected as sleep. The
+    /// off-wrist filter must reject it. (Verified against the real SleepStager: dense or absent HR does
+    /// NOT trigger it; the sparse-flapping pattern does, and the session ends at the ~18:00 window edge.)
+    func testDaytimeOffWristFalseSleepIsRejected() {
+        let day = "2026-06-10"
+        let h = 3600, base = 1_749_513_600                 // 2026-06-10 00:00 UTC
+        let mornStart = base + 9 * h, offAt = base + 11 * h, end = base + 18 * h
+        var hr: [HRSample] = [], grav: [GravitySample] = []
+        for t in mornStart..<offAt {                       // worn, awake morning
+            hr.append(HRSample(ts: t, bpm: 68))
+            grav.append(GravitySample(ts: t, x: Double(t % 2) * 0.4, y: 0, z: 1))
+        }
+        for t in offAt..<end {                             // off-wrist desk: still + sparse flapping reads
+            grav.append(GravitySample(ts: t, x: 0, y: 0, z: 1))
+            if (t - offAt) % 180 == 0 { hr.append(HRSample(ts: t, bpm: 45)) }
+        }
+        // Reproduce the bug: with no wear info, the false daytime session is produced.
+        let bug = AnalyticsEngine.analyzeDay(day: day, hr: hr, gravity: grav, profile: UserProfile(age: 30))
+        XCTAssertGreaterThan(bug.sleepSessions.count, 0, "expected the unfixed false daytime session (#500)")
+        // Fixed: with the WRIST_OFF interval over the desk period, it is rejected.
+        let fixed = AnalyticsEngine.analyzeDay(day: day, hr: hr, gravity: grav,
+                                               profile: UserProfile(age: 30),
+                                               offWrist: [(start: offAt, end: end)])
+        XCTAssertEqual(fixed.sleepSessions.count, 0)
+        XCTAssertTrue(fixed.cachedSleep.isEmpty)
+    }
+
     func testBaselineNightProducesSession() {   // sanity: without off-wrist, the night is sleep
         let day = "2021-06-15"; let n = night(endDay: day, hours: 7)
         let r = AnalyticsEngine.analyzeDay(day: day, hr: n.hr, rr: n.rr, gravity: n.gravity,
