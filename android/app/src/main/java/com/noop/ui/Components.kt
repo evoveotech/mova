@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -856,45 +855,31 @@ fun GlowRing(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val stroke = lineWidth.toPx()
             val inset = stroke / 2f
-            // Always draw a CIRCLE: size the arc off the smaller box dimension and centre it, so a
-            // non-square box (e.g. a hero ring the Row squeezes horizontally) never renders an ellipse.
-            val d = minOf(size.width, size.height)
-            val arcSize = Size(d - stroke, d - stroke)
-            val tl = Offset((size.width - d) / 2f + inset, (size.height - d) / 2f + inset)
+            val arcSize = Size(size.width - stroke, size.height - stroke)
+            val tl = Offset(inset, inset)
             // Full-circle track so the arc reads as a fraction of a circle (like WHOOP).
             drawArc(
                 color = trackColor, startAngle = 0f, sweepAngle = 360f, useCenter = false,
                 topLeft = tl, size = arcSize, style = Stroke(width = stroke, cap = StrokeCap.Round),
             )
-            val sweep = animFraction.coerceIn(0f, 1f) * 360f
-            // Only draw the arc (+ its glow) when there's ACTUAL progress. A near-zero round-capped
-            // arc renders as a full visible dot at 12 o'clock on Android's Canvas (unlike iOS's
-            // sub-pixel `trim`), which read as the unwanted "dot" on empty / No-Data / Calibrating
-            // rings the maintainer flagged. Below the threshold we show just the clean full-circle
-            // track — exactly like the iOS GlowRing's empty state.
-            if (animFraction > 0.001f) {
-                // Tight glow — a wider, low-alpha arc under the crisp one (minSdk-safe, no RenderEffect).
-                // Gated on the dark canvas only, mirroring iOS AdditiveBloom hiding on the light field
-                // (on white it just smears the edge); the crisp arc carries the ring on its own there.
-                if (!Palette.isLight) {
-                    drawArc(
-                        color = color.copy(alpha = 0.45f), startAngle = -90f, sweepAngle = sweep, useCenter = false,
-                        topLeft = tl, size = arcSize, style = Stroke(width = stroke * 1.5f, cap = StrokeCap.Round),
-                    )
-                }
-                // The crisp, solid arc — from 12 o'clock clockwise.
-                drawArc(
-                    color = color, startAngle = -90f, sweepAngle = sweep, useCenter = false,
-                    topLeft = tl, size = arcSize, style = Stroke(width = stroke, cap = StrokeCap.Round),
-                )
-            }
+            val sweep = animFraction.coerceIn(0.0001f, 1f) * 360f
+            // Tight glow — a wider, low-alpha arc under the crisp one (minSdk-safe, no RenderEffect).
+            drawArc(
+                color = color.copy(alpha = 0.38f), startAngle = -90f, sweepAngle = sweep, useCenter = false,
+                topLeft = tl, size = arcSize, style = Stroke(width = stroke * 1.5f, cap = StrokeCap.Round),
+            )
+            // The crisp, solid arc — from 12 o'clock clockwise.
+            drawArc(
+                color = color, startAngle = -90f, sweepAngle = sweep, useCenter = false,
+                topLeft = tl, size = arcSize, style = Stroke(width = stroke, cap = StrokeCap.Round),
+            )
         }
         if (showsLabel) {
             Text(
                 text = format(animValue.toDouble()),
                 style = TextStyle(
                     fontWeight = FontWeight.Bold,
-                    fontSize = (diameter.value * 0.36f).sp,
+                    fontSize = (diameter.value * 0.34f).sp,
                     color = Palette.textPrimary,
                 ),
                 maxLines = 1,
