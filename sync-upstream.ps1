@@ -20,9 +20,11 @@ Write-Host "`n[3/9] Fetching upstream..." -ForegroundColor Yellow
 git fetch upstream
 
 # Check if upstream has new commits
-Write-Host "`n[4/9] Checking for new commits from upstream..." -ForegroundColor Yellow
+Write-Host "`n[4/11] Checking for new commits from upstream..." -ForegroundColor Yellow
+$CURRENT_BRANCH = git rev-parse --abbrev-ref HEAD
 $LOCAL = git rev-parse HEAD
 $UPSTREAM = git rev-parse upstream/main
+Write-Host "Current branch: $CURRENT_BRANCH"
 Write-Host "Local HEAD: $LOCAL"
 Write-Host "Upstream HEAD: $UPSTREAM"
 
@@ -137,4 +139,4 @@ if (Test-Path ".github/workflows/sync-upstream.yml") {
 
 Write-Host "`n[11/11] Sync Complete ===" -ForegroundColor Cyan
 Write-Host "Changes have been applied locally. Review the changes and push when ready:" -ForegroundColor Yellow
-Write-Host "  git push origin main" -ForegroundColor Green
+Write-Host "  git push origin $CURRENT_BRANCH" -ForegroundColor Green
