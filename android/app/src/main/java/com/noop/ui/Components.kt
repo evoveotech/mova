@@ -1045,12 +1045,6 @@ fun ScreenScaffold(
     title: String?,
     subtitle: String? = null,
     modifier: Modifier = Modifier,
-    // Top inset above the content. Defaults to the standard 28dp screen padding; a screen that
-    // supplies its own compact header (Today, title = null) can pass a smaller value to tighten the
-    // gap above its first element — Compose forbids negative padding, so this is how iOS's
-    // `.padding(top: -16)` tightening is expressed.
-    topPadding: Dp = 28.dp,
-    leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -1062,31 +1056,19 @@ fun ScreenScaffold(
             .padding(start = 28.dp, end = 28.dp, top = topPadding, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        // Compact top bar: an optional LEADING action (e.g. the Today profile avatar, mirroring iOS's
-        // avatar-leading header), the screen title/subtitle, then an optional trailing action (e.g. the
-        // Support heart on Today). Mirrors the iOS ScreenScaffold slots from the WHOOP-style redesign (#23).
-        // When BOTH title and subtitle are null the large-title header block is omitted entirely, so a
-        // screen can supply its own custom header in `content` (iOS Today's compact top bar) — mirroring
-        // the iOS ScreenScaffold which only renders the header `if title != nil || subtitle != nil`.
-        if (title != null || subtitle != null) {
-            Row(verticalAlignment = Alignment.Top) {
-                if (leading != null) {
-                    leading()
-                    Spacer(Modifier.width(12.dp))
+        // Compact top bar: the screen title/subtitle with an optional trailing action (e.g. the Support
+        // heart on Today). Mirrors the iOS ScreenScaffold trailing slot from the WHOOP-style redesign (#23).
+        Row(verticalAlignment = Alignment.Top) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(title, style = NoopType.title1, color = Palette.textPrimary)
+                if (subtitle != null) {
+                    Text(subtitle, style = NoopType.subhead, color = Palette.textSecondary)
                 }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    if (title != null) {
-                        Text(title, style = NoopType.title1, color = Palette.textPrimary)
-                    }
-                    if (subtitle != null) {
-                        Text(subtitle, style = NoopType.subhead, color = Palette.textSecondary)
-                    }
-                }
-                if (trailing != null) trailing()
             }
+            if (trailing != null) trailing()
         }
         content()
     }
