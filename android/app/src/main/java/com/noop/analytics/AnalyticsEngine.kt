@@ -1,6 +1,7 @@
 package com.noop.analytics
 
 import com.noop.data.DailyMetric
+import com.noop.data.EventRow
 import com.noop.data.GravitySample
 import com.noop.data.HrSample
 import com.noop.data.SkinTempSample
@@ -34,6 +35,33 @@ import kotlin.math.roundToLong
  * uses Int seconds.
  */
 object AnalyticsEngine {
+
+    /**
+     * Pair the strap's WRIST_OFF/WRIST_ON events into off-wrist [start, end) intervals for the sleep
+     * detector's fractional wear filter (#500; design credited to j0b-dev's #504). Each WRIST_OFF opens
+     * an interval that closes at the next WRIST_ON, or at [windowEnd] if the strap is still off at the
+     * end of the read window. Events need not be pre-sorted; kinds are formatted "NAME(n)" (e.g.
+     * "WRIST_OFF(10)"), matched by prefix. Repeated OFFs/ONs without a partner are coalesced. Mirrors Swift.
+     */
+    fun offWristIntervals(events: List<EventRow>, windowEnd: Long): List<Pair<Long, Long>> {
+        val wear = events
+            .filter { it.kind.startsWith("WRIST_OFF") || it.kind.startsWith("WRIST_ON") }
+            .sortedBy { it.ts }
+        val intervals = ArrayList<Pair<Long, Long>>()
+        var offStart: Long? = null
+        for (e in wear) {
+            if (e.kind.startsWith("WRIST_OFF")) {
+                if (offStart == null) offStart = e.ts            // ignore repeated OFFs
+            } else {                                             // WRIST_ON closes an open off-wrist span
+                val s = offStart
+                if (s != null && e.ts > s) intervals.add(s to e.ts)
+                offStart = null
+            }
+        }
+        val s = offStart
+        if (s != null && windowEnd > s) intervals.add(s to windowEnd)
+        return intervals
+    }
 
     // ─────────────────────────────────────────────────────────────────────────
     // Day-string helper (UTC YYYY-MM-DD), mirrors Swift AnalyticsEngine.isoDay.
@@ -140,6 +168,12 @@ object AnalyticsEngine {
         // Default 0 keeps pure-function callers/tests on UTC; IntelligenceEngine passes the device's
         // real offset.
         tzOffsetSeconds: Long = 0L,
+        // Off-wrist [start, end) intervals (unix seconds) for the off-wrist sleep backstop (#500),
+        // paired from WRIST_OFF/WRIST_ON events by [offWristIntervals]. The HR-gap proxy in detectSleep
+        // is the always-on guard; these explicit intervals sharpen it under the FRACTIONAL rule (#504) —
+        // a session is dropped only when its off-wrist coverage reaches maxOffWristSleepFraction. Default
+        // empty keeps pure-function callers/tests event-free; IntelligenceEngine passes the night window's intervals.
+        wristOff: List<Pair<Long, Long>> = emptyList(),
         // Personal sleep need (hours) for the Rest "duration vs need" component. null → 8 h default.
         // IntelligenceEngine refines it from the user's recent average asleep hours. (Charge/Effort/Rest)
         sleepNeedHours: Double? = null,
@@ -155,6 +189,7 @@ object AnalyticsEngine {
         // ── Sleep detection + staging ─────────────────────────────────────────
         val allSessions = SleepStager.detectSleep(
             hr = hr, rr = rr, resp = resp, gravity = gravity, tzOffsetSeconds = tzOffsetSeconds,
+            wristOff = wristOff,
         )
         // Sessions attributed to `day` = those whose end falls on `day` (LOCAL day, #277). `day` is
         // the caller's local-day key; attribute by the same offset so the bucket and the key agree.
@@ -287,29 +322,30 @@ object AnalyticsEngine {
         )
 
         // ── Steps (APPROXIMATE) ───────────────────────────────────────────────
-        // step_motion_counter@57 is a CUMULATIVE u16 running counter. The daily total is the SUM of
-        // positive consecutive deltas across the day's samples (already ts-ASC from the DAO). u16
-        // wraparound: a negative delta means the counter rolled past 65535, so add 65536. The day's
-        // read window may include adjacent-day samples, so filter to the LOCAL-day key
-        // dayString(ts, tzOffset)==day first (#277). ESTIMATE only — not cloud/clinical parity.
+        // step_motion_counter@57 is a CUMULATIVE u16 running counter (it climbs while you move, holds
+        // flat when still, and wraps at 65536). The daily total is the SUM of WRAP-AWARE increments of
+        // that counter across the time-ordered 1 Hz records (already ts-ASC from the DAO): delta =
+        // (cur - prev) and 0xFFFF. The first record has no predecessor (contributes 0). The day's read
+        // window may include adjacent-day samples, so filter to the LOCAL-day key
+        // dayString(ts, tzOffset)==day first (#277).
+        //
+        // Reading byte @57 ALONE and summing it (the old bug, #132/#276/#316: exzanimo saw ~24× too
+        // many steps) both ignored the high byte and summed a running total — exploding the count to
+        // ~10M/day. Decoding the full u16 and summing wrap-aware DELTAS yields a sane ~14k. ESTIMATE
+        // only — not cloud/clinical parity.
         val stepsTotal: Int? = run {
             // Prefer the full-calendar-day stream for the additive total; fall back to the
             // night-window stream when the caller didn't supply one (pure-function callers/tests).
             val sorted = (daySteps ?: steps).filter { dayString(it.ts, tzOffsetSeconds) == day }.sortedBy { it.ts }
             if (sorted.size < 2) return@run null
-            // A firmware reboot resets the counter and is byte-indistinguishable from a u16 wrap.
-            // A genuine wrap yields a SMALL corrected delta (the steps since the last record); a
-            // reset-from-low yields a huge one. Cap each corrected delta so a reboot can't inject
-            // tens of thousands of phantom steps (30k steps between two history records is
-            // implausible for any reasonable sampling cadence). Heuristic — partial, since a reset
-            // from a HIGH prior count still looks like a small wrap; tune once @57's cadence is
-            // validated on hardware.
-            val maxStepDelta = 30_000
+            // A delta this large is a big time-gap / disconnect boundary between sync sessions (or a
+            // firmware reboot, byte-indistinguishable from a wrap), NOT real steps — drop it so gaps
+            // don't inflate the total. Real 1 Hz motion never ticks this fast between adjacent records.
+            val maxStepDelta = 512
             var total = 0L
             for (i in 1 until sorted.size) {
-                var delta = sorted[i].counter - sorted[i - 1].counter
-                if (delta < 0) delta += 65_536 // u16 wraparound
-                if (delta in 1..maxStepDelta) total += delta // drop implausible deltas as resets
+                val delta = (sorted[i].counter - sorted[i - 1].counter) and 0xFFFF // wrap-aware u16 increment
+                if (delta in 1 until maxStepDelta) total += delta // ignore a delta >= 512 (gap/reset)
             }
             if (total <= 0L) return@run null
             // @57 counts motion ticks, not validated steps — the 5/MG counter overcounts. Divide

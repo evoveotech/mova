@@ -7,7 +7,7 @@ enum AppChangelog {
 
     /// Bump this when you add a release below. The "What's New" sheet shows automatically when the
     /// stored last-seen version is behind this. (Decoupled from the bundle version on purpose.)
-    static let currentVersion = "4.4.0"
+    static let currentVersion = "4.6.1"
 
     struct Release: Identifiable {
         let version: String
@@ -19,6 +19,70 @@ enum AppChangelog {
 
     /// Newest first.
     static let releases: [Release] = [
+        Release(
+            version: "4.6.1",
+            title: "NOOP has a new home",
+            date: "June 2026",
+            items: [
+                "**NOOP now lives at noop.fans.** After the project's GitHub was taken offline, NOOP moved to its own independent home — code, releases, the wiki and issues. **Settings → About** now links straight there, and **Check for updates** reads from the new home (if GitHub ever comes back it'll be kept as a mirror). Nothing on your device changed and everything keeps working — this just points the app at where the project lives now. Keeping it online costs real money, so if NOOP is useful to you, please consider a donation. #KeepNOOPAlive",
+            ]),
+        Release(
+            version: "4.6.0",
+            title: "Editable naps, a richer Trends report, and better debug export",
+            date: "June 2026",
+            items: [
+                "**Naps are now editable — and stay their own thing.** You can edit a detected nap's start and end times (NOOP re-stages it from your raw data and the correction sticks through future syncs), and manually add a nap the strap missed, right from the Sleep screen. Naps are always tracked as separate sessions from your main sleep, so the awake time between them is never mislabelled as light sleep. (#508)",
+                "**Trends report adds Workouts and Stress.** The exportable Trends report now leads with a **Workouts** row (your activity count over the range) and a **Stress** row (NOOP's 0–3 daily autonomic-load trend), each with its own averages and a measured-vs-computed note, alongside recovery, sleep, HRV and the rest. (#457)",
+                "**Better on-device debug export** (for the tinkerers): the in-app strap log now keeps a rolling **24 hours** (up from ~1h), exported logs and raw captures get a **date-stamped filename** so shares don't overwrite each other, and a new one-tap **\"Export raw + log\"** hands over both as a matched pair. (#510, thanks j0b-dev & maddognik for pushing the protocol work.)",
+            ]),
+        Release(
+            version: "4.5.5",
+            title: "Today's Effort no longer drops to zero",
+            date: "June 2026",
+            items: [
+                "**Fixed: the Effort number on Today could briefly show the right value, then fall to 0.** The live \"so far today\" Effort recalculation could under-read — especially on a WHOOP 5/MG with sparser heart rate, or after you'd logged a workout — and replace the real Effort you'd already earned. The gauge now never shows **less** than today's earned Effort. (#489 / #506)",
+                "**The strap log is now in Settings on iPhone too** (Settings → Strap → Copy / Save), matching Mac — so it's easy to grab for a bug report without hunting on the Live screen. (#509)",
+            ]),
+        Release(
+            version: "4.5.4",
+            title: "Find your strap log in Settings (macOS)",
+            date: "June 2026",
+            items: [
+                "Added a **Strap log** shortcut to **Settings → Strap** on Mac — Copy or Save the log right from Settings instead of hunting for it on the Live screen. It's the one thing needed to diagnose a bug, so it should be easy to reach.",
+            ]),
+        Release(
+            version: "4.5.3",
+            title: "Sleep fix for WHOOP 4.0 + accurate WHOOP 5/MG steps",
+            date: "June 2026",
+            items: [
+                "**WHOOP 4.0: a real night is no longer dropped.** The off-wrist guard added in 4.5.0 could mistake a 4.0's sparse, motion-reconstructed sleep heart-rate for time off the wrist and skip the whole night. It now only treats heart-rate gaps as \"off-wrist\" when your heart-rate is dense enough for a gap to actually mean something — so 4.0 nights track again, while the strap-on-a-desk case it was meant to catch still works. *(Thanks Mindfulpaths for catching it — #507.)*",
+                "**WHOOP 5/MG: steps are accurate now.** The strap's step counter is a *running total*, not a per-reading count — adding it up the old way could over-report steps many times over. NOOP now reads the full counter and adds only the real increases, so your daily step number is sane. It also reads a simple still / walking / running activity signal from the same data, with no cloud. *(Thanks j0b-dev for the analysis — #276 / #316.)*",
+            ]),
+        Release(
+            version: "4.5.2",
+            title: "Honest labelling for WHOOP 5/MG deep-data diagnostics",
+            date: "June 2026",
+            items: [
+                "Corrected the experimental WHOOP 5/MG \"deep data\" diagnostics wording. It used to announce *\"Deep data is flowing — please share your strap log!\"* when it saw certain frames — but we've since confirmed those frames are just **historical-sync data** (often another app pulling the strap's backlog over Bluetooth), **not** a separate live stream that the enable sequence unlocks. The counter and logs now say exactly that, so nobody's sent chasing a live unlock that isn't there. Purely a wording change — no behaviour difference. *(Thanks to community contributor j0b-dev — #494.)*",
+            ]),
+        Release(
+            version: "4.5.1",
+            title: "Sleep: keep real nights when the strap comes off",
+            date: "June 2026",
+            items: [
+                "A quick refinement to yesterday's off-wrist sleep fix. NOOP now only discards a sleep block when **most of it** (half or more) is off-wrist, rather than dropping it for any off-wrist gap at all. So a real night where you take the strap off shortly after waking is kept in full, while a strap left sitting still on a desk all day is still correctly ignored. *(Thanks to community contributor j0b-dev for the sharper approach.)*",
+            ]),
+        Release(
+            version: "4.5.0",
+            title: "WHOOP 5/MG deep-sync decode + sleep & workout fixes",
+            date: "June 2026",
+            items: [
+                "**More of your WHOOP 5/MG history now syncs.** Some nights were stored by the strap in newer record layouts (internally \"v20/v21\") that NOOP didn't recognise yet, so they were skipped and showed up as empty. Those now decode — so more of your 5/MG history comes through. We also pull richer detail from the existing records (higher-precision heart rate, step cadence, an extra skin-temperature channel) and corrected the skin-temperature scale so worn readings land where they should. *(Thanks to community contributor j0b-dev for the captured-frame analysis behind this.)*",
+                "**Sleep: no more daytime false sleep.** Time with the strap off your wrist — on the charger, or sat at a desk — could occasionally be logged as sleep. NOOP now spots those gaps (a long stretch with no real heart-rate signal, or an explicit off-wrist marker) and won't count them as sleep, day or night.",
+                "**Sleep: fixed a 6 PM wake-time clamp.** On some past nights your wake time could be reported as exactly 6 PM — an artefact of the read window ending there, not your real wake. Past nights now read through the full day so your true wake time shows.",
+                "**Workouts: Average HR always matches the trace.** A workout's Average HR is now always computed from the exact heart-rate samples behind the graph and zones, so the number and the chart can never drift apart.",
+                "Fixed a build warning and repaired the macOS/iOS download links for the 4.4.0 release.",
+            ]),
         Release(
             version: "4.4.0",
             title: "Classic chart colours — a throwback toggle",

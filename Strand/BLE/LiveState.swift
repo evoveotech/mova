@@ -122,9 +122,10 @@ public final class LiveState: ObservableObject {
     /// has ACKed since the last "Send enable sequence" tap — 15 means the strap accepted the whole
     /// sequence (hardware-confirmed: it returns a COMMAND_RESPONSE per flag). Reset on each new attempt.
     @Published public var r22FlagsAccepted: Int = 0
-    /// Count of LIVE type-0x2F deep biometric records seen this session OUTSIDE a history offload — i.e.
-    /// the R22 deep stream actually flowing in realtime. 0 with flags accepted = enable taken but no deep
-    /// data yet (keep wearing it). Any non-zero = the prize: deep packets to decode. Reset per session.
+    /// Count of type-0x2F records seen this session OUTSIDE our own history offload. #494 showed these are
+    /// historical-offload data (e.g. another BLE client pulling the strap's backlog over the shared notify
+    /// channel), NOT a separate live R22 stream — type-0x2F is only ever the historical offload. Kept as a
+    /// diagnostic counter, not a "deep stream unlocked" signal. Reset per session.
     @Published public var deepPacketsThisSession: Int = 0
 
     /// Optional hook invoked on every battery update (wired by LiveViewModel to the alert monitor).
@@ -189,9 +190,62 @@ public final class LiveState: ObservableObject {
         rrRecent.removeAll()
     }
 
+    /// Cap on the in-app strap-log ring buffer. Raised from the old ~1h (200 lines) to retain a rolling
+    /// ~24h of activity (#510 — maddognik's protocol RE wants a full day to correlate against): a busy
+    /// live session emits a few lines a minute, so 5,000 lines comfortably spans a day. Each line is a
+    /// short redacted string (~100 bytes), so the worst-case buffer is well under ~1 MB — bounded, never
+    /// unbounded. Drives the Live log card AND the shareable `exportableLogText()`.
+    static let maxLogLines = 5_000
+
     public func append(log line: String) {
         log.append(Self.redactPii(line))
-        if log.count > 200 { log.removeFirst(log.count - 200) }
+        if log.count > Self.maxLogLines { log.removeFirst(log.count - Self.maxLogLines) }
+    }
+
+    /// Scrub personal identifiers from a strap-log line so it's safe to share publicly (#445): BLE MAC
+    /// addresses are masked to their first + last byte, the WHOOP's SERIAL — carried in its device
+    /// name ("WHOOP 4C1594026") and tied to the owner's account — is removed, and the CoreBluetooth
+    /// peripheral identifier (a per-install random UUID iOS/macOS print in "Discovered …(<uuid>)" lines)
+    /// is masked. Applied at the single log sink (BLEManager + the generic-HR diagnostics both feed it).
+    /// MACs require colons, so hex command payloads are untouched; the dotted model names ("WHOOP
+    /// 4.0"/"5.0") don't match the serial pattern. The UUID rule deliberately KEEPS standard-BLE-base
+    /// UUIDs (…-0000-1000-8000-00805f9b34fb, e.g. the 0x2A37 HR characteristic) and the WHOOP vendor
+    /// service base (…-8d6d-82b8-614a-1c8cb0f8dcc6) — those are public, identical on every strap, and
+    /// are exactly the GATT diagnostics a shared log needs to be useful (#421). Thanks @ujix (#447) for
+    /// catching the peripheral-UUID leak; this is a targeted form so we don't redact the service UUIDs.
+    static func redactPii(_ s: String) -> String {
+        var out = s
+        out = out.replacingOccurrences(
+            of: "([0-9A-Fa-f]{2}):[0-9A-Fa-f]{2}:[0-9A-Fa-f]{2}:[0-9A-Fa-f]{2}:[0-9A-Fa-f]{2}:([0-9A-Fa-f]{2})",
+            with: "$1:••:••:••:••:$2", options: .regularExpression)
+        out = out.replacingOccurrences(
+            of: "WHOOP (\\d[0-9A-Za-z]{5,})", with: "WHOOP <serial>", options: .regularExpression)
+        // Mask a CoreBluetooth peripheral UUID, but NOT a standard-BLE / WHOOP-vendor service UUID.
+        out = out.replacingOccurrences(
+            of: "(?![0-9A-Fa-f]{8}-(?:0000-1000-8000-00805f9b34fb|8d6d-82b8-614a-1c8cb0f8dcc6))[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}",
+            with: "<device>", options: [.regularExpression, .caseInsensitive])
+        return out
+    }
+
+    /// The full, shareable strap log for a bug report (issue #17): a header carrying the app version,
+    /// OS, and — on iOS — the environment diagnostics that actually cause issues, followed by the live
+    /// session log. Shared so BOTH the Live screen's log card AND a macOS Settings shortcut (#507 — a 4.0
+    /// owner couldn't find the log on Mac) build the SAME text. Call on the main thread (button taps).
+    func exportableLogText() -> String {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        #if os(iOS)
+        let osName = "iOS"
+        #else
+        let osName = "macOS"
+        #endif
+        var header = "NOOP strap log — \(osName)\nApp: \(v)\n\(osName): "
+            + ProcessInfo.processInfo.operatingSystemVersionString + "\n"
+        #if os(iOS)
+        let diagLines = IOSDiagnostics.capture().summaryLines()
+        if !diagLines.isEmpty { header += diagLines.joined(separator: "\n") + "\n" }
+        #endif
+        header += String(repeating: "-", count: 40) + "\n"
+        return header + log.joined(separator: "\n")
     }
 
     /// Scrub personal identifiers from a strap-log line so it's safe to share publicly (#445): BLE MAC

@@ -1080,13 +1080,13 @@ fun SettingsScreen(vm: AppViewModel) {
                     }
                     if (live.deepPacketsThisSession > 0) {
                         Text(
-                            "🎯 Deep data is flowing — ${live.deepPacketsThisSession} R22 packet(s) this session. Please share your strap log!",
+                            "${live.deepPacketsThisSession} type-0x2F historical-offload frame(s) seen outside our sync — these are history (e.g. another app pulling the strap's backlog), not a live R22 stream (#494).",
                             style = NoopType.caption,
-                            color = Palette.statusPositive,
+                            color = Palette.textSecondary,
                         )
                     } else if (live.r22FlagsAccepted >= 15) {
                         Text(
-                            "Flags accepted, but no deep packets yet — keep the strap on for a couple of minutes, then share your strap log on #174.",
+                            "Flags accepted, but the enable sequence doesn't start a separate live stream — the deep records arrive as part of the normal history sync (#494).",
                             style = NoopType.caption,
                             color = Palette.textTertiary,
                         )
@@ -1132,6 +1132,15 @@ fun SettingsScreen(vm: AppViewModel) {
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.textSecondary),
                 ) { Text("Share 5/MG capture (for the decode effort)", style = NoopType.captionNumber) }
+
+                // One-tap "matched pair" export (#510): hands a reporter BOTH the raw capture file and
+                // the strap log together (timestamped, same minute) so a protocol-mapping issue arrives
+                // with the frames AND the context that produced them.
+                OutlinedButton(
+                    onClick = { LogExport.shareRawAndLog(context, vm.ble.exportLogText()) },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.textSecondary),
+                ) { Text("Export raw + log (matched pair)", style = NoopType.captionNumber) }
 
                 // Diagnostics: dump the decoded per-sample sensor streams (last 24h) to one long-format
                 // CSV so power users / external devs can prototype sleep/activity/VBT algorithms on real
@@ -1227,7 +1236,36 @@ fun SettingsScreen(vm: AppViewModel) {
                     StatePill("v${BuildConfig.VERSION_NAME}", tone = StrandTone.Neutral, showsDot = false)
                 }
 
-                // Check for updates — a single, user-initiated call to GitHub's public releases API
+                // Project home — NOOP's code, releases, issues and wiki now live on its own
+                // independent forge at noop.fans (after the project's GitHub was suspended).
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Palette.accent.copy(alpha = 0.10f))
+                        .border(1.dp, Palette.accent.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
+                        .clickable {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://noop.fans/NoopApp/noop"))
+                            try {
+                                context.startActivity(intent)
+                            } catch (_: ActivityNotFoundException) {
+                                Toast.makeText(context, "noop.fans/NoopApp/noop", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                        .semantics { contentDescription = "Project home and source at noop.fans" },
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Project home & source", style = NoopType.body, color = Palette.textPrimary)
+                        Text(
+                            "noop.fans — code, releases, issues and the wiki.",
+                            style = NoopType.caption,
+                            color = Palette.textTertiary,
+                        )
+                    }
+                }
+
+                // Check for updates — a single, user-initiated call to the project's public releases API (noop.fans)
                 // when the button is tapped. No background polling, no auto-update; nothing about you
                 // is sent. Android already holds INTERNET (for the opt-in Coach), so this adds nothing.
                 var updChecking by remember { mutableStateOf(false) }
