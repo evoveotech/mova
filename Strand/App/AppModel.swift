@@ -604,6 +604,7 @@ final class AppModel: ObservableObject {
         case .buzzBack: buzz(loops: 1)
         case .markMoment: markMoment()
         case .sleepMark: markSleep()
+        case .hapticClock: ble.buzzTimeNow(is24h: Self.localeUses24HourClock)
         case .runShortcut: MacActions.runShortcut(shortcut)
         }
     }
