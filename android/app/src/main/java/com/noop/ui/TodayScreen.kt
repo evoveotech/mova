@@ -669,61 +669,64 @@ private fun ScoreHeroRow(
                 .fillMaxWidth()
                 .padding(horizontal = Metrics.gap, vertical = Metrics.space18),
         ) {
-            // Centre (hero) ring sized off width; the flanking rings are ~66% of it. The trio is grouped
-            // tightly and centred, bottom-aligned so the larger Charge ring rises above its neighbours.
-            // Size off the width LESS the two inter-ring gaps so centre + 2×side + 2×gap all fit — else the
-            // Row squeezes the last (Effort) column and its ring renders as an ellipse. (GlowRing is also
-            // hardened to stay circular in a non-square box, but fitting keeps the trio equal-sized.)
-            val ringGap = 16.dp
-            val center = ((maxWidth - ringGap * 2) / 2.4f).coerceIn(108.dp, 148.dp)
-            val side = center * 0.66f
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ringGap, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                // REST — sleep composite 0–100, reusing the recovery ring's colour scale.
-                HeroRingColumn(domain = DomainTheme.Rest, onInfo = { onScoreInfo(ScoreSection.REST) }) {
-                    Box(contentAlignment = Alignment.Center) {
-                        GlowRing(
-                            fraction = ((restScore ?: 0.0) / 100.0).toFloat(),
-                            value = restScore ?: 0.0,
-                            color = Palette.recoveryColor(restScore ?: 0.0),
-                            diameter = side,
-                            lineWidth = side * 0.085f,
-                            showsLabel = restScore != null,
-                        )
-                        if (restScore == null) RingNoData()
-                    }
+            // CHARGE — recovery 0–100. Honest empty / calibrating overlay when null. The ring
+            // diameter is supplied by the cell so three gauges always fit a phone width.
+            HeroScoreCell(
+                modifier = Modifier.weight(1f),
+                domain = DomainTheme.Charge,
+                onInfo = { onScoreInfo(ScoreSection.CHARGE) },
+            ) { ringDiameter ->
+                Box(contentAlignment = Alignment.Center) {
+                    GlowRing(
+                        fraction = ((recovery ?: 0.0) / 100.0).toFloat(),
+                        value = recovery ?: 0.0,
+                        color = Palette.recoveryColor(recovery ?: 0.0),
+                        diameter = ringDiameter,
+                        lineWidth = ringDiameter * 0.10f,
+                        showsLabel = recovery != null,
+                    )
+                    if (recovery == null) RingEmptyOverlay(recoveryCalibration)
                 }
-                // CHARGE — recovery 0–100, the enlarged hero ring. Honest empty / calibrating overlay.
-                HeroRingColumn(domain = DomainTheme.Charge, onInfo = { onScoreInfo(ScoreSection.CHARGE) }) {
-                    Box(contentAlignment = Alignment.Center) {
-                        GlowRing(
-                            fraction = ((recovery ?: 0.0) / 100.0).toFloat(),
-                            value = recovery ?: 0.0,
-                            color = Palette.recoveryColor(recovery ?: 0.0),
-                            diameter = center,
-                            lineWidth = center * 0.085f,
-                            showsLabel = recovery != null,
-                        )
-                        if (recovery == null) RingEmptyOverlay(recoveryCalibration)
-                    }
+            }
+            // EFFORT — strain on the gauge, honouring the 0–100 / WHOOP-0–21 toggle (#313). The stored
+            // strain is on NOOP's 0–100 Effort axis; render it on the user's selected scale so the arc,
+            // centre number and "of N" caption all match the rest of the app's Effort read-outs.
+            val effortOutOf = if (effortScale == EffortScale.WHOOP) 21.0 else 100.0
+            HeroScoreCell(
+                modifier = Modifier.weight(1f),
+                domain = DomainTheme.Effort,
+                onInfo = { onScoreInfo(ScoreSection.EFFORT) },
+            ) { ringDiameter ->
+                Box(contentAlignment = Alignment.Center) {
+                    val effortVal = strain?.let { UnitFormatter.effortValue(it, effortScale) } ?: 0.0
+                    GlowRing(
+                        fraction = (if (effortOutOf > 0) effortVal / effortOutOf else 0.0).toFloat(),
+                        value = effortVal,
+                        color = Palette.effortTint((strain ?: 0.0) / 100.0),
+                        diameter = ringDiameter,
+                        lineWidth = ringDiameter * 0.10f,
+                        showsLabel = strain != null,
+                        format = { if (effortScale == EffortScale.WHOOP) String.format("%.1f", it) else it.toInt().toString() },
+                    )
+                    if (strain == null) RingNoData()
                 }
-                // EFFORT — strain on the gauge, on the user's selected scale.
-                HeroRingColumn(domain = DomainTheme.Effort, onInfo = { onScoreInfo(ScoreSection.EFFORT) }) {
-                    Box(contentAlignment = Alignment.Center) {
-                        GlowRing(
-                            fraction = (if (effortOutOf > 0) effortVal / effortOutOf else 0.0).toFloat(),
-                            value = effortVal,
-                            color = Palette.effortTint((strain ?: 0.0) / 100.0),
-                            diameter = side,
-                            lineWidth = side * 0.085f,
-                            showsLabel = strain != null,
-                            format = { if (effortScale == EffortScale.WHOOP) String.format("%.1f", it) else it.toInt().toString() },
-                        )
-                        if (strain == null) RingNoData()
-                    }
+            }
+            // REST — sleep composite 0–100, reusing the recovery ring's scale.
+            HeroScoreCell(
+                modifier = Modifier.weight(1f),
+                domain = DomainTheme.Rest,
+                onInfo = { onScoreInfo(ScoreSection.REST) },
+            ) { ringDiameter ->
+                Box(contentAlignment = Alignment.Center) {
+                    GlowRing(
+                        fraction = ((restScore ?: 0.0) / 100.0).toFloat(),
+                        value = restScore ?: 0.0,
+                        color = Palette.recoveryColor(restScore ?: 0.0),
+                        diameter = ringDiameter,
+                        lineWidth = ringDiameter * 0.10f,
+                        showsLabel = restScore != null,
+                    )
+                    if (restScore == null) RingNoData()
                 }
             }
         }
