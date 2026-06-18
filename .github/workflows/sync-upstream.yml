@@ -84,6 +84,22 @@ jobs:
           # Continue rebase
           git rebase --continue || true
 
+      - name: Apply evoveo identifier changes
+        if: steps.check_upstream.outputs.has_changes == 'true'
+        run: |
+          echo "Applying evoveo identifier changes..."
+          # Update StrandiOSShared/WidgetSnapshot.swift
+          sed -i 's/group\.com\.noopapp\.noop/group.com.evoveo.noop/g' StrandiOSShared/WidgetSnapshot.swift
+          # Update project.yml
+          sed -i 's/group\.com\.noopapp\.noop/group.com.evoveo.noop/g' project.yml
+          sed -i 's/com\.noopapp\.noop/com.evoveo.noop/g' project.yml
+          sed -i 's/com\.evoveo\.noops/com.evoveo.noop/g' project.yml
+          # Remove Data/AppleDemoSeeder.swift from macOS target in project.yml
+          sed -i '/- "Data\/AppleDemoSeeder.swift"/d' project.yml
+          # Commit the changes
+          git add StrandiOSShared/WidgetSnapshot.swift project.yml
+          git commit -m "Apply evoveo identifier changes after upstream sync [skip ci]" || true
+
       - name: Push changes
         if: steps.check_upstream.outputs.has_changes == 'true'
         run: |
