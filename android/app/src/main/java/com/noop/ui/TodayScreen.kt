@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -518,18 +517,59 @@ fun TodayScreen(
             onOpenSettings = onOpenSettings,
         )
 
-        // Recording status (COMPONENT 3): an honest "is it actually working?" chip — Recording while the
-        // strap is connected and a live HR is streaming, else "Last synced Xm ago" from the last offload,
-        // else "Not recording" (tap to connect). Today only — a past day isn't "recording". The minute
-        // count reads from the BLE lastSyncAt; recomputed against the wall clock each emission.
-        if (selectedDayOffset == 0) {
-            val recordingState = recordingStateFor(
-                connected = live.connected,
-                liveHeartRate = live.heartRate,
-                lastSyncAtSec = live.lastSyncAt,
-                nowSec = System.currentTimeMillis() / 1000,
-            )
-            RecordingStatusChip(state = recordingState, onConnect = onOpenSettings)
+    ScreenScaffold(
+        title = "Control Center",
+        subtitle = "Your day, read in full",
+        trailing = {
+            // Support heart in the compact top bar (the WHOOP-style redesign moved it off the old
+            // "At a glance" hero header). The donation entry point — keep it discoverable.
+            IconButton(onClick = onSupport, modifier = Modifier.size(Metrics.iconButton)) {
+                Icon(
+                    Icons.Filled.Favorite,
+                    contentDescription = "Support NOOP",
+                    tint = Palette.metricRose,
+                    modifier = Modifier.size(Metrics.iconSmall),
+                )
+            }
+        },
+    ) {
+        // Live battery (when connected) + the recorded-nights streak, right-aligned above the day
+        // selector. Both icons carry a spoken contentDescription so the row reads cleanly aloud.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (live.connected && live.batteryPct != null) {
+                val batteryPct = live.batteryPct!!.roundToInt()
+                Icon(
+                    Icons.Filled.Battery5Bar,
+                    contentDescription = "Strap battery $batteryPct percent",
+                    tint = Palette.textTertiary,
+                    modifier = Modifier.size(14.dp),
+                )
+                Text(
+                    "$batteryPct%",
+                    style = NoopType.footnote,
+                    color = Palette.textTertiary,
+                    modifier = Modifier.padding(start = Metrics.space2, end = Metrics.space12),
+                )
+            }
+            if (nightStreakLen > 0) {
+                val streakColor = if (nightStreakLen >= 2) Palette.statusCritical else Palette.textTertiary
+                Icon(
+                    Icons.Filled.LocalFireDepartment,
+                    contentDescription = "$nightStreakLen night recording streak",
+                    tint = streakColor,
+                    modifier = Modifier.size(14.dp),
+                )
+                Text(
+                    "$nightStreakLen",
+                    style = NoopType.footnote,
+                    color = streakColor,
+                    modifier = Modifier.padding(start = Metrics.space2),
+                )
+            }
         }
 
         // One-time "New here?" card pointing at the scoring guide. Opening the guide marks it seen for
@@ -615,18 +655,10 @@ fun TodayScreen(
 
         // The plain-English read-out — the gold Synthesis card — carries the greeting + the
         // SOLID/CALIBRATING data-confidence pill in its top-right. Mirrors the iOS Synthesis InsightCard.
-        // Carries the last scored day's read at the rollover (#543) so it doesn't blank to "No Data".
         SynthesisHeroCard(
             day = displayMetric,
             recoveryCalibration = recoveryCalibration,
-            carriedDay = lastScoredRecoveryDay,
         )
-
-        // Provenance (COMPONENT 4) now rides UNDER each hero ring as a per-metric badge (Charge names the
-        // recovery winner, Rest names the sleep_performance winner), resolved field-by-field per
-        // WhoopRepository.mergeDaily, so an imported metric on an otherwise-computed day is labelled
-        // honestly rather than under one blanket day-level deviceId. See ScoreHeroRow + HeroRingColumn.
-        // Mirrors the iOS Today lane, which badges each ring's real winner and has no separate day badge.
 
         // Honest "why is Effort 0?" caption (#482/#480) — only when today's Effort is a real
         // near-zero (HR present but never crossed the cardio zone), so a calm day reads as explained
@@ -661,14 +693,11 @@ fun TodayScreen(
 
         // The three hero vitals — HRV / Resting HR / Respiratory — re-homed below the ring hero now that
         // the big RecoveryRing card (which used to carry them) is gone. Mirrors the iOS metric rows.
-        // Carries the last scored day's vitals (with a "Last night · <date>" footnote) at the rollover so
-        // they don't blank to "No Data" while live HR ticks (#543).
-        HeroMetricRows(day = displayMetric, carriedDay = lastScoredRecoveryDay)
+        HeroMetricRows(day = displayMetric)
 
         // CONTRIBUTORS (README screen #5, recovery detail) — what drove today's Charge, as labelled
         // progress bars (HRV / Resting HR / Sleep / Respiratory) in the shared stage/zone bar style.
-        // Carries the last scored day at the rollover so the bars don't all read "No Data" (#543).
-        RecoveryContributorsSection(day = displayMetric, carriedDay = lastScoredRecoveryDay)
+        RecoveryContributorsSection(day = displayMetric)
 
         // READINESS — on-device training-readiness synthesis (HRV / resting-HR / load).
         // Mirrors the macOS readinessSection: rendered only once there's enough history. When today isn't
@@ -948,182 +977,6 @@ private fun dayNavShortLabel(selectedOffset: Int, selectedDay: LocalDate): Strin
     else -> selectedDay.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.US))
 }
 
-@Composable
-private fun TodayTopBar(
-    dayLabel: String,
-    selectedDay: LocalDate,
-    canGoNewer: Boolean,
-    onOlder: () -> Unit,
-    onNewer: () -> Unit,
-    onPickDay: (Int) -> Unit,
-    updateStore: UpdateStore?,
-    onOpenUpdates: () -> Unit,
-    onQuickActions: () -> Unit,
-    onOpenSettings: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var showPicker by remember { mutableStateOf(false) }
-    if (showPicker) {
-        val context = LocalContext.current
-        DisposableEffect(selectedDay) {
-            val cal = Calendar.getInstance().apply {
-                set(selectedDay.year, selectedDay.monthValue - 1, selectedDay.dayOfMonth)
-            }
-            // Anchor the offset to the LOGICAL day (matches selectedDayOffset's anchor) so a picked date
-            // resolves to the same row the header is labelling — never drifting against LocalDate.now().
-            val anchor = logicalDayNow()
-            val dialog = DatePickerDialog(
-                context,
-                { _, year, month, day ->
-                    val picked = LocalDate.of(year, month + 1, day)
-                    val offset = ChronoUnit.DAYS.between(picked, anchor).toInt().coerceAtLeast(0)
-                    onPickDay(offset)
-                    showPicker = false
-                },
-                cal.get(Calendar.YEAR),
-                cal.get(Calendar.MONTH),
-                cal.get(Calendar.DAY_OF_MONTH),
-            ).apply {
-                datePicker.maxDate = System.currentTimeMillis()
-                setOnDismissListener { showPicker = false }
-            }
-            dialog.show()
-            onDispose { runCatching { dialog.dismiss() } }
-        }
-    }
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(36.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        // Centre — the day navigator: ‹ chevron · bold tappable label (opens the date picker) · chevron ›.
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Metrics.space8),
-        ) {
-            TopNavChevron(Icons.Filled.ChevronLeft, enabled = true, label = "Previous day", onClick = onOlder)
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(Metrics.cornerSm))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClickLabel = "Pick a date",
-                        onClick = { showPicker = true },
-                    ),
-            ) {
-                Text(
-                    dayLabel,
-                    style = NoopType.title2.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp),
-                    color = Palette.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            TopNavChevron(
-                Icons.Filled.ChevronRight,
-                enabled = canGoNewer,
-                label = "Next day",
-                onClick = { if (canGoNewer) onNewer() },
-            )
-        }
-        // Sides — profile/settings (leading) + the bell → + cluster (trailing). The strap-battery
-        // reading lives on the dashboard Sources row (#57 removed the duplicate header badge that
-        // overlapped the centred day-nav label).
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(Metrics.iconButton)
-                    .clip(CircleShape)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onOpenSettings,
-                    )
-                    .semantics { contentDescription = "Profile and settings" },
-                contentAlignment = Alignment.Center,
-            ) {
-                ProfileAvatar(size = 26.dp)
-            }
-            Spacer(Modifier.weight(1f))
-            // The Updates "ringer" — before the +. Bell with a gold unread badge.
-            if (updateStore != null) {
-                UpdateBell(unreadCount = updateStore.unreadCount, onClick = onOpenUpdates)
-                Spacer(Modifier.width(Metrics.space8))
-            }
-            QuickActionDisc(onClick = onQuickActions)
-        }
-    }
-}
-
-/** A 36dp chevron hit-target for the header day-nav: accent when enabled, tertiary when disabled. */
-@Composable
-private fun TopNavChevron(
-    icon: ImageVector,
-    enabled: Boolean,
-    label: String,
-    onClick: () -> Unit,
-) {
-    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(Metrics.iconButton)) {
-        Icon(
-            icon,
-            contentDescription = label,
-            tint = if (enabled) Palette.accent else Palette.textTertiary,
-            modifier = Modifier.size(Metrics.iconSmall),
-        )
-    }
-}
-
-/** In-content Support card (iOS supportRow): heart.fill in metricRose, the donation copy, a chevron.
- *  The whole card is the tap target. Lives near the donation nudge in the Today flow. */
-@Composable
-private fun SupportRow(onSupport: () -> Unit) {
-    NoopCard(
-        modifier = Modifier
-            .clip(RoundedCornerShape(Metrics.cardRadius))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onSupport,
-            )
-            .semantics { contentDescription = "Support NOOP — donate or get in touch" },
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Metrics.space14),
-        ) {
-            Icon(
-                Icons.Filled.Favorite,
-                contentDescription = null,
-                tint = Palette.metricRose,
-                modifier = Modifier.size(Metrics.iconSmall),
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(Metrics.space4),
-            ) {
-                Text("Support NOOP", style = NoopType.headline, color = Palette.textPrimary)
-                Text(
-                    "Donate or get in touch — totally optional.",
-                    style = NoopType.subhead,
-                    color = Palette.textSecondary,
-                )
-            }
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = Palette.textTertiary,
-                modifier = Modifier.size(Metrics.iconSmall),
-            )
-        }
-    }
-}
-
 // MARK: - Score hero row — three Charge / Effort / Rest score rings, Charge centred + enlarged
 //
 // The WHOOP-style Today hero (#23): the three daily scores as animated [GlowRing]s floating on a
@@ -1174,64 +1027,57 @@ private fun ScoreHeroRow(
                 .fillMaxWidth()
                 .padding(horizontal = Metrics.gap, vertical = Metrics.space18),
         ) {
-            // CHARGE — recovery 0–100. Honest empty / calibrating overlay when null. The ring
-            // diameter is supplied by the cell so three gauges always fit a phone width.
-            HeroScoreCell(
-                modifier = Modifier.weight(1f),
-                domain = DomainTheme.Charge,
-                onInfo = { onScoreInfo(ScoreSection.CHARGE) },
-            ) { ringDiameter ->
-                Box(contentAlignment = Alignment.Center) {
-                    GlowRing(
-                        fraction = ((recovery ?: 0.0) / 100.0).toFloat(),
-                        value = recovery ?: 0.0,
-                        color = Palette.recoveryColor(recovery ?: 0.0),
-                        diameter = ringDiameter,
-                        lineWidth = ringDiameter * 0.10f,
-                        showsLabel = recovery != null,
-                    )
-                    if (recovery == null) RingEmptyOverlay(recoveryCalibration)
+            // Centre (hero) ring sized off width; the flanking rings are ~66% of it. The trio is grouped
+            // tightly and centred, bottom-aligned so the larger Charge ring rises above its neighbours.
+            val center = ((maxWidth - 12.dp) / 2.3f).coerceIn(110.dp, 150.dp)
+            val side = center * 0.66f
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                // REST — sleep composite 0–100, reusing the recovery ring's colour scale.
+                HeroRingColumn(domain = DomainTheme.Rest, onInfo = { onScoreInfo(ScoreSection.REST) }) {
+                    Box(contentAlignment = Alignment.Center) {
+                        GlowRing(
+                            fraction = ((restScore ?: 0.0) / 100.0).toFloat(),
+                            value = restScore ?: 0.0,
+                            color = Palette.recoveryColor(restScore ?: 0.0),
+                            diameter = side,
+                            lineWidth = side * 0.085f,
+                            showsLabel = restScore != null,
+                        )
+                        if (restScore == null) RingNoData()
+                    }
                 }
-            }
-            // EFFORT — strain on the gauge, honouring the 0–100 / WHOOP-0–21 toggle (#313). The stored
-            // strain is on NOOP's 0–100 Effort axis; render it on the user's selected scale so the arc,
-            // centre number and "of N" caption all match the rest of the app's Effort read-outs.
-            val effortOutOf = if (effortScale == EffortScale.WHOOP) 21.0 else 100.0
-            HeroScoreCell(
-                modifier = Modifier.weight(1f),
-                domain = DomainTheme.Effort,
-                onInfo = { onScoreInfo(ScoreSection.EFFORT) },
-            ) { ringDiameter ->
-                Box(contentAlignment = Alignment.Center) {
-                    val effortVal = strain?.let { UnitFormatter.effortValue(it, effortScale) } ?: 0.0
-                    GlowRing(
-                        fraction = (if (effortOutOf > 0) effortVal / effortOutOf else 0.0).toFloat(),
-                        value = effortVal,
-                        color = Palette.effortTint((strain ?: 0.0) / 100.0),
-                        diameter = ringDiameter,
-                        lineWidth = ringDiameter * 0.10f,
-                        showsLabel = strain != null,
-                        format = { if (effortScale == EffortScale.WHOOP) String.format("%.1f", it) else it.toInt().toString() },
-                    )
-                    if (strain == null) RingNoData()
+                // CHARGE — recovery 0–100, the enlarged hero ring. Honest empty / calibrating overlay.
+                HeroRingColumn(domain = DomainTheme.Charge, onInfo = { onScoreInfo(ScoreSection.CHARGE) }) {
+                    Box(contentAlignment = Alignment.Center) {
+                        GlowRing(
+                            fraction = ((recovery ?: 0.0) / 100.0).toFloat(),
+                            value = recovery ?: 0.0,
+                            color = Palette.recoveryColor(recovery ?: 0.0),
+                            diameter = center,
+                            lineWidth = center * 0.085f,
+                            showsLabel = recovery != null,
+                        )
+                        if (recovery == null) RingEmptyOverlay(recoveryCalibration)
+                    }
                 }
-            }
-            // REST — sleep composite 0–100, reusing the recovery ring's scale.
-            HeroScoreCell(
-                modifier = Modifier.weight(1f),
-                domain = DomainTheme.Rest,
-                onInfo = { onScoreInfo(ScoreSection.REST) },
-            ) { ringDiameter ->
-                Box(contentAlignment = Alignment.Center) {
-                    GlowRing(
-                        fraction = ((restScore ?: 0.0) / 100.0).toFloat(),
-                        value = restScore ?: 0.0,
-                        color = Palette.recoveryColor(restScore ?: 0.0),
-                        diameter = ringDiameter,
-                        lineWidth = ringDiameter * 0.10f,
-                        showsLabel = restScore != null,
-                    )
-                    if (restScore == null) RingNoData()
+                // EFFORT — strain on the gauge, on the user's selected scale.
+                HeroRingColumn(domain = DomainTheme.Effort, onInfo = { onScoreInfo(ScoreSection.EFFORT) }) {
+                    Box(contentAlignment = Alignment.Center) {
+                        GlowRing(
+                            fraction = (if (effortOutOf > 0) effortVal / effortOutOf else 0.0).toFloat(),
+                            value = effortVal,
+                            color = Palette.effortTint((strain ?: 0.0) / 100.0),
+                            diameter = side,
+                            lineWidth = side * 0.085f,
+                            showsLabel = strain != null,
+                            format = { if (effortScale == EffortScale.WHOOP) String.format("%.1f", it) else it.toInt().toString() },
+                        )
+                        if (strain == null) RingNoData()
+                    }
                 }
             }
         }
@@ -1240,22 +1086,18 @@ private fun ScoreHeroRow(
 
 /**
  * One hero ring column: the ring, with a tappable UPPERCASE domain label + chevron beneath it (the
- * WHOOP affordance) that opens the matching scoring-guide section, and an OPTIONAL per-metric provenance
- * badge (COMPONENT 4) under that — the real merge winner for this ring's score ("On-device" / "Whoop" /
- * "Apple Health"). The badge is shown only when [provenance] is non-null (the caller gates it on the
- * ring having a value AND a resolved winner). Mirrors the iOS heroRingColumn — the ring floats on the
- * scenic field with no per-ring card, the SourceBadge sits beneath the label.
+ * WHOOP affordance) that opens the matching scoring-guide section. Mirrors the iOS heroRingColumn —
+ * the ring floats on the scenic field with no per-ring card.
  */
 @Composable
 private fun HeroRingColumn(
     domain: DomainTheme,
     onInfo: () -> Unit,
-    provenance: String? = null,
     ring: @Composable () -> Unit,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         ring()
         Row(
@@ -1274,13 +1116,44 @@ private fun HeroRingColumn(
                 modifier = Modifier.size(14.dp),
             )
         }
-        // COMPONENT 4 — the real per-metric merge winner under this ring (only when resolved + the ring
-        // has a value). Tinted to the source's badge hue, matching the Data Sources footer + iOS.
-        if (provenance != null) {
-            SourceBadge(
-                provenance,
-                tint = provenanceLabelTint(provenance),
-                modifier = Modifier.semantics { contentDescription = "Source: $provenance" },
+    }
+}
+
+/**
+ * The plain-English Synthesis card — the gold [InsightCard] read-out under the ring hero, carrying the
+ * greeting + the SOLID / CALIBRATING data-confidence pill in its top-right. Mirrors the iOS Synthesis
+ * InsightCard (which moved here when the big RecoveryRing hero that used to own the pill was removed).
+ */
+@Composable
+private fun SynthesisHeroCard(
+    day: DailyMetric?,
+    recoveryCalibration: Int?,
+) {
+    val recovery = day?.recovery
+    Box(modifier = Modifier.fillMaxWidth()) {
+        InsightCard(
+            modifier = Modifier.fillMaxWidth(),
+            category = "Synthesis",
+            status = if (recoveryCalibration != null) "Calibrating" else synthesisWord(recovery),
+            detail = if (recoveryCalibration != null) {
+                "Learning your baseline — $recoveryCalibration of ${Baselines.minNightsSeed} nights."
+            } else {
+                synthesisDetail(day)
+            },
+            statusColor = recovery?.let { Palette.recoveryColor(it) } ?: Palette.textTertiary,
+            tint = Palette.gold,
+        )
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(18.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(greetingWord(), style = NoopType.subhead, color = Palette.textSecondary)
+            StatePill(
+                title = if (recovery != null) "SOLID" else "CALIBRATING",
+                tone = if (recovery != null) StrandTone.Accent else StrandTone.Neutral,
             )
         }
     }
@@ -1403,67 +1276,38 @@ private fun RingNoData() {
 // three vitals now read directly below the three-ring hero + Synthesis card. [HeroMetricRows] is the
 // README "Metric row" card; the SOLID/CALIBRATING pill + Synthesis insight moved into [SynthesisHeroCard].
 
-/** The three hero vitals as README metric rows — HRV (teal) · Resting HR (rose) · Respiratory (blue).
- *  When today isn't scored yet (#543), reads the carried last-scored day instead of blanking to "No Data",
- *  with ONE card-level "Last night · <date>" footnote so the whole recovery side reads consistently as a
- *  prior read. Each row still falls through to "No Data" for a metric the carried row genuinely lacks. */
+/** The three hero vitals as README metric rows — HRV (teal) · Resting HR (rose) · Respiratory (blue). */
 @Composable
-private fun HeroMetricRows(day: DailyMetric?, carriedDay: DailyMetric? = null) {
-    // The row the vitals read from: today's own when it carries recovery, else the carried prior day.
-    val vd = carriedDay ?: day
-    // The neutral white card surface (matching iOS's frosted vitals card + every other card) — NOT a
-    // faint surfaceInset wash, which blended into the page. NoopCard(tint = null) fills the white
-    // surfaceRaised + a hairline + a rounded clip so the inter-row dividers trim cleanly.
-    NoopCard(padding = 0.dp) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            HeroMetricRow(
-                icon = Icons.Filled.Favorite,
-                label = "HRV",
-                value = vd?.avgHrv?.let { it.roundToInt().toString() } ?: NO_DATA,
-                unit = "ms",
-                hue = Palette.metricCyan,
-            )
-            HeroMetricDivider()
-            HeroMetricRow(
-                icon = Icons.Filled.MonitorHeart,
-                label = "Resting HR",
-                value = vd?.restingHr?.toString() ?: NO_DATA,
-                unit = "bpm",
-                hue = Palette.metricRose,
-            )
-            HeroMetricDivider()
-            HeroMetricRow(
-                icon = Icons.Filled.Air,
-                label = "Respiratory",
-                value = vd?.respRateBpm?.let { String.format(Locale.US, "%.1f", it) } ?: NO_DATA,
-                unit = "rpm",
-                hue = Palette.sleepLight,
-            )
-            // ONE provenance footnote when these are carried prior-day vitals — matching the carried Charge
-            // ring's "Last night · <date>" stamp so the whole recovery side is labelled as a prior read.
-            if (carriedDay != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Metrics.space14, vertical = Metrics.space12)
-                        .semantics { contentDescription = "These vitals are from last night ${lastChargeDateLabel(carriedDay.day)}" },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Icon(
-                        Icons.Filled.History,
-                        contentDescription = null,
-                        tint = Palette.textTertiary,
-                        modifier = Modifier.size(13.dp),
-                    )
-                    Text(
-                        "Last night · ${lastChargeDateLabel(carriedDay.day)}",
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
-                    )
-                }
-            }
-        }
+private fun HeroMetricRows(day: DailyMetric?) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(Palette.surfaceInset.copy(alpha = 0.55f)),
+    ) {
+        HeroMetricRow(
+            icon = Icons.Filled.Favorite,
+            label = "HRV",
+            value = day?.avgHrv?.let { it.roundToInt().toString() } ?: NO_DATA,
+            unit = "ms",
+            hue = Palette.metricCyan,
+        )
+        HeroMetricDivider()
+        HeroMetricRow(
+            icon = Icons.Filled.MonitorHeart,
+            label = "Resting HR",
+            value = day?.restingHr?.toString() ?: NO_DATA,
+            unit = "bpm",
+            hue = Palette.metricRose,
+        )
+        HeroMetricDivider()
+        HeroMetricRow(
+            icon = Icons.Filled.Air,
+            label = "Respiratory",
+            value = day?.respRateBpm?.let { String.format(Locale.US, "%.1f", it) } ?: NO_DATA,
+            unit = "rpm",
+            hue = Palette.sleepLight,
+        )
     }
 }
 
