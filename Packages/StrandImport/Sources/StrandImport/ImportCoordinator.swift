@@ -12,18 +12,15 @@ public struct ImportCoordinator {
     private let appleHealth: AppleHealthImporter
     private let whoop: WhoopExportImporter
     private let xiaomi: XiaomiBandImporter
-    private let wearable: WearableExportImporter
 
     public init(
         appleHealth: AppleHealthImporter = AppleHealthImporter(),
         whoop: WhoopExportImporter = WhoopExportImporter(),
-        xiaomi: XiaomiBandImporter = XiaomiBandImporter(),
-        wearable: WearableExportImporter = WearableExportImporter()
+        xiaomi: XiaomiBandImporter = XiaomiBandImporter()
     ) {
         self.appleHealth = appleHealth
         self.whoop = whoop
         self.xiaomi = xiaomi
-        self.wearable = wearable
     }
 
     // MARK: - Explicit-kind entry points
@@ -58,12 +55,6 @@ public struct ImportCoordinator {
         try xiaomi.import(from: url)
     }
 
-    /// Parse a user's own Oura / Fitbit / Garmin data export (a `.json`, a folder, or a `.zip`).
-    /// The brand is auto-detected by content.
-    public func importWearableExport(from url: URL) throws -> WearableImportResult {
-        try wearable.import(from: url)
-    }
-
     // MARK: - Auto-detecting entry point
 
     /// The detected kind plus exactly one of the two result payloads.
@@ -71,14 +62,12 @@ public struct ImportCoordinator {
         case appleHealth(AppleHealthImportResult)
         case whoopExport(WhoopImportResult)
         case xiaomiBand(XiaomiImportResult)
-        case wearable(WearableImportResult)
 
         public var kind: DataSourceKind {
             switch self {
             case .appleHealth: return .appleHealth
             case .whoopExport: return .whoopExport
             case .xiaomiBand: return .xiaomiBand
-            case .wearable(let r): return r.brand.dataSourceKind
             }
         }
 
@@ -87,7 +76,6 @@ public struct ImportCoordinator {
             case .appleHealth(let r): return r.summary
             case .whoopExport(let r): return r.summary
             case .xiaomiBand(let r): return r.summary
-            case .wearable(let r): return r.summary
             }
         }
     }
@@ -118,10 +106,6 @@ public struct ImportCoordinator {
             return .whoopExport(try whoop.import(from: url))
         case .xiaomiBand:
             return .xiaomiBand(try xiaomi.import(from: url))
-        // detectKind never returns the wearable-import kinds (it has no marker for them) — the wearable
-        // importer owns brand detection. Unreachable but kept exhaustive.
-        case .ouraImport, .fitbitImport, .garminImport:
-            return .wearable(try wearable.import(from: url))
         }
     }
 
