@@ -96,9 +96,38 @@ jobs:
           sed -i 's/com\.evoveo\.noops/com.evoveo.noop/g' project.yml
           # Remove Data/AppleDemoSeeder.swift from macOS target in project.yml
           sed -i '/- "Data\/AppleDemoSeeder.swift"/d' project.yml
+          # Update NoopLocalAccess package
+          sed -i 's/com\.noopapp\.noop/com.evoveo.noop/g' Packages/NoopLocalAccess/Sources/NoopLocalAccessCore/LocalAccessCore.swift
+          # Update RawHistoryArchive
+          sed -i 's/com\.noopapp\.noop/com.evoveo.noop/g' Strand/Collect/RawHistoryArchive.swift
+          # Update StorePaths
+          sed -i 's/com\.noopapp\.noop/com.evoveo.noop/g' Strand/Collect/StorePaths.swift
           # Commit the changes
-          git add StrandiOSShared/WidgetSnapshot.swift project.yml
+          git add StrandiOSShared/WidgetSnapshot.swift project.yml Packages/NoopLocalAccess/Sources/NoopLocalAccessCore/LocalAccessCore.swift Strand/Collect/RawHistoryArchive.swift Strand/Collect/StorePaths.swift
           git commit -m "Apply evoveo identifier changes after upstream sync [skip ci]" || true
+
+      - name: Preserve iOS CI/CD infrastructure
+        if: steps.check_upstream.outputs.has_changes == 'true'
+        run: |
+          echo "Preserving iOS CI/CD infrastructure..."
+          # Check if iOS TestFlight workflow exists and restore if upstream overwrote it
+          if [ -f ".github/workflows/ios-testflight.yml" ]; then
+            echo "iOS TestFlight workflow exists, keeping it"
+          else
+            echo "WARNING: iOS TestFlight workflow missing - may need manual restoration"
+          fi
+          # Check if CodeMagic config exists
+          if [ -f "codemagic.yaml" ]; then
+            echo "CodeMagic config exists, keeping it"
+          else
+            echo "WARNING: CodeMagic config missing - may need manual restoration"
+          fi
+          # Check if export options exist
+          if [ -f "exportOptions.plist" ]; then
+            echo "Export options exist, keeping it"
+          else
+            echo "WARNING: Export options missing - may need manual restoration"
+          fi
 
       - name: Push changes
         if: steps.check_upstream.outputs.has_changes == 'true'

@@ -68,7 +68,7 @@ git add -A
 git rebase --continue 2>$null
 
 # Apply evoveo identifier changes
-Write-Host "`n[9/9] Applying evoveo identifier changes..." -ForegroundColor Yellow
+Write-Host "`n[9/11] Applying evoveo identifier changes..." -ForegroundColor Yellow
 
 # Update StrandiOSShared/WidgetSnapshot.swift
 if (Test-Path "StrandiOSShared/WidgetSnapshot.swift") {
@@ -87,10 +87,54 @@ if (Test-Path "project.yml") {
     Write-Host "Updated project.yml" -ForegroundColor Green
 }
 
+# Update NoopLocalAccess package
+if (Test-Path "Packages/NoopLocalAccess/Sources/NoopLocalAccessCore/LocalAccessCore.swift") {
+    (Get-Content "Packages/NoopLocalAccess/Sources/NoopLocalAccessCore/LocalAccessCore.swift") -replace 'com\.noopapp\.noop', 'com.evoveo.noop' | Set-Content "Packages/NoopLocalAccess/Sources/NoopLocalAccessCore/LocalAccessCore.swift"
+    Write-Host "Updated LocalAccessCore.swift" -ForegroundColor Green
+}
+
+# Update RawHistoryArchive
+if (Test-Path "Strand/Collect/RawHistoryArchive.swift") {
+    $content = Get-Content "Strand/Collect/RawHistoryArchive.swift" -Raw
+    $content = $content -replace 'com\.noopapp\.noop', 'com.evoveo.noop'
+    Set-Content "Strand/Collect/RawHistoryArchive.swift" -Value $content -NoNewline
+    Write-Host "Updated RawHistoryArchive.swift" -ForegroundColor Green
+}
+
+# Update StorePaths
+if (Test-Path "Strand/Collect/StorePaths.swift") {
+    (Get-Content "Strand/Collect/StorePaths.swift") -replace 'com\.noopapp\.noop', 'com.evoveo.noop' | Set-Content "Strand/Collect/StorePaths.swift"
+    Write-Host "Updated StorePaths.swift" -ForegroundColor Green
+}
+
 # Commit the changes
-git add StrandiOSShared/WidgetSnapshot.swift project.yml
+git add StrandiOSShared/WidgetSnapshot.swift project.yml Packages/NoopLocalAccess/Sources/NoopLocalAccessCore/LocalAccessCore.swift Strand/Collect/RawHistoryArchive.swift Strand/Collect/StorePaths.swift
 git commit -m "Apply evoveo identifier changes after upstream sync [skip ci]" 2>$null
 
-Write-Host "`n=== Sync Complete ===" -ForegroundColor Cyan
+# Preserve iOS CI/CD infrastructure
+Write-Host "`n[10/11] Preserving iOS CI/CD infrastructure..." -ForegroundColor Yellow
+
+$iosFiles = @(
+    ".github/workflows/ios-testflight.yml",
+    "codemagic.yaml",
+    "exportOptions.plist"
+)
+
+foreach ($file in $iosFiles) {
+    if (Test-Path $file) {
+        Write-Host "✓ $file exists, keeping it" -ForegroundColor Green
+    } else {
+        Write-Host "⚠ WARNING: $file missing - may need manual restoration" -ForegroundColor Yellow
+    }
+}
+
+# Check for sync-upstream workflow (should be preserved)
+if (Test-Path ".github/workflows/sync-upstream.yml") {
+    Write-Host "✓ sync-upstream.yml exists, keeping it" -ForegroundColor Green
+} else {
+    Write-Host "⚠ WARNING: sync-upstream.yml missing" -ForegroundColor Yellow
+}
+
+Write-Host "`n[11/11] Sync Complete ===" -ForegroundColor Cyan
 Write-Host "Changes have been applied locally. Review the changes and push when ready:" -ForegroundColor Yellow
 Write-Host "  git push origin main" -ForegroundColor Green
