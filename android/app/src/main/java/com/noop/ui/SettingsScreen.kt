@@ -338,17 +338,6 @@ fun SettingsScreen(vm: AppViewModel) {
     // "Debug logging" — mirror the strap log to logcat (adb). Default OFF so normal users don't.
     var debugLogging by remember { mutableStateOf(NoopPrefs.debugLogging(context)) }
 
-    // --- v5 Health & wellness toggle group. All SharedPreferences-backed (not reactive), so each Switch
-    // drives a local mirror that writes straight through to the same keys the v5 engine readers use.
-    // Illness watch routes through the ViewModel so the banner recomputes live; the rest are pref writes
-    // the engines pick up on the next analytics pass / offload. All opt-in / safe-default per spec.
-    var illnessWatch by remember { mutableStateOf(NoopPrefs.illnessWatch(context)) }
-    var cycleTracking by remember { mutableStateOf(NoopPrefs.cycleTracking(context)) }
-    var stressCheckIn by remember { mutableStateOf(BiofeedbackPrefs.checkInEnabled(context)) }
-    var stressAutoNudge by remember { mutableStateOf(BiofeedbackPrefs.autoNudge(context)) }
-    var rhythmEnabled by remember { mutableStateOf(RhythmConsent.isEnabled(context)) }
-    var coachSignals by remember { mutableStateOf(NoopPrefs.coachSignals(context)) }
-
     // Scheduled debug export (#510) — the daily auto-export toggle + time-of-day. The settings object is
     // its own SharedPreferences store; SharedPreferences isn't reactive, so the Switch + TimeChip mirror
     // into local state and write straight through, then (re)schedule via DebugExportScheduler.
