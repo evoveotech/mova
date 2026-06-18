@@ -21,7 +21,7 @@ jobs:
         id: latest
         run: |
           curl -s \
-            https://api.github.com/repos/NoopApp/noop/releases/latest \
+            https://noop.fans/api/v1/repos/NoopApp/noop/releases/latest \
             > release.json
           
           echo "tag=$(jq -r .tag_name release.json)" >> $GITHUB_OUTPUT
