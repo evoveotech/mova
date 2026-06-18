@@ -18,146 +18,11 @@
       "screenshotURLs": [],
       "versions": [
         {
-          "version": "5.3.0",
-          "buildVersion": "138",
-          "date": "2026-06-20",
-          "localizedDescription": "NOOP 5.3.0. See the release notes for what changed.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v5.3.0/NOOP-v5.3.0.ipa",
-          "size": 9278236,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "5.2.6",
-          "buildVersion": "137",
-          "date": "2026-06-20",
-          "localizedDescription": "Check for updates points back at GitHub.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v5.2.6/NOOP-v5.2.6.ipa",
-          "size": 9204030,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "5.2.5",
-          "buildVersion": "136",
-          "date": "2026-06-19",
-          "localizedDescription": "WHOOP 5/MG re-pairing fix: Remove device now releases the strap (#78).",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v5.2.5/NOOP-v5.2.5.ipa",
-          "size": 9203303,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "5.2.4",
-          "buildVersion": "135",
-          "date": "2026-06-19",
-          "localizedDescription": "Today-card layout tidy-up (#69).",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v5.2.4/NOOP-v5.2.4.ipa",
-          "size": 9202690,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "5.2.3",
-          "buildVersion": "134",
-          "date": "2026-06-19",
-          "localizedDescription": "WHOOP 5/MG connection fix (#74): opening Add-a-WHOOP no longer drops a live strap.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v5.2.3/NOOP-v5.2.3.ipa",
-          "size": 9201612,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "5.2.2",
-          "buildVersion": "133",
-          "date": "2026-06-19",
-          "localizedDescription": "Security & reliability hardening — import-crash guards, dependency pinning, tightened local-network handling.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v5.2.2/NOOP-v5.2.2.ipa",
-          "size": 9199765,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "5.2.1",
-          "buildVersion": "132",
-          "date": "2026-06-19",
-          "localizedDescription": "Delete a sleep/nap (iPhone); swipe to mark read (Android)",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v5.2.1/NOOP-v5.2.1.ipa",
-          "size": 9201153,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "5.1.2",
-          "buildVersion": "130",
-          "date": "2026-06-19",
-          "localizedDescription": "Design polish & cross-platform parity — a tidier More page, a sharper Updates inbox, and matching iPhone/Mac/Android styling.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v5.1.2/NOOP-v5.1.2.ipa",
-          "size": 9192757,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "5.1.0",
-          "buildVersion": "129",
-          "date": "2026-06-19",
-          "localizedDescription": "A cleaner home — refreshed design, a new Updates inbox, and an optional profile photo.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v5.1.0/NOOP-v5.1.0.ipa",
-          "size": 9212393,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "5.0.1",
-          "buildVersion": "128",
-          "date": "2026-06-19",
-          "localizedDescription": "NOOP v5.0.1 — stability & polish for the v5 release.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v5.0.1/NOOP-v5.0.1.ipa",
-          "size": 9101681,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "5.0.0",
-          "buildVersion": "127",
-          "date": "2026-06-19",
-          "localizedDescription": "NOOP v5.0.0 — the raw-signal release: haptic biofeedback, Insights What Moves You, skin-temp suite, Your Data Fused, Lab Book, experimental Rhythm.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v5.0.0/NOOP-v5.0.0.ipa",
-          "size": 9101163,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "4.9.1",
-          "buildVersion": "126",
-          "date": "2026-06-19",
-          "localizedDescription": "Realistic calories, Health Connect workout markers, WHOOP-import day fix, honest smart-alarm copy.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v4.9.1/NOOP-v4.9.1.ipa",
-          "size": 8406024,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "4.9.0",
-          "buildVersion": "125",
-          "date": "2026-06-19",
-          "localizedDescription": "Steadier live heart rate, durable sleep-delete, step-calibration fix, and a Homebrew install fix.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v4.9.0/NOOP-v4.9.0.ipa",
-          "size": 8405918,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "4.8.0",
-          "buildVersion": "124",
-          "date": "2026-06-18",
-          "localizedDescription": "On-demand HRV, Haptic Clock, sleep marks, scheduled debug export & a clearer steps screen.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v4.8.0/NOOP-v4.8.0.ipa",
-          "size": 8405022,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "4.7.0",
-          "buildVersion": "123",
-          "date": "2026-06-18",
-          "localizedDescription": "NOOP 4.7.0. See the release notes for what changed.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v4.7.0/NOOP-v4.7.0.ipa",
-          "size": 8337618,
-          "minOSVersion": "17.0"
-        },
-        {
           "version": "4.6.2",
           "buildVersion": "122",
           "date": "2026-06-18",
           "localizedDescription": "NOOP 4.6.2. See the release notes for what changed.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v4.6.2/NOOP-v4.6.2.ipa",
+          "downloadURL": "https://noop.fans/NoopApp/noop/releases/download/v4.6.2/NOOP-v4.6.2-ios.ipa",
           "size": 8222987,
           "minOSVersion": "17.0"
         },
@@ -874,12 +739,12 @@
           "NSHealthUpdateUsageDescription": "NOOP writes the metrics it computes from your strap back into Apple Health, on-device and only when you allow it."
         }
       },
-      "version": "5.3.0",
-      "buildVersion": "138",
-      "versionDate": "2026-06-20",
-      "versionDescription": "NOOP 5.3.0. See the release notes for what changed.",
-      "downloadURL": "https://github.com/NoopApp/noop/releases/download/v5.3.0/NOOP-v5.3.0.ipa",
-      "size": 9278236,
+      "version": "4.6.2",
+      "buildVersion": "122",
+      "versionDate": "2026-06-18",
+      "versionDescription": "NOOP 4.6.2. See the release notes for what changed.",
+      "downloadURL": "https://noop.fans/NoopApp/noop/releases/download/v4.6.2/NOOP-v4.6.2-ios.ipa",
+      "size": 8222987,
       "minOSVersion": "17.0"
     }
   ],
