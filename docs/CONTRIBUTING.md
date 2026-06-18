@@ -196,7 +196,7 @@ xcodebuild -project Strand.xcodeproj -scheme Strand -destination 'platform=macOS
 ```
 
 The scheme is `Strand`; the built product is `NOOP.app` (`project.yml` sets `PRODUCT_NAME: NOOP`,
-bundle id `com.noopapp.noop`). The app is **sandboxed** with the Bluetooth and
+bundle id `com.evoveo.noop`). The app is **sandboxed** with the Bluetooth and
 user-selected-files entitlements and is **ad-hoc signed** — no Apple Developer account needed for a
 personal build. See [`BUILD.md`](BUILD.md) for the signed-bundle recipe and pairing notes.
 

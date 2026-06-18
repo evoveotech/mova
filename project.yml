@@ -27,7 +27,7 @@ settings:
     # extension. Referenced as $(APP_GROUP_ID) by both targets' entitlements and Info.plist, and read
     # at runtime via the AppGroupIdentifier Info.plist key (WidgetSnapshot.suiteName) so the value is
     # never hard-coded in Swift. Change it in this one place when building under your own Apple ID.
-    APP_GROUP_ID: group.com.noopapp.noop
+    APP_GROUP_ID: group.com.evoveo.noop
     # Build for both Apple Silicon and Intel so the release runs on every Mac.
     ARCHS: "$(ARCHS_STANDARD)"
   configs:
@@ -95,7 +95,7 @@ targets:
         com.apple.security.network.client: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.evoveo.noops
+        PRODUCT_BUNDLE_IDENTIFIER: com.evoveo.noop
         PRODUCT_NAME: NOOP
         # Pin the Swift module name so `@testable import Strand` resolves even though PRODUCT_NAME is
         # NOOP — the test target and shared sources refer to the app module as `Strand`.
@@ -158,7 +158,6 @@ targets:
           - "App/ContentView.swift"
           - "MenuBar"
           - "Data/NotificationSettingsStore.swift"
-          - "Data/AppleDemoSeeder.swift"
           - "Screens/NotificationSettingsView.swift"
           # macOS-only AppIntents (BuzzStrap/MarkMoment) — iOS uses StrandiOS/System/NOOPAppIntents.swift.
           # Without this exclude both compile into the iOS target and collide on NOOPAppIntents.stringsdata.
@@ -223,7 +222,7 @@ targets:
           - $(APP_GROUP_ID)
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.noopapp.noop
+        PRODUCT_BUNDLE_IDENTIFIER: com.evoveo.noop
         PRODUCT_NAME: NOOP
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Ship every *.appiconset (not just the primary AppIcon) so the alternate "AppIcon-Navy"

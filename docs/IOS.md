@@ -529,7 +529,7 @@ targets:
         com.apple.developer.healthkit.background-delivery: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.noopapp.noop
+        PRODUCT_BUNDLE_IDENTIFIER: com.evoveo.noop
         PRODUCT_NAME: NOOP
     dependencies:
       - package: WhoopProtocol
