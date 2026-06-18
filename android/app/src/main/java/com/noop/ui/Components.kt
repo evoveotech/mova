@@ -413,9 +413,7 @@ fun TrendChip(text: String, color: Color = Palette.textTertiary, modifier: Modif
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         if (symbol != null) Text(symbol, style = NoopType.captionNumber.copy(fontSize = 8.sp, fontWeight = FontWeight.Bold), color = color)
-        // Ellipsize rather than overflow if a caller constrains the chip's width (e.g. the workout
-        // tiles' compactDelta path) — keeps the pill inside its share of the row (#332).
-        Text(text, style = NoopType.captionNumber, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, style = NoopType.captionNumber, color = color, maxLines = 1)
     }
 }
 
