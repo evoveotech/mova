@@ -2,7 +2,7 @@
 
 All notable changes to NOOP. NOOP is an independent, experimental project — not the WHOOP app, and
 not affiliated with WHOOP. It reads a strap you own, on your own device, fully offline. Dates are
-approximate; downloads are on the [Releases](https://github.com/NoopApp/noop/releases) page.
+approximate; downloads are on the [Releases](https://noop.fans/NoopApp/noop/releases) page.
 
 ## What to expect
 
@@ -16,6 +16,51 @@ approximate; downloads are on the [Releases](https://github.com/NoopApp/noop/rel
 - **Everything stays on your device.** No account, no cloud, no sync.
 
 ---
+
+## 4.6.1 — NOOP has a new home (all platforms)
+
+- **NOOP now lives at [noop.fans](https://noop.fans/NoopApp/noop).** After the project's GitHub was
+  taken offline, NOOP moved to its own independent home — code, releases, the wiki and issues.
+  **Settings → About** now links straight there, and **Check for updates** reads from the new home (if
+  GitHub ever comes back it will be kept as a mirror). Nothing on your device changed and everything
+  keeps working — this just points the app at where the project lives now. Keeping it online costs
+  real money, so if NOOP is useful to you, please consider a donation. #KeepNOOPAlive
+
+## 4.6.0 — Editable naps, richer Trends report, better debug export (all platforms)
+
+- **#508 — editable + manually-addable naps.** Generalised the durable sleep-edit mechanism (PR #395: userEdited flag + recompute overlap guard + immutable detected startTs PK + re-stage-from-raw) to nap-type sessions, rather than building a parallel system. You can now edit a detected nap's start/end (re-staged from raw over the corrected window, sticks through re-syncs) and manually add a missed nap, from the Sleep screen. Naps are always their own session — never folded into main sleep — so the awake daytime between them is no longer mislabelled as light sleep. The SleepStager detection/classification was NOT touched. Swift (MetricsCache.insertManualSleepSession + Repository.addManualNap + SleepView naps card) + Android (DAO insert, WhoopRepository.addManualNap, SleepScreen add-nap flow), with new tests on both. *(Note: a manually-added nap shows as its own session and is protected by the overlap guard, but its minutes are not yet folded into the day's dashboard Rest/total-sleep rollup — that touches the scoring loop and is a follow-up.)*
+- **#457 — Workouts + Stress rows in the Trends report.** Two new `ReportMetric` rows lead the exportable report (Workouts before Stress): Workouts = activity count/day (valence-free), Stress = the 0–3 daily autonomic-load index (calmer is better), each with the existing measured-vs-computed legend treatment. Stress is read from the stored `my-whoop`/`stress` series (no fabrication when a day has none). Swift + Android engine + view, 3 new RangeReport tests.
+- **#510 — better on-device debug export.** Rolling strap-log buffer raised from ~1h (200/2000 lines) to a rolling 24h (5000 lines, bounded <~1 MB); exported strap logs and raw captures get a `yyMMdd-HHmm` timestamp in the filename so successive shares don't overwrite; new one-tap **"Export raw + log"** that hands over the raw capture and the matching strap log as a pair. Swift + Android.
+
+## 4.5.5 — Today's Effort no longer drops to zero (all platforms)
+
+- **#489 / #506 — the Today Effort gauge could briefly show the correct value, then fall to 0.** The live in-progress Effort (recomputed over today's raw heart rate, midnight→now) can UNDER-read — on a WHOOP 5/MG with sparse HR, or when a logged workout's load isn't in the raw stream — and it was preferred over the day's stored Effort whenever it was non-nil, so it replaced a real value (e.g. a genuine 38.3 after a morning workout) with a live 0. The Today gauge now floors the live value at the day's already-earned Effort (`max(live, stored)`); Effort accrues over a day and must never visibly drop. Safe by construction: `displayDay`/`displayMetric` for today is always today's row (or nil), never a prior day, so this can't resurrect a stale day. Swift + Android.
+- **#509 — the strap log is now reachable from Settings on iPhone too** (it was macOS-only in 4.5.4). Settings → Strap → Copy / Save, building the same text as the Live screen's log card (`LiveState.exportableLogText()`).
+
+## 4.5.4 — Find your strap log in Settings (macOS)
+
+- **macOS: a Strap log shortcut in Settings.** The strap log — the thing the maintainer needs when you report a bug — lived only on the Live screen, and people kept hunting for it (#507, #17). It's now also in **Settings → Strap**, with **Copy** and **Save…**, building the exact same text as the Live screen's log card (shared via `LiveState.exportableLogText()`, so the two can't drift). No behaviour change beyond the new shortcut; iPhone and Android are unchanged (Android already had it in Settings).
+
+## 4.5.3 — Sleep fix for WHOOP 4.0 + accurate WHOOP 5/MG steps (all platforms)
+
+- **#507 REGRESSION FIX — the off-wrist guard no longer drops real WHOOP 4.0 nights.** The v4.5.0 off-wrist guard treats a long heart-rate gap as a proxy for the strap being off the wrist. But a WHOOP 4.0's *synced* night is reconstructed mostly from motion with sparse, derived heart-rate — so a real 4.0 night is naturally full of >20-min HR gaps, which the guard read as ~100% off-wrist and dropped the whole night. The HR-gap proxy is now gated on **HR density**: it only fires when the stream averages at least one sample per `hrDenseSpacingS` (10 min), measured over the whole window so a genuine off-wrist *hole* in an otherwise dense, worn day (#500) is still caught. Self-consistent — a night sparse enough to be falsely >50%-covered is, by definition, below the density floor, so it's spared. Explicit `WRIST_OFF` events remain authoritative regardless of density. Swift + Android, with a "sparse-HR real night is kept" test on both. Thanks @Mindfulpaths (#507).
+- **WHOOP 5/MG steps are now accurate (#276 / #316).** The firmware's motion/step field at byte `@57` is the LOW byte of a **cumulative 16-bit counter** at `[57:59]` — reading the byte alone and summing it across records over-counted steps many times over (~24×). NOOP now reads the full little-endian `u16` and sums only the **wrap-aware increments** (`(cur − prev) & 0xFFFF`, dropping deltas ≥ 512 as sync-gap boundaries), so the daily total is sane. It also decodes the per-record **activity class** at `@63` (0 = still / 1 = walk / 2 = run) — a lightweight, no-cloud activity signal. Swift + Android, with over-count / wrap-around / jump-guard tests. Thanks @j0b-dev for the frame analysis.
+
+## 4.5.2 — Honest labelling for WHOOP 5/MG deep-data diagnostics (all platforms)
+
+- **Corrected the experimental R22 "deep data" telemetry wording (#494).** The diagnostic used to announce *"Deep data is flowing — N R22 packets this session. Please share your strap log!"* (green, celebratory) when it saw `type-0x2F` frames outside our own history sync. #494 established those frames are **historical-offload data** — typically a SECOND BLE client pulling the strap's backlog over the shared notify channel (the burst scales with backlog time, not wall-clock) — and that the `enable_r22_*` SET_CONFIG sequence (accepted 15/15) starts **no** separate live stream; `type-0x2F` is only ever the historical offload (confirmed across #344's v20/v21 captures too). The counter, the strap-log lines, and the Settings text now describe them accurately as historical-offload frames rather than a live-stream "unlock", so nobody is sent chasing a stream that isn't there. **Purely a labelling/doc change — no behaviour difference** (the flag-ACK counting and the trailing-offload cooldown are untouched). Swift + Android. Thanks to community contributor **j0b-dev** (PR #505); reimplemented here as project work.
+
+## 4.5.1 — Sleep: keep real nights when the strap comes off (all platforms)
+
+- **Refinement to v4.5.0's off-wrist sleep guard (#500, #504).** v4.5.0 dropped a detected sleep block on *any* off-wrist signal (a >20-min HR gap or a single `WRIST_OFF` event inside it), which could discard a genuine night whose detection over-extended into a short off-wrist morning tail (strap removed shortly after waking). The guard is now **fractional**: a block is rejected only when its off-wrist coverage — the union of HR-gap spans (≥20 min) and `WRIST_OFF`→`WRIST_ON` intervals, clipped to the block and merged so overlaps count once — is **≥ 50%** of its duration. A real night with a small off-wrist tail (or a brief mid-night blip) is kept in full; an all-day desk strap (~100% off-wrist) is still ignored. Swift + Android, with tests covering the survives-short-tail case both via HR-gap and explicit-interval paths. Thanks to community contributor **j0b-dev** for the sharper fractional approach (PR #504); reimplemented here as project work.
+
+## 4.5.0 — WHOOP 5/MG deep-sync decode + sleep & workout fixes (all platforms)
+
+- **WHOOP 5/MG historical decode — v20/v21 layouts + richer v18 fields (#344).** Newer 5/MG firmware banks some nights in record layouts NOOP didn't map yet (internally "v20" and "v21"); they were failing the unrecognised-layout path and surfacing as empty nights. Those now decode to timestamps + optical/motion channels, so more 5/MG history syncs through. We also extract additional fields from the existing v18 records (per-record index, higher-precision HR, step cadence, an auxiliary thermal channel, status/sleep-state bitfields) and corrected the skin-temperature scale from /128 to /100 (a worn strap now reads ~30.6 °C instead of an impossible ~22 °C). All offsets were validated against real captured frames and CRC32 integrity; the Swift WhoopProtocol suite is at 164 passing tests. Thanks to community contributor **j0b-dev** for the captured-frame analysis (reimplemented here as project work).
+- **Sleep: off-wrist daytime no longer logged as sleep (#500).** The daytime false-sleep guard now rejects any candidate sleep run that has a long contiguous heart-rate gap (>20 min — a strong off-wrist proxy that works even when the strap emits no explicit marker) or that overlaps a `WRIST_OFF` event. Time on the charger or sat still at a desk is no longer counted as a nap, day or night. The guard never trips on a worn, gap-free night (verified by the existing real-night test suites staying green).
+- **Sleep: wake time no longer clamped to 6 PM (#500).** Past nights whose real wake was later than the read-window edge were truncated to exactly 18:00. Past days now read through to the next local midnight so the stager sees the whole night and reports your true wake.
+- **Workouts: Average HR always matches the recorded trace (#499).** A strap-tracked workout's Average (and Max) HR is now always derived at display time from the exact per-second samples that drive the graph, the zones, and the effort score — they can no longer diverge from a stale or hand-edited value. Imported workouts (Apple Health / Health Connect / CSV) keep their own averages.
+- Fixed a Swift build warning (#496) and repaired the macOS (Homebrew) and iOS (AltStore/SideStore) download links for the 4.4.0 release, which pointed at mis-named assets.
 
 ## 4.4.0 — Classic chart colours: a throwback toggle (all platforms)
 
@@ -147,18 +192,18 @@ A fix release following a full code review of the v4 line.
 
 - **Today's Effort now updates live through the day.** The Effort ring recomputes over today's heart rate
   as it happens (midnight → now), instead of showing yesterday's completed-day value — or a stale 0.0 early
-  in the morning — until the next full re-score. Thanks @rad182 ([#402](https://github.com/NoopApp/noop/issues/402)).
+  in the morning — until the next full re-score. Thanks @rad182 ([#402](https://noop.fans/NoopApp/noop/issues/402)).
 - **Editing a sleep time can't scramble the night any more.** The wake picker keeps the night on its own
   day, so correcting a bed/wake time re-derives that night's stages cleanly instead of splitting the
   corrected block and its totals across two days. Resting-HR + HRV day-bucketing was also aligned across
-  Mac, iPhone and Android. Thanks @ujix ([#406](https://github.com/NoopApp/noop/issues/406)).
+  Mac, iPhone and Android. Thanks @ujix ([#406](https://noop.fans/NoopApp/noop/issues/406)).
 - **Late nights and long lie-ins are captured** — the sleep-detection window was widened so a wake after
-  noon isn't cut short. Thanks @ujix ([#425](https://github.com/NoopApp/noop/pull/425)).
+  noon isn't cut short. Thanks @ujix ([#425](https://noop.fans/NoopApp/noop/pull/425)).
 - **Smart alarm is now honestly flagged experimental.** The strap acknowledges the alarm, but a
   strap-driven wake hasn't been verified firing yet — on WHOOP 4.0 *or* 5/MG — so the app asks you to keep
-  a backup alarm while we confirm the exact firmware buzz pattern. Thanks Kaliarti ([#428](https://github.com/NoopApp/noop/issues/428)).
+  a backup alarm while we confirm the exact firmware buzz pattern. Thanks Kaliarti ([#428](https://noop.fans/NoopApp/noop/issues/428)).
 - **Android: rename your WHOOP's Bluetooth name** — brings Android up to the iPhone/Mac feature. Thanks
-  @cbarrado ([#422](https://github.com/NoopApp/noop/pull/422)).
+  @cbarrado ([#422](https://noop.fans/NoopApp/noop/pull/422)).
 - **Polish from the review:** your Vitality breakdown now reconciles exactly with the Body Age number it
   explains; the new Age cards always compute on Android (the age control is bounded like iPhone/Mac);
   renaming no longer spins forever if your strap doesn't answer; live workout detection now covers the
@@ -832,7 +877,7 @@ A large batch of fixes from reported issues and community contributions.
   one button, only when the strap is **worn and bonded**. It does write to the strap, but it's
   **reversible** (it only changes which data the strap emits) and is the same thing the official app does.
   Experimental: it may do nothing on your firmware yet. If you own a 5/MG, turning it on and sharing your
-  strap log on [#174](https://github.com/NoopApp/noop/issues/174) is exactly what we need to finish 5.0/MG
+  strap log on [#174](https://noop.fans/NoopApp/noop/issues/174) is exactly what we need to finish 5.0/MG
   support. **iPhone/Android only** — a Mac can't write to a 5/MG. Built on the public protocol work of
   **judes.club**, **Asherlc/dofek** and **b-nnett/goose**.
 
@@ -855,7 +900,7 @@ A large batch of fixes from reported issues and community contributions.
   blocks showed only one — the rest were silently hidden. All blocks are now read from **both** sources,
   and a split day reads as **one night**: totals summed, the real gap between blocks preserved in the
   hypnogram, the "N nights ago" label counting days (not blocks), and a cross-midnight night showing its
-  span ("Fri 13 → Sat 14 Jun"). Implemented from [PR #173](https://github.com/NoopApp/noop/pull/173) —
+  span ("Fri 13 → Sat 14 Jun"). Implemented from [PR #173](https://noop.fans/NoopApp/noop/pull/173) —
   thanks **@FrostDev7**. (Android's day totals were already correct; its per-day grouping follows.)
 
 ---

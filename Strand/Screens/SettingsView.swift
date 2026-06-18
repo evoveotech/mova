@@ -592,6 +592,26 @@ struct SettingsView: View {
                 }
 
                 Divider().overlay(StrandPalette.hairline)
+                // MARK: Strap log — a Settings shortcut so people don't have to hunt for it on the Live
+                // screen (#507: couldn't find it on Mac; #509: same on iPhone). Same text as the Live card.
+                HStack(spacing: 12) {
+                    Text("STRAP LOG").font(StrandFont.overline).tracking(StrandFont.overlineTracking)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                    Spacer()
+                    Button("Copy") { PlatformPasteboard.copy(live.exportableLogText()) }
+                        .buttonStyle(.plain).font(StrandFont.mono).foregroundStyle(StrandPalette.accent)
+                    Button("Save…") {
+                        FileExport.exportText(live.exportableLogText(),
+                                              suggestedName: FileExport.timestampedName("noop-strap-log", ext: "txt"))
+                    }
+                    .buttonStyle(.plain).font(StrandFont.mono).foregroundStyle(StrandPalette.accent)
+                }
+                Text("Grab this when you report a bug — it tells me what the app saw. (The full live log is also on the Live screen.)")
+                    .font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Divider().overlay(StrandPalette.hairline)
 
                 // MARK: Continuous HRV capture — keep the dense beat-to-beat (R-R) stream armed 24/7.
                 Toggle(isOn: $continuousHrvEnabled) {
@@ -762,12 +782,12 @@ struct SettingsView: View {
                             .foregroundStyle(live.r22FlagsAccepted >= 15 ? StrandPalette.statusPositive : StrandPalette.textSecondary)
                     }
                     if live.deepPacketsThisSession > 0 {
-                        Label("Deep data is flowing — \(live.deepPacketsThisSession) R22 packet\(live.deepPacketsThisSession == 1 ? "" : "s") this session. Please share your strap log!",
-                              systemImage: "waveform.path.ecg")
+                        Label("\(live.deepPacketsThisSession) type-0x2F historical-offload frame\(live.deepPacketsThisSession == 1 ? "" : "s") seen outside our sync — these are history (e.g. another app pulling the strap's backlog), not a live R22 stream (#494).",
+                              systemImage: "clock.arrow.circlepath")
                             .font(StrandFont.caption)
-                            .foregroundStyle(StrandPalette.statusPositive)
+                            .foregroundStyle(StrandPalette.textSecondary)
                     } else if live.r22FlagsAccepted >= 15 {
-                        Text("Flags accepted, but no deep packets yet — keep the strap on for a couple of minutes, then share your strap log on #174.")
+                        Text("Flags accepted, but the enable sequence doesn't start a separate live stream — the deep records arrive as part of the normal history sync (#494).")
                             .font(StrandFont.caption)
                             .foregroundStyle(StrandPalette.textTertiary)
                     }
@@ -827,6 +847,112 @@ struct SettingsView: View {
                         #endif
                         Spacer(minLength: 0)
                     }
+                    // One-tap "matched pair" export (#510): hands a reporter BOTH the raw capture file
+                    // and the strap log together (timestamped, same minute) so a protocol-mapping issue
+                    // arrives with the frames AND the context that produced them.
+                    Button {
+                        exportRawAndLog()
+                    } label: {
+                        Label("Export raw + log", systemImage: "square.and.arrow.up.on.square")
+                            .padding(.horizontal, 6)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(StrandPalette.accent)
+                    Text("Saves the raw capture and the strap log together as a matched pair — attach both to a protocol-mapping issue.")
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Divider().overlay(StrandPalette.hairline)
+
+                // MARK: Export raw sensor data (CSV) — a read-only diagnostic over the decoded streams
+                // NOOP already stores (HR, R-R, motion, steps, PPG-HR, SpO₂, skin temp, resp, events).
+                Button {
+                    exportRawSensorCSV()
+                } label: {
+                    if rawCsvBusy {
+                        HStack(spacing: 6) {
+                            ProgressView().controlSize(.small)
+                            Text("Exporting…")
+                        }
+                        .padding(.horizontal, 6)
+                    } else {
+                        Label("Export raw sensor data (CSV)", systemImage: "square.and.arrow.up")
+                            .padding(.horizontal, 6)
+                    }
+                }
+                .buttonStyle(.bordered)
+                .tint(StrandPalette.accent)
+                .disabled(rawCsvBusy)
+
+                #if os(macOS)
+                if let url = lastRawCsvURL {
+                    Button {
+                        NSWorkspace.shared.activateFileViewerSelecting([url])
+                    } label: {
+                        Label("Reveal in Finder", systemImage: "folder")
+                            .padding(.horizontal, 6)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(StrandPalette.accent)
+                }
+                #endif
+
+                Text("Dumps the last 24 hours of decoded per-sample sensor streams (heart rate, R-R, motion, steps, SpO₂, skin temperature, respiration, events) to a single CSV — all on \(Platform.deviceNounPhrase), nothing uploaded. Share it to help prototype and test sleep, activity and strength algorithms.")
+                    .font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// Export the last 24h of decoded sensor streams for the connected strap to a CSV, then save (macOS
+    /// NSSavePanel) or share (iOS share sheet) — the same pattern as exportPuffinCaptures(). The store
+    /// handle and the strap deviceId both come from the app's single "my-whoop" id.
+    private func exportRawSensorCSV() {
+        rawCsvBusy = true
+        Task {
+            let since = Date().timeIntervalSince1970 - 24 * 60 * 60
+            guard let store = await model.repo.storeHandle() else {
+                await MainActor.run {
+                    rawCsvBusy = false
+                    backupAlertTitle = "Export failed"
+                    backupAlertMessage = "Couldn't open the local store."
+                    showBackupAlert = true
+                }
+                return
+            }
+            do {
+                let url = try await store.exportRawCSV(deviceId: model.deviceId, since: since)
+                await MainActor.run {
+                    rawCsvBusy = false
+                    lastRawCsvURL = url
+                    #if os(macOS)
+                    let panel = NSSavePanel()
+                    panel.allowedContentTypes = [.commaSeparatedText]
+                    panel.nameFieldStringValue = url.lastPathComponent
+                    panel.canCreateDirectories = true
+                    guard panel.runModal() == .OK, let dest = panel.url else { return }
+                    let fm = FileManager.default
+                    do {
+                        if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
+                        try fm.copyItem(at: url, to: dest)
+                    } catch {
+                        backupAlertTitle = "Export failed"
+                        backupAlertMessage = error.localizedDescription
+                        showBackupAlert = true
+                    }
+                    #else
+                    FileExport.exportFile(at: url)
+                    #endif
+                }
+            } catch {
+                await MainActor.run {
+                    rawCsvBusy = false
+                    backupAlertTitle = "Export failed"
+                    backupAlertMessage = error.localizedDescription
+                    showBackupAlert = true
                 }
 
                 Divider().overlay(StrandPalette.hairline)
@@ -928,10 +1054,13 @@ struct SettingsView: View {
     private func exportPuffinCaptures() {
         model.ble.flushPuffinCaptures()
         guard let src = live.puffinCaptureURL else { return }
+        // Suggest a friendly, timestamped name so a reporter saving several captures gets sortable,
+        // non-colliding files (#510) — e.g. noop-raw-capture-260617-1042.json.
+        let suggested = FileExport.timestampedName("noop-raw-capture", ext: "json")
         #if os(macOS)
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.json]
-        panel.nameFieldStringValue = src.lastPathComponent
+        panel.nameFieldStringValue = suggested
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let dest = panel.url else { return }
         let fm = FileManager.default
@@ -944,8 +1073,26 @@ struct SettingsView: View {
             showBackupAlert = true
         }
         #else
-        FileExport.exportFile(at: src)
+        FileExport.exportFile(at: src, suggestedName: suggested)
         #endif
+    }
+
+    /// One-tap matched-pair export (#510): export the raw puffin capture AND the strap log together,
+    /// both stamped with the same `yyMMdd-HHmm` minute so they're obviously a pair. Reuses the existing
+    /// export utilities — `FileExport.exportPair` shares both files in one iOS share sheet, and saves
+    /// each via its own NSSavePanel on macOS (no new file plumbing).
+    private func exportRawAndLog() {
+        model.ble.flushPuffinCaptures()
+        guard let capture = live.puffinCaptureURL else {
+            backupAlertTitle = "Nothing to export"
+            backupAlertMessage = "No raw capture has been recorded yet this session."
+            showBackupAlert = true
+            return
+        }
+        let stamp = FileExport.timestamp()
+        FileExport.exportPair(
+            file: capture, fileSuggestedName: "noop-raw-capture-\(stamp).json",
+            text: live.exportableLogText(), textSuggestedName: "noop-strap-log-\(stamp).txt")
     }
 
     #if os(macOS)
@@ -1224,10 +1371,36 @@ struct SettingsView: View {
                         )
                     }
 
-                    Text("Checks GitHub for the latest version when you tap — nothing else is sent.")
+                    Text("Checks the project's home (noop.fans) for the latest version when you tap — nothing else is sent.")
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textTertiary)
                 }
+
+                // Project home — NOOP's code, releases, issues and wiki now live on its own
+                // independent forge at noop.fans (after the project's GitHub was suspended).
+                Link(destination: URL(string: "https://noop.fans/NoopApp/noop")!) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "chevron.left.forwardslash.chevron.right")
+                            .foregroundStyle(StrandPalette.accent)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Project home & source")
+                                .font(StrandFont.body)
+                                .foregroundStyle(StrandPalette.textPrimary)
+                            Text("noop.fans — code, releases, issues and the wiki.")
+                                .font(StrandFont.footnote)
+                                .foregroundStyle(StrandPalette.textTertiary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer()
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(StrandPalette.textTertiary)
+                            .accessibilityHidden(true)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Project home and source code at noop dot fans")
 
                 Text("A standalone companion for your WHOOP. Everything stays on this device — your history, your live stream, your numbers. Nothing is uploaded. NOOP is an independent, experimental project, not the WHOOP app.")
                     .font(StrandFont.subhead)

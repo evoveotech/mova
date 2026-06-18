@@ -41,8 +41,13 @@ data class EventEntry(val ts: Long, val kind: String, val payloadJSON: String)
 data class BatteryRow(val ts: Long, val soc: Double?, val mv: Int?, val charging: Boolean? = null)
 data class Spo2Row(val ts: Long, val red: Int, val ir: Int)
 data class SkinTempRow(val ts: Long, val raw: Int)
-/** Cumulative u16 step/motion counter at [ts] (WHOOP5 step_motion_counter@57). deviceId attached on insert. (#78) */
-data class StepRow(val ts: Long, val counter: Int)
+/**
+ * Cumulative u16 step/motion counter at [ts] (WHOOP5 step_motion_counter@57). deviceId attached on insert. (#78)
+ * [activityClass] is the per-record activity-class enum from @63 (community finding #316): 0=still, 1=walk,
+ * 2=run; null when the byte was 0xFF/invalid or absent. Optional + defaulted so existing call sites and the
+ * persisted store (which carries only ts/counter today) are unchanged.
+ */
+data class StepRow(val ts: Long, val counter: Int, val activityClass: Int? = null)
 data class RespRow(val ts: Long, val raw: Int)
 data class GravityRow(val ts: Long, val x: Double, val y: Double, val z: Double)
 /** HR derived from the v26 PPG waveform: [ts] window-centre sec, [bpm], [conf] in 0…1. (#156) */
@@ -201,6 +206,57 @@ class WhoopRepository(private val dao: WhoopDao) {
     suspend fun deleteSleepSession(session: SleepSession) =
         dao.deleteSleepSession(session.deviceId, session.startTs)
 
+    /** Manually ADD a missed sleep session — typically a daytime NAP the detector didn't pick up (#508).
+     *  Port of iOS Repository.addManualNap + MetricsCache.insertManualSleepSession.
+     *
+     *  Stages the chosen window from the raw streams via [SleepStageHealer.restageFromRaw] (the SAME
+     *  density gate + stager the bed/wake edit's self-heal uses), falling back to a single "wake" block
+     *  when the strap has no dense data there yet — the post-sync self-heal then swaps in real stages
+     *  once the raw lands. Written under the COMPUTED source as its OWN separate session
+     *  (userEdited = true, startTsAdjusted = null), so the recompute overlap guard preserves it and it is
+     *  NEVER folded into the night's main sleep (which would mislabel the awake daytime gap as light
+     *  sleep). Purely additive — the DAO's IGNORE-on-conflict makes a same-onset add a no-op. */
+    suspend fun addManualNap(strapDeviceId: String, startTs: Long, endTs: Long) {
+        if (endTs <= startTs) return
+        val computedId = computedDeviceId(strapDeviceId)
+        val stagesJSON = com.noop.analytics.SleepStageHealer.restageFromRaw(this, strapDeviceId, startTs, endTs)
+            ?: com.noop.analytics.AnalyticsEngine.encodeStages(
+                listOf(com.noop.analytics.StageSegment(start = startTs, end = endTs, stage = "wake")),
+            )
+        dao.insertSleepSession(
+            SleepSession(
+                deviceId = computedId,
+                startTs = startTs,
+                endTs = endTs,
+                efficiency = sleepEfficiency(stagesJSON),
+                stagesJSON = stagesJSON,
+                userEdited = true,
+                startTsAdjusted = null,
+            ),
+        )
+    }
+
+    /** Asleep fraction (light+deep+rem ÷ total in-bed) of a segment-array [stagesJSON], or null when the
+     *  JSON is the fallback wake-only block / unparseable. Seeds a manual nap's efficiency so its footer
+     *  reads sensibly before the next recompute re-derives it. Mirrors iOS `sleepEfficiency`. (#508) */
+    private fun sleepEfficiency(stagesJSON: String?): Double? {
+        stagesJSON ?: return null
+        val arr = runCatching { org.json.JSONArray(stagesJSON) }.getOrNull() ?: return null
+        var asleep = 0.0
+        var total = 0.0
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val s = o.optLong("start", -1L)
+            val e = o.optLong("end", -1L)
+            val stage = o.optString("stage")
+            if (s < 0 || e <= s) continue
+            val dur = (e - s).toDouble()
+            total += dur
+            if (stage != "wake" && stage != "awake") asleep += dur
+        }
+        return if (total > 0 && asleep > 0) asleep / total else null
+    }
+
     /** Narrow stages-ONLY write for the post-sync self-heal (port of iOS PR #449
      *  MetricsCache.updateSleepStages, driven by [com.noop.analytics.SleepStageHealer]). Replaces a
      *  user-edited night's stage breakdown with stages re-derived from the now-available raw, leaving
@@ -231,13 +287,24 @@ class WhoopRepository(private val dao: WhoopDao) {
         dao.hrBuckets(deviceId, from, to, bucketSeconds)
 
     /**
-     * DISPLAY-ONLY: fill missing workout HR from the strap's own samples (#77). An imported session
-     * (Health Connect / Apple Health) stores avgHr = null, but if the strap was worn during that
-     * window its ~1 Hz samples are already in Room under the strap device id — so derive avg/max
-     * from them. Fills only rows whose avgHr is null (never mixes sources within a row), requires
-     * [minSamples] (~1 min of data) so a few stray samples can't fabricate an average, and caps the
-     * lookups so a huge history can't jank first paint. NEVER persisted — a re-import must not see
-     * UI-derived values (the workout PK upsert would wipe them anyway).
+     * DISPLAY-ONLY: reconcile a workout's shown HR with the strap trace that actually drives its
+     * graph / zones / effort (#77, #499). The detail screen always charts and zone-bins the strap's
+     * own ~1 Hz samples over [startTs, endTs] (under [strapDeviceId]); the displayed Avg HR comes from
+     * the stored `avgHr` column. Those two can DIVERGE — a hand-edited Avg (128→139) changes the number
+     * but not the trace, so the average no longer matches the graph/zones/effort (#499). Here we make the
+     * stored field defer to the trace whenever the trace is present:
+     *
+     *  - STRAP-NATIVE rows (source "manual" or detected "<id>-noop") are charted/zoned/scored straight
+     *    from this strap trace, so their Avg HR is ALWAYS recomputed as the true mean of those samples —
+     *    a manual edit can no longer drift it out of agreement with the graph. (max likewise → true peak.)
+     *  - IMPORTED rows (Apple Health / Health Connect / Whoop CSV) carry their OWN avg/max from the
+     *    import; we only FILL them when null (and the strap happened to be worn), never override a real
+     *    imported value with strap-derived numbers.
+     *
+     * Requires [minSamples] (~1 min of data) so a few stray samples can't fabricate an average, and caps
+     * the lookups so a huge history can't jank first paint. NEVER persisted — the derived value is a
+     * read-time projection of the trace (the workout PK upsert would wipe it anyway, and re-deriving on
+     * every load keeps display == graph == zones == effort by construction).
      */
     suspend fun fillWorkoutHrFromStrap(
         rows: List<WorkoutRow>,
@@ -247,11 +314,23 @@ class WhoopRepository(private val dao: WhoopDao) {
     ): List<WorkoutRow> {
         var budget = cap
         return rows.map { row ->
-            if (row.avgHr != null || row.endTs <= row.startTs || budget <= 0) return@map row
+            if (row.endTs <= row.startTs || budget <= 0) return@map row
+            // Strap-native rows are graphed/zoned/scored from the strap trace, so their Avg HR must come
+            // from that same trace (recompute, overriding any stored/edited value). Imported rows keep
+            // their own avg/max and are only filled when missing.
+            val src = row.source.lowercase()
+            val strapNative = src == "manual" || src.endsWith("-noop")
+            if (!strapNative && row.avgHr != null) return@map row
             budget -= 1
             val stats = dao.hrWindowStats(strapDeviceId, row.startTs, row.endTs)
             if (stats.n >= minSamples && stats.avg != null && stats.max != null) {
-                row.copy(avgHr = stats.avg.roundToInt(), maxHr = row.maxHr ?: stats.max)
+                if (strapNative) {
+                    // True mean / peak of the very samples the graph + zones + effort use.
+                    row.copy(avgHr = stats.avg.roundToInt(), maxHr = stats.max)
+                } else {
+                    // Imported row with no avg — fill from strap, preserving any imported max.
+                    row.copy(avgHr = stats.avg.roundToInt(), maxHr = row.maxHr ?: stats.max)
+                }
             } else row
         }
     }

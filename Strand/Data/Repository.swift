@@ -437,6 +437,45 @@ final class Repository: ObservableObject {
         await refresh()
     }
 
+    /// Manually ADD a missed sleep session — typically a daytime NAP the detector didn't pick up (#508).
+    /// Stages it from the raw streams over `[startTs, endTs]` (exactly the editing path's `restageFromRaw`),
+    /// falling back to a single "awake" block when the strap has no dense data there yet — the post-sync
+    /// self-heal then swaps in real stages once the raw lands. Written under the COMPUTED source as its OWN
+    /// separate session row with `userEdited = 1`, so the recompute overlap guard preserves it and it is
+    /// NEVER folded into the night's main sleep (which would mislabel awake daytime as light sleep). Purely
+    /// additive — `insertManualSleepSession` no-ops if a session already exists at that exact onset.
+    func addManualNap(startTs: Int, endTs: Int) async {
+        guard let store = await ensureStore(), endTs > startTs else { return }
+        // Stage from raw over the chosen window; fall back to a single awake block when the strap has no
+        // dense data there yet (the self-heal re-stages once raw arrives). A nap's efficiency is the asleep
+        // fraction of the staged window; nil for the fallback (no real stages yet).
+        let stagesJSON = await restageFromRaw(start: startTs, end: endTs)
+            ?? AnalyticsEngine.encodeStages([StageSegment(start: startTs, end: endTs, stage: "wake")])
+        let efficiency = sleepEfficiency(fromStagesJSON: stagesJSON)
+        _ = try? await store.insertManualSleepSession(
+            deviceId: computedDeviceId, startTs: startTs, endTs: endTs,
+            efficiency: efficiency, stagesJSON: stagesJSON)
+        await refresh()
+    }
+
+    /// Asleep fraction (light+deep+rem ÷ total in-bed) of a segment-array `stagesJSON`, or nil when the
+    /// JSON is the fallback awake-only block / unparseable. Used to seed a manually-added nap's efficiency
+    /// so its hypnogram footer reads sensibly before the next recompute re-derives it. (#508)
+    private func sleepEfficiency(fromStagesJSON json: String?) -> Double? {
+        guard let json, let data = json.data(using: .utf8),
+              let arr = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else { return nil }
+        var asleep = 0.0, total = 0.0
+        for seg in arr {
+            guard let s = (seg["start"] as? NSNumber)?.intValue,
+                  let e = (seg["end"] as? NSNumber)?.intValue,
+                  let stage = seg["stage"] as? String, e > s else { continue }
+            let dur = Double(e - s)
+            total += dur
+            if stage != "wake" && stage != "awake" { asleep += dur }
+        }
+        return total > 0 && asleep > 0 ? asleep / total : nil
+    }
+
     /// Re-derive stages from the raw streams for `[start, end]` (read under the strap `deviceId`),
     /// returning the encoded `stagesJSON`, or `nil` when the strap does NOT densely cover the window —
     /// i.e. there isn't enough worn-night data to stage (a couple of stray samples must not trigger a
@@ -763,8 +802,55 @@ final class Repository: ObservableObject {
         // Imported lifting sessions (Hevy / Liftosaur) live under their own "lifting" source.
         rows += (try? await store.workouts(deviceId: "lifting", from: lo, to: hi, limit: 5000)) ?? []
         let spans = WorkoutSource.parseDismissedSpans(dismissedDetectedSpans)
-        return rows.filter { !WorkoutSource.isDismissed($0, spans: spans) }
+        let visible = rows.filter { !WorkoutSource.isDismissed($0, spans: spans) }
             .sorted { $0.startTs > $1.startTs }
+        return await reconcileWorkoutHrWithTrace(visible, store: store)
+    }
+
+    /// DISPLAY-ONLY: reconcile each workout's shown Avg/Max HR with the strap trace that actually drives
+    /// its graph / zones / effort (#77, #499). The detail screen always charts (`workoutHrBuckets`) and
+    /// zone-bins (`workoutZoneMinutes`) the strap's own ~1 Hz samples over `[startTs, endTs]`; the
+    /// displayed Avg HR comes from the stored `avgHr`. Those can DIVERGE — a hand-edited Avg (128→139)
+    /// changes the number but not the trace, so the average no longer matches the graph/zones/effort
+    /// (#499). Here the stored field defers to the trace whenever the trace is present:
+    ///
+    ///  - STRAP-NATIVE rows (`manual` / detected `<id>-noop`) are charted/zoned/scored straight from this
+    ///    strap trace, so their Avg HR is ALWAYS recomputed as the true mean of those samples (and Max →
+    ///    true peak) — a manual edit can no longer drift them out of agreement with the graph.
+    ///  - IMPORTED rows (Apple Health / Health Connect / Whoop CSV) carry their OWN avg/max; we only FILL
+    ///    them when nil (and the strap happened to be worn), never overriding a real imported value.
+    ///
+    /// Requires `minSamples` (~1 min) so stray samples can't fabricate an average, and caps the per-row
+    /// HR reads so a huge history can't jank first paint. NEVER persisted — a read-time projection of the
+    /// trace (the workout PK upsert would wipe it anyway), recomputed on every load so display == graph
+    /// == zones == effort by construction. Kotlin twin: `WhoopRepository.fillWorkoutHrFromStrap`.
+    private func reconcileWorkoutHrWithTrace(_ rows: [WorkoutRow], store: WhoopStore,
+                                             minSamples: Int = 60, cap: Int = 300) async -> [WorkoutRow] {
+        var budget = cap
+        var out: [WorkoutRow] = []
+        out.reserveCapacity(rows.count)
+        for row in rows {
+            let cls = WorkoutSource.classify(row.source)
+            let strapNative = cls == .manual || cls == .detected
+            guard row.endTs > row.startTs, budget > 0, strapNative || row.avgHr == nil else {
+                out.append(row); continue
+            }
+            budget -= 1
+            // The very samples the graph + zones + effort use (strap deviceId, COALESCEd PPG fallback).
+            let samples = (try? await store.hrSamples(deviceId: deviceId,
+                                                      from: row.startTs, to: row.endTs, limit: 8000)) ?? []
+            guard samples.count >= minSamples else { out.append(row); continue }
+            let bpms = samples.map(\.bpm)
+            let avg = Int((Double(bpms.reduce(0, +)) / Double(bpms.count)).rounded())
+            let peak = bpms.max() ?? row.maxHr ?? 0
+            // Strap-native → trace IS the source: override avg + max. Imported → fill avg, keep imported max.
+            let newMax = strapNative ? peak : (row.maxHr ?? peak)
+            out.append(WorkoutRow(startTs: row.startTs, endTs: row.endTs, sport: row.sport,
+                                  source: row.source, durationS: row.durationS, energyKcal: row.energyKcal,
+                                  avgHr: avg, maxHr: newMax, strain: row.strain, distanceM: row.distanceM,
+                                  zonesJSON: row.zonesJSON, notes: row.notes))
+        }
+        return out
     }
 
     // MARK: - Workout editing (manual add/edit · relabel · dismiss · delete)

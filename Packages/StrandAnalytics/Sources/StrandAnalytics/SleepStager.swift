@@ -116,6 +116,46 @@ public enum SleepStager {
     /// Consecutive sleep epochs required to declare onset.
     public static let onsetPersistEpochs: Int = 3
 
+    // MARK: - Off-wrist backstop (#500)
+
+    // A wrist-OFF stretch reads as perfectly still gravity with no contrary motion, so the
+    // gravity spine classifies it as sleep — and because the off-wrist epochs carry zero/missing
+    // HR the daytime guard treats them as "missing data" and lets them through (a daytime desk-off
+    // strap logged a phantom sleep). The backstop measures OFF-WRIST COVERAGE: while the strap is
+    // worn it emits ~1 Hz HR, so a long CONTIGUOUS gap in the HR samples spanning part of a candidate
+    // sleep run is a strong off-wrist proxy that works even when explicit WRIST_OFF events are absent;
+    // explicit WRIST_OFF→WRIST_ON intervals (when the store surfaces them) sharpen it. A run is dropped
+    // only when that coverage reaches maxOffWristSleepFraction of its duration (the FRACTIONAL rule from
+    // j0b-dev's #504), so a real night that over-extends into a SHORT off-wrist tail survives. This is
+    // independent of the daytime band — off-wrist time is off-wrist day or night, and a night-tail
+    // continuation does NOT exempt it.
+    /// A contiguous HR-sample gap of at least this many minutes contributes to a candidate run's
+    /// off-wrist coverage. Sized at maxGapMin so a real worn night (dense ~1 Hz HR, or PPG-derived HR
+    /// on a 5/MG) contributes ~no gap, but a wrist-off stretch (HR flatlines to no samples) contributes
+    /// its whole span. The edges of the run count too: a run that begins/ends far from its nearest HR
+    /// sample is partially uncovered.
+    public static let offWristHRGapMin: Int = 20
+
+    /// FRACTIONAL off-wrist rejection (#500), design credited to j0b-dev's #504 analysis. A candidate
+    /// sleep run is dropped ONLY when its off-wrist coverage — the UNION of its long HR-gap spans and
+    /// any WRIST_OFF→WRIST_ON intervals overlapping it — is at least this fraction of its duration. The
+    /// earlier guard dropped the WHOLE run on ANY contiguous HR gap or ANY single WRIST_OFF blip, which
+    /// nuked a real night that over-extended into a SHORT off-wrist morning tail (strap removed shortly
+    /// after waking) or that contained one stray WRIST_OFF event. 0.5 keeps such a night (<50% off-wrist)
+    /// while still dropping an all-day desk strap (≈100% gap) or a session genuinely spent off-wrist.
+    public static let maxOffWristSleepFraction: Double = 0.5
+
+    /// Minimum average HR-stream density for the off-wrist HR-gap proxy to be trusted (#507). The proxy
+    /// reads a >`offWristHRGapMin`-minute hole in HR as "off the wrist" — valid only when HR is otherwise
+    /// dense (live 5/MG, or a worn night with continuous HR), so a real gap is anomalous. A WHOOP 4.0's
+    /// SYNCED night is reconstructed mostly from MOTION with sparse, derived HR, whose natural gaps would
+    /// otherwise read as off-wrist and wrongly DROP a real night. So if the HR stream averages fewer than
+    /// one sample per this many seconds, we don't assert off-wrist from gaps at all (WRIST_OFF events
+    /// still apply). Self-consistent: a night sparse enough to be >50% gap-covered is, by definition,
+    /// below this density, so it is spared. Measured over the whole stream, so an off-wrist HOLE inside an
+    /// otherwise dense, worn day (#500) is still caught.
+    static let hrDenseSpacingS: Int = 600   // one HR sample per 10 minutes, averaged over the stream
+
     // MARK: - Sparse-gravity robustness (#308)
 
     // On an un-unlocked WHOOP 5.0 the strap backfills mostly v18/v26 records where gravity is
@@ -449,6 +489,72 @@ public enum SleepStager {
         return Double(resting) <= baseline * daytimeRestingHRMult
     }
 
+    /// Off-wrist HR-gap spans (#500). The contiguous HR-coverage gaps of at least `offWristHRGapMin`
+    /// minutes WITHIN [p.start, p.end], as concrete `[start, end)` sub-intervals — a strong wrist-OFF
+    /// proxy. Worn, the strap streams ~1 Hz HR (or PPG-derived HR on a 5/MG), so a real night yields no
+    /// long gap; an off-wrist stretch flatlines to no HR samples and yields a span. The leading edge
+    /// (`p.start` → first in-run sample) and trailing edge (last in-run sample → `p.end`) count too,
+    /// and a run with NO in-run HR at all is one full-period gap. With NO HR data at all (no stream)
+    /// this returns [] (the gravity-only path is left to the existing guards — we can't assert
+    /// off-wrist without HR). These spans are UNIONed with the WRIST_OFF intervals by `offWristFraction`.
+    static func offWristHRGapSpans(_ p: Period, hr: [HRSample]) -> [(start: Int, end: Int)] {
+        if hr.isEmpty || p.end <= p.start { return [] }
+        // Density gate (#507): only trust the HR-gap off-wrist proxy when the HR STREAM is dense enough
+        // that a long gap is anomalous. A WHOOP 4.0 synced night is motion-reconstructed with sparse HR,
+        // so its natural gaps must NOT read as off-wrist (that wrongly dropped a real night). Judge over
+        // the whole stream so an off-wrist HOLE inside an otherwise dense, worn day (#500) is still caught.
+        let sortedAll = hr.sorted { $0.ts < $1.ts }
+        let streamSpan = sortedAll[sortedAll.count - 1].ts - sortedAll[0].ts
+        if streamSpan >= hrDenseSpacingS && hr.count < streamSpan / hrDenseSpacingS { return [] }
+        let gapS = offWristHRGapMin * 60
+        let seg = hr.filter { $0.ts >= p.start && $0.ts <= p.end }.sorted { $0.ts < $1.ts }
+        // No HR anywhere inside a run long enough to matter → the whole period is one gap.
+        if seg.isEmpty { return (p.end - p.start) >= gapS ? [(start: p.start, end: p.end)] : [] }
+        var spans: [(start: Int, end: Int)] = []
+        // Leading edge: run start to first sample.
+        if seg[0].ts - p.start >= gapS { spans.append((start: p.start, end: seg[0].ts)) }
+        // Interior: any gap between consecutive in-run samples.
+        for i in 1..<seg.count where seg[i].ts - seg[i - 1].ts >= gapS {
+            spans.append((start: seg[i - 1].ts, end: seg[i].ts))
+        }
+        // Trailing edge: last sample to run end.
+        if p.end - seg[seg.count - 1].ts >= gapS { spans.append((start: seg[seg.count - 1].ts, end: p.end)) }
+        return spans
+    }
+
+    /// Fractional off-wrist coverage of a candidate run [p.start, p.end] in [0, 1] (#500).
+    /// Design credited to j0b-dev's #504 analysis: instead of a binary drop on ANY HR gap or ANY single
+    /// WRIST_OFF blip, we measure how much of the run is off-wrist and let the caller drop it only past
+    /// `maxOffWristSleepFraction`. Coverage = (length of the UNION of) the HR-gap spans (`offWristHRGapSpans`)
+    /// AND the supplied WRIST_OFF→WRIST_ON `wristOff` intervals, clipped to the run, divided by duration.
+    /// Unioning avoids double-counting overlapping gap+event time. A real night with a small (<50%)
+    /// off-wrist tail scores low and is kept; an all-day desk strap (HR-gap ≈100%, no events needed) or a
+    /// session genuinely spent off the wrist scores high and is dropped.
+    static func offWristFraction(_ p: Period, hr: [HRSample], wristOff: [(start: Int, end: Int)]) -> Double {
+        let dur = p.end - p.start
+        if dur <= 0 { return 0 }
+        // Collect every off-wrist span, clipped to the run: HR-gap proxy spans + explicit wrist-off events.
+        var spans = offWristHRGapSpans(p, hr: hr)
+        for w in wristOff {
+            let s = max(w.start, p.start), e = min(w.end, p.end)
+            if e > s { spans.append((start: s, end: e)) }
+        }
+        if spans.isEmpty { return 0 }
+        // Union the spans so overlapping gap+event time is counted once, then sum the covered length.
+        spans.sort { $0.start < $1.start }
+        var covered = 0, curStart = spans[0].start, curEnd = spans[0].end
+        for sp in spans.dropFirst() {
+            if sp.start <= curEnd {
+                curEnd = max(curEnd, sp.end)              // overlapping/adjacent → extend
+            } else {
+                covered += curEnd - curStart             // disjoint → bank the run
+                curStart = sp.start; curEnd = sp.end
+            }
+        }
+        covered += curEnd - curStart
+        return Double(covered) / Double(dur)
+    }
+
     // MARK: - detectSleep (public)
 
     /// Detect sleep sessions from biometric streams. Empty/absent gravity → [].
@@ -458,11 +564,19 @@ public enum SleepStager {
     /// used ONLY to place each window's center on a LOCAL clock for the daytime
     /// false-sleep guard (#90). It defaults to 0 so the pure function and its tests stay
     /// UTC; the live call site (IntelligenceEngine) passes the device's real offset.
+    /// `wristOff` is an optional list of off-wrist `[start, end)` intervals (unix seconds), paired from
+    /// the strap's WRIST_OFF/WRIST_ON events by `AnalyticsEngine.offWristIntervals`. When the call site
+    /// has them (IntelligenceEngine reads `store.events`), they sharpen the always-on HR-gap off-wrist
+    /// backstop: a candidate run is dropped when its off-wrist coverage (HR-gap spans UNION these
+    /// intervals) reaches `maxOffWristSleepFraction` of its duration — the FRACTIONAL rule from #504, so
+    /// a real night with a short off-wrist tail survives (#500). Defaults to empty (HR-gap proxy only),
+    /// so the pure function and its tests stay event-free.
     public static func detectSleep(hr: [HRSample] = [],
                                    rr: [RRInterval] = [],
                                    resp: [RespSample] = [],
                                    gravity: [GravitySample],
-                                   tzOffsetSeconds: Int = 0) -> [SleepSession] {
+                                   tzOffsetSeconds: Int = 0,
+                                   wristOff: [(start: Int, end: Int)] = []) -> [SleepSession] {
         let grav = gravity.sorted { $0.ts < $1.ts }
         if grav.count < 2 { return [] }
 
@@ -501,6 +615,17 @@ public enum SleepStager {
             if p.stage != "sleep" { continue }
             if (p.end - p.start) <= minSleepS { continue }
             if !confirmSleepWithHR(p, hr: hrS, baseline: baseline) { continue }
+            // Off-wrist backstop (#500), FRACTIONAL rule (design credited to j0b-dev's #504 analysis):
+            // a wrist-OFF stretch is still gravity with no HR, so it slips past both the gravity spine
+            // and the daytime guard's "missing data" path. Measure off-wrist COVERAGE — the union of the
+            // run's long HR-coverage gaps (the must-have proxy) and any WRIST_OFF→WRIST_ON intervals
+            // overlapping it — and drop the run only when that reaches maxOffWristSleepFraction of its
+            // duration. This no longer nukes a real night that over-extends into a SHORT (<50%) off-wrist
+            // morning tail, or that holds a single stray WRIST_OFF blip, while an all-day desk strap
+            // (≈100% gap) is still dropped. Checked BEFORE the night-tail exemption: off-wrist time is
+            // off-wrist day or night and must NOT ride a continuation chain. It does NOT re-anchor the
+            // chain (the run is simply skipped).
+            if offWristFraction(p, hr: hrS, wristOff: wristOff) >= maxOffWristSleepFraction { continue }
             // Daytime false-sleep guard (#90): a window centered in the local daytime band
             // must clear a stricter bar (≥daytimeMinSleepMin AND a real resting-HR dip).
             // Overnight windows skip this entirely. restingHR is computed here (reused below).
