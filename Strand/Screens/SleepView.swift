@@ -83,14 +83,6 @@ struct SleepView: View {
     /// a mark never feeds the sleep detector — it's persisted to the metric series + strap log. (#461)
     @State private var lastMark: SleepMark?
 
-    /// True while the hero's "why this is your main sleep" popover is open. The reason text comes
-    /// straight from the foundation `MainNightReason` for the displayed night's blocks — never
-    /// re-derived here — so the explainer says exactly what the selector decided. (spec 2026-06-20 C1)
-    @State private var showMainSleepWhy = false
-    /// The stable detected key of the nap whose "why this is a nap" popover is open, or nil. Keyed by
-    /// the nap's own `startTs` so one popover shows at a time even with several nap rows. (C1)
-    @State private var napWhyStartTs: Int?
-
     var body: some View {
         // Resolve the memoized model for THIS render. `dataKey` is O(1)-ish (counts + last-row
         // identity), so comparing it every render is cheap. When it matches the cached key we
@@ -277,20 +269,6 @@ struct SleepView: View {
             return "Whoop"
         }
         return "On-device"
-    }
-
-    // MARK: - Provenance for the displayed night (COMPONENT 4, spec 2026-06-20)
-
-    /// The REAL per-day merge winner for the DISPLAYED night's sleep numbers, as the same brand wording the
-    /// By-Day badge / Today / Intelligence use ("On-device" / "Whoop"). A WHOOP export covering the night's
-    /// wake-day wins the dashboard merge (imports win field-by-field, Repository.mergeDaily), so the badge
-    /// says "Whoop"; otherwise the night was scored on-device by NOOP. Keyed by the night's LOCAL wake-day
-    /// (the `mergeSleep` / importer convention, sleep is filed under the day you woke), so a navigated past
-    /// night reads its OWN provenance, not last night's. Honest: never a blanket "on-device". Apple Health
-    /// carries no sleep into `importedSleep`, so the sleep merge winner is only ever Whoop vs on-device. (C4)
-    private func nightSource(_ night: Night) -> String {
-        let wakeDay = Repository.localDayKey(Date(timeIntervalSince1970: TimeInterval(night.session.endTs)))
-        return repo.importedSleep[wakeDay] != nil ? "Whoop" : "On-device"
     }
 
     // MARK: - 0b. SLEEP MARKS — tap to log "going to sleep" / "I'm awake" (#461, Phase 1)
