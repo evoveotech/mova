@@ -38,7 +38,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Warning
@@ -495,12 +494,10 @@ fun TodayScreen(
         topPadding = 12.dp,
     ) {
         // Compact top bar: profile/settings avatar (leading) · ‹ day-nav › (centred, bold, tap-to-pick)
-        // · bell → + (trailing cluster). Replaces the big title + the standalone full-width
-        // day-selector pill (WHOOP-style). The strap-battery reading lives on the dashboard Sources row
-        // (#57 — the header badge that duplicated it overlapped the day-nav label). The day-nav label is
-        // driven by THIS screen's own selectedDayOffset/selectedDay (not DayNavBar's internal
-        // LocalDate.now()) so the header label and the data day never drift. The night-streak chip is
-        // dropped (no iOS equivalent).
+        // · strap battery → bell → + (trailing cluster). Replaces the big title + the standalone
+        // full-width day-selector pill (WHOOP-style). The day-nav label is driven by THIS screen's own
+        // selectedDayOffset/selectedDay (not DayNavBar's internal LocalDate.now()) so the header label
+        // and the data day never drift. The night-streak chip is dropped (no iOS equivalent).
         TodayTopBar(
             dayLabel = dayNavShortLabel(selectedDayOffset, selectedDay),
             selectedDay = selectedDay,
@@ -508,99 +505,12 @@ fun TodayScreen(
             onOlder = { selectedDayOffset += 1 },
             onNewer = { if (selectedDayOffset > 0) selectedDayOffset -= 1 },
             onPickDay = { offset -> selectedDayOffset = offset },
+            batteryPct = if (live.connected) live.batteryPct?.roundToInt() else null,
             updateStore = updateStore,
             onOpenUpdates = onOpenUpdates,
             onQuickActions = onQuickActions,
             onOpenSettings = onOpenSettings,
         )
-
-    ScreenScaffold(
-        title = "Control Center",
-        subtitle = "Your day, read in full",
-        leading = {
-            // Leading profile avatar — opens Settings, mirroring the iOS Today header (where the
-            // avatar leads and opens Settings). The optional on-device photo shows here when set, else
-            // the person fallback. Tappable, with a spoken label; the global drawer hamburger in the top
-            // app bar is unchanged. The trailing "+" balances it (see the bottom-bar/scaffold comments).
-            Box(
-                modifier = Modifier
-                    .size(Metrics.iconButton)
-                    .clip(CircleShape)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onOpenSettings,
-                    )
-                    .semantics { contentDescription = "Profile and settings" },
-                contentAlignment = Alignment.Center,
-            ) {
-                ProfileAvatar(size = 28.dp)
-            }
-        },
-        trailing = {
-            // Compact top bar, trailing edge: the Support heart + the gold quick-action "+".
-            // The "+" moved here from the bottom bar (which is now four clean tabs) so it balances
-            // the header's leading title and stays one tap from the quick-action sheet — mirroring
-            // the iOS Today header where the gold "+" sits trailing after the strap battery.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // Support heart in the compact top bar (the WHOOP-style redesign moved it off the old
-                // "At a glance" hero header). The donation entry point — keep it discoverable.
-                IconButton(onClick = onSupport, modifier = Modifier.size(Metrics.iconButton)) {
-                    Icon(
-                        Icons.Filled.Favorite,
-                        contentDescription = "Support NOOP",
-                        tint = Palette.metricRose,
-                        modifier = Modifier.size(Metrics.iconSmall),
-                    )
-                }
-                Spacer(Modifier.width(Metrics.space8))
-                // The Updates "ringer" — between the heart and the +. Bell with a gold unread badge.
-                if (updateStore != null) {
-                    UpdateBell(unreadCount = updateStore.unreadCount, onClick = onOpenUpdates)
-                    Spacer(Modifier.width(Metrics.space8))
-                }
-                QuickActionDisc(onClick = onQuickActions)
-            }
-        },
-    ) {
-        // Live battery (when connected) + the recorded-nights streak, right-aligned above the day
-        // selector. Both icons carry a spoken contentDescription so the row reads cleanly aloud.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (live.connected && live.batteryPct != null) {
-                val batteryPct = live.batteryPct!!.roundToInt()
-                Icon(
-                    Icons.Filled.Battery5Bar,
-                    contentDescription = "Strap battery $batteryPct percent",
-                    tint = Palette.textTertiary,
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(
-                    "$batteryPct%",
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                    modifier = Modifier.padding(start = Metrics.space2, end = Metrics.space12),
-                )
-            }
-            if (nightStreakLen > 0) {
-                val streakColor = if (nightStreakLen >= 2) Palette.statusCritical else Palette.textTertiary
-                Icon(
-                    Icons.Filled.LocalFireDepartment,
-                    contentDescription = "$nightStreakLen night recording streak",
-                    tint = streakColor,
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(
-                    "$nightStreakLen",
-                    style = NoopType.footnote,
-                    color = streakColor,
-                    modifier = Modifier.padding(start = Metrics.space2),
-                )
-            }
-        }
 
         // One-time "New here?" card pointing at the scoring guide. Opening the guide marks it seen for
         // good (ScoringGuidePrefs); the × instead dismisses it INTO the Updates inbox (restorable from
@@ -994,6 +904,199 @@ private fun dayNavShortLabel(selectedOffset: Int, selectedDay: LocalDate): Strin
     0 -> "Today"
     1 -> "Yesterday"
     else -> selectedDay.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.US))
+}
+
+@Composable
+private fun TodayTopBar(
+    dayLabel: String,
+    selectedDay: LocalDate,
+    canGoNewer: Boolean,
+    onOlder: () -> Unit,
+    onNewer: () -> Unit,
+    onPickDay: (Int) -> Unit,
+    batteryPct: Int?,
+    updateStore: UpdateStore?,
+    onOpenUpdates: () -> Unit,
+    onQuickActions: () -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var showPicker by remember { mutableStateOf(false) }
+    if (showPicker) {
+        val context = LocalContext.current
+        DisposableEffect(selectedDay) {
+            val cal = Calendar.getInstance().apply {
+                set(selectedDay.year, selectedDay.monthValue - 1, selectedDay.dayOfMonth)
+            }
+            // Anchor the offset to the LOGICAL day (matches selectedDayOffset's anchor) so a picked date
+            // resolves to the same row the header is labelling — never drifting against LocalDate.now().
+            val anchor = logicalDayNow()
+            val dialog = DatePickerDialog(
+                context,
+                { _, year, month, day ->
+                    val picked = LocalDate.of(year, month + 1, day)
+                    val offset = ChronoUnit.DAYS.between(picked, anchor).toInt().coerceAtLeast(0)
+                    onPickDay(offset)
+                    showPicker = false
+                },
+                cal.get(Calendar.YEAR),
+                cal.get(Calendar.MONTH),
+                cal.get(Calendar.DAY_OF_MONTH),
+            ).apply {
+                datePicker.maxDate = System.currentTimeMillis()
+                setOnDismissListener { showPicker = false }
+            }
+            dialog.show()
+            onDispose { runCatching { dialog.dismiss() } }
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(36.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        // Centre — the day navigator: ‹ chevron · bold tappable label (opens the date picker) · chevron ›.
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Metrics.space8),
+        ) {
+            TopNavChevron(Icons.Filled.ChevronLeft, enabled = true, label = "Previous day", onClick = onOlder)
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(Metrics.cornerSm))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClickLabel = "Pick a date",
+                        onClick = { showPicker = true },
+                    ),
+            ) {
+                Text(
+                    dayLabel,
+                    style = NoopType.title2.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp),
+                    color = Palette.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            TopNavChevron(
+                Icons.Filled.ChevronRight,
+                enabled = canGoNewer,
+                label = "Next day",
+                onClick = { if (canGoNewer) onNewer() },
+            )
+        }
+        // Sides — profile/settings (leading) + the battery → bell → + cluster (trailing).
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(Metrics.iconButton)
+                    .clip(CircleShape)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onOpenSettings,
+                    )
+                    .semantics { contentDescription = "Profile and settings" },
+                contentAlignment = Alignment.Center,
+            ) {
+                ProfileAvatar(size = 26.dp)
+            }
+            Spacer(Modifier.weight(1f))
+            // Strap-battery badge (when connected + a live reading exists): percentage + a small glyph.
+            if (batteryPct != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Filled.Battery5Bar,
+                        contentDescription = "Strap battery $batteryPct percent",
+                        tint = Palette.textTertiary,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Text(
+                        "$batteryPct%",
+                        style = NoopType.footnote,
+                        color = Palette.textTertiary,
+                        modifier = Modifier.padding(start = Metrics.space2),
+                    )
+                }
+                Spacer(Modifier.width(Metrics.space8))
+            }
+            // The Updates "ringer" — between the battery and the +. Bell with a gold unread badge.
+            if (updateStore != null) {
+                UpdateBell(unreadCount = updateStore.unreadCount, onClick = onOpenUpdates)
+                Spacer(Modifier.width(Metrics.space8))
+            }
+            QuickActionDisc(onClick = onQuickActions)
+        }
+    }
+}
+
+/** A 36dp chevron hit-target for the header day-nav: accent when enabled, tertiary when disabled. */
+@Composable
+private fun TopNavChevron(
+    icon: ImageVector,
+    enabled: Boolean,
+    label: String,
+    onClick: () -> Unit,
+) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(Metrics.iconButton)) {
+        Icon(
+            icon,
+            contentDescription = label,
+            tint = if (enabled) Palette.accent else Palette.textTertiary,
+            modifier = Modifier.size(Metrics.iconSmall),
+        )
+    }
+}
+
+/** In-content Support card (iOS supportRow): heart.fill in metricRose, the donation copy, a chevron.
+ *  The whole card is the tap target. Lives near the donation nudge in the Today flow. */
+@Composable
+private fun SupportRow(onSupport: () -> Unit) {
+    NoopCard(
+        modifier = Modifier
+            .clip(RoundedCornerShape(Metrics.cardRadius))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onSupport,
+            )
+            .semantics { contentDescription = "Support NOOP — donate or get in touch" },
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Metrics.space14),
+        ) {
+            Icon(
+                Icons.Filled.Favorite,
+                contentDescription = null,
+                tint = Palette.metricRose,
+                modifier = Modifier.size(Metrics.iconSmall),
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(Metrics.space4),
+            ) {
+                Text("Support NOOP", style = NoopType.headline, color = Palette.textPrimary)
+                Text(
+                    "Donate or get in touch — totally optional.",
+                    style = NoopType.subhead,
+                    color = Palette.textSecondary,
+                )
+            }
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = Palette.textTertiary,
+                modifier = Modifier.size(Metrics.iconSmall),
+            )
+        }
+    }
 }
 
 // MARK: - Score hero row — three Charge / Effort / Rest score rings, Charge centred + enlarged

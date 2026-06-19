@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
-import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Alarm
@@ -49,13 +48,10 @@ import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Scaffold
@@ -84,7 +80,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.noop.BuildConfig
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -95,12 +90,11 @@ import androidx.navigation.compose.rememberNavController
 
 // MARK: - Navigation model
 //
-// The macOS app's sidebar holds many sections; on Android we mirror that with a
-// ModalNavigationDrawer (hamburger in the top bar) for the full grouped list, plus a unified
-// "glass" bottom bar (Today · Trends · [add] · Sleep · More) for the everyday screens, with a
-// "More" sheet that reuses the same groups — both routes reach every destination.
-// Destinations are grouped exactly as the sidebar groups them. Routes whose screens
-// belong to later waves point at a ComingSoon placeholder so the app compiles today.
+// The macOS app's sidebar holds many sections; on Android (mirroring the iOS RootTabView) we surface
+// them through a unified floating "glass" bottom bar (Today · Trends · Sleep · More) for the everyday
+// screens, with a "More" sheet that lists the full grouped set — so every destination is one tap away
+// without a global hamburger/drawer. Destinations are grouped exactly as the sidebar groups them.
+// Routes whose screens belong to later waves point at a ComingSoon placeholder so the app compiles today.
 
 /** A single drawer destination: stable route, display title, sidebar icon. */
 private enum class Destination(
@@ -191,10 +185,11 @@ private val drawerGroups: List<DrawerGroup> = listOf(
 )
 
 /**
- * App shell: a unified [GlassBottomBar] (Today · Trends · Sleep · More) and a
- * [ModalNavigationDrawer] (hamburger in a [TopAppBar] titled with the current screen),
- * both driving one [NavHost]. A single [AppViewModel] is created here and shared with
- * every screen, so the BLE connection and cached metrics stay app-wide singletons.
+ * App shell: a single [Scaffold] with a floating [GlassBottomBar] (Today · Trends · Sleep · More)
+ * driving one [NavHost], mirroring the iOS RootTabView. There is NO global toolbar and no nav drawer
+ * — every screen self-titles via [ScreenScaffold], and the "More" sheet (opened from the bar) reaches
+ * every destination in [drawerGroups], so nothing is lost. A single [AppViewModel] is created here and
+ * shared with every screen, so the BLE connection and cached metrics stay app-wide singletons.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -216,10 +211,9 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
             containerColor = Palette.surfaceBase,
             bottomBar = {
                 // One unified "glass" bar: four evenly-spaced tabs — Today · Trends · Sleep · More
-                // (matches the iOS FloatingTabBar refresh). The quick-action "+" moved off the bar
-                // into the Today header's top-right (balancing the avatar), so the bar is clean tabs
-                // only. The drawer stays (same destinations, grouped) so nothing moved for existing
-                // users; the bar is additive.
+                // (matches the iOS FloatingTabBar). The quick-action "+" lives in the Today header's
+                // top-right (balancing the avatar), so the bar is clean tabs only. "More" opens a sheet
+                // that reaches every grouped destination, so no destination is lost without the drawer.
                 GlassBottomBar(
                     current = current,
                     onTabSelected = { dest ->
@@ -426,7 +420,8 @@ private data class BarTab(val dest: Destination, val icon: ImageVector, val labe
  *  More is special-cased (it opens the sheet rather than a route), so it is appended at the call site. */
 private val barLeadingTabs = listOf(
     BarTab(Destination.Today, Icons.Outlined.GridView, "Today"),
-    BarTab(Destination.Trends, Icons.AutoMirrored.Filled.ShowChart, "Trends"),
+    // chart.line.uptrend.xyaxis on iOS — the rising-trend glyph, not a flat bar chart.
+    BarTab(Destination.Trends, Icons.AutoMirrored.Filled.TrendingUp, "Trends"),
 )
 private val barTrailingTabs = listOf(
     BarTab(Destination.Sleep, Icons.Filled.Bedtime, "Sleep"),
@@ -442,20 +437,26 @@ private fun GlassBottomBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            // Clear the gesture-nav bar (home indicator) first, then add breathing room so the capsule
+            // floats free of the bottom edge rather than jamming against it — iOS clears the home-indicator
+            // safe area + 4pt; here navigationBarsPadding + 12dp gives the same lift.
             .navigationBarsPadding()
             .padding(horizontal = 22.dp)
-            .padding(bottom = 4.dp, top = 4.dp),
+            .padding(top = 4.dp, bottom = Metrics.space12),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
             shape = barShape,
-            // "Glass": a translucent raised surface — a frosted island, not a hard slab. Low elevation
-            // (tonal + a soft drop shadow) reads as floating without a glow; the hairline rim crisps it.
-            color = Palette.surfaceRaised.copy(alpha = 0.92f),
+            // "Glass": a translucent raised surface — a frosted island, not a hard slab. Compose has no
+            // cheap blur, so translucency (≈0.80) + a hairline rim is the Liquid-Glass stand-in. A soft,
+            // low drop shadow reads as floating without a glow.
+            color = Palette.surfaceRaised.copy(alpha = 0.80f),
             tonalElevation = 2.dp,
-            shadowElevation = 6.dp,
+            shadowElevation = 4.dp,
             modifier = Modifier
                 .fillMaxWidth()
+                // Cap the width so the pill stays a centred floating island on tablets, not a full-bleed bar.
+                .widthIn(max = 480.dp)
                 .border(0.5.dp, Palette.hairline.copy(alpha = 0.6f), barShape),
         ) {
             Row(
@@ -522,7 +523,7 @@ private fun BarSlot(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(Metrics.iconSmall))
         Text(
             label,
             style = NoopType.footnote.copy(

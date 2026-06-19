@@ -864,24 +864,35 @@ fun GlowRing(
                 color = trackColor, startAngle = 0f, sweepAngle = 360f, useCenter = false,
                 topLeft = tl, size = arcSize, style = Stroke(width = stroke, cap = StrokeCap.Round),
             )
-            val sweep = animFraction.coerceIn(0.0001f, 1f) * 360f
-            // Tight glow — a wider, low-alpha arc under the crisp one (minSdk-safe, no RenderEffect).
-            drawArc(
-                color = color.copy(alpha = 0.38f), startAngle = -90f, sweepAngle = sweep, useCenter = false,
-                topLeft = tl, size = arcSize, style = Stroke(width = stroke * 1.5f, cap = StrokeCap.Round),
-            )
-            // The crisp, solid arc — from 12 o'clock clockwise.
-            drawArc(
-                color = color, startAngle = -90f, sweepAngle = sweep, useCenter = false,
-                topLeft = tl, size = arcSize, style = Stroke(width = stroke, cap = StrokeCap.Round),
-            )
+            val sweep = animFraction.coerceIn(0f, 1f) * 360f
+            // Only draw the arc (+ its glow) when there's ACTUAL progress. A near-zero round-capped
+            // arc renders as a full visible dot at 12 o'clock on Android's Canvas (unlike iOS's
+            // sub-pixel `trim`), which read as the unwanted "dot" on empty / No-Data / Calibrating
+            // rings the maintainer flagged. Below the threshold we show just the clean full-circle
+            // track — exactly like the iOS GlowRing's empty state.
+            if (animFraction > 0.001f) {
+                // Tight glow — a wider, low-alpha arc under the crisp one (minSdk-safe, no RenderEffect).
+                // Gated on the dark canvas only, mirroring iOS AdditiveBloom hiding on the light field
+                // (on white it just smears the edge); the crisp arc carries the ring on its own there.
+                if (!Palette.isLight) {
+                    drawArc(
+                        color = color.copy(alpha = 0.45f), startAngle = -90f, sweepAngle = sweep, useCenter = false,
+                        topLeft = tl, size = arcSize, style = Stroke(width = stroke * 1.5f, cap = StrokeCap.Round),
+                    )
+                }
+                // The crisp, solid arc — from 12 o'clock clockwise.
+                drawArc(
+                    color = color, startAngle = -90f, sweepAngle = sweep, useCenter = false,
+                    topLeft = tl, size = arcSize, style = Stroke(width = stroke, cap = StrokeCap.Round),
+                )
+            }
         }
         if (showsLabel) {
             Text(
                 text = format(animValue.toDouble()),
                 style = TextStyle(
                     fontWeight = FontWeight.Bold,
-                    fontSize = (diameter.value * 0.34f).sp,
+                    fontSize = (diameter.value * 0.36f).sp,
                     color = Palette.textPrimary,
                 ),
                 maxLines = 1,
@@ -1047,6 +1058,11 @@ fun ScreenScaffold(
     title: String?,
     subtitle: String? = null,
     modifier: Modifier = Modifier,
+    // Top inset above the content. Defaults to the standard 28dp screen padding; a screen that
+    // supplies its own compact header (Today, title = null) can pass a smaller value to tighten the
+    // gap above its first element — Compose forbids negative padding, so this is how iOS's
+    // `.padding(top: -16)` tightening is expressed.
+    topPadding: Dp = 28.dp,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -1062,21 +1078,28 @@ fun ScreenScaffold(
         // Compact top bar: an optional LEADING action (e.g. the Today profile avatar, mirroring iOS's
         // avatar-leading header), the screen title/subtitle, then an optional trailing action (e.g. the
         // Support heart on Today). Mirrors the iOS ScreenScaffold slots from the WHOOP-style redesign (#23).
-        Row(verticalAlignment = Alignment.Top) {
-            if (leading != null) {
-                leading()
-                Spacer(Modifier.width(12.dp))
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(title, style = NoopType.title1, color = Palette.textPrimary)
-                if (subtitle != null) {
-                    Text(subtitle, style = NoopType.subhead, color = Palette.textSecondary)
+        // When BOTH title and subtitle are null the large-title header block is omitted entirely, so a
+        // screen can supply its own custom header in `content` (iOS Today's compact top bar) — mirroring
+        // the iOS ScreenScaffold which only renders the header `if title != nil || subtitle != nil`.
+        if (title != null || subtitle != null) {
+            Row(verticalAlignment = Alignment.Top) {
+                if (leading != null) {
+                    leading()
+                    Spacer(Modifier.width(12.dp))
                 }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    if (title != null) {
+                        Text(title, style = NoopType.title1, color = Palette.textPrimary)
+                    }
+                    if (subtitle != null) {
+                        Text(subtitle, style = NoopType.subhead, color = Palette.textSecondary)
+                    }
+                }
+                if (trailing != null) trailing()
             }
-            if (trailing != null) trailing()
         }
         content()
     }
