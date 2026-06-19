@@ -441,6 +441,14 @@ class WhoopBleClient(
          *  Nord 2 wedged the post-discovery bond/CCCD phase, which had no timeout). 7s comfortably
          *  spans the MTU exchange → discovery → CCCD drain → confirmed bond write on a healthy link. */
         private const val BOND_WATCHDOG_MS = 7_000L
+        /** OnePlus-only settle delay before the FIRST CCCD descriptor write after service discovery
+         *  (#50). The OnePlus Nord 2 GATT stack needs a beat to settle post-discovery; writing the first
+         *  descriptor immediately races the still-unsettled stack and the subscribe returns BUSY. ~450ms
+         *  is well within the 7s bond watchdog, so it can't cause a bounce. */
+        private const val ONEPLUS_CCCD_SETTLE_MS = 450L
+        /** Dedup window for a spurious duplicate onMtuChanged (#50): a second callback with the SAME mtu
+         *  arriving within this of the first is the OnePlus double-MTU bug and is ignored. */
+        private const val DUPLICATE_MTU_WINDOW_MS = 1_000L
 
         /** ATT error codes the GATT stack surfaces as `status` when a strap refuses the encrypted bond —
          *  the Android analogue of CoreBluetooth's "Encryption/Authentication is insufficient" error the
