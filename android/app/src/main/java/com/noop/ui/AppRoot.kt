@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
+import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Alarm
@@ -49,11 +50,13 @@ import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Scaffold
@@ -82,6 +85,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.noop.BuildConfig
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -92,11 +96,12 @@ import androidx.navigation.compose.rememberNavController
 
 // MARK: - Navigation model
 //
-// The macOS app's sidebar holds many sections; on Android (mirroring the iOS RootTabView) we surface
-// them through a unified floating "glass" bottom bar (Today · Trends · Sleep · More) for the everyday
-// screens, with a "More" sheet that lists the full grouped set — so every destination is one tap away
-// without a global hamburger/drawer. Destinations are grouped exactly as the sidebar groups them.
-// Routes whose screens belong to later waves point at a ComingSoon placeholder so the app compiles today.
+// The macOS app's sidebar holds many sections; on Android we mirror that with a
+// ModalNavigationDrawer (hamburger in the top bar) for the full grouped list, plus a unified
+// "glass" bottom bar (Today · Trends · [add] · Sleep · More) for the everyday screens, with a
+// "More" sheet that reuses the same groups — both routes reach every destination.
+// Destinations are grouped exactly as the sidebar groups them. Routes whose screens
+// belong to later waves point at a ComingSoon placeholder so the app compiles today.
 
 /** A single drawer destination: stable route, display title, sidebar icon. */
 private enum class Destination(
@@ -187,11 +192,10 @@ private val drawerGroups: List<DrawerGroup> = listOf(
 )
 
 /**
- * App shell: a single [Scaffold] with a floating [GlassBottomBar] (Today · Trends · Sleep · More)
- * driving one [NavHost], mirroring the iOS RootTabView. There is NO global toolbar and no nav drawer
- * — every screen self-titles via [ScreenScaffold], and the "More" sheet (opened from the bar) reaches
- * every destination in [drawerGroups], so nothing is lost. A single [AppViewModel] is created here and
- * shared with every screen, so the BLE connection and cached metrics stay app-wide singletons.
+ * App shell: a unified [GlassBottomBar] (Today · Trends · [add] · Sleep · More) and a
+ * [ModalNavigationDrawer] (hamburger in a [TopAppBar] titled with the current screen),
+ * both driving one [NavHost]. A single [AppViewModel] is created here and shared with
+ * every screen, so the BLE connection and cached metrics stay app-wide singletons.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -212,16 +216,17 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
         Scaffold(
             containerColor = Palette.surfaceBase,
             bottomBar = {
-                // One unified "glass" bar: four evenly-spaced tabs — Today · Trends · Sleep · More
-                // (matches the iOS FloatingTabBar). The quick-action "+" lives in the Today header's
-                // top-right (balancing the avatar), so the bar is clean tabs only. "More" navigates to
-                // its own page (mirroring the iOS More tab) that reaches every grouped destination, so no
-                // destination is lost without the drawer.
+                // One unified "glass" bar: Today · Trends · [add] · Sleep · More. The add button is a
+                // small CONTAINED gold disc inline in the middle slot — not a big floating FAB, no
+                // overlap, no glow (matches the iOS FloatingTabBar refresh). The drawer stays (same
+                // destinations, grouped) so nothing moved for existing users; the bar is additive.
                 GlassBottomBar(
                     current = current,
                     onTabSelected = { dest ->
                         if (dest.route != currentRoute) nav.navigateTopLevel(dest.route)
                     },
+                    onMore = { showMoreSheet = true },
+                    onAdd = { showQuickActions = true },
                 )
             },
         ) { inner ->
@@ -603,6 +608,162 @@ private fun BarSlot(
             ),
             color = tint,
         )
+    }
+}
+
+// MARK: - Glass bottom bar
+//
+// The signature bar, ported from iOS's FloatingTabBar: ONE rounded "glass" island holding five
+// inline slots — Today · Trends · [add] · Sleep · More. The add button is a small contained gold
+// disc that sits in the middle slot (no floating FAB, no overlap, no glow). The "glass" feel is a
+// translucent raised surface with a low elevation and a subtle hairline border — frosted, not a hard
+// opaque slab and not a glow. Each nav slot is an icon over a small label; active = gold accent,
+// inactive = textSecondary. All routing is unchanged: the four tabs switch the same destinations and
+// the add button opens the existing quick-action sheet.
+
+/** A single bottom-bar nav slot: the destination it switches to, plus the bar-specific icon/label. */
+private data class BarTab(val dest: Destination, val icon: ImageVector, val label: String)
+
+/** The four nav slots flanking the centre add disc, in iOS order: Today · Trends · [add] · Sleep · More.
+ *  More is special-cased (it opens the sheet rather than a route), so it is appended at the call site. */
+private val barLeadingTabs = listOf(
+    BarTab(Destination.Today, Icons.Outlined.GridView, "Today"),
+    BarTab(Destination.Trends, Icons.AutoMirrored.Filled.ShowChart, "Trends"),
+)
+private val barTrailingTabs = listOf(
+    BarTab(Destination.Sleep, Icons.Filled.Bedtime, "Sleep"),
+)
+
+@Composable
+private fun GlassBottomBar(
+    current: Destination,
+    onTabSelected: (Destination) -> Unit,
+    onMore: () -> Unit,
+    onAdd: () -> Unit,
+) {
+    val barShape = RoundedCornerShape(50)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 22.dp)
+            .padding(bottom = 4.dp, top = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = barShape,
+            // "Glass": a translucent raised surface — a frosted island, not a hard slab. Low elevation
+            // (tonal + a soft drop shadow) reads as floating without a glow; the hairline rim crisps it.
+            color = Palette.surfaceRaised.copy(alpha = 0.92f),
+            tonalElevation = 2.dp,
+            shadowElevation = 6.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(0.5.dp, Palette.hairline.copy(alpha = 0.6f), barShape),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                barLeadingTabs.forEach { tab ->
+                    BarSlot(
+                        icon = tab.icon,
+                        label = tab.label,
+                        active = current == tab.dest,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onTabSelected(tab.dest) },
+                    )
+                }
+                AddDisc(modifier = Modifier.weight(1f), onClick = onAdd)
+                barTrailingTabs.forEach { tab ->
+                    BarSlot(
+                        icon = tab.icon,
+                        label = tab.label,
+                        active = current == tab.dest,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onTabSelected(tab.dest) },
+                    )
+                }
+                BarSlot(
+                    icon = Icons.Filled.MoreHoriz,
+                    label = "More",
+                    // Lights up whenever the current screen isn't one of the bar's own tabs, so the bar
+                    // never looks like you're nowhere.
+                    active = current != Destination.Today && current != Destination.Trends &&
+                        current != Destination.Sleep,
+                    modifier = Modifier.weight(1f),
+                    onClick = onMore,
+                )
+            }
+        }
+    }
+}
+
+/** One nav slot: an icon over a small label. Active = gold accent (semibold), inactive = textSecondary.
+ *  No selection pill, no glow — just the colour swap, matching the iOS bar. */
+@Composable
+private fun BarSlot(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val tint = if (active) Palette.accent else Palette.textSecondary
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(vertical = 3.dp)
+            .semantics { contentDescription = label },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        Text(
+            label,
+            style = NoopType.footnote.copy(
+                fontSize = 10.sp,
+                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+            ),
+            color = tint,
+        )
+    }
+}
+
+/** The small CONTAINED gold quick-action disc that sits inline in the middle slot — the same gold
+ *  language as the old FAB, differentiated, but ~38dp and not hogging the bar (no float, no glow). */
+@Composable
+private fun AddDisc(modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(Brush.linearGradient(*Palette.goldGradient.toTypedArray()))
+                .border(0.5.dp, Palette.goldLight.copy(alpha = 0.5f), CircleShape)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onClick,
+                )
+                .semantics { contentDescription = "Quick actions" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Filled.Add,
+                contentDescription = null,
+                tint = Palette.goldDeepText,
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }
 
