@@ -1030,10 +1030,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // An explicit user-driven Connect must start the reconnect schedule fresh — never inherit a
         // backoff delay accumulated by a prior involuntary-reconnect loop (#48, iOS connect() parity).
         ble.resetReconnectBackoff()
-        // A fresh user Connect also clears any lingering pairing-mode guidance + its refusal streak (#78),
-        // so a hint from a previous attempt doesn't carry into the retry the user just kicked off. (Auto
-        // reconnects deliberately don't, so the streak can accumulate to the threshold across drops.)
-        ble.clearPairingHintForUserConnect()
         ble.connect(_selectedModel.value)
         // Keep the link alive when the app is closed, unless the user has opted out. Started from the
         // foreground (this is a user tap), so Android 12+'s background-start rule is satisfied.
