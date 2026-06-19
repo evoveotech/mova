@@ -251,6 +251,10 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         // The quick-action "+" lives in the Today header's top-right now (off the
                         // bottom bar) — it opens the same quick-action sheet the bar used to.
                         onQuickActions = { showQuickActions = true },
+                        // The Updates "ringer" — the bell sits between the Support heart and the +,
+                        // and opens the inbox sheet AppRoot presents (it owns the nav for deep-links).
+                        updateStore = updateStore,
+                        onOpenUpdates = { showUpdatesInbox = true },
                     )
                 }
                 composable(Destination.Live.route) {
@@ -375,11 +379,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
         if (showUpdatesInbox) {
             ModalBottomSheet(
                 onDismissRequest = { showUpdatesInbox = false },
-                // Open full-height (no half-pull) so it reads like the iOS Updates sheet, and use the
-                // BEIGE surfaceBase so the white NoopCards POP — surfaceRaised made white cards sit on a
-                // white sheet (no contrast), which is why the Android inbox looked flat vs iOS.
-                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = Palette.surfaceBase,
+                containerColor = Palette.surfaceRaised,
                 contentColor = Palette.textPrimary,
             ) {
                 UpdatesInboxScreen(
@@ -403,203 +403,6 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 )
             }
         }
-    }
-}
-
-// MARK: - More page
-//
-// The "More" tab's destination — a full navigated page (mirroring the iOS More tab's NavigationStack
-// List), replacing the old pull-up ModalBottomSheet. It hosts the SAME grouped destinations
-// ([drawerGroups]) inside a [ScreenScaffold], with the exact section-header + row styling the sheet
-// used (uppercase [Overline] group labels, icon + label [NavigationDrawerItem] rows) — now with a
-// trailing chevron so each row reads as a navigation push, matching the iOS disclosure rows. Tapping a
-// row navigates top-level; there is no sheet to dismiss. The floating bottom bar stays visible because
-// this is just another NavHost destination under the same Scaffold.
-
-/** The full grouped destination list as a navigated page (the iOS More tab's twin). */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun MoreScreen(onNavigate: (String) -> Unit) {
-    ScreenScaffold(
-        title = "More",
-        subtitle = "Everything else, one tap away",
-    ) {
-        // Mirror the iOS More page: each group is an UPPERCASE overline label over a single grouped
-        // white NoopCard whose rows are tight (accent icon + title + chevron) and separated by inset
-        // hairlines — NOT loose NavigationDrawerItems floating on the bare surface.
-        drawerGroups.forEach { group ->
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Overline(group.header, color = Palette.textTertiary)
-                NoopCard(padding = 0.dp) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        group.items.forEachIndexed { i, dest ->
-                            MoreRow(dest = dest, onClick = { onNavigate(dest.route) })
-                            if (i < group.items.lastIndex) {
-                                HorizontalDivider(
-                                    color = Palette.hairline,
-                                    modifier = Modifier.padding(start = 50.dp),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** One tappable destination row in the More page — accent icon + title + trailing chevron in a
- *  comfortable tap target, mirroring the iOS MoreRow. */
-@Composable
-private fun MoreRow(dest: Destination, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(dest.icon, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(14.dp))
-        Text(dest.title, style = NoopType.body, color = Palette.textPrimary, modifier = Modifier.weight(1f))
-        Icon(
-            Icons.Filled.ChevronRight,
-            contentDescription = null,
-            tint = Palette.textTertiary,
-            modifier = Modifier.size(Metrics.iconSmall),
-        )
-    }
-}
-
-// MARK: - Glass bottom bar
-//
-// The signature bar, ported from iOS's FloatingTabBar: ONE rounded "glass" island holding four
-// evenly-spaced inline slots — Today · Trends · Sleep · More. The quick-action "+" now lives in the
-// Today header's top-right (it left the bar to balance the avatar), so the bar is clean tabs only.
-// The "glass" feel is a translucent raised surface with a low elevation and a subtle hairline border
-// — frosted, not a hard opaque slab and not a glow. Each nav slot is an icon over a small label;
-// active = gold accent, inactive = textSecondary. All routing is unchanged: the four tabs switch the
-// same destinations.
-
-/** A single bottom-bar nav slot: the destination it switches to, plus the bar-specific icon/label. */
-private data class BarTab(val dest: Destination, val icon: ImageVector, val label: String)
-
-/** The nav slots in iOS order: Today · Trends · Sleep · More.
- *  More is special-cased (it opens the sheet rather than a route), so it is appended at the call site. */
-private val barLeadingTabs = listOf(
-    BarTab(Destination.Today, Icons.Outlined.GridView, "Today"),
-    // chart.line.uptrend.xyaxis on iOS — the rising-trend glyph, not a flat bar chart.
-    BarTab(Destination.Trends, Icons.AutoMirrored.Filled.TrendingUp, "Trends"),
-)
-private val barTrailingTabs = listOf(
-    BarTab(Destination.Sleep, Icons.Filled.Bedtime, "Sleep"),
-)
-
-@Composable
-private fun GlassBottomBar(
-    current: Destination,
-    onTabSelected: (Destination) -> Unit,
-) {
-    val barShape = RoundedCornerShape(50)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            // Clear the gesture-nav bar (home indicator) first, then add breathing room so the capsule
-            // floats free of the bottom edge rather than jamming against it — iOS clears the home-indicator
-            // safe area + 4pt; here navigationBarsPadding + 12dp gives the same lift.
-            .navigationBarsPadding()
-            .padding(horizontal = 22.dp)
-            .padding(top = 4.dp, bottom = Metrics.space12),
-        contentAlignment = Alignment.Center,
-    ) {
-        Surface(
-            shape = barShape,
-            // "Glass": a translucent raised surface — a frosted island, not a hard slab. Compose has no
-            // cheap blur, so translucency (≈0.80) + a hairline rim is the Liquid-Glass stand-in. A soft,
-            // low drop shadow reads as floating without a glow.
-            color = Palette.surfaceRaised.copy(alpha = 0.80f),
-            tonalElevation = 2.dp,
-            shadowElevation = 4.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                // Cap the width so the pill stays a centred floating island on tablets, not a full-bleed bar.
-                .widthIn(max = 480.dp)
-                .border(0.5.dp, Palette.hairline.copy(alpha = 0.6f), barShape),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                barLeadingTabs.forEach { tab ->
-                    BarSlot(
-                        icon = tab.icon,
-                        label = tab.label,
-                        active = current == tab.dest,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onTabSelected(tab.dest) },
-                    )
-                }
-                barTrailingTabs.forEach { tab ->
-                    BarSlot(
-                        icon = tab.icon,
-                        label = tab.label,
-                        active = current == tab.dest,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onTabSelected(tab.dest) },
-                    )
-                }
-                BarSlot(
-                    icon = Icons.Filled.MoreHoriz,
-                    label = "More",
-                    // Selected on the More page itself, and also kept lit whenever the current screen is
-                    // one reached THROUGH More (i.e. not one of the bar's own three tabs) — so drilling
-                    // into any grouped destination still reads as "you're in More", never "nowhere".
-                    active = current != Destination.Today && current != Destination.Trends &&
-                        current != Destination.Sleep,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onTabSelected(Destination.More) },
-                )
-            }
-        }
-    }
-}
-
-/** One nav slot: an icon over a small label. Active = gold accent (semibold), inactive = textSecondary.
- *  No selection pill, no glow — just the colour swap, matching the iOS bar. */
-@Composable
-private fun BarSlot(
-    icon: ImageVector,
-    label: String,
-    active: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val tint = if (active) Palette.accent else Palette.textSecondary
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            )
-            .padding(vertical = 3.dp)
-            .semantics { contentDescription = label },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(Metrics.iconSmall))
-        Text(
-            label,
-            style = NoopType.footnote.copy(
-                fontSize = 10.sp,
-                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-            ),
-            color = tint,
-        )
     }
 }
 
