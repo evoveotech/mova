@@ -312,6 +312,7 @@ final class AppModel: ObservableObject {
         // 15 minutes to appear on a strap-only (no-import) dashboard. analyzeRecent no-ops if a tick is
         // already running and refreshes the dashboard itself once the new scores persist. (PR #218)
         await intelligence.analyzeRecent()
+        await refreshV5Signals()
     }
 
     /// Fold a fresh reading into the smoothing window and republish a stable bpm.
@@ -412,9 +413,15 @@ final class AppModel: ObservableObject {
         bpm = nil
     }
 
-    /// Experimental resting stress nudge: track RMSSD vs a slow baseline; when HRV drops well below
-    /// baseline while HR is calm (not exercising), buzz once — rate-limited to once / 15 min. Off by
-    /// default; conservative so it rarely false-fires.
+    /// Stress evaluation, two independent layers (each opt-in, each off by default):
+    ///   • the legacy experimental `behavior.stressNudge` buzz (a fresh HRV dip → one confirming buzz);
+    ///   • the v5 L3 closed-loop check-in — the unit-tested `StressOnsetDetector` decides, at the moment
+    ///     it matters, whether to offer a 60-s guided breath. On a fresh, non-metabolic HRV dip while the
+    ///     user is still it fires a single confirming buzz AND posts a passive nudge to `stressNudgeCenter`
+    ///     (the dismissible Stress check-in card surfaces it). The detector carries its own replay-safe
+    ///     state (de-dup + slow baseline + rate limit), persisted via `BiofeedbackPrefs` so a relaunch
+    ///     can't re-fire. Honest / non-clinical: "stress" is an autonomic proxy vs the user's own
+    ///     baseline, never a diagnosis.
     private func evaluateStress() {
         let fresh = live.rr.filter { $0 > 300 && $0 < 2000 }   // plausible R-R (30–200 bpm)
         guard !fresh.isEmpty else { return }
@@ -681,8 +688,32 @@ final class AppModel: ObservableObject {
     /// read asynchronously, so this kicks a Task; the published `illnessSignal` + the `healthAlert`
     /// banner both come from the engine's single decision. On-device only, APPROXIMATE — not a diagnosis.
     private func evaluateIllness(_ days: [DailyMetric]) {
+        guard behavior.illnessWatch, days.count >= 14 else {
+            healthAlert = nil; illnessSignal = nil; return
+        }
+        Task { [weak self] in
+            guard let self else { return }
+            // Confounder tags from the recent journal (within the last ~2 days). Read once, off the
+            // engine's hot path — the engine only needs presence flags, not the rows.
+            let recentDays = Set(days.suffix(2).map(\.day))
+            let journal = await self.repo.journalEntries(days: 7)
+            var ctxAlcohol = false, ctxHardWorkout = false, ctxAlreadyUnwell = false
+            for e in journal where e.answeredYes && recentDays.contains(e.day) {
+                let q = e.question.lowercased()
+                if q.contains("alcohol") || q.contains("drink") { ctxAlcohol = true }
+                if q.contains("workout") || q.contains("train") || q.contains("exercise") { ctxHardWorkout = true }
+                if q.contains("sick") || q.contains("ill") || q.contains("unwell") { ctxAlreadyUnwell = true }
+            }
+            self.applyIllnessSignal(days, alcohol: ctxAlcohol, hardOrLateWorkout: ctxHardWorkout,
+                                    alreadyUnwell: ctxAlreadyUnwell)
+        }
+    }
+
+    /// Run the `IllnessSignalEngine` from the day history + the journal-derived confounder context, then
+    /// publish the result + the legacy `healthAlert` banner string (kept for the existing banner surface).
+    private func applyIllnessSignal(_ days: [DailyMetric], alcohol: Bool,
+                                    hardOrLateWorkout: Bool, alreadyUnwell: Bool) {
         let previous = healthAlert
-        guard behavior.illnessWatch, days.count >= 14 else { healthAlert = nil; return }
         let recent = Array(days.suffix(2))
         let base = Array(days.suffix(31).dropLast(3))    // ~28 days ending 3 days ago
         func mean(_ vals: [Double]) -> Double? { vals.isEmpty ? nil : vals.reduce(0, +) / Double(vals.count) }
@@ -925,22 +956,6 @@ final class AppModel: ObservableObject {
         case "spo2":            return d.spo2Pct
         default:                return nil
         }
-        healthAlert = flags.count >= 2
-            ? "Your body looks strained — " + flags.joined(separator: ", ") + ". Consider taking it easy."
-            : nil
-        // Banner transition (clear → raised): surface it as a system notification so the
-        // early-warning reaches the user when the window is closed (menu bar keeps us alive).
-        // IllnessNotifier rate-limits to once per local day.
-        if let alert = healthAlert, previous == nil {
-            IllnessNotifier.post(alert)
-        }
-    }
-
-    /// Re-run the illness watch over the cached history. Called when the Automations toggle
-    /// flips — the repo.$days sink only fires on data changes, so a flip would otherwise wait
-    /// for the next refresh.
-    func reevaluateIllness() {
-        evaluateIllness(repo.days)
     }
 
     /// Import a Whoop CSV export (.zip or folder) → on-device store, then refresh the dashboard.

@@ -34,6 +34,33 @@ private struct BreathingContent: View {
     /// suppressed — the breath is cued by the phase word + haptics instead. (a11y)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// The L1/L2 session controller (walks the engines, fires the buzz path). View-owned, created lazily
+    /// from the environment model + live state on first appear (a `@StateObject` can't read the
+    /// environment at init, so we build it in `.onAppear`). Self-contained — the spec's view-specific
+    /// controller; it never edits the shared AppModel.
+    @StateObject private var controllerBox = ControllerBox()
+    /// The L3 passive-nudge surface — Wave 3 injects a shared instance; this local fallback keeps the
+    /// card surface present whether or not central wiring has landed.
+    @StateObject private var fallbackNudge = StressNudgeCenter()
+    @Environment(\.stressNudgeCenter) private var injectedNudge
+
+    private var controller: BiofeedbackController { controllerBox.controller(model: model, live: live) }
+    private var nudgeCenter: StressNudgeCenter { injectedNudge ?? fallbackNudge }
+
+    // MARK: Mode
+
+    private enum Mode: Hashable, CaseIterable {
+        case breathe, resonance, calm
+        var label: String {
+            switch self {
+            case .breathe:   return "Breathe"
+            case .resonance: return "Resonance"
+            case .calm:      return "Calm me"
+            }
+        }
+    }
+    @State private var mode: Mode = .breathe
+
     // MARK: Pace presets
 
     private enum Pace: Hashable {
@@ -107,20 +134,14 @@ private struct BreathingContent: View {
     @State private var rrBuffer: [Int] = []
     @State private var rmssd: Double? = nil
 
-    // Pre/post outcome capture: the baseline locks at start (or to the first
-    // rolling value inside the session's first ~60s); mean/peak stream while
-    // running. "—" = the session ran ≥2 min but R-R data was insufficient.
     @State private var baselineRmssd: Double? = nil
     @State private var sessionRmssdSum: Double = 0
     @State private var sessionRmssdCount: Int = 0
     @State private var sessionRmssdPeak: Double = 0
     @State private var endedOutcome: String? = nil
 
-    /// Last completed session's outcome core — display-only persistence (no store
-    /// table), so the result is still visible on re-entry.
     @AppStorage("breathe.lastOutcome") private var lastStoredOutcome = ""
 
-    /// Phase driver (fast, smooth) and a once-per-second session tick.
     private let phaseTimer = Timer.publish(every: 0.05, on: .main, in: .common).autoconnect()
     private let secondTimer = Timer.publish(every: 1.0, on: .main, in: .common).autoconnect()
 
@@ -133,13 +154,14 @@ private struct BreathingContent: View {
         ScreenScaffold(title: "Breathe",
                        subtitle: "Haptic-paced breathing · find your pace · calm down") {
 
-            statusRow
-            orbCard
-            controlRow
-            if let line = outcomeLine { outcomeCard(line) }
-            readoutRow
-            coherenceCard
-            if !live.bonded { hapticHint }
+            modeSwitch
+            StressCheckInCard(center: nudgeCenter) { startOneMinuteCue() }
+
+            switch mode {
+            case .breathe:   breatheMode
+            case .resonance: ResonanceModeView(controller: controller, live: live, lockedBpm: lockedBpm)
+            case .calm:      CalmModeView(controller: controller, live: live, model: model)
+            }
         }
         .onReceive(phaseTimer) { now in
             guard running else { return }
@@ -149,11 +171,9 @@ private struct BreathingContent: View {
             guard running else { return }
             sessionSeconds += 1
         }
-        // Pull new R-R intervals into the rolling buffer as they arrive.
         .onChangeCompat(of: live.rr) { rr in
             ingest(rr)
         }
-        // Changing pace mid-session re-arms the current phase cleanly.
         .onChangeCompat(of: pace) { _ in
             if running { armPhase(.inhale, from: Date(), buzz: false) }
         }
@@ -236,9 +256,6 @@ private struct BreathingContent: View {
                         .foregroundStyle(StrandPalette.textSecondary)
                 }
 
-                // The breathing orb is the immersive hero: it floats over a calm Rest-world
-                // starfield, the scenic bloom deepening as the orb expands so the whole field
-                // breathes with the pace.
                 ZStack {
                     ScenicHeroBackground(domain: .rest, starCount: 56)
                         .clipShape(RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous))
@@ -255,6 +272,7 @@ private struct BreathingContent: View {
                     .animation(.easeInOut(duration: 0.2), value: running)
 
                 pacePills
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
         }
     }
@@ -266,11 +284,7 @@ private struct BreathingContent: View {
     }
 
     private var pacePills: some View {
-        // Up to four pills (incl. locked Resonance) overflow a narrow iPhone — let a
-        // horizontal scroll govern the width rather than truncating inside a fixed frame.
-        ScrollView(.horizontal, showsIndicators: false) {
-            SegmentedPillControl(availablePaces, selection: $pace) { $0.label }
-        }
+        SegmentedPillControl(availablePaces, selection: $pace) { $0.label }
     }
 
     private var phaseWord: String {
@@ -292,7 +306,6 @@ private struct BreathingContent: View {
                     .strokeBorder(StrandPalette.restColor.opacity(0.28), lineWidth: 1)
                     .frame(width: maxDiameter, height: maxDiameter)
 
-                // Outer breathing halo — a Rest-world bloom that brightens as the orb expands.
                 Circle()
                     .fill(
                         RadialGradient(
@@ -307,7 +320,6 @@ private struct BreathingContent: View {
                     .blur(radius: 18)
                     .opacity(0.55 + 0.45 * Double(orbProgress))
 
-                // The orb body — soft indigo→periwinkle Rest gradient fill.
                 Circle()
                     .fill(
                         RadialGradient(
@@ -373,8 +385,6 @@ private struct BreathingContent: View {
 
     // MARK: - Session outcome
 
-    /// Calm one-line outcome — fresh after a finished session, persisted on re-entry.
-    /// Hidden while running and when there is nothing honest to show.
     private var outcomeLine: String? {
         if running { return nil }
         if let endedOutcome {
@@ -384,9 +394,6 @@ private struct BreathingContent: View {
         return nil
     }
 
-    /// The session's HRV outcome as a frosted Rest-tinted card: a TrendChip for the
-    /// vs-start RMSSD change (when the core carries a signed %) beside the full read-out.
-    /// Presentation-only — the underlying `outcomeLine` String and bindings are unchanged.
     private func outcomeCard(_ line: String) -> some View {
         StrandCard(padding: 14, tint: StrandPalette.restColor) {
             HStack(spacing: 10) {
@@ -407,10 +414,6 @@ private struct BreathingContent: View {
         }
     }
 
-    /// The signed RMSSD-vs-start change pulled from the outcome core (e.g. "+18%"), for a
-    /// TrendChip. A rise in paced HRV reads positive; nil when no signed % is present
-    /// (abandoned / "—" / a "Last session:" line without a parseable lead). Display-only —
-    /// it parses the same String `outcomeLine` already shows, never new data.
     private var outcomeTrend: (text: String, color: Color)? {
         guard let source = endedOutcome ?? (lastStoredOutcome.isEmpty ? nil : lastStoredOutcome),
               source != "—",
@@ -420,7 +423,6 @@ private struct BreathingContent: View {
         return ("\(sign)\(abs(pct))% HRV", color)
     }
 
-    /// Parse a leading "+18%"/"-7%" from an outcome core, returning the integer percent.
     private static func leadingSignedPercent(_ s: String) -> Int? {
         guard let pctRange = s.range(of: "%") else { return nil }
         let head = s[s.startIndex..<pctRange.lowerBound]
@@ -449,7 +451,8 @@ private struct BreathingContent: View {
                         value: String(format: "%.1f", pace.bpm(lockedBpm: lockedBpm)),
                         unit: "br/min",
                         accent: StrandPalette.restBright,
-                        caption: String(format: "%.0f / %.0fs", pace.inhale, pace.exhale))
+                        caption: String(format: "%.0f / %.0fs",
+                                        pace.inhale(lockedBpm: lockedBpm), pace.exhale(lockedBpm: lockedBpm)))
         }
     }
 
@@ -491,7 +494,6 @@ private struct BreathingContent: View {
                     StatePill("\(coherenceLabel)", tone: coherenceTone, showsDot: true)
                 }
 
-                // A simple normalized bar — RMSSD mapped 0…120ms → 0…1, tinted with the Rest world.
                 GeometryReader { geo in
                     let frac = coherenceFraction
                     ZStack(alignment: .leading) {
@@ -566,12 +568,10 @@ private struct BreathingContent: View {
 
     private func start() {
         running = true
-        ScreenIdle.keepAwake(true)      // hands-free session — don't let iPhone auto-lock (no-op on macOS)
+        ScreenIdle.keepAwake(true)
         sessionSeconds = 0
         breathCount = 0
         endedOutcome = nil
-        // Baseline: prefer the pre-session rolling value; otherwise ingest() locks
-        // the first value that lands inside the session's first ~60s.
         baselineRmssd = rmssd
         sessionRmssdSum = 0
         sessionRmssdCount = 0
@@ -582,12 +582,11 @@ private struct BreathingContent: View {
     private func stop() {
         let wasRunning = running
         running = false
-        ScreenIdle.keepAwake(false)     // session over (also reached via .onDisappear) — restore auto-lock
+        ScreenIdle.keepAwake(false)
         phaseDeadline = .distantFuture
-        // Leaving mid-session (onDisappear) still banks the outcome.
         if wasRunning { captureOutcome() }
         if reduceMotion {
-            orbProgress = 0          // Reduce Motion: no animated collapse.
+            orbProgress = 0
         } else {
             withAnimation(.easeInOut(duration: 0.8)) {
                 orbProgress = 0
@@ -595,14 +594,8 @@ private struct BreathingContent: View {
         }
     }
 
-    /// Steady orb fraction held while Reduce Motion is on — a calm mid-size circle that
-    /// neither zooms nor pulses; the breath is guided by the phase word + haptics instead.
     private let reducedSteadyOrb: CGFloat = 0.5
 
-    /// End-of-session outcome: "+18% vs start · peak 64 ms" — the session MEAN
-    /// rolling RMSSD vs the start baseline. Sessions under 2 minutes are treated
-    /// as abandoned: no line, nothing persisted. "—" = long enough but not enough
-    /// R-R data to compare; never invent a number.
     private func captureOutcome() {
         guard sessionSeconds >= 120 else { return }
         guard let base = baselineRmssd, base > 0, sessionRmssdCount > 0 else {
@@ -616,8 +609,6 @@ private struct BreathingContent: View {
         lastStoredOutcome = core
     }
 
-    /// Begin a breath phase: set the target, schedule its end, and (optionally)
-    /// fire the haptic cue. Inhale = 1 pulse, exhale = 2 pulses.
     private func armPhase(_ newPhase: Phase, from now: Date, buzz: Bool) {
         phase = newPhase
         let duration = (newPhase == .inhale)
@@ -626,9 +617,6 @@ private struct BreathingContent: View {
         phaseDeadline = now.addingTimeInterval(duration)
 
         if reduceMotion {
-            // Reduce Motion: hold the orb steady rather than scaling it between 0.42x and
-            // full every phase. The breath cue is carried entirely by the phase word
-            // ("Breathe in…/out…") and the haptic pulses below, so nothing is lost.
             orbProgress = reducedSteadyOrb
         } else {
             withAnimation(.easeInOut(duration: duration)) {
@@ -661,8 +649,6 @@ private struct BreathingContent: View {
             rrBuffer.removeFirst(rrBuffer.count - rrWindow)
         }
         rmssd = computeRMSSD(rrBuffer)
-        // Outcome capture: while running, lock the baseline (first value inside
-        // ~60s when none was available at start) and stream the session mean/peak.
         if running, let r = rmssd {
             if baselineRmssd == nil && sessionSeconds <= 60 { baselineRmssd = r }
             sessionRmssdSum += r

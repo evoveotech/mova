@@ -19,6 +19,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Air
+import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Remove
@@ -44,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -138,7 +143,6 @@ fun BreatheScreen(viewModel: AppViewModel) {
     // Pre/post outcome capture: the baseline locks at start (or to the first rolling
     // value inside the session's first ~60s); mean/peak stream while running. The last
     // completed outcome persists via NoopPrefs (display-only — no Room table).
-    val context = LocalContext.current
     var baselineRmssd by remember { mutableStateOf<Double?>(null) }
     var sessionRmssdSum by remember { mutableDoubleStateOf(0.0) }
     var sessionRmssdCount by remember { mutableIntStateOf(0) }

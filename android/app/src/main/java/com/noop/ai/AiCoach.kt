@@ -65,6 +65,7 @@ class AiCoach(private val repo: WhoopRepository) {
         model: String,
         consent: Boolean = false,
         customBaseUrl: String = "",
+        includeSignals: Boolean = false,
     ): String = withContext(Dispatchers.IO) {
         // Local (Custom) servers usually need no key; the cloud providers always do. The guarded read
         // returns the stored key ONLY if it belongs to THIS provider (or is a legacy cloud key) — so a
@@ -86,7 +87,12 @@ class AiCoach(private val repo: WhoopRepository) {
             // Merged read, NOT raw days(): a live-strap user's scores live under "my-whoop-noop"
             // and a raw read misses them — the coach then claimed it had no data. (#124)
             val days = runCatching { repo.daysMerged(deviceId) }.getOrDefault(emptyList())
-            injectContext(history, buildContext(days))
+            // v5: a SECOND opt-in (on top of `consent`) may append a SUMMARY-ONLY line of the user's
+            // strongest on-device patterns + Lab Book markers. Summary text only — no raw rows, no
+            // per-day series — so the anonymity / no-raw-egress posture holds. Best-effort; never blocks.
+            val signals = if (includeSignals) runCatching { buildSignalsContext() }.getOrNull() else null
+            val full = if (signals.isNullOrBlank()) buildContext(days) else buildContext(days) + "\n\n" + signals
+            injectContext(history, full)
         } else {
             injectContext(history, NO_CONSENT_NOTE)
         }

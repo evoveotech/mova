@@ -22,6 +22,7 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
     case appleHealth = "Apple Health"
     case xiaomi = "Mi Band"
     case dataSources = "Data Sources"
+    case fusedRecord = "Your Data, Fused"
     case devices = "Devices"
     case notifications = "Notifications"
     case automation = "Automations"
@@ -55,6 +56,7 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
         case .appleHealth: return "Apple Health"
         case .xiaomi: return "Mi Band"
         case .dataSources: return "Data Sources"
+        case .fusedRecord: return "Your Data, Fused"
         case .devices: return "Devices"
         case .notifications: return "Notifications"
         case .automation: return "Automations"
@@ -86,6 +88,7 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
         case .appleHealth: return "heart.fill"
         case .xiaomi: return "figure.walk.motion"
         case .dataSources: return "square.and.arrow.down.fill"
+        case .fusedRecord: return "square.stack.3d.up.fill"
         case .devices: return "badge.plus.radiowaves.right"
         case .notifications: return "bell.badge.fill"
         case .automation: return "wand.and.stars"
@@ -141,6 +144,10 @@ struct RootView: View {
         .onChangeCompat(of: router.requestedDestination) { dest in
             switch dest {
             case .devices: selection = .devices
+            case .insightsHub: selection = .insightsHub
+            case .labBook: selection = .labBook
+            case .fusedRecord: selection = .fusedRecord
+            case .rhythm: selection = .rhythm
             case nil: break
             }
             if dest != nil { router.requestedDestination = nil }
@@ -186,6 +193,7 @@ struct RootView: View {
         case .appleHealth: AppleHealthView()
         case .xiaomi: XiaomiBandView()
         case .dataSources: DataSourcesView()
+        case .fusedRecord: FusedRecordHost()
         case .devices: DevicesView()
         case .notifications: NotificationSettingsView()
         case .automation: AutomationsView()
