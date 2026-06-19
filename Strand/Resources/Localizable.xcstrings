@@ -52,6 +52,9 @@
         }
       }
     },
+    "“Dose” here is timing (later in the day = stronger), not milligrams." : {
+
+    },
     "/ %lld" : {
       "localizations" : {
         "de" : {
@@ -142,6 +145,16 @@
         }
       }
     },
+    "%@ · best signal per metric, from %lld sources. Everything stays on %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · best signal per metric, from %2$lld sources. Everything stays on %3$@."
+          }
+        }
+      }
+    },
     "%@ · n = %lld" : {
       "localizations" : {
         "de" : {
@@ -154,6 +167,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · n = %lld"
+          }
+        }
+      }
+    },
+    "%@ · your record, on %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · your record, on %2$@."
           }
         }
       }
@@ -202,6 +225,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ ↔ %@"
+          }
+        }
+      }
+    },
+    "%@ agrees: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ agrees: %2$@"
           }
         }
       }
@@ -322,6 +355,16 @@
         }
       }
     },
+    "%@, latest %@, %lld readings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, latest %2$@, %3$lld readings"
+          }
+        }
+      }
+    },
     "%@, range %@ to %@" : {
       "localizations" : {
         "de" : {
@@ -394,50 +437,12 @@
         }
       }
     },
-    "%lld of %lld nights": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld of %lld nights"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld von %lld Nächten"
-          }
-        }
-      }
-    },
-    "%lld of %lld nights": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld of %lld nights"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld von %lld Nächten"
-          }
-        }
-      }
-    },
-    "%lld overlapping days · %@ %@ correlation": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld overlapping days · %@ %@ correlation"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld überlappende Tage · %@ %@ Korrelation"
+    "%@: %@. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@. %3$@"
           }
         }
       }
@@ -471,6 +476,9 @@
           }
         }
       }
+    },
+    "%@. Pick a date" : {
+
     },
     "%@%@" : {
       "localizations" : {
@@ -617,6 +625,9 @@
         }
       }
     },
+    "%lld markers" : {
+
+    },
     "%lld min" : {
       "localizations" : {
         "de" : {
@@ -695,6 +706,52 @@
         }
       }
     },
+    "%lld percent" : {
+
+    },
+    "%lld reading%@ · your own entries" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld reading%2$@ · your own entries"
+          }
+        }
+      }
+    },
+    "%lld reading%@ line up so far — not enough to read a trend yet (NOOP waits for %lld)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld reading%2$@ line up so far — not enough to read a trend yet (NOOP waits for %3$lld)."
+          }
+        }
+      }
+    },
+    "%lld readings line up, but there isn't enough variation to compute a relationship." : {
+
+    },
+    "%lld readings used · %@ %@ association. This is your own data sitting side by side — it's not a medical finding, and it shows association, not cause." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld readings used · %2$@ %3$@ association. This is your own data sitting side by side — it's not a medical finding, and it shows association, not cause."
+          }
+        }
+      }
+    },
+    "%lld type-0x2F historical-offload frame%@ seen outside our sync — these are history (e.g. another app pulling the strap's backlog), not a live R22 stream (#494)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld type-0x2F historical-offload frame%2$@ seen outside our sync — these are history (e.g. another app pulling the strap's backlog), not a live R22 stream (#494)."
+          }
+        }
+      }
+    },
     "%lld year%@ %@ than your age" : {
       "localizations" : {
         "en" : {
@@ -750,6 +807,16 @@
     "%lldh elevated" : {
 
     },
+    "%llds left · %lld beats" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$llds left · %2$lld beats"
+          }
+        }
+      }
+    },
     "•" : {
       "localizations" : {
         "de" : {
@@ -800,7 +867,16 @@
     "0–100" : {
 
     },
+    "1 marker" : {
+
+    },
     "1 night ago" : {
+
+    },
+    "A 60-second snapshot of your beat-to-beat (R-R) intervals from the strap, cleaned (range + ectopic-beat filtering) before computing RMSSD. It's an honest spot reading, not a clinical measurement — take it seated, still, and at a consistent time of day for comparable numbers." : {
+
+    },
+    "A bulk markers CSV import (date, marker, value, unit) lands with the file importers in Data Sources — same as nutrition and lifting. For now, add readings one at a time above. Everything you import stays on %@." : {
 
     },
     "A calm evening reminder, timed from your wake time and usual sleep need. It's a suggestion, not an alarm." : {
@@ -831,6 +907,19 @@
     "A gentle evening wind-down nudge to help you reach your wake time rested." : {
 
     },
+    "A period is likely between %@ and %@ — a window, not a fixed date." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "A period is likely between %1$@ and %2$@ — a window, not a fixed date."
+          }
+        }
+      }
+    },
+    "A private notebook, not a medical service." : {
+
+    },
     "A private window into your recovery, sleep and strain — read straight from your strap, kept only on %@." : {
 
     },
@@ -850,6 +939,12 @@
           }
         }
       }
+    },
+    "A read-only export of the decoded sensor streams NOOP already stores. Works on any strap — nothing is written to your device, and nothing is uploaded." : {
+
+    },
+    "A relaxation rhythm, not cardiac control. It never paces below a safe rate and you can stop anytime. If your heart rate doesn't settle, we'll say so plainly." : {
+
     },
     "A shareable one-page PDF of recovery, sleep, HRV, resting HR and strain over a range — saved on your %@." : {
 
@@ -872,6 +967,9 @@
           }
         }
       }
+    },
+    "A still, seated snapshot of your heart-rate variability" : {
+
     },
     "A sync is already in progress." : {
 
@@ -900,6 +998,9 @@
           }
         }
       }
+    },
+    "About Lab Book" : {
+
     },
     "About the same as your age" : {
 
@@ -1008,10 +1109,16 @@
     "Add" : {
 
     },
+    "Add a custom marker" : {
+
+    },
     "Add a custom question…" : {
 
     },
     "Add a device" : {
+
+    },
+    "Add a marker reading" : {
 
     },
     "Add a metric to compare" : {
@@ -1029,6 +1136,12 @@
           }
         }
       }
+    },
+    "Add a nap" : {
+
+    },
+    "Add a reading" : {
+
     },
     "Add a workout" : {
 
@@ -1048,6 +1161,9 @@
           }
         }
       }
+    },
+    "Add nap" : {
+
     },
     "Add workout" : {
 
@@ -1109,6 +1225,9 @@
         }
       }
     },
+    "All stays on %@. Nothing is sent anywhere." : {
+
+    },
     "ALL YOUR DATA · NONE OF THE CLOUD" : {
       "localizations" : {
         "de" : {
@@ -1125,53 +1244,23 @@
         }
       }
     },
-    "Battery %lld%% · Charging": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Battery %lld%% · Charging"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Akku %lld%% · Lädt"
-          }
-        }
-      }
+    "all your data, none of the cloud" : {
+
     },
-    "Battery %lld%% · Charging": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Battery %lld%% · Charging"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Akku %lld%% · Lädt"
-          }
-        }
-      }
+    "Also share my patterns & Lab Book" : {
+
     },
-    "Behaviour Effects": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Behaviour Effects"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "all your data, none of the cloud"
-          }
-        }
-      }
+    "Also share my patterns and Lab Book with the coach" : {
+
+    },
+    "An experimental picture of your beat-to-beat timing" : {
+
+    },
+    "An experimental picture of your beat-to-beat timing. Please read these first." : {
+
+    },
+    "An HRV reading needs the live R-R stream. Open the Live screen and connect your strap, then come back." : {
+
     },
     "Answers are about the night and day leading into this morning — the same attribution a WHOOP export uses, so logged and imported days line up." : {
 
@@ -1365,6 +1454,7 @@
 
     },
     "At a glance" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1472,6 +1562,9 @@
         }
       }
     },
+    "Average heart rate" : {
+
+    },
     "Average heart rate in beats per minute, optional" : {
 
     },
@@ -1510,53 +1603,11 @@
         }
       }
     },
-    "Calibrating": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calibrating"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kalibrierung"
-          }
-        }
-      }
+    "Back" : {
+
     },
-    "Calibrating": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calibrating"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kalibrierung"
-          }
-        }
-      }
-    },
-    "Calm time": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calm time"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Back"
-          }
-        }
-      }
+    "Back to the marker list" : {
+
     },
     "Backup & restore" : {
       "localizations" : {
@@ -1615,7 +1666,19 @@
         }
       }
     },
+    "BEAT-TO-BEAT" : {
+
+    },
+    "BEAT-TO-BEAT SCATTER" : {
+
+    },
     "Beats per minute" : {
+
+    },
+    "BEATS READ" : {
+
+    },
+    "Before you turn on Rhythm" : {
 
     },
     "Before you use NOOP" : {
@@ -1626,12 +1689,6 @@
     },
     "Behaviour Effects" : {
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verhaltenseffekte"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1698,6 +1755,9 @@
 
     },
     "Body Age" : {
+
+    },
+    "Body clock" : {
 
     },
     "Body Composition" : {
@@ -1802,6 +1862,9 @@
         }
       }
     },
+    "br/min" : {
+
+    },
     "Breathe" : {
       "localizations" : {
         "de" : {
@@ -1818,6 +1881,12 @@
         }
       }
     },
+    "Breathe mode" : {
+
+    },
+    "Breathe now" : {
+
+    },
     "Broadcast heart rate (Garmin/ANT)" : {
 
     },
@@ -1825,6 +1894,9 @@
 
     },
     "Building" : {
+
+    },
+    "Building — 1 window" : {
 
     },
     "Building from your strap" : {
@@ -1842,6 +1914,9 @@
           }
         }
       }
+    },
+    "Building your best-sourced record…" : {
+
     },
     "Built from published methods (Nes/HUNT) on %@. It's a fitness comparison against an average peer your age — not a biological or medical age." : {
 
@@ -2000,14 +2075,14 @@
         }
       }
     },
+    "Calm me" : {
+
+    },
+    "Calm me · 3 min" : {
+
+    },
     "Calm time" : {
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ruhezeit"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2039,6 +2114,9 @@
 
     },
     "Cancel" : {
+
+    },
+    "Capturing" : {
 
     },
     "Cardiac" : {
@@ -2076,6 +2154,9 @@
     "Change" : {
 
     },
+    "Change marker" : {
+
+    },
     "Changes the Bluetooth name your WHOOP 4.0 advertises — what you see when pairing. The strap reboots to apply, so the new name appears the next time it connects. WHOOP 4.0 only." : {
 
     },
@@ -2103,10 +2184,13 @@
     "Checking…" : {
 
     },
-    "Checks GitHub for the latest version when you tap — nothing else is sent." : {
+    "Checks the project's home (noop.fans) for the latest version when you tap — nothing else is sent." : {
 
     },
     "Choose .csv…" : {
+
+    },
+    "Choose a wearable signal to compare" : {
 
     },
     "Choose export…" : {
@@ -2145,6 +2229,9 @@
 
     },
     "Choose Light, Dark, or follow your system. Light keeps NOOP's gold on warm paper; Dark is the signature navy." : {
+
+    },
+    "Choose Mi Fitness export…" : {
 
     },
     "Choose the buzz pattern for %@" : {
@@ -2201,6 +2288,12 @@
         }
       }
     },
+    "Close HRV reading" : {
+
+    },
+    "Close Rhythm" : {
+
+    },
     "Close Support" : {
       "localizations" : {
         "de" : {
@@ -2216,6 +2309,9 @@
           }
         }
       }
+    },
+    "CLOUD SHAPE" : {
+
     },
     "cm" : {
 
@@ -2390,6 +2486,12 @@
         }
       }
     },
+    "Compare sources" : {
+
+    },
+    "Compare with a signal" : {
+
+    },
     "Complete" : {
       "localizations" : {
         "de" : {
@@ -2463,6 +2565,12 @@
     "Connect the strap first, then mark a workout from the live stream." : {
 
     },
+    "Connect your strap — Calm me is a felt rhythm on the wrist, so it needs a bonded connection." : {
+
+    },
+    "Connect your strap first — the reading needs the live R-R stream." : {
+
+    },
     "Connect your strap first." : {
 
     },
@@ -2481,6 +2589,9 @@
           }
         }
       }
+    },
+    "Connect your strap for the felt cue — the sweep paces you with one buzz on the inhale, two on the exhale." : {
+
     },
     "Connect your strap to enable" : {
       "localizations" : {
@@ -2669,6 +2780,9 @@
     "Couldn't check. Try again." : {
 
     },
+    "Couldn't lock today" : {
+
+    },
     "Counter ticks per step — leave at 1.0 unless your steps run high. On a WHOOP 5/MG they can run very high (10× or more), so this goes up to 30. Walk a known 1,000 steps and divide NOOP's count by the real count to get your value." : {
 
     },
@@ -2695,6 +2809,12 @@
 
     },
     "Current: %@" : {
+
+    },
+    "Custom marker name" : {
+
+    },
+    "Custom marker unit" : {
 
     },
     "Custom model id" : {
@@ -2728,6 +2848,9 @@
           }
         }
       }
+    },
+    "Cycle awareness" : {
+
     },
     "Daily signals" : {
       "localizations" : {
@@ -2780,8 +2903,21 @@
         }
       }
     },
+    "Date and time taken" : {
+
+    },
     "Day" : {
 
+    },
+    "Day 1 — bright light %@–%@, lights-out around %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Day 1 — bright light %1$@–%2$@, lights-out around %3$@."
+          }
+        }
+      }
     },
     "Day strain" : {
       "extractionState" : "stale",
@@ -2833,6 +2969,9 @@
         }
       }
     },
+    "Daytime sleep" : {
+
+    },
     "Deep" : {
       "localizations" : {
         "de" : {
@@ -2849,15 +2988,8 @@
         }
       }
     },
-    "Deep data is flowing — %lld R22 packet%@ this session. Please share your strap log!" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Deep data is flowing — %1$lld R22 packet%2$@ this session. Please share your strap log!"
-          }
-        }
-      }
+    "Deep sleep" : {
+
     },
     "Delete" : {
 
@@ -2877,6 +3009,9 @@
     "Delete this device's data…" : {
 
     },
+    "Delete this reading" : {
+
+    },
     "Depleted" : {
       "localizations" : {
         "de" : {
@@ -2893,6 +3028,9 @@
         }
       }
     },
+    "DESCRIPTIVE STATS" : {
+
+    },
     "Device actions for %@" : {
 
     },
@@ -2906,6 +3044,12 @@
 
     },
     "Diagnostics" : {
+
+    },
+    "Diastolic blood pressure in mmHg" : {
+
+    },
+    "Differs slightly" : {
 
     },
     "Disconnect" : {
@@ -2986,6 +3130,9 @@
     "Done editing Key Metrics" : {
 
     },
+    "Dose-response" : {
+
+    },
     "Download" : {
 
     },
@@ -3004,7 +3151,28 @@
     "Duration in minutes" : {
 
     },
+    "During quiet, still, resting windows, NOOP looks at the timing between your heartbeats (R-R intervals) and draws their Poincaré scatter. From the cloud it computes its short and long axes (SD1, SD2) and a few plain regularity numbers. Movement and noisy windows are skipped, not shown. These are transparent, published descriptive statistics — a picture of your timing, never a clinical measurement." : {
+
+    },
+    "e.g. 2.0–5.0 (your report's own range)" : {
+
+    },
+    "e.g. 3.1" : {
+
+    },
+    "e.g. fasting, morning draw" : {
+
+    },
+    "e.g. Magnesium" : {
+
+    },
+    "e.g. mmol/L" : {
+
+    },
     "e.g. Running" : {
+
+    },
+    "Each dot pairs one heartbeat interval with the next. A tight line along the diagonal means a steady beat; a rounder, more spread-out cloud means the timing varied more." : {
 
     },
     "Edit" : {
@@ -3014,6 +3182,12 @@
 
     },
     "Edit Key Metrics" : {
+
+    },
+    "Edit nap times" : {
+
+    },
+    "Edit nap times (edited)" : {
 
     },
     "Edit sleep times" : {
@@ -3063,53 +3237,20 @@
         }
       }
     },
-    "Get the latest release": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Get the latest release"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neueste Version laden"
-          }
-        }
-      }
+    "Effort" : {
+
     },
-    "Get the latest release": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Get the latest release"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neueste Version laden"
-          }
-        }
-      }
+    "Effort (0–100)" : {
+
     },
-    "Got it": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Got it"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Email"
-          }
-        }
-      }
+    "EFFORT BUILDING" : {
+
+    },
+    "Effort scale" : {
+
+    },
+    "Effort this %@" : {
+
     },
     "Email %@" : {
       "localizations" : {
@@ -3174,6 +3315,9 @@
         }
       }
     },
+    "Entered together; stored as two markers so each lines up cleanly against your signals." : {
+
+    },
     "Error: %@" : {
       "localizations" : {
         "de" : {
@@ -3196,6 +3340,9 @@
     "Estimate — partial data" : {
 
     },
+    "Estimate from PPG-derived R-R — relaxation guidance, not a clinical reading. Your pace drifts, so we date it and you can re-measure anytime." : {
+
+    },
     "Estimate from today's effort, your typical sleep and your %lld-night recovery baseline — not a measurement. Your real Charge is scored from tomorrow's HRV when you wake." : {
 
     },
@@ -3214,6 +3361,9 @@
           }
         }
       }
+    },
+    "Estimated body-clock low around %@" : {
+
     },
     "Estimated max heart rate · %lld bpm" : {
       "localizations" : {
@@ -3256,6 +3406,9 @@
         }
       }
     },
+    "every reading you've entered" : {
+
+    },
     "Every score carries a small honesty label. Calibrating means NOOP is still learning your baseline, or doesn't have enough data yet. Building means there's enough to show, but it's thin. Solid means full inputs are present. When NOOP can't compute a score honestly, it shows nothing rather than a fake number." : {
 
     },
@@ -3291,6 +3444,9 @@
         }
       }
     },
+    "Everyone has a breathing pace — usually between 4.5 and 7 breaths a minute — where the heart's rhythm swings the most with each breath. We pace you through a few candidate paces, measure how your HRV responds, and lock the one that resonates best for you." : {
+
+    },
     "Everything stays on %@. Bring your history in once, then it's yours." : {
 
     },
@@ -3323,6 +3479,9 @@
     "Experiment window length" : {
 
     },
+    "Experimental" : {
+
+    },
     "Experimental · WHOOP 5 / MG" : {
       "localizations" : {
         "de" : {
@@ -3339,7 +3498,13 @@
         }
       }
     },
+    "Experimental wellness visualization — not a diagnosis, not an ECG, and not a medical device. It cannot detect any heart condition. Beat-to-beat variation has many ordinary, benign causes. If you feel unwell or are worried, contact a qualified professional; in an emergency, your local emergency service. Everything is computed on your device." : {
+
+    },
     "Experimental. NOOP arms the strap's own alarm and the strap acknowledges it, but a strap-driven wake-up hasn't been verified firing from a report yet — on WHOOP 4.0 or 5/MG — so please keep a backup alarm on your phone for now. We're confirming the exact firmware buzz pattern before we call this proven." : {
+
+    },
+    "Explained by" : {
 
     },
     "EXPLORATORY" : {
@@ -3358,53 +3523,8 @@
         }
       }
     },
-    "History synced %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "History synced %@"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verlauf synchronisiert %@"
-          }
-        }
-      }
-    },
-    "History synced %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "History synced %@"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verlauf synchronisiert %@"
-          }
-        }
-      }
-    },
-    "Hours asleep": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hours asleep"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Explore"
-          }
-        }
-      }
+    "Explore" : {
+
     },
     "Export" : {
 
@@ -3434,6 +3554,9 @@
     "Export PDF" : {
 
     },
+    "Export raw + log" : {
+
+    },
     "Export raw sensor data (CSV)" : {
 
     },
@@ -3457,6 +3580,12 @@
       }
     },
     "Exporting…" : {
+
+    },
+    "EXTRA / SKIPPED" : {
+
+    },
+    "Fallback" : {
 
     },
     "Female" : {
@@ -3491,53 +3620,8 @@
         }
       }
     },
-    "HR Zones": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HR Zones"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HF-Zonen"
-          }
-        }
-      }
-    },
-    "HR Zones": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HR Zones"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HF-Zonen"
-          }
-        }
-      }
-    },
-    "HRV": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HRV"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Find it in the sidebar under Data Sources."
-          }
-        }
-      }
+    "Find your resonance pace" : {
+
     },
     "Fire a single haptic pulse on the strap (requires a bonded connection)" : {
       "localizations" : {
@@ -3622,7 +3706,7 @@
     "Fix in Settings" : {
 
     },
-    "Flags accepted, but no deep packets yet — keep the strap on for a couple of minutes, then share your strap log on #174." : {
+    "Flags accepted, but the enable sequence doesn't start a separate live stream — the deep records arrive as part of the normal history sync (#494)." : {
 
     },
     "For a WHOOP 4.0, which sends no step count: NOOP estimates steps from motion, calibrated to your phone. Tap to see how close it is and adjust it." : {
@@ -3660,10 +3744,28 @@
         }
       }
     },
+    "from %@" : {
+
+    },
     "From strap HR" : {
 
     },
+    "From your nightly sensor" : {
+
+    },
+    "From your nightly temperature" : {
+
+    },
+    "from your report" : {
+
+    },
     "FULL BOND" : {
+
+    },
+    "Full sweep · ~13 min" : {
+
+    },
+    "Fused on %@. Nothing leaves it — no account, no cloud." : {
 
     },
     "Generated by NOOP on %@ · all on-device, no account, no cloud." : {
@@ -3718,14 +3820,11 @@
         }
       }
     },
+    "Going to sleep" : {
+
+    },
     "Got it" : {
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verstanden"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3734,7 +3833,14 @@
         }
       }
     },
+    "Grab this when you report a bug — it tells me what the app saw. (The full live log is also on the Live screen.)" : {
+
+    },
+    "Haptic-paced breathing · find your pace · calm down" : {
+
+    },
     "Haptic-paced breathing · watch your HRV respond" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3862,53 +3968,11 @@
         }
       }
     },
-    "Learning your baseline — %lld of %lld nights.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Learning your baseline — %lld of %lld nights."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deine Baseline wird gelernt — %lld von %lld Nächten."
-          }
-        }
-      }
+    "Heart rate not available" : {
+
     },
-    "Learning your baseline — %lld of %lld nights.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Learning your baseline — %lld of %lld nights."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deine Baseline wird gelernt — %lld von %lld Nächten."
-          }
-        }
-      }
-    },
-    "Let the coach use my data": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Let the coach use my data"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heart rate variability"
-          }
-        }
-      }
+    "Heart rate variability" : {
+
     },
     "Height" : {
       "localizations" : {
@@ -3917,30 +3981,39 @@
             "state" : "translated",
             "value" : "Größe"
           }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leicht"
+        }
+      }
+    },
+    "Height in inches" : {
+
+    },
+    "Height, %lld feet %lld inches" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Height, %1$lld feet %2$lld inches"
           }
         }
       }
     },
-    "Live": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Live"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "high"
-          }
-        }
-      }
+    "Help & Contact" : {
+
+    },
+    "Helping most: %@" : {
+
+    },
+    "Hidden" : {
+
+    },
+    "Hide %@" : {
+
+    },
+    "Hide this question" : {
+
+    },
+    "high" : {
+
     },
     "High" : {
 
@@ -3985,12 +4058,6 @@
     },
     "Hours asleep" : {
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schlafstunden"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4059,6 +4126,9 @@
         }
       }
     },
+    "How this is measured" : {
+
+    },
     "How this score is calculated" : {
 
     },
@@ -4077,6 +4147,9 @@
           }
         }
       }
+    },
+    "How to read this" : {
+
     },
     "How your scores work" : {
 
@@ -4105,12 +4178,6 @@
     },
     "HRV" : {
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HRV"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4119,7 +4186,16 @@
         }
       }
     },
+    "HRV reading" : {
+
+    },
+    "HRV Reading" : {
+
+    },
     "http://localhost:11434/v1" : {
+
+    },
+    "Hypnogram" : {
 
     },
     "I have read and accept these terms, and I'm using NOOP with my own device and my own data, at my own risk." : {
@@ -4141,6 +4217,12 @@
         }
       }
     },
+    "I understand this is an experimental wellness feature, not a medical device or a diagnosis." : {
+
+    },
+    "I'm awake" : {
+
+    },
     "Idle" : {
 
     },
@@ -4151,6 +4233,12 @@
 
     },
     "Imperial" : {
+
+    },
+    "Import a WHOOP export, Apple Health or a second band and your best-sourced record builds here — on this device." : {
+
+    },
+    "Import readings" : {
 
     },
     "Import your history first. A WHOOP export in Data Sources fills every metric you can explore here in about a minute." : {
@@ -4282,6 +4370,9 @@
         }
       }
     },
+    "Intensity minutes" : {
+
+    },
     "Interrogate what affects what." : {
       "localizations" : {
         "de" : {
@@ -4336,7 +4427,13 @@
     "Intraday" : {
 
     },
+    "It's a notebook, not a lab. NOOP lines up the numbers you enter — it doesn't test, read, or judge them. Not medical advice." : {
+
+    },
     "Journal" : {
+
+    },
+    "Keep your own numbers here" : {
 
     },
     "Keeps the detailed beat-to-beat heart-rate stream running all day and night, not just while a live screen is open, so NOOP captures much more for overnight HRV, recovery and sleep. Uses more battery — your strap streams heart rate continuously while connected." : {
@@ -4358,6 +4455,15 @@
         }
       }
     },
+    "Lab Book" : {
+
+    },
+    "Lab Book is a private notebook, not a medical service. NOOP stores and lines up the numbers you enter — it doesn't test, read, diagnose, or advise. Your records never leave %@; there's no account or cloud, so it isn't \"HIPAA-covered.\" Always rely on your doctor or pharmacist to interpret results." : {
+
+    },
+    "Lab Book keeps your own numbers — it doesn't test, read, or judge them, and it's not medical advice. Everything stays on %@." : {
+
+    },
     "Last 14 nights" : {
 
     },
@@ -4377,6 +4483,9 @@
         }
       }
     },
+    "LAST NIGHT" : {
+
+    },
     "Last night, read in two seconds." : {
       "localizations" : {
         "de" : {
@@ -4392,6 +4501,9 @@
           }
         }
       }
+    },
+    "Last sleep" : {
+
     },
     "Last synced %@." : {
 
@@ -4482,6 +4594,9 @@
         }
       }
     },
+    "Learning" : {
+
+    },
     "Learning your baseline — %lld of %lld nights." : {
       "localizations" : {
         "de" : {
@@ -4503,12 +4618,6 @@
     },
     "Let the coach use my data" : {
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dem Coach erlauben, meine Daten zu nutzen"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4533,14 +4642,14 @@
         }
       }
     },
+    "Light + sleep timing only" : {
+
+    },
+    "Lining them up…" : {
+
+    },
     "Live" : {
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Live"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4685,6 +4794,15 @@
     "LOCAL ONLY" : {
 
     },
+    "Locked" : {
+
+    },
+    "Locked %@ · paces drift, re-measure anytime." : {
+
+    },
+    "Locked %@. Switch to Breathe to use it, or re-measure above." : {
+
+    },
     "Log" : {
       "localizations" : {
         "de" : {
@@ -4710,13 +4828,25 @@
     "Log behaviours above — after a few days of answers, NOOP ranks how each one moves your charge, HRV and rest. Importing a WHOOP export (which includes its journal) backfills history instantly." : {
 
     },
+    "Log going to sleep" : {
+
+    },
     "Log journal" : {
+
+    },
+    "Log period start" : {
+
+    },
+    "Log waking up" : {
 
     },
     "Logged sessions across %@." : {
 
     },
     "Logging ahead for tomorrow: today's activities inform tomorrow's recovery, just as yesterday's are reflected in today's. Tomorrow's answers line up with tomorrow's morning." : {
+
+    },
+    "LONG AXIS" : {
 
     },
     "low" : {
@@ -4837,6 +4967,9 @@
 
     },
     "Mark done today" : {
+
+    },
+    "Marker" : {
 
     },
     "Markers" : {
@@ -5025,6 +5158,9 @@
         }
       }
     },
+    "Mi Band" : {
+
+    },
     "mid" : {
       "localizations" : {
         "de" : {
@@ -5041,53 +5177,8 @@
         }
       }
     },
-    "Not synced yet": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not synced yet"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noch nicht synchronisiert"
-          }
-        }
-      }
-    },
-    "Not synced yet": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not synced yet"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noch nicht synchronisiert"
-          }
-        }
-      }
-    },
-    "Nothing imported yet. On an iPhone: Health app, tap your photo, Export All Health Data, then import the .zip here in Data Sources.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nothing imported yet. On an iPhone: Health app, tap your photo, Export All Health Data, then import the .zip here in Data Sources."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Min"
-          }
-        }
-      }
+    "Min" : {
+
     },
     "Mind" : {
 
@@ -5213,6 +5304,15 @@
     "Name & confirm" : {
 
     },
+    "Nap ended" : {
+
+    },
+    "Nap started" : {
+
+    },
+    "Naps" : {
+
+    },
     "Needs the full encrypted bond — close the official WHOOP app and pair the strap to NOOP first (a live-HR-only link can't carry the unlock)." : {
 
     },
@@ -5279,6 +5379,9 @@
         }
       }
     },
+    "No clear reading yet" : {
+
+    },
     "no data" : {
 
     },
@@ -5294,54 +5397,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No data"
-          }
-        }
-      }
-    },
-    "Opens the GitHub releases page in your browser. NOOP itself makes no network connections — the macOS sandbox has no network entitlement.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opens the GitHub releases page in your browser. NOOP itself makes no network connections — the macOS sandbox has no network entitlement."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öffnet die GitHub-Releases-Seite in deinem Browser. NOOP selbst stellt keine Netzwerkverbindungen her — die macOS-Sandbox hat keine Netzwerk-Berechtigung."
-          }
-        }
-      }
-    },
-    "Opens the GitHub releases page in your browser. NOOP itself makes no network connections — the macOS sandbox has no network entitlement.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opens the GitHub releases page in your browser. NOOP itself makes no network connections — the macOS sandbox has no network entitlement."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öffnet die GitHub-Releases-Seite in deinem Browser. NOOP selbst stellt keine Netzwerkverbindungen her — die macOS-Sandbox hat keine Netzwerk-Berechtigung."
-          }
-        }
-      }
-    },
-    "Outcome metric": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Outcome metric"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NO DATA"
           }
         }
       }
@@ -5371,6 +5426,15 @@
     "No iOS diagnostics available." : {
 
     },
+    "No match. Add it as a custom marker below." : {
+
+    },
+    "No motion synced yet" : {
+
+    },
+    "No naps recorded for this day." : {
+
+    },
     "No nightly skin-temp value" : {
 
     },
@@ -5393,6 +5457,9 @@
     "No nights with sleep data yet — your ledger fills in as you wear the strap to bed." : {
 
     },
+    "No overlap yet between this marker and %@. Log a few more readings (and keep wearing your strap)." : {
+
+    },
     "No readings recorded." : {
       "localizations" : {
         "de" : {
@@ -5410,9 +5477,6 @@
       }
     },
     "No readings this week yet" : {
-
-    },
-    "No recovery, sleep, HRV, resting-HR, strain, respiratory-rate or skin-temp readings fell inside %@. Wear your strap a few more days, or pick a wider range, then export again." : {
 
     },
     "No respiratory-rate value" : {
@@ -5453,6 +5517,9 @@
 
     },
     "No WHOOP? You can still continue. Pair a heart-rate strap (Polar, Wahoo, Coospo, Garmin HRM…) or import your WHOOP data later under Devices." : {
+
+    },
+    "No workout, stress, recovery, sleep, HRV, resting-HR, strain, respiratory-rate or skin-temp readings fell inside %@. Wear your strap a few more days, or pick a wider range, then export again." : {
 
     },
     "No workouts yet. They come from your WHOOP and Apple Health history. Import in Data Sources to bring them in — or add one you tracked elsewhere." : {
@@ -5539,6 +5606,9 @@
         }
       }
     },
+    "NOOP can read a coarse menstrual-cycle phase from your nightly skin temperature — entirely on your device. It is awareness only: not contraception, not a fertility predictor, not a medical service." : {
+
+    },
     "NOOP computed" : {
 
     },
@@ -5583,6 +5653,9 @@
     "NOOP is opening your on-device data. Your paired bands will appear here in a moment." : {
 
     },
+    "NOOP never fills this in — it only shows back exactly what you type from your own report." : {
+
+    },
     "NOOP pairs directly with your WHOOP over Bluetooth — no WHOOP app, no cloud." : {
       "localizations" : {
         "de" : {
@@ -5598,6 +5671,9 @@
           }
         }
       }
+    },
+    "NOOP picks the best-sourced number and shows you where each came from. It's for wellness and curiosity — it doesn't diagnose or replace medical advice." : {
+
     },
     "NOOP scores your charge, effort and rest itself — on-device, no cloud." : {
 
@@ -5619,6 +5695,16 @@
         }
       }
     },
+    "NOOP shows the %@ reading because it %@ for this metric — a higher-trust source here, not a verdict that the others are wrong." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "NOOP shows the %1$@ reading because it %2$@ for this metric — a higher-trust source here, not a verdict that the others are wrong."
+          }
+        }
+      }
+    },
     "NOOP-computed" : {
       "localizations" : {
         "de" : {
@@ -5634,6 +5720,9 @@
           }
         }
       }
+    },
+    "noop.fans — code, releases, issues and the wiki." : {
+
     },
     "Normalized" : {
       "localizations" : {
@@ -5686,8 +5775,24 @@
     "Not calibrated yet" : {
 
     },
+    "Not connected" : {
+
+    },
     "Not connected — open Live to pair." : {
 
+    },
+    "Not enough clean beat data to lock a pace today — try again rested, sitting still with the strap snug. For now we'll pace you at 5.5 br/min (coherence)." : {
+
+    },
+    "Not enough clean beats — sit still and try again. %lld of %lld beats survived filtering (need %lld)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not enough clean beats — sit still and try again. %1$lld of %2$lld beats survived filtering (need %3$lld)."
+          }
+        }
+      }
     },
     "Not enough data for this window." : {
       "localizations" : {
@@ -5806,14 +5911,11 @@
     "Nothing imported" : {
 
     },
+    "Nothing imported yet. In Data Sources, choose your Mi Fitness export (a .zip of the Mi Fitness app folder from the Files app) to bring in your steps, heart rate, sleep stages, SpO₂ and stress." : {
+
+    },
     "Nothing imported yet. On an iPhone: Health app, tap your photo, Export All Health Data, then import the .zip here in Data Sources." : {
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Noch nichts importiert. Auf einem iPhone: Health-App, tippe auf dein Foto, „Alle Gesundheitsdaten exportieren“, dann importiere die .zip hier unter Datenquellen."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5853,6 +5955,9 @@
           }
         }
       }
+    },
+    "Nothing to fuse yet" : {
+
     },
     "Notifications" : {
       "localizations" : {
@@ -5908,6 +6013,9 @@
         }
       }
     },
+    "Off — only your core metrics are shared, not your patterns or Lab Book." : {
+
+    },
     "Off — the coach answers generally and sends none of your metrics." : {
       "localizations" : {
         "de" : {
@@ -5949,6 +6057,9 @@
     "ON" : {
 
     },
+    "On — a short summary of your strongest patterns and logged health numbers is added. Summaries only, never raw readings." : {
+
+    },
     "On — your charge, rest, HRV and workouts are shared with the provider for tailored coaching." : {
 
     },
@@ -5968,6 +6079,9 @@
           }
         }
       }
+    },
+    "On %@" : {
+
     },
     "On a 5/MG connection NOOP will send a puffin realtime-stream request after the handshake, and log what comes back. If you have a 5/MG strap, turning this on and sharing your strap log helps map the protocol. No effect on WHOOP 4.0." : {
       "localizations" : {
@@ -6000,10 +6114,19 @@
     "Only if your server requires one" : {
 
     },
+    "Open" : {
+
+    },
     "Open live view" : {
 
     },
     "Open NOOP first so it can reach your strap." : {
+
+    },
+    "Open NOOP near your strap and let it catch up (a full history sync can take a while on first run). Once a day or two of motion lands, your step estimate and the calibration below will start to fill in." : {
+
+    },
+    "Open Rhythm" : {
 
     },
     "Open-source BLE reverse-engineering work. Thank you." : {
@@ -6051,6 +6174,12 @@
     "Optional — adds your VO₂max estimate. The Fitness Age itself doesn't need it. Measure around your middle, at the navel." : {
 
     },
+    "Optional note" : {
+
+    },
+    "Optional. Stored only on this device." : {
+
+    },
     "Other metrics (R-R, frames, battery, history) need a full sync." : {
 
     },
@@ -6062,12 +6191,6 @@
     },
     "Outcome metric" : {
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ergebnismetrik"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6164,6 +6287,9 @@
     "Pairing…" : {
 
     },
+    "Passive" : {
+
+    },
     "Paste your %@ API key" : {
       "localizations" : {
         "de" : {
@@ -6179,6 +6305,9 @@
           }
         }
       }
+    },
+    "Patterns in your own data — association, not cause." : {
+
     },
     "Pause" : {
       "localizations" : {
@@ -6237,6 +6366,9 @@
           }
         }
       }
+    },
+    "Peak heart rate" : {
+
     },
     "Peaked" : {
       "localizations" : {
@@ -6302,6 +6434,9 @@
         }
       }
     },
+    "Per extra %@" : {
+
+    },
     "Per-night need" : {
 
     },
@@ -6315,6 +6450,9 @@
         }
       }
     },
+    "Personal curve · prior-shrunk" : {
+
+    },
     "Personal Experiment" : {
 
     },
@@ -6324,10 +6462,22 @@
     "Pick a new active strap" : {
 
     },
+    "Pick a wearable signal (resting HR, HRV, sleep, Charge, weight…) to line it up against this marker. NOOP averages the signal over the %@ before each reading." : {
+
+    },
     "Pick one behaviour you log, one outcome, and a short window. NOOP compares the days you log the behaviour against your behaviour-free days before the start." : {
 
     },
+    "Pick when the nap started and ended. NOOP stages it from your data as its own session, separate from the night's sleep." : {
+
+    },
     "Pick your device" : {
+
+    },
+    "Plan · %lld-day shift" : {
+
+    },
+    "Plan a trip or shift" : {
 
     },
     "Please read and accept the points below." : {
@@ -6355,6 +6505,9 @@
     "Preview" : {
 
     },
+    "Preview dose" : {
+
+    },
     "Previous night" : {
 
     },
@@ -6373,6 +6526,15 @@
           }
         }
       }
+    },
+    "Profile and settings" : {
+
+    },
+    "Project home & source" : {
+
+    },
+    "Project home and source code at noop dot fans" : {
+
     },
     "Proof that the console is current" : {
 
@@ -6453,6 +6615,9 @@
     "QUICK ACTIONS" : {
 
     },
+    "Quick sweep · ~7 min" : {
+
+    },
     "Quiet hours end" : {
       "localizations" : {
         "de" : {
@@ -6504,6 +6669,12 @@
     "Range" : {
 
     },
+    "Ranked · your data" : {
+
+    },
+    "Ranked, lag-aware: which of your habits actually move your Charge — plus your personal alcohol/caffeine dose-response." : {
+
+    },
     "Re-label as" : {
 
     },
@@ -6522,6 +6693,12 @@
           }
         }
       }
+    },
+    "Read the full Lab Book note" : {
+
+    },
+    "Read the full note" : {
+
     },
     "Read your heart rate, HRV, blood oxygen, respiratory rate, sleep, steps and energy straight from Apple Health, and write NOOP's strap-derived metrics back. Everything stays on %@." : {
 
@@ -6551,6 +6728,12 @@
           }
         }
       }
+    },
+    "Reading" : {
+
+    },
+    "Reading complete" : {
+
     },
     "Reading your %@…" : {
       "localizations" : {
@@ -6635,53 +6818,20 @@
         }
       }
     },
-    "Share of imported zone time, duration-weighted across sessions — approximate.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Share of imported zone time, duration-weighted across sessions — approximate."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anteil der importierten Zonenzeit, zeitgewichtet über alle Einheiten — Näherungswert."
-          }
-        }
-      }
+    "Reading your logbook…" : {
+
     },
-    "Share of imported zone time, duration-weighted across sessions — approximate.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Share of imported zone time, duration-weighted across sessions — approximate."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anteil der importierten Zonenzeit, zeitgewichtet über alle Einheiten — Näherungswert."
-          }
-        }
-      }
+    "Reading your Mi Band history…" : {
+
     },
-    "Should you push today?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Should you push today?"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ready"
-          }
-        }
-      }
+    "Reading your sources…" : {
+
+    },
+    "Reading your Vitality…" : {
+
+    },
+    "Ready" : {
+
     },
     "Ready for a marked effort." : {
 
@@ -6774,6 +6924,9 @@
     "RECORDING WORKOUT" : {
 
     },
+    "Records & sources" : {
+
+    },
     "Recovery" : {
       "localizations" : {
         "de" : {
@@ -6806,6 +6959,9 @@
           }
         }
       }
+    },
+    "Reference range from your own report, optional" : {
+
     },
     "Refresh" : {
 
@@ -6845,6 +7001,9 @@
     "Refresh strap battery and connection state." : {
 
     },
+    "Relaxation guidance from your own numbers — not a health alert, and not a diagnosis. Trends matter more than any single number." : {
+
+    },
     "Release notes" : {
 
     },
@@ -6863,6 +7022,9 @@
           }
         }
       }
+    },
+    "REM sleep" : {
+
     },
     "Remind me to wind down" : {
 
@@ -7094,6 +7256,12 @@
         }
       }
     },
+    "Rhythm" : {
+
+    },
+    "Rhythm only looks during quiet, still, resting windows — so it needs a calm night's worth of steady beats. Once there's a clean window, the scatter and its description show here." : {
+
+    },
     "RMSSD" : {
 
     },
@@ -7116,53 +7284,20 @@
         }
       }
     },
-    "Strap sync": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Strap sync"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Strap-Sync"
-          }
-        }
-      }
+    "RSA response by pace" : {
+
     },
-    "Strap sync": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Strap sync"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Strap-Sync"
-          }
-        }
-      }
+    "RSA RESPONSE BY PACE" : {
+
     },
-    "Stress": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stress"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Running"
-          }
-        }
-      }
+    "Run a clean personal test" : {
+
+    },
+    "Run NOOP actions hands-free." : {
+
+    },
+    "Running" : {
+
     },
     "Save" : {
 
@@ -7183,6 +7318,9 @@
         }
       }
     },
+    "Save reading" : {
+
+    },
     "Save workout" : {
 
     },
@@ -7202,6 +7340,9 @@
         }
       }
     },
+    "Saved" : {
+
+    },
     "Saves every raw 5/MG frame (with a timestamp and the live heart rate) to a JSON file you can share to help map the biometric layout. This only records frames the strap already sent — it never writes to your strap — so it is safe to leave on. Export the file and attach it to a protocol-mapping issue." : {
       "localizations" : {
         "de" : {
@@ -7217,6 +7358,9 @@
           }
         }
       }
+    },
+    "Saves the raw capture and the strap log together as a matched pair — attach both to a protocol-mapping issue." : {
+
     },
     "Saving…" : {
 
@@ -7294,6 +7438,15 @@
         }
       }
     },
+    "Scores still calibrating — no single day-owner yet" : {
+
+    },
+    "Search markers" : {
+
+    },
+    "Search markers (e.g. LDL, ferritin)" : {
+
+    },
     "Searching" : {
       "localizations" : {
         "de" : {
@@ -7351,53 +7504,17 @@
         }
       }
     },
-    "Syncing strap history…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Syncing strap history…"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Strap-Verlauf wird synchronisiert…"
-          }
-        }
-      }
+    "Send a haptic buzz to your WHOOP strap." : {
+
     },
-    "Syncing strap history…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Syncing strap history…"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Strap-Verlauf wird synchronisiert…"
-          }
-        }
-      }
+    "Send enable sequence to strap" : {
+
     },
-    "Test %@ buzz": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Test %@ buzz"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Session"
-          }
-        }
-      }
+    "Server URL" : {
+
+    },
+    "Session" : {
+
     },
     "SESSION DONE" : {
       "localizations" : {
@@ -7450,6 +7567,9 @@
         }
       }
     },
+    "Settling" : {
+
+    },
     "Sex" : {
       "localizations" : {
         "de" : {
@@ -7482,6 +7602,9 @@
         }
       }
     },
+    "SHORT AXIS" : {
+
+    },
     "Shortcuts Export" : {
 
     },
@@ -7490,12 +7613,6 @@
     },
     "Should you push today?" : {
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Solltest du heute Gas geben?"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7526,7 +7643,13 @@
     "Shows your live heart rate on the Lock Screen and in the Dynamic Island while the strap is connected. Turn it off to keep your live HR out of the Dynamic Island. (Any one already showing clears within a moment.)" : {
 
     },
+    "side by side · %@ before each reading" : {
+
+    },
     "Signal Trust" : {
+
+    },
+    "Signals up" : {
 
     },
     "SIGNIFICANT" : {
@@ -7567,6 +7690,12 @@
     "Siri & Shortcuts" : {
 
     },
+    "Sit still and breathe with the buzz. You can stop anytime; a stopped sweep won't lock a pace." : {
+
+    },
+    "Skin temperature" : {
+
+    },
     "Skip for now" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7603,6 +7732,9 @@
         }
       }
     },
+    "Sleep avg" : {
+
+    },
     "Sleep Debt" : {
       "localizations" : {
         "de" : {
@@ -7618,6 +7750,9 @@
           }
         }
       }
+    },
+    "Sleep marks" : {
+
     },
     "Sleep performance" : {
 
@@ -7640,6 +7775,9 @@
       }
     },
     "Sleep performance %lld of 100" : {
+
+    },
+    "Sleep score" : {
 
     },
     "Sleep stage breakdown: deep %lld percent, light %lld percent, REM %lld percent, awake %lld percent" : {
@@ -7720,6 +7858,9 @@
           }
         }
       }
+    },
+    "Sources differ" : {
+
     },
     "Sport" : {
 
@@ -7834,6 +7975,9 @@
         }
       }
     },
+    "Started at %lld bpm · the rhythm trails your heart down." : {
+
+    },
     "State" : {
       "localizations" : {
         "de" : {
@@ -7887,6 +8031,9 @@
     "steps per motion unit" : {
 
     },
+    "Stop" : {
+
+    },
     "Stop session" : {
       "localizations" : {
         "de" : {
@@ -7899,6 +8046,19 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stop session"
+          }
+        }
+      }
+    },
+    "Stop sweep" : {
+
+    },
+    "Stored as %@. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Stored as %1$@. %2$@"
           }
         }
       }
@@ -7931,6 +8091,9 @@
     "Strap battery" : {
 
     },
+    "Strap battery %lld percent" : {
+
+    },
     "Strap battery %lld percent%@" : {
       "localizations" : {
         "en" : {
@@ -7960,21 +8123,71 @@
     "Strap data into Apple Health without HealthKit — for sideloaded installs." : {
 
     },
-    "We compare today's resting heart rate and HRV to your own 30-day baseline. A higher-than-usual resting HR and a lower-than-usual HRV both push the score up — classic signs the body is activated. The combined shift is mapped onto a 0–3 scale: 0 is calm, 1.5 sits at your baseline, 3 is highly activated.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "We compare today's resting heart rate and HRV to your own 30-day baseline. A higher-than-usual resting HR and a lower-than-usual HRV both push the score up — classic signs the body is activated. The combined shift is mapped onto a 0–3 scale: 0 is calm, 1.5 sits at your baseline, 3 is highly activated."
+    "Strap history" : {
+
+    },
+    "Strap live" : {
+
+    },
+    "STRAP LOG" : {
+
+    },
+    "Strap name" : {
+
+    },
+    "Strap needed" : {
+
+    },
+    "Strap not connected" : {
+
+    },
+    "Strap sync" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strap-Sync"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stress %@ of 3, %@"
+            "value" : "Strap sync"
           }
         }
       }
+    },
+    "Stress" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stress"
+          }
+        }
+      }
+    },
+    "Stress · %@" : {
+
+    },
+    "Stress · M" : {
+
+    },
+    "Stress %@ of 3, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Stress %1$@ of 3, %2$@"
+          }
+        }
+      }
+    },
+    "Stress avg" : {
+
+    },
+    "Stress check-in" : {
+
     },
     "Stress is derived from two autonomic signals." : {
       "localizations" : {
@@ -8097,6 +8310,9 @@
     "Sustained high stress" : {
 
     },
+    "Sweep progress" : {
+
+    },
     "Sync" : {
 
     },
@@ -8131,7 +8347,13 @@
     "Synthesis" : {
 
     },
+    "Systolic blood pressure in mmHg" : {
+
+    },
     "Tag a few sessions of the same activity and NOOP will learn its personal recovery cost." : {
+
+    },
+    "Take a 60-second seated HRV reading from the live R-R stream." : {
 
     },
     "Takes effect on the next analytics pass (after the next sync)." : {
@@ -8143,6 +8365,15 @@
     "Tap the one that's yours." : {
 
     },
+    "Tap to log" : {
+
+    },
+    "Tap when you're heading to bed or when you wake. Each tap is logged with the time — it doesn't change tonight's detected sleep." : {
+
+    },
+    "target" : {
+
+    },
     "Temperature" : {
 
     },
@@ -8151,12 +8382,6 @@
     },
     "Test %@ buzz" : {
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@-Testvibration"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8197,6 +8422,9 @@
         }
       }
     },
+    "That's normal — a paced breath often settles things when a metronome alone doesn't." : {
+
+    },
     "The full terms are in TERMS.md, shipped with NOOP. This is not legal advice." : {
 
     },
@@ -8212,6 +8440,12 @@
           }
         }
       }
+    },
+    "The numbers" : {
+
+    },
+    "The strap buzzes a gentle rhythm just below your current heart rate — a felt metronome to relax toward. It trails your heart down rather than yanking it, and stops on its own." : {
+
     },
     "The thread of you over time." : {
       "localizations" : {
@@ -8229,53 +8463,23 @@
         }
       }
     },
-    "Whoop import": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Whoop import"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Whoop-Import"
-          }
-        }
-      }
+    "THE THREE SCORES" : {
+
     },
-    "Whoop import": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Whoop import"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Whoop-Import"
-          }
-        }
-      }
+    "Theme" : {
+
     },
-    "WHOOP straps don't appear in macOS System Settings → Bluetooth. They advertise on a custom profile that only apps like NOOP can find — so there's nothing to pair there, and you shouldn't try.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "WHOOP straps don't appear in macOS System Settings → Bluetooth. They advertise on a custom profile that only apps like NOOP can find — so there's nothing to pair there, and you shouldn't try."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "These power your heart-rate zones, calorie estimates and recovery baselines. Keep them accurate."
-          }
-        }
-      }
+    "These are independent approximations from a consumer strap, built on open science — not medical advice, and not WHOOP's official scores." : {
+
+    },
+    "These are your own numbers shown back to you. NOOP doesn't decide whether any value is normal, high or low." : {
+
+    },
+    "These days are excluded from the estimate (your phone's real count is shown instead) — they're here only so you can judge the estimate's accuracy." : {
+
+    },
+    "These power your heart-rate zones, calorie estimates and recovery baselines. Keep them accurate." : {
+
     },
     "Thinking" : {
       "localizations" : {
@@ -8314,6 +8518,9 @@
       }
     },
     "This install can't connect to Apple Health directly. It was sideloaded with a free signing profile, which doesn't include Apple's Health permission — so there's nothing to enable, and NOOP won't appear under Settings › Health." : {
+
+    },
+    "This is a wellness visualization, not a screening test. It does not tell you to see a clinician and it names no condition. This is not legal or medical advice." : {
 
     },
     "This is the only feature that leaves %@ — it sends a summary of your metrics to %@ using your own key. Nothing is sent until you ask." : {
@@ -8369,6 +8576,9 @@
       }
     },
     "Time" : {
+
+    },
+    "Time asleep" : {
 
     },
     "Time in each %HRmax zone, derived from the strap's heart rate over this window — approximate." : {
@@ -8444,6 +8654,9 @@
         }
       }
     },
+    "Today's scores owned by %@" : {
+
+    },
     "Today’s Synthesis" : {
       "localizations" : {
         "de" : {
@@ -8480,6 +8693,9 @@
       }
     },
     "Tomorrow" : {
+
+    },
+    "Tomorrow’s %@" : {
 
     },
     "Tomorrow's Charge" : {
@@ -8565,6 +8781,9 @@
     "Track a workout manually — records heart rate and effort until you end it." : {
 
     },
+    "Trailing window" : {
+
+    },
     "Trend" : {
       "localizations" : {
         "de" : {
@@ -8648,13 +8867,31 @@
         }
       }
     },
+    "Turn off" : {
+
+    },
+    "Turn on cycle awareness" : {
+
+    },
+    "Turn on Rhythm" : {
+
+    },
     "Turn on the wind-down reminder below to land at your wake time rested." : {
+
+    },
+    "Type in a blood-pressure reading or a cholesterol value from your last appointment. It stays on %@, and over time you'll see how it lines up with your sleep, heart rate and recovery." : {
+
+    },
+    "Type in a number from your own report. It stays on %@." : {
 
     },
     "TYPICAL EFFORT" : {
 
     },
     "Typical range" : {
+
+    },
+    "Unit" : {
 
     },
     "Units" : {
@@ -8698,6 +8935,9 @@
         }
       }
     },
+    "Using" : {
+
+    },
     "Using NOOP on iPhone" : {
 
     },
@@ -8717,6 +8957,9 @@
         }
       }
     },
+    "Value" : {
+
+    },
     "Version %@ is available" : {
 
     },
@@ -8726,7 +8969,13 @@
     "View active workout" : {
 
     },
+    "View detail" : {
+
+    },
     "View the active workout" : {
+
+    },
+    "View the full plan" : {
 
     },
     "Visual only" : {
@@ -8804,6 +9053,9 @@
     "Waist, %lld inches" : {
 
     },
+    "Waiting for a resting heart rate — start a live reading first, or come back when you're still." : {
+
+    },
     "Wake" : {
 
     },
@@ -8831,12 +9083,6 @@
     },
     "We compare today's resting heart rate and HRV to your own 30-day baseline. A higher-than-usual resting HR and a lower-than-usual HRV both push the score up — classic signs the body is activated. The combined shift is mapped onto a 0–3 scale: 0 is calm, 1.5 sits at your baseline, 3 is highly activated." : {
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wir vergleichen die heutige Ruheherzfrequenz und HRV mit deiner eigenen 30-Tage-Basislinie. Eine höhere Ruhe-HF als üblich und eine niedrigere HRV als üblich treiben den Wert beide nach oben — klassische Zeichen dafür, dass der Körper aktiviert ist. Die kombinierte Verschiebung wird auf eine Skala von 0–3 abgebildet: 0 ist ruhig, 1,5 liegt auf deiner Basislinie, 3 ist hoch aktiviert."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8846,6 +9092,12 @@
       }
     },
     "We need a few days where your phone also counted steps (at least %lld), or set it manually below." : {
+
+    },
+    "We're not seeing any motion from your strap yet. Steps are estimated from your WHOOP's banked motion history — so your strap needs to sync that history before NOOP has anything to count." : {
+
+    },
+    "Wear the strap overnight and these read from your nightly skin temperature." : {
 
     },
     "Wear the strap, tap once, then let it sync and share your strap log." : {
@@ -8879,7 +9131,13 @@
     "Weight, %lld pounds" : {
 
     },
+    "Wellbeing" : {
+
+    },
     "What are you adding?" : {
+
+    },
+    "what are you logging?" : {
 
     },
     "What changed" : {
@@ -8902,6 +9160,21 @@
       }
     },
     "What each activity costs your recovery" : {
+
+    },
+    "What each band captures — and what NOOP uses it for." : {
+
+    },
+    "What Lab Book is — and isn't" : {
+
+    },
+    "What moves you" : {
+
+    },
+    "What Moves You" : {
+
+    },
+    "What moves you. Ranked patterns in your own data, and your dose-response." : {
 
     },
     "What moves your %@" : {
@@ -9072,12 +9345,6 @@
     "WHOOP straps don't appear in macOS System Settings → Bluetooth. They advertise on a custom profile that only apps like NOOP can find — so there's nothing to pair there, and you shouldn't try." : {
       "extractionState" : "stale",
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "WHOOP-Straps erscheinen nicht in den macOS-Systemeinstellungen → Bluetooth. Sie senden über ein eigenes Profil, das nur Apps wie NOOP finden können — dort gibt es also nichts zu koppeln, und du solltest es nicht versuchen."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9266,7 +9533,19 @@
     "You're on the latest (%@)." : {
 
     },
+    "Your bands report different numbers. Here's every source, and the one NOOP is using." : {
+
+    },
+    "Your bloods, BP and body numbers — kept private, on %@." : {
+
+    },
     "YOUR DAILY SCORES" : {
+
+    },
+    "Your Data, Fused" : {
+
+    },
+    "Your HRV dipped while you were still — want a minute to breathe?" : {
 
     },
     "Your last %lld hours have stayed in the high band. A few minutes of paced breathing can help downshift your nervous system." : {
@@ -9292,7 +9571,13 @@
         }
       }
     },
+    "Your locked pace" : {
+
+    },
     "Your Monday-to-Sunday, read in one glance." : {
+
+    },
+    "your number, date and any note" : {
 
     },
     "Your numbers, your strap, and how NOOP works. All on %@." : {
@@ -9314,6 +9599,15 @@
           }
         }
       }
+    },
+    "YOUR READING" : {
+
+    },
+    "your readings over time" : {
+
+    },
+    "Your resonance pace" : {
+
     },
     "Your strap in real time — heart rate and frames as they arrive." : {
       "extractionState" : "stale",
