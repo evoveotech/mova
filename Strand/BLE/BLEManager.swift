@@ -2276,8 +2276,16 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
             // "Encryption/Authentication is insufficient" and the link never authenticates. Surface
             // actionable pairing-mode guidance instead of failing silently (issue #17).
             if selectedModel.deviceFamily == .whoop5, !didBond, insufficient {
-                state.pairingHint = "Close the official WHOOP app (or turn its phone's Bluetooth off), put the strap in pairing mode (on a 5.0/MG, tap the band repeatedly until the LEDs flash blue), then reconnect."
-                log("WHOOP 5/MG: bond refused — the strap is likely still paired to the WHOOP app. Put it in pairing mode (blue LEDs) with the WHOOP app closed, then reconnect.")
+                // #74: if we already bonded to THIS exact strap this session, the refusal is a
+                // transient reconnect race (the link was just torn down), NOT the WHOOP app holding
+                // the pairing — don't show the misleading pairing-mode guidance. The stale-pin
+                // recovery below (#52) re-adopts the working strap.
+                if lastBondedPeripheralUUID == peripheral.identifier {
+                    log("WHOOP 5/MG: re-bond on a strap we already bonded to this session was refused — transient reconnect race, recovering without the pairing-mode prompt.")
+                } else {
+                    state.pairingHint = "Close the official WHOOP app (or turn its phone's Bluetooth off), put the strap in pairing mode (on a 5.0/MG, tap the band repeatedly until the LEDs flash blue), then reconnect."
+                    log("WHOOP 5/MG: bond refused — the strap is likely still paired to the WHOOP app. Put it in pairing mode (blue LEDs) with the WHOOP app closed, then reconnect.")
+                }
             }
             // Multi-WHOOP stale-pin recovery (#52). When a stale registry pin points at a strap that keeps
             // refusing the encrypted bond ("Encryption/Authentication is insufficient") but a DIFFERENT
