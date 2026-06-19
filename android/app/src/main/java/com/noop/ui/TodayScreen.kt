@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Warning
@@ -130,6 +131,8 @@ fun TodayScreen(
     viewModel: AppViewModel,
     onSupport: () -> Unit = {},
     onQuickActions: () -> Unit = {},
+    updateStore: UpdateStore? = null,
+    onOpenUpdates: () -> Unit = {},
 ) {
     val today by viewModel.today.collectAsStateWithLifecycle()
     val alert by viewModel.healthAlert.collectAsStateWithLifecycle()
@@ -242,32 +245,28 @@ fun TodayScreen(
         }
     }
 
-    // Announce NEW history to the inbox only when the NEWEST day-key (max yyyy-MM-dd) moves strictly
-    // forward — not on a count change (#521). A background recompute rebuilds the window via
-    // delete-then-reinsert, so the count momentarily dips and recovers while the newest key is unchanged
-    // — keying off the count mistook that churn for new history and re-posted "New data added" on a
-    // loop. The baseline is PERSISTED in SharedPreferences (not `remember`), so a relaunch over the same
-    // history never re-announces. Empty baseline = first sight → record silently, never announce
-    // historical data. The "added" count is the distinct days strictly above the old watermark — real,
-    // never fabricated. Deep-links to Trends. Mirrors the Swift `announceNewDaysIfNeeded`.
-    LaunchedEffect(days, updateStore) {
+    // The day-count seen on the previous observation, so a refresh/import that brings in NEW days can
+    // post ONE honest `.reading` update ("N new days of history landed", deep-linking to Trends). Null
+    // until the first observation establishes a baseline, so the very first load never posts — we only
+    // announce genuine growth. The count comes straight from the merged history (no fabricated numbers).
+    var lastSeenDayCount by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(days.size, updateStore) {
         val store = updateStore ?: return@LaunchedEffect
-        val newestKey = days.maxOfOrNull { it.day } ?: return@LaunchedEffect   // no history yet
-        val previousKey = NewDataWatermark.lastAnnouncedKey(context)
-        NewDataWatermark.setLastAnnouncedKey(context, newestKey)
-        if (previousKey.isEmpty()) return@LaunchedEffect            // first sight → silent baseline
-        if (newestKey <= previousKey) return@LaunchedEffect         // recompute churn, not new history
-        val added = days.map { it.day }.toSet().count { it > previousKey }
-        if (added <= 0) return@LaunchedEffect
-        val daysWord = if (added == 1) "day" else "days"
-        store.post(
-            UpdateItem(
-                kind = UpdateKind.READING,
-                title = "New data added",
-                message = "$added new $daysWord of history is ready in Trends.",
-                deepLink = "trends",
-            ),
-        )
+        val now = days.size
+        val previous = lastSeenDayCount
+        lastSeenDayCount = now
+        if (previous != null && now > previous) {
+            val added = now - previous
+            val daysWord = if (added == 1) "day" else "days"
+            store.post(
+                UpdateItem(
+                    kind = UpdateKind.READING,
+                    title = "New data landed",
+                    message = "$added new $daysWord of history is ready in Trends.",
+                    deepLink = "trends",
+                ),
+            )
+        }
     }
 
     // The newest Apple Health / Health Connect body weight, loaded off the main thread. Null until the
@@ -534,6 +533,11 @@ fun TodayScreen(
                     )
                 }
                 Spacer(Modifier.width(Metrics.space8))
+                // The Updates "ringer" — between the heart and the +. Bell with a gold unread badge.
+                if (updateStore != null) {
+                    UpdateBell(unreadCount = updateStore.unreadCount, onClick = onOpenUpdates)
+                    Spacer(Modifier.width(Metrics.space8))
+                }
                 QuickActionDisc(onClick = onQuickActions)
             }
         },
@@ -603,15 +607,6 @@ fun TodayScreen(
         if (displayMetric?.recovery == null) {
             // While the strap is mid-offload, say so — empty tiles read as final otherwise (#77).
             if (live.backfilling) SyncingHistoryNote(chunks = live.syncChunksThisSession)
-            // Explained score state (COMPONENT 2): when there's no own number to show, say WHY and WHAT to
-            // do — "Calibrating" (N more nights, no fake number) or "Needs the strap" (no data overnight).
-            // The CarriedLastNight state is already shown in full on the hero (the prior value + its date
-            // stamp), so it isn't repeated here. Today only; never a fabricated value.
-            if (selectedDayOffset == 0 &&
-                (scoreState is ScoreState.Calibrating || scoreState is ScoreState.NeedsStrap)
-            ) {
-                ScoreStateNote(scoreState)
-            }
             if (selectedDayOffset != 0 || !scoresBuildingDismissed) {
                 Box(modifier = Modifier.fillMaxWidth()) {
                     DataPendingNote(
@@ -798,6 +793,73 @@ fun TodayScreen(
  * the same gold language as the old bottom-bar disc, ~34dp, no float and no glow: just the gold
  * gradient fill with a hairline rim, the "+" glyph in the gold-deep readout colour.
  */
+/**
+ * The Updates "ringer": a bell IconButton (~30dp, textSecondary tint) with a small gold unread-count
+ * badge overlaid top-trailing when [unreadCount] > 0. Tapping opens the inbox sheet. Mirrors the iOS
+ * `updateBell` (bell.badge + gold capsule). No glow — just the bell and the gold pill.
+ */
+@Composable
+private fun UpdateBell(unreadCount: Int, onClick: () -> Unit) {
+    val label = if (unreadCount > 0) "Updates, $unreadCount unread" else "Updates"
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .clip(CircleShape)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            )
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            if (unreadCount > 0) Icons.Filled.NotificationsActive else Icons.Outlined.Notifications,
+            contentDescription = null,
+            tint = Palette.textSecondary,
+            modifier = Modifier.size(Metrics.iconSmall),
+        )
+        if (unreadCount > 0) {
+            // Gold count pill, nudged into the top-trailing corner over the bell.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 5.dp, y = (-3).dp)
+                    .clip(RoundedCornerShape(Metrics.cornerPill))
+                    .background(Palette.gold)
+                    .padding(horizontal = 4.dp, vertical = 1.dp),
+            ) {
+                Text(
+                    if (unreadCount > 99) "99" else unreadCount.toString(),
+                    style = NoopType.footnote.copy(fontSize = 9.sp),
+                    color = Palette.goldDeepText,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * A small top-trailing × for a Today info-card that has no built-in dismiss control (the shared
+ * [DataPendingNote]). Matches the "New here?" card's × styling. Dismisses the card into the inbox.
+ */
+@Composable
+private fun TodayCardDismissButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(
+        onClick = onClick,
+        modifier = modifier
+            .size(Metrics.iconButton)
+            .semantics { contentDescription = "Dismiss to Updates" },
+    ) {
+        Icon(
+            Icons.Filled.Close,
+            contentDescription = null,
+            tint = Palette.textTertiary,
+            modifier = Modifier.size(14.dp),
+        )
+    }
+}
+
 @Composable
 private fun QuickActionDisc(onClick: () -> Unit) {
     Box(
