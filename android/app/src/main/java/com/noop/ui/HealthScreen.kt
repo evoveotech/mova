@@ -109,7 +109,7 @@ fun HealthScreen(vm: AppViewModel, onVitalClick: (String) -> Unit = {}) {
         } else {
             // ScreenScaffold applies a 20dp arrangement gap between its direct children;
             // a small top-up reaches the section gap (28dp) used between macOS sections.
-            HeartRateSection(live = live, hrMax = hrMax)
+            HeartRateSection(live = live, hrMax = hrMax, bpm = bpm)
             Spacer(Modifier.height(Metrics.selectorTopUp))
             VitalsSection(
                 title = "Vital Signs",
@@ -674,8 +674,8 @@ private fun synthesiseSeries(values: List<Double>): List<LiveHrSample> {
 // MARK: - Heart rate hero (live)
 
 @Composable
-private fun HeartRateSection(live: LiveState, hrMax: Int) {
-    val displayHr = displayHr(live)
+private fun HeartRateSection(live: LiveState, hrMax: Int, bpm: Int?) {
+    val displayHr = displayHr(bpm, live)
     val hasLiveHr = displayHr != null
     val derived = hrIsDerived(live)
     val fraction = hrFraction(displayHr, hrMax)
