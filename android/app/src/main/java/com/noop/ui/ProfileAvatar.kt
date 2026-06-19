@@ -190,7 +190,7 @@ fun ProfileAvatar(
             Icon(
                 imageVector = Icons.Outlined.AccountCircle,
                 contentDescription = contentDescription,
-                tint = Palette.textSecondary,
+                tint = Palette.textTertiary,
                 modifier = Modifier.size(size),
             )
         }
