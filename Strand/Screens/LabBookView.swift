@@ -419,9 +419,7 @@ private struct MarkerDetailView: View {
         #if os(iOS)
         .presentationDragIndicator(.visible)
         #else
-        // Fixed frame — a macOS sheet around a ScrollView needs a definite height or its rows
-        // collapse to the top and overlap (the "Add a reading" layout bug).
-        .frame(width: 520, height: 720)
+        .frame(minWidth: 480, minHeight: 560)
         #endif
         .background(StrandPalette.surfaceBase)
     }
@@ -783,7 +781,7 @@ private struct LabBookDisclaimerView: View {
         #if os(iOS)
         .presentationDragIndicator(.visible)
         #else
-        .frame(width: 480, height: 560)
+        .frame(minWidth: 460, minHeight: 520)
         #endif
         .background(StrandPalette.surfaceBase)
     }

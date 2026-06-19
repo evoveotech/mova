@@ -18,6 +18,8 @@ struct RootTabView: View {
     /// A routed v5 pillar screen (Insights hub / Lab Book / fused record / Rhythm) presented as a sheet
     /// when a hub row deep-links to it via NavRouter. nil = closed.
     @State private var routedPillar: NavRouter.Destination?
+    /// Drives the FAB press-state (gentle scale, dimmed gold shadow) — design-system feedback.
+    @State private var fabPressed = false
     /// Selected tab — bound so tab switches can crossfade (README §Motion: ~240ms opacity swap
     /// between tab roots, calm easing). Defaults to Today.
     @State private var selectedTab: Int = 0
@@ -85,19 +87,8 @@ struct RootTabView: View {
             case .insightsHub, .labBook, .fusedRecord, .rhythm:
                 routedPillar = dest
                 router.requestedDestination = nil
-            case .trends:
-                // Trends is a primary tab on iPhone (not a pillar sheet) — switch to it.
-                withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) { selectedTab = 1 }
-                router.requestedDestination = nil
             case nil:
                 break
-            }
-        }
-        // A screen's top-bar "+" routes here: open the quick-action sheet, then clear the flag.
-        .onChange(of: router.quickActionsRequested) { _, req in
-            if req {
-                withAnimation(Self.sheetEase) { quickAction = .menu }
-                router.quickActionsRequested = false
             }
         }
     }
@@ -113,10 +104,6 @@ struct RootTabView: View {
                 case .fusedRecord: FusedRecordHost()
                 case .rhythm: RhythmHost(onClose: { routedPillar = nil })
                 case .devices: DevicesView()
-                // .trends is never presented as a pillar sheet on iPhone (it's a primary tab — the
-                // requestedDestination handler switches `selectedTab` instead), but the switch must stay
-                // exhaustive. Fall back to Trends inside the sheet host if it ever arrives here.
-                case .trends: TrendsView()
                 }
             }
             .background(StrandPalette.surfaceBase.ignoresSafeArea())
@@ -210,27 +197,28 @@ struct RootTabView: View {
     // rows in a single grouped NoopCard with hairline dividers — the same row idiom Settings/Health use.
     private var moreTab: some View {
         NavigationStack {
-            ScreenScaffold(title: "More", subtitle: "Everything else, one tap away") {
-                moreSection("Insights") {
-                    MoreRow("What Moves You", "wand.and.sparkles") { InsightsHubView() }
-                    MoreRow("Intelligence", "brain.head.profile") { IntelligenceView() }
-                    MoreRow("Coach", "sparkles") { CoachView() }
-                    MoreRow("Insights", "lightbulb.fill") { InsightsView() }
-                    MoreRow("Explore", "square.grid.2x2.fill") { MetricExplorerView() }
-                    MoreRow("Compare", "rectangle.split.2x1.fill") { CompareView() }
+            List {
+                Section("Insights") {
+                    link("What Moves You", "wand.and.sparkles") { InsightsHubView() }
+                    link("Intelligence", "brain.head.profile") { IntelligenceView() }
+                    link("Coach", "sparkles") { CoachView() }
+                    link("Insights", "lightbulb.fill") { InsightsView() }
+                    link("Explore", "square.grid.2x2.fill") { MetricExplorerView() }
+                    link("Compare", "rectangle.split.2x1.fill") { CompareView() }
                 }
-                moreSection("Body") {
-                    MoreRow("Live", "waveform.path.ecg") { LiveView() }
-                    MoreRow("Workouts", "figure.run") { WorkoutsView() }
-                    MoreRow("Health", "heart.text.square.fill") { HealthView() }
-                    MoreRow("Lab Book", "books.vertical.fill") { LabBookView() }
-                    MoreRow("Stress", "bolt.heart.fill") { StressView() }
-                    MoreRow("Breathe", "wind") { BreathingView() }
-                    MoreRow("Intervals", "timer") { IntervalTimerView() }
+                Section("Body") {
+                    link("Live", "waveform.path.ecg") { LiveView() }
+                    link("Workouts", "figure.run") { WorkoutsView() }
+                    link("Health", "heart.text.square.fill") { HealthView() }
+                    link("Lab Book", "books.vertical.fill") { LabBookView() }
+                    link("Stress", "bolt.heart.fill") { StressView() }
+                    link("Breathe", "wind") { BreathingView() }
+                    link("Intervals", "timer") { IntervalTimerView() }
                     // Experimental beat-to-beat regularity visualization — self-gates on its own consent.
-                    MoreRow("Rhythm", "waveform.path") { RhythmHost() }
+                    link("Rhythm", "waveform.path") { RhythmHost() }
                 }
                 Section("Data") {
+                    link("Your Data, Fused", "square.stack.3d.up.fill") { FusedRecordHost() }
                     link("Apple Health", "heart.fill") { AppleHealthView() }
                     link("Mi Band", "figure.walk.motion") { XiaomiBandView() }
                     link("Data Sources", "externaldrive.fill") { DataSourcesView() }

@@ -485,20 +485,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 if (previousAlert == null) {
                     _healthAlert.value?.let { IllnessAlertNotifier.onEvaluated(appContext, it) }
                 }
-                // Morning recap (#517) — opt-in, default OFF. Once today's row carries a banked night
-                // (totalSleepMin != null), post a one-per-day Charge + Rest recap. recovery == Charge;
-                // Rest is recomputed from the night's totals via RestScorer (the same single source of
-                // truth Trends/Insights use). The notifier's persisted day gate makes this safe to call
-                // on every republish. Honest: a night with only one of the two scores omits the other.
-                _today.value?.let { todayRow ->
-                    if (todayRow.totalSleepMin != null) {
-                        ScheduledReportNotifier.onMorning(
-                            context = appContext,
-                            chargePct = todayRow.recovery.scorePctOrNull(),
-                            restPct = RestScorer.restFromDaily(todayRow).scorePctOrNull(),
-                        )
-                    }
-                }
                 // v5 skin-temp suite: run the Cycle / Body-clock / Illness-heads-up engines over the same
                 // cached history and publish their RESULTS for the Health hub. The richer IllnessSignalEngine
                 // here is the v5 replacement for AppModel.evaluateIllness's body (the macOS Result analogue);

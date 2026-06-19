@@ -41,8 +41,8 @@ final class LabMarkerStoreTests: XCTestCase {
         }
     }
 
-    func testSchemaVersionIs18() {
-        XCTAssertEqual(WhoopStoreInfo.schemaVersion, 18)
+    func testSchemaVersionIs17() {
+        XCTAssertEqual(WhoopStoreInfo.schemaVersion, 17)
     }
 
     // MARK: - helpers

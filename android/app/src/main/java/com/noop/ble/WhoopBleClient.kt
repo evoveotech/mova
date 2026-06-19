@@ -49,7 +49,6 @@ import com.noop.analytics.SedentaryDetector
 import com.noop.analytics.StressOnsetDetector
 import com.noop.analytics.UserProfile
 import com.noop.analytics.WorkoutDetector
-import com.noop.data.NapStore
 import com.noop.ingest.HealthConnectWriter
 import com.noop.ui.BiofeedbackPrefs
 import com.noop.ui.InactivityPrefs
@@ -1747,66 +1746,6 @@ class WhoopBleClient(
                 }
             } catch (t: Throwable) {
                 log("Stress check-in: check failed (${t.message})")
-            }
-        }
-    }
-
-    /**
-     * On-device SHORT-NAP detection (reimplemented from @cbarrado's PR #569 under NoopApp identity).
-     *
-     * Read-only hook on the natural offload completion — the SAME instant [maybeNudgeStress] /
-     * [maybeBuzzInactivity] run, so it adds NO cadence of its own. Over the freshly-offloaded daytime
-     * window it runs the pure, unit-tested [NapDetector] (dense-gravity eligibility gate → tri-state
-     * NAP / NONE / INCONCLUSIVE) and, ONLY on a confident NAP, queues the candidate for review via
-     * [NapStore]. It NEVER auto-writes a sleep session: a confirmed nap goes through the user's review
-     * card → `addManualNap` (#508), the same overlap-guarded path a hand-corrected nap uses. Honest by
-     * construction: an INCONCLUSIVE window queues nothing.
-     *
-     * Self-gates on the NapPrefs toggle (default OFF, opt-in), so it's fully inert until enabled.
-     */
-    private fun maybeDetectNaps() {
-        if (!NapPrefs.enabled(context)) return   // cheap master gate before any DB work
-        ioScope.launch {
-            try {
-                val nowSec = System.currentTimeMillis() / 1000L
-                // Look back over the freshly-offloaded daytime window (the same lookback the inactivity /
-                // stress hooks read), so a brief afternoon nap that just landed gets judged.
-                val from = nowSec - INACTIVITY_LOOKBACK_S
-                val grav = runCatching { repository.gravitySamples(deviceId, from, nowSec) }.getOrDefault(emptyList())
-                if (grav.isEmpty()) return@launch
-                val hr = runCatching { repository.hrSamples(deviceId, from, nowSec) }.getOrDefault(emptyList())
-                // Honest resting band: the newest daily metric's resting HR, or null (the engine then
-                // leans on motion alone at lower confidence — it never fabricates a band).
-                val restingHr = runCatching {
-                    repository.days(deviceId).mapNotNull { it.restingHr }.lastOrNull()
-                }.getOrNull()
-
-                // High-water mark: never surface a nap whose window ended before nap detection first ran
-                // (a deep first-offload backlog would otherwise dredge up days of old naps). Seeded to
-                // "now" on the first read.
-                val highWater = NapPrefs.highWaterOrSeed(context, nowSec)
-
-                val decision = NapDetector.evaluate(
-                    gravity = grav,
-                    hr = hr.map { HrRow(it.ts, it.bpm) },
-                    restingHr = restingHr,
-                    config = NapPrefs.config(context),
-                )
-                if (decision.verdict == NapVerdict.NAP && decision.candidate != null &&
-                    decision.candidate.end > highWater
-                ) {
-                    val queued = NapStore.enqueue(context, decision.candidate, nowSec)
-                    // Advance the mark past this nap's window so the same window isn't re-judged on the next
-                    // overlapping offload — whether or not it newly queued (a dup the user already saw or
-                    // dismissed is still "past"). NapStore's own dedup is the belt to this braces.
-                    NapPrefs.setHighWaterTs(context, decision.candidate.end)
-                    if (queued) {
-                        val mins = decision.candidate.durationS / 60
-                        log("Nap detection: queued a ~$mins-min nap for review.")
-                    }
-                }
-            } catch (t: Throwable) {
-                log("Nap detection: check failed (${t.message})")
             }
         }
     }
@@ -3740,10 +3679,6 @@ class WhoopBleClient(
             // L3 stress check-in (v5): same read-only hook — fire the StressOnsetDetector over the live
             // R-R buffer. Self-gates on the BiofeedbackPrefs master/auto toggles (inert when off).
             maybeNudgeStress()
-            // On-device short-nap detection (PR #569 reimpl): same read-only hook — judge the freshly
-            // offloaded daytime window and queue a confident nap for review. Self-gates on NapPrefs (OFF
-            // by default); never auto-writes a sleep session.
-            maybeDetectNaps()
         }
         // Success-side summary (#150 forensics): we logged failures (decoded-to-0) but never successes,
         // so a strap log couldn't tell a banking strap from a broken one. Emit the per-session persistence
