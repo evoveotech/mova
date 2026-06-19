@@ -271,6 +271,11 @@ fun SleepScreen(
     // The navigated night, decoded once per (offset, data) change — chevron taps re-pick
     // instantly without re-parsing stagesJSON on every recomposition. The offset now indexes
     // DAYS (navDays), so a day with a detected night always resolves to that night. (#160, #59)
+    val night = remember(nightOffset, navDays, days) { selectNight(navDays, days, nightOffset) }
+
+    // The navigated night, decoded once per (offset, data) change — chevron taps re-pick
+    // instantly without re-parsing stagesJSON on every recomposition. The offset now indexes
+    // DAYS (navDays), so a day with a detected night always resolves to that night. (#160, #59)
     val night = remember(nightOffset, navDays, days, habitualMidsleep) {
         selectNight(navDays, days, nightOffset, habitualMidsleep)
     }
@@ -2047,14 +2052,12 @@ internal data class HeroDisplay(
  * correctly disabled) instead of arrows that move within naps/split blocks of one night and
  * appear stuck (#57/#59). Mirrors iOS SleepView.decodedNight(at:)/navDays.
  *
- * The day's REPRESENTATIVE session is its MAIN sleep block — the LONGEST block, preferring an
- * OVERNIGHT-anchored onset (#518). A day can hold an overnight AND an afternoon nap (both end on
- * the same calendar day, so both bucket here); the OLD `maxByOrNull { endTs }` picked the
- * latest-ending block, which is the afternoon nap — so the overnight vanished from the Sleep tab.
- * Picking the longest overnight block fixes it; the other blocks are carried as `napBlocks` for
- * the naps card. The day key tries UTC then local-tz attribution of the MAIN block's wake — imported
- * DailyMetric.day is local-tz while dayString is UTC, so a near-midnight-UTC wake needs the second
- * key; both derive from THIS night's endTs, never another night. (#160, #518)
+ * The day's REPRESENTATIVE session is its last-ending block (the night's wake) — that carries
+ * the wake time the daily-metric model + clock label key off. Clamped so a stale offset after a
+ * data change shows the oldest day rather than nothing. The day key tries UTC then local-tz
+ * attribution of the wake timestamp — imported DailyMetric.day is local-tz while dayString is
+ * UTC, so a near-midnight-UTC wake needs the second key; both derive from THIS session's endTs,
+ * never another night. (#160)
  */
 internal fun selectNight(
     navDays: List<List<SleepSession>>,
@@ -2068,10 +2071,7 @@ internal fun selectNight(
     if (navDays.isEmpty()) return null
     val dayIdx = offset.coerceIn(0, navDays.size - 1)
     val blocks = navDays[dayIdx]
-    val session = mainSleepBlock(blocks, habitualMidsleepSec) ?: return null
-    // Everything else on the day is a nap / secondary block, oldest→newest for the naps card. (#518)
-    val napBlocks = blocks.filter { it.startTs != session.startTs }
-        .sortedBy { it.effectiveStartTs }
+    val session = blocks.maxByOrNull { it.endTs } ?: return null
     val utcKey = AnalyticsEngine.dayString(session.endTs)
     val localKey = localDayString(session.endTs)
     val dayKey = listOf(utcKey, localKey).firstOrNull { key ->
