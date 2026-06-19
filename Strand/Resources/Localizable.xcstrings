@@ -394,12 +394,34 @@
         }
       }
     },
-    "%@: %@. %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@: %2$@. %3$@"
+    "%lld of %lld nights": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld nights"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld von %lld Nächten"
+          }
+        }
+      }
+    },
+    "%lld overlapping days · %@ %@ correlation": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld overlapping days · %@ %@ correlation"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld überlappende Tage · %@ %@ Korrelation"
           }
         }
       }
@@ -1087,12 +1109,28 @@
         }
       }
     },
-    "all your data, none of the cloud" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "all deine Daten, nichts in der Cloud"
+    "Battery %lld%% · Charging": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery %lld%% · Charging"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akku %lld%% · Lädt"
+          }
+        }
+      }
+    },
+    "Behaviour Effects": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behaviour Effects"
           }
         },
         "en" : {
@@ -1440,12 +1478,28 @@
         }
       }
     },
-    "Back" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zurück"
+    "Calibrating": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calibrating"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalibrierung"
+          }
+        }
+      }
+    },
+    "Calm time": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calm time"
           }
         },
         "en" : {
@@ -2961,27 +3015,28 @@
         }
       }
     },
-    "Effort" : {
-
+    "Get the latest release": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get the latest release"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neueste Version laden"
+          }
+        }
+      }
     },
-    "Effort (0–100)" : {
-
-    },
-    "EFFORT BUILDING" : {
-
-    },
-    "Effort scale" : {
-
-    },
-    "Effort this %@" : {
-
-    },
-    "Email" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "E-Mail"
+    "Got it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Got it"
           }
         },
         "en" : {
@@ -3239,12 +3294,28 @@
         }
       }
     },
-    "Explore" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entdecken"
+    "History synced %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "History synced %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlauf synchronisiert %@"
+          }
+        }
+      }
+    },
+    "Hours asleep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hours asleep"
           }
         },
         "en" : {
@@ -3340,13 +3411,28 @@
         }
       }
     },
-    "Find it in the sidebar under Data Sources." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du findest es in der Seitenleiste unter Datenquellen."
+    "HR Zones": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HR Zones"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HF-Zonen"
+          }
+        }
+      }
+    },
+    "HRV": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV"
           }
         },
         "en" : {
@@ -3680,15 +3766,28 @@
         }
       }
     },
-    "Heart rate not available" : {
-
+    "Learning your baseline — %lld of %lld nights.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Learning your baseline — %lld of %lld nights."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Baseline wird gelernt — %lld von %lld Nächten."
+          }
+        }
+      }
     },
-    "Heart rate variability" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Herzfrequenzvariabilität"
+    "Let the coach use my data": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let the coach use my data"
           }
         },
         "en" : {
@@ -3715,40 +3814,12 @@
         }
       }
     },
-    "Height in inches" : {
-
-    },
-    "Height, %lld feet %lld inches" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Height, %1$lld feet %2$lld inches"
-          }
-        }
-      }
-    },
-    "Help & Contact" : {
-
-    },
-    "Helping most: %@" : {
-
-    },
-    "Hidden" : {
-
-    },
-    "Hide %@" : {
-
-    },
-    "Hide this question" : {
-
-    },
-    "high" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "hoch"
+    "Live": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live"
           }
         },
         "en" : {
@@ -4858,12 +4929,28 @@
         }
       }
     },
-    "Min" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Min"
+    "Not synced yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not synced yet"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht synchronisiert"
+          }
+        }
+      }
+    },
+    "Nothing imported yet. On an iPhone: Health app, tap your photo, Export All Health Data, then import the .zip here in Data Sources.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing imported yet. On an iPhone: Health app, tap your photo, Export All Health Data, then import the .zip here in Data Sources."
           }
         },
         "en" : {
@@ -5083,12 +5170,28 @@
         }
       }
     },
-    "NO DATA" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KEINE DATEN"
+    "Opens the GitHub releases page in your browser. NOOP itself makes no network connections — the macOS sandbox has no network entitlement.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the GitHub releases page in your browser. NOOP itself makes no network connections — the macOS sandbox has no network entitlement."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet die GitHub-Releases-Seite in deinem Browser. NOOP selbst stellt keine Netzwerkverbindungen her — die macOS-Sandbox hat keine Netzwerk-Berechtigung."
+          }
+        }
+      }
+    },
+    "Outcome metric": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outcome metric"
           }
         },
         "en" : {
@@ -6388,15 +6491,28 @@
         }
       }
     },
-    "Reading your Vitality…" : {
-
+    "Share of imported zone time, duration-weighted across sessions — approximate.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share of imported zone time, duration-weighted across sessions — approximate."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anteil der importierten Zonenzeit, zeitgewichtet über alle Einheiten — Näherungswert."
+          }
+        }
+      }
     },
-    "Ready" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bereit"
+    "Should you push today?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Should you push today?"
           }
         },
         "en" : {
@@ -6840,18 +6956,28 @@
         }
       }
     },
-    "Run a clean personal test" : {
-
+    "Strap sync": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strap sync"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strap-Sync"
+          }
+        }
+      }
     },
-    "Run NOOP actions hands-free." : {
-
-    },
-    "Running" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Läuft"
+    "Stress": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress"
           }
         },
         "en" : {
@@ -7049,21 +7175,28 @@
         }
       }
     },
-    "Send a haptic buzz to your WHOOP strap." : {
-
+    "Syncing strap history…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Syncing strap history…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strap-Verlauf wird synchronisiert…"
+          }
+        }
+      }
     },
-    "Send enable sequence to strap" : {
-
-    },
-    "Server URL" : {
-
-    },
-    "Session" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sitzung"
+    "Test %@ buzz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test %@ buzz"
           }
         },
         "en" : {
@@ -7654,96 +7787,12 @@
         }
       }
     },
-    "Strap name" : {
-
-    },
-    "Strap not connected" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Strap nicht verbunden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Strap not connected"
-          }
-        }
-      }
-    },
-    "Strap sync" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Strap-Sync"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Strap sync"
-          }
-        }
-      }
-    },
-    "Stress" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stress"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stress"
-          }
-        }
-      }
-    },
-    "Stress · %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stress · %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stress · %@"
-          }
-        }
-      }
-    },
-    "Stress · M" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stress · M"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stress · M"
-          }
-        }
-      }
-    },
-    "Stress %@ of 3, %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stress %@ von 3, %@"
+    "We compare today's resting heart rate and HRV to your own 30-day baseline. A higher-than-usual resting HR and a lower-than-usual HRV both push the score up — classic signs the body is activated. The combined shift is mapped onto a 0–3 scale: 0 is calm, 1.5 sits at your baseline, 3 is highly activated.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We compare today's resting heart rate and HRV to your own 30-day baseline. A higher-than-usual resting HR and a lower-than-usual HRV both push the score up — classic signs the body is activated. The combined shift is mapped onto a 0–3 scale: 0 is calm, 1.5 sits at your baseline, 3 is highly activated."
           }
         },
         "en" : {
@@ -8007,24 +8056,28 @@
         }
       }
     },
-    "THE THREE SCORES" : {
-
+    "Whoop import": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whoop import"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whoop-Import"
+          }
+        }
+      }
     },
-    "Theme" : {
-
-    },
-    "These are independent approximations from a consumer strap, built on open science — not medical advice, and not WHOOP's official scores." : {
-
-    },
-    "These days are excluded from the estimate (your phone's real count is shown instead) — they're here only so you can judge the estimate's accuracy." : {
-
-    },
-    "These power your heart-rate zones, calorie estimates and recovery baselines. Keep them accurate." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diese steuern deine Herzfrequenzzonen, Kalorienschätzungen und Erholungs-Basislinien. Halte sie genau."
+    "WHOOP straps don't appear in macOS System Settings → Bluetooth. They advertise on a custom profile that only apps like NOOP can find — so there's nothing to pair there, and you shouldn't try.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WHOOP straps don't appear in macOS System Settings → Bluetooth. They advertise on a custom profile that only apps like NOOP can find — so there's nothing to pair there, and you shouldn't try."
           }
         },
         "en" : {

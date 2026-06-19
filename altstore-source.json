@@ -2,21 +2,84 @@
   "name": "NOOP",
   "subtitle": "A standalone WHOOP app — your strap, your device, fully offline.",
   "description": "An AltStore / SideStore source for NOOP, the independent open-source WHOOP companion. Add this source to get one-tap updates for the sideloaded iOS build.\n\nNOOP is not affiliated with WHOOP. It reads a strap you own, directly over Bluetooth, on your own device — no WHOOP app, no subscription, no cloud.",
-  "iconURL": "https://raw.githubusercontent.com/NoopApp/noop/main/Strand/Resources/Assets.xcassets/AppIcon.appiconset/icon_512x512.png",
+  "iconURL": "https://noop.fans/NoopApp/noop/raw/branch/main/Strand/Resources/Assets.xcassets/AppIcon.appiconset/icon_512x512.png",
   "website": "https://noop.fans/NoopApp/noop",
   "tintColor": "44E2B0",
   "apps": [
     {
       "name": "NOOP",
-      "bundleIdentifier": "com.evoveo.noop",
+      "bundleIdentifier": "com.noopapp.noop",
       "developerName": "NoopApp",
       "subtitle": "Read your own WHOOP strap, fully offline.",
       "localizedDescription": "NOOP talks to a WHOOP 4.0 / 5.0 / MG strap you own directly over Bluetooth — no WHOOP app, no subscription, no cloud. Live heart rate, history sync, and NOOP's own Charge / Effort / Rest scores, all computed on-device and stored only on your iPhone.\n\nIndependent and experimental; not affiliated with WHOOP. Source: https://noop.fans/NoopApp/noop",
-      "iconURL": "https://raw.githubusercontent.com/NoopApp/noop/main/Strand/Resources/Assets.xcassets/AppIcon.appiconset/icon_512x512.png",
+      "iconURL": "https://noop.fans/NoopApp/noop/raw/branch/main/Strand/Resources/Assets.xcassets/AppIcon.appiconset/icon_512x512.png",
       "tintColor": "44E2B0",
       "category": "healthcare-fitness",
       "screenshotURLs": [],
       "versions": [
+        {
+          "version": "5.0.1",
+          "buildVersion": "128",
+          "date": "2026-06-19",
+          "localizedDescription": "NOOP v5.0.1 — stability & polish for the v5 release.",
+          "downloadURL": "https://noop.fans/NoopApp/noop/releases/download/v5.0.1/NOOP-v5.0.1-ios.ipa",
+          "size": 9101681,
+          "minOSVersion": "17.0"
+        },
+        {
+          "version": "5.0.0",
+          "buildVersion": "127",
+          "date": "2026-06-19",
+          "localizedDescription": "NOOP v5.0.0 — the raw-signal release: haptic biofeedback, Insights What Moves You, skin-temp suite, Your Data Fused, Lab Book, experimental Rhythm.",
+          "downloadURL": "https://noop.fans/NoopApp/noop/releases/download/v5.0.0/NOOP-v5.0.0-ios.ipa",
+          "size": 9101163,
+          "minOSVersion": "17.0"
+        },
+        {
+          "version": "4.9.1",
+          "buildVersion": "126",
+          "date": "2026-06-19",
+          "localizedDescription": "Realistic calories, Health Connect workout markers, WHOOP-import day fix, honest smart-alarm copy.",
+          "downloadURL": "https://noop.fans/NoopApp/noop/releases/download/v4.9.1/NOOP-v4.9.1-ios.ipa",
+          "size": 8406024,
+          "minOSVersion": "17.0"
+        },
+        {
+          "version": "4.9.0",
+          "buildVersion": "125",
+          "date": "2026-06-19",
+          "localizedDescription": "Steadier live heart rate, durable sleep-delete, step-calibration fix, and a Homebrew install fix.",
+          "downloadURL": "https://noop.fans/NoopApp/noop/releases/download/v4.9.0/NOOP-v4.9.0-ios.ipa",
+          "size": 8405918,
+          "minOSVersion": "17.0"
+        },
+        {
+          "version": "4.8.0",
+          "buildVersion": "124",
+          "date": "2026-06-18",
+          "localizedDescription": "On-demand HRV, Haptic Clock, sleep marks, scheduled debug export & a clearer steps screen.",
+          "downloadURL": "https://noop.fans/NoopApp/noop/releases/download/v4.8.0/NOOP-v4.8.0-ios.ipa",
+          "size": 8405022,
+          "minOSVersion": "17.0"
+        },
+        {
+          "version": "4.7.0",
+          "buildVersion": "123",
+          "date": "2026-06-18",
+          "localizedDescription": "NOOP 4.7.0. See the release notes for what changed.",
+          "downloadURL": "https://noop.fans/NoopApp/noop/releases/download/v4.7.0/NOOP-v4.7.0-ios.ipa",
+          "size": 8337618,
+          "minOSVersion": "17.0"
+        },
+        {
+          "version": "4.6.2",
+          "buildVersion": "122",
+          "date": "2026-06-18",
+          "localizedDescription": "NOOP 4.6.2. See the release notes for what changed.",
+          "downloadURL": "https://noop.fans/NoopApp/noop/releases/download/v4.6.2/NOOP-v4.6.2-ios.ipa",
+          "size": 8222987,
+          "minOSVersion": "17.0"
+        },
         {
           "version": "4.6.1",
           "buildVersion": "121",
@@ -730,12 +793,12 @@
           "NSHealthUpdateUsageDescription": "NOOP writes the metrics it computes from your strap back into Apple Health, on-device and only when you allow it."
         }
       },
-      "version": "4.6.1",
-      "buildVersion": "121",
-      "versionDate": "2026-06-17",
-      "versionDescription": "NOOP 4.6.1 — new home (noop.fans): About link + updater repointed.",
-      "downloadURL": "https://noop.fans/NoopApp/noop/releases/download/v4.6.1/NOOP-v4.6.1-ios.ipa",
-      "size": 8179074,
+      "version": "5.0.1",
+      "buildVersion": "128",
+      "versionDate": "2026-06-19",
+      "versionDescription": "NOOP v5.0.1 — stability & polish for the v5 release.",
+      "downloadURL": "https://noop.fans/NoopApp/noop/releases/download/v5.0.1/NOOP-v5.0.1-ios.ipa",
+      "size": 9101681,
       "minOSVersion": "17.0"
     }
   ],

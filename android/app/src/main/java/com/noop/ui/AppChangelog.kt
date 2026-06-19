@@ -25,7 +25,7 @@ object AppChangelog {
      * Bump this when you add a release below. The "What's New" sheet shows automatically when the
      * stored last-seen version is behind this. (Decoupled from the bundle version on purpose.)
      */
-    const val CURRENT_VERSION = "4.6.1"
+    const val CURRENT_VERSION = "5.0.1"
 
     data class Release(
         val version: String,
@@ -36,6 +36,102 @@ object AppChangelog {
 
     /** Newest first. */
     val releases: List<Release> = listOf(
+        Release(
+            version = "5.0.1",
+            title = "Stability & polish for v5",
+            date = "June 2026",
+            items = listOf(
+                "**Fixed: some panels rendered with overlapping text on Mac.** A few of the new v5 screens — the Lab Book \"Add a reading\" sheet, Breathe, a workout's detail, the Trends report and the \"Your Data, Fused\" compare — could open with their title, fields and lists stacked on top of each other. They now lay out as clean, scrollable forms.",
+                "**Fixed: the Lab Book marker picker now scrolls to every marker.** It was only showing the first handful and hiding the rest — all of them are reachable now.",
+                "**Polish:** Breathe's pace buttons no longer get cut off on a narrow phone, the Insights toggles stop crowding their headers, and the Rhythm \"extra/skipped\" figure is shown in a calm tone (it's a picture, never an alarm).",
+                "**Android parity:** the Breathe screen now offers your locked Resonance pace and uses the calm Rest colours, and the Health screen gained quick links to Lab Book and Your Data, Fused.",
+            ),
+        ),
+        Release(
+            version = "5.0.0",
+            title = "v5 — the raw-signal release: NOOP reads the signal, on your device, free",
+            date = "June 2026",
+            items = listOf(
+                "**The big idea.** Everyone else shows you a score their cloud computed, behind a subscription. NOOP reads your strap's raw signals — beat-to-beat timing, red/IR PPG, motion, skin temperature — and does all the maths on your own device, free and offline. And it's the only one that can actually breathe you back down. Seven new things below, plus a tidier home: everything now lives under five places — **Today · What Moves You · Health · Devices & Sources · Settings**.",
+                "**Haptic biofeedback — the strap that breathes you down.** Your wrist motor can now pace your breathing with the screen off. Find your personal calm pace (open **Breathe → Resonance → Find your resonance pace**, pick the ~13-min or ~7-min sweep), then breathe to the buzz. Mid-stress, tap **Calm me · 3 min** for a felt metronome just below your heart rate. Optional passive check-ins: **Settings → Automations → Stress check-ins (haptic)** (off by default).",
+                "**What Moves You.** A ranked, lag-aware read of what actually moves *your* recovery — from your own journal and outcomes, not population averages. Log alcohol or late caffeine with an amount and NOOP fits a personal dose-response curve, then in the evening tells you what one more drink tends to cost tomorrow's Charge. Open **What Moves You** (the wand in the sidebar / Insights).",
+                "**Skin-temperature suite.** Three features off the one signal WHOOP already streams: cycle-phase **awareness** (opt-in, on-device, never contraception or a fertility predictor), a **Body clock** jet-lag/shift helper, and a smarter illness **Heads-up** that cross-checks your journal so a night out doesn't cry wolf. Find them in **Health → Skin temperature**; turn cycle awareness on there, illness watch under **Settings → Automations**.",
+                "**Your Data, Fused.** If you wear more than one band, NOOP now shows one honest record — best source wins per metric, with the source named on every number and conflicts flagged, never silently averaged. Open **Your Data, Fused** from **Health** or Data Sources. A single WHOOP just shows a clean plain record.",
+                "**Lab Book — your own private logbook.** Type in your bloods, blood pressure, scan values or doctor's-visit notes (or import a CSV), see each marker's trend, and line a marker up against a wearable signal with **Compare with a signal**. It's a notebook, not a medical service — NOOP stores and lines up the numbers *you* enter, never tests, reads or diagnoses them, and it all stays on your device. Open **Health → Lab Book**.",
+                "**Rhythm (experimental).** A picture of your beat-to-beat timing — a Poincaré scatter with plain descriptive stats. It's a visualisation, not a verdict: not an ECG, not a diagnosis, can't detect any heart condition. Off by default behind a consent screen: **Settings → Rhythm → Turn on Rhythm**.",
+                "**A smarter, still-private AI Coach.** The opt-in bring-your-own-key Coach can now optionally reason over your on-device patterns and Lab Book markers — summaries only, nothing raw ever leaves your device. Turn it on in **Coach** with **Also share my patterns & Lab Book** (off by default; your key, your choice of provider).",
+            ),
+        ),
+        Release(
+            version = "4.9.1",
+            title = "More realistic calories + import & chart fixes",
+            date = "June 2026",
+            items = listOf(
+                "**More realistic daily calories.** The all-day energy estimate was running high — it credited ordinary daytime heart rate at exercise intensity. Now only genuine exertion counts at the higher rate. (Thanks to everyone on the subreddit who flagged it.)",
+                "**Health Connect workouts now show on the Today graph.** A workout imported from Health Connect now gets its marker on the Today heart-rate graph, just like recorded and manually-added workouts.",
+                "**Fixed WHOOP-import day shift.** Importing a WHOOP export could file a night's sleep on the wrong day (a day early) and split it across two days — it now lands on the correct wake-day.",
+            ),
+        ),
+        Release(
+            version = "4.9.0",
+            title = "Steadier heart rate + a stack of fixes",
+            date = "June 2026",
+            items = listOf(
+                "**Steadier live heart rate.** The Health screen now shows the same spike-filtered reading as the Live screen, so a brief sensor blip no longer flashes a wild number like 170+. (Thanks @ryanbr and @bringiton321 — #39.)",
+                "**Deleted sleep stays deleted.** A sleep session you delete no longer reappears after the next on-device recompute. (Thanks @ryanbr and @pikapik487 — #33.)",
+                "**Step calibration finds your phone steps.** Calibration now reads your phone's step count from both Apple Health and Health Connect imports — previously it could miss them and leave you stuck on \"Not calibrated\". (Thanks @pikapik487 and @bringiton321 — #37.)",
+            ),
+        ),
+        Release(
+            version = "4.8.0",
+            title = "On-demand HRV, a haptic clock, sleep marks & more",
+            date = "June 2026",
+            items = listOf(
+                "**New: take an HRV reading on demand.** An \"HRV reading\" button on the Live screen captures about 60 seconds of your heart's beat-to-beat timing and gives you a single RMSSD reading right there — sit still, breathe normally, and watch it settle. Saved alongside the rest of your data. (#127.)",
+                "**New: feel the time — Haptic Clock.** Your strap can now buzz out the current time: long buzzes for tens, short for units, hours then minutes. Tap \"Buzz the time on your strap\" in Settings → Diagnostics. (#460.)",
+                "**New: tap to mark sleep.** Two buttons on the Sleep screen — \"Going to sleep\" and \"I'm awake\" — log a timestamped mark so you keep your own record of when you turned in and woke up. (#461.)",
+                "**New: scheduled debug export.** Turn on a daily auto-export of your strap log at a time you choose, written with timestamped filenames — handy for attaching to a bug report without remembering to grab it. (Thanks @maddognik — #510.)",
+                "**Clearer steps screen on a WHOOP 4.0.** If your strap hasn't synced any motion yet, the Steps calibration screen now explains why it's empty — it needs your strap's banked motion history to sync first. (Thanks @bringiton321 — #37.)",
+            ),
+        ),
+        Release(
+            version = "4.7.0",
+            title = "Mi Band import + a big WHOOP 4.0 sleep fix",
+            date = "June 2026",
+            items = listOf(
+                "**New: import a Xiaomi Mi Band.** Bring a Mi Band / Smart Band 8, 9 or 10's full history — steps, heart rate, resting HR, sleep stages, SpO₂, stress and sleep score — straight from the Mi Fitness app's on-device database. No Bluetooth, no Xiaomi account; it gets its own page with a per-night hypnogram and shows up across Explore, Compare and Correlations. (Thanks @matt — #35.)",
+                "**Fixed: WHOOP 4.0 sleep tracking.** A 4.0 night rebuilt from clumped motion was being shredded at each long dropout into fragments and thrown away — so you'd get ~0 sleep or a night split in half with the wrong start. It now bridges across the dropouts (vouched by heart rate) into one correct night. (Thanks @ryanbr — #28, #33.)",
+                "**Fixed: no more \"-874 kcal\".** A workout's calories were drawn with a trend arrow that read as a minus sign — plain numbers now show no arrow. (Thanks @Dumbledodge — #41.)",
+                "**Cleaner Settings on a WHOOP 4.0** — the 5/MG-only experimental controls are hidden when you're on a 4.0 (your strap model is detected automatically). (#22.)",
+                "**Faster overnight catch-up** after your phone's been off — a strap that drip-feeds its history now drains back-to-back instead of stalling between chunks. (#25.)",
+                "**Clearer raw-export messages** on a WHOOP 4.0 — no more being told to enable a 5/MG-only capture that doesn't apply to your strap. (Thanks @ryanbr — #32.)",
+            ),
+        ),
+        Release(
+            version = "4.6.4",
+            title = "Round rings",
+            date = "June 2026",
+            items = listOf(
+                "**Fixed:** the **Effort** ring on the new Today screen could render as a squashed oval (the three rings didn't quite fit the width, so the last one got pinched). All three are now perfect circles, whatever your screen size.",
+            ),
+        ),
+        Release(
+            version = "4.6.3",
+            title = "The new Today screen comes to Android",
+            date = "June 2026",
+            items = listOf(
+                "**The WHOOP-style Today hero is now on Android too.** Charge, Effort and Rest are three glowing rings — Charge enlarged in the centre, Rest and Effort flanking it — over the scenic backdrop, matching iPhone and Mac. The old gold recovery ring made way for it, and your HRV / Resting HR / Respiratory read-outs now sit just below. (Finishing the #23 redesign on Android.)",
+            ),
+        ),
+        Release(
+            version = "4.6.2",
+            title = "A bolder Today screen",
+            date = "June 2026",
+            items = listOf(
+                "**The Today scores got a glow-up.** Charge, Effort and Rest now ride on crisp, full-circle gauges that sweep in and count up — a cleaner, bolder at-a-glance read on iPhone and Android. (Thanks to @unruffled688 for the iOS redesign — #23.)",
+                "Fixed: the **Releases** links in the project README and docs pointed at a path that returned a 404 on the new home — they now go straight to the downloads page. (#26)",
+            ),
+        ),
         Release(
             version = "4.6.1",
             title = "NOOP has a new home",

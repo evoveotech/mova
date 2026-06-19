@@ -71,6 +71,11 @@ struct SleepView: View {
     /// its OWN separate session row (`userEdited = 1`) — never folded into the night's main sleep.
     @State private var addNap: AddNapSeed?
 
+    /// The most recent sleep-mark the user tapped, shown as a transient confirmation line under the
+    /// two buttons and cleared after a moment. Drives the SwiftUI haptic landing too. LOGGING-ONLY:
+    /// a mark never feeds the sleep detector — it's persisted to the metric series + strap log. (#461)
+    @State private var lastMark: SleepMark?
+
     var body: some View {
         // Resolve the memoized model for THIS render. `dataKey` is O(1)-ish (counts + last-row
         // identity), so comparing it every render is cheap. When it matches the cached key we
@@ -85,6 +90,7 @@ struct SleepView: View {
                 if let resolved {
                     VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
                         restHero(resolved)
+                        sleepMarkCard
                         hero(resolved)
                         metricGrid(resolved)
                         sleepDebtLedger(resolved)
@@ -164,6 +170,147 @@ struct SleepView: View {
                     await repo.refresh()
                 }
             }
+        }
+    }
+
+    // MARK: - 0. REST HERO — scenic backdrop + sleep-performance gauge (Bevel)
+
+    /// The fill fraction (0…1) the Rest hero gauge animates to — the night's sleep-performance
+    /// score over 100. 0 when no score exists (the headline-hours hero shows instead). Cheap, so
+    /// it's read every render to drive the draw-in animation.
+    private func heroScoreFraction(_ model: SleepModel?) -> Double {
+        guard let p = model?.performance.latest else { return 0 }
+        return min(max(p / 100.0, 0), 1)
+    }
+
+    /// The Rest world's opening: a scenic indigo backdrop with — when the night carries a 0–100
+    /// sleep-performance score — a layered `BevelGauge` in the Rest gradient; otherwise a big
+    /// SF-Rounded hours-slept headline over the same backdrop. A `SourceBadge` states whether the
+    /// score is WHOOP's own imported figure or NOOP's on-device estimate. Presentation-only — the
+    /// number comes straight from the existing `model.performance.latest` / hours computation. (Bevel)
+    @ViewBuilder
+    private func restHero(_ model: SleepModel) -> some View {
+        let score = model.performance.latest
+        let frac = heroScoreFraction(model)
+        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+            SectionHeader("Sleep performance", overline: "Last night", trailing: "Rest")
+            ZStack {
+                ScenicHeroBackground(domain: .rest)
+                    .clipShape(RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous))
+                VStack(spacing: 14) {
+                    if let score {
+                        BevelGauge(
+                            fraction: frac,
+                            stops: StrandPalette.restGradient.stops,
+                            tipColor: StrandPalette.restColor,
+                            numberText: "\(Int(score.rounded()))",
+                            captionText: "of 100",
+                            stateText: sleepScoreWord(score),
+                            diameter: 184,
+                            lineWidth: 15,
+                            animatedFraction: heroFraction
+                        )
+                        .padding(.top, 4)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Sleep performance \(Int(score.rounded())) of 100")
+                    } else {
+                        // No 0–100 score for the night — lead with hours slept as a big rounded headline.
+                        VStack(spacing: 4) {
+                            Text(durationText(model.night.stages.asleep))
+                                .font(StrandFont.number(46))
+                                .foregroundStyle(StrandPalette.restBright)
+                            Text("asleep last night")
+                                .font(StrandFont.subhead)
+                                .foregroundStyle(StrandPalette.textSecondary)
+                        }
+                        .padding(.vertical, 18)
+                        .accessibilityElement(children: .combine)
+                    }
+                    SourceBadge(score != nil ? sleepScoreSource(model) : "On-device", tint: StrandPalette.restColor)
+                }
+                .padding(20)
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    /// A short Rest state word for the hero gauge — same banding the synthesis hero uses.
+    private func sleepScoreWord(_ score: Double) -> String {
+        switch score {
+        case ..<50:  return "Poor"
+        case ..<70:  return "Fair"
+        case ..<85:  return "Good"
+        default:     return "Optimal"
+        }
+    }
+
+    /// Whether the night's sleep-performance score is WHOOP's own imported figure or NOOP's
+    /// on-device approximation — so the hero is honest about provenance, like Today's badges.
+    private func sleepScoreSource(_ model: SleepModel) -> LocalizedStringKey {
+        if let lastDay = repo.days.last?.day, repo.importedSleep[lastDay]?.performancePct != nil {
+            return "Whoop"
+        }
+        return "On-device"
+    }
+
+    // MARK: - 0b. SLEEP MARKS — tap to log "going to sleep" / "I'm awake" (#461, Phase 1)
+
+    /// A compact additive card with two buttons. Tapping logs a timestamped sleep-mark — persisted to
+    /// the `sleep_mark` metric series AND appended to the shareable strap log — then confirms with a
+    /// haptic and a transient line. LOGGING ONLY: a mark never touches the sleep detector or the night
+    /// boundaries on this screen; it's a record for later tap-driven sleep bounds + calibration.
+    @ViewBuilder
+    private var sleepMarkCard: some View {
+        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+            SectionHeader("Sleep marks", overline: "Tap to log", trailing: "Phase 1")
+            NoopCard(tint: StrandPalette.restColor) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Tap when you're heading to bed or when you wake. Each tap is logged with the time — it doesn't change tonight's detected sleep.")
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: NoopMetrics.gap) {
+                        Button { logMark(.bedtime) } label: {
+                            Label("Going to sleep", systemImage: "moon.zzz.fill")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.noopSecondary)
+                        .accessibilityLabel("Log going to sleep")
+
+                        Button { logMark(.wake) } label: {
+                            Label("I'm awake", systemImage: "sun.max.fill")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.noopSecondary)
+                        .accessibilityLabel("Log waking up")
+                    }
+                    if let lastMark {
+                        Text(lastMark.confirmation)
+                            .font(StrandFont.footnote)
+                            .foregroundStyle(StrandPalette.restColor)
+                            .transition(.opacity)
+                            .accessibilityLabel(lastMark.confirmation)
+                    }
+                }
+            }
+        }
+        // A success haptic lands when a new mark is captured (value-driven, not per-tap), matching the
+        // app's sparse tactile vocabulary. No-op on macOS.
+        .strandHaptic(.success, trigger: lastMark?.tsMs ?? 0)
+    }
+
+    /// Persist + log a tapped mark. Optimistically shows the confirmation immediately, fires the
+    /// haptic via `lastMark`, appends the human-readable strap-log line, then writes the metric-series
+    /// row through the repo's live store handle (no new Repository API, no schema change). The write is
+    /// idempotent by (deviceId, day, key). (#461)
+    private func logMark(_ type: SleepMarkType) {
+        let mark = SleepMark(type: type)
+        withAnimation(.easeOut(duration: 0.2)) { lastMark = mark }
+        // The shareable strap log is the human-readable surface that lands in a debug export.
+        live.append(log: mark.logLine)
+        Task {
+            guard let store = await repo.storeHandle() else { return }
+            try? await store.upsertMetricSeries([mark.metricPoint], deviceId: repo.deviceId)
         }
     }
 

@@ -69,6 +69,11 @@ class MainActivity : ComponentActivity() {
             requestBlePermissions()
         }
 
+        // Re-arm the daily debug export (#510) so its schedule self-heals after a reboot or app update
+        // (WorkManager is KEEP, so this is a no-op when already scheduled, and cancels itself when the
+        // feature is off). Wrapped because a WorkManager hiccup must never block launch.
+        runCatching { DebugExportScheduler.reschedule(applicationContext) }
+
         // Load the Light/Dark/System + chart-colour preferences before first composition so the theme
         // and chart ramps are correct from the very first frame (no flash).
         AppearancePrefs.load(this)
@@ -310,6 +315,30 @@ object NoopPrefs {
 
     fun setIllnessWatch(context: Context, enabled: Boolean) {
         of(context).edit().putBoolean(KEY_ILLNESS_WATCH, enabled).apply()
+    }
+
+    /** Cycle awareness (v5): read a coarse menstrual-cycle PHASE from the nightly skin-temperature
+     *  shift. OPT-IN, default OFF (manual-first ethos) — the Health hub's Cycle card only renders once
+     *  this is on. Awareness only; never contraception / fertility / diagnosis. */
+    const val KEY_CYCLE_TRACKING = "noop.cycleTracking"
+
+    fun cycleTracking(context: Context): Boolean =
+        of(context).getBoolean(KEY_CYCLE_TRACKING, false)
+
+    fun setCycleTracking(context: Context, enabled: Boolean) {
+        of(context).edit().putBoolean(KEY_CYCLE_TRACKING, enabled).apply()
+    }
+
+    /** Coach on-device signals (v5): when ON, the opt-in BYO-key Coach's grounding context may include a
+     *  SUMMARY-ONLY line of on-device correlations + Lab Book markers (no raw egress). A SECOND opt-in on
+     *  top of the existing "let the coach use my data" consent. Default OFF — keeps the anonymity posture. */
+    const val KEY_COACH_SIGNALS = "noop.coachSignals"
+
+    fun coachSignals(context: Context): Boolean =
+        of(context).getBoolean(KEY_COACH_SIGNALS, false)
+
+    fun setCoachSignals(context: Context, enabled: Boolean) {
+        of(context).edit().putBoolean(KEY_COACH_SIGNALS, enabled).apply()
     }
 
     /** Last local day (ISO yyyy-MM-dd) an illness notification was posted — the once-a-day gate,
