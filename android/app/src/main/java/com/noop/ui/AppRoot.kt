@@ -212,14 +212,14 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
             bottomBar = {
                 // One unified "glass" bar: four evenly-spaced tabs — Today · Trends · Sleep · More
                 // (matches the iOS FloatingTabBar). The quick-action "+" lives in the Today header's
-                // top-right (balancing the avatar), so the bar is clean tabs only. "More" opens a sheet
-                // that reaches every grouped destination, so no destination is lost without the drawer.
+                // top-right (balancing the avatar), so the bar is clean tabs only. "More" navigates to
+                // its own page (mirroring the iOS More tab) that reaches every grouped destination, so no
+                // destination is lost without the drawer.
                 GlassBottomBar(
                     current = current,
                     onTabSelected = { dest ->
                         if (dest.route != currentRoute) nav.navigateTopLevel(dest.route)
                     },
-                    onMore = { showMoreSheet = true },
                 )
             },
         ) { inner ->
@@ -403,6 +403,66 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
     }
 }
 
+// MARK: - More page
+//
+// The "More" tab's destination — a full navigated page (mirroring the iOS More tab's NavigationStack
+// List), replacing the old pull-up ModalBottomSheet. It hosts the SAME grouped destinations
+// ([drawerGroups]) inside a [ScreenScaffold], with the exact section-header + row styling the sheet
+// used (uppercase [Overline] group labels, icon + label [NavigationDrawerItem] rows) — now with a
+// trailing chevron so each row reads as a navigation push, matching the iOS disclosure rows. Tapping a
+// row navigates top-level; there is no sheet to dismiss. The floating bottom bar stays visible because
+// this is just another NavHost destination under the same Scaffold.
+
+/** The full grouped destination list as a navigated page (the iOS More tab's twin). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MoreScreen(onNavigate: (String) -> Unit) {
+    ScreenScaffold(
+        title = "More",
+        subtitle = "Everything else, one tap away",
+    ) {
+        drawerGroups.forEachIndexed { index, group ->
+            if (index > 0) {
+                HorizontalDivider(
+                    color = Palette.hairline,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+            }
+            Overline(
+                group.header,
+                modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 6.dp),
+                color = Palette.textTertiary,
+            )
+            group.items.forEach { dest ->
+                NavigationDrawerItem(
+                    // A page row is a plain navigation entry — nothing is "selected" here (the active
+                    // tab is the More bar slot itself), so the rows read uniformly, like the iOS List.
+                    selected = false,
+                    onClick = { onNavigate(dest.route) },
+                    icon = { Icon(dest.icon, contentDescription = null) },
+                    label = { Text(dest.title, style = NoopType.body) },
+                    // Trailing disclosure chevron — the row pushes a screen, mirroring the iOS More
+                    // List's NavigationLink chevrons.
+                    badge = {
+                        Icon(
+                            Icons.Filled.ChevronRight,
+                            contentDescription = null,
+                            tint = Palette.textTertiary,
+                            modifier = Modifier.size(Metrics.iconSmall),
+                        )
+                    },
+                    colors = NavigationDrawerItemDefaults.colors(
+                        unselectedContainerColor = Palette.surfaceBase,
+                        unselectedIconColor = Palette.textSecondary,
+                        unselectedTextColor = Palette.textSecondary,
+                    ),
+                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                )
+            }
+        }
+    }
+}
+
 // MARK: - Glass bottom bar
 //
 // The signature bar, ported from iOS's FloatingTabBar: ONE rounded "glass" island holding four
@@ -431,7 +491,6 @@ private val barTrailingTabs = listOf(
 private fun GlassBottomBar(
     current: Destination,
     onTabSelected: (Destination) -> Unit,
-    onMore: () -> Unit,
 ) {
     val barShape = RoundedCornerShape(50)
     Box(
@@ -487,12 +546,13 @@ private fun GlassBottomBar(
                 BarSlot(
                     icon = Icons.Filled.MoreHoriz,
                     label = "More",
-                    // Lights up whenever the current screen isn't one of the bar's own tabs, so the bar
-                    // never looks like you're nowhere.
+                    // Selected on the More page itself, and also kept lit whenever the current screen is
+                    // one reached THROUGH More (i.e. not one of the bar's own three tabs) — so drilling
+                    // into any grouped destination still reads as "you're in More", never "nowhere".
                     active = current != Destination.Today && current != Destination.Trends &&
                         current != Destination.Sleep,
                     modifier = Modifier.weight(1f),
-                    onClick = onMore,
+                    onClick = { onTabSelected(Destination.More) },
                 )
             }
         }
