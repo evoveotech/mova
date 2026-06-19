@@ -27,6 +27,8 @@ struct TodayView: View {
     @EnvironmentObject var live: LiveState
     @EnvironmentObject var profile: ProfileStore
     @EnvironmentObject var router: NavRouter
+    /// The "update ringer" — the bell in the top bar opens this inbox; dismissed Today cards post into it.
+    @EnvironmentObject var updateStore: UpdateStore
 
     // Imperial/Metric display preference (D#103). Only the Weight tile carries a convertible unit here.
     @AppStorage(UnitPrefs.systemKey) private var unitSystemRaw = UnitSystem.metric.rawValue
@@ -96,6 +98,19 @@ struct TodayView: View {
     // iOS top-bar state: the date-jump popover and the profile/settings sheet.
     @State private var showDayPicker = false
     @State private var showSettings = false
+    /// The Updates inbox sheet (opened by the header bell). Shared across both platforms.
+    @State private var showUpdatesInbox = false
+
+    /// The day-count seen on the previous load, so a refresh that brings in NEW days can post a single
+    /// honest `.reading` update ("New data — N days added") to the inbox. nil until the first load
+    /// establishes a baseline (so the very first load never posts — we only announce genuine growth).
+    @State private var lastSeenDayCount: Int?
+
+    // Per-card "dismissed into the inbox" flags for the two Today info-cards. A small × on each card
+    // sets these (and posts a `.dismissedCard` update); "Restore to Today" in the inbox flips them back
+    // (via the shared `TodayCardDismissal.flagKey`). @AppStorage matches the file's existing prefs style.
+    @AppStorage(TodayCardDismissal.flagKey("scoresBuilding")) private var scoresBuildingDismissed = false
+    @AppStorage(TodayCardDismissal.flagKey("newHere")) private var newHereDismissed = false
 
     // Memoized repo-derived values that are expensive (a full-history sort + per-call
     // `repo.days.map`) yet INDEPENDENT of the ~1 Hz live-HR ticks that re-evaluate `body`
@@ -455,6 +470,8 @@ struct TodayView: View {
                 .accessibilityLabel("Profile and settings")
                 Spacer()
                 StrapBatteryBadge(pct: live.batteryPct)
+                // Updates "ringer" — between the battery badge and the +. Bell with a gold unread badge.
+                updateBell.padding(.leading, 6)
                 // Quick-action "+" — moved here from the tab bar to balance the avatar on the left and
                 // free the bottom bar to four clean tabs. Routes to the shell's quick-action sheet.
                 Button { router.requestQuickActions() } label: {
@@ -502,6 +519,36 @@ struct TodayView: View {
         }
     }
     #endif
+
+    /// The Updates "ringer": a bell button (~30pt) with a small gold unread-count badge. Tapping opens
+    /// the Updates inbox sheet. Shared by the iOS top bar and the macOS toolbar.
+    private var updateBell: some View {
+        Button { showUpdatesInbox = true } label: {
+            Image(systemName: updateStore.unreadCount > 0 ? "bell.badge" : "bell")
+                .font(.system(size: 18))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(StrandPalette.textSecondary)
+                .frame(width: 30, height: 30)
+                .overlay(alignment: .topTrailing) {
+                    if updateStore.unreadCount > 0 {
+                        Text("\(min(updateStore.unreadCount, 99))")
+                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(StrandPalette.goldDeepText)
+                            .padding(.horizontal, 4).padding(.vertical, 1)
+                            .frame(minWidth: 15)
+                            .background(Capsule().fill(StrandPalette.gold))
+                            .offset(x: 6, y: -4)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(updateStore.unreadCount > 0
+                            ? "Updates, \(updateStore.unreadCount) unread"
+                            : "Updates")
+    }
 
     var body: some View {
         ScreenScaffold(title: scaffoldTitle, onRefresh: { await repo.refresh() }) {
@@ -590,8 +637,11 @@ struct TodayView: View {
         // this path is unavailable (no nav bar on a primary tab) and the 560pt panel would overflow
         // iPhone, so the in-content `supportRow` + auto-sized `.sheet` below take over instead.
         .toolbar {
-            // Support heart on the LEADING (left) edge of the window toolbar.
-            ToolbarItem(placement: .navigation) {
+            // The Updates "ringer" in the window toolbar (iOS hosts it in the compact top bar instead).
+            ToolbarItem {
+                updateBell.help("Updates")
+            }
+            ToolbarItem {
                 Button { showingSupport = true } label: {
                     Image(systemName: "heart.fill")
                         .foregroundStyle(StrandPalette.metricRose)
@@ -1928,25 +1978,15 @@ struct TodayView: View {
         announceNewDaysIfNeeded()
     }
 
-    /// Post a single honest `.reading` update to the inbox when a refresh brought in genuinely NEWER
-    /// history (a WHOOP import or an overnight backfill that pushed the newest day forward). We compare
-    /// the MAX day-key in `repo.days`, not the count (#521): a background recompute rebuilds the window
-    /// via delete-then-reinsert, so the count momentarily dips and recovers, but the newest key is
-    /// unchanged — so churn never fires this. The very first load (empty baseline) records the key
-    /// silently; a navigated past day is ignored; the persisted key means a relaunch over the same
-    /// history never re-announces. The count of newly-forward days is real (keys strictly above the
-    /// previous max), never fabricated. Links to Trends.
+    /// Post a single honest `.reading` update to the inbox when a refresh brought in NEW days (a WHOOP
+    /// import or an overnight backfill). The count is real — the growth in `repo.days` since the last
+    /// load — never fabricated. Only announces genuine growth: the FIRST load (nil baseline) just sets
+    /// the baseline silently, and a navigated past day is ignored. Links to Trends.
     private func announceNewDaysIfNeeded() {
-        guard selectedDayOffset == 0 else { return }
-        guard let newestKey = repo.days.map(\.day).max() else { return }   // no history yet
-        let previousKey = lastAnnouncedDayKey
-        defer { lastAnnouncedDayKey = newestKey }
-        // No baseline yet → record silently, never announce historical data on first sight.
-        guard !previousKey.isEmpty else { return }
-        // Only a STRICTLY newer day-key counts as new history (yyyy-MM-dd sorts chronologically).
-        guard newestKey > previousKey else { return }
-        // Honest count of how many distinct days arrived ABOVE the old watermark.
-        let added = Set(repo.days.map(\.day)).filter { $0 > previousKey }.count
+        let count = repo.days.count
+        defer { lastSeenDayCount = count }
+        guard selectedDayOffset == 0, let previous = lastSeenDayCount else { return }
+        let added = count - previous
         guard added > 0 else { return }
         updateStore.post(UpdateItem(
             kind: .reading,
