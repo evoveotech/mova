@@ -210,31 +210,31 @@ struct RootTabView: View {
     // rows in a single grouped NoopCard with hairline dividers — the same row idiom Settings/Health use.
     private var moreTab: some View {
         NavigationStack {
-            List {
-                Section("Insights") {
-                    link("What Moves You", "wand.and.sparkles") { InsightsHubView() }
-                    link("Intelligence", "brain.head.profile") { IntelligenceView() }
-                    link("Coach", "sparkles") { CoachView() }
-                    link("Insights", "lightbulb.fill") { InsightsView() }
-                    link("Explore", "square.grid.2x2.fill") { MetricExplorerView() }
-                    link("Compare", "rectangle.split.2x1.fill") { CompareView() }
+            ScreenScaffold(title: "More", subtitle: "Everything else, one tap away") {
+                moreSection("Insights") {
+                    MoreRow("What Moves You", "wand.and.sparkles") { InsightsHubView() }
+                    MoreRow("Intelligence", "brain.head.profile") { IntelligenceView() }
+                    MoreRow("Coach", "sparkles") { CoachView() }
+                    MoreRow("Insights", "lightbulb.fill") { InsightsView() }
+                    MoreRow("Explore", "square.grid.2x2.fill") { MetricExplorerView() }
+                    MoreRow("Compare", "rectangle.split.2x1.fill") { CompareView() }
                 }
-                Section("Body") {
-                    link("Live", "waveform.path.ecg") { LiveView() }
-                    link("Workouts", "figure.run") { WorkoutsView() }
-                    link("Health", "heart.text.square.fill") { HealthView() }
-                    link("Lab Book", "books.vertical.fill") { LabBookView() }
-                    link("Stress", "bolt.heart.fill") { StressView() }
-                    link("Breathe", "wind") { BreathingView() }
-                    link("Intervals", "timer") { IntervalTimerView() }
+                moreSection("Body") {
+                    MoreRow("Live", "waveform.path.ecg") { LiveView() }
+                    MoreRow("Workouts", "figure.run") { WorkoutsView() }
+                    MoreRow("Health", "heart.text.square.fill") { HealthView() }
+                    MoreRow("Lab Book", "books.vertical.fill") { LabBookView() }
+                    MoreRow("Stress", "bolt.heart.fill") { StressView() }
+                    MoreRow("Breathe", "wind") { BreathingView() }
+                    MoreRow("Intervals", "timer") { IntervalTimerView() }
                     // Experimental beat-to-beat regularity visualization — self-gates on its own consent.
-                    link("Rhythm", "waveform.path") { RhythmHost() }
+                    MoreRow("Rhythm", "waveform.path") { RhythmHost() }
                 }
-                Section("Data") {
-                    link("Your Data, Fused", "square.stack.3d.up.fill") { FusedRecordHost() }
-                    link("Apple Health", "heart.fill") { AppleHealthView() }
-                    link("Mi Band", "figure.walk.motion") { XiaomiBandView() }
-                    link("Data Sources", "externaldrive.fill") { DataSourcesView() }
+                moreSection("Data") {
+                    MoreRow("Your Data, Fused", "square.stack.3d.up.fill") { FusedRecordHost() }
+                    MoreRow("Apple Health", "heart.fill") { AppleHealthView() }
+                    MoreRow("Mi Band", "figure.walk.motion") { XiaomiBandView() }
+                    MoreRow("Data Sources", "externaldrive.fill") { DataSourcesView() }
                     // #155: HealthKit-free Apple Health path for sideloaded installs (Siri Shortcut
                     // reads the opt-in Documents/noop_sync.txt drop file).
                     MoreRow("Shortcuts Export", "square.and.arrow.up.fill") { ShortcutExportSettingsView() }
@@ -246,10 +246,6 @@ struct RootTabView: View {
                     MoreRow("Support", "hands.clap.fill") { SupportView() }
                 }
             }
-            .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .background(StrandPalette.surfaceBase.ignoresSafeArea())
-            .navigationTitle("More")
             .toolbar(.hidden, for: .tabBar)   // we draw our own FloatingTabBar
         }
         .tabItem { Label("More", systemImage: "ellipsis.circle.fill") }
