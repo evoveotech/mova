@@ -272,6 +272,7 @@ private struct BreathingContent: View {
                     .animation(.easeInOut(duration: 0.2), value: running)
 
                 pacePills
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
         }
     }
@@ -283,11 +284,7 @@ private struct BreathingContent: View {
     }
 
     private var pacePills: some View {
-        // Up to four pills (incl. locked Resonance) overflow a narrow iPhone — let a
-        // horizontal scroll govern the width rather than truncating inside a fixed frame.
-        ScrollView(.horizontal, showsIndicators: false) {
-            SegmentedPillControl(availablePaces, selection: $pace) { $0.label }
-        }
+        SegmentedPillControl(availablePaces, selection: $pace) { $0.label }
     }
 
     private var phaseWord: String {
