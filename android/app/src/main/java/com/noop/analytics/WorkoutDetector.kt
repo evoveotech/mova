@@ -492,17 +492,28 @@ object Calories {
 
     /**
      * APPROXIMATE whole-day total energy estimate (kcal) from the full day's HR
-     * samples. Same per-second model as [estimateBoutCalories]: below the
-     * activeThreshold (resting + 30% HRR) a sample burns the resting BMR rate, above
-     * it the Keytel active rate. Each HR sample = ONE second of data (1 Hz strap),
-     * counted flat — this path deliberately does NOT use the bout estimator's
-     * elapsed-time-per-sample weighting. The day feed is a raw, non-gap-filled union
-     * of the day's HR (it is NOT motion-gated the way a bout is), so capping each gap
-     * at mergeGapS (150 s) would credit up to ~150 s of active burn to a single
-     * isolated elevated sample — over-counting by ~150x on gappy days. Flat
-     * one-second-per-sample is the conservative, stable choice for the day total. This
-     * is an on-device estimate from heart rate alone — NOT laboratory calorimetry, NOT
-     * Apple/WHOOP cloud parity, NOT medical advice.
+     * samples. Per-second model: below the day activeThreshold (resting +
+     * [dayActiveHRRFraction] HRR) a sample burns the resting BMR rate, above it the
+     * Keytel active rate — FLOORED at the resting rate so a day-second can never be
+     * credited LESS than resting metabolism.
+     *
+     * The day path uses [dayActiveHRRFraction] (50% HRR), NOT the 30% the bout detector
+     * uses ([activeHRRFraction]). The Keytel 2005 equation is validated for genuine
+     * EXERCISE HR; at 30% the gate falls to ~94 bpm for a typical user, so ordinary
+     * low-intensity daytime HR (walking, stairs, standing) credited the full
+     * gross-exercise rate across the whole day and over-counted by ~1000+ kcal
+     * (community "Calories too high"). The 50% gate keeps the gross rate for genuine
+     * exercise-level HR only; the bout path is UNCHANGED — Keytel is appropriate there,
+     * on a real detected/manual workout.
+     *
+     * Each HR sample = ONE second of data (1 Hz strap), counted flat — this path
+     * deliberately does NOT use the bout estimator's elapsed-time-per-sample weighting.
+     * The day feed is a raw, non-gap-filled union of the day's HR (it is NOT motion-gated
+     * the way a bout is), so capping each gap at mergeGapS (150 s) would credit up to
+     * ~150 s of active burn to a single isolated elevated sample — over-counting by ~150x
+     * on gappy days. Flat one-second-per-sample is the conservative, stable choice for the
+     * day total. This is an on-device estimate from heart rate alone — NOT laboratory
+     * calorimetry, NOT Apple/WHOOP cloud parity, NOT medical advice.
      *
      * @param hrSamples the whole day's HR samples (one second each).
      * @param profile weight/height/age/sex for the BMR + active-EE coefficients.
@@ -525,7 +536,9 @@ object Calories {
 
         val effHRmax = hrmax ?: 220.0
         val effResting = restingHR ?: 60.0
-        val activeThreshold = effResting + activeHRRFraction * (effHRmax - effResting)
+        // Day-path gate is HIGHER than the bout detector's: only genuine exercise-level HR
+        // gets the Keytel gross rate (see [dayActiveHRRFraction]).
+        val activeThreshold = effResting + dayActiveHRRFraction * (effHRmax - effResting)
 
         val restingRate = restingKcalPerS(coeffs, weightKg, heightCm, age)
 
@@ -535,7 +548,10 @@ object Calories {
             totalKcal += if (bpm < activeThreshold) {
                 restingRate
             } else {
-                activeKcalPerS(coeffs, bpm, effHRmax, weightKg, age)
+                // Floor the active rate at the resting BMR rate: a worn day-second never
+                // burns LESS than resting metabolism, even where the Keytel value dips low
+                // for some profiles just above the gate.
+                maxOf(restingRate, activeKcalPerS(coeffs, bpm, effHRmax, weightKg, age))
             }
         }
         return totalKcal
