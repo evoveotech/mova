@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -129,9 +130,6 @@ fun TodayScreen(
     viewModel: AppViewModel,
     onSupport: () -> Unit = {},
     onQuickActions: () -> Unit = {},
-    updateStore: UpdateStore? = null,
-    onOpenUpdates: () -> Unit = {},
-    onOpenSettings: () -> Unit = {},
 ) {
     val today by viewModel.today.collectAsStateWithLifecycle()
     val alert by viewModel.healthAlert.collectAsStateWithLifecycle()
@@ -520,15 +518,23 @@ fun TodayScreen(
         title = "Control Center",
         subtitle = "Your day, read in full",
         trailing = {
-            // Support heart in the compact top bar (the WHOOP-style redesign moved it off the old
-            // "At a glance" hero header). The donation entry point — keep it discoverable.
-            IconButton(onClick = onSupport, modifier = Modifier.size(Metrics.iconButton)) {
-                Icon(
-                    Icons.Filled.Favorite,
-                    contentDescription = "Support NOOP",
-                    tint = Palette.metricRose,
-                    modifier = Modifier.size(Metrics.iconSmall),
-                )
+            // Compact top bar, trailing edge: the Support heart + the gold quick-action "+".
+            // The "+" moved here from the bottom bar (which is now four clean tabs) so it balances
+            // the header's leading title and stays one tap from the quick-action sheet — mirroring
+            // the iOS Today header where the gold "+" sits trailing after the strap battery.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Support heart in the compact top bar (the WHOOP-style redesign moved it off the old
+                // "At a glance" hero header). The donation entry point — keep it discoverable.
+                IconButton(onClick = onSupport, modifier = Modifier.size(Metrics.iconButton)) {
+                    Icon(
+                        Icons.Filled.Favorite,
+                        contentDescription = "Support NOOP",
+                        tint = Palette.metricRose,
+                        modifier = Modifier.size(Metrics.iconSmall),
+                    )
+                }
+                Spacer(Modifier.width(Metrics.space8))
+                QuickActionDisc(onClick = onQuickActions)
             }
         },
     ) {
@@ -792,75 +798,6 @@ fun TodayScreen(
  * the same gold language as the old bottom-bar disc, ~34dp, no float and no glow: just the gold
  * gradient fill with a hairline rim, the "+" glyph in the gold-deep readout colour.
  */
-/**
- * The Updates "ringer": a bell IconButton (~30dp, textSecondary tint) with a small gold unread-count
- * badge overlaid top-trailing when [unreadCount] > 0. Tapping opens the inbox sheet. Mirrors the iOS
- * `updateBell` (bell.badge + gold capsule). No glow — just the bell and the gold pill.
- */
-@Composable
-private fun UpdateBell(unreadCount: Int, onClick: () -> Unit) {
-    val label = if (unreadCount > 0) "Updates, $unreadCount unread" else "Updates"
-    Box(
-        // NO .clip here: the gold count pill is offset into the top-trailing corner and must overflow
-        // the 30dp bell bounds (a CircleShape clip cut it off — only a sliver showed). There's no ripple
-        // (indication = null), so the clip served no purpose.
-        modifier = Modifier
-            .size(30.dp)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            )
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            if (unreadCount > 0) Icons.Filled.NotificationsActive else Icons.Outlined.Notifications,
-            contentDescription = null,
-            tint = Palette.textSecondary,
-            modifier = Modifier.size(Metrics.iconSmall),
-        )
-        if (unreadCount > 0) {
-            // Gold count pill, nudged into the top-trailing corner over the bell.
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = 5.dp, y = (-3).dp)
-                    .clip(RoundedCornerShape(Metrics.cornerPill))
-                    .background(Palette.gold)
-                    .padding(horizontal = 4.dp, vertical = 1.dp),
-            ) {
-                Text(
-                    if (unreadCount > 99) "99" else unreadCount.toString(),
-                    style = NoopType.footnote.copy(fontSize = 9.sp),
-                    color = Palette.goldDeepText,
-                )
-            }
-        }
-    }
-}
-
-/**
- * A small top-trailing × for a Today info-card that has no built-in dismiss control (the shared
- * [DataPendingNote]). Matches the "New here?" card's × styling. Dismisses the card into the inbox.
- */
-@Composable
-private fun TodayCardDismissButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    IconButton(
-        onClick = onClick,
-        modifier = modifier
-            .size(Metrics.iconButton)
-            .semantics { contentDescription = "Dismiss to Updates" },
-    ) {
-        Icon(
-            Icons.Filled.Close,
-            contentDescription = null,
-            tint = Palette.textTertiary,
-            modifier = Modifier.size(14.dp),
-        )
-    }
-}
-
 @Composable
 private fun QuickActionDisc(onClick: () -> Unit) {
     Box(
