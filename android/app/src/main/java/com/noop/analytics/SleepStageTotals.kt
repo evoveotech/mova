@@ -406,17 +406,6 @@ object SleepStageTotals {
         detected: List<Pair<Long, String?>>,
         edited: Map<Long, String?>,
         manual: List<Pair<Long, String?>> = emptyList(),
-        // The block's effective onset (a wake/bed edit moves end, not the detected start key) keyed by
-        // startTs, plus the device's UTC offset, so the MAIN-NIGHT pick reads the user's local clock.
-        // When a caller can't supply onsets, leave null and the legacy SUM-of-all-blocks behaviour is
-        // preserved (no regression for older callers); the day rollup passes them so the daily total
-        // matches the Sleep tab. Mirrors Swift `onsetByStart` / `offsetSec`. (#525)
-        onsetByStart: Map<Long, Long>? = null,
-        offsetSec: Long = 0L,
-        // The learned habitual midsleep (local time-of-day seconds) so the scored pick aligns to the
-        // user's real bedtime, not a fixed clock band. null = cold-start. Existing callers compile
-        // unchanged. Mirrors Swift `habitualMidsleepSec`. (#547)
-        habitualMidsleepSec: Long? = null,
     ): HonoredAggregate? {
         var applied = false
         // (startTs, effective stages) for every block on the day — detected (edit-substituted) then any
@@ -442,6 +431,18 @@ object SleepStageTotals {
             if (startTs in detectedStarts) continue
             if (manualStages != null) {
                 blocks.add(startTs to manualStages)
+                applied = true
+            }
+        }.toMutableList()
+        // Union: a user-added block the detector never found (no detected twin) must still fold its
+        // minutes into the day, otherwise a manually-logged nap is silently dropped from Rest. Match on
+        // the stable startTs and add ONLY rows absent from [detected] (so a detector-found block already
+        // summed above is never double-counted), and only when the block has usable (non-null) stages.
+        val detectedStarts = detected.map { it.first }.toHashSet()
+        for ((startTs, manualStages) in manual) {
+            if (startTs in detectedStarts) continue
+            if (manualStages != null) {
+                effective.add(manualStages)
                 applied = true
             }
         }

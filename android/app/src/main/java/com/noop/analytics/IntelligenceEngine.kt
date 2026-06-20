@@ -113,20 +113,9 @@ object IntelligenceEngine {
         // analytics layer is Context-free, so the caller reads it from SharedPreferences and passes it
         // down to the HRV foldHistory. Default 0.0 → no recalibration, so other callers are unaffected.
         baselineEpoch: Double = 0.0,
-        // The Charge-wide recalibration anchor (noop.recoveryBaselineEpoch); re-anchors resting HR / resp /
-        // skin-temp the same way baselineEpoch re-anchors HRV, so a manual Recalibrate restarts all of
-        // Charge. Read from SharedPreferences by the caller. Default 0.0 → no recalibration.
-        recoveryEpoch: Double = 0.0,
-        // Per-day scoring diagnostic sink (Sleep overhaul §2.5). Each scored day emits ONE concise,
-        // privacy-safe line ("sleep day=… totalSleepMin=… matched=… source=…") so a shared strap log
-        // ships PROOF of what was computed per day — the project's log-failures-not-successes blind spot,
-        // and the data to settle "Rest repeats across days". Defaults to no-op so tests / other callers
-        // are unaffected; the AppViewModel wires it to the BLE client's strap log (ble.externalLog),
-        // which PII-scrubs every line at the sink. Pure-JVM (a closure), matching persistStepsCalibration.
-        diag: (String) -> Unit = {},
     ): List<Computed> = withContext(Dispatchers.Default) {
         analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride, nowSeconds,
-            ownerSource, manualStepCoefficient, persistStepsCalibration, baselineEpoch, recoveryEpoch, diag)
+            ownerSource, manualStepCoefficient, persistStepsCalibration, baselineEpoch)
     }
 
     /** History span for the one-shot Effort rescore — large enough to cover any real wear history,
@@ -182,8 +171,6 @@ object IntelligenceEngine {
         manualStepCoefficient: Double? = null,
         persistStepsCalibration: (StepsEstimateEngine.Calibration) -> Unit = {},
         baselineEpoch: Double = 0.0,
-        recoveryEpoch: Double = 0.0,
-        diag: (String) -> Unit = {},
     ): List<Computed> {
         val hrvCfg = Baselines.metricCfg["hrv"] ?: return emptyList()
         val rhrCfg = Baselines.metricCfg["resting_hr"] ?: return emptyList()
@@ -222,7 +209,7 @@ object IntelligenceEngine {
         // the epoch. baselineEpoch is threaded down from the Context-aware caller (0.0 = no recalibration).
         // rhr/resp/skin stay on the 2-arg fold — recalibration is HRV-only.
         val hrvBase1 = Baselines.foldHistory(hist.map { it.avgHrv }, hist.map { it.day }, hrvCfg, baselineEpoch)
-        val rhrBase1 = Baselines.foldHistory(hist.map { it.restingHr?.toDouble() }, hist.map { it.day }, rhrCfg, recoveryEpoch)
+        val rhrBase1 = Baselines.foldHistory(hist.map { it.restingHr?.toDouble() }, rhrCfg)
         val baselines1 = ProfileBaselines(hrv = hrvBase1, restingHR = rhrBase1)
 
         // Keep each night's small DayResult (daily metrics + detected sessions), NOT the raw
@@ -389,17 +376,12 @@ object IntelligenceEngine {
         val hrvSorted = histHrvByDay.entries.sortedBy { it.key }
         val hrvSeq = hrvSorted.map { it.value }
         val hrvDayKeys = hrvSorted.map { it.key }
-        val rhrSorted = histRhrByDay.entries.sortedBy { it.key }
-        val rhrSeq = rhrSorted.map { it.value }
-        val rhrDayKeys = rhrSorted.map { it.key }
-        val respSorted = histRespByDay.entries.sortedBy { it.key }
-        val respSeq = respSorted.map { it.value }
-        val respDayKeys = respSorted.map { it.key }
-        // HRV baseline honours noop.hrvBaselineEpoch; rhr/resp/skin honour noop.recoveryBaselineEpoch via
-        // their parallel day keys, so the manual Recalibrate restarts the whole Charge build-up together.
-        // A 0.0 epoch is byte-identical to the plain fold, so scoring is unchanged until the user taps it.
+        val rhrSeq = histRhrByDay.entries.sortedBy { it.key }.map { it.value }
+        val respSeq = histRespByDay.entries.sortedBy { it.key }.map { it.value }
+        // HRV baseline honours the manual recalibration epoch via the parallel day keys (0.0 = none).
+        // rhr/resp/skin stay on the 2-arg fold — recalibration is HRV-only.
         val hrvBase2 = Baselines.foldHistory(hrvSeq, hrvDayKeys, hrvCfg, baselineEpoch)
-        val rhrBase2 = Baselines.foldHistory(rhrSeq, rhrDayKeys, rhrCfg, recoveryEpoch)
+        val rhrBase2 = Baselines.foldHistory(rhrSeq, rhrCfg)
         // Resp baseline mixes imported (cloud) values with on-device RSA estimates — acceptable: the
         // z-score is scale-tolerant, foldHistory winsorizes, and respRateBpm already carries no source
         // flag anywhere else (the illness gate treats it the same way). Gated on `usable` because
@@ -876,24 +858,11 @@ object IntelligenceEngine {
         if (editsByStart.isEmpty()) return daily
         // Match the Swift seam: detected blocks keyed by their stable startTs + their re-encoded stages.
         val detectedTuples = detected.map { it.start to AnalyticsEngine.encodeStages(it.stages) }
-        // A hand-logged nap is a userEdited row with NO detected twin — pass those twinless rows through
-        // the union channel so the seam KNOWS about them (they stay their own session row, shown
-        // separately; the main-night pick below decides the headline total). (#518/#508)
+        // A hand-logged nap is a userEdited row with NO detected twin — pass those twinless rows
+        // through the union channel so their minutes fold into the day's Rest total. (#518/#508)
         val detectedStarts = detected.map { it.start }.toHashSet()
         val manual = editsByStart.filter { it.key !in detectedStarts }.map { it.key to it.value }
-        // #525/#547: supply each block's EFFECTIVE onset (audit finding C / #8) keyed by its stable
-        // detected startTs, plus the device tz offset + learned habitual midsleep, so the edited recompute
-        // picks the SAME MAIN NIGHT the Sleep tab shows. The onset must be the user-CORRECTED bedtime
-        // (`startTsAdjusted ?: startTs`) when a block was edited, NOT the immutable detected start — a
-        // bedtime edit crossing the overnight boundary would otherwise let the seam and the Sleep tab pick
-        // different blocks. `editOnsetByStart` holds the corrected onset for edited/manual blocks; an
-        // unedited detected block falls back to its own detected start. Without these the seam falls back
-        // to the legacy SUM and an overnight+nap day would re-include the nap in the headline total.
-        val editStarts = detectedTuples.map { it.first } + manual.map { it.first }
-        val onsetByStart = editStarts.associateWith { start -> editOnsetByStart[start] ?: start }
-        val r = SleepStageTotals.dailyAggregateHonoringEdits(
-            detectedTuples, editsByStart, manual, onsetByStart, tzOffsetSeconds, habitualMidsleepSec,
-        ) ?: return daily
+        val r = SleepStageTotals.dailyAggregateHonoringEdits(detectedTuples, editsByStart, manual) ?: return daily
         if (!r.editApplied) return daily
         val agg = r.sleep
         // Substitute ONLY the sleep-derived fields; every non-sleep field is left untouched.

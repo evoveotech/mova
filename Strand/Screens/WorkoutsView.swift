@@ -173,6 +173,14 @@ struct WorkoutsView: View {
                 showLiveWorkout = true
             }
         }
+        // #519: name the sport before a live session starts, then open the in-exercise view directly
+        // (same direct present as the button's already-active path — no cross-view auto-present race).
+        .sheet(isPresented: $showStartSport) {
+            StartWorkoutSheet { name in
+                model.startWorkout(sport: name)
+                showLiveWorkout = true
+            }
+        }
     }
 
     /// Present the read-only detail for a tapped row. The primary affordance; the ••• menu stays the
