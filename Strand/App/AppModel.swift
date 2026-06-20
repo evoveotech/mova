@@ -388,8 +388,21 @@ final class AppModel: ObservableObject {
         guard activeWorkout == nil else { return }
         lastWorkout = nil
         let name = sport.trimmingCharacters(in: .whitespaces)
-        activeWorkout = ActiveWorkout(start: Date(),
-                                      sport: name.isEmpty ? WorkoutCatalog.defaultSportName : name)
+        let resolved = name.isEmpty ? WorkoutCatalog.defaultSportName : name
+        let started = Date()
+        activeWorkout = ActiveWorkout(start: started, sport: resolved)
+        // #524: arm GPS route recording for a distance-type sport (run / ride / walk / hike), mirroring
+        // Android, which defaults GPS on for `isDistanceSport`. Manual-first / opt-in: only these sports
+        // record a route, and the recorder still captures nothing unless the user grants When-In-Use
+        // location (and on a Mac with no GPS it stays empty) — the session always banks HR + Effort
+        // regardless. A non-distance sport (yoga, strength) never touches location at all.
+        activeWorkoutIsGps = WorkoutCatalog.sport(named: resolved)?.isDistanceSport ?? false
+        if activeWorkoutIsGps {
+            gpsRecorder.start(startMs: Int64(started.timeIntervalSince1970 * 1000))
+        }
+        // Make the session durable from the first instant (#529): persist it now so an OS kill right
+        // after Start — before any HR sample lands — can still be rehydrated + ended on relaunch.
+        persistActiveWorkout()
         buzz(loops: 1)
     }
 
@@ -463,7 +476,7 @@ final class AppModel: ObservableObject {
             : 0
         let startTs = Int(w.start.timeIntervalSince1970)
         let row = WorkoutRow(
-            startTs: Int(w.start.timeIntervalSince1970), endTs: Int(end.timeIntervalSince1970),
+            startTs: startTs, endTs: Int(end.timeIntervalSince1970),
             sport: w.sport, source: "manual", durationS: end.timeIntervalSince(w.start),
             energyKcal: kcal > 0 ? kcal : nil, avgHr: avg, maxHr: peak, strain: strain,
             // GPS distance rides the shared row so the Workouts list / detail show it like any other

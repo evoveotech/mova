@@ -565,6 +565,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         // button) here and thread it down — foldHistory drops every HRV night before it.
                         baselineEpoch = NoopPrefs.of(appContext)
                             .getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble(),
+                        recoveryEpoch = NoopPrefs.of(appContext)
+                            .getLong(Baselines.recoveryBaselineEpochKey, 0L).toDouble(),
                     )
                     // analyzeRecent now hops to Dispatchers.Default; a scope cancellation surfaces as a
                     // CancellationException that runCatching would otherwise swallow, breaking the loop's

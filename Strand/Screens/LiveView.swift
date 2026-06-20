@@ -141,7 +141,10 @@ struct LiveView: View {
         }
         // Manual HRV snapshot (#127) — a still, seated 60s R-R reading.
         .sheet(isPresented: $showHRVSnapshot) {
-            HRVSnapshotView(onClose: { showHRVSnapshot = false })
+            // Tell the reading where its R-R is coming from so the caveat is honest (#537): a WHOOP 5/MG
+            // derives R-R from the optical pulse signal (noisier) while a WHOOP 4 / chest strap is
+            // electrical R-R. Driven off the picked strap model, mirroring the Android twin.
+            HRVSnapshotView(onClose: { showHRVSnapshot = false }, source: hrvSnapshotSource)
                 .environmentObject(model)
                 .environmentObject(live)
         }

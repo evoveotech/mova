@@ -124,7 +124,11 @@ fun DataSourcesScreen(vm: AppViewModel) {
     var nutritionWeighIns by remember { mutableStateOf<Int?>(null) }
     // Imported lifting (Hevy / Liftosaur) writes workouts under its own source ("lifting").
     var liftingWorkouts by remember { mutableStateOf<Int?>(null) }
+    // Imported workout files (GPX / TCX / FIT) write workouts under their own source ("activity-file").
+    var activityFiles by remember { mutableStateOf<Int?>(null) }
     var xiaomiDays by remember { mutableStateOf<Int?>(null) }
+    // Imported Oura / Fitbit / Garmin exports write daily metrics under their own per-brand source.
+    var wearableDays by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(Unit) {
         val now = System.currentTimeMillis() / 1000
@@ -200,7 +204,12 @@ fun DataSourcesScreen(vm: AppViewModel) {
         nutritionDays = vm.repo.metricSeries(NutritionCsvImporter.SOURCE_ID, "calories_in", "0000-01-01", "9999-12-31").size
         nutritionWeighIns = vm.repo.metricSeries(NutritionCsvImporter.SOURCE_ID, "weight", "0000-01-01", "9999-12-31").size
         liftingWorkouts = vm.repo.workouts(LiftingImporter.SOURCE_ID, 0L, nowS).size
+        activityFiles = vm.repo.workouts(ActivityFileImporter.SOURCE_ID, 0L, nowS).size
         xiaomiDays = vm.repo.metricSeries(XiaomiBandImporter.DEFAULT_DEVICE_ID, "steps", "0000-01-01", "9999-12-31").size
+        wearableDays = WearableExportImporter.Brand.values().sumOf {
+            vm.repo.metricSeries(it.sourceId, "rhr", "0000-01-01", "9999-12-31").size +
+                vm.repo.metricSeries(it.sourceId, "sleep_total_min", "0000-01-01", "9999-12-31").size
+        }
     }
 
     // Run an importer off the main thread, refresh the counts, then toast the result.
