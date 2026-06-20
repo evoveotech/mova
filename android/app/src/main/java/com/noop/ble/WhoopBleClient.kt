@@ -1027,6 +1027,8 @@ class WhoopBleClient(
                         // 15-min loop. 0 = no recalibration.
                         baselineEpoch = NoopPrefs.of(context)
                             .getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble(),
+                        recoveryEpoch = NoopPrefs.of(context)
+                            .getLong(Baselines.recoveryBaselineEpochKey, 0L).toDouble(),
                     )
                 }.onSuccess {
                     log("Backfill: post-sync scoring pass done")

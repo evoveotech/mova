@@ -973,34 +973,34 @@ struct TodayView: View {
             // flanked by smaller Rest and Effort rings over the scenic backdrop.
             scoreHeroRow(d: d, score: score)
 
-            // The plain-English read-out — the gold Synthesis card — carries the greeting + the
-            // SOLID/CALIBRATING data-confidence pill in its top-right (moved off the removed header).
+            // The greeting + SOLID/CALIBRATING data-confidence pill ride in their OWN header row
+            // ABOVE the card, not as a top-trailing overlay over it (#527). The old overlay reserved
+            // a fixed 188pt inset on the card's overline + status rows so the cluster wouldn't collide
+            // with them on a narrow iPhone — but that squeezed the big status word below its natural
+            // width, so a single word ("Calibrating") was force-broken mid-word ("Calibrati/ng").
+            // A separate row CAN'T overlap the "SYNTHESIS" overline or the status word, and lets the
+            // card keep its FULL width (titleTrailingInset: 0) so the status stays one line.
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(greetingWord)
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 8)
+                recoveryStatePill(score: score)
+                    .layoutPriority(1)   // the pill keeps its width; the greeting yields/scales first
+            }
+            .accessibilityElement(children: .combine)
+
+            // The plain-English read-out — the gold Synthesis card. Full width now the greeting/pill
+            // moved to their own row, so the status word never gets squeezed into a mid-word break.
             InsightCard(
                 category: "Synthesis",
                 status: calibrationStatus ?? "\(hrvInsightStatus(d, score: score))",
                 detail: calibrationDetail ?? "\(hrvInsightDetail(d, score: score))",
                 statusColor: score.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textTertiary,
-                tint: StrandPalette.chargeColor,
-                // Reserve room on the overline + status rows for the greeting + state-pill overlay
-                // below, so they don't collide on a narrow iPhone (#69).
-                titleTrailingInset: 188
+                tint: StrandPalette.chargeColor
             )
-            .overlay(alignment: .topTrailing) {
-                // Greeting + data-confidence pill sit in the card's top-right. Cap the cluster's
-                // width and let the greeting scale-to-fit (rather than wrap) so on a narrow iPhone
-                // it stays a tidy single line in the corner and never crowds the card's own
-                // "Synthesis" overline / large status word (#69). Right-aligned so it hugs the edge.
-                HStack(spacing: 8) {
-                    Text(greetingWord)
-                        .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    recoveryStatePill(score: score)
-                }
-                .frame(maxWidth: 220, alignment: .trailing)
-                .padding(18)
-            }
 
             // Honest "why is Effort 0?" caption (#482/#480) — only when today's Effort is a real
             // near-zero, so a calm day reads as explained rather than broken.
@@ -1587,11 +1587,7 @@ struct TodayView: View {
             StatTile(
                 label: "Rest",
                 value: restScore.map { "\(Int($0.rounded()))%" } ?? "—",
-                // Component 2: a scored day shows its duration/efficiency caption; an unscored TODAY shows
-                // the "building" hint; a past day with no Rest falls to the honest "Needs the strap" rather
-                // than a bare blank, so the tile always carries a state.
-                caption: restScore != nil ? restCaption(d)
-                    : (buildingHint(.rest) ?? restCaption(d) ?? Self.needsStrapCaption),
+                caption: restScore != nil ? restCaption(d) : (buildingHint(.rest) ?? restCaption(d)),
                 accent: restScore.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textPrimary,
                 sparkline: sparks["sleep_total_min"],
                 sparkColor: StrandPalette.metricPurple,
@@ -2171,21 +2167,6 @@ struct TodayView: View {
     /// Mirrors the recoveryCalibration today-only rule the Charge tile uses for its "N of 4" treatment.
     private func buildingHint(_ metric: KeyMetric) -> String? {
         Self.buildingHintCopy(metric, isToday: selectedDayOffset == 0)
-    }
-
-    /// The Component-2 "needs the strap" tile caption — the honest no-data state word a Charge/Rest tile
-    /// shows instead of a bare blank when there's no value, no calibration count and nothing to carry.
-    /// Matches `MetricTileState.needsStrap.title` verbatim so the tile and the explained note say the same words.
-    static let needsStrapCaption = "Needs the strap"
-
-    /// H10 — the honest empty-state caption for a recovery-vital tile (HRV / Resting HR / SpO₂ / Respiratory)
-    /// when TODAY has no value yet and there's nothing to carry over. Those vitals are measured overnight, so
-    /// "After tonight's sleep" tells the user WHEN the tile fills rather than leaving a bare "—" beside a lone
-    /// unit that read as broken. Returns nil off-today (a past day keeps the plain unit — it's missing data the
-    /// user can't act on now). Pure copy/gate so it can be unit-tested without a live view. Mirror in Kotlin.
-    static func emptyVitalCaption(unit: String, isToday: Bool) -> String? {
-        guard isToday else { return nil }
-        return "After tonight's sleep"
     }
 
     /// Pure copy/gate behind `buildingHint` — extracted so it can be unit-tested without a live view.

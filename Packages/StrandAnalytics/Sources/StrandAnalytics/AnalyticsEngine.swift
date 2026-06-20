@@ -254,36 +254,24 @@ public enum AnalyticsEngine {
         // report). Naps stay their OWN session rows in `sleepSessions` / `cachedSleep`, where the Sleep
         // tab lists and labels them separately. `SleepStageTotals.mainNightIndex` is the single shared
         // selector so the analytics rollup and the Sleep tab resolve to the identical block.
-        // Pick by the LEARNED-TIMING score, threading the user's learned habitual midsleep so a
-        // late/shift sleeper's real night out-scores a daytime nap (nil = cold-start overnight band).
-        // BIPHASIC GAP-BRIDGE (#561): a main sleep briefly interrupted by a short wake (a fragment the
-        // detector left split because the wake gap was longer than its sparse-gravity bridge, or a true
-        // biphasic night) is scored as ONE night via `mainNightGroupIndices`: it bridges adjacent blocks
-        // whose gap is < `gapBridgeMaxMin`, scores the bridged span, and returns ALL the fragments in the
-        // winning group. The AASM aggregate below then SUMS the group's stages — in-bed is the SUM of each
-        // fragment's own in-bed span (the inter-fragment wake gap is NOT part of any fragment, so it is
-        // excluded and we do NOT invent WASO for it). A day with no bridgeable gap collapses to the single
-        // block the bare `mainNightIndex` would pick. Intelligence / the Ledger / the Sleep tab all read
-        // this SAME group (the seam below passes the same `gapBridgeMaxMin`), so #525 does not regress.
-        let mainGroupIdx = SleepStageTotals.mainNightGroupIndices(
+        let mainNight: SleepSession? = SleepStageTotals.mainNightIndex(
             matched.map { SleepStageTotals.NightBlock(start: $0.start, end: $0.end) },
-            offsetSec: tzOffsetSeconds, habitualMidsleepSec: habitualMidsleepSec) ?? []
-        let mainGroup: [SleepSession] = mainGroupIdx.map { matched[$0] }
+            offsetSec: tzOffsetSeconds).map { matched[$0] }
 
-        // ── Daily sleep aggregates (AASM) SUMMED over the main-night GROUP (#525 / #561) ──
+        // ── Daily sleep aggregates (AASM) over the MAIN night only (#525) ──────
         var deepS = 0.0, remS = 0.0, lightS = 0.0, tstS = 0.0
         var inBedS = 0.0, effWeighted = 0.0
         var disturbances = 0
-        for s in mainGroup {
+        if let s = mainNight {
             let m = SleepStager.hypnogramMetrics(s)
             let inBed = Double(s.end - s.start)
-            inBedS += inBed                       // SUM each fragment's in-bed (excludes the wake gap)
-            effWeighted += s.efficiency * inBed   // in-bed-weighted efficiency across the group
-            deepS += m.deepMin * 60.0
-            remS += m.remMin * 60.0
-            lightS += m.lightMin * 60.0
-            tstS += m.tstS
-            disturbances += m.disturbances
+            inBedS = inBed
+            effWeighted = s.efficiency * inBed
+            deepS = m.deepMin * 60.0
+            remS = m.remMin * 60.0
+            lightS = m.lightMin * 60.0
+            tstS = m.tstS
+            disturbances = m.disturbances
         }
         let efficiency = inBedS > 0 ? effWeighted / inBedS : 0.0
 

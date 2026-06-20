@@ -317,10 +317,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // macOS BehaviorStore.smartAlarmWeekdays (#539).
     private val _smartAlarmWeekdays = MutableStateFlow(NoopPrefs.smartAlarmWeekdays(appContext))
     val smartAlarmWeekdays: StateFlow<Set<Int>> = _smartAlarmWeekdays.asStateFlow()
-    // Per-weekday wake-time OVERRIDES (#554 reimpl): DAY_OF_WEEK → minute-of-day; a day with no entry uses
-    // the default time. Declared above init for the same #84 reason. Empty = no overrides (pre-#554).
-    private val _smartAlarmDayOverrides = MutableStateFlow(NoopPrefs.smartAlarmDayOverrides(appContext))
-    val smartAlarmDayOverrides: StateFlow<Map<Int, Int>> = _smartAlarmDayOverrides.asStateFlow()
 
     // HR-zone haptic coaching (persisted; zone-based, mirrors macOS AppModel.coachZone). Buzzes when you
     // climb into the top zone (ease off) and — if the recovery buzz is on — when you drop back to Zone 1.
@@ -587,6 +583,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         // button) here and thread it down — foldHistory drops every HRV night before it.
                         baselineEpoch = NoopPrefs.of(appContext)
                             .getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble(),
+                        recoveryEpoch = NoopPrefs.of(appContext)
+                            .getLong(Baselines.recoveryBaselineEpochKey, 0L).toDouble(),
                     )
                     // analyzeRecent now hops to Dispatchers.Default; a scope cancellation surfaces as a
                     // CancellationException that runCatching would otherwise swallow, breaking the loop's
@@ -1381,18 +1379,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         applySmartAlarm()
     }
 
-    /** Set a per-weekday wake-time override (#554 reimpl). [minutes] = null clears the override for [dow]
-     *  (that day falls back to the default time). Persists + re-arms immediately so the next occurrence
-     *  uses the new time. */
-    fun setSmartAlarmDayOverride(dow: Int, minutes: Int?) {
-        if (dow !in 1..7) return
-        val next = _smartAlarmDayOverrides.value.toMutableMap()
-        if (minutes == null) next.remove(dow) else next[dow] = minutes.coerceIn(0, 24 * 60 - 1)
-        _smartAlarmDayOverrides.value = next
-        NoopPrefs.setSmartAlarmDayOverrides(appContext, next)
-        applySmartAlarm()
-    }
-
     // --- PHONE smart alarm (#207). The setters persist + (re)arm the GUARANTEED OS alarm via
     // [SmartAlarmScheduler]: scheduling the hard deadline FIRST, before any smart logic exists, so the
     // fallback is in place the instant the alarm is enabled. Whether the strap is connected is
@@ -1529,11 +1515,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             ble.disableStrapAlarm()
             return
         }
-        val epochSec = nextSmartAlarmEpochSec(
-            _smartAlarmMinutes.value,
-            _smartAlarmWeekdays.value,
-            dayOverrides = _smartAlarmDayOverrides.value,
-        )
+        val epochSec = nextSmartAlarmEpochSec(_smartAlarmMinutes.value, _smartAlarmWeekdays.value)
         if (epochSec == null) {
             // No enabled weekday in the next week (only reachable from a corrupted set) — disarm rather
             // than arm a misleading time the user never asked for. Mirrors macOS.
@@ -1749,36 +1731,23 @@ internal fun nextSmartAlarmEpochSec(
     weekdays: Set<Int>,
     nowMs: Long = System.currentTimeMillis(),
     calendarFactory: () -> java.util.Calendar = { java.util.Calendar.getInstance() },
-    dayOverrides: Map<Int, Int> = emptyMap(),
 ): Long? {
     val valid = weekdays.filter { it in 1..7 }.toSet()
     // An EMPTY input means "every day" (backward compatible). A non-empty selection that filters to
     // nothing (only out-of-range numbers) has no valid day to fire on, so it's null, not a daily alarm.
     if (weekdays.isNotEmpty() && valid.isEmpty()) return null
-    // Per-weekday OVERRIDES (#554): only valid (day 1…7, minute in-range) entries count; a day without an
-    // override uses the default [minuteOfDay]. When the map is empty this is byte-for-byte the old path.
-    val cleanOverrides = dayOverrides.filterKeys { it in 1..7 }.filterValues { it in 0 until 24 * 60 }
     for (offset in 0..7) {
-        // Resolve this calendar day's weekday first, so the per-day override time is applied BEFORE the
-        // strictly-future check (a later override time can make today's occurrence still pending).
-        val probe = calendarFactory().apply {
-            timeInMillis = nowMs
-            add(java.util.Calendar.DAY_OF_YEAR, offset)
-        }
-        val dow = probe.get(java.util.Calendar.DAY_OF_WEEK)
-        // Skip days the alarm doesn't fire on (empty weekdays = every day).
-        if (weekdays.isNotEmpty() && !valid.contains(dow)) continue
-        val wakeMin = cleanOverrides[dow] ?: minuteOfDay
         val cal = calendarFactory().apply {
             timeInMillis = nowMs
             add(java.util.Calendar.DAY_OF_YEAR, offset)
-            set(java.util.Calendar.HOUR_OF_DAY, wakeMin / 60)
-            set(java.util.Calendar.MINUTE, wakeMin % 60)
+            set(java.util.Calendar.HOUR_OF_DAY, minuteOfDay / 60)
+            set(java.util.Calendar.MINUTE, minuteOfDay % 60)
             set(java.util.Calendar.SECOND, 0)
             set(java.util.Calendar.MILLISECOND, 0)
         }
         if (cal.timeInMillis <= nowMs) continue
-        return cal.timeInMillis / 1000
+        if (weekdays.isEmpty()) return cal.timeInMillis / 1000
+        if (valid.contains(cal.get(java.util.Calendar.DAY_OF_WEEK))) return cal.timeInMillis / 1000
     }
     return null
 }

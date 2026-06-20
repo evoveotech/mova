@@ -1247,7 +1247,33 @@ private fun SynthesisHeroCard(
     recoveryCalibration: Int?,
 ) {
     val recovery = day?.recovery
-    Box(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
+        // The greeting + SOLID/CALIBRATING data-confidence pill ride in their OWN header row ABOVE the
+        // card, not as a top-end overlay over it (#527). The old overlay sat over the card's "SYNTHESIS"
+        // overline + big status word and, on a narrow phone, collided with them — and squeezing the
+        // status into the leftover width force-broke a single word ("Calibrating" → "Calibrati/ng").
+        // A separate row CAN'T overlap, and the card keeps its FULL width so the status stays one line.
+        // Mirrors the iOS Synthesis header-row layout (TodayView heroSection).
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // The greeting yields/ellipsises first; the pill keeps its full width (#527).
+            Text(
+                greetingWord(),
+                style = NoopType.subhead,
+                color = Palette.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Spacer(Modifier.weight(1f))
+            StatePill(
+                title = if (recovery != null) "SOLID" else "CALIBRATING",
+                tone = if (recovery != null) StrandTone.Accent else StrandTone.Neutral,
+            )
+        }
         InsightCard(
             modifier = Modifier.fillMaxWidth(),
             category = "Synthesis",
@@ -1260,19 +1286,6 @@ private fun SynthesisHeroCard(
             statusColor = recovery?.let { Palette.recoveryColor(it) } ?: Palette.textTertiary,
             tint = Palette.gold,
         )
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(18.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(greetingWord(), style = NoopType.subhead, color = Palette.textSecondary)
-            StatePill(
-                title = if (recovery != null) "SOLID" else "CALIBRATING",
-                tone = if (recovery != null) StrandTone.Accent else StrandTone.Neutral,
-            )
-        }
     }
 }
 
@@ -1986,9 +1999,6 @@ private fun MetricGrid(
         KeyMetric.REST to { m ->
             // Unscored TODAY → "building, wear it tonight" instead of a lone dash, so a fresh user reads
             // "coming" not "broken" (#527); a scored day keeps its sleep caption, a past day stays bare.
-            // H9 — when the night IS scored but its staging is low-confidence (a high-efficiency night with
-            // implausibly low deep+REM, per the core's ScoreConfidence rule), badge it "Estimated" so the
-            // stage figures read honestly. Only shown alongside a real score; never on a "building" tile.
             SparkStatTile(
                 modifier = m,
                 label = "Rest",
@@ -3024,58 +3034,17 @@ private fun restCaption(d: DailyMetric?): String? = when {
 }
 
 /**
- * H9 — whether THIS night's sleep STAGING is low-confidence, read from the core's existing
- * [ScoreConfidence] rule (never fabricated). True exactly when the night has staged sleep (so the base
- * Rest tier is SOLID) yet the H9 overload DOWNGRADES it — a high-efficiency night whose deep+REM share
- * is implausibly low, far more likely a staging miss (the EEG-free classifier's weak spot) than a real
- * night with almost no restorative sleep. We surface that honestly with a small "Stages estimated" badge
- * rather than faking stages or tanking the Rest score. Reads only the day's banked stage figures
- * (efficiency is the engine's 0..1 fraction; restorative = deep+REM), so it's the SAME decision the
- * daily pass made into `restConfidence`. Returns false for a missing day, a calibrating/building base
- * tier, or any night the core deems SOLID. Pure + unit-tested. Mirrors the iOS Sleep H9 badge gate.
- */
-internal fun restStageLowConfidence(d: DailyMetric?): Boolean {
-    val asleepMin = d?.totalSleepMin ?: return false
-    val efficiency = d.efficiency ?: return false
-    val restorativeMin = (d.deepMin ?: 0.0) + (d.remMin ?: 0.0)
-    val hasStaged = restorativeMin > 0.0
-    // The base (pre-H9) tier: SOLID only when there's staged sleep. If the base isn't SOLID the badge
-    // doesn't apply — a calibrating/no-stage night has its own honest treatment, not a "stages off" flag.
-    if (ScoreConfidence.forRest(hasSession = true, hasStagedSleep = hasStaged) != ScoreConfidence.SOLID) {
-        return false
-    }
-    // The H9 overload: SOLID stays SOLID unless the high-efficiency / low-restorative staging-miss fires.
-    return ScoreConfidence.forRest(
-        hasSession = true,
-        hasStagedSleep = hasStaged,
-        asleepSeconds = asleepMin * 60.0,
-        restorativeSeconds = restorativeMin * 60.0,
-        efficiency = efficiency,
-    ) == ScoreConfidence.BUILDING
-}
-
-/**
- * Short "it's coming, not broken" caption for an unscored tile on TODAY only (#527, extended for H10).
- * Rest fills in after a night's sleep; Effort fills in once cardio load is logged; the overnight vitals
- * (Blood Oxygen) and the on-device Steps fill in over the next few nights / today's wear; Charge needs a
- * few nights to learn your baseline. Returns null off-today so a navigated PAST day with no score
- * honestly stays a bare dash (missing data, not mid-calibration) — mirrors the recoveryCalibration
- * today-only rule the Charge tile uses. Each call site only reaches here when the value is genuinely
- * absent, so the hint never overwrites a real reading. No em-dashes (house style). Pure + unit-tested.
+ * Short "it's coming, not broken" caption for an unscored Effort/Rest tile on TODAY only (#527). Rest
+ * fills in after a night's sleep; Effort fills in once cardio load is logged. Returns null off-today so
+ * a navigated PAST day with no score honestly stays a bare dash (missing data, not mid-calibration) —
+ * mirrors the recoveryCalibration today-only rule the Charge tile uses. Pure + unit-tested. Mirrors the
+ * iOS buildingHint(_:). Call sites only reach here when the score is genuinely absent.
  */
 internal fun buildingHint(metric: KeyMetric, isToday: Boolean): String? {
     if (!isToday) return null
     return when (metric) {
         KeyMetric.REST -> "Building, wear it tonight"
         KeyMetric.EFFORT -> "Building, moves as you do"
-        // H10: an unscored Charge today that ISN'T mid-calibration and has nothing to carry — say what's
-        // needed rather than a bare "No Data". (The "Calibrating N of 4" copy still owns the calibrating
-        // case at the call site; this only shows once there's genuinely nothing.)
-        KeyMetric.CHARGE -> "Building, wear it tonight"
-        // H10: the overnight blood-oxygen reading builds from sleep, like the other in-sleep vitals.
-        KeyMetric.BLOOD_OXYGEN -> "Building, wear it tonight"
-        // H10: on-device steps fill in across today as you move (5/MG counter / imported HC).
-        KeyMetric.STEPS -> "Building, moves as you do"
         else -> null
     }
 }

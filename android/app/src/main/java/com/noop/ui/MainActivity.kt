@@ -216,16 +216,6 @@ object NoopPrefs {
         of(context).edit().putBoolean(KEY_HR_BROADCAST, enabled).apply()
     }
 
-    /** "Buzz WHOOP 4" (#536): arm the strap's firmware alarm at the phone smart alarm's earliest wake
-     *  time, so the strap buzzes first and the OS alarm fires at the hard deadline as backup. Default OFF. */
-    const val KEY_BUZZ_WHOOP4_WITH_ALARM = "noop.buzzWhoop4WithAlarm"
-    fun buzzWhoop4WithAlarm(context: Context): Boolean =
-        of(context).getBoolean(KEY_BUZZ_WHOOP4_WITH_ALARM, false)
-
-    fun setBuzzWhoop4WithAlarm(context: Context, enabled: Boolean) {
-        of(context).edit().putBoolean(KEY_BUZZ_WHOOP4_WITH_ALARM, enabled).apply()
-    }
-
     /** Launcher-icon preference (v3 "Titanium & Gold"). false = machined-titanium (.IconDefault,
      *  the default); true = blued/dark-blue titanium (.IconNavy). The actual swap is done by
      *  enabling exactly one of the two <activity-alias> entries via PackageManager — this bool just
@@ -336,32 +326,6 @@ object NoopPrefs {
     fun setSmartAlarmWeekdays(context: Context, days: Set<Int>) {
         val clean = days.filter { it in 1..7 }.map { it.toString() }.toSet()
         of(context).edit().putStringSet(KEY_SMART_ALARM_WEEKDAYS, clean).apply()
-    }
-
-    /** Per-weekday wake-time OVERRIDES (reimpl of @MumiZed's PR #554): a map of Calendar.DAY_OF_WEEK
-     *  (1=Sun…7=Sat) → minute-of-day. A day with no entry uses the default [smartAlarmMinutes]. Stored as
-     *  a "dow:minute" string set; only valid days (1…7) and minutes [0,1440) survive a load, so a corrupt
-     *  entry can never schedule a bogus time. Empty = no overrides (the pre-#554 behaviour). */
-    const val KEY_SMART_ALARM_OVERRIDES = "noop.smartAlarmDayOverrides"
-
-    fun smartAlarmDayOverrides(context: Context): Map<Int, Int> =
-        of(context).getStringSet(KEY_SMART_ALARM_OVERRIDES, emptySet())
-            ?.mapNotNull { entry ->
-                val parts = entry.split(":")
-                if (parts.size != 2) return@mapNotNull null
-                val dow = parts[0].toIntOrNull() ?: return@mapNotNull null
-                val min = parts[1].toIntOrNull() ?: return@mapNotNull null
-                if (dow !in 1..7 || min !in 0 until 24 * 60) return@mapNotNull null
-                dow to min
-            }?.toMap() ?: emptyMap()
-
-    fun setSmartAlarmDayOverrides(context: Context, overrides: Map<Int, Int>) {
-        val clean = overrides
-            .filterKeys { it in 1..7 }
-            .filterValues { it in 0 until 24 * 60 }
-            .map { (dow, min) -> "$dow:$min" }
-            .toSet()
-        of(context).edit().putStringSet(KEY_SMART_ALARM_OVERRIDES, clean).apply()
     }
 
     /** HR-zone haptic coaching: buzz the strap on entering the top zone (ease off) and — when the

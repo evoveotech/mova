@@ -84,6 +84,14 @@ object Baselines {
      *  EXACT same key string as the iOS UserDefaults key. */
     const val hrvBaselineEpochKey: String = "noop.hrvBaselineEpoch"
 
+    /** SharedPreferences key for the manual RECOVERY-baseline recalibration epoch (epoch SECONDS).
+     *  0 / absent = no recalibration. The Charge-wide sibling of [hrvBaselineEpochKey]: HRV (the
+     *  dominant Charge driver) re-anchors on its own epoch today, while the resting-HR / respiration /
+     *  skin-temp baselines that also feed Charge re-anchor on THIS epoch. The Settings "Recalibrate
+     *  Charge baseline" button writes BOTH keys to now (see [recalibrateRecoveryBaselines]) so the whole
+     *  Charge build-up restarts cleanly. EXACT same key string as the iOS UserDefaults key. */
+    const val recoveryBaselineEpochKey: String = "noop.recoveryBaselineEpoch"
+
     /** Default per-metric configurations (HRV, resting HR, respiration, skin temp). */
     val metricCfg: Map<String, MetricCfg> = mapOf(
         "hrv" to MetricCfg(
