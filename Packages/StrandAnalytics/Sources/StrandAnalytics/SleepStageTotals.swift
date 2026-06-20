@@ -361,59 +361,32 @@ public enum SleepStageTotals {
     public static func dailyAggregateHonoringEdits(
         detected: [(startTs: Int, stagesJSON: String?)],
         edited: [Int: String?],
-        manual: [(startTs: Int, stagesJSON: String?)] = [],
-        // The block's effective onset (a wake/bed edit moves end, not the detected start key) plus the
-        // device's UTC offset, so the MAIN-NIGHT pick reads the user's local clock. When a caller can't
-        // supply onsets, leave nil and the legacy SUM-of-all-blocks behaviour is preserved (no regression
-        // for older callers); the day rollup passes them so the daily total matches the Sleep tab. (#525)
-        onsetByStart: [Int: Int]? = nil,
-        offsetSec: Int = 0,
-        // The learned habitual midsleep (local time-of-day seconds) so the scored pick aligns to the
-        // user's real bedtime, not a fixed clock band. nil = cold-start (fall back to the overnight-band
-        // bonus). Existing callers compile unchanged. (#547)
-        habitualMidsleepSec: Int? = nil
+        manual: [(startTs: Int, stagesJSON: String?)] = []
     ) -> (sleep: DailySleep, editApplied: Bool)? {
         // Substitute an edited block's stages ONLY when the edit has usable (non-nil) stages — an edit
         // that reshaped to nil must fall back to the detected stages, never drop the block (which would
         // collapse the night's sleep total). `editApplied` likewise reflects a real substitution. We keep
         // each block's identity (its startTs + effective stages) so the main-night pick can run after.
         var applied = false
-        // (startTs, effective stages) for every block on the day — detected (edit-substituted) then any
-        // twinless manual block UNIONED in. Identity is preserved for the main-night selection.
-        var blocks: [(startTs: Int, stagesJSON: String?)] = detected.map { d in
+        var effective: [String?] = detected.map { d in
             if let stages = edited[d.startTs] ?? nil {   // flatten String?? → String?, then require non-nil
                 applied = true
                 return (startTs: d.startTs, stagesJSON: stages)
             }
             return (startTs: d.startTs, stagesJSON: d.stagesJSON)
         }
-        // Union: a user-added block the detector never found (no detected twin) must still be on the day
-        // so the main-night pick (or the legacy sum) sees it — otherwise a manually-logged nap is dropped.
-        // Match on the stable startTs and add ONLY rows absent from `detected`, with usable stages.
+        // Union: a user-added block the detector never found (no detected twin) must still fold its
+        // minutes into the day, otherwise a manually-logged nap is silently dropped from Rest. Match on
+        // the stable startTs and add ONLY rows absent from `detected` (so a detector-found block already
+        // summed above is never double-counted), and only when the block has usable (non-nil) stages.
         let detectedStarts = Set(detected.map(\.startTs))
         for m in manual where !detectedStarts.contains(m.startTs) {
             if let stages = m.stagesJSON {
-                blocks.append((startTs: m.startTs, stagesJSON: stages))
+                effective.append(stages)
                 applied = true
             }
         }
-        // Canonical per-day total (#525): when the caller supplies block onsets, the daily figure is the
-        // MAIN NIGHT only (the longest, overnight-preferring block — the SAME block the Sleep tab shows),
-        // so Intelligence / Sleep Need / the debt ledger / the card all read the same number as the Sleep
-        // tab. Nap blocks stay their own session rows elsewhere; they are NOT summed into this figure.
-        // No onsets supplied → the legacy sum-of-all-blocks total (older callers unchanged).
-        if let onsetByStart {
-            // Pick by the same LEARNED-TIMING score the Sleep tab uses (asleep minutes + alignment bonus,
-            // measured by each block's decoded in-bed span) and report ONLY that block's totals as the
-            // day's figure. A day's naps are unaffected here; they remain their own session rows.
-            if let idx = mainNightIndexByStages(blocks, onsetByStart: onsetByStart, offsetSec: offsetSec,
-                                                habitualMidsleepSec: habitualMidsleepSec),
-               let agg = dailyAggregate([blocks[idx].stagesJSON]) {
-                return (agg, applied)
-            }
-            return nil
-        }
-        guard let agg = dailyAggregate(blocks.map(\.stagesJSON)) else { return nil }
+        guard let agg = dailyAggregate(effective) else { return nil }
         return (agg, applied)
     }
 

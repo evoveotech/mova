@@ -385,7 +385,6 @@ fun SleepScreen(
                 },
                 onPickNightDate = onPickNightDate,
                 napBlocks = night?.napBlocks ?: emptyList(),
-                habitualMidsleepSec = habitualMidsleep,
             )
             if (model != null) {
                 Spacer(Modifier.height(Metrics.selectorTopUp))
@@ -544,10 +543,6 @@ private fun Hero(
     onAddNap: (Long, Long) -> Unit = { _, _ -> },
     onPickNightDate: ((LocalDate) -> Unit)? = null,
     napBlocks: List<SleepSession> = emptyList(),
-    // The LEARNED habitual midsleep the engine threaded into the daily total, passed to the main-night
-    // selector so the "why this is your main sleep" reason matches the block the hero shows — for a
-    // shift/late sleeper too. null = cold-start band. Mirrors iOS SleepView.habitualMidsleepSec. (C1)
-    habitualMidsleepSec: Long? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         NightNavHeader(nightOffset, lastIndex, clock, onNavigate, session, onUpdateTimes, onDeleteSession, onAddNap, onPickNightDate)
@@ -628,7 +623,6 @@ private fun Hero(
                 naps = napBlocks,
                 onEditNapTimes = onUpdateTimes,
                 onDeleteNap = onDeleteSession,
-                habitualMidsleepSec = habitualMidsleepSec,
             )
         }
     }
@@ -648,9 +642,6 @@ private fun NapsCard(
     naps: List<SleepSession>,
     onEditNapTimes: (SleepSession, Long, Long) -> Unit,
     onDeleteNap: (SleepSession) -> Unit,
-    // The LEARNED habitual midsleep, fed to the main-night selector so the "why this is your main sleep"
-    // reason matches the block the hero shows. null = cold-start band. Mirrors iOS SleepView. (C1)
-    habitualMidsleepSec: Long? = null,
 ) {
     val mainMin = (main.endTs - main.effectiveStartTs) / 60.0
     val napMin = naps.sumOf { (it.endTs - it.effectiveStartTs) / 60.0 }
@@ -680,88 +671,7 @@ private fun NapsCard(
                     }
                 }
             }
-            // Provenance (C4) + the "why this is your main sleep" explainer (C1). The badge names the REAL
-            // per-day merge winner; the info affordance reveals the foundation reason for the pick. Mirrors
-            // iOS SleepView.mainSleepFooter. (spec 2026-06-20 C1/C4)
-            Box(Modifier.fillMaxWidth().height(Metrics.divider).background(Palette.hairline))
-            MainSleepFooter(main = main, naps = naps, habitualMidsleepSec = habitualMidsleepSec)
         }
-    }
-}
-
-/**
- * The Naps card footer: the night's provenance badge (the REAL per-day merge winner) next to a tappable
- * "Why this sleep?" affordance that reveals the foundation [SleepStageTotals.MainNightReason] copy inline,
- * so the pick is explainable on the spot. The reason words + the provenance wording are IDENTICAL to iOS
- * SleepView.mainSleepFooter/whyPopover. Compose has no anchored popover idiom here, so the reveal is an
- * inline disclosure — the COPY and LOGIC match Swift exactly, only the reveal chrome differs.
- * (spec 2026-06-20 C1/C4)
- */
-@Composable
-private fun MainSleepFooter(
-    main: SleepSession,
-    naps: List<SleepSession>,
-    habitualMidsleepSec: Long?,
-) {
-    val reason = mainSleepReasonText(listOf(main) + naps, habitualMidsleepSec)
-    // C4 — the real merge winner, the SAME wording the By-Day badge uses ("On-device" / "Whoop" /
-    // "Apple Health"), keyed on the main block's source. Mirrors iOS SleepView.nightSource.
-    val (sourceText, sourceTint) = daySourceBadge(main.deviceId)
-    var showWhy by remember(main.startTs) { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space10)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SourceBadge(text = sourceText, tint = sourceTint)
-            Spacer(Modifier.weight(1f))
-            if (reason != null) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    modifier = Modifier
-                        .clickable { showWhy = !showWhy }
-                        .semantics { contentDescription = "Why this is your main sleep" },
-                ) {
-                    Icon(
-                        Icons.Filled.Info,
-                        contentDescription = null,
-                        tint = Palette.restColor,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text("Why this sleep?", style = NoopType.footnote, color = Palette.restColor)
-                }
-            }
-        }
-        if (showWhy && reason != null) {
-            Text("About your main sleep", style = NoopType.subhead, color = Palette.textPrimary)
-            Text(reason, style = NoopType.footnote, color = Palette.textSecondary)
-        }
-    }
-}
-
-/**
- * The verbatim "why this is your main sleep" reason for the day's [blocks], with {DUR} filled as "Xh Ym"
- * from the chosen block's asleep duration — driven entirely by the foundation [SleepStageTotals.MainNightReason]
- * so the explainer states exactly what the selector decided (never a re-derived guess). Resolved via the
- * SAME [SleepStageTotals.mainNightSelection] API the analytics pick uses, with the SAME learned habitual
- * the hero used, so the words match the block the hero shows. null only when the day has no blocks. The
- * copy is byte-identical to iOS SleepView.mainSleepReasonText. (spec 2026-06-20 C1)
- */
-internal fun mainSleepReasonText(blocks: List<SleepSession>, habitualMidsleepSec: Long?): String? {
-    val sel = SleepStageTotals.mainNightSelection(
-        blocks.map { SleepStageTotals.NightBlock(it.effectiveStartTs, it.endTs) },
-        uiTzOffsetSec(),
-        habitualMidsleepSec,
-    ) ?: return null
-    // Round to whole minutes for "Xh Ym", matching Swift durationText(sel.asleepMinutes).
-    val dur = durationText(sel.asleepSec / 60.0)
-    return when (sel.reason) {
-        SleepStageTotals.MainNightReason.onlyBlock ->
-            "This is your only sleep block today."
-        SleepStageTotals.MainNightReason.longest ->
-            "Picked as your main sleep because it was your longest block ($dur)."
-        SleepStageTotals.MainNightReason.longestNearUsual ->
-            "Picked as your main sleep because it was your longest block ($dur), near your usual bedtime."
-        SleepStageTotals.MainNightReason.alignedToUsual ->
-            "Picked as your main sleep because it started near your usual sleep time."
     }
 }
 
@@ -788,69 +698,33 @@ private fun NapRow(
     var editingStart by remember(nap.startTs) { mutableStateOf(false) }
     var editingEnd by remember(nap.startTs) { mutableStateOf(false) }
     var pendingStart by remember(nap.startTs) { mutableStateOf(0L) }
-    // C1 — "why this is a nap" explainer: everything other than the chosen main block is logged as a nap,
-    // with the Edit next-step. Inline disclosure (Compose has no anchored popover here); the COPY matches
-    // iOS SleepView.whyPopover(napSuffix:) exactly. (spec 2026-06-20)
-    var showWhy by remember(nap.startTs) { mutableStateOf(false) }
     val window = "${clockTimeLabel(nap.effectiveStartTs)}–${clockTimeLabel(nap.endTs)}"
     val durMin = (nap.endTs - nap.effectiveStartTs) / 60.0
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space10)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // A11Y: the row's readable label lives on the NON-actionable leading content (decorative
-            // icon + window/duration text) as a single merged node, so the three action IconButtons
-            // below stay individually focusable with their own contentDescriptions (TalkBack-reachable).
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = "Nap $window, ${durationText(durMin)}"
-                    },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Filled.Bedtime, contentDescription = null, tint = Palette.restColor, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(Metrics.space10))
-                Column {
-                    Text(window, style = NoopType.body, color = Palette.textPrimary)
-                    Text(durationText(durMin), style = NoopType.overline, color = Palette.textTertiary)
-                }
-            }
-            // Each action gets a 48dp IconButton touch target and keeps its own contentDescription.
-            IconButton(onClick = { showWhy = !showWhy }) {
-                Icon(
-                    Icons.Filled.Info,
-                    contentDescription = "Why this is logged as a nap",
-                    tint = Palette.restColor,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            IconButton(onClick = { editingStart = true }) {
-                Icon(
-                    Icons.Filled.Edit,
-                    contentDescription = if (nap.userEdited) "Edit nap times (edited)" else "Edit nap times",
-                    tint = Palette.restColor,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            IconButton(onClick = { onDeleteNap(nap) }) {
-                Icon(
-                    Icons.Filled.DeleteOutline,
-                    contentDescription = "Delete this nap",
-                    tint = Palette.textTertiary,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) { contentDescription = "Nap $window, ${durationText(durMin)}" },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.Bedtime, contentDescription = null, tint = Palette.restColor, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(Metrics.space10))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(window, style = NoopType.body, color = Palette.textPrimary)
+            Text(durationText(durMin), style = NoopType.overline, color = Palette.textTertiary)
         }
-        if (showWhy) {
-            Text("About this nap", style = NoopType.subhead, color = Palette.textPrimary)
-            Text(
-                "Logged as a nap. Wrong? Tap Edit to adjust your sleep and wake times.",
-                style = NoopType.footnote,
-                color = Palette.textTertiary,
-            )
-        }
+        Icon(
+            Icons.Filled.Edit,
+            contentDescription = if (nap.userEdited) "Edit nap times (edited)" else "Edit nap times",
+            tint = Palette.restColor,
+            modifier = Modifier.size(18.dp).clickable { editingStart = true },
+        )
+        Spacer(Modifier.width(Metrics.space12))
+        Icon(
+            Icons.Filled.DeleteOutline,
+            contentDescription = "Delete this nap",
+            tint = Palette.textTertiary,
+            modifier = Modifier.size(18.dp).clickable { onDeleteNap(nap) },
+        )
     }
 
     // Edit step 1 — nap START time-of-day, kept on the nap's own calendar day (only the hour/minute move).
@@ -901,520 +775,6 @@ private fun NapRow(
             dialog.show()
             onDispose { runCatching { dialog.dismiss() } }
         }
-    }
-}
-
-/**
- * The hero hypnogram strip plus an optional onset · midpoint · wake time axis. Mirrors the Swift
- * Hypnogram(showsTimeAxis:): a proportional stage strip with a per-segment WIDTH floor (so a brief
- * stage — especially a short Awake blip — reads as a rounded block, not a hairline tick), three
- * faint vertical hairlines at frac 0 / 0.5 / 1.0, and a clock-label row underneath. The axis only
- * appears when the session supplies onset/wake timestamps; otherwise this is just the floored strip.
- * Presentation-only — the segment weights and stage→colour mapping are unchanged.
- */
-@Composable
-private fun HypnogramWithAxis(
-    stages: List<Pair<String, Float>>,
-    onsetTs: Long?,
-    wakeTs: Long?,
-) {
-    val showsAxis = onsetTs != null && wakeTs != null
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space6)) {
-        Canvas(modifier = Modifier.fillMaxWidth().height(Metrics.stageStripHeight)) {
-            val w = size.width
-            val h = size.height
-            if (w <= 0f || h <= 0f) return@Canvas
-
-            // Inset well so the strip reads as a recessed track (matches the shared Hypnogram).
-            drawLine(
-                color = Palette.surfaceInset,
-                start = Offset(0f, h / 2f),
-                end = Offset(w, h / 2f),
-                strokeWidth = h,
-                cap = StrokeCap.Round,
-            )
-
-            val weights = stages.map { it.second }.map { if (it.isFinite() && it > 0f) it else 0f }
-            val total = weights.sum()
-            if (stages.isEmpty() || total <= 0f) return@Canvas
-
-            // WIDTH floor: a segment narrower than this reads as a tick. Floor it to ~one strip-height
-            // square so short stages are legible blocks (the Android analogue of the Swift band-min
-            // thickness). Stretches sub-floor stages slightly; proportions of normal stages are intact.
-            val minSegW = h
-            val gap = if (stages.size > 1) 1.5f else 0f
-            var x = 0f
-            stages.forEachIndexed { i, (name, _) ->
-                val rawW = w * (weights[i] / total)
-                if (rawW <= 0f) return@forEachIndexed
-                val segW = maxOf(rawW, minSegW)
-                val drawW = (segW - if (i < stages.size - 1) gap else 0f).coerceAtLeast(0f)
-                if (drawW > 0f) {
-                    val cap = (h / 2f).coerceAtMost(drawW / 2f)
-                    drawLine(
-                        color = stageColorFor(name),
-                        start = Offset(x + cap, h / 2f),
-                        end = Offset((x + drawW - cap).coerceAtLeast(x + cap), h / 2f),
-                        strokeWidth = h,
-                        cap = StrokeCap.Round,
-                    )
-                }
-                x += segW
-            }
-
-            // Time-axis vertical hairlines: onset · midpoint · wake.
-            if (showsAxis) {
-                listOf(0f, 0.5f, 1f).forEach { frac ->
-                    val hx = w * frac
-                    drawLine(
-                        color = Palette.hairline,
-                        start = Offset(hx, 0f),
-                        end = Offset(hx, h),
-                        strokeWidth = 1f,
-                    )
-                }
-            }
-        }
-        if (showsAxis && onsetTs != null && wakeTs != null) {
-            val onset = clockTimeLabel(onsetTs)
-            val mid = clockTimeLabel((onsetTs + wakeTs) / 2L)
-            val wake = clockTimeLabel(wakeTs)
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    onset,
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                    textAlign = TextAlign.Start,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    mid,
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                    textAlign = TextAlign.Center,
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    wake,
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                    textAlign = TextAlign.End,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-    }
-}
-
-/** Map a stage name to its design-system sleep tone (case-insensitive) — local to this screen so the
- *  hero strip needn't reach into Charts.kt's private helper. */
-private fun stageColorFor(name: String): Color = when (name.trim().lowercase()) {
-    "deep" -> Palette.sleepDeep
-    "rem" -> Palette.sleepREM
-    "light" -> Palette.sleepLight
-    "awake", "wake" -> Palette.sleepAwake
-    else -> Palette.sleepLight
-}
-
-/**
- * "Asleep / Woke" — the fell-asleep and woke clock times for the navigated night, read off the
- * session's onset (startTs) and wake (endTs) timestamps, each with a moon / sun glyph. Sits in the
- * hero between the night-nav header and the stage card so the two times people glance for first are
- * always visible, not truncated in the header caption. On-brand (surfaceRaised block, tokens) and
- * combined into one TalkBack element. Mirrors iOS SleepView.sleepWindowRow (PR #289).
- */
-@Composable
-private fun SleepWindowRow(session: SleepSession) {
-    val asleep = clockTimeLabel(session.effectiveStartTs)
-    val woke = clockTimeLabel(session.endTs)
-    // A frosted Rest-tinted card (was a flat surfaceRaised block) so the window row sits in the
-    // same colour world as the rest of the screen. Bevel treatment — content unchanged.
-    NoopCard(
-        modifier = Modifier.semantics(mergeDescendants = true) {
-            contentDescription = "Fell asleep at $asleep, woke at $woke"
-        },
-        padding = Metrics.space14,
-        tint = Palette.restColor,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SleepTime(icon = Icons.Filled.Bedtime, label = "Asleep", value = asleep)
-            Spacer(Modifier.width(Metrics.space12))
-            Box(
-                modifier = Modifier
-                    .height(30.dp)
-                    .width(Metrics.divider)
-                    .background(Palette.hairline),
-            )
-            Spacer(Modifier.width(Metrics.space12))
-            SleepTime(icon = Icons.Filled.WbSunny, label = "Woke", value = woke)
-            Spacer(Modifier.weight(1f))
-        }
-    }
-}
-
-@Composable
-private fun SleepTime(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: String) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(Metrics.space10),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            icon,
-            contentDescription = null, // row carries the combined description
-            tint = Palette.restColor,
-            modifier = Modifier.size(20.dp),
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space2)) {
-            Overline(label, color = Palette.textTertiary)
-            Text(value, style = NoopType.number(22f), color = Palette.textPrimary, maxLines = 1)
-        }
-    }
-}
-
-/**
- * Hero header with ◀/▶ to browse past nights plus an accent-tinted center block that
- * mirrors the Today page's date-nav: tapping the block opens a [DatePickerDialog] to jump
- * to any night by date, and the edit-pen icon opens a chooser to adjust the session's
- * bed/wake times via [TimePickerDialog]. ◀ goes older (offset+1), ▶ newer; each is disabled
- * at its bound — tinted tertiary when disabled, accent when active. (#160)
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun NightNavHeader(
-    offset: Int,
-    lastIndex: Int,
-    clock: String?,
-    onNavigate: (Int) -> Unit,
-    session: SleepSession? = null,
-    onUpdateTimes: (SleepSession, Long, Long) -> Unit = { _, _, _ -> },
-    onDeleteSession: (SleepSession) -> Unit = {},
-    onAddNap: (Long, Long) -> Unit = { _, _ -> },
-    onPickNightDate: ((LocalDate) -> Unit)? = null,
-) {
-    val canGoOlder = offset < lastIndex
-    val canGoNewer = offset > 0
-    val context = LocalContext.current
-    var showTimeChoice by remember { mutableStateOf(false) }
-    var showDeleteConfirm by remember { mutableStateOf(false) }
-    var editingBed by remember { mutableStateOf(false) }
-    var editingWake by remember { mutableStateOf(false) }
-    var showDatePicker by remember { mutableStateOf(false) }
-    // Manual nap add (#508): pick a start time, then an end time; both anchored to THIS night's wake day
-    // so the new nap lands on the right day. napStartTs holds the chosen start between the two pickers.
-    var addingNapStart by remember { mutableStateOf(false) }
-    var addingNapEnd by remember { mutableStateOf(false) }
-    var napStartTs by remember { mutableStateOf(0L) }
-
-    // Step 1 of the time edit: pick which end of the night to adjust (bedtime or wake-up).
-    if (showTimeChoice && session != null) {
-        val timeFmt = SimpleDateFormat("HH:mm", Locale.US)
-        val bedText = timeFmt.format(Date(session.effectiveStartTs * 1000L))
-        val wakeText = timeFmt.format(Date(session.endTs * 1000L))
-        val blockShape2 = RoundedCornerShape(Metrics.cornerSm)
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { showTimeChoice = false },
-            containerColor = Palette.surfaceRaised,
-            titleContentColor = Palette.textPrimary,
-            textContentColor = Palette.textSecondary,
-            title = { Text("Adjust sleep times", style = NoopType.headline) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(Metrics.space6)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(blockShape2)
-                            .background(Palette.surfaceOverlay)
-                            .clickable { showTimeChoice = false; editingBed = true }
-                            .padding(horizontal = Metrics.space16, vertical = Metrics.space14),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Overline("Bedtime", color = Palette.textTertiary)
-                            Spacer(Modifier.height(Metrics.space4))
-                            Text(bedText, style = NoopType.headline, color = Palette.textPrimary)
-                        }
-                        Icon(Icons.Filled.Edit, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(20.dp))
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(blockShape2)
-                            .background(Palette.surfaceOverlay)
-                            .clickable { showTimeChoice = false; editingWake = true }
-                            .padding(horizontal = Metrics.space16, vertical = Metrics.space14),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Overline("Wake-up", color = Palette.textTertiary)
-                            Spacer(Modifier.height(Metrics.space4))
-                            Text(wakeText, style = NoopType.headline, color = Palette.textPrimary)
-                        }
-                        Icon(Icons.Filled.Edit, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(20.dp))
-                    }
-                }
-            },
-            confirmButton = {},
-        )
-    }
-
-    // Bed-time picker — keeps the original calendar date, only moves the hour/minute. Pre-fills from
-    // the EFFECTIVE onset so re-editing an already-corrected night starts from the edited bedtime, and
-    // the new onset is passed through onUpdateTimes (which stores it in startTsAdjusted). (PR #395)
-    if (editingBed && session != null) {
-        val startCal = Calendar.getInstance().apply { timeInMillis = session.effectiveStartTs * 1000L }
-        DisposableEffect(Unit) {
-            val dialog = TimePickerDialog(
-                context,
-                { _, h, m ->
-                    val cal = Calendar.getInstance().apply {
-                        timeInMillis = session.effectiveStartTs * 1000L
-                        set(Calendar.HOUR_OF_DAY, h); set(Calendar.MINUTE, m)
-                    }
-                    onUpdateTimes(session, cal.timeInMillis / 1000L, session.endTs)
-                    editingBed = false
-                },
-                startCal.get(Calendar.HOUR_OF_DAY),
-                startCal.get(Calendar.MINUTE),
-                true,
-            ).apply { setTitle("Bedtime") }
-            dialog.setOnDismissListener { editingBed = false }
-            dialog.show()
-            onDispose { runCatching { dialog.dismiss() } }
-        }
-    }
-
-    // Wake-up time picker — TIME-ONLY; its calendar day is always DERIVED from bedtime, never the
-    // original detected wake day. Picking a wake time-of-day lands it on the FIRST occurrence strictly
-    // after the effective bed instant (within 24h), so a 23:00→07:00 night resolves 07:00 to the next
-    // morning and an evening nap resolves to the same evening. An independent wake date was what let an
-    // edit silently re-bucket a night onto the wrong day (selectNight keys the day off endTs) and split
-    // its stages/totals across two days — the edit-scramble half of #406. Mirrors the iOS sleep-edit
-    // cross-day constraint (SleepView.SleepTimeEditor.resolvedWake).
-    if (editingWake && session != null) {
-        val endCal = Calendar.getInstance().apply { timeInMillis = session.endTs * 1000L }
-        DisposableEffect(Unit) {
-            val dialog = TimePickerDialog(
-                context,
-                { _, h, m ->
-                    // Land the picked hour:minute on the first instant strictly after bed: start at the
-                    // bed day, set the time-of-day, then roll forward one day if that is at or before bed
-                    // (keeps wake inside (bed, bed+24h], matching iOS's nextDate(after: bed+60s)).
-                    val bedTs = session.effectiveStartTs
-                    val cal = Calendar.getInstance().apply {
-                        timeInMillis = bedTs * 1000L
-                        set(Calendar.HOUR_OF_DAY, h); set(Calendar.MINUTE, m)
-                        set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-                        if (timeInMillis / 1000L <= bedTs) add(Calendar.DAY_OF_MONTH, 1)
-                    }
-                    // Pass the EFFECTIVE onset so a wake-only edit preserves a previously-edited
-                    // bedtime (startTsAdjusted) rather than resetting it to the detected startTs. (PR #395)
-                    onUpdateTimes(session, bedTs, cal.timeInMillis / 1000L)
-                    editingWake = false
-                },
-                endCal.get(Calendar.HOUR_OF_DAY),
-                endCal.get(Calendar.MINUTE),
-                true,
-            ).apply { setTitle("Wake-up time") }
-            dialog.setOnDismissListener { editingWake = false }
-            dialog.show()
-            onDispose { runCatching { dialog.dismiss() } }
-        }
-    }
-
-    // Date jump — capped at today so a future night can't be selected.
-    if (showDatePicker && onPickNightDate != null) {
-        val cal = session?.let { Calendar.getInstance().apply { timeInMillis = it.effectiveStartTs * 1000L } }
-            ?: Calendar.getInstance()
-        DisposableEffect(Unit) {
-            val dialog = DatePickerDialog(
-                context,
-                { _, year, month, day ->
-                    onPickNightDate(LocalDate.of(year, month + 1, day))
-                    showDatePicker = false
-                },
-                cal.get(Calendar.YEAR),
-                cal.get(Calendar.MONTH),
-                cal.get(Calendar.DAY_OF_MONTH),
-            ).apply {
-                datePicker.maxDate = System.currentTimeMillis()
-                setOnDismissListener { showDatePicker = false }
-            }
-            dialog.show()
-            onDispose { runCatching { dialog.dismiss() } }
-        }
-    }
-
-    // Manual nap (#508) step 1: pick the nap's START time, anchored to the night's wake DAY (a natural
-    // place to look for a missed daytime nap). Defaults to ~1h after the night's wake.
-    if (addingNapStart && session != null) {
-        val anchorTs = session.endTs + 3_600L
-        val startCal = Calendar.getInstance().apply { timeInMillis = anchorTs * 1000L }
-        DisposableEffect(Unit) {
-            val dialog = TimePickerDialog(
-                context,
-                { _, h, m ->
-                    val cal = Calendar.getInstance().apply {
-                        timeInMillis = anchorTs * 1000L
-                        set(Calendar.HOUR_OF_DAY, h); set(Calendar.MINUTE, m)
-                        set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-                    }
-                    napStartTs = cal.timeInMillis / 1000L
-                    addingNapStart = false
-                    addingNapEnd = true
-                },
-                startCal.get(Calendar.HOUR_OF_DAY),
-                startCal.get(Calendar.MINUTE),
-                true,
-            ).apply { setTitle("Nap started") }
-            dialog.setOnDismissListener { addingNapStart = false }
-            dialog.show()
-            onDispose { runCatching { dialog.dismiss() } }
-        }
-    }
-
-    // Manual nap (#508) step 2: pick the nap's END time — TIME-ONLY, its day DERIVED from the chosen start
-    // (first instant strictly after start, within 24h), mirroring the wake-edit cross-day constraint so a
-    // nap can't be re-bucketed onto the wrong day. Then hand (start, end) to onAddNap.
-    if (addingNapEnd && napStartTs > 0L) {
-        val endCal = Calendar.getInstance().apply { timeInMillis = (napStartTs + 30 * 60L) * 1000L }
-        DisposableEffect(Unit) {
-            val dialog = TimePickerDialog(
-                context,
-                { _, h, m ->
-                    val startTs = napStartTs
-                    val cal = Calendar.getInstance().apply {
-                        timeInMillis = startTs * 1000L
-                        set(Calendar.HOUR_OF_DAY, h); set(Calendar.MINUTE, m)
-                        set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-                        if (timeInMillis / 1000L <= startTs) add(Calendar.DAY_OF_MONTH, 1)
-                    }
-                    onAddNap(startTs, cal.timeInMillis / 1000L)
-                    addingNapEnd = false
-                    napStartTs = 0L
-                },
-                endCal.get(Calendar.HOUR_OF_DAY),
-                endCal.get(Calendar.MINUTE),
-                true,
-            ).apply { setTitle("Nap ended") }
-            dialog.setOnDismissListener { addingNapEnd = false }
-            dialog.show()
-            onDispose { runCatching { dialog.dismiss() } }
-        }
-    }
-
-    val nightLabel = when (offset) {
-        0 -> "Last night"
-        1 -> "1 night ago"
-        else -> "$offset nights ago"
-    }
-    val blockShape = RoundedCornerShape(Metrics.cornerSm)
-    val clockParts = clock?.split(" · ", limit = 2)
-    val dateLabel = clockParts?.getOrNull(0)
-    val timeLabel = clockParts?.getOrNull(1)
-
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space6)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Metrics.selectorSpacing),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = { if (canGoOlder) onNavigate(offset + 1) }, enabled = canGoOlder) {
-                Icon(Icons.Filled.ChevronLeft, contentDescription = "Previous night", tint = if (canGoOlder) Palette.accent else Palette.textTertiary)
-            }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(blockShape)
-                    // Clean material surface (matches DayNavBar) — no gold wash behind the date;
-                    // the gold pop lives only on the date text below.
-                    .background(Palette.surfaceInset)
-                    .border(Metrics.divider, Palette.hairline, blockShape)
-                    .clickable(enabled = onPickNightDate != null, onClickLabel = "Pick night date") { showDatePicker = true }
-                    .padding(vertical = Metrics.selectorPadding, horizontal = Metrics.selectorPadding),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(nightLabel, style = NoopType.caption, color = Palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (dateLabel != null) {
-                    Text(dateLabel, style = NoopType.captionNumber, color = Palette.accentHover, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            IconButton(onClick = { if (canGoNewer) onNavigate(offset - 1) }, enabled = canGoNewer) {
-                Icon(Icons.Filled.ChevronRight, contentDescription = "Next night", tint = if (canGoNewer) Palette.accent else Palette.textTertiary)
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                timeLabel ?: clock ?: "—",
-                style = NoopType.captionNumber,
-                color = Palette.accent,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (session != null) {
-                Spacer(Modifier.width(Metrics.space6))
-                Icon(
-                    Icons.Filled.Edit,
-                    contentDescription = "Adjust sleep times",
-                    tint = Palette.textTertiary,
-                    modifier = Modifier.size(14.dp).clickable { showTimeChoice = true },
-                )
-                Spacer(Modifier.width(Metrics.space12))
-                Icon(
-                    Icons.Filled.DeleteOutline,
-                    contentDescription = "Delete this sleep session",
-                    tint = Palette.textTertiary,
-                    modifier = Modifier.size(14.dp).clickable { showDeleteConfirm = true },
-                )
-                // Add a missed nap as its OWN session (#508) — staged from raw, never folded into this
-                // night's main sleep. Two pickers (start → end), the end day derived from the start.
-                Spacer(Modifier.width(Metrics.space12))
-                Icon(
-                    Icons.Filled.Add,
-                    contentDescription = "Add a nap",
-                    tint = Palette.textTertiary,
-                    modifier = Modifier.size(14.dp).clickable { addingNapStart = true },
-                )
-            }
-        }
-    }
-
-    // Confirm before removing the night — the same on-brand AlertDialog the time-edit chooser
-    // uses (surfaceRaised, Noop type tokens), not a bare Material default. (#281)
-    if (showDeleteConfirm && session != null) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
-            containerColor = Palette.surfaceRaised,
-            titleContentColor = Palette.textPrimary,
-            textContentColor = Palette.textSecondary,
-            title = { Text("Delete this sleep session?", style = NoopType.headline) },
-            text = {
-                Text(
-                    "Removes this recorded sleep and recomputes the day without it. This can't be undone.",
-                    style = NoopType.subhead,
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showDeleteConfirm = false
-                    onDeleteSession(session)
-                }) {
-                    Text("Delete", style = NoopType.headline, color = Palette.statusCritical)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancel", style = NoopType.subhead, color = Palette.textTertiary)
-                }
-            },
-        )
     }
 }
 
@@ -2566,12 +1926,14 @@ internal data class HeroDisplay(
  * correctly disabled) instead of arrows that move within naps/split blocks of one night and
  * appear stuck (#57/#59). Mirrors iOS SleepView.decodedNight(at:)/navDays.
  *
- * The day's REPRESENTATIVE session is its last-ending block (the night's wake) — that carries
- * the wake time the daily-metric model + clock label key off. Clamped so a stale offset after a
- * data change shows the oldest day rather than nothing. The day key tries UTC then local-tz
- * attribution of the wake timestamp — imported DailyMetric.day is local-tz while dayString is
- * UTC, so a near-midnight-UTC wake needs the second key; both derive from THIS session's endTs,
- * never another night. (#160)
+ * The day's REPRESENTATIVE session is its MAIN sleep block — the LONGEST block, preferring an
+ * OVERNIGHT-anchored onset (#518). A day can hold an overnight AND an afternoon nap (both end on
+ * the same calendar day, so both bucket here); the OLD `maxByOrNull { endTs }` picked the
+ * latest-ending block, which is the afternoon nap — so the overnight vanished from the Sleep tab.
+ * Picking the longest overnight block fixes it; the other blocks are carried as `napBlocks` for
+ * the naps card. The day key tries UTC then local-tz attribution of the MAIN block's wake — imported
+ * DailyMetric.day is local-tz while dayString is UTC, so a near-midnight-UTC wake needs the second
+ * key; both derive from THIS night's endTs, never another night. (#160, #518)
  */
 internal fun selectNight(
     navDays: List<List<SleepSession>>,
@@ -2585,7 +1947,10 @@ internal fun selectNight(
     if (navDays.isEmpty()) return null
     val dayIdx = offset.coerceIn(0, navDays.size - 1)
     val blocks = navDays[dayIdx]
-    val session = blocks.maxByOrNull { it.endTs } ?: return null
+    val session = mainSleepBlock(blocks) ?: return null
+    // Everything else on the day is a nap / secondary block, oldest→newest for the naps card. (#518)
+    val napBlocks = blocks.filter { it.startTs != session.startTs }
+        .sortedBy { it.effectiveStartTs }
     val utcKey = AnalyticsEngine.dayString(session.endTs)
     val localKey = localDayString(session.endTs)
     val dayKey = listOf(utcKey, localKey).firstOrNull { key ->
@@ -2594,6 +1959,26 @@ internal fun selectNight(
     val segments = parsePersistedSegments(session.stagesJSON)
         ?.map { seg -> seg.stage to ((seg.end - seg.start) / 60f) }
     return HeroNight(session, dayKey, segments, sessionClockLabel(session), napBlocks)
+}
+
+/**
+ * The day's MAIN sleep block — the night people mean by "last night": the LONGEST block, preferring
+ * an OVERNIGHT-anchored one (onset ≥ 20:00 or < 10:00 local) so a long lazy afternoon nap can't
+ * out-rank a slightly shorter real night. Mirrors iOS SleepView.mainBlock / editTarget. (#518)
+ */
+internal fun mainSleepBlock(blocks: List<SleepSession>): SleepSession? =
+    blocks.maxWithOrNull(
+        compareBy<SleepSession> { if (isOvernightOnset(it.effectiveStartTs)) 1 else 0 }
+            .thenBy { it.endTs - it.effectiveStartTs },
+    )
+
+/** True when a block's onset falls in the overnight window (≥ 20:00 or < 10:00 local) — the hours a
+ *  real night begins. A block onset in the afternoon is a nap, never the main night, even if long.
+ *  Mirrors iOS SleepView.isOvernightOnset. (#518) */
+internal fun isOvernightOnset(ts: Long): Boolean {
+    val cal = java.util.Calendar.getInstance().apply { timeInMillis = ts * 1000L }
+    val h = cal.get(java.util.Calendar.HOUR_OF_DAY)
+    return h >= 20 || h < 10
 }
 
 /**

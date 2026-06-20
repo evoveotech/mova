@@ -565,13 +565,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         // button) here and thread it down — foldHistory drops every HRV night before it.
                         baselineEpoch = NoopPrefs.of(appContext)
                             .getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble(),
-                        recoveryEpoch = NoopPrefs.of(appContext)
-                            .getLong(Baselines.recoveryBaselineEpochKey, 0L).toDouble(),
-                        // Route the engine's per-day scoring diagnostic into the SAME shareable strap log
-                        // every other subsystem writes to (ble.externalLog PII-scrubs each line), so a bug
-                        // report ships proof of what was computed per day. Mirrors the macOS sink wired to
-                        // live.append(log:). (Sleep overhaul §2.5.)
-                        diag = { line -> ble.externalLog(line) },
                     )
                     // analyzeRecent now hops to Dispatchers.Default; a scope cancellation surfaces as a
                     // CancellationException that runCatching would otherwise swallow, breaking the loop's
@@ -1030,6 +1023,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // An explicit user-driven Connect must start the reconnect schedule fresh — never inherit a
         // backoff delay accumulated by a prior involuntary-reconnect loop (#48, iOS connect() parity).
         ble.resetReconnectBackoff()
+        // A fresh user Connect also clears any lingering pairing-mode guidance + its refusal streak (#78),
+        // so a hint from a previous attempt doesn't carry into the retry the user just kicked off. (Auto
+        // reconnects deliberately don't, so the streak can accumulate to the threshold across drops.)
+        ble.clearPairingHintForUserConnect()
         ble.connect(_selectedModel.value)
         // Keep the link alive when the app is closed, unless the user has opted out. Started from the
         // foreground (this is a user tap), so Android 12+'s background-start rule is satisfied.
