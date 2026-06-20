@@ -567,6 +567,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                             .getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble(),
                         recoveryEpoch = NoopPrefs.of(appContext)
                             .getLong(Baselines.recoveryBaselineEpochKey, 0L).toDouble(),
+                        // Route the engine's per-day scoring diagnostic into the SAME shareable strap log
+                        // every other subsystem writes to (ble.externalLog PII-scrubs each line), so a bug
+                        // report ships proof of what was computed per day. Mirrors the macOS sink wired to
+                        // live.append(log:). (Sleep overhaul §2.5.)
+                        diag = { line -> ble.externalLog(line) },
                     )
                     // analyzeRecent now hops to Dispatchers.Default; a scope cancellation surfaces as a
                     // CancellationException that runCatching would otherwise swallow, breaking the loop's
