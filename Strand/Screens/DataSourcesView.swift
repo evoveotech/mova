@@ -158,7 +158,7 @@ struct DataSourcesView: View {
                         .padding(.horizontal, 6)
                 }
                 .buttonStyle(.borderedProminent).tint(StrandPalette.metricAmber)
-                .disabled(model.hasActiveImport || nutritionImporting || liftingImporting)
+                .disabled(model.hasActiveImport || nutritionImporting || liftingImporting || activityFileImporting)
                 if importingXiaomi { ProgressView().controlSize(.small) }
             }
             if let s = model.xiaomiImportSummary {
