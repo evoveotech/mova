@@ -228,14 +228,7 @@ public enum AnalyticsEngine {
                                   // computes this once per run from the trailing sleep history and threads
                                   // it down; pure-function callers/tests leave it nil and stay on the
                                   // cold-start band. (#547)
-                                  habitualMidsleepSec: Int? = nil,
-                                  // The strap's OWN persisted v18 BAND sleep_state per timestamp (Interpreter's
-                                  // `(sb>>4)&3`: 0 wake/1 still/2 asleep/3 up). Consumed ONLY to confirm a
-                                  // borderline H7 morning re-onset — a daytime block the strap itself scored
-                                  // "asleep" is kept even on a borderline HR dip (#531). Default empty keeps
-                                  // pure-function callers/tests free of it; IntelligenceEngine threads the
-                                  // night window's persisted band state. (#531 / H8 consume)
-                                  bandSleepState: [(ts: Int, state: Int)] = []) -> DayResult {
+                                  habitualMidsleepSec: Int? = nil) -> DayResult {
 
         // ── Sleep detection + staging ─────────────────────────────────────────
         let allSessions = SleepStager.detectSleep(hr: hr, rr: rr, resp: resp, gravity: gravity,
@@ -254,9 +247,15 @@ public enum AnalyticsEngine {
         // report). Naps stay their OWN session rows in `sleepSessions` / `cachedSleep`, where the Sleep
         // tab lists and labels them separately. `SleepStageTotals.mainNightIndex` is the single shared
         // selector so the analytics rollup and the Sleep tab resolve to the identical block.
+        // Pick by the LEARNED-TIMING score, threading the user's learned habitual midsleep so a
+        // late/shift sleeper's real night out-scores a daytime nap (nil = cold-start overnight band).
+        // No selector-side gap-bridge here: the SleepStager already bridges sparse-gravity gaps (up to
+        // ~90 min) when it forms `matched`, and a bridged pick would map to only ONE fragment's bounds —
+        // the AASM aggregate below reads the chosen session's stages, so re-merging across fragments is
+        // out of scope and would risk dropping the second fragment's sleep. Select over `matched` as-is. (#547)
         let mainNight: SleepSession? = SleepStageTotals.mainNightIndex(
             matched.map { SleepStageTotals.NightBlock(start: $0.start, end: $0.end) },
-            offsetSec: tzOffsetSeconds).map { matched[$0] }
+            offsetSec: tzOffsetSeconds, habitualMidsleepSec: habitualMidsleepSec).map { matched[$0] }
 
         // ── Daily sleep aggregates (AASM) over the MAIN night only (#525) ──────
         var deepS = 0.0, remS = 0.0, lightS = 0.0, tstS = 0.0

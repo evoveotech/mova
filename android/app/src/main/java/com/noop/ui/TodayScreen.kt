@@ -404,21 +404,13 @@ fun TodayScreen(
     // row genuinely lacks still falls through to "No Data". Non-null only when: it's today, today has no
     // recovery, and we're not mid-calibration (calibration owns its own copy). days is oldest→newest;
     // exclude the (still-null) today key so we never echo "today". Mirrors iOS lastScoredRecoveryDay.
-    // #547 carry-over upper bound: the LATER of the logical "today" (rolls at 04:00) and the local
-    // calendar day. Using the later key means a legitimate just-after-midnight carry-over of yesterday's
-    // logical day is NOT dropped, while any FUTURE-dated row (a bad strap clock) still sorts past it and
-    // is excluded. ISO date strings compare chronologically.
-    val carryOverTodayKey = remember(todayDate) {
-        maxOf(todayDate.toString(), java.time.LocalDate.now().toString())
-    }
-    val lastScoredRecoveryDay: DailyMetric? = remember(days, selectedDayKey, recoveryCalibration, selectedDayOffset, displayMetric, carryOverTodayKey) {
+    val lastScoredRecoveryDay: DailyMetric? = remember(days, selectedDayKey, recoveryCalibration, selectedDayOffset, displayMetric) {
         lastScoredRecoveryDay(
             days = days,
             selectedDayKey = selectedDayKey,
             isToday = selectedDayOffset == 0,
             todayScored = displayMetric?.recovery != null,
             isCalibrating = recoveryCalibration != null,
-            today = carryOverTodayKey,
         )
     }
     // Carry-over Charge for TODAY — the prior scored row's recovery + its "Last night · <date>" caption.
@@ -518,6 +510,20 @@ fun TodayScreen(
             onOpenSettings = onOpenSettings,
         )
 
+        // Recording status (COMPONENT 3): an honest "is it actually working?" chip — Recording while the
+        // strap is connected and a live HR is streaming, else "Last synced Xm ago" from the last offload,
+        // else "Not recording" (tap to connect). Today only — a past day isn't "recording". The minute
+        // count reads from the BLE lastSyncAt; recomputed against the wall clock each emission.
+        if (selectedDayOffset == 0) {
+            val recordingState = recordingStateFor(
+                connected = live.connected,
+                liveHeartRate = live.heartRate,
+                lastSyncAtSec = live.lastSyncAt,
+                nowSec = System.currentTimeMillis() / 1000,
+            )
+            RecordingStatusChip(state = recordingState, onConnect = onOpenSettings)
+        }
+
         // One-time "New here?" card pointing at the scoring guide. Opening the guide marks it seen for
         // good (ScoringGuidePrefs); the × instead dismisses it INTO the Updates inbox (restorable from
         // there), so it's hidden but recoverable rather than gone forever.
@@ -544,6 +550,15 @@ fun TodayScreen(
         if (displayMetric?.recovery == null) {
             // While the strap is mid-offload, say so — empty tiles read as final otherwise (#77).
             if (live.backfilling) SyncingHistoryNote(chunks = live.syncChunksThisSession)
+            // Explained score state (COMPONENT 2): when there's no own number to show, say WHY and WHAT to
+            // do — "Calibrating" (N more nights, no fake number) or "Needs the strap" (no data overnight).
+            // The CarriedLastNight state is already shown in full on the hero (the prior value + its date
+            // stamp), so it isn't repeated here. Today only; never a fabricated value.
+            if (selectedDayOffset == 0 &&
+                (scoreState is ScoreState.Calibrating || scoreState is ScoreState.NeedsStrap)
+            ) {
+                ScoreStateNote(scoreState)
+            }
             if (selectedDayOffset != 0 || !scoresBuildingDismissed) {
                 Box(modifier = Modifier.fillMaxWidth()) {
                     DataPendingNote(
@@ -592,10 +607,18 @@ fun TodayScreen(
 
         // The plain-English read-out — the gold Synthesis card — carries the greeting + the
         // SOLID/CALIBRATING data-confidence pill in its top-right. Mirrors the iOS Synthesis InsightCard.
+        // Carries the last scored day's read at the rollover (#543) so it doesn't blank to "No Data".
         SynthesisHeroCard(
             day = displayMetric,
             recoveryCalibration = recoveryCalibration,
+            carriedDay = lastScoredRecoveryDay,
         )
+
+        // Provenance (COMPONENT 4) now rides UNDER each hero ring as a per-metric badge (Charge names the
+        // recovery winner, Rest names the sleep_performance winner), resolved field-by-field per
+        // WhoopRepository.mergeDaily, so an imported metric on an otherwise-computed day is labelled
+        // honestly rather than under one blanket day-level deviceId. See ScoreHeroRow + HeroRingColumn.
+        // Mirrors the iOS Today lane, which badges each ring's real winner and has no separate day badge.
 
         // Honest "why is Effort 0?" caption (#482/#480) — only when today's Effort is a real
         // near-zero (HR present but never crossed the cardio zone), so a calm day reads as explained
@@ -630,11 +653,14 @@ fun TodayScreen(
 
         // The three hero vitals — HRV / Resting HR / Respiratory — re-homed below the ring hero now that
         // the big RecoveryRing card (which used to carry them) is gone. Mirrors the iOS metric rows.
-        HeroMetricRows(day = displayMetric)
+        // Carries the last scored day's vitals (with a "Last night · <date>" footnote) at the rollover so
+        // they don't blank to "No Data" while live HR ticks (#543).
+        HeroMetricRows(day = displayMetric, carriedDay = lastScoredRecoveryDay)
 
         // CONTRIBUTORS (README screen #5, recovery detail) — what drove today's Charge, as labelled
         // progress bars (HRV / Resting HR / Sleep / Respiratory) in the shared stage/zone bar style.
-        RecoveryContributorsSection(day = displayMetric)
+        // Carries the last scored day at the rollover so the bars don't all read "No Data" (#543).
+        RecoveryContributorsSection(day = displayMetric, carriedDay = lastScoredRecoveryDay)
 
         // READINESS — on-device training-readiness synthesis (HRV / resting-HR / load).
         // Mirrors the macOS readinessSection: rendered only once there's enough history. When today isn't
@@ -1153,8 +1179,13 @@ private fun ScoreHeroRow(
                 horizontalArrangement = Arrangement.spacedBy(ringGap, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.Bottom,
             ) {
-                // REST — sleep composite 0–100, reusing the recovery ring's colour scale.
-                HeroRingColumn(domain = DomainTheme.Rest, onInfo = { onScoreInfo(ScoreSection.REST) }) {
+                // REST — sleep composite 0–100, reusing the recovery ring's colour scale. Badges its real
+                // sleep_performance merge winner under the ring (gated upstream on restScore != null).
+                HeroRingColumn(
+                    domain = DomainTheme.Rest,
+                    onInfo = { onScoreInfo(ScoreSection.REST) },
+                    provenance = restProvenance,
+                ) {
                     Box(contentAlignment = Alignment.Center) {
                         GlowRing(
                             fraction = ((restScore ?: 0.0) / 100.0).toFloat(),
@@ -1168,7 +1199,12 @@ private fun ScoreHeroRow(
                     }
                 }
                 // CHARGE — recovery 0–100, the enlarged hero ring. Honest empty / calibrating overlay.
-                HeroRingColumn(domain = DomainTheme.Charge, onInfo = { onScoreInfo(ScoreSection.CHARGE) }) {
+                // Badges its real recovery merge winner under the ring (gated upstream on recovery != null).
+                HeroRingColumn(
+                    domain = DomainTheme.Charge,
+                    onInfo = { onScoreInfo(ScoreSection.CHARGE) },
+                    provenance = chargeProvenance,
+                ) {
                     Box(contentAlignment = Alignment.Center) {
                         GlowRing(
                             fraction = ((recovery ?: 0.0) / 100.0).toFloat(),
@@ -1178,7 +1214,7 @@ private fun ScoreHeroRow(
                             lineWidth = center * 0.085f,
                             showsLabel = recovery != null,
                         )
-                        if (recovery == null) RingEmptyOverlay(recoveryCalibration)
+                        if (recovery == null) RingEmptyOverlay(recoveryCalibration, lastScoredCharge)
                     }
                 }
                 // EFFORT — strain on the gauge, on the user's selected scale.
@@ -1203,18 +1239,22 @@ private fun ScoreHeroRow(
 
 /**
  * One hero ring column: the ring, with a tappable UPPERCASE domain label + chevron beneath it (the
- * WHOOP affordance) that opens the matching scoring-guide section. Mirrors the iOS heroRingColumn —
- * the ring floats on the scenic field with no per-ring card.
+ * WHOOP affordance) that opens the matching scoring-guide section, and an OPTIONAL per-metric provenance
+ * badge (COMPONENT 4) under that — the real merge winner for this ring's score ("On-device" / "Whoop" /
+ * "Apple Health"). The badge is shown only when [provenance] is non-null (the caller gates it on the
+ * ring having a value AND a resolved winner). Mirrors the iOS heroRingColumn — the ring floats on the
+ * scenic field with no per-ring card, the SourceBadge sits beneath the label.
  */
 @Composable
 private fun HeroRingColumn(
     domain: DomainTheme,
     onInfo: () -> Unit,
+    provenance: String? = null,
     ring: @Composable () -> Unit,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ring()
         Row(
@@ -1233,59 +1273,15 @@ private fun HeroRingColumn(
                 modifier = Modifier.size(14.dp),
             )
         }
-    }
-}
-
-/**
- * The plain-English Synthesis card — the gold [InsightCard] read-out under the ring hero, carrying the
- * greeting + the SOLID / CALIBRATING data-confidence pill in its top-right. Mirrors the iOS Synthesis
- * InsightCard (which moved here when the big RecoveryRing hero that used to own the pill was removed).
- */
-@Composable
-private fun SynthesisHeroCard(
-    day: DailyMetric?,
-    recoveryCalibration: Int?,
-) {
-    val recovery = day?.recovery
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        // The greeting + SOLID/CALIBRATING data-confidence pill ride in their OWN header row ABOVE the
-        // card, not as a top-end overlay over it (#527). The old overlay sat over the card's "SYNTHESIS"
-        // overline + big status word and, on a narrow phone, collided with them — and squeezing the
-        // status into the leftover width force-broke a single word ("Calibrating" → "Calibrati/ng").
-        // A separate row CAN'T overlap, and the card keeps its FULL width so the status stays one line.
-        // Mirrors the iOS Synthesis header-row layout (TodayView heroSection).
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // The greeting yields/ellipsises first; the pill keeps its full width (#527).
-            Text(
-                greetingWord(),
-                style = NoopType.subhead,
-                color = Palette.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            Spacer(Modifier.weight(1f))
-            StatePill(
-                title = if (recovery != null) "SOLID" else "CALIBRATING",
-                tone = if (recovery != null) StrandTone.Accent else StrandTone.Neutral,
+        // COMPONENT 4 — the real per-metric merge winner under this ring (only when resolved + the ring
+        // has a value). Tinted to the source's badge hue, matching the Data Sources footer + iOS.
+        if (provenance != null) {
+            SourceBadge(
+                provenance,
+                tint = provenanceLabelTint(provenance),
+                modifier = Modifier.semantics { contentDescription = "Source: $provenance" },
             )
         }
-        InsightCard(
-            modifier = Modifier.fillMaxWidth(),
-            category = "Synthesis",
-            status = if (recoveryCalibration != null) "Calibrating" else synthesisWord(recovery),
-            detail = if (recoveryCalibration != null) {
-                "Learning your baseline — $recoveryCalibration of ${Baselines.minNightsSeed} nights."
-            } else {
-                synthesisDetail(day)
-            },
-            statusColor = recovery?.let { Palette.recoveryColor(it) } ?: Palette.textTertiary,
-            tint = Palette.gold,
-        )
     }
 }
 
@@ -1406,9 +1402,14 @@ private fun RingNoData() {
 // three vitals now read directly below the three-ring hero + Synthesis card. [HeroMetricRows] is the
 // README "Metric row" card; the SOLID/CALIBRATING pill + Synthesis insight moved into [SynthesisHeroCard].
 
-/** The three hero vitals as README metric rows — HRV (teal) · Resting HR (rose) · Respiratory (blue). */
+/** The three hero vitals as README metric rows — HRV (teal) · Resting HR (rose) · Respiratory (blue).
+ *  When today isn't scored yet (#543), reads the carried last-scored day instead of blanking to "No Data",
+ *  with ONE card-level "Last night · <date>" footnote so the whole recovery side reads consistently as a
+ *  prior read. Each row still falls through to "No Data" for a metric the carried row genuinely lacks. */
 @Composable
-private fun HeroMetricRows(day: DailyMetric?) {
+private fun HeroMetricRows(day: DailyMetric?, carriedDay: DailyMetric? = null) {
+    // The row the vitals read from: today's own when it carries recovery, else the carried prior day.
+    val vd = carriedDay ?: day
     // The neutral white card surface (matching iOS's frosted vitals card + every other card) — NOT a
     // faint surfaceInset wash, which blended into the page. NoopCard(tint = null) fills the white
     // surfaceRaised + a hairline + a rounded clip so the inter-row dividers trim cleanly.
@@ -1417,7 +1418,7 @@ private fun HeroMetricRows(day: DailyMetric?) {
             HeroMetricRow(
                 icon = Icons.Filled.Favorite,
                 label = "HRV",
-                value = day?.avgHrv?.let { it.roundToInt().toString() } ?: NO_DATA,
+                value = vd?.avgHrv?.let { it.roundToInt().toString() } ?: NO_DATA,
                 unit = "ms",
                 hue = Palette.metricCyan,
             )
@@ -1425,7 +1426,7 @@ private fun HeroMetricRows(day: DailyMetric?) {
             HeroMetricRow(
                 icon = Icons.Filled.MonitorHeart,
                 label = "Resting HR",
-                value = day?.restingHr?.toString() ?: NO_DATA,
+                value = vd?.restingHr?.toString() ?: NO_DATA,
                 unit = "bpm",
                 hue = Palette.metricRose,
             )
@@ -1433,10 +1434,34 @@ private fun HeroMetricRows(day: DailyMetric?) {
             HeroMetricRow(
                 icon = Icons.Filled.Air,
                 label = "Respiratory",
-                value = day?.respRateBpm?.let { String.format(Locale.US, "%.1f", it) } ?: NO_DATA,
+                value = vd?.respRateBpm?.let { String.format(Locale.US, "%.1f", it) } ?: NO_DATA,
                 unit = "rpm",
                 hue = Palette.sleepLight,
             )
+            // ONE provenance footnote when these are carried prior-day vitals — matching the carried Charge
+            // ring's "Last night · <date>" stamp so the whole recovery side is labelled as a prior read.
+            if (carriedDay != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Metrics.space14, vertical = Metrics.space12)
+                        .semantics { contentDescription = "These vitals are from last night ${lastChargeDateLabel(carriedDay.day)}" },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(
+                        Icons.Filled.History,
+                        contentDescription = null,
+                        tint = Palette.textTertiary,
+                        modifier = Modifier.size(13.dp),
+                    )
+                    Text(
+                        "Last night · ${lastChargeDateLabel(carriedDay.day)}",
+                        style = NoopType.footnote,
+                        color = Palette.textTertiary,
+                    )
+                }
+            }
         }
     }
 }
@@ -1603,16 +1628,9 @@ internal fun lastScoredRecoveryDay(
     isToday: Boolean,
     todayScored: Boolean,
     isCalibrating: Boolean,
-    // #547 carry-over guard: the local "today" key ("yyyy-MM-dd"). A stray FUTURE-dated row (a bad strap
-    // clock wrote a day past today) must NEVER be picked as "last night" — that's how #547's Today header
-    // read "12 Jul". Cheap belt-and-suspenders alongside the ingest gate + heal: filter candidates to
-    // day <= today so even a future row that slipped through can't surface here. ISO date keys sort
-    // chronologically, so a plain string compare is correct. Defaulted to MAX so an un-updated call site
-    // keeps the prior behaviour; the Today call site passes the real local today.
-    today: String = "9999-12-31",
 ): DailyMetric? {
     if (!isToday || todayScored || isCalibrating) return null
-    return days.lastOrNull { it.recovery != null && it.day != selectedDayKey && it.day <= today }
+    return days.lastOrNull { it.recovery != null && it.day != selectedDayKey }
 }
 
 /** A prior day's Charge carried over on TODAY (value + "Last night · <date>" caption) while tonight's
@@ -1968,13 +1986,9 @@ private fun MetricGrid(
                 value = d?.recovery?.let { "${it.roundToInt()}%" }
                     ?: recoveryCalibration?.let { "$it/${Baselines.minNightsSeed}" }
                     ?: lastScoredCharge?.let { "${it.value.roundToInt()}%" } ?: NO_DATA,
-                // H10: cold-start Charge — when there's no score, no "N of 4" calibration count and nothing
-                // carried, fall back to the honest "Building, wear it tonight" hint (today only) instead of
-                // a captionless "No Data". Past days stay bare (buildingHint returns null off-today).
                 caption = d?.recovery?.let {
                     Palette.recoveryState(it).lowercase().replaceFirstChar { c -> c.uppercase() }
-                } ?: recoveryCalibration?.let { "Calibrating" } ?: lastScoredCharge?.caption
-                    ?: buildingHint(KeyMetric.CHARGE, isToday),
+                } ?: recoveryCalibration?.let { "Calibrating" } ?: lastScoredCharge?.caption,
                 accent = d?.recovery?.let { Palette.recoveryColor(it) }
                     ?: lastScoredCharge?.let { Palette.recoveryColor(it.value) } ?: Palette.textTertiary,
                 spark = w.recovery,
@@ -2049,10 +2063,7 @@ private fun MetricGrid(
                 modifier = m,
                 label = "Blood Oxygen",
                 value = carried?.let { String.format(Locale.US, "%.0f%%", it) } ?: NO_DATA,
-                // H10: with no reading today and nothing carried, say the overnight SpO₂ is still building
-                // (today only) rather than a captionless "No Data". A carried night keeps its date stamp.
-                caption = if (today != null) "SpO₂" else (carried?.let { carriedVitalCaption }
-                    ?: buildingHint(KeyMetric.BLOOD_OXYGEN, isToday)),
+                caption = if (today != null) "SpO₂" else carried?.let { carriedVitalCaption },
                 accent = carried?.let { Palette.metricCyan } ?: Palette.textTertiary,
                 spark = w.spo2,
                 sparkColor = Palette.metricCyan,

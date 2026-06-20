@@ -290,6 +290,10 @@ fun SettingsScreen(vm: AppViewModel) {
     // "How your scores work" explainer sheet, reachable any time from About (macOS/iOS parity).
     var showScoringGuide by remember { mutableStateOf(false) }
 
+    // "How NOOP works" primer sheet (COMPONENT 5 of the explainability layer), reachable any time
+    // from About — the plain-English tour of sleep sorting, scores, recording and provenance.
+    var showHowNoopWorks by remember { mutableStateOf(false) }
+
     // "Recalibrate Charge baseline" confirm dialog (Charge advanced). Writes now-seconds to BOTH the
     // noop.hrvBaselineEpoch and noop.recoveryBaselineEpoch prefs so foldHistory re-seeds every baseline
     // that feeds Charge from tonight onward; the standing analyze loop picks it up on its next pass.
@@ -2008,18 +2012,6 @@ fun SettingsScreen(vm: AppViewModel) {
             ) {
                 Surface(modifier = Modifier.fillMaxSize(), color = Palette.surfaceBase) {
                     HowNoopWorksScreen(onClose = { showHowNoopWorks = false })
-                }
-            }
-        }
-
-        // "WHOOP 4.0 vs 5.0/MG" explainer sheet (FI-2 / #490), opened from the Strap section. Same idiom.
-        if (showModelComparison) {
-            Dialog(
-                onDismissRequest = { showModelComparison = false },
-                properties = DialogProperties(usePlatformDefaultWidth = false),
-            ) {
-                Surface(modifier = Modifier.fillMaxSize(), color = Palette.surfaceBase) {
-                    WhoopModelComparisonScreen(onClose = { showModelComparison = false })
                 }
             }
         }

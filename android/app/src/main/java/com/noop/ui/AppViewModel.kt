@@ -585,6 +585,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                             .getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble(),
                         recoveryEpoch = NoopPrefs.of(appContext)
                             .getLong(Baselines.recoveryBaselineEpochKey, 0L).toDouble(),
+                        // Route the engine's per-day scoring diagnostic into the SAME shareable strap log
+                        // every other subsystem writes to (ble.externalLog PII-scrubs each line), so a bug
+                        // report ships proof of what was computed per day. Mirrors the macOS sink wired to
+                        // live.append(log:). (Sleep overhaul §2.5.)
+                        diag = { line -> ble.externalLog(line) },
                     )
                     // analyzeRecent now hops to Dispatchers.Default; a scope cancellation surfaces as a
                     // CancellationException that runCatching would otherwise swallow, breaking the loop's
@@ -907,33 +912,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         runCatching { repository.addManualNap(deviceId, startTs, endTs) }
         rescoreAfterSleepEdit()
     }
-
-    // --- On-device short-nap detection (PR #569 reimpl under NoopApp). Candidates are detected on the
-    // offload hook (WhoopBleClient.maybeDetectNaps) and queued in NapStore; this is the review surface. ---
-
-    /** Whether on-device nap detection is enabled (opt-in, default OFF). */
-    val napDetectionEnabled: StateFlow<Boolean> get() = _napDetectionEnabled
-    private val _napDetectionEnabled = MutableStateFlow(com.noop.analytics.NapPrefs.enabled(appContext))
-
-    fun setNapDetectionEnabled(enabled: Boolean) {
-        _napDetectionEnabled.value = enabled
-        com.noop.analytics.NapPrefs.setEnabled(appContext, enabled)
-    }
-
-    /** The detected naps awaiting review (newest first). Read on demand by the Automations review card. */
-    fun pendingNaps(): List<com.noop.analytics.NapCandidate> =
-        com.noop.data.NapStore.pending(appContext)
-
-    /** Accept a detected nap: persist it as a manual nap session (the SAME #508 overlap-guarded path) and
-     *  drop it from the review queue. Returns the still-pending list for the UI to re-render. */
-    suspend fun acceptDetectedNap(candidate: com.noop.analytics.NapCandidate): List<com.noop.analytics.NapCandidate> {
-        addManualNap(candidate.start, candidate.end)
-        return com.noop.data.NapStore.remove(appContext, com.noop.data.NapStore.idFor(candidate))
-    }
-
-    /** Dismiss a detected nap: drop it AND remember the window so a re-detect can't re-queue it. */
-    fun dismissDetectedNap(candidate: com.noop.analytics.NapCandidate): List<com.noop.analytics.NapCandidate> =
-        com.noop.data.NapStore.dismiss(appContext, com.noop.data.NapStore.idFor(candidate))
 
     /**
      * Re-score recent days right after a sleep edit (edit / delete / add-nap), so daily recovery + the

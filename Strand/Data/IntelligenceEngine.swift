@@ -335,8 +335,7 @@ final class IntelligenceEngine: ObservableObject {
                                            skinTemp: skin,
                                            profile: up, baselines: baselines1, maxHROverride: maxHR,
                                            tzOffsetSeconds: tzOffset, wristOff: wristOff,
-                                           habitualMidsleepSec: habitualMidsleepSec,
-                                           bandSleepState: bandSleepState)
+                                           habitualMidsleepSec: habitualMidsleepSec)
             }.value
             nightlyHrvByDay[res.daily.day] = res.daily.avgHrv
             nightlyRhrByDay[res.daily.day] = res.daily.restingHr.map(Double.init)
@@ -780,17 +779,28 @@ final class IntelligenceEngine: ObservableObject {
         let manualTuples = editsByStart
             .filter { !detectedStarts.contains($0.key) }
             .map { (startTs: $0.key, stagesJSON: $0.value.stagesJSON) }
-        // #525: supply each block's onset (its start key; a wake/bed edit moves end, not the onset) + the
-        // device tz offset so the edited recompute picks the MAIN NIGHT, exactly like analyzeDay. Without
-        // these the seam falls back to the legacy SUM and editing a block on an overnight+nap day would
-        // re-include the nap in the headline total, disagreeing with the non-edited daily figure.
-        let editStartTs = detectedTuples.map { $0.startTs } + manualTuples.map { $0.startTs }
-        let onsetByStart = Dictionary(editStartTs.map { ($0, $0) }, uniquingKeysWith: { a, _ in a })
+        // #525/#547: supply each block's EFFECTIVE onset (audit finding C / #8) keyed by its stable
+        // detected startTs, plus the device tz offset + learned habitual midsleep, so the edited recompute
+        // picks the SAME MAIN NIGHT the Sleep tab shows. The onset must be the user-CORRECTED bedtime
+        // (`startTsAdjusted ?? startTs`) when a block was edited, NOT the immutable detected start — a
+        // bedtime edit crossing the overnight boundary would otherwise let the seam and the Sleep tab pick
+        // different blocks. For a detected block the effective onset is its edited twin's effectiveStartTs
+        // (an edit moves the onset) when edited, else the detected block's own effectiveStartTs; for a
+        // twinless manual block it's that row's effectiveStartTs. Without these the seam falls back to the
+        // legacy SUM and an overnight+nap day would re-include the nap in the headline total.
+        var onsetByStart: [Int: Int] = [:]
+        for d in detected {
+            onsetByStart[d.startTs] = editsByStart[d.startTs]?.effectiveStartTs ?? d.effectiveStartTs
+        }
+        for (start, edit) in editsByStart where !detectedStarts.contains(start) {
+            onsetByStart[start] = edit.effectiveStartTs
+        }
         guard let r = SleepStageTotals.dailyAggregateHonoringEdits(detected: detectedTuples,
                                                                    edited: editedStages,
                                                                    manual: manualTuples,
                                                                    onsetByStart: onsetByStart,
-                                                                   offsetSec: TimeZone.current.secondsFromGMT()),
+                                                                   offsetSec: TimeZone.current.secondsFromGMT(),
+                                                                   habitualMidsleepSec: habitualMidsleepSec),
               r.editApplied else { return daily }
         let agg = r.sleep
         return daily.with(totalSleepMin: agg.totalSleepMin, efficiency: agg.efficiency,
@@ -813,30 +823,6 @@ final class IntelligenceEngine: ObservableObject {
     /// `SleepStageTotals.habitualMidsleepSec`, which keeps the longest block per day (naps drop out). The
     /// imported + computed sets can overlap; both are unioned and the learner de-dupes per day by length.
     /// (#547) Mirrors the Android `computeHabitualMidsleep`.
-    /// CONSUME (#531 / H8): the prior pass's persisted v18 BAND sleep_state for sessions overlapping
-    /// `[from, to]`, expanded to timestamped `(ts, state)` samples on the 30 s epoch grid, for the H7
-    /// morning-stillness guard's re-onset confirmation. Reads the computed sessions in the window, then each
-    /// one's persisted per-epoch sleep_state (NULL when never banded — first pass / imported night), and maps
-    /// epoch `i` to `startTs + i*30`. Empty when nothing is banded yet, so the guard simply falls back to the
-    /// HR bar. Honest: only real banded states are surfaced, never a fabricated reading. The grid here mirrors
-    /// `SleepStager`'s 30 s epoch grid, so an epoch's timestamp lands inside the candidate run it scores.
-    private func bandSleepStateSamples(computedId: String, from: Int, to: Int,
-                                       store: WhoopStore) async -> [(ts: Int, state: Int)] {
-        let epochS = 30
-        let sessions = (try? await store.sleepSessions(deviceId: computedId, from: from, to: to,
-                                                       limit: 4000)) ?? []
-        var samples: [(ts: Int, state: Int)] = []
-        for s in sessions {
-            guard let states = try? await store.sessionSleepState(deviceId: computedId,
-                                                                  sessionStart: s.startTs),
-                  !states.isEmpty else { continue }
-            for (i, st) in states.enumerated() {
-                samples.append((ts: s.startTs + i * epochS, state: st))
-            }
-        }
-        return samples
-    }
-
     private static func computeHabitualMidsleep(
         store: WhoopStore, importedId: String, computedId: String,
         windowStart: Int, windowEnd: Int, offsetSec: Int

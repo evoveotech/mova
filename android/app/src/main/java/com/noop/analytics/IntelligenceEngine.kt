@@ -117,9 +117,16 @@ object IntelligenceEngine {
         // skin-temp the same way baselineEpoch re-anchors HRV, so a manual Recalibrate restarts all of
         // Charge. Read from SharedPreferences by the caller. Default 0.0 → no recalibration.
         recoveryEpoch: Double = 0.0,
+        // Per-day scoring diagnostic sink (Sleep overhaul §2.5). Each scored day emits ONE concise,
+        // privacy-safe line ("sleep day=… totalSleepMin=… matched=… source=…") so a shared strap log
+        // ships PROOF of what was computed per day — the project's log-failures-not-successes blind spot,
+        // and the data to settle "Rest repeats across days". Defaults to no-op so tests / other callers
+        // are unaffected; the AppViewModel wires it to the BLE client's strap log (ble.externalLog),
+        // which PII-scrubs every line at the sink. Pure-JVM (a closure), matching persistStepsCalibration.
+        diag: (String) -> Unit = {},
     ): List<Computed> = withContext(Dispatchers.Default) {
         analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride, nowSeconds,
-            ownerSource, manualStepCoefficient, persistStepsCalibration, baselineEpoch, recoveryEpoch)
+            ownerSource, manualStepCoefficient, persistStepsCalibration, baselineEpoch, recoveryEpoch, diag)
     }
 
     /** History span for the one-shot Effort rescore — large enough to cover any real wear history,
@@ -176,6 +183,7 @@ object IntelligenceEngine {
         persistStepsCalibration: (StepsEstimateEngine.Calibration) -> Unit = {},
         baselineEpoch: Double = 0.0,
         recoveryEpoch: Double = 0.0,
+        diag: (String) -> Unit = {},
     ): List<Computed> {
         val hrvCfg = Baselines.metricCfg["hrv"] ?: return emptyList()
         val rhrCfg = Baselines.metricCfg["resting_hr"] ?: return emptyList()
@@ -337,7 +345,6 @@ object IntelligenceEngine {
                 tzOffsetSeconds = tzOffsetSeconds,
                 wristOff = wristOff,
                 habitualMidsleepSec = habitualMidsleepSec,
-                bandSleepState = bandSleepState,
             )
 
             // Harvest the baseline-independent nightly aggregates (a day with no detected
@@ -483,7 +490,10 @@ object IntelligenceEngine {
         for (res in scoredNights) {
             // Substitute an edited block's (reshaped) stages for its detected twin before the daily
             // sleep aggregate feeds Rest + recovery. No edit touching this night → `daily` is unchanged.
-            val daily = sleepEditedDaily(res.daily, res.sleepSessions, editsByStart, tzOffsetSeconds)
+            val daily = sleepEditedDaily(
+                res.daily, res.sleepSessions, editsByStart, editOnsetByStart,
+                tzOffsetSeconds, habitualMidsleepSec,
+            )
             val recovery = recomputeRecovery(daily, baselines2)
             val skinTempDevC = recomputeSkinTempDev(res.nightlySkinTempC, baselines2.skinTemp)
             RestScorer.restFromDaily(daily)?.let { rest ->
@@ -789,35 +799,6 @@ object IntelligenceEngine {
      * imported + computed sets can overlap; both are unioned and the learner de-dupes per day by length.
      * Mirrors Swift `IntelligenceEngine.computeHabitualMidsleep`. (#547)
      */
-    /**
-     * CONSUME (#531 / H8): the prior pass's persisted v18 BAND sleep_state for sessions overlapping
-     * [from, to], expanded to timestamped (ts, state) samples on the 30 s epoch grid, for the H7
-     * morning-stillness guard's re-onset confirmation. Reads the computed sessions in the window, then each
-     * one's persisted per-epoch sleep_state (null when never banded — first pass / imported night), and maps
-     * epoch `i` to `startTs + i*30`. Empty when nothing is banded yet, so the guard simply falls back to the
-     * HR bar. Honest: only real banded states are surfaced, never a fabricated reading. The grid here mirrors
-     * SleepStager's 30 s epoch grid, so an epoch's timestamp lands inside the candidate run it scores. Mirrors
-     * Swift `IntelligenceEngine.bandSleepStateSamples`. (#531 / H8 consume)
-     */
-    private suspend fun bandSleepStateSamples(
-        repo: WhoopRepository,
-        computedId: String,
-        from: Long,
-        to: Long,
-    ): List<Pair<Long, Int>> {
-        val epochS = 30L
-        val sessions = repo.sleepSessions(computedId, from, to, 4000)
-        val samples = ArrayList<Pair<Long, Int>>()
-        for (s in sessions) {
-            val states = repo.sessionSleepState(computedId, s.startTs) ?: continue
-            if (states.isEmpty()) continue
-            for ((i, st) in states.withIndex()) {
-                samples.add((s.startTs + i * epochS) to st)
-            }
-        }
-        return samples
-    }
-
     private suspend fun computeHabitualMidsleep(
         repo: WhoopRepository,
         importedId: String,
@@ -853,7 +834,14 @@ object IntelligenceEngine {
         daily: DailyMetric,
         detected: List<DetectedSleep>,
         editsByStart: Map<Long, String?>,
+        // Each EDITED block's EFFECTIVE onset (startTsAdjusted ?: startTs) keyed by its stable detected
+        // startTs — audit finding C / #8. A detected-but-unedited block isn't in here and falls back to its
+        // own detected start (DetectedSleep carries no adjustment). (#547)
+        editOnsetByStart: Map<Long, Long>,
         tzOffsetSeconds: Long,
+        // The learned habitual midsleep (local time-of-day seconds) so the edited recompute picks the SAME
+        // main night the Sleep tab shows; null = cold-start. (#547)
+        habitualMidsleepSec: Long?,
     ): DailyMetric {
         if (editsByStart.isEmpty()) return daily
         // Match the Swift seam: detected blocks keyed by their stable startTs + their re-encoded stages.
@@ -863,14 +851,18 @@ object IntelligenceEngine {
         // separately; the main-night pick below decides the headline total). (#518/#508)
         val detectedStarts = detected.map { it.start }.toHashSet()
         val manual = editsByStart.filter { it.key !in detectedStarts }.map { it.key to it.value }
-        // #525: supply each block's onset (its start key; a wake/bed edit moves end, not the onset) + the
-        // device tz offset so the edited recompute picks the MAIN NIGHT, exactly like analyzeDay. Without
-        // these the seam falls back to the legacy SUM and editing a block on an overnight+nap day would
-        // re-include the nap in the headline total, disagreeing with the non-edited daily figure.
+        // #525/#547: supply each block's EFFECTIVE onset (audit finding C / #8) keyed by its stable
+        // detected startTs, plus the device tz offset + learned habitual midsleep, so the edited recompute
+        // picks the SAME MAIN NIGHT the Sleep tab shows. The onset must be the user-CORRECTED bedtime
+        // (`startTsAdjusted ?: startTs`) when a block was edited, NOT the immutable detected start — a
+        // bedtime edit crossing the overnight boundary would otherwise let the seam and the Sleep tab pick
+        // different blocks. `editOnsetByStart` holds the corrected onset for edited/manual blocks; an
+        // unedited detected block falls back to its own detected start. Without these the seam falls back
+        // to the legacy SUM and an overnight+nap day would re-include the nap in the headline total.
         val editStarts = detectedTuples.map { it.first } + manual.map { it.first }
-        val onsetByStart = editStarts.associateWith { it }
+        val onsetByStart = editStarts.associateWith { start -> editOnsetByStart[start] ?: start }
         val r = SleepStageTotals.dailyAggregateHonoringEdits(
-            detectedTuples, editsByStart, manual, onsetByStart, tzOffsetSeconds,
+            detectedTuples, editsByStart, manual, onsetByStart, tzOffsetSeconds, habitualMidsleepSec,
         ) ?: return daily
         if (!r.editApplied) return daily
         val agg = r.sleep
