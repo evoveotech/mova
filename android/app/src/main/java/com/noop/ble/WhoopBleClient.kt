@@ -131,9 +131,9 @@ data class LiveState(
      *  unknowable from the protocol, so no percent). Republished every ~10 chunks: the foreground
      *  service re-posts its notification on EVERY LiveState emission, so per-chunk would spam it. */
     val syncChunksThisSession: Int = 0,
-    /** Wall-clock (unix seconds) of the last offload that ran to HISTORY_COMPLETE, or null if none
-     *  this process. For a cloud-free app this is the honest "is sync actually working?" answer — the
-     *  UI renders it as a relative "Last synced N ago". (PR #85) */
+    /** Wall-clock (unix seconds) of the last offload that ran to HISTORY_COMPLETE, restored from
+     *  preferences across client/process recreation. The UI renders it as "Last synced N ago".
+     *  (PR #85; persisted #556) */
     val lastSyncAt: Long? = null,
     /** Set when an offload ended abnormally (strap went quiet mid-sync / idle-watchdog fired), so a
      *  stalled history download isn't silent. Cleared on the next successful HISTORY_COMPLETE. (PR #85) */
@@ -707,7 +707,7 @@ class WhoopBleClient(
     }
 
     // MARK: Published state — the single source of truth the UI observes.
-    private val _state = MutableStateFlow(LiveState())
+    private val _state = MutableStateFlow(LiveState(lastSyncAt = NoopPrefs.lastStrapSync(context)))
     val state: StateFlow<LiveState> = _state.asStateFlow()
 
     // MARK: Multi-WHOOP (additive — inert on the single-WHOOP path; MW-2/MW-3 parity with iOS BLEManager).
@@ -3581,6 +3581,7 @@ class WhoopBleClient(
                     "consecutive empty syncs = ${emptySyncTracker.consecutiveEmptySyncs}.",
             )
         }
+        if (reason == "HISTORY_COMPLETE") NoopPrefs.setLastStrapSync(context, nowSec)
         _state.value = when (reason) {
             "HISTORY_COMPLETE" -> _state.value.copy(
                 backfilling = false,

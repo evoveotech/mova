@@ -174,6 +174,10 @@ object NoopPrefs {
      *  "Share strap log" export) work regardless. See [com.noop.ble.WhoopBleClient.debugLogcat]. */
     const val KEY_DEBUG_LOGGING = "noop.debugLogging"
 
+    /** Last completed WHOOP history offload, as Unix seconds. Persisted so stopping the background
+     *  connection or recreating the BLE client does not make the Live screen report "Never". */
+    const val KEY_LAST_STRAP_SYNC = "noop.lastStrapSync"
+
     /** "Broadcast heart rate" — when on, NOOP acts as a standard BLE Heart Rate peripheral (0x180D /
      *  0x2A37) and re-broadcasts the live strap HR so a gym treadmill / Zwift / Peloton can read it.
      *  LOCAL Bluetooth only, nothing leaves the device. Default OFF. Drives [com.noop.ble.HrBroadcaster]
@@ -206,6 +210,16 @@ object NoopPrefs {
 
     fun setDebugLogging(context: Context, enabled: Boolean) {
         of(context).edit().putBoolean(KEY_DEBUG_LOGGING, enabled).apply()
+    }
+
+    /** Treat an absent, zero, or negative persisted timestamp as "never synced" rather than 1970. */
+    internal fun sanitizeStoredSync(raw: Long): Long? = raw.takeIf { it > 0L }
+
+    fun lastStrapSync(context: Context): Long? =
+        sanitizeStoredSync(of(context).getLong(KEY_LAST_STRAP_SYNC, 0L))
+
+    fun setLastStrapSync(context: Context, unixSeconds: Long) {
+        of(context).edit().putLong(KEY_LAST_STRAP_SYNC, unixSeconds).apply()
     }
 
     /** Whether NOOP re-broadcasts its live HR as a standard BLE Heart Rate peripheral. Default OFF. */
