@@ -753,17 +753,28 @@ final class IntelligenceEngine: ObservableObject {
         let manualTuples = editsByStart
             .filter { !detectedStarts.contains($0.key) }
             .map { (startTs: $0.key, stagesJSON: $0.value.stagesJSON) }
-        // #525: supply each block's onset (its start key; a wake/bed edit moves end, not the onset) + the
-        // device tz offset so the edited recompute picks the MAIN NIGHT, exactly like analyzeDay. Without
-        // these the seam falls back to the legacy SUM and editing a block on an overnight+nap day would
-        // re-include the nap in the headline total, disagreeing with the non-edited daily figure.
-        let editStartTs = detectedTuples.map { $0.startTs } + manualTuples.map { $0.startTs }
-        let onsetByStart = Dictionary(editStartTs.map { ($0, $0) }, uniquingKeysWith: { a, _ in a })
+        // #525/#547: supply each block's EFFECTIVE onset (audit finding C / #8) keyed by its stable
+        // detected startTs, plus the device tz offset + learned habitual midsleep, so the edited recompute
+        // picks the SAME MAIN NIGHT the Sleep tab shows. The onset must be the user-CORRECTED bedtime
+        // (`startTsAdjusted ?? startTs`) when a block was edited, NOT the immutable detected start — a
+        // bedtime edit crossing the overnight boundary would otherwise let the seam and the Sleep tab pick
+        // different blocks. For a detected block the effective onset is its edited twin's effectiveStartTs
+        // (an edit moves the onset) when edited, else the detected block's own effectiveStartTs; for a
+        // twinless manual block it's that row's effectiveStartTs. Without these the seam falls back to the
+        // legacy SUM and an overnight+nap day would re-include the nap in the headline total.
+        var onsetByStart: [Int: Int] = [:]
+        for d in detected {
+            onsetByStart[d.startTs] = editsByStart[d.startTs]?.effectiveStartTs ?? d.effectiveStartTs
+        }
+        for (start, edit) in editsByStart where !detectedStarts.contains(start) {
+            onsetByStart[start] = edit.effectiveStartTs
+        }
         guard let r = SleepStageTotals.dailyAggregateHonoringEdits(detected: detectedTuples,
                                                                    edited: editedStages,
                                                                    manual: manualTuples,
                                                                    onsetByStart: onsetByStart,
-                                                                   offsetSec: TimeZone.current.secondsFromGMT()),
+                                                                   offsetSec: TimeZone.current.secondsFromGMT(),
+                                                                   habitualMidsleepSec: habitualMidsleepSec),
               r.editApplied else { return daily }
         let agg = r.sleep
         return daily.with(totalSleepMin: agg.totalSleepMin, efficiency: agg.efficiency,
