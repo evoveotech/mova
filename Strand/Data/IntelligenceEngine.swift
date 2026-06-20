@@ -208,14 +208,12 @@ final class IntelligenceEngine: ObservableObject {
         // refresh last ran (4000 vs 120 days). This mirrors the Android port's `days(importedDeviceId)`.
         let hist = ((try? await store.dailyMetrics(deviceId: deviceId, from: "0000-01-01", to: "9999-12-31")) ?? [])
             .sorted { $0.day < $1.day }
-        // HRV baseline honours the manual "Recalibrate baseline" epoch (noop.hrvBaselineEpoch); the
-        // resting-HR baseline honours the Charge-wide sibling (noop.recoveryBaselineEpoch). Pass the
+        // HRV baseline honours the manual "Recalibrate baseline" epoch (noop.hrvBaselineEpoch): pass the
         // per-value "yyyy-MM-dd" day keys (parallel to the values) so foldHistory can drop every night
-        // before the epoch. A 0 / absent epoch makes this byte-identical to the plain fold, so scoring is
-        // unchanged until the user taps Recalibrate.
+        // before the epoch. baselineEpoch defaults to nil → the overload auto-reads UserDefaults. rhr/resp/
+        // skin stay on the plain foldHistory (recalibration is HRV-only).
         let hrvBase1 = Baselines.foldHistory(hist.map { $0.avgHrv }, dayKeys: hist.map { $0.day }, cfg: hrvCfg)
-        let rhrBase1 = Baselines.foldHistory(hist.map { $0.restingHr.map(Double.init) }, dayKeys: hist.map { $0.day },
-                                             cfg: rhrCfg, baselineEpoch: Baselines.recoveryBaselineEpoch())
+        let rhrBase1 = Baselines.foldHistory(hist.map { $0.restingHr.map(Double.init) }, cfg: rhrCfg)
         let baselines1 = AnalyticsEngine.ProfileBaselines(hrv: hrvBase1, restingHR: rhrBase1)
 
         // Keep each night's small result (daily metrics + sessions), NOT the raw streams — every field
@@ -353,16 +351,10 @@ final class IntelligenceEngine: ObservableObject {
         for (day, v) in nightlyHrvByDay where histHrvByDay[day] == nil { histHrvByDay[day] = v }
         for (day, v) in nightlyRhrByDay where histRhrByDay[day] == nil { histRhrByDay[day] = v }
         for (day, v) in nightlyRespByDay where histRespByDay[day] == nil { histRespByDay[day] = v }
-        // rhr/resp/skin honour the Charge-wide recalibration epoch (noop.recoveryBaselineEpoch); 0 = no-op,
-        // so this is byte-identical to the plain fold until the user taps Recalibrate, at which point the
-        // whole Charge build-up (HRV + resting HR + resp + skin) re-anchors together.
-        let recoveryEpoch = Baselines.recoveryBaselineEpoch()
         let hrvDayKeys = histHrvByDay.keys.sorted()                         // chronological "yyyy-MM-dd"
         let hrvSeq = hrvDayKeys.map { histHrvByDay[$0]! }                   // chronological [Double?]
-        let rhrDayKeys = histRhrByDay.keys.sorted()
-        let rhrSeq = rhrDayKeys.map { histRhrByDay[$0]! }
-        let respDayKeys = histRespByDay.keys.sorted()
-        let respSeq = respDayKeys.map { histRespByDay[$0]! }
+        let rhrSeq = histRhrByDay.keys.sorted().map { histRhrByDay[$0]! }
+        let respSeq = histRespByDay.keys.sorted().map { histRespByDay[$0]! }
         // Skin-temp baseline is on-device-only (imported rows carry skinTempDevC, not the raw mean),
         // so fold purely over the pass-1 nightly means in chronological order.
         let skinDayKeys = nightlySkinByDay.keys.sorted()
@@ -376,10 +368,10 @@ final class IntelligenceEngine: ObservableObject {
         // future use-site from trusting a CALIBRATING baseline. (PR #97 review.)
         let skinFold = Baselines.foldHistory(skinSeq, dayKeys: skinDayKeys, cfg: skinCfg, baselineEpoch: recoveryEpoch)
         let baselines2 = AnalyticsEngine.ProfileBaselines(
-            // HRV honours noop.hrvBaselineEpoch; rhr/resp/skin honour noop.recoveryBaselineEpoch via their
-            // parallel day keys, so the manual Recalibrate restarts the whole Charge build-up together.
+            // HRV baseline honours the manual recalibration epoch via the parallel day keys (baselineEpoch
+            // defaults to nil → auto-reads UserDefaults). rhr/resp/skin stay on the plain fold (HRV-only).
             hrv: Baselines.foldHistory(hrvSeq, dayKeys: hrvDayKeys, cfg: hrvCfg),
-            restingHR: Baselines.foldHistory(rhrSeq, dayKeys: rhrDayKeys, cfg: rhrCfg, baselineEpoch: recoveryEpoch),
+            restingHR: Baselines.foldHistory(rhrSeq, cfg: rhrCfg),
             resp: respFold.usable ? respFold : nil,
             skinTemp: skinFold.usable ? skinFold : nil)
 
@@ -753,28 +745,9 @@ final class IntelligenceEngine: ObservableObject {
         let manualTuples = editsByStart
             .filter { !detectedStarts.contains($0.key) }
             .map { (startTs: $0.key, stagesJSON: $0.value.stagesJSON) }
-        // #525/#547: supply each block's EFFECTIVE onset (audit finding C / #8) keyed by its stable
-        // detected startTs, plus the device tz offset + learned habitual midsleep, so the edited recompute
-        // picks the SAME MAIN NIGHT the Sleep tab shows. The onset must be the user-CORRECTED bedtime
-        // (`startTsAdjusted ?? startTs`) when a block was edited, NOT the immutable detected start — a
-        // bedtime edit crossing the overnight boundary would otherwise let the seam and the Sleep tab pick
-        // different blocks. For a detected block the effective onset is its edited twin's effectiveStartTs
-        // (an edit moves the onset) when edited, else the detected block's own effectiveStartTs; for a
-        // twinless manual block it's that row's effectiveStartTs. Without these the seam falls back to the
-        // legacy SUM and an overnight+nap day would re-include the nap in the headline total.
-        var onsetByStart: [Int: Int] = [:]
-        for d in detected {
-            onsetByStart[d.startTs] = editsByStart[d.startTs]?.effectiveStartTs ?? d.effectiveStartTs
-        }
-        for (start, edit) in editsByStart where !detectedStarts.contains(start) {
-            onsetByStart[start] = edit.effectiveStartTs
-        }
         guard let r = SleepStageTotals.dailyAggregateHonoringEdits(detected: detectedTuples,
                                                                    edited: editedStages,
-                                                                   manual: manualTuples,
-                                                                   onsetByStart: onsetByStart,
-                                                                   offsetSec: TimeZone.current.secondsFromGMT(),
-                                                                   habitualMidsleepSec: habitualMidsleepSec),
+                                                                   manual: manualTuples),
               r.editApplied else { return daily }
         let agg = r.sleep
         return daily.with(totalSleepMin: agg.totalSleepMin, efficiency: agg.efficiency,
