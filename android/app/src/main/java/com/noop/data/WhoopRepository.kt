@@ -245,6 +245,48 @@ class WhoopRepository(private val dao: WhoopDao) {
         dao.insertDismissedSleep(listOf(DismissedSleep(session.deviceId, session.startTs, session.endTs)))
     }
 
+    /**
+     * #547 one-time heal: purge rows polluted by a bad-strap-clock timestamp. pikapik's WHOOP 4.0 emitted
+     * records whose `unix` decoded to garbage (far-past / a 2027 spike / a future date) which entered the
+     * DB verbatim before the ingest gate existed. This (a) deletes raw stream rows (HR/PPG-HR/RR/skinTemp/
+     * step/resp/gravity/spo2/event/battery) whose `ts` is implausible, and (b) deletes COMPUTED daily-metric
+     * + sleep-session rows whose day/ts is future or implausibly old — across EVERY device id, since the bad
+     * raw rows sit under the strap id and the bad computed rows under the "-noop" id. The caller then runs a
+     * normal analyzeRecent rescore so the real days recompute cleanly (the repeated 721-minute block is gone
+     * once its garbage rows are purged). Idempotent: a re-run matches nothing.
+     *
+     * Returns the TOTAL number of rows deleted (for the heal log). Bounds default to the ingest-gate
+     * constants; [nowSec] / [today] / [minDay] are injectable so a test pins the boundary deterministically.
+     */
+    suspend fun healImplausibleTimestamps(
+        nowSec: Long = System.currentTimeMillis() / 1000L,
+        today: String = java.time.LocalDate.now().toString(),
+        minTs: Long = com.noop.protocol.MIN_PLAUSIBLE_UNIX,
+        futureMargin: Long = com.noop.protocol.FUTURE_MARGIN,
+    ): Int {
+        val maxTs = nowSec + futureMargin
+        // The oldest plausible computed-day key (the local day of MIN_PLAUSIBLE_UNIX). A day before this is
+        // implausibly old; a day after `today` is future-dated. Both are purged.
+        val minDay = java.time.Instant.ofEpochSecond(minTs)
+            .atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()
+        var deleted = 0
+        // (a) raw streams (all keyed by ts)
+        deleted += dao.pruneHrByTs(minTs, maxTs)
+        deleted += dao.prunePpgHrByTs(minTs, maxTs)
+        deleted += dao.pruneRrByTs(minTs, maxTs)
+        deleted += dao.pruneSkinTempByTs(minTs, maxTs)
+        deleted += dao.pruneStepByTs(minTs, maxTs)
+        deleted += dao.pruneRespByTs(minTs, maxTs)
+        deleted += dao.pruneGravityByTs(minTs, maxTs)
+        deleted += dao.pruneSpo2ByTs(minTs, maxTs)
+        deleted += dao.pruneEventByTs(minTs, maxTs)
+        deleted += dao.pruneBatteryByTs(minTs, maxTs)
+        // (b) computed daily metrics (by day key) + sleep sessions (by startTs)
+        deleted += dao.pruneDailyMetricByDay(today, minDay)
+        deleted += dao.pruneSleepSessionByTs(minTs, maxTs)
+        return deleted
+    }
+
     /** Manually ADD a missed sleep session — typically a daytime NAP the detector didn't pick up (#508).
      *  Port of iOS Repository.addManualNap + MetricsCache.insertManualSleepSession.
      *
