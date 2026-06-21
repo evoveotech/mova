@@ -335,7 +335,8 @@ final class IntelligenceEngine: ObservableObject {
                                            skinTemp: skin,
                                            profile: up, baselines: baselines1, maxHROverride: maxHR,
                                            tzOffsetSeconds: tzOffset, wristOff: wristOff,
-                                           habitualMidsleepSec: habitualMidsleepSec)
+                                           habitualMidsleepSec: habitualMidsleepSec,
+                                           bandSleepState: bandSleepState)
             }.value
             nightlyHrvByDay[res.daily.day] = res.daily.avgHrv
             nightlyRhrByDay[res.daily.day] = res.daily.restingHr.map(Double.init)
@@ -823,6 +824,30 @@ final class IntelligenceEngine: ObservableObject {
     /// `SleepStageTotals.habitualMidsleepSec`, which keeps the longest block per day (naps drop out). The
     /// imported + computed sets can overlap; both are unioned and the learner de-dupes per day by length.
     /// (#547) Mirrors the Android `computeHabitualMidsleep`.
+    /// CONSUME (#531 / H8): the prior pass's persisted v18 BAND sleep_state for sessions overlapping
+    /// `[from, to]`, expanded to timestamped `(ts, state)` samples on the 30 s epoch grid, for the H7
+    /// morning-stillness guard's re-onset confirmation. Reads the computed sessions in the window, then each
+    /// one's persisted per-epoch sleep_state (NULL when never banded — first pass / imported night), and maps
+    /// epoch `i` to `startTs + i*30`. Empty when nothing is banded yet, so the guard simply falls back to the
+    /// HR bar. Honest: only real banded states are surfaced, never a fabricated reading. The grid here mirrors
+    /// `SleepStager`'s 30 s epoch grid, so an epoch's timestamp lands inside the candidate run it scores.
+    private func bandSleepStateSamples(computedId: String, from: Int, to: Int,
+                                       store: WhoopStore) async -> [(ts: Int, state: Int)] {
+        let epochS = 30
+        let sessions = (try? await store.sleepSessions(deviceId: computedId, from: from, to: to,
+                                                       limit: 4000)) ?? []
+        var samples: [(ts: Int, state: Int)] = []
+        for s in sessions {
+            guard let states = try? await store.sessionSleepState(deviceId: computedId,
+                                                                  sessionStart: s.startTs),
+                  !states.isEmpty else { continue }
+            for (i, st) in states.enumerated() {
+                samples.append((ts: s.startTs + i * epochS, state: st))
+            }
+        }
+        return samples
+    }
+
     private static func computeHabitualMidsleep(
         store: WhoopStore, importedId: String, computedId: String,
         windowStart: Int, windowEnd: Int, offsetSec: Int

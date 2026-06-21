@@ -115,13 +115,24 @@ private fun WidgetContent(snap: WidgetSnapshot, dark: Boolean) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = "CHARGE",
-            style = TextStyle(color = textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium),
-        )
-        Text(
-            text = snap.recoveryPct?.let { "$it%" } ?: "—",
-            style = TextStyle(
+        // The three top scores in one row, Charge centred + enlarged (the app's hero order Rest · Charge ·
+        // Effort). Each cell is honest-null until that score exists — never a fabricated number. (#516)
+        Row(
+            modifier = GlanceModifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            ScoreCell(
+                label = "REST",
+                pct = snap.restPct,
+                color = snap.restPct?.let { bandColor(it, dark) } ?: textSecondary,
+                valueSize = 22.sp,
+                textSecondary = textSecondary,
+                modifier = GlanceModifier.defaultWeight(),
+            )
+            ScoreCell(
+                label = "CHARGE",
+                pct = snap.recoveryPct,
                 color = snap.recoveryPct?.let { bandColor(it, dark) } ?: textSecondary,
                 valueSize = 30.sp,
                 textSecondary = textSecondary,

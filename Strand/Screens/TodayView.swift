@@ -685,6 +685,11 @@ struct TodayView: View {
         .sheet(isPresented: $showUpdatesInbox) {
             UpdatesInboxView(onClose: { showUpdatesInbox = false })
         }
+        // H6 — the steps-calibration sheet, opened from an estimated Steps tile (the same sheet Settings
+        // hosts). Presented from Today so a WHOOP 4.0 user can calibrate from where the "est." caption shows.
+        .sheet(isPresented: $showStepsCalibration) {
+            StepsCalibrationSheet(repo: repo, onClose: { showStepsCalibration = false })
+        }
         // Honour a "Restore to Today" tap from the inbox: flip the matching dismissed flag back so the
         // card reappears (the inbox also clears the @AppStorage key directly, but this covers an
         // already-mounted Today). Cleared once handled.
@@ -1497,7 +1502,9 @@ struct TodayView: View {
         VStack(spacing: 3) {
             if let n = recoveryCalibration {
                 Text("Calibrating").font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
+                    .lineLimit(1).minimumScaleFactor(0.7).fixedSize()
                 Text("\(n) of \(Baselines.minNightsSeed)").font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
+                    .lineLimit(1)
             } else if let carried = lastScoredCharge {
                 Text("\(Int(carried.value.rounded()))%")
                     .font(StrandFont.headline)
@@ -1515,7 +1522,10 @@ struct TodayView: View {
 
     @ViewBuilder
     private func ringNoData() -> some View {
+        // lineLimit + fixedSize so a small flanking ring (Rest/Effort) never wraps "No data" mid-word
+        // inside the ring's narrow interior (#495/#549).
         Text("No data").font(StrandFont.headline).foregroundStyle(StrandPalette.textSecondary)
+            .lineLimit(1).minimumScaleFactor(0.7).fixedSize()
     }
 
     // MARK: HEART RATE — today's continuous HR, off the strap's own ~1Hz history.
@@ -1675,6 +1685,12 @@ struct TodayView: View {
         if let p = lastScoredRecoveryDay, let v = prior(p) {
             return (format(v), carriedCaption(p))
         }
+        // H10 — an empty vital on TODAY reads honestly ("After tonight's sleep") instead of a lone unit
+        // beside a bare "—", which looked like a fault; a navigated PAST day keeps the plain unit (it's
+        // genuinely missing data the user can't act on now). Pure copy via `emptyVitalCaption`.
+        if let honest = Self.emptyVitalCaption(unit: unit, isToday: selectedDayOffset == 0) {
+            return ("—", honest)
+        }
         return ("—", unit)
     }
 
@@ -1785,7 +1801,10 @@ struct TodayView: View {
             StatTile(
                 label: "Respiratory",
                 value: respValue,
-                caption: respCarry.caption,
+                // When the sparkline-tail fallback surfaces a real value (respValue ≠ "—" while respCarry
+                // was empty), use the plain "rpm" caption — not carriedVital's empty "After tonight's sleep"
+                // state — so the caption matches the shown number (H10 mustn't mislabel a real value).
+                caption: (respValue != "—" && respCarry.value == "—") ? "rpm" : respCarry.caption,
                 accent: respValue == "—" ? StrandPalette.textPrimary : StrandPalette.accent,
                 sparkline: sparks["resp_rate"],
                 sparkColor: StrandPalette.accent
@@ -2316,6 +2335,16 @@ struct TodayView: View {
     /// shows instead of a bare blank when there's no value, no calibration count and nothing to carry.
     /// Matches `MetricTileState.needsStrap.title` verbatim so the tile and the explained note say the same words.
     static let needsStrapCaption = "Needs the strap"
+
+    /// H10 — the honest empty-state caption for a recovery-vital tile (HRV / Resting HR / SpO₂ / Respiratory)
+    /// when TODAY has no value yet and there's nothing to carry over. Those vitals are measured overnight, so
+    /// "After tonight's sleep" tells the user WHEN the tile fills rather than leaving a bare "—" beside a lone
+    /// unit that read as broken. Returns nil off-today (a past day keeps the plain unit — it's missing data the
+    /// user can't act on now). Pure copy/gate so it can be unit-tested without a live view. Mirror in Kotlin.
+    static func emptyVitalCaption(unit: String, isToday: Bool) -> String? {
+        guard isToday else { return nil }
+        return "After tonight's sleep"
+    }
 
     /// Pure copy/gate behind `buildingHint` — extracted so it can be unit-tested without a live view.
     /// Rest fills in after a night's sleep; Effort fills in once cardio load is logged. Em-dash-free

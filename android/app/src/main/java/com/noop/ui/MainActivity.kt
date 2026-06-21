@@ -338,6 +338,32 @@ object NoopPrefs {
         of(context).edit().putStringSet(KEY_SMART_ALARM_WEEKDAYS, clean).apply()
     }
 
+    /** Per-weekday wake-time OVERRIDES (reimpl of @MumiZed's PR #554): a map of Calendar.DAY_OF_WEEK
+     *  (1=Sun…7=Sat) → minute-of-day. A day with no entry uses the default [smartAlarmMinutes]. Stored as
+     *  a "dow:minute" string set; only valid days (1…7) and minutes [0,1440) survive a load, so a corrupt
+     *  entry can never schedule a bogus time. Empty = no overrides (the pre-#554 behaviour). */
+    const val KEY_SMART_ALARM_OVERRIDES = "noop.smartAlarmDayOverrides"
+
+    fun smartAlarmDayOverrides(context: Context): Map<Int, Int> =
+        of(context).getStringSet(KEY_SMART_ALARM_OVERRIDES, emptySet())
+            ?.mapNotNull { entry ->
+                val parts = entry.split(":")
+                if (parts.size != 2) return@mapNotNull null
+                val dow = parts[0].toIntOrNull() ?: return@mapNotNull null
+                val min = parts[1].toIntOrNull() ?: return@mapNotNull null
+                if (dow !in 1..7 || min !in 0 until 24 * 60) return@mapNotNull null
+                dow to min
+            }?.toMap() ?: emptyMap()
+
+    fun setSmartAlarmDayOverrides(context: Context, overrides: Map<Int, Int>) {
+        val clean = overrides
+            .filterKeys { it in 1..7 }
+            .filterValues { it in 0 until 24 * 60 }
+            .map { (dow, min) -> "$dow:$min" }
+            .toSet()
+        of(context).edit().putStringSet(KEY_SMART_ALARM_OVERRIDES, clean).apply()
+    }
+
     /** HR-zone haptic coaching: buzz the strap on entering the top zone (ease off) and — when the
      *  recovery buzz is on — on dropping back to Zone 1. Zone-based off the profile's HR-max; mirrors
      *  macOS. Coaching default off; recovery buzz default on (matches macOS's always-both behaviour).

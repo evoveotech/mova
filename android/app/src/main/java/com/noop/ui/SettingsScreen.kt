@@ -294,6 +294,11 @@ fun SettingsScreen(vm: AppViewModel) {
     // from About — the plain-English tour of sleep sorting, scores, recording and provenance.
     var showHowNoopWorks by remember { mutableStateOf(false) }
 
+    // "WHOOP 4.0 vs 5.0/MG: what each can read and why" explainer (FI-2 / #490), reachable from the
+    // Strap section by BOTH model owners. Clears up which features each strap supports — e.g. why the
+    // strap-firmware broadcast-out is 5/MG-only while NOOP's own re-broadcast works on any strap.
+    var showModelComparison by remember { mutableStateOf(false) }
+
     // "Recalibrate Charge baseline" confirm dialog (Charge advanced). Writes now-seconds to BOTH the
     // noop.hrvBaselineEpoch and noop.recoveryBaselineEpoch prefs so foldHistory re-seeds every baseline
     // that feeds Charge from tonight onward; the standing analyze loop picks it up on its next pass.
@@ -2012,6 +2017,18 @@ fun SettingsScreen(vm: AppViewModel) {
             ) {
                 Surface(modifier = Modifier.fillMaxSize(), color = Palette.surfaceBase) {
                     HowNoopWorksScreen(onClose = { showHowNoopWorks = false })
+                }
+            }
+        }
+
+        // "WHOOP 4.0 vs 5.0/MG" explainer sheet (FI-2 / #490), opened from the Strap section. Same idiom.
+        if (showModelComparison) {
+            Dialog(
+                onDismissRequest = { showModelComparison = false },
+                properties = DialogProperties(usePlatformDefaultWidth = false),
+            ) {
+                Surface(modifier = Modifier.fillMaxSize(), color = Palette.surfaceBase) {
+                    WhoopModelComparisonScreen(onClose = { showModelComparison = false })
                 }
             }
         }

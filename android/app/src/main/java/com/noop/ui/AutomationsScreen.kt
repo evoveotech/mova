@@ -77,6 +77,7 @@ fun AutomationsScreen(viewModel: AppViewModel) {
     val smartAlarm by viewModel.smartAlarmEnabled.collectAsStateWithLifecycle()
     val alarmMinutes by viewModel.smartAlarmMinutes.collectAsStateWithLifecycle()
     val alarmWeekdays by viewModel.smartAlarmWeekdays.collectAsStateWithLifecycle()
+    val alarmDayOverrides by viewModel.smartAlarmDayOverrides.collectAsStateWithLifecycle()
     // Illness watch is real + persisted (opt-OUT — the watch has always run on Android).
     val illnessWatch by viewModel.illnessWatchEnabled.collectAsStateWithLifecycle()
     // Battery alerts are real + persisted (opt-OUT, default ON; #368, thanks @ujix).
@@ -227,6 +228,15 @@ fun AutomationsScreen(viewModel: AppViewModel) {
                 AlarmWeekdayPicker(
                     selected = alarmWeekdays,
                     onToggle = { dow -> viewModel.setSmartAlarmWeekdays(toggledSmartAlarmWeekday(dow, alarmWeekdays)) },
+                )
+                RowDivider()
+                // Per-weekday wake-time OVERRIDES (#554 reimpl): set a different time for any day the alarm
+                // fires on; a day with no override uses the "Wake at" time above.
+                AlarmDayOverridePicker(
+                    defaultMinutes = alarmMinutes,
+                    enabledDays = alarmWeekdays,
+                    overrides = alarmDayOverrides,
+                    onSetOverride = { dow, minutes -> viewModel.setSmartAlarmDayOverride(dow, minutes) },
                 )
                 RowDivider()
                 // A WHOOP 5/MG only arms when Experimental probes are on; without it the time is saved

@@ -345,6 +345,7 @@ object IntelligenceEngine {
                 tzOffsetSeconds = tzOffsetSeconds,
                 wristOff = wristOff,
                 habitualMidsleepSec = habitualMidsleepSec,
+                bandSleepState = bandSleepState,
             )
 
             // Harvest the baseline-independent nightly aggregates (a day with no detected
@@ -799,6 +800,35 @@ object IntelligenceEngine {
      * imported + computed sets can overlap; both are unioned and the learner de-dupes per day by length.
      * Mirrors Swift `IntelligenceEngine.computeHabitualMidsleep`. (#547)
      */
+    /**
+     * CONSUME (#531 / H8): the prior pass's persisted v18 BAND sleep_state for sessions overlapping
+     * [from, to], expanded to timestamped (ts, state) samples on the 30 s epoch grid, for the H7
+     * morning-stillness guard's re-onset confirmation. Reads the computed sessions in the window, then each
+     * one's persisted per-epoch sleep_state (null when never banded — first pass / imported night), and maps
+     * epoch `i` to `startTs + i*30`. Empty when nothing is banded yet, so the guard simply falls back to the
+     * HR bar. Honest: only real banded states are surfaced, never a fabricated reading. The grid here mirrors
+     * SleepStager's 30 s epoch grid, so an epoch's timestamp lands inside the candidate run it scores. Mirrors
+     * Swift `IntelligenceEngine.bandSleepStateSamples`. (#531 / H8 consume)
+     */
+    private suspend fun bandSleepStateSamples(
+        repo: WhoopRepository,
+        computedId: String,
+        from: Long,
+        to: Long,
+    ): List<Pair<Long, Int>> {
+        val epochS = 30L
+        val sessions = repo.sleepSessions(computedId, from, to, 4000)
+        val samples = ArrayList<Pair<Long, Int>>()
+        for (s in sessions) {
+            val states = repo.sessionSleepState(computedId, s.startTs) ?: continue
+            if (states.isEmpty()) continue
+            for ((i, st) in states.withIndex()) {
+                samples.add((s.startTs + i * epochS) to st)
+            }
+        }
+        return samples
+    }
+
     private suspend fun computeHabitualMidsleep(
         repo: WhoopRepository,
         importedId: String,
