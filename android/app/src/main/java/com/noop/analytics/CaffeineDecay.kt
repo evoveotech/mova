@@ -52,6 +52,40 @@ object CaffeineDecay {
     ): Boolean = fractionRemaining(hoursElapsed, halfLifeHours) > threshold
 }
 
+/*
+ * CaffeineCutoff — pure minute-of-day checks for the optional "caffeine-free after" setting (#526).
+ *
+ * Faithful Kotlin mirror of the CaffeineCutoff enum in Strand/Data/CaffeineLog.swift. Same-day semantics:
+ * an intake is late when its local hour/minute is at or after the configured cutoff minute. nil/invalid
+ * cutoff means the feature is off. Headless — no I/O, no UI — so the boundary behavior stays unit-tested
+ * and pinned by CaffeineDecayTest. The iOS card hosts the picker + nudge; this keeps the rule in parity.
+ */
+object CaffeineCutoff {
+
+    private const val MINUTES_PER_DAY = 24 * 60
+
+    /** Minute of day for [minutesOfDay] semantics from a local hour/minute (00:00 = 0, 23:59 = 1439). */
+    fun minutesFromMidnight(hour: Int, minute: Int): Int =
+        (hour * 60 + minute).coerceIn(0, MINUTES_PER_DAY - 1)
+
+    /** Minutes remaining until that same day's cutoff for a local [hour]/[minute]; null when unset/invalid.
+     *  Negative after the cutoff, 0 during the cutoff minute. */
+    fun minutesUntilCutoff(hour: Int, minute: Int, cutoffMinutesFromMidnight: Int?): Int? {
+        val cutoff = normalized(cutoffMinutesFromMidnight) ?: return null
+        return cutoff - minutesFromMidnight(hour, minute)
+    }
+
+    /** True when an intake at local [hour]/[minute] is at or after the configured cutoff. Unset/invalid = off. */
+    fun isPastCutoff(hour: Int, minute: Int, cutoffMinutesFromMidnight: Int?): Boolean {
+        val minutesUntil = minutesUntilCutoff(hour, minute, cutoffMinutesFromMidnight) ?: return false
+        return minutesUntil <= 0
+    }
+
+    /** A cutoff minute is valid only inside a single day; anything else clears the setting. */
+    fun normalized(minutes: Int?): Int? =
+        if (minutes != null && minutes in 0 until MINUTES_PER_DAY) minutes else null
+}
+
 /** One logged caffeine intake — an epoch-seconds timestamp and an OPTIONAL amount in mg. */
 data class CaffeineIntake(
     val id: String,

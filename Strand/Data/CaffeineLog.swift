@@ -67,6 +67,44 @@ public enum CaffeineDecay {
     }
 }
 
+/// Pure minute-of-day cutoff checks for the optional "caffeine-free after" setting. Headless — no I/O,
+/// no UI — so the boundary behavior stays unit-tested. Same-day semantics: an intake is late when its
+/// local hour/minute is at or after the configured cutoff minute.
+public enum CaffeineCutoff {
+
+    private static let minutesPerDay = 24 * 60
+
+    /// Minute of day for `date` in `calendar` (00:00 = 0, 23:59 = 1439).
+    public static func minutesFromMidnight(for date: Date, calendar: Calendar = .current) -> Int {
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        return max(0, min(minutesPerDay - 1, (parts.hour ?? 0) * 60 + (parts.minute ?? 0)))
+    }
+
+    /// Minutes remaining until that same day's cutoff. nil means the cutoff is unset or invalid.
+    /// Values are negative after the cutoff and 0 during the cutoff minute.
+    public static func minutesUntilCutoff(from date: Date,
+                                          cutoffMinutesFromMidnight: Int?,
+                                          calendar: Calendar = .current) -> Int? {
+        guard let cutoff = normalized(cutoffMinutesFromMidnight) else { return nil }
+        return cutoff - minutesFromMidnight(for: date, calendar: calendar)
+    }
+
+    /// True when an intake happened at or after the configured cutoff minute. nil/invalid cutoff = off.
+    public static func isPastCutoff(intakeAt date: Date,
+                                    cutoffMinutesFromMidnight: Int?,
+                                    calendar: Calendar = .current) -> Bool {
+        guard let minutesUntil = minutesUntilCutoff(from: date,
+                                                    cutoffMinutesFromMidnight: cutoffMinutesFromMidnight,
+                                                    calendar: calendar) else { return false }
+        return minutesUntil <= 0
+    }
+
+    static func normalized(_ minutes: Int?) -> Int? {
+        guard let minutes, (0..<minutesPerDay).contains(minutes) else { return nil }
+        return minutes
+    }
+}
+
 /// One logged caffeine intake — a timestamp and an OPTIONAL amount in mg. Codable for UserDefaults JSON.
 public struct CaffeineIntake: Codable, Equatable, Identifiable, Sendable {
     public let id: UUID
@@ -138,10 +176,13 @@ public final class CaffeineLogStore: ObservableObject {
 
     /// Logged intakes, newest first. Persisted as JSON under one UserDefaults key.
     @Published public private(set) var intakes: [CaffeineIntake] { didSet { save() } }
+    /// Optional caffeine cutoff minute (00:00 = 0). nil = feature off, preserving default-empty behavior.
+    @Published public private(set) var cutoffMinutesFromMidnight: Int? { didSet { saveCutoff() } }
 
     private let d: UserDefaults
     private let now: () -> Date
     private static let key = "caffeine.intakes"
+    private static let cutoffKey = "caffeine.cutoffMinutesFromMidnight"
     /// Drop intakes older than this many hours on load — well past the decay horizon, so the estimate is
     /// unchanged but the stored array can't grow without bound.
     static let retentionHours = 48.0
@@ -151,6 +192,7 @@ public final class CaffeineLogStore: ObservableObject {
         self.now = now
         let loaded = (try? JSONDecoder().decode([CaffeineIntake].self,
                                                 from: d.data(forKey: Self.key) ?? Data())) ?? []
+        self.cutoffMinutesFromMidnight = CaffeineCutoff.normalized(d.object(forKey: Self.cutoffKey) as? Int)
         let cutoff = now().addingTimeInterval(-Self.retentionHours * 3600)
         self.intakes = loaded
             .filter { $0.at >= cutoff }
@@ -178,6 +220,11 @@ public final class CaffeineLogStore: ObservableObject {
         intakes = []
     }
 
+    /// Set or clear the optional caffeine cutoff. Invalid values clear it rather than persisting garbage.
+    public func setCutoffMinutesFromMidnight(_ minutes: Int?) {
+        cutoffMinutesFromMidnight = CaffeineCutoff.normalized(minutes)
+    }
+
     /// The current "still active" estimate, computed from the logged intakes at `now()`.
     public func estimate(halfLifeHours: Double = CaffeineDecay.defaultHalfLifeHours)
         -> CaffeineActiveEstimate {
@@ -186,5 +233,13 @@ public final class CaffeineLogStore: ObservableObject {
 
     private func save() {
         if let data = try? JSONEncoder().encode(intakes) { d.set(data, forKey: Self.key) }
+    }
+
+    private func saveCutoff() {
+        if let cutoffMinutesFromMidnight {
+            d.set(cutoffMinutesFromMidnight, forKey: Self.cutoffKey)
+        } else {
+            d.removeObject(forKey: Self.cutoffKey)
+        }
     }
 }

@@ -107,4 +107,36 @@ class CaffeineDecayTest {
         val est = CaffeineActiveEstimate.compute(intakes, now, hl)
         assertEquals(1.0, est.hoursSinceMostRecentActive!!, 1e-6)
     }
+
+    // MARK: - CaffeineCutoff (mirror of the Swift cutoff helper)
+
+    @Test fun cutoffReportsLateIntakeAfterCutoff() {
+        val cutoff = 14 * 60
+        assertTrue(CaffeineCutoff.isPastCutoff(15, 30, cutoff))
+        assertFalse(CaffeineCutoff.isPastCutoff(9, 0, cutoff))
+    }
+
+    @Test fun cutoffTreatsExactCutoffMinuteAsLate() {
+        assertTrue(CaffeineCutoff.isPastCutoff(14, 0, 14 * 60))
+    }
+
+    @Test fun cutoffUnsetOrInvalidIsOff() {
+        assertFalse(CaffeineCutoff.isPastCutoff(20, 0, null))
+        assertFalse(CaffeineCutoff.isPastCutoff(20, 0, -1))
+        assertNull(CaffeineCutoff.minutesUntilCutoff(20, 0, 24 * 60))
+    }
+
+    @Test fun cutoffNearMidnightUsesSameDayMinuteSemantics() {
+        val cutoff = 23 * 60
+        assertFalse(CaffeineCutoff.isPastCutoff(22, 59, cutoff))
+        assertTrue(CaffeineCutoff.isPastCutoff(23, 30, cutoff))
+        assertFalse(CaffeineCutoff.isPastCutoff(0, 30, cutoff))
+    }
+
+    @Test fun minutesUntilCutoffReturnsSameDayDelta() {
+        val cutoff = 14 * 60
+        assertEquals(270, CaffeineCutoff.minutesUntilCutoff(9, 30, cutoff))
+        assertEquals(0, CaffeineCutoff.minutesUntilCutoff(14, 0, cutoff))
+        assertEquals(-90, CaffeineCutoff.minutesUntilCutoff(15, 30, cutoff))
+    }
 }

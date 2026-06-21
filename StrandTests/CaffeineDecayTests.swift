@@ -8,6 +8,11 @@ import XCTest
 final class CaffeineDecayTests: XCTestCase {
 
     private let hl = CaffeineDecay.defaultHalfLifeHours   // 5.5 h
+    private let cutoffCalendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        return calendar
+    }()
 
     // MARK: - fractionRemaining
 
@@ -53,6 +58,63 @@ final class CaffeineDecayTests: XCTestCase {
         // At 1 half-life, 50% remains (> 25%) → active. At 3 half-lives, 12.5% remains → not active.
         XCTAssertTrue(CaffeineDecay.isStillActive(hoursElapsed: hl, halfLifeHours: hl))
         XCTAssertFalse(CaffeineDecay.isStillActive(hoursElapsed: 3 * hl, halfLifeHours: hl))
+    }
+
+    // MARK: - CaffeineCutoff
+
+    func testCutoffReportsLateIntakeAfterCutoff() {
+        let cutoff = 14 * 60
+        XCTAssertTrue(CaffeineCutoff.isPastCutoff(intakeAt: cutoffDate(hour: 15, minute: 30),
+                                                  cutoffMinutesFromMidnight: cutoff,
+                                                  calendar: cutoffCalendar))
+        XCTAssertFalse(CaffeineCutoff.isPastCutoff(intakeAt: cutoffDate(hour: 9, minute: 0),
+                                                   cutoffMinutesFromMidnight: cutoff,
+                                                   calendar: cutoffCalendar))
+    }
+
+    func testCutoffTreatsExactCutoffMinuteAsLate() {
+        XCTAssertTrue(CaffeineCutoff.isPastCutoff(intakeAt: cutoffDate(hour: 14, minute: 0),
+                                                  cutoffMinutesFromMidnight: 14 * 60,
+                                                  calendar: cutoffCalendar))
+    }
+
+    func testCutoffUnsetOrInvalidIsOff() {
+        let intake = cutoffDate(hour: 20, minute: 0)
+        XCTAssertFalse(CaffeineCutoff.isPastCutoff(intakeAt: intake,
+                                                   cutoffMinutesFromMidnight: nil,
+                                                   calendar: cutoffCalendar))
+        XCTAssertFalse(CaffeineCutoff.isPastCutoff(intakeAt: intake,
+                                                   cutoffMinutesFromMidnight: -1,
+                                                   calendar: cutoffCalendar))
+        XCTAssertNil(CaffeineCutoff.minutesUntilCutoff(from: intake,
+                                                       cutoffMinutesFromMidnight: 24 * 60,
+                                                       calendar: cutoffCalendar))
+    }
+
+    func testCutoffNearMidnightUsesSameDayMinuteSemantics() {
+        let cutoff = 23 * 60
+        XCTAssertFalse(CaffeineCutoff.isPastCutoff(intakeAt: cutoffDate(day: 1, hour: 22, minute: 59),
+                                                   cutoffMinutesFromMidnight: cutoff,
+                                                   calendar: cutoffCalendar))
+        XCTAssertTrue(CaffeineCutoff.isPastCutoff(intakeAt: cutoffDate(day: 1, hour: 23, minute: 30),
+                                                  cutoffMinutesFromMidnight: cutoff,
+                                                  calendar: cutoffCalendar))
+        XCTAssertFalse(CaffeineCutoff.isPastCutoff(intakeAt: cutoffDate(day: 2, hour: 0, minute: 30),
+                                                   cutoffMinutesFromMidnight: cutoff,
+                                                   calendar: cutoffCalendar))
+    }
+
+    func testMinutesUntilCutoffReturnsSameDayDelta() {
+        let cutoff = 14 * 60
+        XCTAssertEqual(CaffeineCutoff.minutesUntilCutoff(from: cutoffDate(hour: 9, minute: 30),
+                                                         cutoffMinutesFromMidnight: cutoff,
+                                                         calendar: cutoffCalendar), .some(270))
+        XCTAssertEqual(CaffeineCutoff.minutesUntilCutoff(from: cutoffDate(hour: 14, minute: 0),
+                                                         cutoffMinutesFromMidnight: cutoff,
+                                                         calendar: cutoffCalendar), .some(0))
+        XCTAssertEqual(CaffeineCutoff.minutesUntilCutoff(from: cutoffDate(hour: 15, minute: 30),
+                                                         cutoffMinutesFromMidnight: cutoff,
+                                                         calendar: cutoffCalendar), .some(-90))
     }
 
     // MARK: - CaffeineActiveEstimate (the honest summary)
@@ -113,6 +175,15 @@ final class CaffeineDecayTests: XCTestCase {
         return CaffeineLogStore(defaults: suite, now: { now })
     }
 
+    private func cutoffDate(day: Int = 1, hour: Int, minute: Int) -> Date {
+        cutoffCalendar.date(from: DateComponents(timeZone: cutoffCalendar.timeZone,
+                                                 year: 2026,
+                                                 month: 6,
+                                                 day: day,
+                                                 hour: hour,
+                                                 minute: minute))!
+    }
+
     @MainActor
     func testStoreStartsEmptyAndLogs() {
         let now = Date(timeIntervalSince1970: 1_000_000)
@@ -121,6 +192,32 @@ final class CaffeineDecayTests: XCTestCase {
         store.log(at: now, mg: 95)
         XCTAssertEqual(store.intakes.count, 1)
         XCTAssertEqual(store.intakes.first?.mg, 95)
+    }
+
+    @MainActor
+    func testStoreCutoffDefaultsNilPersistsAndClears() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let suite = UserDefaults(suiteName: "caffeine.test.\(UUID().uuidString)")!
+        let writer = CaffeineLogStore(defaults: suite, now: { now })
+        XCTAssertNil(writer.cutoffMinutesFromMidnight)
+
+        writer.setCutoffMinutesFromMidnight(14 * 60)
+        let reader = CaffeineLogStore(defaults: suite, now: { now })
+        XCTAssertEqual(reader.cutoffMinutesFromMidnight, .some(14 * 60))
+
+        reader.setCutoffMinutesFromMidnight(nil)
+        let cleared = CaffeineLogStore(defaults: suite, now: { now })
+        XCTAssertNil(cleared.cutoffMinutesFromMidnight)
+    }
+
+    @MainActor
+    func testStoreInvalidCutoffClearsSetting() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let store = freshStore(now: now)
+        store.setCutoffMinutesFromMidnight(14 * 60)
+        XCTAssertEqual(store.cutoffMinutesFromMidnight, .some(14 * 60))
+        store.setCutoffMinutesFromMidnight(24 * 60)
+        XCTAssertNil(store.cutoffMinutesFromMidnight)
     }
 
     @MainActor

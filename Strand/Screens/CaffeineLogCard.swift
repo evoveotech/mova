@@ -33,6 +33,8 @@ struct CaffeineLogCard: View {
 
                     activeHint
 
+                    cutoffControl
+
                     Divider().overlay(StrandPalette.hairline)
 
                     // Optional amount — leave blank if you don't know it. We never invent a number.
@@ -76,8 +78,8 @@ struct CaffeineLogCard: View {
     /// is active so the card always reads as live, never blank.
     @ViewBuilder private var activeHint: some View {
         let est = store.estimate()
-        if est.hasActive {
-            VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 4) {
+            if est.hasActive {
                 Text(activeTitle(est))
                     .font(StrandFont.headline)
                     .foregroundStyle(StrandPalette.textPrimary)
@@ -85,16 +87,23 @@ struct CaffeineLogCard: View {
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(store.intakes.isEmpty
+                     ? "No caffeine logged. Log an intake to see an estimate."
+                     : "Estimated mostly cleared. Nothing logged is likely still active.")
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .accessibilityElement(children: .combine)
-        } else {
-            Text(store.intakes.isEmpty
-                 ? "No caffeine logged. Log an intake to see an estimate."
-                 : "Estimated mostly cleared. Nothing logged is likely still active.")
-                .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
+
+            if let cutoffNudge {
+                Text(cutoffNudge)
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
+        .accessibilityElement(children: .combine)
     }
 
     private func activeTitle(_ est: CaffeineActiveEstimate) -> String {
@@ -120,6 +129,15 @@ struct CaffeineLogCard: View {
         if hrs < 1 { return "under an hour" }
         let rounded = Int(hrs.rounded())
         return rounded == 1 ? "1 hour" : "\(rounded) hours"
+    }
+
+    private var cutoffNudge: String? {
+        guard let latest = store.intakes.first,
+              CaffeineCutoff.isPastCutoff(intakeAt: latest.at,
+                                           cutoffMinutesFromMidnight: store.cutoffMinutesFromMidnight) else {
+            return nil
+        }
+        return "You logged caffeine at or after your \(cutoffLabel(store.cutoffMinutesFromMidnight)) cutoff."
     }
 
     // MARK: - Logged list
@@ -156,6 +174,65 @@ struct CaffeineLogCard: View {
     }
 
     // MARK: - Controls
+
+    @ViewBuilder private var cutoffControl: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Caffeine-free after")
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                Text(store.cutoffMinutesFromMidnight.map { cutoffLabel($0) } ?? "Off")
+                    .font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.textTertiary)
+            }
+            Spacer()
+            if store.cutoffMinutesFromMidnight == nil {
+                Button {
+                    store.setCutoffMinutesFromMidnight(14 * 60)
+                } label: {
+                    Image(systemName: "plus.circle.fill")
+                        .font(StrandFont.body)
+                        .foregroundStyle(StrandPalette.accent)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Set caffeine cutoff")
+            } else {
+                DatePicker("Caffeine-free after", selection: cutoffDateBinding, displayedComponents: .hourAndMinute)
+                    .labelsHidden()
+                    .frame(maxWidth: 130)
+                Button {
+                    store.setCutoffMinutesFromMidnight(nil)
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(StrandFont.body)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear caffeine cutoff")
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private var cutoffDateBinding: Binding<Date> {
+        Binding(get: {
+            Self.dateForCutoffMinutes(store.cutoffMinutesFromMidnight ?? 14 * 60, relativeTo: tick)
+        }, set: { date in
+            store.setCutoffMinutesFromMidnight(CaffeineCutoff.minutesFromMidnight(for: date))
+        })
+    }
+
+    private func cutoffLabel(_ minutes: Int?) -> String {
+        guard let minutes = CaffeineCutoff.normalized(minutes) else { return "Off" }
+        return Self.timeFormatter.string(from: Self.dateForCutoffMinutes(minutes, relativeTo: tick))
+    }
+
+    private static func dateForCutoffMinutes(_ minutes: Int, relativeTo reference: Date) -> Date {
+        // Build from wall-clock components (not startOfDay + seconds) so the stored minute always renders
+        // as the selected local time — adding seconds skews by an hour across DST transitions.
+        Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0,
+                              of: reference) ?? reference
+    }
 
     private func logPill(_ label: LocalizedStringKey, hoursAgo: Int) -> some View {
         pillButton(label, selected: false) {
