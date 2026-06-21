@@ -1,15 +1,12 @@
 {
-  "sourceLanguage" : "en",
-  "strings" : {
-    "" : {
-
-    },
-    "—" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "—"
+  "sourceLanguage": "en",
+  "strings": {
+    "—": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "—"
           }
         },
         "en" : {
@@ -503,6 +500,12 @@
             "state" : "new",
             "value" : "%1$@+ downloads so far — %2$lld donors."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actividad"
+          }
         }
       }
     },
@@ -926,6 +929,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "A period is likely between %1$@ and %2$@ — a window, not a fixed date."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prom"
           }
         }
       }
@@ -1495,6 +1504,12 @@
             "state" : "translated",
             "value" : "At a glance"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calibrando"
+          }
         }
       }
     },
@@ -1677,6 +1692,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Battery %lld%%"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrar"
           }
         }
       }
@@ -2055,6 +2076,12 @@
             "state" : "translated",
             "value" : "Buzzes your wrist"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectado"
+          }
         }
       }
     },
@@ -2274,6 +2301,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose export…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personalizado…"
           }
         }
       }
@@ -2798,6 +2831,12 @@
             "state" : "translated",
             "value" : "Copied!"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explorar"
+          }
         }
       }
     },
@@ -3066,6 +3105,12 @@
             "state" : "translated",
             "value" : "Deep"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entendido"
+          }
         }
       }
     },
@@ -3188,6 +3233,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Don't see it? That's normal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salud"
           }
         }
       }
@@ -3767,6 +3818,12 @@
             "state" : "translated",
             "value" : "Fire a test haptic buzz on the strap (requires an active strap connection)"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importando…"
+          }
         }
       }
     },
@@ -4099,6 +4156,12 @@
             "state" : "new",
             "value" : "Height, %1$lld feet %2$lld inches"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En vivo"
+          }
         }
       }
     },
@@ -4321,6 +4384,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "I keep this project anonymous, so crypto is the only way to chip in — no Patreon, no PayPal, no name attached. Quick, global, and private for both of us."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bajo"
           }
         }
       }
@@ -5895,6 +5964,12 @@
             "state" : "translated",
             "value" : "NOOP-computed"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puntos"
+          }
         }
       }
     },
@@ -6547,6 +6622,12 @@
             "state" : "new",
             "value" : "peak %1$@ · %2$@"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descanso"
+          }
         }
       }
     },
@@ -6597,6 +6678,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pearson r · %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC en reposo"
           }
         }
       }
@@ -6712,6 +6799,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profile"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En curso"
           }
         }
       }
@@ -6991,6 +7084,12 @@
             "state" : "translated",
             "value" : "Reading your history…"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes"
+          }
         }
       }
     },
@@ -7188,6 +7287,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Refresh models"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sueño"
           }
         }
       }
@@ -7440,6 +7545,12 @@
             "state" : "translated",
             "value" : "Resting HR"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasos"
+          }
         }
       }
     },
@@ -7611,6 +7722,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scan"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estrés"
           }
         }
       }
@@ -8870,6 +8987,12 @@
             "state" : "translated",
             "value" : "Time range"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy"
+          }
         }
       }
     },
@@ -9372,6 +9495,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wake at"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peso"
           }
         }
       }
