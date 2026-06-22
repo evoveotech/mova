@@ -55,42 +55,20 @@ if ([int]$upstreamGithubDate -gt [int]$upstreamNoopfansDate) {
     Write-Host "NoopFans upstream is newer" -ForegroundColor Cyan
 }
 
-# Check if newer upstream is ahead of local
-$mergeBase = git merge-base --is-ancestor $LOCAL $newerUpstreamCommit 2>$null; $LASTEXITCODE
-if ($LASTEXITCODE -eq 0) {
-    if ($LOCAL -ne $newerUpstreamCommit) {
-        $source = $newerUpstream
-        $hasChanges = $true
-        Write-Host "$newerUpstream has new commits" -ForegroundColor Green
-    } else {
-        Write-Host "All sources are in sync" -ForegroundColor Green
-    }
+# Simple comparison: if upstream has different commits, pull from upstream
+# If origin has different commits, pull from origin
+if ($LOCAL -ne $newerUpstreamCommit) {
+    $source = $newerUpstream
+    $hasChanges = $true
+    Write-Host "$newerUpstream has different commits than local - will sync from upstream" -ForegroundColor Green
 }
-# Check if origin is ahead of local
+elseif ($LOCAL -ne $ORIGIN) {
+    $source = "origin"
+    $hasChanges = $true
+    Write-Host "Origin has different commits than local - will sync from origin" -ForegroundColor Green
+}
 else {
-    $mergeBase = git merge-base --is-ancestor $LOCAL $ORIGIN 2>$null; $LASTEXITCODE
-    if ($LASTEXITCODE -eq 0) {
-        if ($LOCAL -ne $ORIGIN) {
-            $source = "origin"
-            $hasChanges = $true
-            Write-Host "Origin has new commits" -ForegroundColor Green
-        } else {
-            Write-Host "All sources are in sync" -ForegroundColor Green
-        }
-    }
-    else {
-        # Diverged - check which is newer by commit date
-        $originDate = git log -1 --format=%ct $ORIGIN
-        if ([int]$newerUpstreamDate -gt [int]$originDate) {
-            $source = $newerUpstream
-            $hasChanges = $true
-            Write-Host "Sources diverged, $newerUpstream is newer" -ForegroundColor Green
-        } else {
-            $source = "origin"
-            $hasChanges = $true
-            Write-Host "Sources diverged, origin is newer" -ForegroundColor Green
-        }
-    }
+    Write-Host "All sources are in sync" -ForegroundColor Green
 }
 
 if (-not $hasChanges) {
