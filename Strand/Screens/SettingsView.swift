@@ -955,31 +955,6 @@ struct SettingsView: View {
         rawSensorDiagnosticsCard
     }
 
-    /// Opt-in experimental sleep staging (V2). Model-agnostic — the V2 recipe works on WHOOP 4 and 5 — so it
-    /// renders on every strap, separate from the 5/MG probe card. Default OFF; flipping it on re-stages
-    /// future (and re-derived) nights with `SleepStagerV2`. The default V1 stager is untouched.
-    private var sleepStagingCard: some View {
-        SettingsSection(
-            icon: "bed.double.fill",
-            title: "Experimental · Sleep staging",
-            blurb: "How NOOP splits a night into light / deep / REM. This is a separate, opt-in recipe — your default staging is unchanged unless you turn it on."
-        ) {
-            VStack(alignment: .leading, spacing: NoopMetrics.rowSpacing) {
-                Toggle(isOn: $experimentalSleepV2Enabled) {
-                    Text("Experimental sleep staging (V2)")
-                        .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                }
-                .toggleStyle(.switch)
-                .tint(StrandPalette.accent)
-                Text("A transparent cardiorespiratory recipe that recovers deep and REM better than the default staging. Opt-in and experimental — it only changes how already-detected nights are split into stages (detection and scores are unchanged), and the default staging stays in place if you leave this off. Takes effect on the next nights staged.")
-                    .font(StrandFont.caption)
-                    .foregroundStyle(StrandPalette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
     /// The R22 "send enable sequence" button is structurally impossible on macOS — a Mac can't form the
     /// encrypted bond a 5/MG needs to accept the write (BLEManager forms a live-HR-only link there), so it
     /// stays disabled regardless of bond/wear state (#587). On iOS/Android it gates on the real bond + wear.
@@ -1044,6 +1019,8 @@ struct SettingsView: View {
                     NoopButton("Send enable sequence to strap", systemImage: "bolt.badge.automatic", kind: .primary) {
                         model.ble.enableWhoop5DeepData()
                     }
+                    .buttonStyle(.borderedProminent)
+                    .tint(StrandPalette.accent)
                     .disabled(deepDataButtonDisabled)
                     Text(deepDataButtonReason)
                         .font(StrandFont.caption)
@@ -1606,38 +1583,6 @@ struct SettingsView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("How your scores work")
 
-                // About Apple Watch data: the honest capability/confidence page for running NOOP off
-                // just an Apple Watch (what it's great at, where it's lighter than a strap, why recovery
-                // calibrates, the SpO₂ caveat). Its primary action opens the watch setup + Health
-                // permission flow. Renders the same on macOS and iOS (pure reference content); the setup
-                // sheet itself does the iOS-only HealthKit request.
-                NavigationLink {
-                    AppleWatchAboutView(onStartSetup: { showAppleWatchSetup = true })
-                } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: "applewatch")
-                            .foregroundStyle(StrandPalette.accent)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("About Apple Watch data")
-                                .font(StrandFont.body)
-                                .foregroundStyle(StrandPalette.textPrimary)
-                            Text("Use NOOP with just an Apple Watch. What it's great at, and where it's lighter than a strap.")
-                                .font(StrandFont.footnote)
-                                .foregroundStyle(StrandPalette.textTertiary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(StrandPalette.textTertiary)
-                            .accessibilityHidden(true)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("About Apple Watch data")
-
                 // Storage (#590) — on-device space breakdown (database, leftover import Inbox, stranded
                 // temp files) plus a one-tap clean-up. iOS is where "Documents & Data" can balloon after
                 // an Apple Health import; it compiles + reads fine on macOS too, so the link is unconditional.
@@ -2126,6 +2071,13 @@ struct StepsCalibrationSheet: View {
     @State private var draftManual: Double = 0
     @State private var didLoad = false
 
+    /// #589: how many phone-counted days we've actually matched against strap motion so far. Set during
+    /// `loadIfNeeded()` from the SAME overlapping-days scan the accuracy table uses. Feeds the
+    /// "Need N more days…" countdown in `currentFitCard` so an un-calibrated user knows exactly how close
+    /// they are, not just "a few days". (If Lane D ships a richer post-heal steps-state API, swap this read
+    /// for it — see crossLaneNotes; the rendered headline already comes from StepsEstimateEngine.)
+    @State private var usableMatchedDays = 0
+
     /// The coefficient the slider's max anchors to — generous headroom over whatever the auto-fit found so
     /// a manual nudge in either direction is reachable. Floor keeps the slider usable before any fit.
     private var sliderMax: Double {
@@ -2267,14 +2219,8 @@ struct StepsCalibrationSheet: View {
                         .foregroundStyle(StrandPalette.textPrimary)
                     // #589: a concrete countdown instead of a vague "a few days". Headline comes straight
                     // from the engine's needsMoreDays state so the wording matches the Today steps tile.
-                    // #693: drive `have` off `profile.stepsCalibrationSampleDays` — the value the engine
-                    // persists for the not-yet-calibrated case (IntelligenceEngine.swift sets it to the
-                    // usable-day `have`, the SAME source the Today tile reads). `usableMatchedDays` can't be
-                    // used here: `loadIfNeeded` early-returns before computing it when coeff == 0 (no fit
-                    // yet), so it would always read 0 and the card was stuck on "Need 3 more days".
                     Text(StepsEstimateEngine.CalibrationStatus
-                        .needsMoreDays(have: profile.stepsCalibrationSampleDays,
-                                       need: StepsEstimateEngine.minCalibrationDays)
+                        .needsMoreDays(have: usableMatchedDays, need: StepsEstimateEngine.minCalibrationDays)
                         .headline)
                         .font(StrandFont.bodyNumber)
                         .foregroundStyle(StrandPalette.accent)
@@ -2452,11 +2398,9 @@ struct StepsCalibrationSheet: View {
             if rows.count >= 7 { break }
         }
         comparison = rows
-        // #693: the "Need N more days…" countdown is now driven by `profile.stepsCalibrationSampleDays`
-        // (the engine-persisted usable-day count, read directly in the card) — NOT a local match count
-        // computed here. This scan reaches here ONLY when coeff > 0 (already calibrated), so a local count
-        // would never reflect the not-yet-calibrated state the countdown describes. The rows still feed the
-        // accuracy table (`comparison`) above.
+        // #589: the matched-day count drives the "Need N more days…" countdown. These are exactly the
+        // phone-counted days we could pair with strap motion (the engine's "usable overlapping days").
+        usableMatchedDays = rows.count
 
         // Typical recent day's motion for the live preview = median of the motions we just measured.
         if !motions.isEmpty {

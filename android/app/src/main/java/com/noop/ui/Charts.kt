@@ -811,14 +811,10 @@ fun TimelineChart(
         points.filter { it.ts in windowStart..windowEnd && it.value.isFinite() }
     }
 
-    // ONE collapsed semantics node (summary of the VISIBLE window) so the a11y delegate reads a single
-    // line instead of walking the canvas; recomputes as the zoom/pan window changes. Changes no drawing.
-    val axSummary = seriesSummary(vis.map { it.value }, "Timeline")
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clipToBounds()
-            .clearAndSetSemantics { contentDescription = axSummary }
             .pointerInput(bounds) {
                 detectTransformGestures { centroid, pan, zoom, _ ->
                     val width = size.width.toFloat().coerceAtLeast(1f)

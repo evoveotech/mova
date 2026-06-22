@@ -103,14 +103,6 @@ struct StrandiOSApp: App {
                         model.handleHealthImportURL(url)
                     }
                 }
-                // Bring the watch link up once at launch (WCSession ignores a redundant activate), then
-                // push the first snapshot so a watch that's already on-wrist gets current scores without
-                // waiting for the next foreground. activate() is idempotent + a no-op where WC isn't
-                // supported, so this is safe on every device/simulator combination.
-                .task {
-                    watch.activate()
-                    await watch.pushLatest(from: model)
-                }
         }
         // HealthKit authorization is intentionally NOT requested on launch. The system permission
         // dialog without prior in-app rationale violates Apple HIG / App Review guidance — the user

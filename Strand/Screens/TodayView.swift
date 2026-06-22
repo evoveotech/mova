@@ -1331,14 +1331,21 @@ struct TodayView: View {
     /// the header opens a local toggle/reorder sheet. TODAY only. A card with no value yet renders "—" rather
     /// than vanishing, so the section is stable; it's hidden only when the user has no cards selected at all.
     @ViewBuilder
-    private var yourCardsSection: some View {
-        if selectedDayOffset == 0 && !enabledDashboardCards.isEmpty {
-            VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-                // Section header: the "Your cards" label + a right-aligned BLUE "CUSTOMISE" action link (the
-                // WHOOP "My Dashboard" ✎ affordance). Opens a local sheet — no new nav destination.
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Your cards").strandOverline()
-                    Spacer(minLength: 8)
+    private var recordingStatusChip: some View {
+        if let state = recordingState {
+            let isLive = state == .recording
+            let hue: Color = {
+                switch state {
+                case .recording:           return StrandPalette.statusPositive
+                case .lastSynced:          return StrandPalette.statusWarning
+                case .notRecording:        return StrandPalette.textTertiary
+                case .historyExperimental: return StrandPalette.accent
+                }
+            }()
+            // "Not recording" is the only actionable state (tap to connect) — wrap it in a Button; the
+            // other two are read-outs. A Group keeps one body shape either way.
+            Group {
+                if case .notRecording = state {
                     Button {
                         showingDashboardEditor = true
                     } label: {
