@@ -2317,17 +2317,12 @@ internal fun selectNight(
     val groupStages = if (heroGroup.size > 1) sumGroupStages(heroGroup) else null
     val segments = (groupSegments ?: parsePersistedSegments(session.stagesJSON))
         ?.map { seg -> seg.stage to ((seg.end - seg.start) / 60f) }
-    // #407: lay the GROUP's per-epoch motion fragment-by-fragment in `heroGroup` order (the same order
+    // #407: lay the GROUP's per-epoch motion fragment-by-fragment in `group` order (the same order
     // `groupSegments` lays the stage timeline), reading the already-chosen group's stored series. The
     // detected key (`startTs`) is the motion store's key. A fragment with no series contributes nothing; if
     // NO fragment has one, `groupMotion` is empty → honest empty state.
-    val groupMotion = heroGroup.flatMap { motionByStart[it.startTs].orEmpty() }
-    // #736 parity: the displayed bedtime must match where the hypnogram starts. The chart is built from
-    // heroGroup (first non-stub fragment onward), so label from THAT fragment's onset (mirrors Swift
-    // nightOnsetTs / synth.startTs), closed by the group's latest wake. `session` stays the edit anchor only.
-    val heroOnsetTs = heroGroup.firstOrNull()?.effectiveStartTs ?: session.effectiveStartTs
-    val heroWakeTs = heroGroup.maxOfOrNull { it.endTs } ?: session.endTs
-    return HeroNight(session, dayKey, segments, clockLabelFor(heroOnsetTs, heroWakeTs), napBlocks, groupStages,
+    val groupMotion = group.flatMap { motionByStart[it.startTs].orEmpty() }
+    return HeroNight(session, dayKey, segments, sessionClockLabel(session), napBlocks, groupStages,
         groupSegments, groupMotion)
 }
 

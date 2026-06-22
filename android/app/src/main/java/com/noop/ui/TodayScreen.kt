@@ -734,27 +734,46 @@ fun TodayScreen(
         // paints the plain dark surface canvas instead, mirroring iOS's `showDayCycleBackground ? ... : nil`.
         topBackground = if (showDayCycleBackground) { { SceneScreenBackground() } } else null,
     ) {
-        // The header recording-status (COMPONENT 3) the top-bar light reflects: Recording while the strap
-        // is connected and a live HR is streaming, else "Last synced Xm ago" from the last offload, else
-        // "Not recording". Today only — a past day isn't "recording", so the light is omitted then.
-        // #580 — a connected WHOOP 5/MG streaming live HR but offloading no history reads "Connected"
-        // (history sync experimental on 5.0), overriding the honest resolver. Mirrors Swift `recordingState`.
-        item {
-        val headerRecordingState: RecordingState? = if (selectedDayOffset == 0) {
-            if (liveSnap.connected && liveSnap.historySyncExperimental) {
+        // Compact top bar: profile/settings avatar (leading) · ‹ day-nav › (centred, bold, tap-to-pick)
+        // · bell → + (trailing cluster). Replaces the big title + the standalone full-width
+        // day-selector pill (WHOOP-style). The strap-battery reading lives on the dashboard Sources row
+        // (#57 — the header badge that duplicated it overlapped the day-nav label). The day-nav label is
+        // driven by THIS screen's own selectedDayOffset/selectedDay (not DayNavBar's internal
+        // LocalDate.now()) so the header label and the data day never drift. The night-streak chip is
+        // dropped (no iOS equivalent).
+        TodayTopBar(
+            dayLabel = dayNavShortLabel(selectedDayOffset, selectedDay),
+            selectedDay = selectedDay,
+            canGoNewer = selectedDayOffset > 0,
+            onOlder = { selectedDayOffset += 1 },
+            onNewer = { if (selectedDayOffset > 0) selectedDayOffset -= 1 },
+            onPickDay = { offset -> selectedDayOffset = offset },
+            updateStore = updateStore,
+            onOpenUpdates = onOpenUpdates,
+            onQuickActions = onQuickActions,
+            onOpenSettings = onOpenSettings,
+        )
+
+        // Recording status (COMPONENT 3): an honest "is it actually working?" chip — Recording while the
+        // strap is connected and a live HR is streaming, else "Last synced Xm ago" from the last offload,
+        // else "Not recording" (tap to connect). Today only — a past day isn't "recording". The minute
+        // count reads from the BLE lastSyncAt; recomputed against the wall clock each emission.
+        if (selectedDayOffset == 0) {
+            // #580 — a connected WHOOP 5/MG streaming live HR but offloading no history reads
+            // "Connected — history sync is experimental on 5.0" rather than a WHOOP-4-style
+            // "not recording"/sync-error. The client only sets this true while connected + streaming,
+            // so it overrides the honest resolver. Mirrors the Swift `recordingState` property.
+            val recordingState = if (live.connected && live.historySyncExperimental) {
                 RecordingState.HistoryExperimental
             } else {
                 recordingStateFor(
-                    connected = liveSnap.connected,
-                    // `recordingStateFor` only checks liveHeartRate for nullness (is a stream present), so
-                    // the streaming boolean is sufficient and keeps the per-second bpm tick out of this body.
-                    liveHeartRate = if (liveSnap.hrStreaming) 1 else null,
-                    lastSyncAtSec = liveSnap.lastSyncAt,
+                    connected = live.connected,
+                    liveHeartRate = live.heartRate,
+                    lastSyncAtSec = live.lastSyncAt,
                     nowSec = System.currentTimeMillis() / 1000,
                 )
             }
-        } else {
-            null
+            RecordingStatusChip(state = recordingState, onConnect = onOpenSettings)
         }
 
         // Apple-style large-title top bar (iOS TodayView.todayTopBar parity): a tappable "Today ⌄" big

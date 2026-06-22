@@ -796,7 +796,6 @@ fun DataSourcesScreen(vm: AppViewModel) {
                 }
             }
         }
-        }
 
         // --- Live WHOOP strap over BLE ---
         item {
