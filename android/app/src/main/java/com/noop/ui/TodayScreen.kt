@@ -220,32 +220,25 @@ fun TodayScreen(
     // still resolves to the prior calendar day's banked row instead of an empty new-calendar-day row
     // that blanks the dashboard (#144). Past offsets count back from this anchor. Presentation-only.
     val todayDate = logicalDayNow()
-    // #605/#739: the first time the app opens to a today with NOTHING banked, land the dashboard on the most
-    // recent day that DOES have data instead of an empty graph (fresh install, or a strap mid-backfill whose
-    // newest banked day is older than today). Two #739 fixes over the old version:
-    //   - The trigger is "today has NO row at all" (today == null off resolveTodayRow), NOT "no HR samples".
-    //     A metadata-only strap banks a recovery/sleep row for today with no streamed HR; the old hrBuckets
-    //     test treated that as empty and snapped the dashboard back onto the start day even though today had
-    //     data. Only a genuinely empty today should auto-land.
-    //   - The newest banked day must be RECENT (within AUTO_LAND_MAX_DAYS_BACK). Open the app after a long
-    //     gap and jumping weeks back on launch is more confusing than an empty today, so we stay put.
-    // The guard is process-lifetime (todayDidAutoLandThisLaunch), not view/saveable state, so a tab-away that
-    // recreates the screen can't re-arm the one-shot and re-snap the day the user navigated to (#739). It
-    // fires at most once per launch; after that the user chevrons freely. iOS parity in TodayView.
-    LaunchedEffect(days, today) {
-        if (todayDidAutoLandThisLaunch || selectedDayOffset != 0) return@LaunchedEffect
-        // Today already has a banked row -> nothing to land on; arm the guard so we don't keep re-checking.
-        if (today != null) { todayDidAutoLandThisLaunch = true; return@LaunchedEffect }
-        // No newest reading yet means data is still loading (empty initial emission) -> wait, DON'T arm the
-        // guard, otherwise a premature fire on the empty load would burn the one-shot before the strap's
-        // history arrives and we'd never land.
+    // #605: the first time the dashboard opens to a today that has NO heart-rate data yet (fresh install,
+    // or a strap mid-backfill whose newest banked day is older than today), land on the most recent day
+    // that DOES have data instead of an empty graph. One-shot via the guard, so the user can chevron back
+    // to today freely. Parity with the iOS dashboard + the Deep Timeline's open-on-latest (#597).
+    var didAutoLandLatest by remember { mutableStateOf(false) }
+    LaunchedEffect(days) {
+        if (didAutoLandLatest || selectedDayOffset != 0) return@LaunchedEffect
         val zone = ZoneId.systemDefault()
+        val todayStart = todayDate.atStartOfDay(zone).toEpochSecond()
+        val nowSec = System.currentTimeMillis() / 1000
+        val todayHr = runCatching { viewModel.repo.hrBuckets("my-whoop", todayStart, nowSec, 300L) }
+            .getOrDefault(emptyList())
+        didAutoLandLatest = true
+        if (todayHr.isNotEmpty()) return@LaunchedEffect
         val latestTs = runCatching { viewModel.repo.latestHrSampleTs("my-whoop") }.getOrNull()
             ?: return@LaunchedEffect
-        todayDidAutoLandThisLaunch = true
         val latestDay = logicalDay(java.time.Instant.ofEpochSecond(latestTs).atZone(zone))
-        val back = java.time.temporal.ChronoUnit.DAYS.between(latestDay, todayDate)
-        if (back in 1..AUTO_LAND_MAX_DAYS_BACK) selectedDayOffset = back.toInt()
+        val back = java.time.temporal.ChronoUnit.DAYS.between(latestDay, todayDate).toInt()
+        if (back > 0) selectedDayOffset = back
     }
     val selectedDay = remember(selectedDayOffset, todayDate) { todayDate.minusDays(selectedDayOffset.toLong()) }
     // The key the day-scoped read-outs (Rest score, HR window, sleep band) key on. At offset 0 it
