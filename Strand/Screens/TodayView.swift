@@ -645,11 +645,16 @@ struct TodayView: View {
             // Uniform 36pt circular icon set: recording-status light, updates bell, quick-add (+), menu.
             HStack(spacing: 8) {
                 // Recording status — a colour-coded light (green recording / amber synced / red not
-                // recording), replacing the old full-width banner. Taps to Devices to connect. Its OWN
-                // subview observes LiveState so a ~1 Hz HR tick re-renders just this 36pt dot, not all of
-                // Today (the scroll-stutter fix — see the @EnvironmentObject note at the top of the type).
-                RecordingStatusLight(selectedDayOffset: selectedDayOffset) {
-                    StrandHaptic.selection.play(); router.openDevices()
+                // recording), replacing the old full-width banner. Taps to Devices to connect.
+                if let state = recordingState {
+                    Button { StrandHaptic.selection.play(); router.openDevices() } label: {
+                        Circle().fill(StrandPalette.surfaceInset)
+                            .frame(width: 36, height: 36)
+                            .overlay(Circle().fill(recordingHue(state)).frame(width: 10, height: 10))
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(state.accessibilityText)
                 }
                 // Updates bell.
                 Button { showUpdatesInbox = true } label: {
@@ -667,7 +672,7 @@ struct TodayView: View {
                                     .foregroundStyle(StrandPalette.goldDeepText)
                                     .padding(.horizontal, 3.5).padding(.vertical, 1)
                                     .frame(minWidth: 14)
-                                    .background(Capsule().fill(StrandPalette.statusCritical))
+                                    .background(Capsule().fill(StrandPalette.gold))
                                     .offset(x: 2, y: -1)
                             }
                         }
@@ -697,6 +702,17 @@ struct TodayView: View {
             }
         }
         .frame(height: 46)
+    }
+
+    /// Colour for the compact recording-status light: green recording, amber last-synced, red not
+    /// recording, accent for experimental history. Mirrors the old chip's semantics in one dot.
+    private func recordingHue(_ state: RecordingState) -> Color {
+        switch state {
+        case .recording:           return StrandPalette.statusPositive
+        case .lastSynced:          return StrandPalette.statusWarning
+        case .notRecording:        return Color(red: 0.98, green: 0.27, blue: 0.23)
+        case .historyExperimental: return StrandPalette.accent
+        }
     }
 
     private func topNavChevron(_ name: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
