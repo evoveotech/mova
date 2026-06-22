@@ -672,7 +672,7 @@ struct TodayView: View {
                                     .foregroundStyle(StrandPalette.goldDeepText)
                                     .padding(.horizontal, 3.5).padding(.vertical, 1)
                                     .frame(minWidth: 14)
-                                    .background(Capsule().fill(StrandPalette.gold))
+                                    .background(Capsule().fill(StrandPalette.statusCritical))
                                     .offset(x: 2, y: -1)
                             }
                         }
@@ -758,12 +758,10 @@ struct TodayView: View {
                             .font(.system(size: 9, weight: .bold, design: .rounded))
                             .monospacedDigit()
                             .foregroundStyle(StrandPalette.goldDeepText)
-                            // Fixed 14pt square + Circle() = a true CIRCLE on both platforms, kept INSIDE
-                            // the 34pt bell frame (offset -1,1) so the macOS toolbar (at the window's top
-                            // edge) no longer clips the badge's top (Aaron 2026-06-23).
-                            .frame(width: 14, height: 14)
-                            .background(Circle().fill(StrandPalette.statusCritical))
-                            .offset(x: -1, y: 1)
+                            .padding(.horizontal, 4).padding(.vertical, 1)
+                            .frame(minWidth: 15)
+                            .background(Capsule().fill(StrandPalette.statusCritical))
+                            .offset(x: 6, y: -4)
                             .accessibilityHidden(true)
                     }
                 }
@@ -838,11 +836,6 @@ struct TodayView: View {
                 }
                 // Design Reset: the "New here?" first-run card is off the dashboard for the clean WHOOP
                 // look. The scoring guide stays reachable from the i on each score and in Settings.
-                // The hero rings sit over a WHISPER of time-of-day atmosphere (dawn/day/dusk/night) — the
-                // backdrop is confined to the ring region via `.background`, so it lifts the identity rings
-                // without tinting the rest of the dashboard. The day-cycle scene wash caps at ~0.42 opacity
-                // and fades top-down with a bottom dark scrim, no glow, so the white ring numbers + labels
-                // stay crisp and high-contrast.
                 #if os(iOS)
                 // Pull the rings up under the compact top bar — the full section gap left too much air
                 // above them now the big "Today's Synthesis" header is gone.
