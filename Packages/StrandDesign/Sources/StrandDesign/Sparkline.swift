@@ -94,22 +94,23 @@ public struct Sparkline: View {
                                     startPoint: .top, endPoint: .bottom
                                 )
                             )
-                    }
-                    if pts.count > 1 {
-                        linePath(pts)
-                            .stroke(
-                                LinearGradient(gradient: gradient, startPoint: .leading, endPoint: .trailing),
-                                style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
-                            )
-                    }
-                    if showsHead, let head = pts.last {
-                        // Design Reset (WHOOP): a crisp solid leading dot, no blurred bloom halo.
-                        // The line colour reads as the head ring; a small core sits inside it.
-                        Circle().fill(headColor).frame(width: lineWidth * 2.2, height: lineWidth * 2.2)
-                            .position(head)
-                        Circle().fill(StrandPalette.tipCore).frame(width: lineWidth * 1.0, height: lineWidth * 1.0)
-                            .position(head)
-                    }
+                        )
+                }
+                if pts.count > 1 {
+                    linePath(pts)
+                        .stroke(
+                            LinearGradient(gradient: gradient, startPoint: .leading, endPoint: .trailing),
+                            style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
+                        )
+                }
+                if showsHead, let head = pts.last {
+                    // Design Reset (WHOOP): a crisp solid leading dot, no blurred bloom halo.
+                    // The line colour reads as the head ring; a small core sits inside it.
+                    let c = StrandPalette.sample(stops: gradient.stops, at: 1.0)
+                    Circle().fill(c).frame(width: lineWidth * 2.2, height: lineWidth * 2.2)
+                        .position(head)
+                    Circle().fill(StrandPalette.tipCore).frame(width: lineWidth * 1.0, height: lineWidth * 1.0)
+                        .position(head)
                 }
 
                 // Hover affordance: crosshair + highlighted sample + tooltip.

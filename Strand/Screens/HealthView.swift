@@ -730,12 +730,10 @@ private struct FitnessAgeSection: View {
                 HStack(alignment: .center, spacing: NoopMetrics.space5) {
                     VStack(alignment: .leading, spacing: NoopMetrics.space1) {
                         Text("Fitness Age").strandOverline()
-                        // The hero age ticks up on appear / weekly refresh (snaps under Reduce Motion).
-                        CountUpText(value: Double(shown),
-                                    format: { "\(Int($0.rounded()))" },
-                                    font: StrandFont.display(64),
-                                    color: StrandPalette.textPrimary)
-                            .tracking(StrandFont.displayTracking(64))
+                        Text("\(shown)")
+                            .font(StrandFont.display(64))
+                            .foregroundStyle(StrandPalette.textPrimary)
+                            .contentTransition(.numericText())
                         Text(years == 0
                              ? "About the same as your age"
                              : "\(years) year\(years == 1 ? "" : "s") \(younger ? "younger" : "older") than your age")
@@ -1001,12 +999,10 @@ private struct VitalitySection: View {
             HStack(alignment: .center, spacing: NoopMetrics.space5) {
                 VStack(alignment: .leading, spacing: NoopMetrics.space1) {
                     Text("Vitality").strandOverline()
-                    // The weekly Vitality score ticks up to its value (snaps under Reduce Motion).
-                    CountUpText(value: v,
-                                format: { "\(Int($0.rounded()))" },
-                                font: StrandFont.display(56),
-                                color: StrandPalette.textPrimary)
-                        .tracking(StrandFont.displayTracking(56))
+                    Text("\(Int(v.rounded()))")
+                        .font(StrandFont.display(56))
+                        .foregroundStyle(StrandPalette.textPrimary)
+                        .contentTransition(.numericText())
                     Text("out of 100").font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
                 }
                 Spacer(minLength: 0)
