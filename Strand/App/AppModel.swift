@@ -1100,12 +1100,12 @@ final class AppModel: ObservableObject {
         }
         // The metrics surfaced, in importance-first display order, with a label + accent.
         let specs: [(key: String, label: String, accent: String?)] = [
-            ("rhr", "Resting HR", nil),
-            ("hrv", "HRV", nil),
-            ("sleep_total_min", "Sleep", nil),
-            ("steps", "Steps", nil),
-            ("skin_temp", "Skin temp", nil),
-            ("spo2", "Blood oxygen", nil),
+            ("rhr", String(localized: "Resting HR"), nil),
+            ("hrv", String(localized: "HRV"), nil),
+            ("sleep_total_min", String(localized: "Sleep"), nil),
+            ("steps", String(localized: "Steps"), nil),
+            ("skin_temp", String(localized: "Skin temp"), nil),
+            ("spo2", String(localized: "Blood oxygen"), nil),
         ]
         // Every source that could carry a value, mapped to its stored device id. (FusionSource.rawValue
         // IS the canonical source id, but the strap's real id is `deviceId`/`computed` — map explicitly.)

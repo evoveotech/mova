@@ -813,40 +813,72 @@
         }
       }
     },
-    "%lld %@ reading your heart rate": {
+    "%lld apps on": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld %2$@ reading your heart rate"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld %2$@ считывают ваш пульс"
-          }
-        }
-      }
-    },
-    "%lld app%@ on": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld app%@ on"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld app on"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld apps on"
+                }
+              }
+            }
           }
         },
         "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld App%@ aktiv"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld App aktiv"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Apps aktiv"
+                }
+              }
+            }
           }
         },
         "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Включено приложений: %lld"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld приложение вкл."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld приложения вкл."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld приложений вкл."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld приложения вкл."
+                }
+              }
+            }
           }
         }
       }
@@ -899,6 +931,58 @@
         }
       }
     },
+    "%lld days": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld день"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld дня"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld дней"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld дня"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld days · %lld sleeps stored": {
       "localizations": {
         "en": {
@@ -917,6 +1001,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld дн. · сохранено снов: %lld"
+          }
+        }
+      }
+    },
+    "%lld devices reading your heart rate": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld device reading your heart rate"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld devices reading your heart rate"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld устройство считывает ваш пульс"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld устройства считывают ваш пульс"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld устройств считывают ваш пульс"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld устройства считывают ваш пульс"
+                }
+              }
+            }
           }
         }
       }
@@ -1093,34 +1229,106 @@
         }
       }
     },
-    "%lld reading%@ · your own entries": {
+    "%lld readings · your own entries": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld reading%2$@ · your own entries"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld reading · your own entries"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld readings · your own entries"
+                }
+              }
+            }
           }
         },
         "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld измерений · ваши собственные записи"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld измерение · ваши собственные записи"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld измерения · ваши собственные записи"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld измерений · ваши собственные записи"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld измерения · ваши собственные записи"
+                }
+              }
+            }
           }
         }
       }
     },
-    "%lld reading%@ line up so far — not enough to read a trend yet (NOOP waits for %lld).": {
+    "%lld readings line up so far": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld reading%2$@ line up so far — not enough to read a trend yet (NOOP waits for %3$lld)."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld reading lines up so far"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld readings line up so far"
+                }
+              }
+            }
           }
         },
         "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Пока совпадает измерений: %1$lld%2$@ — этого мало, чтобы увидеть тренд (NOOP ждёт %3$lld)."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "пока совпадает %lld измерение"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "пока совпадают %lld измерения"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "пока совпадают %lld измерений"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "пока совпадают %lld измерения"
+                }
+              }
+            }
           }
         }
       }
@@ -1167,34 +1375,174 @@
         }
       }
     },
-    "%lld year%@ %@ than your age": {
+    "%lld years older than your age": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld year%2$@ %3$@ than your age"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld year older than your age"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld years older than your age"
+                }
+              }
+            }
           }
         },
         "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "на %1$lld год%2$@ %3$@ вашего возраста"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "на %lld год старше вашего возраста"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "на %lld года старше вашего возраста"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "на %lld лет старше вашего возраста"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "на %lld года старше вашего возраста"
+                }
+              }
+            }
           }
         }
       }
     },
-    "%lld yr%@ %@": {
+    "%lld years younger than your age": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld yr%2$@ %3$@"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld year younger than your age"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld years younger than your age"
+                }
+              }
+            }
           }
         },
         "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld г.%2$@ %3$@"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "на %lld год моложе вашего возраста"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "на %lld года моложе вашего возраста"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "на %lld лет моложе вашего возраста"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "на %lld года моложе вашего возраста"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld yr older": {
+      "localizations": {
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld год старше"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld года старше"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld лет старше"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld года старше"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld yr younger": {
+      "localizations": {
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld год моложе"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld года моложе"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld лет моложе"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld года моложе"
+                }
+              }
+            }
           }
         }
       }
@@ -1713,6 +2061,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "О лабораторном журнале"
+          }
+        }
+      }
+    },
+    "about the same as your age": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "примерно соответствует вашему возрасту"
           }
         }
       }
@@ -3082,6 +3440,16 @@
         }
       }
     },
+    "Blood O₂": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кислород"
+          }
+        }
+      }
+    },
     "Blood oxygen": {
       "localizations": {
         "en": {
@@ -3464,18 +3832,54 @@
         }
       }
     },
-    "Building your baseline. About %lld more %@ until your scores are personal.": {
+    "Building your baseline. About %lld more nights until your scores are personal.": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Building your baseline. About %1$lld more %2$@ until your scores are personal."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Building your baseline. About %lld more night until your scores are personal."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Building your baseline. About %lld more nights until your scores are personal."
+                }
+              }
+            }
           }
         },
         "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Формируется ваша норма. Осталось примерно %1$lld %2$@, и ваши показатели станут персональными."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Формируется ваша норма. Ещё примерно %lld ночь, и ваши оценки станут персональными."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Формируется ваша норма. Ещё примерно %lld ночи, и ваши оценки станут персональными."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Формируется ваша норма. Ещё примерно %lld ночей, и ваши оценки станут персональными."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Формируется ваша норма. Ещё примерно %lld ночи, и ваши оценки станут персональными."
+                }
+              }
+            }
           }
         }
       }
@@ -3791,6 +4195,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Калибровка, %1$lld из %2$lld"
+          }
+        }
+      }
+    },
+    "Calibrating. Building your baseline. About %lld more nights until your scores are personal.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Calibrating. Building your baseline. About %lld more night until your scores are personal."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Calibrating. Building your baseline. About %lld more nights until your scores are personal."
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Калибровка. Формируется ваша норма. Ещё примерно %lld ночь, и ваши оценки станут персональными."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Калибровка. Формируется ваша норма. Ещё примерно %lld ночи, и ваши оценки станут персональными."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Калибровка. Формируется ваша норма. Ещё примерно %lld ночей, и ваши оценки станут персональными."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Калибровка. Формируется ваша норма. Ещё примерно %lld ночи, и ваши оценки станут персональными."
+                }
+              }
+            }
           }
         }
       }
@@ -7190,18 +7646,12 @@
         }
       }
     },
-    "Fitness Age %lld, %lld year%@ %@ than your age. Tap to see the trend.": {
+    "Fitness Age %lld": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fitness Age %1$lld, %2$lld year%3$@ %4$@ than your age. Tap to see the trend."
-          }
-        },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Фитнес-возраст %1$lld, на %2$lld год%3$@ %4$@ вашего возраста. Нажмите, чтобы увидеть тренд."
+            "value": "Фитнес-возраст %lld"
           }
         }
       }
@@ -11631,6 +12081,16 @@
         }
       }
     },
+    "not enough to read a trend yet (NOOP waits for %lld).": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "пока недостаточно, чтобы увидеть тренд (NOOP ждёт %lld)."
+          }
+        }
+      }
+    },
     "Not now": {
       "localizations": {
         "ru": {
@@ -14164,6 +14624,16 @@
         }
       }
     },
+    "Resp Rate": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Частота дых."
+          }
+        }
+      }
+    },
     "Respiratory": {
       "localizations": {
         "en": {
@@ -14398,6 +14868,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Возвращает значок профиля по умолчанию"
+          }
+        }
+      }
+    },
+    "RHR": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пульс покоя"
           }
         }
       }
@@ -15296,6 +15776,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сидите неподвижно и дышите в такт вибрации. Можно остановиться в любой момент; прерванный цикл не зафиксирует темп."
+          }
+        }
+      }
+    },
+    "Skin temp": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Темп. кожи"
+          }
+        }
+      }
+    },
+    "Skin Temp": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Темп. кожи"
           }
         }
       }
@@ -16771,6 +17271,16 @@
         }
       }
     },
+    "Tap to see the trend.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите, чтобы увидеть тренд."
+          }
+        }
+      }
+    },
     "Tap when you're heading to bed or when you wake. Each tap is logged with the time — it doesn't change tonight's detected sleep.": {
       "localizations": {
         "ru": {
@@ -16873,6 +17383,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Тест вибрации"
+          }
+        }
+      }
+    },
+    "that signal": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "этим сигналом"
           }
         }
       }

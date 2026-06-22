@@ -1199,15 +1199,15 @@ struct TodayView: View {
         let vd = carried ?? d
         NoopCard(tint: StrandPalette.chargeColor) {
             VStack(spacing: 0) {
-                metricRow(icon: "waveform.path.ecg", label: "HRV",
+                metricRow(icon: "waveform.path.ecg", label: String(localized: "HRV"),
                           value: vd?.avgHrv.map { "\(Int($0.rounded()))" } ?? "—", unit: "ms",
                           tint: StrandPalette.metricCyan)
                 Divider().overlay(StrandPalette.hairline)
-                metricRow(icon: "heart.fill", label: "Resting HR",
+                metricRow(icon: "heart.fill", label: String(localized: "Resting HR"),
                           value: vd?.restingHr.map { "\($0)" } ?? "—", unit: "bpm",
                           tint: StrandPalette.metricRose)
                 Divider().overlay(StrandPalette.hairline)
-                metricRow(icon: "lungs.fill", label: "Respiratory",
+                metricRow(icon: "lungs.fill", label: String(localized: "Respiratory"),
                           // Carried day uses its OWN respiratory; a non-carrying today keeps the
                           // sparkline-tail fallback the tile uses so a sparse-but-recent value still reads.
                           value: vd?.respRateBpm.map { String(format: "%.1f", $0) }
@@ -2531,8 +2531,8 @@ enum MetricTileState: Equatable {
         case .scored:
             return nil
         case .calibrating(let n):
-            // "night(s)" pluralises honestly so a single remaining night doesn't read "1 nights".
-            return "Building your baseline. About \(n) more \(n == 1 ? "night" : "nights") until your scores are personal."
+            // Plural handled by the string catalog (ru one/few/many) so "1 night" vs "5 nights" read right.
+            return "Building your baseline. About \(n) more nights until your scores are personal."
         case .carriedLastNight:
             return "Tonight's lands after you sleep with the strap on."
         case .needsStrap:
@@ -2546,7 +2546,7 @@ enum MetricTileState: Equatable {
         case .scored:
             return nil
         case .calibrating(let n):
-            return "Calibrating. Building your baseline. About \(n) more \(n == 1 ? "night" : "nights") until your scores are personal."
+            return String(localized: "Calibrating. Building your baseline. About \(n) more nights until your scores are personal.")
         case .carriedLastNight(let date):
             return "Last night, \(date). Tonight's lands after you sleep with the strap on."
         case .needsStrap:

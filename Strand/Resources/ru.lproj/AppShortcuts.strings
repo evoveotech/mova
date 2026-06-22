@@ -1,0 +1,5 @@
+/* Фразы вызова Siri / Команд (App Shortcuts). ${applicationName} подставляет имя приложения. */
+"Buzz ${applicationName}" = "Вибрация ${applicationName}";
+"Buzz my strap with ${applicationName}" = "Завибрировать браслет через ${applicationName}";
+"Mark a moment in ${applicationName}" = "Отметить момент в ${applicationName}";
+"Mark a moment with ${applicationName}" = "Отметить момент через ${applicationName}";

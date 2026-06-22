@@ -38,13 +38,14 @@ struct InsightsView: View {
         case recovery, hrv, sleep, rhr
         var id: String { rawValue }
 
-        /// Short segment label.
+        /// Short segment label (rendered as a plain `String` by `SegmentedPillControl`, so it is
+        /// resolved through the string catalog here rather than relying on `LocalizedStringKey`).
         var label: String {
             switch self {
-            case .recovery: return "Charge"
-            case .hrv:      return "HRV"
-            case .sleep:    return "Rest"
-            case .rhr:      return "RHR"
+            case .recovery: return String(localized: "Charge")
+            case .hrv:      return String(localized: "HRV")
+            case .sleep:    return String(localized: "Rest")
+            case .rhr:      return String(localized: "RHR")
             }
         }
         /// The metricSeries key (source is always "my-whoop" for these).

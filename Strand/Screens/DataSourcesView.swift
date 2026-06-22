@@ -620,7 +620,7 @@ struct DataSourcesView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 } else if hrBroadcaster.subscriberCount > 0 {
                     let n = hrBroadcaster.subscriberCount
-                    Text("\(n) \(n == 1 ? "device" : "devices") reading your heart rate")
+                    Text("\(n) devices reading your heart rate")
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textSecondary)
                 } else if let hr = live.heartRate {
