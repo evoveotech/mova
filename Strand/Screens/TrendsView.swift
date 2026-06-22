@@ -466,7 +466,18 @@ struct TrendsView: View {
                 // a quiet raised capsule that reads as the card action, not the one primary on the page).
                 NoopButton("Export", systemImage: "square.and.arrow.up", kind: .secondary) {
                     showingReport = true
+                } label: {
+                    Label("Export", systemImage: "square.and.arrow.up")
+                        .labelStyle(.titleAndIcon)
+                        // WHOOP action link/button — blue accent, no gold. Quiet capsule that reads
+                        // as the card's call-to-action.
+                        .font(StrandFont.body.weight(.semibold))
+                        .foregroundStyle(StrandPalette.accent)
+                        .padding(.vertical, 8).padding(.horizontal, 14)
+                        .background(StrandPalette.accent.opacity(0.14), in: Capsule(style: .continuous))
+                        .overlay(Capsule(style: .continuous).strokeBorder(StrandPalette.accent.opacity(0.32), lineWidth: 1))
                 }
+                .buttonStyle(.plain)
                 .fixedSize()
             }
         }

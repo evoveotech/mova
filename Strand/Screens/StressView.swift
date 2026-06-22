@@ -162,7 +162,7 @@ struct StressView: View {
                           trailing: timelineTrailing(day))
 
             NoopCard(tint: StressRamp.calm) {
-                VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
+                VStack(alignment: .leading, spacing: 14) {
                     HStack {
                         Text("Autonomic load through the day").strandOverline()
                         Spacer()
@@ -220,8 +220,8 @@ struct StressView: View {
     /// No notification — just a card with a CTA that opens the existing trainer.
     private func sustainedBreatheCard(_ day: DaytimeStress.Result) -> some View {
         NoopCard(tint: StressRamp.calm) {
-            VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
-                HStack(spacing: NoopMetrics.rowSpacing) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 10) {
                     Image(systemName: "lungs.fill")
                         .foregroundStyle(StressRamp.calm)
                     Text("Sustained high stress").strandOverline()
@@ -251,15 +251,14 @@ struct StressView: View {
 
     // MARK: 1 · Hero — the NOOP count-up PipBar (the needle/speedometer is gone).
     //
-    // Aaron's call: "remove the needle, it's not needed" + "straight horizontal bars that
-    // almost count up separated by pips". So the hero reads as one clean WHOOP-style block —
-    // a big white CountUpText value with "of 3" + the band word beside it, over a PipBar on the
-    // 0…3 scale tinted by the live stress band (calm blue → steady green → tense amber). Flat,
-    // crisp, no needle, no gauge, no glow.
+    // A flat 180° Material gauge (surfaceInset track + the 3-stop blue→green→amber
+    // WHOOP stress arc, round caps) with a needle/marker at the value and a centred big
+    // WHITE number + UPPERCASE state word in its status colour. No scenic starfield / bloom —
+    // the hero reads clean and flat over the frosted card.
 
     private func heroCard(_ model: StressModel) -> some View {
         NoopCard(tint: StressRamp.calm) {
-            VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
+            VStack(spacing: 14) {
                 HStack {
                     Text("Stress monitor").strandOverline()
                     Spacer()
@@ -436,7 +435,7 @@ struct StressView: View {
 
     private func methodologyCard(_ model: StressModel) -> some View {
         NoopCard(tint: StressRamp.calm) {
-            VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text("How this is computed").strandOverline()
                 Text(model.usingStored
                      ? "Today's value is your recorded daily stress score (0–3)."
@@ -740,6 +739,164 @@ enum StressMath {
     }
 }
 
+// MARK: - Stress hero gauge — the README screen-9 SEMICIRCLE gauge
+//
+// A flat 180° Material gauge: a `surfaceInset` track sweeps left→right across the top
+// half, the value arc is filled with the 3-stop WHOOP stress ramp (calm blue → balanced
+// green → high amber) with round caps, and a slim needle/marker points to the value. The
+// centre carries the big white 0–3 number, an "of 3" caption and the band state word
+// (LOW/MEDIUM/HIGH) in its status colour. Clean and flat — no gold, no bloom/glow.
+
+struct StressHeroGauge: View {
+    let score: Double          // 0–3
+    let band: StressBand
+    var diameter: CGFloat = 230
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var animatedFraction: Double = 0
+
+    private var fraction: Double { min(max(score / 3.0, 0), 1) }
+    private var lineWidth: CGFloat { diameter * 0.085 }
+
+    var body: some View {
+        // A `diameter`-wide gauge whose radius is bound by the WIDTH (so the round caps
+        // never clip horizontally). The semicircle's hub sits at the bottom of the drawing
+        // area; the read-out is centred inside the bowl, just above the hub. The frame is
+        // `width/2 + lineWidth` tall — the full top-half plus a hair for the round caps.
+        let gaugeHeight = diameter / 2 + lineWidth
+        ZStack {
+            Semicircle(track: true, lineWidth: lineWidth)
+                .stroke(StrandPalette.surfaceInset,
+                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+
+            // Value arc — the 3-stop stress ramp, swept along the 180° span so the colour
+            // under the tip matches the value's band (blue calm → green → amber high).
+            Semicircle(track: false, fraction: animatedFraction, lineWidth: lineWidth)
+                .stroke(
+                    AngularGradient(
+                        gradient: StressRamp.gradient,
+                        center: .init(x: 0.5, y: 1.0),   // arc centre = bottom-middle
+                        startAngle: .degrees(180), endAngle: .degrees(360)
+                    ),
+                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                )
+
+            // Needle / marker at the value — a slim pointer from the hub to the arc, tinted
+            // to the value's band (WHOOP blue → green → amber).
+            StressNeedle(fraction: animatedFraction, lineWidth: lineWidth)
+
+            // Centred read-out: big WHITE number + "of 3" + UPPERCASE state word in the band's
+            // status colour. Sits inside the bowl, biased toward the hub so it never collides
+            // with the top of the arc.
+            VStack(spacing: 1) {
+                Text(String(format: "%.1f", score))
+                    .font(StrandFont.rounded(diameter * 0.22, weight: .bold))
+                    .foregroundStyle(StrandPalette.textPrimary)
+                    .contentTransition(.numericText())
+                Text("of 3")
+                    .font(StrandFont.rounded(diameter * 0.062, weight: .medium))
+                    .foregroundStyle(StrandPalette.textTertiary)
+                Text(band.title)
+                    .font(StrandFont.overline)
+                    .tracking(StrandFont.overlineTracking)
+                    .foregroundStyle(StressRamp.color(score))
+                    .padding(.top, 1)
+            }
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .padding(.bottom, lineWidth * 0.6)
+        }
+        .frame(width: diameter, height: gaugeHeight)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Stress \(String(format: "%.1f", score)) of 3, \(band.title)")
+        .onAppear {
+            withAnimation(StrandMotion.drawIn(reduced: reduceMotion)) { animatedFraction = fraction }
+        }
+    }
+}
+
+// MARK: - Semicircle arc shape (180°, left→right across the top)
+//
+// A half-ring whose hub is the bottom-middle of its rect. `track == true` draws the full
+// 180° span; otherwise it draws `fraction` of it (animatable), so the same shape backs
+// both the inset track and the gradient value arc with round caps.
+
+struct Semicircle: Shape {
+    var track: Bool = false
+    var fraction: Double = 1
+    var lineWidth: CGFloat
+
+    var animatableData: Double {
+        get { fraction }
+        set { fraction = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        // Hub at bottom-middle; radius leaves room for the stroke width.
+        let center = CGPoint(x: rect.midX, y: rect.maxY)
+        let radius = min(rect.width / 2, rect.height) - lineWidth / 2
+        let span = track ? 1.0 : min(max(fraction, 0), 1)
+        let start = Angle.degrees(180)                       // 9 o'clock (left)
+        let end = Angle.degrees(180 + 180 * span)            // sweeps over the top to 3 o'clock
+        var path = Path()
+        path.addArc(center: center, radius: radius,
+                    startAngle: start, endAngle: end, clockwise: false)
+        return path
+    }
+}
+
+// MARK: - Stress needle — a slim marker at the value (WHOOP-tinted)
+//
+// A thin pointer from the gauge hub out to (just short of) the value arc, capped with a
+// small hub dot. Tinted to the value's band (WHOOP blue → green → amber), no gold.
+// Honours the gauge's animated fill so it sweeps in with the arc.
+
+struct StressNeedle: View {
+    var fraction: Double
+    var lineWidth: CGFloat
+
+    var body: some View {
+        GeometryReader { geo in
+            let center = CGPoint(x: geo.size.width / 2, y: geo.size.height)
+            let radius = min(geo.size.width / 2, geo.size.height) - lineWidth / 2
+            // The pointer reads the value's band colour off the WHOOP stress ramp.
+            let tint = StressRamp.color(fraction * 3.0)
+            // Angle along the 180° span (π … 2π), measured from the hub.
+            // Explicitly-typed sub-expressions: the CGFloat↔Double mix in the tip arithmetic
+            // makes the SwiftUI type-checker thrash (it times out the body on a Debug build),
+            // so cast cos/sin to CGFloat and break the point out step by step. Behaviour-identical.
+            let theta: Double = .pi + .pi * min(max(fraction, 0), 1)
+            let reach: CGFloat = radius - lineWidth * 0.55
+            let tipX: CGFloat = center.x + reach * CGFloat(cos(theta))
+            let tipY: CGFloat = center.y + reach * CGFloat(sin(theta))
+            let tip = CGPoint(x: tipX, y: tipY)
+            ZStack {
+                Path { p in
+                    p.move(to: center)
+                    p.addLine(to: tip)
+                }
+                .stroke(tint,
+                        style: StrokeStyle(lineWidth: max(2, lineWidth * 0.16), lineCap: .round))
+
+                // Hub knob.
+                Circle()
+                    .fill(tint)
+                    .frame(width: lineWidth * 0.5, height: lineWidth * 0.5)
+                    .overlay(Circle().stroke(StrandPalette.surfaceRaised, lineWidth: 2))
+                    .position(center)
+
+                // Marker dot riding the arc at the value.
+                Circle()
+                    .fill(StrandPalette.tipCore)
+                    .frame(width: lineWidth * 0.42, height: lineWidth * 0.42)
+                    .overlay(Circle().fill(tint).opacity(0.4))
+                    .position(tip)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Daytime autonomic-load line (README screen-9)
 //
 // The day's intraday stress proxy drawn as a smooth LINE across the waking hours, filled
@@ -1012,9 +1169,9 @@ private struct StressPreviewHarness: View {
             VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
                 Text("Stress").font(StrandFont.title1).foregroundStyle(StrandPalette.textPrimary)
 
-                // Clean hero — the count-up PipBar (no needle, no gauge, no glow).
+                // Clean hero — the semicircle gauge on a frosted card (no scenic glow).
                 NoopCard(tint: StressRamp.calm) {
-                    VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
+                    VStack(spacing: 14) {
                         HStack {
                             Text("Stress monitor").strandOverline()
                             Spacer()
