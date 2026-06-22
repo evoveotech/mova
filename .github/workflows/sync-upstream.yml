@@ -24,59 +24,127 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-      - name: Add upstream remote
+      - name: Add upstream remotes
         run: |
-          git remote add upstream https://noop.fans/NoopApp/noop.git || git remote set-url upstream https://noop.fans/NoopApp/noop.git
+          git remote add upstream-github https://github.com/NoopApp/noop.git || git remote set-url upstream-github https://github.com/NoopApp/noop.git
+          git remote add upstream-noopfans https://noop.fans/NoopApp/noop.git || git remote set-url upstream-noopfans https://noop.fans/NoopApp/noop.git
 
-      - name: Fetch upstream
+      - name: Fetch all remotes
         run: |
-          git fetch upstream
+          git fetch upstream-github
+          git fetch upstream-noopfans
+          git fetch origin
 
-      - name: Check if upstream has new commits
-        id: check_upstream
+      - name: Compare commits between all sources
+        id: compare_commits
         run: |
-          echo "Checking for new commits from upstream..."
+          echo "Comparing commits between local, upstream-github, upstream-noopfans, and origin..."
           LOCAL=$(git rev-parse HEAD)
-          UPSTREAM=$(git rev-parse upstream/main)
+          UPSTREAM_GITHUB=$(git rev-parse upstream-github/main)
+          UPSTREAM_NOOPFANS=$(git rev-parse upstream-noopfans/main)
+          ORIGIN=$(git rev-parse origin/main)
           echo "Local HEAD: $LOCAL"
-          echo "Upstream HEAD: $UPSTREAM"
+          echo "Upstream GitHub HEAD: $UPSTREAM_GITHUB"
+          echo "Upstream NoopFans HEAD: $UPSTREAM_NOOPFANS"
+          echo "Origin HEAD: $ORIGIN"
           
-          if [ "$LOCAL" != "$UPSTREAM" ]; then
-            echo "has_changes=true" >> $GITHUB_OUTPUT
-            echo "New commits detected from upstream"
+          # Determine which upstream is newer
+          UPSTREAM_GITHUB_DATE=$(git log -1 --format=%ct $UPSTREAM_GITHUB)
+          UPSTREAM_NOOPFANS_DATE=$(git log -1 --format=%ct $UPSTREAM_NOOPFANS)
+          
+          if [ "$UPSTREAM_GITHUB_DATE" -gt "$UPSTREAM_NOOPFANS_DATE" ]; then
+            NEWER_UPSTREAM="upstream-github"
+            NEWER_UPSTREAM_COMMIT=$UPSTREAM_GITHUB
+            NEWER_UPSTREAM_DATE=$UPSTREAM_GITHUB_DATE
+            echo "GitHub upstream is newer"
           else
-            echo "has_changes=false" >> $GITHUB_OUTPUT
-            echo "No new commits from upstream"
+            NEWER_UPSTREAM="upstream-noopfans"
+            NEWER_UPSTREAM_COMMIT=$UPSTREAM_NOOPFANS
+            NEWER_UPSTREAM_DATE=$UPSTREAM_NOOPFANS_DATE
+            echo "NoopFans upstream is newer"
+          fi
+          
+          # Check if newer upstream is ahead of local
+          if git merge-base --is-ancestor $LOCAL $NEWER_UPSTREAM_COMMIT 2>/dev/null; then
+            if [ "$LOCAL" != "$NEWER_UPSTREAM_COMMIT" ]; then
+              echo "source=$NEWER_UPSTREAM" >> $GITHUB_OUTPUT
+              echo "has_changes=true" >> $GITHUB_OUTPUT
+              echo "$NEWER_UPSTREAM has new commits"
+            else
+              echo "source=none" >> $GITHUB_OUTPUT
+              echo "has_changes=false" >> $GITHUB_OUTPUT
+              echo "All sources are in sync"
+            fi
+          # Check if origin is ahead of local
+          elif git merge-base --is-ancestor $LOCAL $ORIGIN 2>/dev/null; then
+            if [ "$LOCAL" != "$ORIGIN" ]; then
+              echo "source=origin" >> $GITHUB_OUTPUT
+              echo "has_changes=true" >> $GITHUB_OUTPUT
+              echo "Origin has new commits"
+            else
+              echo "source=none" >> $GITHUB_OUTPUT
+              echo "has_changes=false" >> $GITHUB_OUTPUT
+              echo "All sources are in sync"
+            fi
+          else
+            # Diverged - check which is newer by commit date
+            if [ "$NEWER_UPSTREAM_DATE" -gt "$(git log -1 --format=%ct $ORIGIN)" ]; then
+              echo "source=$NEWER_UPSTREAM" >> $GITHUB_OUTPUT
+              echo "has_changes=true" >> $GITHUB_OUTPUT
+              echo "Sources diverged, $NEWER_UPSTREAM is newer"
+            else
+              echo "source=origin" >> $GITHUB_OUTPUT
+              echo "has_changes=true" >> $GITHUB_OUTPUT
+              echo "Sources diverged, origin is newer"
+            fi
           fi
 
-      - name: Merge upstream changes
-        if: steps.check_upstream.outputs.has_changes == 'true'
+      - name: Merge from upstream-github
+        if: steps.compare_commits.outputs.has_changes == 'true' && steps.compare_commits.outputs.source == 'upstream-github'
         run: |
-          echo "Merging upstream/main into main..."
-          git merge upstream/main --allow-unrelated-histories -X theirs -m "Merge upstream changes from noop.fans/NoopApp/noop [skip ci]" || true
+          echo "Merging upstream-github/main into main..."
+          git merge upstream-github/main --allow-unrelated-histories -X theirs -m "Merge upstream changes from github.com/NoopApp/noop [skip ci]" || true
+
+      - name: Merge from upstream-noopfans
+        if: steps.compare_commits.outputs.has_changes == 'true' && steps.compare_commits.outputs.source == 'upstream-noopfans'
+        run: |
+          echo "Merging upstream-noopfans/main into main..."
+          git merge upstream-noopfans/main --allow-unrelated-histories -X theirs -m "Merge upstream changes from noop.fans/NoopApp/noop [skip ci]" || true
+
+      - name: Merge from origin
+        if: steps.compare_commits.outputs.has_changes == 'true' && steps.compare_commits.outputs.source == 'origin'
+        run: |
+          echo "Merging origin/main into main..."
+          git merge origin/main --allow-unrelated-histories -X theirs -m "Merge origin changes [skip ci]" || true
 
       - name: Resolve conflicts
-        if: steps.check_upstream.outputs.has_changes == 'true'
+        if: steps.compare_commits.outputs.has_changes == 'true'
         run: |
           echo "Resolving merge conflicts..."
-          # Accept upstream version for any modify/delete conflicts
+          # Accept incoming version for any modify/delete conflicts
           git status --short | grep "^UD" | awk '{print $2}' | xargs -r git checkout --theirs 2>/dev/null || true
-          # Accept upstream version for any delete/modify conflicts
+          # Accept incoming version for any delete/modify conflicts
           git status --short | grep "^DU" | awk '{print $2}' | xargs -r git checkout --theirs 2>/dev/null || true
           git add -A
-          git commit -m "Merge upstream changes from noop.fans/NoopApp/noop [skip ci]" || true
+          if [ "${{ steps.compare_commits.outputs.source }}" = "upstream-github" ]; then
+            git commit -m "Merge upstream changes from github.com/NoopApp/noop [skip ci]" || true
+          elif [ "${{ steps.compare_commits.outputs.source }}" = "upstream-noopfans" ]; then
+            git commit -m "Merge upstream changes from noop.fans/NoopApp/noop [skip ci]" || true
+          else
+            git commit -m "Merge origin changes [skip ci]" || true
+          fi
 
-      - name: Pull latest from origin
-        if: steps.check_upstream.outputs.has_changes == 'true'
+      - name: Pull latest from origin (after upstream merge)
+        if: steps.compare_commits.outputs.has_changes == 'true' && (steps.compare_commits.outputs.source == 'upstream-github' || steps.compare_commits.outputs.source == 'upstream-noopfans')
         run: |
           echo "Pulling latest changes from origin..."
           git pull origin main --rebase -X theirs || true
 
       - name: Resolve rebase conflicts
-        if: steps.check_upstream.outputs.has_changes == 'true'
+        if: steps.compare_commits.outputs.has_changes == 'true' && (steps.compare_commits.outputs.source == 'upstream-github' || steps.compare_commits.outputs.source == 'upstream-noopfans')
         run: |
           echo "Resolving rebase conflicts..."
-          # Accept upstream version for any modify/delete conflicts during rebase
+          # Accept incoming version for any modify/delete conflicts during rebase
           git status --short | grep "^UD" | awk '{print $2}' | xargs -r git checkout --theirs 2>/dev/null || true
           git status --short | grep "^DU" | awk '{print $2}' | xargs -r git checkout --theirs 2>/dev/null || true
           # Add all resolved files
@@ -84,8 +152,8 @@ jobs:
           # Continue rebase
           git rebase --continue || true
 
-      - name: Apply evoveo identifier changes
-        if: steps.check_upstream.outputs.has_changes == 'true'
+      - name: Apply evoveo identifier changes (after upstream merge)
+        if: steps.compare_commits.outputs.has_changes == 'true' && (steps.compare_commits.outputs.source == 'upstream-github' || steps.compare_commits.outputs.source == 'upstream-noopfans')
         run: |
           echo "Applying evoveo identifier changes..."
           # Update StrandiOSShared/WidgetSnapshot.swift
@@ -106,8 +174,8 @@ jobs:
           git add StrandiOSShared/WidgetSnapshot.swift project.yml Packages/NoopLocalAccess/Sources/NoopLocalAccessCore/LocalAccessCore.swift Strand/Collect/RawHistoryArchive.swift Strand/Collect/StorePaths.swift
           git commit -m "Apply evoveo identifier changes after upstream sync [skip ci]" || true
 
-      - name: Preserve iOS CI/CD infrastructure
-        if: steps.check_upstream.outputs.has_changes == 'true'
+      - name: Preserve iOS CI/CD infrastructure (after upstream merge)
+        if: steps.compare_commits.outputs.has_changes == 'true' && (steps.compare_commits.outputs.source == 'upstream-github' || steps.compare_commits.outputs.source == 'upstream-noopfans')
         run: |
           echo "Preserving iOS CI/CD infrastructure..."
           # Check if iOS TestFlight workflow exists and restore if upstream overwrote it
@@ -129,8 +197,8 @@ jobs:
             echo "WARNING: Export options missing - may need manual restoration"
           fi
 
-      - name: Push changes
-        if: steps.check_upstream.outputs.has_changes == 'true'
+      - name: Push changes to origin
+        if: steps.compare_commits.outputs.has_changes == 'true'
         run: |
           echo "Pushing changes to origin/main..."
           git push origin main
