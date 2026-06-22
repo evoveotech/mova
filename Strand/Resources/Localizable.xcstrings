@@ -512,6 +512,12 @@
             "state": "translated",
             "value": "Actividad"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actividad"
+          }
         }
       }
     },
@@ -992,6 +998,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A standalone companion for your WHOOP. Everything stays on this device — your history, your live stream, your numbers. Nothing is uploaded. NOOP is an independent, experimental project, not the WHOOP app."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prom"
           }
         },
         "es": {
@@ -1563,6 +1575,12 @@
             "state": "translated",
             "value": "Calibrando"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calibrando"
+          }
         }
       }
     },
@@ -1763,6 +1781,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Behaviour Effects"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrar"
           }
         },
         "es": {
@@ -2153,6 +2177,12 @@
             "state": "translated",
             "value": "Conectado"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectado"
+          }
         }
       }
     },
@@ -2409,6 +2439,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clear"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personalizado…"
           }
         }
       }
@@ -2927,6 +2963,12 @@
             "state" : "translated",
             "value" : "Copy address"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explorar"
+          }
         }
       }
     },
@@ -3288,6 +3330,12 @@
             "state": "translated",
             "value": "Salud"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entendido"
+          }
         }
       }
     },
@@ -3431,6 +3479,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Efficiency"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salud"
           }
         }
       }
@@ -3941,6 +3995,12 @@
             "state" : "translated",
             "value" : "Forget the saved key and disconnect"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importando…"
+          }
         }
       }
     },
@@ -4297,6 +4357,12 @@
             "state" : "translated",
             "value" : "Hours asleep"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En vivo"
+          }
         }
       }
     },
@@ -4541,6 +4607,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Importing overwrites everything currently on this Mac. Your old data is kept in a side file just in case. NOOP needs a relaunch for an import to take effect."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bajo"
           }
         }
       }
@@ -6134,6 +6206,12 @@
             "state" : "translated",
             "value" : "Not enough data for this window."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puntos"
+          }
         }
       }
     },
@@ -6801,6 +6879,12 @@
             "state" : "new",
             "value" : "Per-night sleep balance: %1$lld nights, net %2$@"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descanso"
+          }
         }
       }
     },
@@ -6927,6 +7011,12 @@
             "state" : "translated",
             "value" : "Provenance"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC en reposo"
+          }
         }
       }
     },
@@ -7011,6 +7101,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quiet hours end"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En curso"
           }
         }
       }
@@ -7323,6 +7419,12 @@
             "state" : "translated",
             "value" : "Record puffin frames to a file"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes"
+          }
         }
       }
     },
@@ -7530,6 +7632,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reset API key"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sueño"
           }
         }
       }
@@ -7796,6 +7904,12 @@
             "state" : "translated",
             "value" : "Save…"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasos"
+          }
         }
       }
     },
@@ -7952,6 +8066,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SECONDS"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estrés"
           }
         }
       }
@@ -8467,6 +8587,12 @@
             "state" : "new",
             "value" : "Started %1$@ · testing %2$@"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy"
+          }
         }
       }
     },
@@ -8909,6 +9035,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Test action"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peso"
           }
         }
       }
