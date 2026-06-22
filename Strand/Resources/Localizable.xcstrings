@@ -20,6 +20,12 @@
             "state": "translated",
             "value": "—"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "—"
+          }
         }
       }
     },
@@ -42,6 +48,12 @@
             "state": "translated",
             "value": "·"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "·"
+          }
         }
       }
     },
@@ -57,6 +69,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "· %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %@"
           }
         },
         "ru": {
@@ -92,6 +110,12 @@
             "state": "translated",
             "value": "/ %lld"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/ %lld"
+          }
         }
       }
     },
@@ -107,6 +131,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "% Max"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "% от макс."
           }
         },
         "ru": {
@@ -136,6 +166,12 @@
             "state": "translated",
             "value": "%@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@"
+          }
         }
       }
     },
@@ -158,6 +194,12 @@
             "state": "translated",
             "value": "%@ – %@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ – %@"
+          }
         }
       }
     },
@@ -167,6 +209,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ — mood %2$lld of 5"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@"
           }
         },
         "ru": {
@@ -196,6 +244,12 @@
             "state": "translated",
             "value": "%@ · n = %lld"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · n = %lld"
+          }
         }
       }
     },
@@ -205,6 +259,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ · best signal per metric, from %2$lld sources. Everything stays on %3$@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ / %@"
           }
         },
         "ru": {
@@ -234,6 +294,12 @@
             "state": "translated",
             "value": "%@ %@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@"
+          }
         }
       }
     },
@@ -243,6 +309,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ · your record, on %2$@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ↔ %@"
           }
         },
         "ru": {
@@ -272,6 +344,12 @@
             "state": "translated",
             "value": "%@ бесплатен и всегда таким останется. Если он вам полезен, вы можете поддержать разработку и покрытие расходов на тестирование. Это полностью по желанию."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ бесплатен и всегда таким останется. Если он вам полезен, вы можете поддержать разработку и покрытие расходов на тестирование. Это полностью по желанию."
+          }
         }
       }
     },
@@ -287,6 +365,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ против %@, r равно %@, %lld дн."
           }
         },
         "ru": {
@@ -316,6 +400,12 @@
             "state": "translated",
             "value": "Уведомления на запястье — %@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уведомления на запястье — %@"
+          }
         }
       }
     },
@@ -325,6 +415,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ agrees: %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@%@"
           }
         },
         "ru": {
@@ -347,6 +443,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ is free and always will be. If it's useful to you, you can chip in to help with development and testing costs. Totally optional."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, корреляция %@, %lld дн."
           }
         },
         "ru": {
@@ -379,6 +481,12 @@
             "state": "translated",
             "value": "%@, диапазон от %@ до %@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, диапазон от %@ до %@"
+          }
         }
       }
     },
@@ -394,6 +502,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ wrist alerts"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %@ прошлой ночью%@"
           }
         },
         "ru": {
@@ -417,6 +531,12 @@
             "state": "translated",
             "value": "%@%@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@%@"
+          }
         }
       }
     },
@@ -433,6 +553,12 @@
             "state": "translated",
             "value": "%lld"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld"
+          }
         }
       }
     },
@@ -442,6 +568,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@, %2$@. %3$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / %lld"
           }
         },
         "ru": {
@@ -471,6 +603,12 @@
             "state": "translated",
             "value": "Включено приложений: %lld"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включено приложений: %lld"
+          }
         }
       }
     },
@@ -493,6 +631,12 @@
             "state": "translated",
             "value": "%lld вдохов"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld вдохов"
+          }
         }
       }
     },
@@ -502,6 +646,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@, latest %2$@, %3$lld readings"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld дн. · сохранено снов: %lld"
           }
         },
         "ru": {
@@ -531,6 +681,12 @@
             "state": "translated",
             "value": "За эту сессию записано измерений: %lld."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За эту сессию записано измерений: %lld."
+          }
         }
       }
     },
@@ -540,6 +696,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@, signal %2$lld of 4"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld мин."
           }
         },
         "ru": {
@@ -563,6 +725,12 @@
             "state": "translated",
             "value": "%lld из %lld ночей"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld из %lld ночей"
+          }
         }
       }
     },
@@ -572,6 +740,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@: %2$@ %3$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Совпадающих дней: %lld · корреляция %@ %@"
           }
         },
         "ru": {
@@ -601,6 +775,12 @@
             "state": "translated",
             "value": "%lld–%lld%@ · шаг %lld"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld–%lld%@ · шаг %lld"
+          }
         }
       }
     },
@@ -610,6 +790,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@: %2$@ of Charge"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "•"
           }
         },
         "ru": {
@@ -633,6 +819,12 @@
             "state": "translated",
             "value": "✓"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✓"
+          }
         }
       }
     },
@@ -642,6 +834,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@: %2$@. Fix in Settings."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Личное окно с вашими показателями восстановления, сна и нагрузки — данные поступают напрямую с браслета и хранятся только на этом Mac"
           }
         },
         "ru": {
@@ -665,6 +863,12 @@
             "state": "translated",
             "value": "Это отдельное приложение-компаньон для вашего браслета Whoop. Все данные — история, поток измерений в реальном времени, показатели — хранятся только на этом устройстве, ничего не отправляется в облако. NOOP — независимый экспериментальный проект, и это не официальное приложение Whoop."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это отдельное приложение-компаньон для вашего браслета Whoop. Все данные — история, поток измерений в реальном времени, показатели — хранятся только на этом устройстве, ничего не отправляется в облако. NOOP — независимый экспериментальный проект, и это не официальное приложение Whoop."
+          }
         }
       }
     },
@@ -674,6 +878,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@. %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "О приложении"
           }
         },
         "ru": {
@@ -706,6 +916,12 @@
             "state": "translated",
             "value": "Активная энергия"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Активная энергия"
+          }
         }
       }
     },
@@ -723,7 +939,17 @@
             "value": "Actividad"
           }
         },
-        "es": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Активность"
+          }
+        }
+      }
+    },
+    "Activity & Energy": {
+      "localizations": {
+        "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Actividad"
@@ -739,6 +965,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Активность"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Активность и энергия"
           }
         }
       }
@@ -762,6 +994,12 @@
             "state": "translated",
             "value": "Активность и энергия"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Структура активности"
+          }
         }
       }
     },
@@ -784,6 +1022,12 @@
             "state": "translated",
             "value": "Структура активности"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Соотношение острой (7-дневной) и хронической (28-дневной) тренировочной нагрузки. Оптимальный коэффициент — 0,8–1,3."
+          }
         }
       }
     },
@@ -800,6 +1044,12 @@
             "state": "translated",
             "value": "Соотношение острой (7-дневной) и хронической (28-дневной) тренировочной нагрузки. Оптимальный коэффициент — 0,8–1,3."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавьте метрику для сравнения"
+          }
         }
       }
     },
@@ -815,6 +1065,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Добавьте метрику для сравнения"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить метрику"
           }
         }
       }
@@ -838,6 +1094,12 @@
             "state": "translated",
             "value": "Добавить метрику"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Возраст"
+          }
         }
       }
     },
@@ -853,6 +1115,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Возраст"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Возраст, %lld лет"
           }
         }
       }
@@ -875,6 +1143,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Возраст, %lld лет"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все сессии"
           }
         }
       }
@@ -901,6 +1175,12 @@
             "state": "translated",
             "value": "Все сессии"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ВСЕ ВАШИ ДАННЫЕ · НИКАКИХ ОБЛАЧНЫХ СЕРВИСОВ"
+          }
         }
       }
     },
@@ -922,6 +1202,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ВСЕ ВАШИ ДАННЫЕ · НИКАКИХ ОБЛАЧНЫХ СЕРВИСОВ"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "все ваши данные, никаких облачных сервисов"
           }
         }
       }
@@ -948,6 +1234,12 @@
             "state": "translated",
             "value": "все ваши данные, никаких облачных сервисов"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Любая сумма поможет. Спасибо — искренне."
+          }
         }
       }
     },
@@ -969,6 +1261,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Любая сумма поможет. Спасибо — искренне."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API-ключ"
           }
         }
       }
@@ -1009,6 +1307,12 @@
             "state": "translated",
             "value": "Apple"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple"
+          }
         }
       }
     },
@@ -1027,6 +1331,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld overlapping days · %@ %@ correlation"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Здоровье"
           }
         },
         "ru": {
@@ -1053,6 +1363,12 @@
             "state": "translated",
             "value": "Спрашивайте о восстановлении, нагрузке, сне и тренировках — на основе ваших собственных данных."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спрашивайте о восстановлении, нагрузке, сне и тренировках — на основе ваших собственных данных."
+          }
         }
       }
     },
@@ -1062,6 +1378,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lld reading%2$@ line up so far — not enough to read a trend yet (NOOP waits for %3$lld)."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спросите ИИ-тренера о ваших данных…"
           }
         },
         "ru": {
@@ -1088,6 +1410,12 @@
             "state": "translated",
             "value": "Задайте первый вопрос"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задайте первый вопрос"
+          }
         }
       }
     },
@@ -1097,6 +1425,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lld type-0x2F historical-offload frame%2$@ seen outside our sync — these are history (e.g. another app pulling the strap's backlog), not a live R22 stream (#494)."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сон"
           }
         },
         "ru": {
@@ -1120,6 +1454,12 @@
             "state": "translated",
             "value": "Сон, среднее"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сон, среднее"
+          }
         }
       }
     },
@@ -1129,6 +1469,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lld yr%2$@ %3$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Длительность сна"
           }
         },
         "ru": {
@@ -1158,6 +1504,12 @@
             "state": "translated",
             "value": "Краткий обзор"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Краткий обзор"
+          }
         }
       }
     },
@@ -1173,6 +1525,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lld′ %2$lld″"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Авторасчёт"
           }
         },
         "ru": {
@@ -1202,6 +1560,12 @@
             "state": "translated",
             "value": "Авторасчёт · %lld уд/мин (Танака)"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Авторасчёт · %lld уд/мин (Танака)"
+          }
         }
       }
     },
@@ -1217,6 +1581,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "•"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Автоматизации"
           }
         },
         "ru": {
@@ -1248,6 +1618,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "✓"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вегетативная нагрузка по ВСР и пульсу в покое"
           }
         },
         "ru": {
@@ -1295,6 +1671,12 @@
             "state": "translated",
             "value": "Среднее"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Среднее"
+          }
         }
       }
     },
@@ -1335,6 +1717,28 @@
         }
       }
     },
+    "Awake": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Awake"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сред."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бодрствование"
+          }
+        }
+      }
+    },
     "A private notebook, not a medical service." : {
 
     },
@@ -1360,6 +1764,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Бодрствование"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Назад"
           }
         }
       }
@@ -1407,6 +1817,12 @@
             "state": "translated",
             "value": "Назад"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Резервная копия и восстановление"
+          }
         }
       }
     },
@@ -1443,6 +1859,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Резервная копия и восстановление"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Батарея %lld%%"
           }
         }
       }
@@ -1490,6 +1912,12 @@
             "state": "translated",
             "value": "Батарея %lld%%"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Батарея %lld%% · Заряжается"
+          }
         }
       }
     },
@@ -1518,6 +1946,12 @@
             "state": "translated",
             "value": "Батарея %lld%% · Заряжается"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Влияние привычек"
+          }
         }
       }
     },
@@ -1540,6 +1974,12 @@
             "state": "translated",
             "value": "Влияние привычек"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кислород в крови"
+          }
         }
       }
     },
@@ -1555,6 +1995,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activity Breakdown"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кислород в крови"
           }
         },
         "ru": {
@@ -1589,6 +2035,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Кислород в крови"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ИМТ"
           }
         }
       }
@@ -1627,6 +2079,12 @@
             "state": "translated",
             "value": "ИМТ"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Состав тела"
+          }
         }
       }
     },
@@ -1657,6 +2115,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Состав тела"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Процент жира в организме"
           }
         }
       }
@@ -1695,6 +2159,12 @@
             "state": "translated",
             "value": "Процент жира в организме"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Процент жира в организме"
+          }
         }
       }
     },
@@ -1717,6 +2187,12 @@
             "state": "translated",
             "value": "Процент жира в организме"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключите браслет на экране «В реальном времени», чтобы ориентироваться по вибросигналам."
+          }
         }
       }
     },
@@ -1738,6 +2214,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Подключите браслет на экране «В реальном времени», чтобы ориентироваться по вибросигналам."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "уд/мин"
           }
         }
       }
@@ -1763,6 +2245,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "уд/мин"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "УД/МИН"
           }
         }
       }
@@ -1810,6 +2298,12 @@
             "state": "translated",
             "value": "УД/МИН"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дыхание"
+          }
         }
       }
     },
@@ -1834,6 +2328,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Дыхание"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По данным с браслета"
           }
         }
       }
@@ -1869,6 +2369,12 @@
             "state": "translated",
             "value": "По данным с браслета"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создано на основе"
+          }
         }
       }
     },
@@ -1890,6 +2396,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Создано на основе"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вибросигналы вкл."
           }
         }
       }
@@ -1926,6 +2438,12 @@
             "state": "translated",
             "value": "Вибросигналы вкл."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вибрация браслета"
+          }
         }
       }
     },
@@ -1947,6 +2465,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Вибрация браслета"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Браслет вибрирует, когда эти приложения присылают уведомления. Всё работает на этом Mac."
           }
         }
       }
@@ -1970,6 +2494,12 @@
             "state": "translated",
             "value": "Браслет вибрирует, когда эти приложения присылают уведомления. Всё работает на этом Mac."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вибрирует на запястье"
+          }
         }
       }
     },
@@ -1992,6 +2522,12 @@
             "state": "translated",
             "value": "Вибрирует на запястье"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По виду спорта"
+          }
         }
       }
     },
@@ -2013,6 +2549,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "По виду спорта"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Календарь"
           }
         }
       }
@@ -2071,6 +2613,28 @@
         }
       }
     },
+    "Calm time": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calm time"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Калибровка"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спокойное время"
+          }
+        }
+      }
+    },
     "Attach this to a bug report." : {
 
     },
@@ -2092,6 +2656,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Спокойное время"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Калории"
           }
         }
       }
@@ -2127,6 +2697,12 @@
             "state": "translated",
             "value": "Калории"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сердце"
+          }
         }
       }
     },
@@ -2155,6 +2731,12 @@
             "state": "translated",
             "value": "Сердце"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Категория"
+          }
         }
       }
     },
@@ -2176,6 +2758,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Категория"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать экспорт…"
           }
         }
       }
@@ -2201,6 +2789,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Выбрать экспорт…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать export.zip…"
           }
         }
       }
@@ -2230,6 +2824,12 @@
             "state": "translated",
             "value": "Выбрать export.zip…"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите шаблон вибрации для %@"
+          }
         }
       }
     },
@@ -2254,6 +2854,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Выберите шаблон вибрации для %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбросить"
           }
         }
       }
@@ -2326,6 +2932,28 @@
         }
       }
     },
+    "Close Support": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close Support"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть поддержку"
+          }
+        }
+      }
+    },
     "Battery %lld%% · Charging" : {
       "localizations" : {
         "de" : {
@@ -2344,6 +2972,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Закрыть поддержку"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ИИ-тренер"
           }
         }
       }
@@ -2394,6 +3028,12 @@
             "state": "translated",
             "value": "ИИ-тренер"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ИИ-тренер думает"
+          }
         }
       }
     },
@@ -2419,6 +3059,12 @@
             "state": "translated",
             "value": "ИИ-тренер думает"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ИИ-тренер думает…"
+          }
         }
       }
     },
@@ -2440,6 +3086,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ИИ-тренер думает…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ИИ-тренер анализирует сводку за последние две недели, средние показатели за 30 дней и недавние тренировки, а затем отвечает понятным языком. Попробуйте один из вариантов ниже."
           }
         }
       }
@@ -2465,6 +3117,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ИИ-тренер анализирует сводку за последние две недели, средние показатели за 30 дней и недавние тренировки, а затем отвечает понятным языком. Попробуйте один из вариантов ниже."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ИИ-тренер: %@"
           }
         }
       }
@@ -2497,6 +3155,12 @@
             "state": "translated",
             "value": "ИИ-тренер: %@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ИИ-тренер использует ваш API-ключ. Выберите провайдера, вставьте ключ и выберите модель. Ключ надёжно хранится в «Связке ключей» macOS и отправляется только при выполнении вашего запроса."
+          }
         }
       }
     },
@@ -2518,6 +3182,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ИИ-тренер использует ваш API-ключ. Выберите провайдера, вставьте ключ и выберите модель. Ключ надёжно хранится в «Связке ключей» macOS и отправляется только при выполнении вашего запроса."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оценка когерентности"
           }
         }
       }
@@ -2541,6 +3211,12 @@
             "state": "translated",
             "value": "Оценка когерентности"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Данные собираются"
+          }
         }
       }
     },
@@ -2562,6 +3238,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Данные собираются"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравнить"
           }
         }
       }
@@ -2591,6 +3273,12 @@
             "state": "translated",
             "value": "Сравнить"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для сравнения нужны как минимум два показателя с историей. Сначала импортируйте данные WHOOP в разделе «Источники данных»."
+          }
         }
       }
     },
@@ -2612,6 +3300,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Для сравнения нужны как минимум два показателя с историей. Сначала импортируйте данные WHOOP в разделе «Источники данных»."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершено"
           }
         }
       }
@@ -2637,6 +3331,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Завершено"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настроить"
           }
         }
       }
@@ -2687,6 +3387,12 @@
             "state": "translated",
             "value": "Настроить"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключите провайдера"
+          }
         }
       }
     },
@@ -2702,6 +3408,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Подключите провайдера"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключите браслет, чтобы получать вибросигналы"
           }
         }
       }
@@ -2731,6 +3443,12 @@
             "state": "translated",
             "value": "Подключите браслет, чтобы получать вибросигналы"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключите браслет, чтобы он подсказывал ритм вибрацией: один импульс на вдохе, два — на выдохе. Так можно дышать с закрытыми глазами."
+          }
         }
       }
     },
@@ -2753,6 +3471,12 @@
             "state": "translated",
             "value": "Подключите браслет, чтобы он подсказывал ритм вибрацией: один импульс на вдохе, два — на выдохе. Так можно дышать с закрытыми глазами."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключите браслет, чтобы включить"
+          }
         }
       }
     },
@@ -2774,6 +3498,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Подключите браслет, чтобы включить"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключите браслет, чтобы проверить"
           }
         }
       }
@@ -2835,6 +3565,28 @@
         }
       }
     },
+    "Connecting…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключено"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключается…"
+          }
+        }
+      }
+    },
     "By Day" : {
 
     },
@@ -2856,6 +3608,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Подключается…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Регулярность"
           }
         }
       }
@@ -2897,6 +3655,12 @@
             "state": "translated",
             "value": "Регулярность"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пункт управления"
+          }
         }
       }
     },
@@ -2922,6 +3686,12 @@
             "state": "translated",
             "value": "Пункт управления"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопировано!"
+          }
         }
       }
     },
@@ -2938,6 +3708,12 @@
             "state": "translated",
             "value": "Скопировано!"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копировать"
+          }
         }
       }
     },
@@ -2953,6 +3729,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Копировать"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопировать адрес %@"
           }
         }
       }
@@ -2976,6 +3758,12 @@
             "state": "translated",
             "value": "Скопировать адрес %@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопировать адрес"
+          }
         }
       }
     },
@@ -2997,6 +3785,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Скопировать адрес"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обрабатываю исходные данные…"
           }
         }
       }
@@ -3031,6 +3825,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Обрабатываю исходные данные…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пользовательский ID модели"
           }
         }
       }
@@ -3133,6 +3933,28 @@
         }
       }
     },
+    "Daily signals": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily signals"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пользовательский…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ежедневные показатели"
+          }
+        }
+      }
+    },
     "Choose export.zip…" : {
       "localizations" : {
         "de" : {
@@ -3151,6 +3973,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ежедневные показатели"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Источники данных"
           }
         }
       }
@@ -3192,6 +4020,12 @@
             "state": "translated",
             "value": "Источники данных"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дата"
+          }
         }
       }
     },
@@ -3226,6 +4060,12 @@
             "state": "translated",
             "value": "Дата"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дневная нагрузка"
+          }
         }
       }
     },
@@ -3244,6 +4084,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Close"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дневная нагрузка"
           }
         },
         "ru": {
@@ -3279,6 +4125,12 @@
             "state": "translated",
             "value": "Дневная нагрузка"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дни"
+          }
         }
       }
     },
@@ -3307,6 +4159,12 @@
             "state": "translated",
             "value": "Дни"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Глубокий"
+          }
         }
       }
     },
@@ -3328,6 +4186,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Глубокий"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Истощён"
           }
         }
       }
@@ -3351,6 +4215,12 @@
             "state": "translated",
             "value": "Истощён"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отключить"
+          }
         }
       }
     },
@@ -3373,6 +4243,12 @@
             "state": "translated",
             "value": "Отключить"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не видите его? Это нормально."
+          }
         }
       }
     },
@@ -3394,6 +4270,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не видите его? Это нормально."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR-код для пожертвования"
           }
         }
       }
@@ -3424,6 +4306,12 @@
             "state": "translated",
             "value": "QR-код для пожертвования"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Величина эффекта"
+          }
         }
       }
     },
@@ -3445,6 +4333,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Величина эффекта"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эффективность"
           }
         }
       }
@@ -3471,6 +4365,12 @@
             "state": "translated",
             "value": "Эффективность"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эл. почта"
+          }
         }
       }
     },
@@ -3493,6 +4393,12 @@
             "state": "translated",
             "value": "Эл. почта"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Написать на %@"
+          }
         }
       }
     },
@@ -3514,6 +4420,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Написать на %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включить уведомления на браслете"
           }
         }
       }
@@ -3543,6 +4455,12 @@
             "state": "translated",
             "value": "Включить уведомления на браслете"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Введите ID модели"
+          }
         }
       }
     },
@@ -3567,6 +4485,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Введите ID модели"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ошибка: %@"
           }
         }
       }
@@ -3593,6 +4517,12 @@
             "state": "translated",
             "value": "Ошибка: %@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это только оценка: более высокий RMSSD при дыхании в заданном ритме обычно указывает на активацию парасимпатического отдела. Это не медицинское измерение; важнее динамика в течение сессии, а не отдельное значение."
+          }
         }
       }
     },
@@ -3614,6 +4544,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Это только оценка: более высокий RMSSD при дыхании в заданном ритме обычно указывает на активацию парасимпатического отдела. Это не медицинское измерение; важнее динамика в течение сессии, а не отдельное значение."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Расчётный макс. пульс · %lld уд/мин"
           }
         }
       }
@@ -3649,6 +4585,12 @@
             "state": "translated",
             "value": "Расчётный макс. пульс · %lld уд/мин"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каждый удар сердца, каждая ночь, каждый день — всё складывается в цельную картину вашего состояния. Добро пожаловать в NOOP!"
+          }
         }
       }
     },
@@ -3674,6 +4616,12 @@
             "state": "translated",
             "value": "Каждый удар сердца, каждая ночь, каждый день — всё складывается в цельную картину вашего состояния. Добро пожаловать в NOOP!"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все сессии складываются в единую историю."
+          }
         }
       }
     },
@@ -3695,6 +4643,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Все сессии складываются в единую историю."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каждый показатель — в одном касании."
           }
         }
       }
@@ -3720,6 +4674,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Каждый показатель — в одном касании."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всё остаётся на этом Mac. Один раз импортируйте историю — и она будет у вас."
           }
         }
       }
@@ -3752,6 +4712,12 @@
             "state": "translated",
             "value": "Всё остаётся на этом Mac. Один раз импортируйте историю — и она будет у вас."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспериментально · WHOOP 5 / MG"
+          }
         }
       }
     },
@@ -3773,6 +4739,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Экспериментально · WHOOP 5 / MG"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ЭКСПЕРИМЕНТАЛЬНО"
           }
         }
       }
@@ -3836,6 +4808,28 @@
         }
       }
     },
+    "Export frames…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export frames…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обзор"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспорт данных…"
+          }
+        }
+      }
+    },
     "Copy" : {
       "localizations" : {
         "de" : {
@@ -3854,6 +4848,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Экспорт данных…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспорт…"
           }
         }
       }
@@ -3883,6 +4883,12 @@
             "state": "translated",
             "value": "Экспорт…"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Женский"
+          }
         }
       }
     },
@@ -3910,6 +4916,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Женский"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Получить список доступных моделей от %@ с помощью сохранённого ключа"
           }
         }
       }
@@ -3944,6 +4956,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Получить список доступных моделей от %@ с помощью сохранённого ключа"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вы найдёте это в боковой панели, в разделе «Источники данных»."
           }
         }
       }
@@ -3982,6 +5000,12 @@
             "state": "translated",
             "value": "Вы найдёте это в боковой панели, в разделе «Источники данных»."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправить один виброимпульс на браслет (требуется сопряжённое подключение)"
+          }
         }
       }
     },
@@ -4003,6 +5027,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Отправить один виброимпульс на браслет (требуется сопряжённое подключение)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить вибрацию"
           }
         }
       }
@@ -4035,6 +5065,12 @@
             "state": "translated",
             "value": "Проверить вибрацию"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить вибрацию на браслете (требуется активное подключение)"
+          }
         }
       }
     },
@@ -4060,6 +5096,12 @@
             "state": "translated",
             "value": "Проверить вибрацию на браслете (требуется активное подключение)"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверяет вибрацию на браслете"
+          }
         }
       }
     },
@@ -4082,6 +5124,12 @@
             "state": "translated",
             "value": "Проверяет вибрацию на браслете"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить сохранённый ключ и отключиться"
+          }
         }
       }
     },
@@ -4103,6 +5151,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Удалить сохранённый ключ и отключиться"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С"
           }
         }
       }
@@ -4127,6 +5181,12 @@
             "state": "translated",
             "value": "С"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Связаться"
+          }
         }
       }
     },
@@ -4149,6 +5209,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Связаться"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скачать последнюю версию"
           }
         }
       }
@@ -4356,6 +5422,12 @@
             "state": "translated",
             "value": "Entendido"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Понятно"
+          }
         }
       }
     },
@@ -4378,11 +5450,36 @@
             "state" : "translated",
             "value" : "Donation QR code"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дыхание по вибросигналам · следите, как реагирует ВСР"
+          }
         }
       }
     },
-    "Done" : {
-
+    "Haptics on": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haptics on"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haptik an"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вибрация вкл."
+          }
+        }
+      }
     },
     "Done editing Key Metrics" : {
 
@@ -4501,22 +5598,60 @@
             "value" : "Effizienz"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Efficiency"
-          }
-        },
-        "es": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salud"
+            "value": "Gesundheitsmonitor"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Монитор здоровья"
+          }
+        }
+      }
+    },
+    "Heart & Vitals": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart & Vitals"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herz & Vitalwerte"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сердце и показатели"
+          }
+        }
+      }
+    },
+    "Heart Rate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart Rate"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Монитор здоровья"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пульс"
           }
         }
       }
@@ -4544,16 +5679,38 @@
             "value" : "E-Mail %@"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Email %@"
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HERZFREQUENZ"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ПУЛЬС"
+          }
+        }
+      }
+    },
+    "Heart rate %lld beats per minute": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart rate %lld beats per minute"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Сердце и показатели"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пульс %lld ударов в минуту"
           }
         }
       }
@@ -4569,16 +5726,38 @@
             "value" : "Handgelenk-Hinweise aktivieren"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable wrist alerts"
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herzfrequenzvariabilität"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вариабельность сердечного ритма"
+          }
+        }
+      }
+    },
+    "Height": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Height"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Пульс"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рост"
           }
         }
       }
@@ -4603,16 +5782,38 @@
             "value" : "Modell-ID eingeben"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter a model id"
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hoch"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "высокий"
+          }
+        }
+      }
+    },
+    "History": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "History"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "ПУЛЬС"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "История"
           }
         }
       }
@@ -4628,16 +5829,38 @@
             "value" : "Fehler: %@"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Error: %@"
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlauf synchronisiert %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "История синхронизирована %@"
+          }
+        }
+      }
+    },
+    "Hours asleep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hours asleep"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Пульс %lld ударов в минуту"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часов сна"
           }
         }
       }
@@ -4662,16 +5885,38 @@
             "value" : "Nur eine Schätzung — ein höherer RMSSD beim getakteten Atmen bedeutet meist, dass dein parasympathischer \"Ruhe\"-Zweig aktiv wird. Es ist kein klinischer Wert; Trends über eine Sitzung sind wichtiger als ein einzelner Wert."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estimate only — a higher RMSSD while paced usually means your parasympathetic \"rest\" branch is engaging. It is not a clinical reading; trends over a session matter more than any single number."
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stunden vs. Bedarf"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы сна и потребность"
+          }
+        }
+      }
+    },
+    "How They Move Together": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How They Move Together"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Вариабельность сердечного ритма"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Как они связаны"
           }
         }
       }
@@ -4687,16 +5932,38 @@
             "value" : "Geschätzte maximale Herzfrequenz · %lld bpm"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estimated max heart rate · %lld bpm"
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie das berechnet wird"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Как это вычисляется"
+          }
+        }
+      }
+    },
+    "How this works": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How this works"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Рост"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Как это работает"
           }
         }
       }
@@ -4721,16 +5988,38 @@
             "value" : "Jeder Schlag, jede Nacht, jeder Tag — verwoben zu einem ruhigen Bild von dir. Willkommen bei NOOP."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every beat, every night, every day — woven into one quiet picture of you. Welcome to NOOP."
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HF-Zonen"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зоны пульса"
+          }
+        }
+      }
+    },
+    "HRV": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "высокий"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ВСР"
           }
         }
       }
@@ -4749,16 +6038,38 @@
             "value" : "Jede Sitzung, miteinander verwoben."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every session, threaded together."
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich halte dieses Projekt anonym, daher ist Krypto die einzige Möglichkeit, beizutragen — kein Patreon, kein PayPal, kein Name. Schnell, weltweit und privat für uns beide."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проект остаётся анонимным, поэтому поддержать его можно только криптовалютой: без Patreon, PayPal и привязки к имени. Это быстро, доступно из любой страны и приватно для нас обоих."
+          }
+        }
+      }
+    },
+    "Import your history first. A WHOOP export in Data Sources fills every metric you can explore here in about a minute.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import your history first. A WHOOP export in Data Sources fills every metric you can explore here in about a minute."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "История"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сначала импортируйте историю. Данные WHOOP из раздела «Источники данных» примерно за минуту заполнят все показатели, доступные для анализа здесь."
           }
         }
       }
@@ -5125,6 +6436,28 @@
         }
       }
     },
+    "Insights": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insights"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импортируется…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выводы"
+          }
+        }
+      }
+    },
     "Fires a test buzz on your strap" : {
       "localizations" : {
         "de" : {
@@ -5143,6 +6476,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Выводы"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выводы строятся на данных из вашего журнала и результатах. Чтобы открыть их, импортируйте данные WHOOP, включая журнал, в разделе «Источники данных»."
           }
         }
       }
@@ -5171,6 +6510,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Выводы строятся на данных из вашего журнала и результатах. Чтобы открыть их, импортируйте данные WHOOP, включая журнал, в разделе «Источники данных»."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Аналитика"
           }
         }
       }
@@ -5209,6 +6554,12 @@
             "state": "translated",
             "value": "Аналитика"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выясните, что на что влияет."
+          }
         }
       }
     },
@@ -5230,6 +6581,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Выясните, что на что влияет."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Интервальный таймер"
           }
         }
       }
@@ -5280,6 +6637,12 @@
             "state": "translated",
             "value": "Интервальный таймер"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Интервалы"
+          }
         }
       }
     },
@@ -5306,6 +6669,12 @@
             "state": "translated",
             "value": "Интервалы"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключевые показатели"
+          }
         }
       }
     },
@@ -5328,6 +6697,12 @@
             "state": "translated",
             "value": "Ключевые показатели"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Последняя ночь"
+          }
         }
       }
     },
@@ -5346,6 +6721,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Последняя ночь"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Итоги последней ночи — за две секунды."
           }
         }
       }
@@ -5379,6 +6760,12 @@
             "state": "translated",
             "value": "Итоги последней ночи — за две секунды."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Последние тренировки"
+          }
         }
       }
     },
@@ -5400,6 +6787,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Последние тренировки"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Последнее"
           }
         }
       }
@@ -5423,6 +6816,12 @@
             "state": "translated",
             "value": "Последнее"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Последнее измерение"
+          }
         }
       }
     },
@@ -5444,6 +6843,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Последнее измерение"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Безжировая масса тела"
           }
         }
       }
@@ -5467,6 +6872,12 @@
             "state": "translated",
             "value": "Безжировая масса тела"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Безжировая масса"
+          }
         }
       }
     },
@@ -5488,6 +6899,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Безжировая масса"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Формируем вашу норму — %lld из %lld ночей."
           }
         }
       }
@@ -5511,6 +6928,12 @@
             "state": "translated",
             "value": "Формируем вашу норму — %lld из %lld ночей."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешить ИИ-тренеру использовать мои данные"
+          }
         }
       }
     },
@@ -5532,6 +6955,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Разрешить ИИ-тренеру использовать мои данные"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лёгкий"
           }
         }
       }
@@ -5583,6 +7012,28 @@
         }
       }
     },
+    "Live heart rate already works on a WHOOP 5/MG strap. These probes go further and try to coax more out of it. They are guesses, off by default, and only ever touch a 5/MG strap — WHOOP 4.0 is never affected.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live heart rate already works on a WHOOP 5/MG strap. These probes go further and try to coax more out of it. They are guesses, off by default, and only ever touch a 5/MG strap — WHOOP 4.0 is never affected."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В реальном времени"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пульс в реальном времени уже работает на браслете WHOOP 5/MG. Эти экспериментальные функции идут дальше и пытаются получить больше данных. Они основаны на предположениях, по умолчанию выключены и работают только с браслетом 5/MG — WHOOP 4.0 они никогда не затрагивают."
+          }
+        }
+      }
+    },
     "Help & Contact" : {
 
     },
@@ -5623,6 +7074,12 @@
             "state": "translated",
             "value": "Пульс в реальном времени уже работает на браслете WHOOP 5/MG. Эти экспериментальные функции идут дальше и пытаются получить больше данных. Они основаны на предположениях, по умолчанию выключены и работают только с браслетом 5/MG — WHOOP 4.0 они никогда не затрагивают."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Данные поступают в реальном времени. Ваши показатели формируются."
+          }
         }
       }
     },
@@ -5654,6 +7111,12 @@
             "state": "translated",
             "value": "Данные поступают в реальном времени. Ваши показатели формируются."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показатели в реальном времени — данные поступают с браслета."
+          }
         }
       }
     },
@@ -5679,6 +7142,12 @@
             "state": "translated",
             "value": "Показатели в реальном времени — данные поступают с браслета."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "нагрузка %@"
+          }
         }
       }
     },
@@ -5700,6 +7169,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "нагрузка %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загружаю вашу историю…"
           }
         }
       }
@@ -5738,6 +7213,12 @@
             "state": "translated",
             "value": "Загружаю вашу историю…"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загружаю ваши сессии…"
+          }
         }
       }
     },
@@ -5759,6 +7240,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Загружаю ваши сессии…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загружаю историю сна…"
           }
         }
       }
@@ -5787,6 +7274,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Загружаю историю сна…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Журнал"
           }
         }
       }
@@ -5821,6 +7314,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Журнал"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "низкий"
           }
         }
       }
@@ -5927,6 +7426,12 @@
             "state": "translated",
             "value": "Настройте действия браслета: коснитесь, чтобы выполнить команду; отойдите, чтобы заблокировать; тренируйтесь, ориентируясь по сигналам."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройте действия браслета: коснитесь, чтобы выполнить команду; отойдите, чтобы заблокировать; тренируйтесь, ориентируясь по сигналам."
+          }
         }
       }
     },
@@ -5971,6 +7476,12 @@
             "state": "translated",
             "value": "Задать вручную"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задать вручную"
+          }
         }
       }
     },
@@ -6006,6 +7517,12 @@
             "state": "translated",
             "value": "Маркеры"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Маркеры"
+          }
         }
       }
     },
@@ -6021,6 +7538,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Importing…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Макс."
           }
         },
         "ru": {
@@ -6062,6 +7585,12 @@
             "state": "translated",
             "value": "Макс. 4"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Макс. 4"
+          }
         }
       }
     },
@@ -6085,6 +7614,12 @@
             "state": "translated",
             "value": "Максимальный пульс"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Максимальный пульс"
+          }
         }
       }
     },
@@ -6100,6 +7635,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Intelligence"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переопределение макс. пульса"
           }
         },
         "ru": {
@@ -6132,6 +7673,12 @@
             "state": "translated",
             "value": "Переопределение макс. пульса, %@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переопределение макс. пульса, %@"
+          }
         }
       }
     },
@@ -6154,6 +7701,12 @@
             "state": "translated",
             "value": "Макс. пульс"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Макс. пульс"
+          }
         }
       }
     },
@@ -6169,6 +7722,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Intervals"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Среднее %@"
           }
         },
         "ru": {
@@ -6216,6 +7775,12 @@
             "state": "translated",
             "value": "Метрика"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Метрика"
+          }
         }
       }
     },
@@ -6250,6 +7815,12 @@
             "state": "translated",
             "value": "Связи показателей"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Связи показателей"
+          }
         }
       }
     },
@@ -6271,6 +7842,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Last night, read in two seconds."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Метрики"
           }
         },
         "ru": {
@@ -6309,6 +7886,12 @@
             "state": "translated",
             "value": "средний"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "средний"
+          }
         }
       }
     },
@@ -6334,6 +7917,12 @@
             "state": "translated",
             "value": "Мин."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мин."
+          }
         }
       }
     },
@@ -6349,6 +7938,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Latest reading"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Модель"
           }
         },
         "ru": {
@@ -6381,6 +7976,12 @@
             "state": "translated",
             "value": "Самый активный"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Самый активный"
+          }
         }
       }
     },
@@ -6396,6 +7997,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lean Mass"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перенесите все данные NOOP на другой компьютер. Экспорт сохраняет всё — историю, данные о сне, тренировки и настройки — в один файл, который можно скопировать на другое устройство. При импорте данные на этом Mac заменяются данными из резервной копии."
           }
         },
         "ru": {
@@ -6429,6 +8036,12 @@
             "state": "translated",
             "value": "Движение"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Движение"
+          }
         }
       }
     },
@@ -6438,6 +8051,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Learning your baseline, %1$lld of %2$lld nights."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "незначимо"
           }
         },
         "ru": {
@@ -6457,6 +8076,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Let the coach use my data"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подробности ночи"
           }
         },
         "ru": {
@@ -6486,6 +8111,12 @@
             "state": "translated",
             "value": "Ночи"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ночи"
+          }
         }
       }
     },
@@ -6501,6 +8132,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Live"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока нет биометрических данных. Импортируйте данные WHOOP, а также Apple Здоровье, если они у вас есть, в разделе «Источники данных»."
           }
         },
         "ru": {
@@ -6526,6 +8163,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Live heart rate already works on a WHOOP 5/MG strap. These probes go further and try to coax more out of it. They are guesses, off by default, and only ever touch a 5/MG strap — WHOOP 4.0 is never affected."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет данных"
           }
         },
         "ru": {
@@ -6570,6 +8213,12 @@
             "state": "translated",
             "value": "НЕТ ДАННЫХ"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "НЕТ ДАННЫХ"
+          }
         }
       }
     },
@@ -6588,6 +8237,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Live vitals, streamed from the strap."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет данных по этим показателям за %@. Расширьте диапазон или выберите показатели, которые уже записывались."
           }
         },
         "ru": {
@@ -6617,6 +8272,12 @@
             "state": "translated",
             "value": "Пока нет данных о сне. Импортируйте данные WHOOP в разделе «Источники данных», чтобы сразу увидеть все ночи, стадии сна и тренды. Или откройте «Аналитику», чтобы увидеть данные за последнюю ночь после сна с браслетом."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока нет данных о сне. Импортируйте данные WHOOP в разделе «Источники данных», чтобы сразу увидеть все ночи, стадии сна и тренды. Или откройте «Аналитику», чтобы увидеть данные за последнюю ночь после сна с браслетом."
+          }
         }
       }
     },
@@ -6632,6 +8293,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Loading your history…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока нет записанных измерений."
           }
         },
         "ru": {
@@ -6661,6 +8328,12 @@
             "state": "translated",
             "value": "Пока нет истории стресса. Импортируйте данные WHOOP в разделе «Источники данных», чтобы увидеть её."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока нет истории стресса. Импортируйте данные WHOOP в разделе «Источники данных», чтобы увидеть её."
+          }
         }
       }
     },
@@ -6676,6 +8349,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Loading your sleep history…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Они берутся из истории WHOOP и Apple Здоровье. Импортируйте данные в разделе «Источники данных»."
           }
         },
         "ru": {
@@ -6710,6 +8389,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Log"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Небинарный"
           }
         },
         "ru": {
@@ -6778,6 +8463,12 @@
             "state": "translated",
             "value": "NOOP"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP"
+          }
         }
       }
     },
@@ -6793,6 +8484,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Low"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP — все ваши данные, без облачных сервисов."
           }
         },
         "ru": {
@@ -6822,6 +8519,12 @@
             "state": "translated",
             "value": "NOOP %@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP %@"
+          }
         }
       }
     },
@@ -6843,6 +8546,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Make the strap do things — tap to act, walk away to lock, train by feel."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP бесплатен и всегда таким останется, все функции открыты. На его создание ушли реальные деньги и много неоплаченных часов, а впереди — приложения для Windows, Android и iOS, которые я хочу выпустить. Если NOOP вам полезен и вы хотите помочь с расходами на разработку и тестирование, даже небольшая сумма в криптовалюте действительно помогает проекту двигаться дальше и мотивирует меня продолжать."
           }
         },
         "ru": {
@@ -6881,6 +8590,12 @@
             "state": "translated",
             "value": "NOOP не является медицинским устройством. Он предназначен только для информации и личного анализа и не предназначен для диагностики, лечения или профилактики каких-либо состояний. За медицинской консультацией обращайтесь к врачу."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP не является медицинским устройством. Он предназначен только для информации и личного анализа и не предназначен для диагностики, лечения или профилактики каких-либо состояний. За медицинской консультацией обращайтесь к врачу."
+          }
         }
       }
     },
@@ -6899,6 +8614,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Manual override"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP подключается к вашему WHOOP напрямую по Bluetooth — без приложения WHOOP и без облака."
           }
         },
         "ru": {
@@ -6943,6 +8664,12 @@
             "state": "translated",
             "value": "NOOP сам рассчитывает восстановление, нагрузку и показатели сна — прямо на устройстве, без облака."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP сам рассчитывает восстановление, нагрузку и показатели сна — прямо на устройстве, без облака."
+          }
         }
       }
     },
@@ -6961,6 +8688,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Max"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рассчитано NOOP"
           }
         },
         "ru": {
@@ -6990,6 +8723,12 @@
             "state": "translated",
             "value": "Нормализовано"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нормализовано"
+          }
         }
       }
     },
@@ -7005,6 +8744,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Max heart rate"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нормализованное наложение"
           }
         },
         "ru": {
@@ -7034,6 +8779,12 @@
             "state": "translated",
             "value": "NOOP не связан с WHOOP, не одобрен WHOOP и не аффилирован с ним. Это ПО для совместимости с вашим устройством и вашими собственными данными. Используйте его только с устройством, которым владеете, и без нарушения применимых к вам соглашений. Не является медицинским устройством."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP не связан с WHOOP, не одобрен WHOOP и не аффилирован с ним. Это ПО для совместимости с вашим устройством и вашими собственными данными. Используйте его только с устройством, которым владеете, и без нарушения применимых к вам соглашений. Не является медицинским устройством."
+          }
         }
       }
     },
@@ -7056,6 +8807,12 @@
             "state": "translated",
             "value": "Недостаточно данных за выбранный период."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Недостаточно данных за выбранный период."
+          }
         }
       }
     },
@@ -7071,6 +8828,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Max HR"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока недостаточно данных о сне."
           }
         },
         "ru": {
@@ -7104,6 +8867,12 @@
             "state": "translated",
             "value": "Недостаточно совпадающих дней между этими показателями за %@. Расширьте диапазон."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Недостаточно совпадающих дней между этими показателями за %@. Расширьте диапазон."
+          }
         }
       }
     },
@@ -7122,6 +8891,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Metric"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока недостаточно общей истории, чтобы рассчитать связь между показателями."
           }
         },
         "ru": {
@@ -7151,6 +8926,12 @@
             "state": "translated",
             "value": "Пока недостаточно недавних данных, чтобы построить тренд. Импортируйте историю или продолжайте носить браслет."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока недостаточно недавних данных, чтобы построить тренд. Импортируйте историю или продолжайте носить браслет."
+          }
         }
       }
     },
@@ -7166,6 +8947,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Metrics"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ещё не синхронизировано"
           }
         },
         "ru": {
@@ -7194,6 +8981,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "mid"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока ничего не импортировано. На iPhone откройте «Здоровье», нажмите на своё фото, выберите «Экспортировать все медданные», затем импортируйте ZIP-файл здесь, в разделе «Источники данных»."
           }
         },
         "ru": {
@@ -7232,6 +9025,12 @@
             "state": "translated",
             "value": "За выбранный период ни один показатель явно не связан с %@. Расширьте диапазон, чтобы выявить возможные связи."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За выбранный период ни один показатель явно не связан с %@. Расширьте диапазон, чтобы выявить возможные связи."
+          }
         }
       }
     },
@@ -7263,6 +9062,12 @@
             "state": "translated",
             "value": "Пока ничего не выбрано."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока ничего не выбрано."
+          }
         }
       }
     },
@@ -7272,6 +9077,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Mostly %1$@ — %2$@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уведомления"
           }
         },
         "ru": {
@@ -7311,6 +9122,12 @@
             "state": "translated",
             "value": "из 3 · %@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "из 3 · %@"
+          }
         }
       }
     },
@@ -7326,6 +9143,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Movement"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выкл."
           }
         },
         "ru": {
@@ -7351,6 +9174,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "n.s."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выкл. — ИИ-тренер отвечает общими рекомендациями и не отправляет ваши показатели."
           }
         },
         "ru": {
@@ -7422,6 +9251,12 @@
             "state": "translated",
             "value": "ОК"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ОК"
+          }
         }
       }
     },
@@ -7437,6 +9272,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nights"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вкл. — ваше восстановление, сон, ВСР и тренировки передаются провайдеру для персональных рекомендаций."
           }
         },
         "ru": {
@@ -7462,6 +9303,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No biometrics yet. Import your WHOOP export (and Apple Health if you have it) in Data Sources to fill this in."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При подключении к 5/MG NOOP после установления соединения отправит запрос на поток данных puffin в реальном времени и запишет полученный ответ. Если у вас браслет 5/MG, включение этой функции и отправка журнала браслета помогут разобраться в протоколе. На WHOOP 4.0 это не влияет."
           }
         },
         "ru": {
@@ -7500,6 +9347,12 @@
             "state": "translated",
             "value": "Открытая работа по изучению BLE-протокола. Спасибо."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открытая работа по изучению BLE-протокола. Спасибо."
+          }
         }
       }
     },
@@ -7515,6 +9368,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No data for these metrics in %@. Widen the range or pick metrics you've logged."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Откроет страницу релизов GitHub в браузере. Сам NOOP не устанавливает сетевые соединения — у песочницы macOS нет разрешения на доступ к сети."
           }
         },
         "ru": {
@@ -7571,6 +9430,12 @@
             "state": "translated",
             "value": "Целевой показатель"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Целевой показатель"
+          }
         }
       }
     },
@@ -7595,6 +9460,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No readings recorded."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Наложение"
           }
         },
         "ru": {
@@ -7645,6 +9516,12 @@
             "state": "translated",
             "value": "Сравнить 2–4 показателя"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравнить 2–4 показателя"
+          }
         }
       }
     },
@@ -7680,6 +9557,12 @@
             "state": "translated",
             "value": "Сравнивайте показатели и делайте выводы."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравнивайте показатели и делайте выводы."
+          }
         }
       }
     },
@@ -7695,6 +9578,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non-binary"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "p < 0,05"
           }
         },
         "ru": {
@@ -7724,6 +9613,12 @@
             "state": "translated",
             "value": "Вставьте API-ключ %@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вставьте API-ключ %@"
+          }
         }
       }
     },
@@ -7746,6 +9641,12 @@
             "state": "translated",
             "value": "Пауза"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пауза"
+          }
         }
       }
     },
@@ -7761,6 +9662,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "NOOP %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На паузе"
           }
         },
         "ru": {
@@ -7802,6 +9709,12 @@
             "state": "translated",
             "value": "Пик"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пик"
+          }
         }
       }
     },
@@ -7817,6 +9730,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "NOOP is not a medical device. It is for informational and personal-insight purposes only and is not intended to diagnose, treat, cure or prevent any condition. Talk to a clinician for medical advice."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На пике"
           }
         },
         "ru": {
@@ -7858,6 +9777,12 @@
             "state": "translated",
             "value": "r Пирсона"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "r Пирсона"
+          }
         }
       }
     },
@@ -7887,6 +9812,12 @@
             "state": "translated",
             "value": "r Пирсона · %@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "r Пирсона · %@"
+          }
         }
       }
     },
@@ -7896,6 +9827,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "NOOP shows the %1$@ reading because it %2$@ for this metric — a higher-trust source here, not a verdict that the others are wrong."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "r Пирсона за видимый период · |r| ≥ 0,30, n ≥ 10"
           }
         },
         "ru": {
@@ -7935,6 +9872,28 @@
         }
       }
     },
+    "Profile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profile"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Точки"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Профиль"
+          }
+        }
+      }
+    },
     "Normalized" : {
       "localizations" : {
         "de" : {
@@ -7953,6 +9912,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Профиль"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Источник данных"
           }
         }
       }
@@ -7976,6 +9941,12 @@
             "state": "translated",
             "value": "Источник данных"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Провайдер"
+          }
         }
       }
     },
@@ -7997,6 +9968,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Провайдер"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вопрос"
           }
         }
       }
@@ -8032,6 +10009,12 @@
             "state": "translated",
             "value": "Вопрос"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вопросы, отзывы, ошибки — %@"
+          }
         }
       }
     },
@@ -8060,6 +10043,12 @@
             "state": "translated",
             "value": "Вопросы, отзывы, ошибки — %@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Конец тихих часов"
+          }
         }
       }
     },
@@ -8087,6 +10076,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Конец тихих часов"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начало тихих часов"
           }
         }
       }
@@ -8132,6 +10127,12 @@
             "state": "translated",
             "value": "r = %@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "r = %@"
+          }
         }
       }
     },
@@ -8147,6 +10148,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not enough recent days to chart a trend yet. Import a history or keep wearing your strap."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканировать заново"
           }
         },
         "ru": {
@@ -8185,6 +10192,12 @@
             "state": "translated",
             "value": "Готовность"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готовность"
+          }
         }
       }
     },
@@ -8206,6 +10219,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nothing imported yet. On an iPhone: Health app, tap your photo, Export All Health Data, then import the .zip here in Data Sources."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загружаю %@…"
           }
         },
         "ru": {
@@ -8235,6 +10254,12 @@
             "state": "translated",
             "value": "Загружаю историю из Apple Здоровье…"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загружаю историю из Apple Здоровье…"
+          }
         }
       }
     },
@@ -8250,6 +10275,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nothing selected yet."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загружаю ВСР и пульс в покое…"
           }
         },
         "ru": {
@@ -8275,6 +10306,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notifications"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загружаю вашу историю…"
           }
         },
         "ru": {
@@ -8313,6 +10350,12 @@
             "state": "translated",
             "value": "Анализирую журнал и результаты…"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Анализирую журнал и результаты…"
+          }
         }
       }
     },
@@ -8328,6 +10371,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Off"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готово"
           }
         },
         "ru": {
@@ -8360,6 +10409,12 @@
             "state": "translated",
             "value": "Готов к сканированию"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готов к сканированию"
+          }
         }
       }
     },
@@ -8381,6 +10436,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Недавние моменты"
           }
         },
         "ru": {
@@ -8420,6 +10481,12 @@
             "state": "translated",
             "value": "Пересчитать"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пересчитать"
+          }
         }
       }
     },
@@ -8438,6 +10505,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On a 5/MG connection NOOP will send a puffin realtime-stream request after the handshake, and log what comes back. If you have a 5/MG strap, turning this on and sharing your strap log helps map the protocol. No effect on WHOOP 4.0."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записывать пакеты данных puffin в файл"
           }
         },
         "ru": {
@@ -8497,6 +10570,12 @@
             "state": "translated",
             "value": "Восстановление"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановление"
+          }
         }
       }
     },
@@ -8516,6 +10595,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opens the GitHub releases page in your browser. NOOP itself makes no network connections — the macOS sandbox has no network entitlement."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановление рассчитывается на основе вашей ВСР относительно личной нормы (~60%), пульса в покое (~20%), качества сна (~15%) и частоты дыхания (~5%). Дневная нагрузка — это сердечно-сосудистая нагрузка от 0 до 21, рассчитанная по времени в пульсовых зонах. Стадии сна определяются по движению и пульсу. Всё рассчитывается здесь, на основе исходных данных браслета, и работает для любого дня, когда NOOP собирал исходные потоки данных."
           }
         },
         "ru": {
@@ -8566,6 +10651,12 @@
             "state": "translated",
             "value": "Обновить модели"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновить модели"
+          }
         }
       }
     },
@@ -8584,6 +10675,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Overlay"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновить модели от провайдера"
           }
         },
         "ru": {
@@ -8613,6 +10710,12 @@
             "state": "translated",
             "value": "Быстрый сон"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Быстрый сон"
+          }
         }
       }
     },
@@ -8628,6 +10731,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Overlay signals, draw conclusions."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить %@"
           }
         },
         "ru": {
@@ -8656,6 +10765,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "p < 0.05"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбросить"
           }
         },
         "ru": {
@@ -8703,6 +10818,12 @@
             "state": "translated",
             "value": "Сбросить API-ключ"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбросить API-ключ"
+          }
         }
       }
     },
@@ -8721,6 +10842,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pause"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбросить ключ"
           }
         },
         "ru": {
@@ -8750,6 +10877,12 @@
             "state": "translated",
             "value": "Дыхание"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дыхание"
+          }
         }
       }
     },
@@ -8765,6 +10898,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Peak"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Частота дыхания"
           }
         },
         "ru": {
@@ -8797,6 +10936,28 @@
         }
       }
     },
+    "Restart": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restart"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отдых"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перезапустить"
+          }
+        }
+      }
+    },
     "Peak heart rate" : {
 
     },
@@ -8818,6 +10979,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Перезапустить"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пульс в покое"
           }
         }
       }
@@ -9026,6 +11193,12 @@
             "state": "translated",
             "value": "FC en reposo"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пульс в покое"
+          }
         }
       }
     },
@@ -9063,6 +11236,12 @@
             "state": "translated",
             "value": "FC en reposo"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстанавливающий"
+          }
         }
       }
     },
@@ -9078,6 +11257,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Provider"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать в Finder"
           }
         }
       }
@@ -9100,6 +11285,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Question"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "РАУНД"
           }
         }
       }
@@ -9149,22 +11340,60 @@
             "value" : "Ende der Ruhezeit"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quiet hours end"
-          }
-        },
-        "es": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "En curso"
+            "value": "Schlüssel speichern"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Сохранить ключ"
+          }
+        }
+      }
+    },
+    "Save…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichern…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить…"
+          }
+        }
+      }
+    },
+    "Saves every raw 5/MG frame (with a timestamp and the live heart rate) to a JSON file you can share to help map the biometric layout. This only records frames the strap already sent — it never writes to your strap — so it is safe to leave on. Export the file and attach it to a protocol-mapping issue.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saves every raw 5/MG frame (with a timestamp and the live heart rate) to a JSON file you can share to help map the biometric layout. This only records frames the strap already sent — it never writes to your strap — so it is safe to leave on. Export the file and attach it to a protocol-mapping issue."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить ключ"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраняет каждый исходный пакет данных 5/MG с меткой времени и текущим пульсом в JSON-файл, которым можно поделиться, чтобы помочь разобраться в структуре биометрических данных. Записываются только пакеты, которые браслет уже отправил; данные на браслет не записываются, поэтому эту опцию безопасно оставлять включённой. Экспортируйте файл и приложите его к задаче по разбору протокола."
           }
         }
       }
@@ -9177,16 +11406,38 @@
             "value" : "Beginn der Ruhezeit"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quiet hours start"
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchen"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканировать"
+          }
+        }
+      }
+    },
+    "Scan & Connect": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan & Connect"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Сохранить…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найти и подключить"
           }
         }
       }
@@ -9199,16 +11450,38 @@
             "value" : "r = %@"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "r = %@"
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit einer beliebigen %@-Wallet scannen"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отсканируйте любым кошельком %@"
+          }
+        }
+      }
+    },
+    "Scanning…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanning…"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Сохраняет каждый исходный пакет данных 5/MG с меткой времени и текущим пульсом в JSON-файл, которым можно поделиться, чтобы помочь разобраться в структуре биометрических данных. Записываются только пакеты, которые браслет уже отправил; данные на браслет не записываются, поэтому эту опцию безопасно оставлять включённой. Экспортируйте файл и приложите его к задаче по разбору протокола."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканирование…"
           }
         }
       }
@@ -9233,16 +11506,38 @@
             "value" : "Erneut suchen"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Re-scan"
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Идёт поиск"
+          }
+        }
+      }
+    },
+    "SECONDS": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SECONDS"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Сканировать"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "СЕКУНДЫ"
           }
         }
       }
@@ -9485,6 +11780,28 @@
         }
       }
     },
+    "Sex": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sex"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пол"
+          }
+        }
+      }
+    },
     "Reading your journal and outcomes…" : {
       "localizations" : {
         "de" : {
@@ -9503,6 +11820,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Пол"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доля импортированного времени в пульсовых зонах, взвешенная по длительности сессий. Приблизительно."
           }
         }
       }
@@ -9543,6 +11866,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Доля импортированного времени в пульсовых зонах, взвешенная по длительности сессий. Приблизительно."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стоит ли сегодня выкладываться?"
           }
         }
       }
@@ -9590,6 +11919,12 @@
             "state": "translated",
             "value": "Стоит ли сегодня выкладываться?"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать адрес для пожертвования в %@"
+          }
         }
       }
     },
@@ -9611,6 +11946,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Показать адрес для пожертвования в %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ЗНАЧИМО"
           }
         }
       }
@@ -9655,6 +11996,12 @@
             "state": "translated",
             "value": "ЗНАЧИМО"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тихая высокоинтенсивная интервальная тренировка с вибросигналами — браслет подсказывает смену интервалов"
+          }
         }
       }
     },
@@ -9688,6 +12035,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Тихая высокоинтенсивная интервальная тренировка с вибросигналами — браслет подсказывает смену интервалов"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропустить пока"
           }
         }
       }
@@ -9749,6 +12102,28 @@
         }
       }
     },
+    "Sleep Debt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep Debt"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сон"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Недосып"
+          }
+        }
+      }
+    },
     "Refresh models from provider" : {
       "localizations" : {
         "de" : {
@@ -9767,6 +12142,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Недосып"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Качество сна"
           }
         }
       }
@@ -9805,6 +12186,12 @@
             "state": "translated",
             "value": "Качество сна"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Структура стадий сна: глубокий сон — %lld процентов, лёгкий сон — %lld процентов, быстрый сон — %lld процентов, бодрствование — %lld процентов"
+          }
         }
       }
     },
@@ -9835,6 +12222,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Структура стадий сна: глубокий сон — %lld процентов, лёгкий сон — %lld процентов, быстрый сон — %lld процентов, бодрствование — %lld процентов"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медленные связи"
           }
         }
       }
@@ -9888,6 +12281,12 @@
             "state": "translated",
             "value": "Медленные связи"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Источник: Apple Здоровье"
+          }
         }
       }
     },
@@ -9917,6 +12316,12 @@
             "state": "translated",
             "value": "Источник: Apple Здоровье"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Источник: WHOOP"
+          }
         }
       }
     },
@@ -9939,6 +12344,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Источник: WHOOP"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Структура стадий"
           }
         }
       }
@@ -9965,6 +12376,12 @@
             "state": "translated",
             "value": "Структура стадий"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стадии и норма"
+          }
         }
       }
     },
@@ -9987,6 +12404,12 @@
             "state": "translated",
             "value": "Стадии и норма"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Старт"
+          }
         }
       }
     },
@@ -10008,6 +12431,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Старт"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начать сессию"
           }
         }
       }
@@ -10033,6 +12462,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Начать сессию"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Состояние"
           }
         }
       }
@@ -10090,6 +12525,28 @@
         }
       }
     },
+    "Stop session": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop session"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шаги"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остановить сессию"
+          }
+        }
+      }
+    },
     "Restorative" : {
       "localizations" : {
         "de" : {
@@ -10108,6 +12565,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Остановить сессию"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Браслет"
           }
         }
       }
@@ -10142,6 +12605,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Браслет"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Браслет привязан"
           }
         }
       }
@@ -10179,6 +12648,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Браслет привязан"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ЖУРНАЛ БРАСЛЕТА"
           }
         }
       }
@@ -10226,6 +12701,12 @@
             "state": "translated",
             "value": "ЖУРНАЛ БРАСЛЕТА"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Браслет не подключён"
+          }
         }
       }
     },
@@ -10259,6 +12740,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Браслет не подключён"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Синхронизация браслета"
           }
         }
       }
@@ -10322,6 +12809,28 @@
         }
       }
     },
+    "Stress · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress · %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стресс"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стресс · %@"
+          }
+        }
+      }
+    },
     "Scan & Connect" : {
       "localizations" : {
         "de" : {
@@ -10340,6 +12849,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Стресс · %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стресс · M"
           }
         }
       }
@@ -10375,6 +12890,12 @@
             "state": "translated",
             "value": "Стресс · M"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стресс %@ из 3, %@"
+          }
         }
       }
     },
@@ -10399,6 +12920,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Стресс %@ из 3, %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стресс рассчитывается по двум сигналам вегетативной нервной системы."
           }
         }
       }
@@ -10434,6 +12961,12 @@
             "state": "translated",
             "value": "Стресс рассчитывается по двум сигналам вегетативной нервной системы."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Монитор стресса"
+          }
         }
       }
     },
@@ -10465,6 +12998,12 @@
             "state": "translated",
             "value": "Монитор стресса"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тренд стресса"
+          }
         }
       }
     },
@@ -10492,6 +13031,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Тренд стресса"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предлагаемый запрос: %@"
           }
         }
       }
@@ -10530,6 +13075,12 @@
             "state": "translated",
             "value": "Предлагаемый запрос: %@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поддержка"
+          }
         }
       }
     },
@@ -10551,6 +13102,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Поддержка"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поддержите NOOP — сделайте пожертвование или свяжитесь с нами"
           }
         }
       }
@@ -10577,6 +13134,12 @@
             "state": "translated",
             "value": "Поддержите NOOP — сделайте пожертвование или свяжитесь с нами"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поддержать разработку"
+          }
         }
       }
     },
@@ -10602,6 +13165,12 @@
             "state": "translated",
             "value": "Поддержать разработку"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Синхронизирую историю браслета…"
+          }
         }
       }
     },
@@ -10623,6 +13192,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Синхронизирую историю браслета…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тест вибрации %@"
           }
         }
       }
@@ -10652,6 +13227,12 @@
             "state": "translated",
             "value": "Тест вибрации %@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тестовое действие"
+          }
         }
       }
     },
@@ -10676,6 +13257,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Тестовое действие"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тест вибрации"
           }
         }
       }
@@ -10711,6 +13298,12 @@
             "state": "translated",
             "value": "Тест вибрации"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваша история во времени."
+          }
         }
       }
     },
@@ -10732,6 +13325,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ваша история во времени."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На их основе рассчитываются пульсовые зоны, оценка калорий и личные нормы восстановления. Следите, чтобы данные были точными."
           }
         }
       }
@@ -10768,6 +13367,12 @@
             "state": "translated",
             "value": "На их основе рассчитываются пульсовые зоны, оценка калорий и личные нормы восстановления. Следите, чтобы данные были точными."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Думаю"
+          }
         }
       }
     },
@@ -10792,6 +13397,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Думаю"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Данные формируются по мере синхронизации с браслетом. Нагрузка и сон появятся после того, как вы поносите браслет и поспите с ним одну ночь. Для восстановления нужна примерно неделя ночей, чтобы определить вашу норму. Или импортируйте данные WHOOP, чтобы не ждать."
           }
         }
       }
@@ -10821,6 +13432,12 @@
             "state": "translated",
             "value": "Данные формируются по мере синхронизации с браслетом. Нагрузка и сон появятся после того, как вы поносите браслет и поспите с ним одну ночь. Для восстановления нужна примерно неделя ночей, чтобы определить вашу норму. Или импортируйте данные WHOOP, чтобы не ждать."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это единственная функция, при которой данные покидают ваш Mac: она отправляет сводку ваших показателей в %@ с помощью вашего ключа. Ничего не отправляется без вашего запроса."
+          }
         }
       }
     },
@@ -10849,6 +13466,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Это единственная функция, при которой данные покидают ваш Mac: она отправляет сводку ваших показателей в %@ с помощью вашего ключа. Ничего не отправляется без вашего запроса."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта работа стала возможной благодаря сообществу, которое изучает протокол WHOOP. Огромное спасибо:"
           }
         }
       }
@@ -10881,6 +13504,12 @@
             "state": "translated",
             "value": "Эта работа стала возможной благодаря сообществу, которое изучает протокол WHOOP. Огромное спасибо:"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Диапазон времени"
+          }
         }
       }
     },
@@ -10908,6 +13537,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Диапазон времени"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "до"
           }
         }
       }
@@ -11009,6 +13644,28 @@
         }
       }
     },
+    "Today’s Synthesis": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today’s Synthesis"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сегодня"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сводка за сегодня"
+          }
+        }
+      }
+    },
     "Standard HR mode (low bandwidth)" : {
 
     },
@@ -11033,6 +13690,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сводка за сегодня"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сегодняшнее значение — это ваш записанный дневной балл стресса (0–3)."
           }
         }
       }
@@ -11083,6 +13746,12 @@
             "state": "translated",
             "value": "Сегодняшнее значение — это ваш записанный дневной балл стресса (0–3)."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всего калорий"
+          }
         }
       }
     },
@@ -11110,6 +13779,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Всего калорий"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Общая дистанция"
           }
         }
       }
@@ -11139,6 +13814,12 @@
             "state": "translated",
             "value": "Общая дистанция"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Общее время"
+          }
         }
       }
     },
@@ -11166,6 +13847,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Общее время"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всего тренировок"
           }
         }
       }
@@ -11207,6 +13894,12 @@
             "state": "translated",
             "value": "Всего тренировок"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тренд"
+          }
         }
       }
     },
@@ -11225,6 +13918,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Тренд"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тренды"
           }
         }
       }
@@ -11251,6 +13950,12 @@
             "state": "translated",
             "value": "Тренды"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для построения трендов нужна история. Импортируйте данные WHOOP в разделе «Источники данных», чтобы сразу увидеть данные за недели, месяцы и годы."
+          }
         }
       }
     },
@@ -11276,6 +13981,12 @@
             "state": "translated",
             "value": "Для построения трендов нужна история. Импортируйте данные WHOOP в разделе «Источники данных», чтобы сразу увидеть данные за недели, месяцы и годы."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить"
+          }
         }
       }
     },
@@ -11297,6 +14008,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Повторить"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Попробовать экспериментальные функции протокола WHOOP 5/MG"
           }
         }
       }
@@ -11344,6 +14061,12 @@
             "state": "translated",
             "value": "Попробовать экспериментальные функции протокола WHOOP 5/MG"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Использовать"
+          }
         }
       }
     },
@@ -11359,6 +14082,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Использовать"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Использовать пользовательскую модель"
           }
         }
       }
@@ -11410,6 +14139,12 @@
             "state": "translated",
             "value": "v%@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "v%@"
+          }
         }
       }
     },
@@ -11425,6 +14160,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stress monitor"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Только визуально"
           }
         },
         "ru": {
@@ -11454,6 +14195,12 @@
             "state": "translated",
             "value": "Жизненные показатели"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Жизненные показатели"
+          }
         }
       }
     },
@@ -11469,6 +14216,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suggested prompt: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VO₂ макс."
           }
         },
         "ru": {
@@ -11501,6 +14254,12 @@
             "state": "translated",
             "value": "Подъём в"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подъём в"
+          }
         }
       }
     },
@@ -11519,6 +14278,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Support NOOP — donate or get in touch"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мы сравниваем сегодняшний пульс в покое и ВСР с вашей личной нормой за 30 дней. Пульс в покое выше обычного и ВСР ниже обычного повышают оценку — это классические признаки активации организма. Итоговое отклонение переводится в шкалу от 0 до 3: 0 — спокойное состояние, 1,5 — ваша норма, 3 — высокая активация."
           }
         },
         "ru": {
@@ -12524,6 +15289,12 @@
             "state": "translated",
             "value": "Peso"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вес"
+          }
         }
       }
     },
@@ -12539,6 +15310,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "We compare today's resting heart rate and HRV to your own 30-day baseline. A higher-than-usual resting HR and a lower-than-usual HRV both push the score up — classic signs the body is activated. The combined shift is mapped onto a 0–3 scale: 0 is calm, 1.5 sits at your baseline, 3 is highly activated."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что коррелирует"
           }
         }
       }
@@ -12574,6 +15351,12 @@
             "state" : "translated",
             "value" : "Weight"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что влияет на ваш %@"
+          }
         }
       }
     },
@@ -12607,6 +15390,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "What correlates"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ЧЕГО ОЖИДАТЬ"
           }
         }
       }
@@ -12642,6 +15431,12 @@
             "state" : "translated",
             "value" : "What moves your %@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что нового"
+          }
         }
       }
     },
@@ -12657,6 +15452,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "WHAT TO EXPECT"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При двойном касании"
           }
         }
       }
@@ -12677,6 +15478,12 @@
             "state" : "translated",
             "value" : "What's new"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когда появится системный запрос, выберите «Разрешить», чтобы NOOP мог найти ваш браслет."
+          }
         }
       }
     },
@@ -12696,6 +15503,12 @@
             "state" : "translated",
             "value" : "When I double-tap"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Какой браслет?"
+          }
         }
       }
     },
@@ -12711,6 +15524,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "When the system prompt appears, choose Allow so NOOP can find your strap."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whoop"
           }
         }
       }
@@ -12735,6 +15554,12 @@
             "state" : "translated",
             "value" : "Which strap?"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импорт Whoop"
+          }
         }
       }
     },
@@ -12750,6 +15575,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Whoop"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Браслеты WHOOP не отображаются в «Системных настройках» macOS → Bluetooth. Они работают через особый профиль, который видят только приложения вроде NOOP, поэтому там нечего подключать — и пытаться не нужно."
           }
         }
       }
@@ -12782,6 +15613,12 @@
             "state" : "translated",
             "value" : "Whoop import"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Окно"
+          }
         }
       }
     },
@@ -12801,6 +15638,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "WHOOP straps don't appear in macOS System Settings → Bluetooth. They advertise on a custom profile that only apps like NOOP can find — so there's nothing to pair there, and you shouldn't try."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С"
           }
         }
       }
@@ -12839,6 +15682,12 @@
             "state" : "translated",
             "value" : "Window"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без"
+          }
         }
       }
     },
@@ -12858,6 +15707,12 @@
             "state" : "translated",
             "value" : "With"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обработка…"
+          }
         }
       }
     },
@@ -12873,6 +15728,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Without"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тренировки"
           }
         }
       }
@@ -12892,6 +15753,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Working…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доставка уведомлений на браслет пока не работает: для чтения уведомлений macOS нужен небольшой локальный компонент, он появится в обновлении. Всё остаётся на этом Mac. Ваши настройки уже сохранены и применятся автоматически, когда функция станет доступна."
           }
         }
       }
@@ -12915,6 +15782,12 @@
             "state" : "translated",
             "value" : "Workouts"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вы сказали: %@"
+          }
         }
       }
     },
@@ -12930,6 +15803,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wrist delivery isn't live yet — it needs a small on-device watcher (coming in an update) to read macOS notifications. Everything stays on this Mac. Your choices are saved now and will apply automatically once delivery ships."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вы подключены."
           }
         }
       }
@@ -12959,6 +15838,12 @@
             "state" : "translated",
             "value" : "You said: %@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пульс в реальном времени уже поступает с браслета. Восстановление, нагрузка и сон будут формироваться на его основе в течение следующих нескольких ночей и уточняться по мере определения вашей нормы. Хотите сразу получить всю историю? Импортируйте данные WHOOP в разделе «Источники данных» — история заполнится примерно за минуту."
+          }
         }
       }
     },
@@ -12971,6 +15856,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "You'll likely wake around %1$lld ± %2$lld Charge if you sleep about %3$@ tonight."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваши показатели, ваш браслет и принципы работы NOOP. Всё на этом Mac."
           }
         }
       }
@@ -12990,6 +15881,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You're connected."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваш браслет в реальном времени — пульс и данные по мере поступления."
           }
         }
       }
@@ -13038,6 +15935,12 @@
             "state" : "translated",
             "value" : "Your live heart rate is working from the strap, and recovery, strain and sleep build from it over your next few nights of wear, sharpening as it learns your baseline. Want your full history instantly? Import your WHOOP export in Data Sources and it backfills in about a minute."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваша переписка начинается здесь."
+          }
         }
       }
     },
@@ -13066,6 +15969,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your numbers, your strap, and how NOOP works. All on this Mac."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зона"
           }
         }
       }
@@ -13175,6 +16084,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Δ vs prev"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δ к пред."
           }
         },
         "ru": {
