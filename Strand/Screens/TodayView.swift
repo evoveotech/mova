@@ -853,17 +853,14 @@ struct TodayView: View {
                     )
                     .staggeredAppear(index: 0)
                 #endif
-                heartRateTrendSection.staggeredAppear(index: 1)
+                heartRateTrendSection
                 // Design Reset: rings -> Heart rate -> Your cards (the flat mockup order); the greeting +
                 // Synthesis read-out + vitals now sit below the pinned cards instead of crowding the hero.
-                yourCardsSection.staggeredAppear(index: 2)
-                synthesisSection.staggeredAppear(index: 3)
-                readinessSection.staggeredAppear(index: 4)
-                metricsSection.staggeredAppear(index: 5)
-                workoutsSection.staggeredAppear(index: 6)
-                // Opt-in "looks like a workout?" suggestion (default OFF). Renders only when the
-                // Settings toggle is on AND the detector finds a recent unsaved, un-dismissed window.
-                AutoWorkoutCard()
+                yourCardsSection
+                synthesisSection
+                readinessSection
+                metricsSection
+                workoutsSection
                 // Honest, dismissible 12-hourly donation ask — a card in the flow, never a modal.
                 DonationNudgeCard()
                 #if os(iOS)
@@ -1279,26 +1276,6 @@ struct TodayView: View {
             }
             .accessibilityElement(children: .combine)
 
-            #if DEBUG
-            // DEBUG promo harness: override the Synthesis headline + body with the active frame's copy.
-            if let f = DemoDayHarness.active {
-                InsightCard(
-                    category: "Synthesis",
-                    status: "\(f.synthHeadline)",
-                    detail: "\(f.synthBody)",
-                    statusColor: StrandPalette.textPrimary,
-                    tint: StrandPalette.chargeColor
-                )
-            } else {
-                InsightCard(
-                    category: "Synthesis",
-                    status: calibrationStatus ?? "\(synthesisCardStatus(d, score: score))",
-                    detail: calibrationDetail ?? "\(synthesisCardDetail(d, score: score))",
-                    statusColor: StrandPalette.textPrimary,
-                    tint: StrandPalette.chargeColor
-                )
-            }
-            #else
             InsightCard(
                 category: "Synthesis",
                 status: calibrationStatus ?? "\(synthesisCardStatus(d, score: score))",
@@ -1328,6 +1305,65 @@ struct TodayView: View {
     }
 
     // MARK: - Your cards (#582 / Design Reset)
+
+    /// Pinned feature cards on Today — surfaces the buried Explore features (Stress, Fitness age,
+    /// Vitality) on the home screen as flat rows, mirroring the clean mockup. Each opens its detail
+    /// screen. TODAY only; hidden until at least one value has loaded.
+    @ViewBuilder
+    private var yourCardsSection: some View {
+        if selectedDayOffset == 0 && (stressToday != nil || fitnessAgeToday != nil || vitalityToday != nil) {
+            VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+                Text("Your cards").strandOverline()
+                if let s = stressToday {
+                    pinnedCardRow(icon: "waveform.path.ecg", tint: StrandPalette.effortColor,
+                                  title: "Stress", subtitle: "Autonomic load",
+                                  value: "\(Int(s.rounded()))") { StressView() }
+                }
+                if let a = fitnessAgeToday {
+                    pinnedCardRow(icon: "figure.run", tint: StrandPalette.chargeColor,
+                                  title: "Fitness age", subtitle: "Updated weekly",
+                                  value: "\(Int(a.rounded()))") { HealthView() }
+                }
+                if let v = vitalityToday {
+                    pinnedCardRow(icon: "heart.fill", tint: StrandPalette.restColor,
+                                  title: "Vitality", subtitle: "Wellness score",
+                                  value: "\(Int(v.rounded()))") { HealthView() }
+                }
+            }
+        }
+    }
+
+    /// One flat pinned-feature row: a tinted icon tile, title + subtitle, the value, and a chevron —
+    /// the whole row navigates to `destination`. Mirrors the mockup's card style.
+    @ViewBuilder
+    private func pinnedCardRow<Dest: View>(icon: String, tint: Color, title: String, subtitle: String,
+                                           value: String, @ViewBuilder destination: @escaping () -> Dest) -> some View {
+        NavigationLink {
+            destination()
+        } label: {
+            HStack(spacing: 12) {
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(tint.opacity(0.14))
+                    .frame(width: 34, height: 34)
+                    .overlay(Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(tint))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(StrandFont.subhead).foregroundStyle(StrandPalette.textPrimary)
+                    Text(subtitle).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary).lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                Text(value).font(StrandFont.rounded(18, weight: .semibold)).foregroundStyle(StrandPalette.textPrimary)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(StrandPalette.textTertiary)
+            }
+            .padding(.horizontal, 13).padding(.vertical, 11)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(FrostedCardSurface(cornerRadius: 14))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: Component 3 — recording-status chip
 
     /// The user-customisable "Your cards" dashboard (WHOOP "My Dashboard"). Surfaces a persisted, reorderable
     /// selection of metric cards on the home screen as flat WHOOP metric rows — each opens its detail screen,
@@ -2682,6 +2718,22 @@ struct TodayView: View {
             provenance["sleep_performance"] = win
         }
         provenanceByMetric = provenance
+
+        workouts = await repo.workoutRows()
+        appleDays = await repo.appleDailyRows()
+        // Mi Band (Mi Fitness import) — distinct days across its representative metric keys.
+        let xSteps = await repo.series(key: "steps", source: "xiaomi-band")
+        let xSleep = await repo.series(key: "sleep_total_min", source: "xiaomi-band")
+        xiaomiDays = Set(xSteps.map(\.day) + xSleep.map(\.day)).count
+        // Your cards (#582 / Design Reset): latest Stress / Fitness age / Vitality for the pinned home
+        // cards. Same merged exploreSeries reads their detail screens use; nil simply hides that card.
+        stressToday = (await repo.exploreSeries(key: "stress", source: "my-whoop")).last?.value
+        fitnessAgeToday = (await repo.exploreSeries(key: "fitness_age", source: "my-whoop")).last?.value
+        vitalityToday = (await repo.exploreSeries(key: "vitality", source: "my-whoop")).last?.value
+        if let store = await repo.storeHandle() {
+            let farFuture = Int(Date.distantFuture.timeIntervalSince1970)
+            xiaomiSleeps = ((try? await store.sleepSessions(deviceId: "xiaomi-band", from: 0, to: farFuture, limit: 4000))?.count) ?? 0
+        }
 
         // HR trend for the SELECTED day — 5-minute bucket means from that logical day's local midnight.
         // For today the window runs to now (an in-progress curve); for a navigated past day it runs the
