@@ -168,6 +168,10 @@ struct TodayView: View {
     // trend and Rest score) resolves to the selected day instead of always showing today. Mirrors the
     // Android TodayScreen.selectedDayOffset. Loads re-run when this changes (see .task(id:)).
     @State private var selectedDayOffset = 0
+    // #605: one-shot guard so the dashboard auto-lands on the most recent day WITH data the first time it
+    // opens to an empty today (fresh install, or a strap mid-backfill whose newest banked day is older than
+    // today). After the single auto-land the user can chevron freely without it snapping forward again.
+    @State private var didAutoLandLatest = false
     // iOS top-bar state: the date-jump popover and the profile/settings sheet.
     @State private var showDayPicker = false
     @State private var showSettings = false
@@ -2716,29 +2720,18 @@ struct TodayView: View {
         hrPoints = await repo.hrBuckets(from: windowStart, to: windowEnd, bucketSeconds: 300)
             .map { TrendPoint(date: Date(timeIntervalSince1970: TimeInterval($0.ts)), value: $0.bpm) }
 
-        // #605/#739: the first time the app opens to a today with NOTHING banked, land the dashboard on the
-        // most recent day that DOES have data instead of an empty graph (the fresh-strap / mid-backfill
-        // complaint). Two guards keep this honest after #739:
-        //   - The trigger is "today has NO DailyMetric row at all", NOT merely "no HR points". A
-        //     metadata-only strap (recovery/sleep but no streamed HR) DID bank a row for today, so the old
-        //     hrPoints.isEmpty test snapped it back onto the start day even though today had data. Only an
-        //     empty today should auto-land.
-        //   - The latest banked day must be RECENT (within the auto-land window). If a user opens the app
-        //     after a long break their newest data could be weeks old; jumping the dashboard there on launch
-        //     is more confusing than an empty today, so we leave it on today in that case.
-        // The guard is process-lifetime (TodayAutoLand), so a module switch that re-mounts the view can't
-        // reset it and re-snap (#739). One-shot per launch; the user then chevrons freely.
-        // `repo.today` is the canonical resolved today row (the same one `displayDay` shows, including the
-        // #304 local-vs-logical carve-out). Non-nil ⇒ today has banked data ⇒ never auto-land.
-        let todayHasData = repo.today != nil
-        if !TodayAutoLand.didLandThisLaunch, selectedDayOffset == 0, !todayHasData,
+        // #605: if today itself has no HR yet, land the dashboard on the most recent day that DOES have
+        // data rather than presenting an empty graph (the top fresh-strap complaint). One-shot — changing
+        // selectedDayOffset re-runs this load for the landed day via .task(id:); the guard stops it
+        // re-evaluating, so the user can chevron back to today freely. Mirrors the Deep Timeline (#597).
+        if !didAutoLandLatest, selectedDayOffset == 0, hrPoints.isEmpty,
            let latest = await repo.latestDataDayStart() {
-            TodayAutoLand.didLandThisLaunch = true
+            didAutoLandLatest = true
             let cal = Calendar.current
             let todayStart = cal.startOfDay(for: Repository.logicalDay(Date()))
             let latestStart = cal.startOfDay(for: latest)
             let back = cal.dateComponents([.day], from: latestStart, to: todayStart).day ?? 0
-            if back > 0, back <= Self.autoLandMaxDaysBack { selectedDayOffset = back; return true }
+            if back > 0 { selectedDayOffset = back; return }
         }
 
         // In-progress Effort for TODAY (#402): score today's strain over the SAME window the HR curve
