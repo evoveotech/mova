@@ -1,5 +1,7 @@
-/* Фразы вызова Siri / Команд (App Shortcuts). ${applicationName} подставляет имя приложения. */
+/* Фразы вызова Siri / Команд (App Shortcuts). ${applicationName} подставляет имя приложения.
+   Здесь и фразы macOS-таргета, и iOS ("Buzz my … strap" из StrandiOS/System/NOOPAppIntents.swift). */
 "Buzz ${applicationName}" = "Вибрация ${applicationName}";
 "Buzz my strap with ${applicationName}" = "Завибрировать браслет через ${applicationName}";
+"Buzz my ${applicationName} strap" = "Завибрировать браслет в ${applicationName}";
 "Mark a moment in ${applicationName}" = "Отметить момент в ${applicationName}";
 "Mark a moment with ${applicationName}" = "Отметить момент через ${applicationName}";
