@@ -775,7 +775,7 @@ struct TodayView: View {
 
     var body: some View {
         ScreenScaffold(title: scaffoldTitle, onRefresh: { await repo.refresh() },
-                       topBackground: AnyView(SceneScreenBackground())) {
+                       topBackground: showDayCycleBackground ? AnyView(SceneScreenBackground()) : nil) {
             VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
                 #if os(iOS)
                 // Compact top bar: profile/settings (left) · ‹ Today › day-nav (centre, bold) · strap
