@@ -400,55 +400,24 @@ final class IntelligenceEngine: ObservableObject {
                 let bandSleepState = await Self.bandSleepStateSamples(computedId: computedId,
                                                                       from: from, to: to, store: store)
 
-                // #690: read the experimental-V2 toggle ONCE here (off the detached executor, matching the
-                // Repository self-heal call site) and capture the Bool, so the Settings toggle now drives the
-                // NORMAL detected-night staging path — not only the userEdited self-heal restage.
-                let useSleepStagerV2 = PuffinExperiment.experimentalSleepV2Enabled
+            // #690: read the experimental-V2 toggle ONCE here (off the detached executor, matching the
+            // Repository self-heal call site) and capture the Bool, so the Settings toggle now drives the
+            // NORMAL detected-night staging path — not only the userEdited self-heal restage.
+            let useSleepStagerV2 = PuffinExperiment.experimentalSleepV2Enabled
 
-                // Already OFF the main actor — score directly (the prior nested `Task.detached` here only
-                // existed to hop off the main actor; the whole loop now runs off it, so the score is computed
-                // inline with the identical inputs and identical result).
-                let res = AnalyticsEngine.analyzeDay(day: day, hr: hr, rr: rr, resp: resp, gravity: grav,
-                                                     steps: steps, dayHr: dayHr, daySteps: daySteps,
-                                                     dayGravity: dayGrav,
-                                                     skinTemp: skin,
-                                                     profile: up, baselines: baselines1, maxHROverride: maxHR,
-                                                     tzOffsetSeconds: tzOffset, wristOff: wristOff,
-                                                     habitualMidsleepSec: habitualMidsleepSec,
-                                                     bandSleepState: bandSleepState,
-                                                     // #690: thread the V2 toggle into the NORMAL staging path so
-                                                     // it affects detected nights, not just the self-heal restage.
-                                                     useSleepStagerV2: useSleepStagerV2)
-                // ── RHR floor-vs-mean diagnostic (#691) ────────────────────────────────────────────────
-                // Make the recurring "NOOP's resting HR reads LOWER than my sleeping-HR app" reports
-                // explainable from the strap log instead of a guess. The two numbers measure different
-                // things BY DESIGN, not a bug: NOOP's `restingHr` is the WHOOP-style FLOOR (the lowest
-                // sustained 5-min in-bed level — SleepStager picks the min 5-min rolling-mean HR per session,
-                // and the day takes the .min() across them), whereas a "sleeping HR" app reports the night
-                // MEAN over the whole asleep span. The mean always sits above the floor, so NOOP looking
-                // lower is correct. Log BOTH so a report ships proof of the gap. Mean is computed over the
-                // SAME matched in-bed span the floor came from (so they're directly comparable); a night
-                // with no banked floor (no matched sleep) logs nil and the line is skipped. Logging only —
-                // no scoring change. Counts/bpm only; no timestamps or PII (LiveState.append also scrubs).
-                // Computed here (pure inputs) and carried out so the main actor can replay it through
-                // `diagnosticSink` in the SAME per-day order — the sink is a MainActor-bound closure.
-                var rhrLine: String?
-                if let floor = res.daily.restingHr {
-                    let inBedBpms = hr.filter { s in
-                        res.cachedSleep.contains { s.ts >= $0.startTs && s.ts < $0.endTs }
-                    }.map { $0.bpm }
-                    rhrLine = Self.rhrFloorMeanLogLine(day: res.daily.day, floor: floor, inBedBpms: inBedBpms)
-                }
-                out.append(DayScan(result: res, rhrLine: rhrLine))
-            }
-            return out
-        }.value
-
-        // Back on the main actor: fold the off-actor results into the pass-2 state in the SAME order the
-        // loop produced them. Pure assignment / appends — no further store reads — so this is cheap and the
-        // main actor was free during the heavy enumeration above.
-        for scan in scanned {
-            let res = scan.result
+            let res = await Task.detached(priority: .utility) {
+                AnalyticsEngine.analyzeDay(day: day, hr: hr, rr: rr, resp: resp, gravity: grav,
+                                           steps: steps, dayHr: dayHr, daySteps: daySteps,
+                                           dayGravity: dayGrav,
+                                           skinTemp: skin,
+                                           profile: up, baselines: baselines1, maxHROverride: maxHR,
+                                           tzOffsetSeconds: tzOffset, wristOff: wristOff,
+                                           habitualMidsleepSec: habitualMidsleepSec,
+                                           bandSleepState: bandSleepState,
+                                           // #690: thread the V2 toggle into the NORMAL staging path so
+                                           // it affects detected nights, not just the self-heal restage.
+                                           useSleepStagerV2: useSleepStagerV2)
+            }.value
             nightlyHrvByDay[res.daily.day] = res.daily.avgHrv
             nightlyRhrByDay[res.daily.day] = res.daily.restingHr.map(Double.init)
             nightlyRespByDay[res.daily.day] = res.daily.respRateBpm
@@ -749,50 +718,30 @@ final class IntelligenceEngine: ObservableObject {
         let stepsCalDays = 60
         let calOldest = AnalyticsEngine.dayString(
             nowLocalMidnight - (stepsCalDays - 1) * 86_400, offsetSec: tzOffset)
-        // ── FIX 2 (main-actor jank): hoist the 60-day steps-calibration STORE READS off the main actor ──
-        // Same residual stall FIX 1 fixed, smaller scale: this class is `@MainActor`, so each `await store.…`
-        // below resumes its continuation ON the main actor — the apple-health read + 60 per-day
-        // owner-resolve/gravity reads add 60+ read-resumes of main-actor contention every analyzeRecent.
-        // The reads touch NO `@Published`/`profile`/`registry`-isolated state — only the captured immutable
-        // inputs (calOldest/newestDay/nowLocalMidnight/tzOffset/regDevices/regActiveId), the `WhoopStore`
-        // actor, the nonisolated `registry`, the nonisolated-static `resolveDayOwner`, and the pure static
-        // `StepsEstimateEngine.dayMotionIntensity`. So we hoist the whole gather into ONE
-        // `Task.detached(priority:.utility)` whose continuations resume OFF the main actor, returning two
-        // plain `[String: Double]` value types (fully Sendable — even cleaner than FIX 1's [DayScan]). The
-        // pure `StepsEstimateEngine.calibrate/estimate/status` fit + the `profile.*` assignments stay on the
-        // main actor below, consuming those dictionaries. Same per-day inputs (same window, same owner
-        // resolution, same `m > 0` / `steps > 0` filters), same outputs — only the executor the reads resume
-        // on changes. Bind `deviceId` (a MainActor instance `let`) to a local Sendable `String` so the
-        // @Sendable detached closure captures the VALUE, never `self`, exactly as FIX 1's `ownerFallbackId`.
-        let stepsFallbackId = deviceId
-        let (refStepsByDay, motionByDay): ([String: Double], [String: Double]) =
-            await Task.detached(priority: .utility) {
-            // Phone reference steps per day, from the apple-health daily rows (steps > 0 only).
-            // #693: read `appleDaily`, NOT `dailyMetrics`. Apple-Health import writes the phone step count into
-            // `appleDaily.steps` (Int?), never into a dailyMetric `steps` row — so the old `dailyMetrics` read
-            // was always empty and the calibration never advanced past "Need 3 more days" (Android already reads
-            // appleDaily here, IntelligenceEngine.kt:676). `store.appleDaily(deviceId:from:to:)` already exists.
-            let appleRows = (try? await store.appleDaily(deviceId: Repository.appleHealthSource,
-                                                         from: calOldest, to: newestDay)) ?? []
-            var refSteps: [String: Double] = [:]
-            for r in appleRows { if let s = r.steps, s > 0 { refSteps[r.day] = Double(s) } }
-            // Per-day motion volume over the calibration window, read from the owner-resolved strap streams.
-            // (Owner resolution mirrors the scoring loop; one device installs resolve to `deviceId`.)
-            var motion: [String: Double] = [:]
-            for off in 0..<stepsCalDays {
-                let dayMid = Self.midnightLocal(nowLocalMidnight - off * 86_400, offsetSec: tzOffset)
-                let dayEnd = dayMid + 86_400 - 1
-                let dayKey = AnalyticsEngine.dayString(dayMid, offsetSec: tzOffset)
-                let owner = await Self.resolveDayOwner(day: dayKey, from: dayMid, to: dayEnd, store: store,
-                                                       devices: regDevices, activeId: regActiveId,
-                                                       registry: registry, fallbackDeviceId: stepsFallbackId)
-                let grav = (try? await store.gravitySamples(deviceId: owner, from: dayMid, to: dayEnd,
-                                                            limit: 200_000)) ?? []
-                let m = StepsEstimateEngine.dayMotionIntensity(grav)
-                if m > 0 { motion[dayKey] = m }
-            }
-            return (refSteps, motion)
-        }.value
+        // Phone reference steps per day, from the apple-health daily rows (steps > 0 only).
+        // #693: read `appleDaily`, NOT `dailyMetrics`. Apple-Health import writes the phone step count into
+        // `appleDaily.steps` (Int?), never into a dailyMetric `steps` row — so the old `dailyMetrics` read
+        // was always empty and the calibration never advanced past "Need 3 more days" (Android already reads
+        // appleDaily here, IntelligenceEngine.kt:676). `store.appleDaily(deviceId:from:to:)` already exists.
+        let appleRows = (try? await store.appleDaily(deviceId: Repository.appleHealthSource,
+                                                     from: calOldest, to: newestDay)) ?? []
+        var refStepsByDay: [String: Double] = [:]
+        for r in appleRows { if let s = r.steps, s > 0 { refStepsByDay[r.day] = Double(s) } }
+        // Per-day motion volume over the calibration window, read from the owner-resolved strap streams.
+        // (Owner resolution mirrors the scoring loop; one device installs resolve to `deviceId`.)
+        var motionByDay: [String: Double] = [:]
+        for off in 0..<stepsCalDays {
+            let dayMid = Self.midnightLocal(nowLocalMidnight - off * 86_400, offsetSec: tzOffset)
+            let dayEnd = dayMid + 86_400 - 1
+            let dayKey = AnalyticsEngine.dayString(dayMid, offsetSec: tzOffset)
+            let owner = await resolveDayOwner(day: dayKey, from: dayMid, to: dayEnd, store: store,
+                                              devices: regDevices, activeId: regActiveId,
+                                              registry: registry)
+            let grav = (try? await store.gravitySamples(deviceId: owner, from: dayMid, to: dayEnd,
+                                                        limit: 200_000)) ?? []
+            let m = StepsEstimateEngine.dayMotionIntensity(grav)
+            if m > 0 { motionByDay[dayKey] = m }
+        }
         // Build calibration points only for days with BOTH a motion volume and a real phone step count.
         let calPoints = motionByDay.compactMap { (day, motion) -> StepsEstimateEngine.CalibrationPoint? in
             guard let s = refStepsByDay[day] else { return nil }

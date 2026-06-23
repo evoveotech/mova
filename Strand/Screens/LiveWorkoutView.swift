@@ -73,17 +73,8 @@ struct LiveWorkoutView: View {
         // session. Ref-counted in AppModel, so when this sheet sits over an already-armed Live tab the
         // two balance and neither disarms the other (mirrors Android LiveWorkoutScreen's DisposableEffect
         // requestRealtimeHr/releaseRealtimeHr). Balanced: one start on appear, one stop on disappear.
-        .onAppear {
-            model.startRealtimeHR()
-            // Hold the display awake for the session only if the user opted in (#703).
-            if keepScreenOn { ScreenIdle.keepAwake(true) }
-        }
-        .onDisappear {
-            model.stopRealtimeHR()
-            // Always release on the way out so the system idle timer resumes. Even if the toggle was
-            // flipped off mid-workout, this clears any hold we placed.
-            ScreenIdle.keepAwake(false)
-        }
+        .onAppear { model.startRealtimeHR() }
+        .onDisappear { model.stopRealtimeHR() }
     }
 
     private var header: some View {
