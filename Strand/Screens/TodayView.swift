@@ -42,21 +42,6 @@ struct TodayView: View {
     // leaf subviews that each own their OWN `@EnvironmentObject live`, so a 1 Hz tick only re-renders those
     // dots/rows, never the rest of the dashboard. The memoized derivations below already absorbed the
     // EXPENSIVE recomputes; this removes the cheap-but-constant view-tree re-evaluation flood on top.
-    //
-    // #755 FIX-3 (DEFERRED — note only, not done): a `repo.refreshSeq` bump still re-evaluates the WHOLE
-    // Today `body` (TodayView observes `repo` via @EnvironmentObject, and every section reads it). #755's
-    // fixes 1+2 cut the bump FREQUENCY hard (a multi-chunk backfill now coalesces to a handful of refreshes,
-    // and the Repository diff-guard already drops no-op bumps), so the per-bump full-body re-eval is no
-    // longer a STORM — that was the scroll-stutter root cause and it is addressed. A true fix-3 (stop a
-    // single bump re-evaluating the full body) would mean extracting each section — heroSection,
-    // heartRateTrendSection, the Key-Metrics grid, yourCardsSection, workoutsSection, sourcesSection — into
-    // its own leaf view that reads ONLY the @State snapshot loadAll commits (sparks / restScore / hrPoints /
-    // workouts / provenanceByMetric / the your-cards values) plus the specific `repo`-derived values it
-    // needs (displayDay, selectedDayKey, repo.today) passed in as plain values, so the parent no longer
-    // re-renders them on every `repo` change — exactly the leaf-isolation pattern used for LiveState above,
-    // but for `repo`. That touches 10+ sections and dozens of `repo.*` references; doing it minimally is not
-    // possible without risking the reactivity regressions #755 warns about (a 7.0.3-class subtle break that
-    // passes clean tests), so it is left as a follow-up rather than rushed in alongside the load-path fix.
     @EnvironmentObject var profile: ProfileStore
     @EnvironmentObject var router: NavRouter
     /// The "update ringer" — the bell in the top bar opens this inbox; dismissed Today cards post into it.
@@ -633,16 +618,11 @@ struct TodayView: View {
             // Uniform 36pt circular icon set: recording-status light, updates bell, quick-add (+), menu.
             HStack(spacing: 8) {
                 // Recording status — a colour-coded light (green recording / amber synced / red not
-                // recording), replacing the old full-width banner. Taps to Devices to connect.
-                if let state = recordingState {
-                    Button { StrandHaptic.selection.play(); router.openDevices() } label: {
-                        Circle().fill(StrandPalette.surfaceInset)
-                            .frame(width: 36, height: 36)
-                            .overlay(Circle().fill(recordingHue(state)).frame(width: 10, height: 10))
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(state.accessibilityText)
+                // recording), replacing the old full-width banner. Taps to Devices to connect. Its OWN
+                // subview observes LiveState so a ~1 Hz HR tick re-renders just this 36pt dot, not all of
+                // Today (the scroll-stutter fix — see the @EnvironmentObject note at the top of the type).
+                RecordingStatusLight(selectedDayOffset: selectedDayOffset) {
+                    StrandHaptic.selection.play(); router.openDevices()
                 }
                 // Updates bell.
                 Button { showUpdatesInbox = true } label: {
@@ -690,17 +670,6 @@ struct TodayView: View {
             }
         }
         .frame(height: 46)
-    }
-
-    /// Colour for the compact recording-status light: green recording, amber last-synced, red not
-    /// recording, accent for experimental history. Mirrors the old chip's semantics in one dot.
-    private func recordingHue(_ state: RecordingState) -> Color {
-        switch state {
-        case .recording:           return StrandPalette.statusPositive
-        case .lastSynced:          return StrandPalette.statusWarning
-        case .notRecording:        return Color(red: 0.98, green: 0.27, blue: 0.23)
-        case .historyExperimental: return StrandPalette.accent
-        }
     }
 
     private func topNavChevron(_ name: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
@@ -775,7 +744,14 @@ struct TodayView: View {
 
     var body: some View {
         ScreenScaffold(title: scaffoldTitle, onRefresh: { await repo.refresh() },
-                       topBackground: showDayCycleBackground ? AnyView(SceneScreenBackground()) : nil) {
+                       // PERF (scroll stutter): flatten the day-cycle scene (a gradient-masked image with a
+                       // gradient overlay + opacity) into ONE cached GPU layer via `.drawingGroup()`, so it
+                       // composites once rather than re-rasterizing its mask/overlay on each body pass / scroll
+                       // recomposite. The scene is plain alpha compositing — no blend modes — so the flatten is
+                       // visually identical. Scoped to this call site, leaving SceneScreenBackground reusable
+                       // un-flattened elsewhere.
+                       topBackground: showDayCycleBackground
+                           ? AnyView(SceneScreenBackground().drawingGroup()) : nil) {
             VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
                 #if os(iOS)
                 // Compact top bar: profile/settings (left) · ‹ Today › day-nav (centre, bold) · strap
@@ -1468,211 +1444,6 @@ struct TodayView: View {
                 }
                 Spacer(minLength: 8)
                 Text(value).font(StrandFont.rounded(18, weight: .semibold)).foregroundStyle(StrandPalette.textPrimary)
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(StrandPalette.textTertiary)
-            }
-            .padding(.horizontal, 13).padding(.vertical, 11)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(FrostedCardSurface(cornerRadius: NoopMetrics.cardRadius))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    // MARK: Component 3 — recording-status chip
-
-    /// The user-customisable "Your cards" dashboard (WHOOP "My Dashboard"). Surfaces a persisted, reorderable
-    /// selection of metric cards on the home screen as flat WHOOP metric rows — each opens its detail screen,
-    /// the original three (Stress / Fitness age / Vitality) keep their destinations. A blue "CUSTOMISE" link on
-    /// the header opens a local toggle/reorder sheet. TODAY only. A card with no value yet renders "—" rather
-    /// than vanishing, so the section is stable; it's hidden only when the user has no cards selected at all.
-    @ViewBuilder
-    private var recordingStatusChip: some View {
-        if let state = recordingState {
-            let isLive = state == .recording
-            let hue: Color = {
-                switch state {
-                case .recording:           return StrandPalette.statusPositive
-                case .lastSynced:          return StrandPalette.statusWarning
-                case .notRecording:        return StrandPalette.textTertiary
-                case .historyExperimental: return StrandPalette.accent
-                }
-            }()
-            // "Not recording" is the only actionable state (tap to connect) — wrap it in a Button; the
-            // other two are read-outs. A Group keeps one body shape either way.
-            Group {
-                if case .notRecording = state {
-                    Button {
-                        showingDashboardEditor = true
-                    } label: {
-                        Label("CUSTOMISE", systemImage: "slider.horizontal.3")
-                            .font(StrandFont.overline)
-                            .tracking(StrandFont.overlineTracking)
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(StrandPalette.accent)
-                    .accessibilityLabel("Customise your cards")
-                    .help("Choose which cards show and reorder them")
-                }
-                ForEach(enabledDashboardCards) { card in
-                    dashboardCardRow(card)
-                }
-            }
-            .sheet(isPresented: $showingDashboardEditor) {
-                DashboardCardsEditorSheet(selectionRaw: $dashboardCardsRaw)
-            }
-        }
-    }
-
-    /// One "Your cards" dashboard row: resolves the card's CURRENT value from the values Today already loads
-    /// (a card with no value yet shows "—"), then renders it as a WHOOP metric row that navigates to the
-    /// card's detail screen. Branching keeps the destination type concrete (no AnyView) so navigation is
-    /// exact and the original three cards reach the SAME screens as before.
-    @ViewBuilder
-    private func dashboardCardRow(_ card: DashboardCard) -> some View {
-        let tint = dashboardTint(card)
-        switch card {
-        case .stress:
-            pinnedCardRow(icon: card.icon, tint: tint, title: card.title, subtitle: card.subtitle,
-                          value: dashboardValue(card)) { StressView() }
-        case .fitnessAge:
-            pinnedCardRow(icon: card.icon, tint: tint, title: card.title, subtitle: card.subtitle,
-                          value: dashboardValue(card)) { HealthView() }
-        case .vitality:
-            pinnedCardRow(icon: card.icon, tint: tint, title: card.title, subtitle: card.subtitle,
-                          value: dashboardValue(card)) { HealthView() }
-        case .hrv, .restingHr, .respiratory, .bloodOxygen, .skinTemp:
-            // The overnight vitals share the Health detail screen (the vital-signs surface).
-            pinnedCardRow(icon: card.icon, tint: tint, title: card.title, subtitle: card.subtitle,
-                          value: dashboardValue(card)) { HealthView() }
-        case .sleep:
-            pinnedCardRow(icon: card.icon, tint: tint, title: card.title, subtitle: card.subtitle,
-                          value: dashboardValue(card)) { SleepView() }
-        case .steps:
-            pinnedCardRow(icon: card.icon, tint: tint, title: card.title, subtitle: card.subtitle,
-                          value: dashboardValue(card)) { HealthView() }
-        case .calories:
-            pinnedCardRow(icon: card.icon, tint: tint, title: card.title, subtitle: card.subtitle,
-                          value: dashboardValue(card)) { HealthView() }
-        case .hydration:
-            pinnedCardRow(icon: card.icon, tint: tint, title: card.title, subtitle: card.subtitle,
-                          value: dashboardValue(card)) { HydrationView() }
-        }
-    }
-
-    /// A dashboard card's WHOOP-token tint (icon + accent). Score cards take their domain colour; vitals
-    /// take their biometric hue; everything else takes the blue accent. No gold (WHOOP), tokens only.
-    private func dashboardTint(_ card: DashboardCard) -> Color {
-        switch card {
-        case .stress:      return StrandPalette.effortColor
-        case .fitnessAge:  return StrandPalette.chargeColor
-        case .vitality:    return StrandPalette.restColor
-        case .hrv:         return StrandPalette.metricPurple
-        case .restingHr:   return StrandPalette.metricRose
-        case .respiratory: return StrandPalette.accent
-        case .bloodOxygen: return StrandPalette.metricCyan
-        case .skinTemp:    return StrandPalette.metricAmber
-        case .sleep:       return StrandPalette.restColor
-        case .steps:       return StrandPalette.metricCyan
-        case .calories:    return StrandPalette.metricAmber
-        case .hydration:   return StrandPalette.metricCyan
-        }
-    }
-
-    /// Resolve a dashboard card's CURRENT display value from the values Today already loads, with its unit
-    /// suffix appended. Returns "—" when the value isn't available yet — never a fabricated number. Reuses
-    /// the same reads the Key-Metrics tiles use (displayDay vitals, restScore / sleep duration, the pinned
-    /// Stress / Fitness age / Vitality, steps, calories).
-    private func dashboardValue(_ card: DashboardCard) -> String {
-        let d = displayDay
-        func withUnit(_ s: String) -> String {
-            guard s != "—" else { return "—" }
-            return card.unit.isEmpty ? s : "\(s) \(card.unit)"
-        }
-        switch card {
-        case .hrv:
-            #if DEBUG
-            if let f = DemoDayHarness.active { return withUnit("\(f.hrvMs)") }
-            #endif
-            return withUnit(d?.avgHrv.map { "\(Int($0.rounded()))" } ?? "—")
-        case .restingHr:
-            #if DEBUG
-            if let f = DemoDayHarness.active { return withUnit("\(f.rhrBpm)") }
-            #endif
-            return withUnit(d?.restingHr.map { "\($0)" } ?? "—")
-        case .respiratory:
-            return withUnit(d?.respRateBpm.map { String(format: "%.1f", $0) }
-                            ?? sparks["resp_rate"]?.last.map { String(format: "%.1f", $0) } ?? "—")
-        case .bloodOxygen:
-            return d?.spo2Pct.map { String(format: "%.0f%%", $0) } ?? "—"
-        case .skinTemp:
-            // Stored as a deviation from baseline (°C); show it signed so +/- reads honestly.
-            return d?.skinTempDevC.map { String(format: "%+.1f°", $0) } ?? "—"
-        case .sleep:
-            return sleepValue(d)
-        case .steps:
-            let appleStepsForDay = appleDays.last(where: { $0.day == selectedDayKey })?.steps
-                ?? (selectedDayOffset == 0 ? appleDays.last?.steps : nil)
-            let real = (d?.steps).map { intString(Double($0)) }
-                ?? appleStepsForDay.map { intString(Double($0)) }
-                ?? sparks["steps"]?.last.map { intString($0) }
-            let est = stepsEstByDay[selectedDayKey].map { intString(Double($0)) }
-            return real ?? est ?? "—"
-        case .calories:
-            return withUnit(caloriesValue(appleDays.last))
-        case .stress:
-            #if DEBUG
-            // DEBUG promo harness: pin the Stress card (0–3) to the active frame's value. No-op otherwise.
-            if let f = DemoDayHarness.active { return "\(f.stress0to3)" }
-            #endif
-            // #706/#684: Stress is baseline-relative — until the strap has banked enough worn nights to seed
-            // the 30-day RHR/HRV baseline StressView reads, there's no number to show. A bare "—" read like a
-            // broken card; show the honest calibrating state instead, matching StressView's empty/calibrating
-            // copy and the owner's reply on #706.
-            return stressToday.map { "\(Int($0.rounded()))" } ?? Self.calibratingPlaceholder
-        case .fitnessAge:
-            return withUnit(fitnessAgeToday.map { "\(Int($0.rounded()))" } ?? "—")
-        case .vitality:
-            return vitalityToday.map { "\(Int($0.rounded()))" } ?? "—"
-        case .hydration:
-            // "<total> / <goal> L" in litres to 1 dp (the string bakes in the " L" itself). Always shows a
-            // value (a fresh day reads "0.0 / 3.2 L"); the goal is always derivable from the profile.
-            guard let goal = hydrationGoalML else { return "—" }
-            return HydrationGoal.cardValueString(totalML: hydrationTotalML ?? 0, goalML: goal)
-        }
-    }
-
-    /// One WHOOP "My Dashboard" metric row: a thin-line tinted icon, an UPPERCASE tracked label over a grey
-    /// baseline caption, the big white value, and a chevron — the whole row navigates to `destination`. Flat
-    /// WHOOP styling (FrostedCardSurface, no glow), tokens only.
-    @ViewBuilder
-    private func pinnedCardRow<Dest: View>(icon: String, tint: Color, title: String, subtitle: String,
-                                           value: String, @ViewBuilder destination: @escaping () -> Dest) -> some View {
-        NavigationLink {
-            destination()
-        } label: {
-            HStack(spacing: 12) {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(tint.opacity(0.14))
-                    .frame(width: 34, height: 34)
-                    .overlay(Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(tint))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title.uppercased())
-                        .font(StrandFont.overline)
-                        .tracking(StrandFont.overlineTracking)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                        .lineLimit(1)
-                    Text(subtitle)
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                // A real number reads white; a placeholder (— / Calibrating) reads dimmed so it doesn't
-                // masquerade as a value.
-                let isPlaceholder = (value == "—" || value == Self.calibratingPlaceholder)
-                Text(value).font(StrandFont.rounded(18, weight: .semibold))
-                    .foregroundStyle(isPlaceholder ? StrandPalette.textTertiary : StrandPalette.textPrimary)
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(StrandPalette.textTertiary)
             }
@@ -3243,24 +3014,6 @@ private struct SyncingHistoryNoteIfBackfilling: View {
     }
 }
 
-/// #755: a zero-size leaf that mirrors `LiveState.backfilling` into a parent `@Binding` so TodayView can
-/// read the offload state to defer its heavy reads WITHOUT itself observing LiveState (which would re-flood
-/// the whole dashboard `body` on every ~1 Hz live tick — the scroll-stutter the rest of this file avoids).
-/// This leaf owns the observation but renders nothing and re-renders only itself; it pushes only the
-/// boolean EDGE up (not the per-tick chunk count), and writes the binding from `.onAppear`/`.onChange`
-/// (never during its own body evaluation). The parent's @State therefore flips ~twice per offload, not 1 Hz.
-private struct BackfillFlagBridge: View {
-    @EnvironmentObject private var live: LiveState
-    @Binding var flag: Bool
-    var body: some View {
-        Color.clear
-            .frame(width: 0, height: 0)
-            .accessibilityHidden(true)
-            .onAppear { if flag != live.backfilling { flag = live.backfilling } }
-            .onChangeCompat(of: live.backfilling) { now in if flag != now { flag = now } }
-    }
-}
-
 /// Honest strap-sync outcome row for the Data Sources card (ports the Android Live line, ed6a31d): the
 /// stalled-offload error when the last one died, else "History synced N ago". Hidden while an offload
 /// runs — the SyncingHistoryNote already says so. The `TimelineView` re-renders the relative label each
@@ -3324,20 +3077,6 @@ private struct StrapBatteryRow: View {
         }
     }
 
-    /// #713: "~X left" runtime from `live.batteryEstimate`. Under 48 hours we show hours so a nearly-flat
-    /// strap reads honestly ("~6h left"); at two days or more we round to days ("~9 days left"). nil (no
-    /// banked discharge yet, or charging) hides it, so the badge only ever shows an estimate we trust.
-    private var estimateText: String? {
-        guard live.charging != true, let est = live.batteryEstimate else { return nil }
-        let hours = est.hoursRemaining
-        guard hours.isFinite, hours > 0 else { return nil }
-        if hours < 48 {
-            return "~\(Int(hours.rounded()))h left"
-        }
-        let days = Int((hours / 24).rounded())
-        return "~\(days) day\(days == 1 ? "" : "s") left"
-    }
-
     var body: some View {
         if live.connected, let pct = live.batteryPct {
             Divider().overlay(StrandPalette.hairline)
@@ -3351,18 +3090,9 @@ private struct StrapBatteryRow: View {
                     Text("\(Int(pct.rounded()))%")
                         .font(StrandFont.captionNumber)
                         .foregroundStyle(StrandPalette.textSecondary)
-                    // The runtime estimate sits beside the %, dimmer, only when we have a trusted one.
-                    if let estimateText {
-                        Text("·")
-                            .font(StrandFont.captionNumber)
-                            .foregroundStyle(StrandPalette.textTertiary)
-                        Text(estimateText)
-                            .font(StrandFont.captionNumber)
-                            .foregroundStyle(StrandPalette.textTertiary)
-                    }
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Strap battery \(Int(pct.rounded())) percent\(live.charging == true ? ", charging" : "")\(estimateText.map { ", \($0)" } ?? "")")
+                .accessibilityLabel("Strap battery \(Int(pct.rounded())) percent\(live.charging == true ? ", charging" : "")")
             }
         }
     }
