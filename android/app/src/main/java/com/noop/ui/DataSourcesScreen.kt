@@ -426,6 +426,7 @@ fun DataSourcesScreen(vm: AppViewModel) {
                 ) { confirmDeleteApple = true }
             }
         }
+        }
 
         // --- Health Connect (native Android health data) ---
         item {
@@ -795,6 +796,7 @@ fun DataSourcesScreen(vm: AppViewModel) {
                 }
             }
         }
+        }
 
         // --- Live WHOOP strap over BLE ---
         item {
@@ -850,50 +852,6 @@ fun DataSourcesScreen(vm: AppViewModel) {
             }
         }
         }
-    }
-
-    // ah-delete (#616): strongly-worded confirm before purging the "apple-health" source. On confirm,
-    // deletes every Apple-Health-sourced row (deviceId-keyed tables) in one transaction via the registry,
-    // re-counts so the card flips back to "Nothing imported", and toasts the result.
-    if (confirmDeleteApple) {
-        AlertDialog(
-            onDismissRequest = { confirmDeleteApple = false },
-            containerColor = Palette.surfaceOverlay,
-            title = {
-                Text("Remove Apple Health imported data?", style = NoopType.title2, color = Palette.textPrimary)
-            },
-            text = {
-                Text(
-                    "This permanently deletes everything imported from Apple Health — heart rate, HRV, " +
-                        "sleep, steps, workouts and more. Your live strap data is untouched. This can't be undone.",
-                    style = NoopType.subhead,
-                    color = Palette.textSecondary,
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDeleteApple = false
-                    busy = true
-                    scope.launch {
-                        runCatching {
-                            withContext(Dispatchers.IO) { vm.deletePairedDeviceData("apple-health") }
-                        }
-                        vm.ble.externalLog("Import apple-health: imported data removed")
-                        refreshCounts()
-                        vm.loadWorkouts()
-                        busy = false
-                        Toast.makeText(context, "Removed Apple Health imported data.", Toast.LENGTH_LONG).show()
-                    }
-                }) {
-                    Text("Remove", style = NoopType.body, color = Palette.statusCritical)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDeleteApple = false }) {
-                    Text("Cancel", style = NoopType.body, color = Palette.textSecondary)
-                }
-            },
-        )
     }
 
     // ah-delete (#616): strongly-worded confirm before purging the "apple-health" source. On confirm,

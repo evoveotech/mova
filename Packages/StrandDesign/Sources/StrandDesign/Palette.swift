@@ -413,10 +413,7 @@ enum ColorComponentCache {
     /// A small integer identifying the current resolved appearance (light vs dark), matching the trait
     /// that `UIColor(color)` / `NSColor(color)` resolves against at this call site.
     private static var appearanceToken: Int {
-        #if os(watchOS)
-        // No UITraitCollection on watchOS; the watch app is always dark, so the cache key is constant.
-        return 1
-        #elseif canImport(UIKit)
+        #if canImport(UIKit)
         return UITraitCollection.current.userInterfaceStyle == .dark ? 1 : 0
         #elseif canImport(AppKit)
         let match = NSAppearance.currentDrawing().bestMatch(from: [.aqua, .darkAqua])

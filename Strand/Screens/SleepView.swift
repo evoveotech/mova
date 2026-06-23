@@ -118,7 +118,7 @@ struct SleepView: View {
                     // Each top-level section fades + rises in sequence on first appear (Reduce-Motion safe).
                     VStack(alignment: .leading, spacing: NoopMetrics.sectionSpacing) {
                         restHero(resolved).staggeredAppear(index: 0)
-                        sleepMarkCard.staggeredAppear(index: 1)
+                        SleepMarkCard().staggeredAppear(index: 1)
                         hero(resolved).staggeredAppear(index: 2)
                         metricGrid(resolved).staggeredAppear(index: 3)
                         sleepDebtLedger(resolved).staggeredAppear(index: 4)
@@ -315,61 +315,11 @@ struct SleepView: View {
     }
 
     // MARK: - 0b. SLEEP MARKS — tap to log "going to sleep" / "I'm awake" (#461, Phase 1)
-
-    /// A compact additive card with two buttons. Tapping logs a timestamped sleep-mark — persisted to
-    /// the `sleep_mark` metric series AND appended to the shareable strap log — then confirms with a
-    /// haptic and a transient line. LOGGING ONLY: a mark never touches the sleep detector or the night
-    /// boundaries on this screen; it's a record for later tap-driven sleep bounds + calibration.
-    @ViewBuilder
-    private var sleepMarkCard: some View {
-        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            SectionHeader("Sleep marks", overline: "Tap to log", trailing: "Phase 1")
-            NoopCard(tint: StrandPalette.restColor) {
-                VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
-                    Text("Tap when you're heading to bed or when you wake. Each tap is logged with the time — it doesn't change tonight's detected sleep.")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: NoopMetrics.gap) {
-                        // Routed through the unified NoopButton system so the two marks sit identically
-                        // (sentence-case label, leading icon at 8pt, controlHeight=48, no glow).
-                        NoopButton("Going to sleep", systemImage: "moon.zzz.fill",
-                                   kind: .secondary, fullWidth: true) { logMark(.bedtime) }
-                            .accessibilityLabel("Log going to sleep")
-
-                        NoopButton("I'm awake", systemImage: "sun.max.fill",
-                                   kind: .secondary, fullWidth: true) { logMark(.wake) }
-                            .accessibilityLabel("Log waking up")
-                    }
-                    if let lastMark {
-                        Text(lastMark.confirmation)
-                            .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.restColor)
-                            .transition(.opacity)
-                            .accessibilityLabel(lastMark.confirmation)
-                    }
-                }
-            }
-        }
-        // A success haptic lands when a new mark is captured (value-driven, not per-tap), matching the
-        // app's sparse tactile vocabulary. No-op on macOS.
-        .strandHaptic(.success, trigger: lastMark?.tsMs ?? 0)
-    }
-
-    /// Persist + log a tapped mark. Optimistically shows the confirmation immediately, fires the
-    /// haptic via `lastMark`, appends the human-readable strap-log line, then writes the metric-series
-    /// row through the repo's live store handle (no new Repository API, no schema change). The write is
-    /// idempotent by (deviceId, day, key). (#461)
-    private func logMark(_ type: SleepMarkType) {
-        let mark = SleepMark(type: type)
-        withAnimation(.easeOut(duration: 0.2)) { lastMark = mark }
-        // The shareable strap log is the human-readable surface that lands in a debug export.
-        live.append(log: mark.logLine)
-        Task {
-            guard let store = await repo.storeHandle() else { return }
-            try? await store.upsertMetricSeries([mark.metricPoint], deviceId: repo.deviceId)
-        }
-    }
+    //
+    // Extracted to the `SleepMarkCard` leaf at the foot of this file. It owns its OWN `@EnvironmentObject
+    // var live` (it appends to the shareable strap log) + `repo`, plus the `lastMark` confirmation state,
+    // so SleepView itself no longer observes LiveState and a 1 Hz HR tick can't re-render this body. The
+    // card renders byte-for-byte what the inline `sleepMarkCard` did (same copy, buttons, haptic, layout).
 
     // MARK: - 1. HERO — stage breakdown
 
@@ -1924,6 +1874,88 @@ struct SleepView: View {
         f.dateFormat = "yyyy-MM-dd"
         return f
     }()
+}
+
+// MARK: - Live-observing leaf subviews (scroll-stutter isolation)
+//
+// SleepView itself does NOT observe `LiveState` (a connected strap publishes at ~1 Hz, which would
+// re-evaluate the heavy Sleep body on every tick). These two small leaves each hold their OWN
+// `@EnvironmentObject var live`, so a live tick re-renders only the mark card / syncing note — never
+// the hero hypnogram, the stage chart, the metric grid or the trends. They render byte-for-byte what
+// the inline code did before the extraction (mirrors the Today leaf-scoping pattern).
+
+/// The "going to sleep / I'm awake" sleep-mark card (#461, Phase 1). Tapping logs a timestamped mark —
+/// persisted to the `sleep_mark` metric series AND appended to the shareable strap log — then confirms
+/// with a haptic and a transient line. LOGGING ONLY: a mark never touches the sleep detector or the
+/// night boundaries. Owns `live` (it appends to the strap log) + `repo` (the metric-series write) and
+/// the `lastMark` confirmation state, so its strap-log write keeps working without SleepView observing.
+private struct SleepMarkCard: View {
+    @EnvironmentObject private var repo: Repository
+    @EnvironmentObject private var live: LiveState
+
+    /// The most recent sleep-mark the user tapped, shown as a transient confirmation line under the
+    /// two buttons. Drives the SwiftUI haptic landing too. LOGGING-ONLY: a mark never feeds the sleep
+    /// detector — it's persisted to the metric series + strap log. (#461)
+    @State private var lastMark: SleepMark?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+            SectionHeader("Sleep marks", overline: "Tap to log", trailing: "Phase 1")
+            NoopCard(tint: StrandPalette.restColor) {
+                VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
+                    Text("Tap when you're heading to bed or when you wake. Each tap is logged with the time — it doesn't change tonight's detected sleep.")
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: NoopMetrics.gap) {
+                        // Routed through the unified NoopButton system so the two marks sit identically
+                        // (sentence-case label, leading icon at 8pt, controlHeight=48, no glow).
+                        NoopButton("Going to sleep", systemImage: "moon.zzz.fill",
+                                   kind: .secondary, fullWidth: true) { logMark(.bedtime) }
+                            .accessibilityLabel("Log going to sleep")
+
+                        NoopButton("I'm awake", systemImage: "sun.max.fill",
+                                   kind: .secondary, fullWidth: true) { logMark(.wake) }
+                            .accessibilityLabel("Log waking up")
+                    }
+                    if let lastMark {
+                        Text(lastMark.confirmation)
+                            .font(StrandFont.footnote)
+                            .foregroundStyle(StrandPalette.restColor)
+                            .transition(.opacity)
+                            .accessibilityLabel(lastMark.confirmation)
+                    }
+                }
+            }
+        }
+        // A success haptic lands when a new mark is captured (value-driven, not per-tap), matching the
+        // app's sparse tactile vocabulary. No-op on macOS.
+        .strandHaptic(.success, trigger: lastMark?.tsMs ?? 0)
+    }
+
+    /// Persist + log a tapped mark. Optimistically shows the confirmation immediately, fires the
+    /// haptic via `lastMark`, appends the human-readable strap-log line, then writes the metric-series
+    /// row through the repo's live store handle (no new Repository API, no schema change). The write is
+    /// idempotent by (deviceId, day, key). (#461)
+    private func logMark(_ type: SleepMarkType) {
+        let mark = SleepMark(type: type)
+        withAnimation(.easeOut(duration: 0.2)) { lastMark = mark }
+        // The shareable strap log is the human-readable surface that lands in a debug export.
+        live.append(log: mark.logLine)
+        Task {
+            guard let store = await repo.storeHandle() else { return }
+            try? await store.upsertMetricSeries([mark.metricPoint], deviceId: repo.deviceId)
+        }
+    }
+}
+
+/// The "Syncing strap history…" note, shown only while a historical offload is running (#77). Owns the
+/// `LiveState` observation so the chunk count ticks without re-rendering the rest of the Sleep screen.
+private struct SleepSyncingNote: View {
+    @EnvironmentObject private var live: LiveState
+    var body: some View {
+        if live.backfilling { SyncingHistoryNote(chunks: live.syncChunksThisSession) }
+    }
 }
 
 // MARK: - Diagonal-hatch track (WHOOP "typical range" context)

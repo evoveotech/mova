@@ -128,6 +128,14 @@ public struct OverviewHRChart: View {
     /// against a stable anchor instead of compounding each frame.
     @State private var gestureAnchorDomain: ClosedRange<Date>? = nil
 
+    /// PERF: the 24h HR line can carry hundreds of samples — more than the ~360pt plot has pixels, so most
+    /// are sub-pixel pure draw cost. This is the point set actually handed to the line/area marks:
+    /// full resolution in the Deep Timeline (where the user pinches into sub-windows), else
+    /// min/max-per-bucket down to ~the plot pixel width. Min/max bucketing keeps every visible spike, so
+    /// the static Today chart is pixel-identical. Computed ONCE in `init` (not per body/hover eval) so
+    /// it's memoized on `points`; hover / markers / accessibility stay on the full `points`.
+    private let displayPoints: [TrendPoint]
+
     /// Smallest zoom window we allow (1 minute) — past this the line is just two points and pinch jitters.
     public static let minZoomSpan: TimeInterval = 60
 
