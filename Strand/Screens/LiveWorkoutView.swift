@@ -50,10 +50,7 @@ struct LiveWorkoutView: View {
                 ForEach(Array(cards.enumerated()), id: \.offset) { index, card in
                     card.staggeredAppear(index: index)
                 }
-                // Live-observing leaf: renders the sensor row (and its entrance stagger) only when a
-                // standard fitness sensor is feeding metrics, refreshing on its own packets without
-                // re-rendering the HR hero / effort gauge above (scroll-stutter isolation).
-                SensorRowIfPresent()
+                if live.hasSensorMetrics { sensorRow.staggeredAppear(index: 5) }
                 Spacer(minLength: NoopMetrics.space3)
                 endButton
             }
