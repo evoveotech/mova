@@ -204,9 +204,10 @@ fun TodayScreen(
     var footer by remember { mutableStateOf(TodayFooterState()) }
     // rememberSaveable (not plain remember): the bottom-tab NavHost (AppRoot) navigates with
     // saveState/restoreState, which only restores rememberSaveable-backed state. With plain remember a
-    // tab-away wiped the chosen day back to 0, so on return the dashboard "shifted" off the day the user was
-    // looking at (#614 follow-up). Persisting it across the save/restore keeps the chosen day put. The
-    // #605/#739 auto-land guard is a separate process-lifetime flag (todayDidAutoLandThisLaunch below).
+    // tab-away wiped this back to 0 AND reset didAutoLandLatest below, so on return the #605 auto-land
+    // re-fired and re-landed on an older day with data — the date "shifted" on app-switch/resume (#614
+    // follow-up). Persisting both across the save/restore keeps the chosen day put. iOS is unaffected
+    // (its @State in a live TabView survives), so this is Android-only.
     var selectedDayOffset by rememberSaveable { mutableIntStateOf(0) }
     // Anchor offset-0 to the LOGICAL day (rolls at 04:00 local), so between midnight and 4am "Today"
     // still resolves to the prior calendar day's banked row instead of an empty new-calendar-day row
@@ -216,7 +217,10 @@ fun TodayScreen(
     // or a strap mid-backfill whose newest banked day is older than today), land on the most recent day
     // that DOES have data instead of an empty graph. One-shot via the guard, so the user can chevron back
     // to today freely. Parity with the iOS dashboard + the Deep Timeline's open-on-latest (#597).
-    var didAutoLandLatest by remember { mutableStateOf(false) }
+    // rememberSaveable so the one-shot guard SURVIVES a tab-away/restore (see selectedDayOffset note):
+    // once the auto-land has run (or the user has chevroned), it must stay "done" across the NavHost
+    // save/restore, otherwise it re-fires on return and overrides the day the user is looking at (#614).
+    var didAutoLandLatest by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(days) {
         if (didAutoLandLatest || selectedDayOffset != 0) return@LaunchedEffect
         val zone = ZoneId.systemDefault()
@@ -952,6 +956,7 @@ fun TodayScreen(
                 importedStepsForDay = importedStepsForDay,
                 estimatedStepsForDay = stepsEstForDay,
                 restScore = restScoreForDay,
+                restSpark = restCompositeSpark,
                 enabledMetrics = enabledKeyMetrics,
                 isToday = selectedDayOffset == 0,
                 onScoreInfo = openGuide,

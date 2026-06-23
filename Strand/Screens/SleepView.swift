@@ -1531,15 +1531,16 @@ struct SleepView: View {
         let lastIndex = max(navDays.count - 1, 0)
         let title: LocalizedStringKey = nightOffset == 0 ? "Last night"
             : (nightOffset == 1 ? "1 night ago" : "\(nightOffset) nights ago")
-        HStack(spacing: NoopMetrics.cardInnerSpacing) {
-            Button { if nightOffset < lastIndex { nightOffset += 1 } } label: {
-                Image(systemName: "chevron.left")
-                    .font(StrandFont.headline)
-                    .foregroundStyle(nightOffset >= lastIndex ? StrandPalette.textTertiary : StrandPalette.accent)
-            }
-            .buttonStyle(.plain)
-            .disabled(nightOffset >= lastIndex)
-            .accessibilityLabel("Previous night")
+        VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
+            HStack(spacing: NoopMetrics.cardInnerSpacing) {
+                Button { if nightOffset < lastIndex { nightOffset += 1 } } label: {
+                    Image(systemName: "chevron.left")
+                        .font(StrandFont.headline)
+                        .foregroundStyle(nightOffset >= lastIndex ? StrandPalette.textTertiary : StrandPalette.accent)
+                }
+                .buttonStyle(.plain)
+                .disabled(nightOffset >= lastIndex)
+                .accessibilityLabel("Previous night")
 
                 SectionHeader(title, overline: "Sleep", trailing: trailing)
 
