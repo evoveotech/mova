@@ -28,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -153,30 +152,28 @@ private fun androidx.compose.foundation.lazy.LazyListScope.StressContent(
     //     (the needle/semicircle gauge is gone, matching the iOS redesign: a big WHITE
     //     CountUpText value with "of 3" + the band word beside it, over a band-tinted
     //     PipBar on the 0…3 scale. Flat, crisp, no needle, no gauge, no glow, no scenic).
-    item { StressHeroCard(model, modifier = Modifier.staggeredAppear(0)) }
+    StressHeroCard(model, modifier = Modifier.staggeredAppear(0))
 
     // 2 · Today's markers — uniform fixed-height tiles, two-up.
-    item {
-        Column(
-            modifier = Modifier.staggeredAppear(1),
-            verticalArrangement = Arrangement.spacedBy(Metrics.gap),
-        ) {
-            SectionHeader("Today", overline = "Markers", trailing = "vs 30-day baseline")
-            StressTiles(model)
-        }
+    Column(
+        modifier = Modifier.staggeredAppear(1),
+        verticalArrangement = Arrangement.spacedBy(Metrics.gap),
+    ) {
+        SectionHeader("Today", overline = "Markers", trailing = "vs 30-day baseline")
+        StressTiles(model)
     }
 
     // 3 · Today's intraday timeline — when in the day stress ran high, + a passive Breathe
     //     suggestion when the recent hours stay elevated.
     if (daytime != null && daytime.scored.isNotEmpty()) {
-        item { StressDaytimeSection(daytime, onBreathe, modifier = Modifier.staggeredAppear(2)) }
+        StressDaytimeSection(daytime, onBreathe, modifier = Modifier.staggeredAppear(2))
     }
 
     // 4 · Trend over the chosen window.
-    item { StressTrendSection(model, modifier = Modifier.staggeredAppear(3)) }
+    StressTrendSection(model, modifier = Modifier.staggeredAppear(3))
 
     // 5 · Transparency — how the number is built.
-    item { StressMethodologyCard(model, modifier = Modifier.staggeredAppear(4)) }
+    StressMethodologyCard(model, modifier = Modifier.staggeredAppear(4))
 }
 
 // MARK: - 1 · Hero — the NOOP count-up PipBar (the needle/speedometer is gone)

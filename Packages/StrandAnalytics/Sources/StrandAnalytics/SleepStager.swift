@@ -1580,8 +1580,7 @@ public enum SleepStager {
     /// using the exact predicates and precedence of `classifyOne` so the diagnostic can never diverge
     /// from the real classifier. Read-only. (#688)
     static func remRejectReason(_ f: EpochFeatures, hrLo: Double?, hrHi: Double?,
-                                rmssdHi: Double?, hrvarHi: Double?, rrvHi: Double?, rrvLo: Double?,
-                                cardiacSparse: Bool = false) -> REMRejectReason {
+                                rmssdHi: Double?, hrvarHi: Double?, rrvHi: Double?, rrvLo: Double?) -> REMRejectReason {
         // Mirror classifyOne's derived predicates exactly.
         let hasHR = f.hr.isFinite
         let hrLow = hasHR && hrLo != nil && f.hr <= hrLo!
@@ -1589,7 +1588,6 @@ public enum SleepStager {
         let parasympOK = (!f.rmssd.isFinite) || (rmssdHi != nil && f.rmssd >= rmssdHi!)
         let hrvarHigh = f.hrVar.isFinite && hrvarHi != nil && f.hrVar >= hrvarHi!
         let cardiacActivated = hrHigh || hrvarHigh
-        let cardiacActivatedForWake = cardiacSparse ? hrHigh : cardiacActivated
         let rrvIrregular = f.rrv.isFinite && rrvHi != nil && f.rrv >= rrvHi!
         let rrvRegular = (!f.rrv.isFinite) || (rrvLo != nil && f.rrv <= rrvLo!)
         let still = f.moveFrac <= stageStillMoveFrac
@@ -1597,7 +1595,7 @@ public enum SleepStager {
 
         // classifyOne precedence: WAKE, then DEEP, then REM (then REM fallback), else LIGHT.
         // An epoch that wins WAKE or DEEP was never a REM candidate.
-        if moving && (cardiacActivatedForWake || !hasHR) { return .wonOtherStage }     // → wake
+        if moving && (cardiacActivated || !hasHR) { return .wonOtherStage }     // → wake
         if still && parasympOK && hrLow && rrvRegular { return .wonOtherStage } // → deep
         // From here the epoch did NOT win wake/deep; it is either REM or falls through to LIGHT.
         if still && cardiacActivated && rrvIrregular { return .remEligible }
@@ -1646,7 +1644,6 @@ public enum SleepStager {
         let hrvarHi = percentile(sleepFeats.map { $0.hrVar }, stageHRVarHighPct)
         let rrvHi = percentile(sleepFeats.map { $0.rrv }, stageRRVHighPct)
         let rrvLo = percentile(sleepFeats.map { $0.rrv }, stageRRVLowPct)
-        let cardiacSparse = isCardiacSparse(sleepFeats)
 
         // Classify + post-process exactly as stageSession does, so we explain the SAME hypnogram.
         let labels = classifyEpochs(feats)
@@ -1666,8 +1663,7 @@ public enum SleepStager {
             if f.rrv.isFinite { respChannelPresent = true }
             // Per-epoch REM reason at the raw classifier seam (pre-smoothing) — the funnel's mouth.
             switch remRejectReason(f, hrLo: hrLo, hrHi: hrHi, rmssdHi: rmssdHi,
-                                   hrvarHi: hrvarHi, rrvHi: rrvHi, rrvLo: rrvLo,
-                                   cardiacSparse: cardiacSparse) {
+                                   hrvarHi: hrvarHi, rrvHi: rrvHi, rrvLo: rrvLo) {
             case .remEligible:           remAtClassify += 1
             case .wonOtherStage:         wonOtherStage += 1
             case .notStill:              blockedNotStill += 1

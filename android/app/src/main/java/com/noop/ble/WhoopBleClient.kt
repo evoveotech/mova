@@ -1147,6 +1147,15 @@ class WhoopBleClient(
     /** #126 false-alarm guard: CONSECUTIVE console-only completed syncs, so the "clock has lost sync"
      *  banner only fires on sustained emptiness, not a single transient empty cycle on a healthy strap. */
     private val emptySyncTracker = EmptySyncTracker()
+    /** #617 bond-loop detector: tracks consecutive bond-then-quick-timeout cycles on a WHOOP 4. When it
+     *  trips, the client surfaces the existing re-pair guide ([LiveState.reconnectGuide]) instead of
+     *  looping silently. Reset on a user-initiated disconnect; the streak is otherwise broken naturally by
+     *  any healthy (non-quick-timeout) disconnect. Twin of macOS BLEManager.postBondLoop. */
+    private val postBondLoop = PostBondTimeoutLoopDetector()
+    /** Wall time (System.currentTimeMillis) the encrypted bond was established this connection, to
+     *  measure how soon a drop follows the bond (the #617 bond-loop tell). null until bonded; cleared on
+     *  disconnect after the detector reads it. Twin of macOS BLEManager.bondedAt. */
+    private var bondedAtMs: Long? = null
     /** #580: tracks CONSECUTIVE empty 5/MG offloads so a 5/MG whose firmware serves no history (but streams
      *  live HR fine) reads as "history sync experimental on 5.0" instead of a sync error, and the 120s
      *  bounce loop backs off while live HR is flowing. Reset on connect / a banking offload. Twin of macOS. */
@@ -1416,8 +1425,7 @@ class WhoopBleClient(
         // A user-initiated teardown is a clean slate: clear the #617 bond-loop streak so the next (manual)
         // reconnect starts fresh rather than inheriting old suspicion. Twin of macOS disconnect().
         postBondLoop.reset()
-        // #711: a user-initiated teardown resolves the re-pair guide (no longer looping).
-        _state.value = _state.value.copy(scanning = false, statusNote = null, reconnectGuide = null)
+        _state.value = _state.value.copy(scanning = false, statusNote = null)
         // disconnect() can throw on a dead binder (radio off, #314). If it does, the OS won't deliver
         // onConnectionStateChange(DISCONNECTED), so tear down directly instead of crashing.
         try {

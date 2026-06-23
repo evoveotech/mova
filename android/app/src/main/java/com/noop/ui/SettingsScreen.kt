@@ -367,12 +367,6 @@ fun SettingsScreen(vm: AppViewModel) {
     var rhythmEnabled by remember { mutableStateOf(RhythmConsent.isEnabled(context)) }
     var coachSignals by remember { mutableStateOf(NoopPrefs.coachSignals(context)) }
     var autoDetectWorkouts by remember { mutableStateOf(NoopPrefs.autoDetectWorkouts(context)) }
-    // Keep the screen on during a manual workout recording (#703), default OFF. The live-workout
-    // screen reads this same "workoutKeepScreenOn" key. String shared verbatim with the iOS/Mac twin
-    // (AppStorage "workoutKeepScreenOn"). Read/written inline against the shared prefs store.
-    var workoutKeepScreenOn by remember {
-        mutableStateOf(NoopPrefs.of(context).getBoolean("workoutKeepScreenOn", false))
-    }
 
     // Scheduled debug export (#510) — the daily auto-export toggle + time-of-day. The settings object is
     // its own SharedPreferences store; SharedPreferences isn't reactive, so the Switch + TimeChip mirror
@@ -1595,16 +1589,6 @@ fun SettingsScreen(vm: AppViewModel) {
                     onCheckedChange = {
                         autoDetectWorkouts = it
                         NoopPrefs.setAutoDetectWorkouts(context, it)
-                    },
-                )
-                RowDivider()
-                ToggleRow(
-                    title = "Keep screen on during a workout",
-                    detail = "Holds the screen awake while you're recording a workout, so your live heart rate stays visible without the phone dimming. Only applies during a recording — the screen sleeps normally the rest of the time. Leaving it on does use a bit more battery, and means your unlocked screen stays visible for the whole workout, so flip it off if that's a concern.",
-                    checked = workoutKeepScreenOn,
-                    onCheckedChange = {
-                        workoutKeepScreenOn = it
-                        NoopPrefs.of(context).edit().putBoolean("workoutKeepScreenOn", it).apply()
                     },
                 )
                 RowDivider()

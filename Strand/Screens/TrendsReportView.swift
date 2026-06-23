@@ -219,7 +219,7 @@ struct TrendsReportPage: View {
         ZStack(alignment: .leading) {
             RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous)
                 .fill(StrandPalette.surfaceRaised)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: NoopMetrics.space1) {
                 HStack(alignment: .firstTextBaseline) {
                     BrandMark(size: 22)
                     Text("NOOP").font(StrandFont.overline).tracking(StrandFont.overlineTracking)
@@ -498,20 +498,7 @@ struct TrendsReportSheet: View {
                 NoopButton(exporting ? "Preparing…" : "Export PDF",
                            systemImage: "square.and.arrow.up", kind: .primary, fullWidth: true) {
                     export(rpt)
-                } label: {
-                    Label(exporting ? "Preparing…" : "Export PDF", systemImage: "square.and.arrow.up")
-                        // WHOOP primary action — solid blue accent fill, white ink, no gold.
-                        .font(StrandFont.body.weight(.bold))
-                        .foregroundStyle(.white)
-                        .padding(.vertical, 11).padding(.horizontal, 18)
-                        .frame(maxWidth: .infinity)
-                        .background(
-                            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                                .fill(StrandPalette.accent)
-                        )
-                        .opacity(exporting ? 0.6 : 1)
                 }
-                .buttonStyle(.plain)
                 .disabled(exporting)
 
                 Text("Tip: the share sheet can save the PDF to Files, AirDrop it, or send it on.")

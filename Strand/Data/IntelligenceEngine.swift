@@ -124,7 +124,7 @@ final class IntelligenceEngine: ObservableObject {
     /// SAME span the floor came from, so the two numbers are directly comparable). Empty in-bed → nightMean
     /// is "nil". Counts/bpm only — no timestamps or PII. Pure so it's unit-tested directly and is the SAME
     /// line `analyzeRecent` ships. Byte-identical to the Android `rhrFloorMeanLogLine`.
-    nonisolated static func rhrFloorMeanLogLine(day: String, floor: Int, inBedBpms: [Int]) -> String {
+    static func rhrFloorMeanLogLine(day: String, floor: Int, inBedBpms: [Int]) -> String {
         let meanLog: String = inBedBpms.isEmpty ? "nil"
             : String(Int((Double(inBedBpms.reduce(0, +)) / Double(inBedBpms.count)).rounded()))
         return "rhr day=\(day) floor=\(floor) nightMean=\(meanLog) inBedSamples=\(inBedBpms.count) "
@@ -453,7 +453,23 @@ final class IntelligenceEngine: ObservableObject {
             nightlyRhrByDay[res.daily.day] = res.daily.restingHr.map(Double.init)
             nightlyRespByDay[res.daily.day] = res.daily.respRateBpm
             nightlySkinByDay[res.daily.day] = res.nightlySkinTempC
-            if let line = scan.rhrLine { diagnosticSink?(line) }
+            // ── RHR floor-vs-mean diagnostic (#691) ────────────────────────────────────────────────
+            // Make the recurring "NOOP's resting HR reads LOWER than my sleeping-HR app" reports
+            // explainable from the strap log instead of a guess. The two numbers measure different
+            // things BY DESIGN, not a bug: NOOP's `restingHr` is the WHOOP-style FLOOR (the lowest
+            // sustained 5-min in-bed level — SleepStager picks the min 5-min rolling-mean HR per session,
+            // and the day takes the .min() across them), whereas a "sleeping HR" app reports the night
+            // MEAN over the whole asleep span. The mean always sits above the floor, so NOOP looking
+            // lower is correct. Log BOTH so a report ships proof of the gap. Mean is computed over the
+            // SAME matched in-bed span the floor came from (so they're directly comparable); a night
+            // with no banked floor (no matched sleep) logs nil and the line is skipped. Logging only —
+            // no scoring change. Counts/bpm only; no timestamps or PII (LiveState.append also scrubs).
+            if let floor = res.daily.restingHr {
+                let inBedBpms = hr.filter { s in
+                    res.cachedSleep.contains { s.ts >= $0.startTs && s.ts < $0.endTs }
+                }.map { $0.bpm }
+                diagnosticSink?(Self.rhrFloorMeanLogLine(day: res.daily.day, floor: floor, inBedBpms: inBedBpms))
+            }
             scoredNights.append((daily: res.daily, strain: res.strain, cachedSleep: res.cachedSleep,
                                  workouts: res.workouts, nightlySkin: res.nightlySkinTempC,
                                  sessionMotion: res.sessionMotionByStart))

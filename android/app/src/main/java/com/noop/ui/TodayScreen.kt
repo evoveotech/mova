@@ -91,7 +91,6 @@ import androidx.compose.ui.window.DialogProperties
 import android.app.DatePickerDialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.analytics.Baselines
-import com.noop.analytics.BatteryEstimator
 import com.noop.analytics.HydrationGoal
 import com.noop.analytics.HydrationStore
 import com.noop.analytics.ReadinessEngine
@@ -173,13 +172,6 @@ fun TodayScreen(
     onOpenUpdates: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onOpenHydration: () -> Unit = {},
-    // #706/#684: the "Your cards" dashboard rows are tappable on iOS but only Hydration navigated on Android.
-    // These push each card's detail (Stress card -> Stress; the overnight vitals + Fitness age / Vitality ->
-    // Health; Sleep -> Sleep), matching the iOS pinnedCardRow destinations. Defaulted to no-ops so the call
-    // site stays compiling; AppRoot binds them to nav.navigate(...) like onOpenHydration.
-    onOpenStress: () -> Unit = {},
-    onOpenHealth: () -> Unit = {},
-    onOpenSleep: () -> Unit = {},
 ) {
     val today by viewModel.today.collectAsStateWithLifecycle()
     val alert by viewModel.healthAlert.collectAsStateWithLifecycle()
@@ -320,40 +312,6 @@ fun TodayScreen(
         }.getOrNull()
     }
 
-    // #713 — strap battery runtime estimate ("~X left") for the Data-sources battery row. The battery lane
-    // banks a SoC time series; here we read it and run the SHARED BatteryEstimator (the iOS twin computes the
-    // same value off LiveState.batteryEstimate). Rated-life fallback is chosen by strap generation: WHOOP 5/MG
-    // gets the ~12-day figure, WHOOP 4.0 the ~4.5-day one. Recomputed when the banked series grows (a new
-    // reading lands ~every 8 min), when the link comes/goes, or when the strap generation resolves. Charging
-    // hides it (no "X left" while topping up); a too-short discharge run returns null and the badge shows just
-    // the %. Display rule: hours < 48 -> "~Nh left", else "~N days left"; null hides the estimate.
-    var batteryEstimateText by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(liveSnap.connected, liveSnap.batteryPct, liveSnap.whoop5, liveSnap.charging) {
-        batteryEstimateText = if (!liveSnap.connected || liveSnap.charging == true) {
-            null
-        } else {
-            runCatching {
-                val now = System.currentTimeMillis() / 1000
-                // A wide window: SoC readings are sparse (~8 min apart), so a few days back is plenty for the
-                // estimator to find the trailing discharge run and still cheap to load.
-                val from = now - 14L * 86_400
-                val samples = viewModel.repo.batterySamples("my-whoop", from, now, limit = 2_000)
-                    .mapNotNull { s -> s.soc?.let { s.ts to it } }
-                val rated = if (liveSnap.whoop5) BatteryEstimator.ratedLifeHoursWhoop5
-                            else BatteryEstimator.ratedLifeHoursWhoop4
-                BatteryEstimator.estimate(samples, rated)?.let { est ->
-                    val hours = est.hoursRemaining
-                    if (!hours.isFinite() || hours <= 0.0) null
-                    else if (hours < 48) "~${hours.roundToInt()}h left"
-                    else {
-                        val daysLeft = (hours / 24).roundToInt()
-                        "~$daysLeft day${if (daysLeft == 1) "" else "s"} left"
-                    }
-                }
-            }.getOrNull()
-        }
-    }
-
     // The latest active-energy figure (kcal) for the Calories card — the newest non-null activeKcal across
     // the Apple-side daily aggregates, mirroring the Today Calories tile. Null hides the card's value.
     var latestActiveKcal by remember { mutableStateOf<Double?>(null) }
@@ -373,10 +331,6 @@ fun TodayScreen(
     // Both are loaded off the main thread and re-read as the day's data grows; SharedPreferences isn't
     // reactive, so the toggle is read once into local state.
     val hydrationEnabled = remember { NoopPrefs.hydrationTracking(context) }
-    // Day-cycle scene backdrop (#698). Default ON. When off, Today drops the SceneScreenBackground and
-    // the scaffold paints the plain dark surface canvas instead. SharedPreferences isn't reactive, so
-    // this is read once into local state (mirrors iOS @AppStorage in TodayView).
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
     var hydrationTotalMl by remember { mutableStateOf(0.0) }
     LaunchedEffect(days, hydrationEnabled) {
         hydrationTotalMl = if (hydrationEnabled) {
@@ -723,40 +677,15 @@ fun TodayScreen(
         // dark scrim so the white header text stays legible. The cards float OVER it on the flat canvas
         // below. Replaces the in-card hero scene (removed from the hero Box below). Mirrors iOS TodayView
         // passing `topBackground: AnyView(SceneScreenBackground())`. No glow.
-        // #698 — gated on the "Day-cycle background" setting (default ON). Off passes null, so the scaffold
-        // paints the plain dark surface canvas instead, mirroring iOS's `showDayCycleBackground ? ... : nil`.
-        topBackground = if (showDayCycleBackground) { { SceneScreenBackground() } } else null,
+        topBackground = { SceneScreenBackground() },
     ) {
-        // Compact top bar: profile/settings avatar (leading) · ‹ day-nav › (centred, bold, tap-to-pick)
-        // · bell → + (trailing cluster). Replaces the big title + the standalone full-width
-        // day-selector pill (WHOOP-style). The strap-battery reading lives on the dashboard Sources row
-        // (#57 — the header badge that duplicated it overlapped the day-nav label). The day-nav label is
-        // driven by THIS screen's own selectedDayOffset/selectedDay (not DayNavBar's internal
-        // LocalDate.now()) so the header label and the data day never drift. The night-streak chip is
-        // dropped (no iOS equivalent).
-        TodayTopBar(
-            dayLabel = dayNavShortLabel(selectedDayOffset, selectedDay),
-            selectedDay = selectedDay,
-            canGoNewer = selectedDayOffset > 0,
-            onOlder = { selectedDayOffset += 1 },
-            onNewer = { if (selectedDayOffset > 0) selectedDayOffset -= 1 },
-            onPickDay = { offset -> selectedDayOffset = offset },
-            updateStore = updateStore,
-            onOpenUpdates = onOpenUpdates,
-            onQuickActions = onQuickActions,
-            onOpenSettings = onOpenSettings,
-        )
-
-        // Recording status (COMPONENT 3): an honest "is it actually working?" chip — Recording while the
-        // strap is connected and a live HR is streaming, else "Last synced Xm ago" from the last offload,
-        // else "Not recording" (tap to connect). Today only — a past day isn't "recording". The minute
-        // count reads from the BLE lastSyncAt; recomputed against the wall clock each emission.
-        if (selectedDayOffset == 0) {
-            // #580 — a connected WHOOP 5/MG streaming live HR but offloading no history reads
-            // "Connected — history sync is experimental on 5.0" rather than a WHOOP-4-style
-            // "not recording"/sync-error. The client only sets this true while connected + streaming,
-            // so it overrides the honest resolver. Mirrors the Swift `recordingState` property.
-            val recordingState = if (live.connected && live.historySyncExperimental) {
+        // The header recording-status (COMPONENT 3) the top-bar light reflects: Recording while the strap
+        // is connected and a live HR is streaming, else "Last synced Xm ago" from the last offload, else
+        // "Not recording". Today only — a past day isn't "recording", so the light is omitted then.
+        // #580 — a connected WHOOP 5/MG streaming live HR but offloading no history reads "Connected"
+        // (history sync experimental on 5.0), overriding the honest resolver. Mirrors Swift `recordingState`.
+        val headerRecordingState: RecordingState? = if (selectedDayOffset == 0) {
+            if (live.connected && live.historySyncExperimental) {
                 RecordingState.HistoryExperimental
             } else {
                 recordingStateFor(
@@ -766,7 +695,8 @@ fun TodayScreen(
                     nowSec = System.currentTimeMillis() / 1000,
                 )
             }
-            RecordingStatusChip(state = recordingState, onConnect = onOpenSettings)
+        } else {
+            null
         }
 
         // Apple-style large-title top bar (iOS TodayView.todayTopBar parity): a tappable "Today ⌄" big
@@ -789,6 +719,9 @@ fun TodayScreen(
             )
         }
         }
+
+        // Design Reset (iOS parity): the "New here?" first-run card is off the Today dashboard for the
+        // clean look — the scoring guide stays reachable from the i on each score and in Settings.
 
         // Design Reset (iOS parity): the "New here?" first-run card is off the Today dashboard for the
         // clean look — the scoring guide stays reachable from the i on each score and in Settings.
@@ -853,7 +786,6 @@ fun TodayScreen(
         // to a screen-level `SceneScreenBackground` and the hero dropped `.sceneHeroBackground()`. No
         // in-card scene here, and no rounded clip (a flat hero on the screen-level backdrop). The Charge
         // ring value reads WHITE (GlowRing's centre label) with a charge-green arc, matching the iOS source.
-        item {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -877,7 +809,6 @@ fun TodayScreen(
                 onScoreInfo = openGuide,
             )
         }
-        }
 
         // YOUR CARDS — the user-customisable dashboard (WHOOP "My Dashboard"). Surfaces a persisted,
         // reorderable selection of metric cards as flat WHOOP metric rows (leading icon + UPPERCASE label +
@@ -887,7 +818,6 @@ fun TodayScreen(
         // When Hydration tracking is OFF the card is hidden even if it sits in the saved selection (the
         // editor still offers it, so the choice persists), keeping the opt-in feature fully invisible until
         // enabled. Mirrors the iOS yourCardsSection hydration gate.
-        item {
         val visibleDashboardCards = enabledDashboardCards.filter {
             it != DashboardCard.HYDRATION || hydrationEnabled
         }
@@ -910,26 +840,20 @@ fun TodayScreen(
                 hydrationTotalMl = hydrationTotalMl,
                 hydrationGoalMl = hydrationGoalMl,
                 onOpenHydration = onOpenHydration,
-                onOpenStress = onOpenStress,
-                onOpenHealth = onOpenHealth,
-                onOpenSleep = onOpenSleep,
                 onCustomise = { showDashboardEditor = true },
             )
-        }
         }
 
         // The plain-English read-out — the Charge-tinted Synthesis card with a WHITE headline — carries the
         // greeting + the SOLID/CALIBRATING data-confidence pill in its top-right. Mirrors the iOS Synthesis
         // InsightCard. Carries the last scored day's read at the rollover (#543) so it doesn't blank to
         // "No Data". Staggered in as index 2.
-        item {
         Box(modifier = Modifier.fillMaxWidth().staggeredAppear(2)) {
             SynthesisHeroCard(
                 day = displayMetric,
                 recoveryCalibration = recoveryCalibration,
                 carriedDay = lastScoredRecoveryDay,
             )
-        }
         }
 
         // Provenance (COMPONENT 4) now rides UNDER each hero ring as a per-metric badge (Charge names the
@@ -975,10 +899,8 @@ fun TodayScreen(
         // the big RecoveryRing card (which used to carry them) is gone. Mirrors the iOS metric rows.
         // Carries the last scored day's vitals (with a "Last night · <date>" footnote) at the rollover so
         // they don't blank to "No Data" while live HR ticks (#543). Staggered in as index 3.
-        item {
         Box(modifier = Modifier.fillMaxWidth().staggeredAppear(3)) {
             HeroMetricRows(day = displayMetric, carriedDay = lastScoredRecoveryDay)
-        }
         }
 
         // CONTRIBUTORS (README screen #5, recovery detail) — what drove today's Charge, as labelled
@@ -1014,10 +936,8 @@ fun TodayScreen(
                 Text("Edit", style = NoopType.footnote)
             }
         }
-        }
         // Key Metrics grid, HR trend and Workouts each stagger in as the lower main sections (indices 4–6),
         // mirroring iOS's `.staggeredAppear` on metricsSection / heartRateTrendSection / workoutsSection.
-        item {
         Box(modifier = Modifier.fillMaxWidth().staggeredAppear(4)) {
             MetricGrid(
                 d = displayMetric,
@@ -1032,28 +952,22 @@ fun TodayScreen(
                 importedStepsForDay = importedStepsForDay,
                 estimatedStepsForDay = stepsEstForDay,
                 restScore = restScoreForDay,
-                restSpark = restCompositeSpark,
                 enabledMetrics = enabledKeyMetrics,
                 isToday = selectedDayOffset == 0,
                 onScoreInfo = openGuide,
             )
         }
-        }
-        item {
         Box(modifier = Modifier.fillMaxWidth().staggeredAppear(5)) {
             HeartRateTrendCard(viewModel, days, selectedDay, todayDate, displayMetric, effortScale)
         }
-        }
-        item {
         Box(modifier = Modifier.fillMaxWidth().staggeredAppear(6)) {
             TodayWorkoutsSection(footer.recentWorkouts)
-        }
         }
         // Auto-detect workouts (MVP, opt-in, default OFF) — a NON-DESTRUCTIVE "looks like a workout?"
         // card that suggests logging a detected sustained-elevated-HR bout. Renders nothing when the
         // toggle is off or there's nothing to suggest. Save → a manual "Workout" row; × → dismissed forever.
         if (selectedDayOffset == 0) {
-            item { AutoWorkoutNudgeCard(viewModel = viewModel, days = days) }
+            AutoWorkoutNudgeCard(viewModel = viewModel, days = days)
         }
         // Honest, dismissible 12-hourly donation ask — a card in the flow, never a dialog.
         item { DonationNudgeCard() }
@@ -1955,9 +1869,6 @@ private fun YourCardsSection(
     hydrationTotalMl: Double,
     hydrationGoalMl: Int,
     onOpenHydration: () -> Unit,
-    onOpenStress: () -> Unit,
-    onOpenHealth: () -> Unit,
-    onOpenSleep: () -> Unit,
     onCustomise: () -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxWidth().staggeredAppear(2)) {
@@ -2000,41 +1911,12 @@ private fun YourCardsSection(
                         hydrationGoalMl = hydrationGoalMl,
                     ),
                     tint = dashboardCardTint(card),
-                    // #706/#684: every card now opens its detail, matching iOS. The Stress card -> Stress; the
-                    // overnight vitals (HRV / Resting HR / Respiratory / SpO₂ / Skin Temp) + Fitness age /
-                    // Vitality / Steps / Calories -> Health (the vital-signs surface, the iOS HealthView twin);
-                    // Sleep -> Sleep; Hydration -> Hydration. The whole row is the button, the chevron the hint.
-                    onClick = dashboardCardDestination(
-                        card = card,
-                        onOpenStress = onOpenStress,
-                        onOpenHealth = onOpenHealth,
-                        onOpenSleep = onOpenSleep,
-                        onOpenHydration = onOpenHydration,
-                    ),
+                    // Hydration is the one dashboard card with a detail destination; the rest are read-outs.
+                    onClick = if (card == DashboardCard.HYDRATION) onOpenHydration else null,
                 )
             }
         }
     }
-}
-
-/** The detail-screen callback a dashboard card opens when tapped, or null if it has no destination. Mirrors
- *  the iOS dashboardCardRow switch: Stress -> Stress; the overnight vitals + Fitness age / Vitality / Steps /
- *  Calories -> Health (the vital-signs hub); Sleep -> Sleep; Hydration -> Hydration. Every card resolves to a
- *  destination, so the chevron is always honest (#706/#684). */
-private fun dashboardCardDestination(
-    card: DashboardCard,
-    onOpenStress: () -> Unit,
-    onOpenHealth: () -> Unit,
-    onOpenSleep: () -> Unit,
-    onOpenHydration: () -> Unit,
-): () -> Unit = when (card) {
-    DashboardCard.STRESS -> onOpenStress
-    DashboardCard.SLEEP -> onOpenSleep
-    DashboardCard.HYDRATION -> onOpenHydration
-    // Fitness age / Vitality + every overnight vital + steps/calories share the Health detail surface.
-    DashboardCard.FITNESS_AGE, DashboardCard.VITALITY, DashboardCard.HRV, DashboardCard.RESTING_HR,
-    DashboardCard.RESPIRATORY, DashboardCard.BLOOD_OXYGEN, DashboardCard.SKIN_TEMP,
-    DashboardCard.STEPS, DashboardCard.CALORIES -> onOpenHealth
 }
 
 /** A dashboard card's WHOOP-token tint (icon + accent). Score cards take their domain colour; vitals take
@@ -2108,11 +1990,7 @@ private fun dashboardCardValue(
         DashboardCard.CALORIES ->
             withUnit(latestActiveKcal?.let { intStringGrouped(it) } ?: NO_DATA)
         DashboardCard.STRESS ->
-            // #706/#684: Stress is baseline-relative, so until the strap has banked enough worn nights to
-            // seed the 30-day RHR/HRV baseline StressScreen reads, the front card has no number to show. The
-            // old `?: NO_DATA` rendered a bare dash that read like a broken card; show the honest calibrating
-            // state instead, matching the owner's reply on #706 and the StressScreen empty/calibrating copy.
-            stress?.let { it.roundToInt().toString() } ?: STRESS_CALIBRATING
+            stress?.let { it.roundToInt().toString() } ?: NO_DATA
         DashboardCard.FITNESS_AGE ->
             withUnit(fitnessAge?.let { it.roundToInt().toString() } ?: NO_DATA)
         DashboardCard.VITALITY ->
@@ -2130,8 +2008,8 @@ private fun dashboardCardValue(
 /**
  * One WHOOP "My Dashboard" metric row: a thin-line tinted icon tile, an UPPERCASE tracked label over a grey
  * baseline caption, the big white value + small unit, and a chevron — on the flat frosted card surface (no
- * glow), tokens only. Mirrors iOS pinnedCardRow. The whole row is the tap target: when [onClick] is set it
- * pushes that card's detail (the chevron is the hint), matching iOS (#706/#684).
+ * glow), tokens only. Mirrors iOS pinnedCardRow. The Android dashboard rows carry no navigation (there's no
+ * existing per-card nav binding on this screen); the row is a read-out, matching the other Android cards.
  */
 @Composable
 private fun DashboardCardRow(
@@ -2140,8 +2018,7 @@ private fun DashboardCardRow(
     tint: Color,
     onClick: (() -> Unit)? = null,
 ) {
-    // A real number renders white; a placeholder (No Data, or the Stress calibrating state) renders dimmed.
-    val hasValue = value != NO_DATA && value != STRESS_CALIBRATING
+    val hasValue = value != NO_DATA
     Row(
         modifier = Modifier
             .fillMaxWidth()
