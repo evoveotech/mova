@@ -129,16 +129,6 @@ import kotlin.math.roundToInt
 private const val CARD_SCORES_BUILDING = "scoresBuilding"
 private const val CARD_NEW_HERE = "newHere"
 
-/** Process-lifetime guard for the #605 dashboard auto-land. A top-level var = one value per LAUNCH, which
- *  survives BOTH a recomposition AND an Activity recreation / tab-away+restore. rememberSaveable only
- *  survived the save/restore, but a full screen rebuild still re-armed the one-shot and re-snapped the
- *  dashboard back onto the strap's start day (#739). Reset only happens on a genuine fresh process. */
-private var todayDidAutoLandThisLaunch = false
-
-/** #739: only auto-land (#605) when the newest banked day is within this many days of today. Past this, the
- *  data is stale enough that jumping the dashboard there on launch is more surprising than an empty today. */
-private const val AUTO_LAND_MAX_DAYS_BACK = 14L
-
 /**
  * The minimal, stable slice of the BLE [com.noop.ble.LiveState] the Today top-level body reads. Pulled out
  * so a per-second heart-rate tick — which the body does not display numerically — produces an EQUAL value
@@ -155,12 +145,6 @@ private data class TodayLiveSnapshot(
     val syncChunksThisSession: Int,
     val historySyncExperimental: Boolean,
     val batteryPct: Double?,
-    /** True once a WHOOP 5/MG strap has been seen this session — picks the 5/MG rated-life fallback for the
-     *  battery runtime estimate (#713). Changes at most once per connection, so it doesn't reintroduce the
-     *  per-tick churn the snapshot exists to avoid. */
-    val whoop5: Boolean,
-    /** Charging hides the runtime estimate (no "X left" while topping up). Rare flips, snapshot-safe. */
-    val charging: Boolean?,
 )
 
 @Composable
@@ -196,8 +180,6 @@ fun TodayScreen(
                 syncChunksThisSession = s.syncChunksThisSession,
                 historySyncExperimental = s.historySyncExperimental,
                 batteryPct = s.batteryPct,
-                whoop5 = s.whoop5Detected,
-                charging = s.charging,
             )
         }
     }
@@ -695,13 +677,15 @@ fun TodayScreen(
         // #580 — a connected WHOOP 5/MG streaming live HR but offloading no history reads "Connected"
         // (history sync experimental on 5.0), overriding the honest resolver. Mirrors Swift `recordingState`.
         val headerRecordingState: RecordingState? = if (selectedDayOffset == 0) {
-            if (live.connected && live.historySyncExperimental) {
+            if (liveSnap.connected && liveSnap.historySyncExperimental) {
                 RecordingState.HistoryExperimental
             } else {
                 recordingStateFor(
-                    connected = live.connected,
-                    liveHeartRate = live.heartRate,
-                    lastSyncAtSec = live.lastSyncAt,
+                    connected = liveSnap.connected,
+                    // `recordingStateFor` only checks liveHeartRate for nullness (is a stream present), so
+                    // the streaming boolean is sufficient and keeps the per-second bpm tick out of this body.
+                    liveHeartRate = if (liveSnap.hrStreaming) 1 else null,
+                    lastSyncAtSec = liveSnap.lastSyncAt,
                     nowSec = System.currentTimeMillis() / 1000,
                 )
             }
@@ -988,13 +972,7 @@ fun TodayScreen(
         item { SupportRow(onSupport = onSupport) }
         // Strap battery only while the link is up AND a real reading exists — a stale % from a
         // dropped connection must not present as live (#159).
-        item {
-            TodaySourcesSection(
-                footer,
-                strapBatteryPct = if (liveSnap.connected) liveSnap.batteryPct?.roundToInt() else null,
-                strapBatteryEstimate = if (liveSnap.connected) batteryEstimateText else null,
-            )
-        }
+        TodaySourcesSection(footer, strapBatteryPct = if (liveSnap.connected) liveSnap.batteryPct?.roundToInt() else null)
     }
 
     // Scoring guide sheet — full-screen Dialog, mirroring Settings' What's-new presentation. Opened

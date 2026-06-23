@@ -1192,7 +1192,14 @@ fun ScreenScaffold(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.TopCenter)
-                    .offset(y = -statusBarTop),
+                    .offset(y = -statusBarTop)
+                    // PERF (#scroll-jank): promote the static scene backdrop to its OWN compositing layer so
+                    // its gradient + bitmap rasterise ONCE into a render node and are reused as a texture on
+                    // every scroll frame, instead of the parent re-issuing the scene's `drawBehind` draw each
+                    // time the (sibling) scroll column composites over it. The backdrop reads no scroll state
+                    // and never moves, so an empty `graphicsLayer {}` is purely an isolation hint —
+                    // appearance-identical. Mirrors keeping the iOS scene as a static screen-level backdrop.
+                    .graphicsLayer { },
             ) {
                 topBackground()
             }
