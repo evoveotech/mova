@@ -59,7 +59,7 @@ struct IntelligenceView: View {
                     Spacer()
                     SegmentedPillControl(IntelRange.allCases, selection: $range) { $0.label }
                 }
-                Text("\(filtered.count) \(filtered.count == 1 ? "day" : "days")")
+                Text("\(filtered.count) days")
                     .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if filtered.isEmpty {

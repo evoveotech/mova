@@ -703,7 +703,8 @@ private struct FitnessAgeSection: View {
                             .tracking(StrandFont.displayTracking(64))
                         Text(years == 0
                              ? "About the same as your age"
-                             : "\(years) year\(years == 1 ? "" : "s") \(younger ? "younger" : "older") than your age")
+                             : younger ? "\(years) years younger than your age"
+                                       : "\(years) years older than your age")
                             .font(StrandFont.subhead)
                             .foregroundStyle(younger ? StrandPalette.statusPositive : StrandPalette.statusWarning)
                     }
@@ -728,7 +729,12 @@ private struct FitnessAgeSection: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Fitness Age \(shown), \(years) year\(years == 1 ? "" : "s") \(younger ? "younger" : "older") than your age. Tap to see the trend.")
+            .accessibilityLabel(
+                String(localized: "Fitness Age \(shown)") + ", "
+                + (years == 0 ? String(localized: "about the same as your age")
+                   : younger ? String(localized: "\(years) years younger than your age")
+                             : String(localized: "\(years) years older than your age"))
+                + ". " + String(localized: "Tap to see the trend."))
 
             Text("± \(Int(FitnessAgeEngine.displayBandYears)) yr · a fitness comparison, not a biological age")
                 .font(StrandFont.footnote)
@@ -982,7 +988,7 @@ private struct VitalitySection: View {
                                 font: StrandFont.number(34),
                                 color: StrandPalette.textPrimary)
                     Text(yrs == 0 ? "about your age"
-                         : "\(yrs) yr\(yrs == 1 ? "" : "s") \(younger ? "younger" : "older")")
+                         : younger ? "\(yrs) yr younger" : "\(yrs) yr older")
                         .font(StrandFont.footnote)
                         .foregroundStyle(younger ? StrandPalette.statusPositive : StrandPalette.statusWarning)
                 }

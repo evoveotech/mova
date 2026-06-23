@@ -2883,8 +2883,8 @@ enum MetricTileState: Equatable {
         case .scored:
             return nil
         case .calibrating(let n):
-            // "night(s)" pluralises honestly so a single remaining night doesn't read "1 nights".
-            return "Building your baseline. About \(n) more \(n == 1 ? "night" : "nights") until your scores are personal."
+            // Plural handled by the string catalog (ru one/few/many) so "1 night" vs "5 nights" read right.
+            return "Building your baseline. About \(n) more nights until your scores are personal."
         case .carriedLastNight:
             return "Tonight's lands after you sleep with the strap on."
         case .needsStrap:
@@ -2898,7 +2898,7 @@ enum MetricTileState: Equatable {
         case .scored:
             return nil
         case .calibrating(let n):
-            return "Calibrating. Building your baseline. About \(n) more \(n == 1 ? "night" : "nights") until your scores are personal."
+            return String(localized: "Calibrating. Building your baseline. About \(n) more nights until your scores are personal.")
         case .carriedLastNight(let date):
             return "Last night, \(date). Tonight's lands after you sleep with the strap on."
         case .needsStrap:

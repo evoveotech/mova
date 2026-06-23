@@ -405,7 +405,7 @@ private struct MarkerDetailView: View {
 
     var body: some View {
         ScreenScaffold(title: LocalizedStringKey(displayName),
-                       subtitle: "\(readings.count) reading\(readings.count == 1 ? "" : "s") · your own entries") {
+                       subtitle: "\(readings.count) readings · your own entries") {
             VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
                 trendSection
                 if !numericReadings.isEmpty { compareSection }
@@ -551,9 +551,15 @@ private struct MarkerDetailView: View {
             Text("Lining them up…").font(StrandFont.subhead).foregroundStyle(StrandPalette.textTertiary)
         } else if n < LabBookSignals.floor {
             // Below the floor: show the points exist, withhold the conclusion sentence.
-            Text(n == 0
-                 ? "No overlap yet between this marker and \(signal?.title.lowercased() ?? "that signal"). Log a few more readings (and keep wearing your strap)."
-                 : "\(n) reading\(n == 1 ? "" : "s") line up so far — not enough to read a trend yet (NOOP waits for \(LabBookSignals.floor)).")
+            // Split into two catalog strings so the readings count pluralises correctly (ru one/few/many)
+            // without dragging the fixed floor number into the same plural rule.
+            let signalName = signal?.title.lowercased() ?? String(localized: "that signal")
+            let belowFloor: String = n == 0
+                ? String(localized: "No overlap yet between this marker and \(signalName). Log a few more readings (and keep wearing your strap).")
+                : String(localized: "\(n) readings line up so far")
+                    + " — "
+                    + String(localized: "not enough to read a trend yet (NOOP waits for \(LabBookSignals.floor)).")
+            Text(belowFloor)
                 .font(StrandFont.subhead)
                 .foregroundStyle(StrandPalette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
