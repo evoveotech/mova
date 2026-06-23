@@ -676,6 +676,7 @@ fun TodayScreen(
         // "Not recording". Today only — a past day isn't "recording", so the light is omitted then.
         // #580 — a connected WHOOP 5/MG streaming live HR but offloading no history reads "Connected"
         // (history sync experimental on 5.0), overriding the honest resolver. Mirrors Swift `recordingState`.
+        item {
         val headerRecordingState: RecordingState? = if (selectedDayOffset == 0) {
             if (liveSnap.connected && liveSnap.historySyncExperimental) {
                 RecordingState.HistoryExperimental
@@ -713,9 +714,6 @@ fun TodayScreen(
             )
         }
         }
-
-        // Design Reset (iOS parity): the "New here?" first-run card is off the Today dashboard for the
-        // clean look — the scoring guide stays reachable from the i on each score and in Settings.
 
         // Design Reset (iOS parity): the "New here?" first-run card is off the Today dashboard for the
         // clean look — the scoring guide stays reachable from the i on each score and in Settings.
@@ -780,6 +778,7 @@ fun TodayScreen(
         // to a screen-level `SceneScreenBackground` and the hero dropped `.sceneHeroBackground()`. No
         // in-card scene here, and no rounded clip (a flat hero on the screen-level backdrop). The Charge
         // ring value reads WHITE (GlowRing's centre label) with a charge-green arc, matching the iOS source.
+        item {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -803,6 +802,7 @@ fun TodayScreen(
                 onScoreInfo = openGuide,
             )
         }
+        }
 
         // YOUR CARDS — the user-customisable dashboard (WHOOP "My Dashboard"). Surfaces a persisted,
         // reorderable selection of metric cards as flat WHOOP metric rows (leading icon + UPPERCASE label +
@@ -812,6 +812,7 @@ fun TodayScreen(
         // When Hydration tracking is OFF the card is hidden even if it sits in the saved selection (the
         // editor still offers it, so the choice persists), keeping the opt-in feature fully invisible until
         // enabled. Mirrors the iOS yourCardsSection hydration gate.
+        item {
         val visibleDashboardCards = enabledDashboardCards.filter {
             it != DashboardCard.HYDRATION || hydrationEnabled
         }
@@ -837,17 +838,20 @@ fun TodayScreen(
                 onCustomise = { showDashboardEditor = true },
             )
         }
+        }
 
         // The plain-English read-out — the Charge-tinted Synthesis card with a WHITE headline — carries the
         // greeting + the SOLID/CALIBRATING data-confidence pill in its top-right. Mirrors the iOS Synthesis
         // InsightCard. Carries the last scored day's read at the rollover (#543) so it doesn't blank to
         // "No Data". Staggered in as index 2.
+        item {
         Box(modifier = Modifier.fillMaxWidth().staggeredAppear(2)) {
             SynthesisHeroCard(
                 day = displayMetric,
                 recoveryCalibration = recoveryCalibration,
                 carriedDay = lastScoredRecoveryDay,
             )
+        }
         }
 
         // Provenance (COMPONENT 4) now rides UNDER each hero ring as a per-metric badge (Charge names the
@@ -893,8 +897,10 @@ fun TodayScreen(
         // the big RecoveryRing card (which used to carry them) is gone. Mirrors the iOS metric rows.
         // Carries the last scored day's vitals (with a "Last night · <date>" footnote) at the rollover so
         // they don't blank to "No Data" while live HR ticks (#543). Staggered in as index 3.
+        item {
         Box(modifier = Modifier.fillMaxWidth().staggeredAppear(3)) {
             HeroMetricRows(day = displayMetric, carriedDay = lastScoredRecoveryDay)
+        }
         }
 
         // CONTRIBUTORS (README screen #5, recovery detail) — what drove today's Charge, as labelled
@@ -930,8 +936,10 @@ fun TodayScreen(
                 Text("Edit", style = NoopType.footnote)
             }
         }
+        }
         // Key Metrics grid, HR trend and Workouts each stagger in as the lower main sections (indices 4–6),
         // mirroring iOS's `.staggeredAppear` on metricsSection / heartRateTrendSection / workoutsSection.
+        item {
         Box(modifier = Modifier.fillMaxWidth().staggeredAppear(4)) {
             MetricGrid(
                 d = displayMetric,
@@ -952,17 +960,22 @@ fun TodayScreen(
                 onScoreInfo = openGuide,
             )
         }
+        }
+        item {
         Box(modifier = Modifier.fillMaxWidth().staggeredAppear(5)) {
             HeartRateTrendCard(viewModel, days, selectedDay, todayDate, displayMetric, effortScale)
         }
+        }
+        item {
         Box(modifier = Modifier.fillMaxWidth().staggeredAppear(6)) {
             TodayWorkoutsSection(footer.recentWorkouts)
+        }
         }
         // Auto-detect workouts (MVP, opt-in, default OFF) — a NON-DESTRUCTIVE "looks like a workout?"
         // card that suggests logging a detected sustained-elevated-HR bout. Renders nothing when the
         // toggle is off or there's nothing to suggest. Save → a manual "Workout" row; × → dismissed forever.
         if (selectedDayOffset == 0) {
-            AutoWorkoutNudgeCard(viewModel = viewModel, days = days)
+            item { AutoWorkoutNudgeCard(viewModel = viewModel, days = days) }
         }
         // Honest, dismissible 12-hourly donation ask — a card in the flow, never a dialog.
         item { DonationNudgeCard() }
@@ -972,7 +985,9 @@ fun TodayScreen(
         item { SupportRow(onSupport = onSupport) }
         // Strap battery only while the link is up AND a real reading exists — a stale % from a
         // dropped connection must not present as live (#159).
-        TodaySourcesSection(footer, strapBatteryPct = if (liveSnap.connected) liveSnap.batteryPct?.roundToInt() else null)
+        item {
+            TodaySourcesSection(footer, strapBatteryPct = if (liveSnap.connected) liveSnap.batteryPct?.roundToInt() else null)
+        }
     }
 
     // Scoring guide sheet — full-screen Dialog, mirroring Settings' What's-new presentation. Opened

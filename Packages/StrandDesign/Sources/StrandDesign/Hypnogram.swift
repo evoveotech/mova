@@ -163,26 +163,24 @@ public struct Hypnogram: View {
                                 }
                             }
 
-                        // stage bands
-                        ForEach(Array(intervals.enumerated()), id: \.element.id) { idx, interval in
-                            let rect = bandRect(for: interval, in: geo.size)
-                            let color = StrandPalette.sleepStageColor(interval.stage)
-                            let dimmed = hoverIndex != nil && hoverIndex != idx
-                            // Design Reset (WHOOP): NO REM bloom — every stage band is a flat, crisp
-                            // solid pill; fill-contrast (not a glow) separates the four stages.
-                            RoundedRectangle(cornerRadius: rect.height / 2)
-                                .fill(color)
-                                .frame(width: rect.width, height: rect.height)
-                                .opacity(dimmed ? 0.45 : 1.0)
-                                .position(x: rect.midX, y: rect.midY)
-                                // Per-band detail for VoiceOver (the parent card footer only
-                                // voices aggregate stage totals; hover is dead on touch).
-                                .accessibilityElement()
-                                .accessibilityLabel(Text("\(interval.stage.label), \(timeLabel(interval.start)) to \(timeLabel(interval.end)), \(Int((interval.duration / 60).rounded())) minutes"))
+                            // connecting risers
+                            risers(in: geo.size)
+
+                            // stage bands (visual only — a11y is the single collapsed plot summary below)
+                            ForEach(Array(intervals.enumerated()), id: \.element.id) { idx, interval in
+                                let rect = bandRect(for: interval, in: geo.size)
+                                let color = StrandPalette.sleepStageColor(interval.stage)
+                                let dimmed = hoverIndex != nil && hoverIndex != idx
+                                // Design Reset (WHOOP): NO REM bloom — every stage band is a flat, crisp
+                                // solid pill; fill-contrast (not a glow) separates the four stages.
+                                RoundedRectangle(cornerRadius: rect.height / 2)
+                                    .fill(color)
+                                    .frame(width: rect.width, height: rect.height)
+                                    .opacity(dimmed ? 0.45 : 1.0)
+                                    .position(x: rect.midX, y: rect.midY)
+                            }
                         }
-                        // NO .drawingGroup() — flat solid pills are cheap to draw inline; the per-instance
-                        // offscreen flatten was part of the v7.0.2 lag regression. The #707 accessibility
-                        // collapse is served by `.accessibilityHidden(true)` below + the single plot summary.
+                        .drawingGroup()
                         .accessibilityHidden(true)
 
                         // Hover affordance: crosshair, band highlight ring, tooltip.

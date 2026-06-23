@@ -332,11 +332,6 @@ fun TrendsExploreScreen(vm: AppViewModel) {
         // number per day. Mirrors the macOS MetricExplorerView "Deep Timeline" hero row.
         item { DeepTimelineEntry(onClick = { showDeepTimeline = true }) }
 
-        // The headline tap-through (#575): a full-day, full-resolution, zoomable timeline. Sits above the
-        // per-metric catalog because it's a different kind of view — every second of one day, not one
-        // number per day. Mirrors the macOS MetricExplorerView "Deep Timeline" hero row.
-        DeepTimelineEntry(onClick = { showDeepTimeline = true })
-
         // Nothing to explore until history is imported — lead with the verbatim note so
         // the empty picker/chart below is explained.
         if (series.isEmpty()) {
@@ -412,42 +407,6 @@ fun TrendsExploreScreen(vm: AppViewModel) {
             windowed = windowed,
             effectiveRange = effectiveRange,
         )
-        }
-    }
-}
-
-// MARK: - Deep Timeline entry (#575)
-
-/** The hero entry that opens the Deep Timeline — a full-bleed card above the per-metric catalog. */
-@Composable
-private fun DeepTimelineEntry(onClick: () -> Unit) {
-    NoopCard(modifier = Modifier.clickable(onClick = onClick)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(Palette.metricRose.copy(alpha = StrandAlpha.chartFillStrong)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("∿", style = NoopType.title2, color = Palette.metricRose)
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Deep Timeline", style = NoopType.headline, color = Palette.textPrimary)
-                Text(
-                    "Every second of your day, zoomable.",
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                )
-            }
-            Icon(
-                Icons.Filled.ChevronRight,
-                contentDescription = null,
-                tint = Palette.textTertiary,
-            )
         }
     }
 }
