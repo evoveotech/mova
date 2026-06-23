@@ -1668,16 +1668,27 @@ struct TodayView: View {
     /// beneath it (the WHOOP affordance) that opens the matching scoring-guide section. The ring is
     /// intrinsically diameter×diameter, so the column just centres it and stretches to an equal share
     /// of the row width.
-    @ViewBuilder
+    /// Localized display name for a hero-ring domain — resolved through the catalog (Заряд / Усилие /
+    /// Отдых / Стресс) so the uppercase ring label and its accessibility label localize.
+    private static func domainTitle(_ d: DomainTheme) -> String {
+        switch d {
+        case .charge: return String(localized: "Charge")
+        case .effort: return String(localized: "Effort")
+        case .rest:   return String(localized: "Rest")
+        case .stress: return String(localized: "Stress")
+        }
+    }
+
     private func heroRingColumn<RingBody: View>(
         section: ScoreSection, domain: DomainTheme, provenanceKey: String? = nil,
         @ViewBuilder ring: () -> RingBody
     ) -> some View {
-        VStack(spacing: 8) {
+        let domainTitle = Self.domainTitle(domain)
+        return VStack(spacing: 8) {
             ring()
             Button { guideSection = section } label: {
                 HStack(spacing: 3) {
-                    Text(domain.rawValue.uppercased())
+                    Text(domainTitle.uppercased())
                         .font(StrandFont.overline)
                         .tracking(StrandFont.overlineTracking)
                     Image(systemName: "chevron.right")
@@ -1688,7 +1699,7 @@ struct TodayView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("How \(domain.rawValue.capitalized) is calculated")
+            .accessibilityLabel(String(localized: "How \(domainTitle) is calculated"))
             // Component 4 — the real per-day source under the ring (only when this score has a value for
             // the day AND we resolved its winner; a calibrating / empty ring shows no provenance badge).
             if let key = provenanceKey, ringHasValue(key), let label = provenanceLabel(key) {

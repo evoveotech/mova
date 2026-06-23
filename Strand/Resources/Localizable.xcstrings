@@ -2934,6 +2934,16 @@
         }
       }
     },
+    "Autonomic load": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вегетативная нагрузка"
+          }
+        }
+      }
+    },
     "Autonomic load from HRV and resting heart rate": {
       "localizations": {
         "en": {
@@ -3318,6 +3328,16 @@
         }
       }
     },
+    "Blood O₂": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кислород"
+          }
+        }
+      }
+    },
     "Blood oxygen": {
       "localizations": {
         "en": {
@@ -3624,6 +3644,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Дышать сейчас"
+          }
+        }
+      }
+    },
+    "Breaths per minute": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вдохов в минуту"
           }
         }
       }
@@ -8202,6 +8232,16 @@
             "value": "Herzfrequenzvariabilität"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вариабельность сердечного ритма"
+          }
+        }
+      }
+    },
+    "Heart-rate variability": {
+      "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
@@ -14980,6 +15020,16 @@
         }
       }
     },
+    "Resp Rate": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Частота дых."
+          }
+        }
+      }
+    },
     "Respiratory": {
       "localizations": {
         "en": {
@@ -15214,6 +15264,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Возвращает значок профиля по умолчанию"
+          }
+        }
+      }
+    },
+    "RHR": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пульс покоя"
           }
         }
       }
@@ -16247,6 +16307,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сидите неподвижно и дышите в такт вибрации. Можно остановиться в любой момент; прерванный цикл не зафиксирует темп."
+          }
+        }
+      }
+    },
+    "Skin temp": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Темп. кожи"
+          }
+        }
+      }
+    },
+    "Skin Temp": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Темп. кожи"
           }
         }
       }
@@ -18406,6 +18486,16 @@
         }
       }
     },
+    "Today's fluid": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Жидкость за сегодня"
+          }
+        }
+      }
+    },
     "Today's mood": {
       "localizations": {
         "ru": {
@@ -18932,6 +19022,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не прочитано. %1$@. %2$@"
+          }
+        }
+      }
+    },
+    "Updated weekly": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновляется еженедельно"
           }
         }
       }
@@ -19486,6 +19586,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Самочувствие"
+          }
+        }
+      }
+    },
+    "Wellness score": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оценка самочувствия"
           }
         }
       }

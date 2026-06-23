@@ -497,10 +497,10 @@ final class InsightsHubViewModel: ObservableObject {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .recovery: return "Charge"
-            case .hrv:      return "HRV"
-            case .sleep:    return "Rest"
-            case .rhr:      return "RHR"
+            case .recovery: return String(localized: "Charge")
+            case .hrv:      return String(localized: "HRV")
+            case .sleep:    return String(localized: "Rest")
+            case .rhr:      return String(localized: "RHR")
             }
         }
         /// metricSeries key.

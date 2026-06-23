@@ -150,6 +150,10 @@ targets:
       - path: Strand
         excludes:
           - "Resources/Info.plist"
+          # macOS InfoPlist.strings (says "on your Mac", no Health keys). iOS has its own at
+          # StrandiOS/Resources/ru.lproj/InfoPlist.strings — without this exclude both copy to the
+          # same NOOP.app/ru.lproj/InfoPlist.strings and the build fails on a duplicate output.
+          - "Resources/ru.lproj/InfoPlist.strings"
           - "Resources/Strand.entitlements"
           - "Resources/Assets.xcassets"
           - "App/StrandApp.swift"
