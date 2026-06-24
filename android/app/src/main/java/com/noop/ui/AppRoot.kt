@@ -316,14 +316,6 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         onOpenStress = { nav.navigate(Destination.Stress.route) },
                         onOpenHealth = { nav.navigate(Destination.Health.route) },
                         onOpenSleep = { nav.navigateTopLevel(Destination.Sleep.route) },
-                        // Optional Coupled view card (task #43): a normal push so back returns to Today.
-                        onOpenCoupled = { nav.navigate(Destination.CoupledView.route) },
-                        // The "workout in progress" indicator: raise the one-shot the Live screen consumes to
-                        // re-open the in-exercise overlay, then route to Live. One tap from Today (iOS parity).
-                        onOpenActiveWorkout = {
-                            viewModel.openActiveWorkout()
-                            nav.navigate(Destination.Live.route)
-                        },
                     )
                 }
                 composable(Destination.Live.route) {
