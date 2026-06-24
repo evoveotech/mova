@@ -1182,7 +1182,7 @@ struct TodayView: View {
                        lazy: true,
                        // PERF (scroll stutter): the day-cycle scene is a static masked Image. CoreAnimation
                        // already caches it as a stable image layer, so it does NOT re-rasterize on body
-                       // re-evals or scroll. NO .drawingGroup(), wrapping this 600pt masked image in a
+                       // re-evals or scroll. NO .drawingGroup() — wrapping this 600pt masked image in a
                        // second offscreen pass DOUBLED its cost and re-rasterised it on every TodayView
                        // body re-eval (the masked image is itself one offscreen pass). That was a v7.0.2
                        // lag regression; removing the flatten restores native layer caching.
@@ -1894,11 +1894,34 @@ struct TodayView: View {
             }
             .accessibilityElement(children: .combine)
 
-            // S4: the Synthesis card collapses to a single one-liner that EXPANDS on tap. Default collapsed
-            // so the home screen stays tight; the live content (#506) is unchanged, only the chrome folds.
-            // The headline (synthesisCardStatus / the calibration status / the DEBUG frame) stays visible in
-            // both states, so a glance still reads today's verdict; the detail body reveals on tap.
-            synthesisCollapsible(d: d, score: score)
+            #if DEBUG
+            // DEBUG promo harness: override the Synthesis headline + body with the active frame's copy.
+            if let f = DemoDayHarness.active {
+                InsightCard(
+                    category: "Synthesis",
+                    status: "\(f.synthHeadline)",
+                    detail: "\(f.synthBody)",
+                    statusColor: StrandPalette.textPrimary,
+                    tint: StrandPalette.chargeColor
+                )
+            } else {
+                InsightCard(
+                    category: "Synthesis",
+                    status: calibrationStatus ?? "\(synthesisCardStatus(d, score: score))",
+                    detail: calibrationDetail ?? "\(synthesisCardDetail(d, score: score))",
+                    statusColor: StrandPalette.textPrimary,
+                    tint: StrandPalette.chargeColor
+                )
+            }
+            #else
+            InsightCard(
+                category: "Synthesis",
+                status: calibrationStatus ?? "\(synthesisCardStatus(d, score: score))",
+                detail: calibrationDetail ?? "\(synthesisCardDetail(d, score: score))",
+                statusColor: StrandPalette.textPrimary,
+                tint: StrandPalette.chargeColor
+            )
+            #endif
 
             if let note = effortZeroNote {
                 HStack(alignment: .top, spacing: 6) {
@@ -2158,11 +2181,7 @@ struct TodayView: View {
             // DEBUG promo harness: pin the Stress card (0–3) to the active frame's value. No-op otherwise.
             if let f = DemoDayHarness.active { return "\(f.stress0to3)" }
             #endif
-            // #706/#684: Stress is baseline-relative, until the strap has banked enough worn nights to seed
-            // the 30-day RHR/HRV baseline StressView reads, there's no number to show. A bare ", " read like a
-            // broken card; show the honest calibrating state instead, matching StressView's empty/calibrating
-            // copy and the owner's reply on #706.
-            return stressToday.map { "\(Int($0.rounded()))" } ?? Self.calibratingPlaceholder
+            return stressToday.map { "\(Int($0.rounded()))" } ?? "—"
         case .fitnessAge:
             return withUnit(fitnessAgeToday.map { "\(Int($0.rounded()))" } ?? "—")
         case .vitality:
@@ -2333,11 +2352,11 @@ struct TodayView: View {
                 let demoRhr: String? = nil
                 #endif
                 metricRow(icon: "waveform.path.ecg", label: "HRV",
-                          value: demoHrv ?? (hrv.map { "\(Int($0.rounded()))" } ?? "—"), unit: "ms",
+                          value: demoHrv ?? (vd?.avgHrv.map { "\(Int($0.rounded()))" } ?? "—"), unit: "ms",
                           tint: StrandPalette.metricCyan)
                 Divider().overlay(StrandPalette.hairline)
                 metricRow(icon: "heart.fill", label: "Resting HR",
-                          value: demoRhr ?? (rhr.map { "\($0)" } ?? "—"), unit: "bpm",
+                          value: demoRhr ?? (vd?.restingHr.map { "\($0)" } ?? "—"), unit: "bpm",
                           tint: StrandPalette.metricRose)
                 Divider().overlay(StrandPalette.hairline)
                 metricRow(icon: "lungs.fill", label: "Respiratory",
@@ -3583,60 +3602,11 @@ struct TodayView: View {
     /// `refreshSeq`, which re-fires this task with `live.backfilling` false, and the deferred set runs then.
     /// Values + provenance are byte-identical to the old single-pass `loadAll` whenever each part runs.
     private func loadAll() async {
-        // Always refresh the selected day (cheap, and it's what a day-switch / return-to-tab needs). Since
-        // #860 retired the launch auto-land, this pass no longer changes `selectedDayOffset`, so there's no
-        // re-fire to bail for: the history-wide set + the new-day announce run straight through below.
-        await loadDayScoped()
-        // #849: a bare Today RE-MOUNT (tab-away + return, or an Apple-Health import that recreates the view)
-        // re-fires this task with TodayView's `@State` reset, so the heavy history-wide pass re-ran in full
-        // every time even when NOTHING in the data had changed: hundreds of redundant reads (incl. the
-        // per-day raw-HR queries) that lag the screen on return. Guard on `refreshSeq`, which only advances
-        // when a refresh() actually published new data: if we already loaded the history-wide set for the
-        // CURRENT seq, the data on screen is correct and we skip the reload. The marker lives on the
-        // long-lived `repo` (not @State), so it survives the re-mount that resets `loadedHistoryWideOnce`.
-        // The day-scoped reads above ALWAYS run, so a day-switch / return still repaints instantly.
-        let currentSeq = repo.refreshSeq
-        // #849 no-op guard: have we ALREADY run the history-wide pass for this exact data state? If so the
-        // dashboard data is unchanged, so a bare re-mount must NOT re-run the ~40 reads + per-workout strap-HR
-        // pass. A TabView/module switch (and the post-import re-mount) tears down TodayView's `@State`, so we
-        // RESTORE the history-wide outputs from the cache on `repo` (a handful of in-memory assignments)
-        // rather than re-querying, otherwise the dashboard would flash empty. This wins over the
-        // first-load-this-mount path below, which would otherwise treat the re-mount as a cold launch and
-        // reload identical data. If the cache is somehow absent (defensive), fall through and reload.
-        if repo.todayHistoryWideLoadedSeq == currentSeq, let cached = repo.todayHistoryWideCache {
-            restoreHistoryWide(cached)
-            loadedHistoryWideOnce = true
-            announceNewDaysIfNeeded()
-            return
-        }
-        // Defer the heavy history-wide reads ONLY on a re-load while a backfill is actively writing, so they
-        // don't contend with the offload's bulk writes on the single-connection store. But ALWAYS run them on
-        // the FIRST load (even mid-offload): otherwise a cold launch during a sync would show a blank
-        // dashboard (no sparklines / workouts / your-cards) until the offload ends (#755). Loading on the
-        // first pass also makes the mount-during-sync flag race harmless: with no data yet we load regardless
-        // of the flag. The deferred set is guaranteed to run later via the coalesced refresh (see .task note).
-        if !backfillActivelyWriting || !loadedHistoryWideOnce {
-            await loadHistoryWide()
-            loadedHistoryWideOnce = true
-            // Record the seq we just loaded so a later re-mount with unchanged data short-circuits above.
-            repo.todayHistoryWideLoadedSeq = currentSeq
-        }
-        announceNewDaysIfNeeded()
-    }
-
-    /// True while the strap is mid history-offload, the SAME signal the "Syncing strap history…" note
-    /// reads (`LiveState.backfilling`, set across BLEManager.startBackfilling/exitBackfilling). Used to
-    /// defer the bulk history-wide reads so they don't contend with the offload's bulk writes (#755).
-    private var backfillActivelyWriting: Bool { liveBackfillingFlag }
-
-    /// 14-day sparklines + the cross-source bundles + the "your cards" series + workouts, everything that
-    /// does NOT depend on `selectedDayOffset`. The bulk of the dashboard's reads; deferred during an active
-    /// backfill (see `loadAll`). Same reads, same derivations, same assignment order as before.
-    private func loadHistoryWide() async {
-        // 14-day sparklines, Whoop + Apple Health. These reads are mutually independent (distinct
+        // 14-day sparklines — Whoop + Apple Health. These reads are mutually independent (distinct
         // metric keys/sources), so kick them all off concurrently with `async let` and await the
         // results below. Each hits the @MainActor Repository, fires its `await store.*` on the
-        // WhoopStore actor and suspends, releasing the main actor so the next read can start,         // instead of fully round-tripping one at a time. The assignments below stay on the main
+        // WhoopStore actor and suspends — releasing the main actor so the next read can start —
+        // instead of fully round-tripping one at a time. The assignments below stay on the main
         // actor and the final values are byte-identical to the sequential version.
         async let recoverySpark      = sparkValues("recovery", source: "my-whoop", window: 14)
         async let strainSpark        = sparkValues("strain", source: "my-whoop", window: 14)
@@ -3657,7 +3627,7 @@ struct TodayView: View {
         sparks["spo2"]            = await spo2Spark
         sparks["resp_rate"]   = await respRateSpark
         sparks["steps"]       = await stepsAppleSpark
-        // Steps prefer the strap's own @57 daily total (no metricSeries, it lives on the daily row),
+        // Steps prefer the strap's own @57 daily total (no metricSeries — it lives on the daily row),
         // so a strap-only WHOOP 5/MG user gets a steps trend without Apple Health. Falls back to the
         // Apple Health series above when the strap supplied no steps (#276). This synchronous overwrite
         // must run AFTER sparks["steps"] is assigned from the Apple-Health read above (unchanged order).
@@ -3666,190 +3636,26 @@ struct TodayView: View {
         sparks["weight"]      = await weightSpark
         sparks["active_kcal"] = await activeKcalSpark
 
-        // Steps ESTIMATE per day (WHOOP 4.0 motion → calibrated steps), the Mi-Band series, workout +
-        // Apple-daily rows, and the three "your cards" series, all history-wide (none depends on the
-        // selected day) and mutually independent (distinct keys/sources). Fire them concurrently with
-        // `async let`, then await each where its result is first used, same data, same derivations, same
-        // assignment order as before. (The Rest score + provenance resolves moved to loadDayScoped, #755.)
+        // The next block of reads are all mutually independent (distinct keys/sources, none consumes
+        // another's result): the Rest + steps-estimate series, the two provenance resolves, workout +
+        // Apple-daily rows, the two Mi-Band series, and the three "your cards" series. Fire them all
+        // off concurrently with `async let`, then await each where its result is first used — same
+        // data, same derivations, same assignment order as the sequential version, all on the main actor.
+        async let restSeriesA       = repo.exploreSeries(key: "sleep_performance", source: "my-whoop")
         async let stepsEstSeriesA    = repo.exploreSeries(key: "steps_est", source: "my-whoop")
+        async let recoveryResolvedA  = repo.resolvedSeries(key: "recovery", source: Repository.whoopSource)
+        async let restResolvedA      = repo.resolvedSeries(key: "sleep_performance", source: Repository.whoopSource)
         async let workoutsA          = repo.workoutRows()
         async let appleDaysA         = repo.appleDailyRows()
         async let xStepsA            = repo.series(key: "steps", source: "xiaomi-band")
         async let xSleepA            = repo.series(key: "sleep_total_min", source: "xiaomi-band")
-        // #753: the pinned Stress card must read its number the SAME way StressView (the detail page) does,
-        // not off the merged stress series' last row. StressView builds `StressModel(days: repo.days,
-        // stored:)` and shows `model.score`, which PREFERS today's stored stress row but otherwise DERIVES
-        // today's score from the live `repo.days` RHR/HRV baseline. The old pinned read
-        // (`exploreSeries("stress").last`) returned the latest *banked* day instead, so when today had no
-        // stored stress row yet the pinned card sat on yesterday's number (e.g. "2") while the detail page
-        // moved to today's freshly-derived value. They diverged because they computed from different sources
-        // AND the pinned card never re-derived. Reading the SAME `repo.series` the detail uses, and building
-        // the SAME StressModel below, ties the pinned card to today's score; both then refresh on the shared
-        // `repo.refreshSeq` task key (loadAll's TodayLoadKey) and stay in sync.
-        async let stressStoredA      = repo.series(key: "stress", source: "my-whoop")
+        async let stressSeriesA      = repo.exploreSeries(key: "stress", source: "my-whoop")
         async let fitnessAgeSeriesA  = repo.exploreSeries(key: "fitness_age", source: "my-whoop")
         async let vitalitySeriesA    = repo.exploreSeries(key: "vitality", source: "my-whoop")
 
-        // Steps ESTIMATE per day (WHOOP 4.0 motion → calibrated steps). exploreSeries reads the computed
-        // "-noop" metricSeries the IntelligenceEngine writes, exactly like the Explore "steps_est" metric.
-        // Only consulted when a day has no REAL step count (see the .steps tile), so it never overrides a
-        // measured value, it just fills the gap a 4.0 user would otherwise see as ", ".
-        let stepsEstSeries = await stepsEstSeriesA
-        stepsEstByDay = Dictionary(stepsEstSeries.map { ($0.day, Int($0.value.rounded())) },
-                                   uniquingKeysWith: { _, last in last })
-
-        workouts = await workoutsA
-        appleDays = await appleDaysA
-        // Mi Band (Mi Fitness import), distinct days across its representative metric keys.
-        let xSteps = await xStepsA
-        let xSleep = await xSleepA
-        xiaomiDays = Set(xSteps.map(\.day) + xSleep.map(\.day)).count
-        // Your cards (#582 / Design Reset): Stress / Fitness age / Vitality for the pinned home cards.
-        // #753: Stress mirrors StressView. `StressModel(days:stored:).score` is TODAY's score (stored row
-        // preferred, else derived off the live RHR/HRV baseline), so the pinned card never lags the detail
-        // page on a day with no banked stress row. nil (no usable signal) keeps the honest "Calibrating"
-        // placeholder, matching StressView's empty state. Fitness age / Vitality keep their merged reads.
-        stressToday = StressModel(days: repo.days, stored: await stressStoredA)?.score
-        fitnessAgeToday = (await fitnessAgeSeriesA).last?.value
-        vitalityToday = (await vitalitySeriesA).last?.value
-        // Hydration card (opt-in): today's stored total + the sex/Effort goal. Only loaded when the
-        // feature is on, so a disabled feature does zero work and the card stays hidden.
-        await reloadHydration()
-        if let store = await repo.storeHandle() {
-            let farFuture = Int(Date.distantFuture.timeIntervalSince1970)
-            xiaomiSleeps = ((try? await store.sleepSessions(deviceId: "xiaomi-band", from: 0, to: farFuture, limit: 4000))?.count) ?? 0
-        }
-        // #849: snapshot everything just computed onto the long-lived `repo`, keyed by the seq we loaded for,
-        // so a later re-mount with unchanged data restores it in-memory instead of re-running this pass.
-        // Note the Rest-tile spark (`sparks["sleep_performance"]`) is written by loadDayScoped, which always
-        // runs after a restore, so it is intentionally NOT part of this history-wide snapshot.
-        // Exclude the day-scoped Rest-tile spark from the snapshot: loadDayScoped owns it and rewrites it for
-        // the selected day on every pass, so caching it here (then merging it back on a same-seq day-switch)
-        // would clobber the new day's value with a stale one. Every other spark key is history-wide.
-        var historyWideSparks = sparks
-        historyWideSparks["sleep_performance"] = nil
-        repo.todayHistoryWideCache = TodayHistoryWideCache(
-            sparks: historyWideSparks,
-            stepsEstByDay: stepsEstByDay,
-            workouts: workouts,
-            appleDays: appleDays,
-            xiaomiDays: xiaomiDays,
-            xiaomiSleeps: xiaomiSleeps,
-            stressToday: stressToday,
-            fitnessAgeToday: fitnessAgeToday,
-            vitalityToday: vitalityToday,
-            hydrationTotalML: hydrationTotalML,
-            hydrationGoalML: hydrationGoalML
-        )
-    }
-
-    /// #849: restore the history-wide outputs from a same-seq cache on a re-mount, so the dashboard repaints
-    /// from memory without re-running the heavy reload (which is the lag returning to Today after an import).
-    /// `sparks` is MERGED, not replaced: loadDayScoped writes `sparks["sleep_performance"]` (the Rest-tile
-    /// spark) and runs before this in the same pass, so overwriting the whole dict would drop that day-scoped
-    /// entry. Every other history-wide spark key is restored.
-    private func restoreHistoryWide(_ c: TodayHistoryWideCache) {
-        sparks.merge(c.sparks) { _, cached in cached }
-        stepsEstByDay = c.stepsEstByDay
-        workouts = c.workouts
-        appleDays = c.appleDays
-        xiaomiDays = c.xiaomiDays
-        xiaomiSleeps = c.xiaomiSleeps
-        stressToday = c.stressToday
-        fitnessAgeToday = c.fitnessAgeToday
-        vitalityToday = c.vitalityToday
-        hydrationTotalML = c.hydrationTotalML
-        hydrationGoalML = c.hydrationGoalML
-    }
-
-    /// #932: restore the day-scoped outputs from a same-(seq, day) cache on a re-mount, so the selected day
-    /// repaints from memory without re-running the heavy HR reads. The Rest-tile spark is restored here
-    /// (this pass owns `sparks["sleep_performance"]`, see loadDayScoped) BEFORE any history-wide restore
-    /// merges the other keys around it, same ordering as a genuine load. The zoom is NOT cached (it is the
-    /// user's transient gesture state): it is re-clamped against the restored axis exactly like a genuine
-    /// load, which on the fresh-mount hit path is the nil → nil no-op (a re-mount resets `@State`).
-    private func restoreDayScoped(_ c: TodayDayScopedCache) {
-        sparks["sleep_performance"] = c.restSpark
-        restScore = c.restScore
-        provenanceByMetric = c.provenanceByMetric
-        hrPoints = c.hrPoints
-        stepActivityClassToday = c.stepActivityClassToday
-        liveTodayStrain = c.liveTodayStrain
-        hrZoomDomain = Self.reclampHrZoom(hrZoomDomain, oldAxis: hrAxis, newAxis: c.hrAxis)
-        hrAxis = c.hrAxis
-        sleepToday = c.sleepToday
-    }
-
-    /// The reads that follow `selectedDayOffset`: the selected day's Rest score + provenance, its HR
-    /// window + axis, the overlapping sleep band, today's in-progress Effort, and the one-shot auto-land.
-    /// A handful of queries, so this ALWAYS runs on a refresh / day-switch / tab-return, the screen stays
-    /// responsive even while the heavy history-wide set is deferred during a backfill (#755). The Rest tile
-    /// sparkline (`sparks["sleep_performance"]`) is derived from the SAME `restSeries` read here so the
-    /// tile's number and its mini-graph stay consistent and day-fresh. Byte-identical to the old inline
-    /// values; only the read's location moved.
-    ///
-    /// #860 item 1: the launch "land on the most recent data day" (#605/#739) is RETIRED. A fresh launch now
-    /// always shows today (offset 0, decided by `launchDayOffset` on the plain `@State selectedDayOffset`),
-    /// so a calibrating user whose newest data is days back is no longer stranded on that old day after an
-    /// app update. This pass therefore no longer mutates `selectedDayOffset`, so it has nothing to signal to
-    /// the caller and returns void.
-    ///
-    /// #932: how long a TODAY snapshot may be served before a re-mount pays a genuine reload. Live banking
-    /// does not bump `refreshSeq` (see the fast-path comment below), so this bounds the staleness of the
-    /// restored HR curve / live Effort against the 1Hz stream. Rapid sidebar switching (the measured #932
-    /// hitch) sits comfortably inside it, and even a genuine load runs up to ~30s behind live anyway (the
-    /// Collector flush cadence), so two minutes of cache is the same order of freshness the screen had.
-    private static let todayCacheMaxAge: TimeInterval = 120
-
-    private func loadDayScoped() async {
-        // #932: same-state re-mount → restore the prior day-scoped snapshot (no store queries). The exact
-        // twin of the #849 history-wide short-circuit in loadAll, for the reads that follow the SELECTED
-        // day: on a big library the day's hrBuckets + hrSamples reads cover 170k+ HR rows, and macOS
-        // cold-mounts this screen on every sidebar switch, so re-running them for byte-identical data is
-        // the measured #849/#932 frame degradation. The key pairs the seq with the VIEWED day's key, so
-        // swiping to another day misses (another day's snapshot is never served) and a day rollover misses
-        // even at an unchanged seq. FRESHNESS, stated honestly: continuous live banking does NOT bump
-        // `refreshSeq` (Collector flushes insert hrSample rows without a refresh(), and refresh() diffs
-        // only the day-level merged caches, never raw rows), so a TODAY snapshot goes quietly stale against
-        // the live stream. Today hits are therefore AGE-GATED (`todayCacheMaxAge`): rapid sidebar switching,
-        // the measured #932 pain, stays cached, while an older re-mount pays one genuine reload. A navigated
-        // PAST day is immutable at a given seq, so past-day hits carry no age limit. On a today hit the
-        // restored axis end is also re-extended to the current now (the cached end is the PREVIOUS load's
-        // now), the reclamp's designed same-day end-extension, so the in-progress framing stays honest
-        // without a query. Both key halves are captured HERE, before any await, so the snapshot at the tail
-        // is keyed by the state this pass actually loaded for.
-        let loadSeq = repo.refreshSeq
-        let loadDayKey = selectedDayKey
-        if repo.todayDayScopedLoadedSeq == loadSeq,
-           repo.todayDayScopedLoadedDayKey == loadDayKey,
-           let cached = repo.todayDayScopedCache,
-           selectedDayOffset != 0 || Date().timeIntervalSince(cached.bankedAt) < Self.todayCacheMaxAge {
-            restoreDayScoped(cached)
-            if selectedDayOffset == 0, let axis = hrAxis {
-                let nowEnd = Date()
-                if nowEnd > axis.upperBound {
-                    let extended = axis.lowerBound ... nowEnd
-                    hrZoomDomain = Self.reclampHrZoom(hrZoomDomain, oldAxis: axis, newAxis: extended)
-                    hrAxis = extended
-                }
-            }
-            return
-        }
-        #if DEBUG
-        // v7.7.2 regression guard: count only genuine day-scoped loads (the cache restore above returned
-        // BEFORE this and must not increment it), so a test can assert one fire per (seq, day).
-        repo.loadFireCounts["todayDayScoped", default: 0] += 1
-        #endif
-
-        // Rest series + the two provenance resolves, all day-keyed outputs, none consumes another's
-        // result, so fire them concurrently and await where first used.
-        async let restSeriesA       = repo.exploreSeries(key: "sleep_performance", source: "my-whoop")
-        async let recoveryResolvedA = repo.resolvedSeries(key: "recovery", source: Repository.whoopSource)
-        async let restResolvedA     = repo.resolvedSeries(key: "sleep_performance", source: Repository.whoopSource)
-
         // Rest SCORE for the logical day. `exploreSeries` already merges imported + computed
         // `sleep_performance` (imported-wins), so a Bluetooth-only user sees the on-device Rest
-        // composite and an importer sees the export's figure, exactly like the Rest detail screen.
+        // composite and an importer sees the export's figure — exactly like the Rest detail screen.
         let restSeries = await restSeriesA
         let restByDay = Dictionary(restSeries.map { ($0.day, $0.value) }, uniquingKeysWith: { _, last in last })
         // The Rest TILE's sparkline (#614 follow-up). The tile's number is `restScore` (the Rest composite,
@@ -3862,7 +3668,18 @@ struct TodayView: View {
         let restScoreLocal = restByDay[selectedDayKey] ?? (selectedDayOffset == 0 ? restSeries.last?.value : nil)
         restScore = restScoreLocal
 
-        // Component 4, resolve the REAL per-day merge winner for the selected day's derived scores. The
+        // Steps ESTIMATE per day (WHOOP 4.0 motion → calibrated steps). exploreSeries reads the computed
+        // "-noop" metricSeries the IntelligenceEngine writes, exactly like the Explore "steps_est" metric.
+        // Only consulted when a day has no REAL step count (see the .steps tile), so it never overrides a
+        // measured value — it just fills the gap a 4.0 user would otherwise see as "—".
+        let stepsEstSeries = await stepsEstSeriesA
+        stepsEstByDay = Dictionary(stepsEstSeries.map { ($0.day, Int($0.value.rounded())) },
+                                   uniquingKeysWith: { _, last in last })
+        // The selected day's Rest, falling back to the series tail only when today itself is selected —
+        // a navigated past day with no Rest row shows "—" rather than borrowing the newest value.
+        restScore = restByDay[selectedDayKey] ?? (selectedDayOffset == 0 ? restSeries.last?.value : nil)
+
+        // Component 4 — resolve the REAL per-day merge winner for the selected day's derived scores. The
         // cross-source resolver applies the SAME imported-WHOOP > NOOP-computed > Apple-Health precedence
         // the dashboard merge uses, returning the source that actually supplied each day's value, so the
         // provenance badge reflects the truth (computed vs imported), never a blanket "on-device". Keyed by
@@ -3878,7 +3695,32 @@ struct TodayView: View {
         }
         provenanceByMetric = provenance
 
-        // HR trend for the SELECTED day, 5-minute bucket means from that logical day's local midnight.
+        workouts = await workoutsA
+        appleDays = await appleDaysA
+        // Mi Band (Mi Fitness import) — distinct days across its representative metric keys.
+        let xSteps = await xStepsA
+        let xSleep = await xSleepA
+        xiaomiDays = Set(xSteps.map(\.day) + xSleep.map(\.day)).count
+        // Your cards (#582 / Design Reset): latest Stress / Fitness age / Vitality for the pinned home
+        // cards. Same merged exploreSeries reads their detail screens use; nil simply hides that card.
+        stressToday = (await stressSeriesA).last?.value
+        fitnessAgeToday = (await fitnessAgeSeriesA).last?.value
+        vitalityToday = (await vitalitySeriesA).last?.value
+        // Hydration card (opt-in): today's stored total + the sex/Effort goal. Only loaded when the
+        // feature is on, so a disabled feature does zero work and the card stays hidden.
+        if hydrationEnabled {
+            hydrationTotalML = await repo.hydrationTotal(day: Repository.localDayKey(Date()))
+            hydrationGoalML = repo.hydrationGoalML(profileSex: profile.sex)
+        } else {
+            hydrationTotalML = nil
+            hydrationGoalML = nil
+        }
+        if let store = await repo.storeHandle() {
+            let farFuture = Int(Date.distantFuture.timeIntervalSince1970)
+            xiaomiSleeps = ((try? await store.sleepSessions(deviceId: "xiaomi-band", from: 0, to: farFuture, limit: 4000))?.count) ?? 0
+        }
+
+        // HR trend for the SELECTED day — 5-minute bucket means from that logical day's local midnight.
         // For today the window runs to now (an in-progress curve); for a navigated past day it runs the
         // full 24h to the next midnight. The logical day rolls at 04:00 (Repository.logicalDayStart), so
         // in the small hours after midnight today still starts at yesterday's midnight rather than
