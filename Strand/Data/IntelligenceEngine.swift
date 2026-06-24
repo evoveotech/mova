@@ -113,15 +113,6 @@ final class IntelligenceEngine: ObservableObject {
         /// already gates on the HRV baseline being usable); the Apple-Watch fold below sets this to the
         /// `WatchRecovery` confidence so a watch-only recovery reads "calibrating" until it has enough nights.
         var confidence: ScoreConfidence = .solid
-        /// SHARED CONTRACT (engine <-> UI): the ordered "what shaped it" Charge driver list, biggest mover
-        /// first. One row per term that actually fed the score (`RecoveryScorer.chargeDrivers`); empty when
-        /// there is no score (cold-start) or for a non-strap row whose drivers we don't recompute. The UI
-        /// renders one row per driver under the Charge ring and gates gracefully when this is empty.
-        var drivers: [ChargeDriver] = []
-        /// The night's skin temperature expressed as a RELATIVE deviation from the personal baseline
-        /// (`RecoveryScorer.skinTempRelative`), or nil when no deviation is available. Surfaced as
-        /// "+0.3 C vs your normal" with a relative tier tag; never a fake clinical absolute.
-        var skinTempRel: SkinTempRelative? = nil
         var id: String { day }
     }
 
@@ -722,7 +713,7 @@ final class IntelligenceEngine: ObservableObject {
         // that one gap from the daily aggregate vs the person's own baseline (the cross-lane `WatchRecovery`
         // engine, which mirrors our Charge recovery shape). WHOOP/computed recovery MUST keep winning where
         // both exist, so we skip any day a strap already OWNS: every day the raw-HR loop scored (in `out`,
-        // even a cold-start nil-recovery night , that day belongs to the strap, not the watch) plus every
+        // even a cold-start nil-recovery night — that day belongs to the strap, not the watch) plus every
         // WHOOP-imported day (the export carries its own recovery). The result is written back onto the
         // apple-health rows so the source-aware dashboard reads it, and the watch-only days are appended to
         // `out` so the By-Day list shows them with their honest confidence.
@@ -1185,50 +1176,6 @@ final class IntelligenceEngine: ObservableObject {
                                        skinTempDev: daily.skinTempDevC)
     }
 
-    /// The ordered "what shaped it" Charge driver list for one day (SHARED CONTRACT). Pure: it feeds the
-    /// SAME inputs `recomputeRecovery` reads (the SAME `restQuality` derivation) into
-    /// `RecoveryScorer.chargeDrivers`, whose per-term deltas come from `RecoveryScorer.recovery` verbatim, so
-    /// the rows can never diverge from the Charge number written for the day. Empty when a hard input
-    /// (HRV / RHR / HRV-baseline) is missing or the baseline isn't usable yet, mirroring `recomputeRecovery`'s
-    /// own early-nil so a cold-start night shows the calibrating state rather than fabricated rows.
-    private func recomputeChargeDrivers(_ daily: DailyMetric,
-                                        _ baselines: AnalyticsEngine.ProfileBaselines) -> [ChargeDriver] {
-        guard let hrvVal = daily.avgHrv, let rhrVal = daily.restingHr, let hrvBase = baselines.hrv else {
-            return []
-        }
-        let restQuality = AnalyticsEngine.Rest.composite(daily: daily).map { $0 / 100.0 } ?? daily.efficiency
-        return RecoveryScorer.chargeDrivers(hrv: hrvVal, rhr: Double(rhrVal), resp: daily.respRateBpm,
-                                            hrvBaseline: hrvBase, rhrBaseline: baselines.restingHR,
-                                            respBaseline: baselines.resp, sleepPerf: restQuality,
-                                            skinTempDev: daily.skinTempDevC)
-    }
-
-    /// The Charge term-breakdown trace lines for one day (Recovery test mode, Group G). Pure: it feeds the
-    /// SAME inputs `recomputeRecovery` does (the SAME `restQuality` derivation) into RecoveryScorer's
-    /// side-effect-free `recoveryTrace`, whose returned score IS `RecoveryScorer.recovery` verbatim, so the
-    /// trace can never diverge from the Charge number written for the day. Empty when a hard input
-    /// (HRV / RHR / HRV-baseline) is missing, mirroring `recomputeRecovery`'s own early-nil. Only CALLED
-    /// when `TestCentre.active(.recovery)` is true, so it costs nothing when the mode is off.
-    private func recoveryTraceLines(_ daily: DailyMetric, _ baselines: AnalyticsEngine.ProfileBaselines) -> [String] {
-        guard let hrvVal = daily.avgHrv, let rhrVal = daily.restingHr, let hrvBase = baselines.hrv else {
-            return ["charge day=\(daily.day) nilScore reason=missingInput "
-                + "(hrv/rhr/hrvBaseline required)"]
-        }
-        let restQuality = AnalyticsEngine.Rest.composite(daily: daily).map { $0 / 100.0 } ?? daily.efficiency
-        let (_, trace) = RecoveryScorer.recoveryTrace(
-            hrv: hrvVal, rhr: Double(rhrVal), resp: daily.respRateBpm,
-            hrvBaseline: hrvBase, rhrBaseline: baselines.restingHR,
-            respBaseline: baselines.resp, sleepPerf: restQuality,
-            skinTempDev: daily.skinTempDevC)
-        // Prefix each line with the day key so a multi-night export stays parseable, matching the sleep
-        // trace's per-day shape. Strip ONLY the leading "charge " token the trace builder writes (every
-        // line starts with it), then re-emit as "charge day=<day> ...".
-        return trace.map { line in
-            let body = line.hasPrefix("charge ") ? String(line.dropFirst("charge ".count)) : line
-            return "charge day=\(daily.day) " + body
-        }
-    }
-
     /// One day's watch-derived recovery output, keyed by day.
     struct WatchScoredDay: Equatable {
         let day: String
@@ -1245,7 +1192,7 @@ final class IntelligenceEngine: ObservableObject {
     /// `WatchRecovery` engine, which mirrors our Charge recovery shape but reads Apple's daily values. It stays
     /// nil + `.calibrating` until there are enough usable nights of HRV baseline, so we never fabricate a number.
     ///
-    /// `strapRecoveryDays` are the days a strap (WHOOP / computed) already scored a recovery , those are SKIPPED
+    /// `strapRecoveryDays` are the days a strap (WHOOP / computed) already scored a recovery — those are SKIPPED
     /// so the strap keeps winning (matching the source precedence; we never overwrite a strap recovery with a
     /// lower-density watch one). Pure (no store) so it's unit-tested directly and is the SAME logic
     /// `analyzeRecent` ships. `appleRows` must be chronological (oldest first).
