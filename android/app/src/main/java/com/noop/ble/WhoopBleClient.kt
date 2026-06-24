@@ -1356,13 +1356,6 @@ class WhoopBleClient(
      *  looping silently. Reset on a user-initiated disconnect; the streak is otherwise broken naturally by
      *  any healthy (non-quick-timeout) disconnect. Twin of macOS BLEManager.postBondLoop. */
     private val postBondLoop = PostBondTimeoutLoopDetector()
-    /** #971 bond-handshake watchdog pacer: escalates the #50 watchdog window per consecutive bounce (so a
-     *  slow-but-healthy WHOOP 4.0 bond gets more time) and, after a capped number of bounces, stops
-     *  bouncing and hands off to the re-pair guide + auto-reconnect pause. Distinct from [postBondLoop]:
-     *  that one fires when a GENUINE bond drops ~1s later (status 0x08); this one fires when the handshake
-     *  never LANDS inside its window and our own bounce reports status 0x16. Reset on a genuine bond or a
-     *  user-initiated connect/disconnect. Android-only (the bond watchdog has no iOS twin). */
-    private val bondWatchdogBackoff = BondWatchdogBackoff(baseWindowMs = BOND_WATCHDOG_MS)
     /** Monotonic per-connection token, bumped on every connect. The #711 bond-loop stabilization check
      *  captures it and clears the re-pair guide only if it is UNCHANGED when the check fires, i.e. the SAME
      *  continuous connection survived (a reconnect/loop cycle bumps it, so the device address staying equal
@@ -1675,14 +1668,8 @@ class WhoopBleClient(
         // A user-initiated teardown is a clean slate: clear the #617 bond-loop streak so the next (manual)
         // reconnect starts fresh rather than inheriting old suspicion. Twin of macOS disconnect().
         postBondLoop.reset()
-        // #747/#750: a clean teardown clears the bond-refusal give-up + un-pauses auto-reconnect.
-        bondGiveUp.reset()
-        // #971: a clean teardown also clears the bond-watchdog bounce streak (fresh escalation next time).
-        bondWatchdogBackoff.reset()
-        autoReconnectPausedForBondLoop = false
-        bondLoopPausedAtMs = null
         // #711: a user-initiated teardown resolves the re-pair guide (no longer looping).
-        _state.update { it.copy(scanning = false, statusNote = null, reconnectGuide = null) }
+        _state.value = _state.value.copy(scanning = false, statusNote = null, reconnectGuide = null)
         // disconnect() can throw on a dead binder (radio off, #314). If it does, the OS won't deliver
         // onConnectionStateChange(DISCONNECTED), so tear down directly instead of crashing.
         try {
@@ -2894,11 +2881,11 @@ class WhoopBleClient(
                     // clear it once THIS connection proves healthy (survives the loop's quick-timeout window,
                     // below) or on a clean teardown. Twin of macOS BLEManager.didConnect.
                     val keepGuide = postBondLoop.tripped
-                    _state.update { it.copy(
+                    _state.value = _state.value.copy(
                         connected = true, advertisingName = g.device.name, scanning = false,
                         statusNote = null, encryptedBond = false,
-                        reconnectGuide = if (keepGuide) it.reconnectGuide else null,
-                    ) }
+                        reconnectGuide = if (keepGuide) _state.value.reconnectGuide else null,
+                    )
                     connectGeneration += 1
                     if (keepGuide) {
                         val gen = connectGeneration
@@ -2909,7 +2896,7 @@ class WhoopBleClient(
                             // could fire during a later cycle's brief connect and wrongly wipe the guide.
                             if (_state.value.connected && connectGeneration == gen) {
                                 postBondLoop.reset()        // survived the window → the bond-loop is resolved
-                                _state.update { it.copy(reconnectGuide = null) }
+                                _state.value = _state.value.copy(reconnectGuide = null)
                             }
                         }, postBondLoop.quickTimeoutWindowMs + 1_000L)
                     }
@@ -4594,29 +4581,7 @@ class WhoopBleClient(
         Backfiller.sessionSummaryLine(
             backfiller.sessionRowsPersisted, backfiller.sessionMotionRows, backfiller.sessionSkinTempRows,
             backfiller.sessionNights,
-        )?.let {
-            log(it)
-            // #990: fold this session's drained rows into the persisted ALL-TIME tally at the single
-            // summary emit point, so the Connection readout can show install-lifetime progress beside
-            // the per-session count (which resets on every reconnect). Unconditional, like the summary
-            // itself - not gated on the Connection test mode. Twin of the macOS LiveState sink hook.
-            testCentre.noteDrainedRows(backfiller.sessionRowsPersisted)
-        }
-
-        // Connection test mode: the offload OUTCOME the readout's lastOffloadResult id binds. Gated
-        // zero-cost (the CONNECTION bool is read before any string is built). Diagnostic only - it reads
-        // the same per-session tallies the summary above does. A timeout/idle-cap exit is a STALL; a
-        // HISTORY_COMPLETE with rows is a clean complete; with none it is an empty cycle. Twin of macOS.
-        if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
-            val rows = backfiller.sessionRowsPersisted
-            val result = when {
-                reason == "timeout" -> "stalled (idle timeout, rows=$rows so far)"
-                reason == "HISTORY_COMPLETE" && rows > 0 -> "complete rows=$rows nights=${backfiller.sessionNights}"
-                reason == "HISTORY_COMPLETE" -> "empty (console only, no sensor records)"
-                else -> "$reason rows=$rows"
-            }
-            log("offload result=$result", com.noop.testcentre.TestDomain.CONNECTION)
-        }
+        )?.let { log(it) }
 
         // #547 RE-POLLUTION: this session's ingest gate dropped bad-clock records, so the strap has a
         // wandering clock and may have banked similar garbage on an OLDER build whose gate was weaker. Arm a
