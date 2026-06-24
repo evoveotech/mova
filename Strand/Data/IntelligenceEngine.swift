@@ -435,23 +435,7 @@ final class IntelligenceEngine: ObservableObject {
                                                      bandSleepState: bandSleepState,
                                                      // #690: thread the V2 toggle into the NORMAL staging path so
                                                      // it affects detected nights, not just the self-heal restage.
-                                                     useSleepStagerV2: useSleepStagerV2,
-                                                     traceSink: traceSink)
-                // ── Steps test mode: 5/MG raw-counter trace ──────────────────────────────────────────────
-                // Only built when the Steps mode is on (the gate was read once before the loop). Recomputes
-                // the SAME wrap-aware @57 sum analyzeDay just ran, over the SAME `daySteps` calendar-day
-                // stream, so the reported scaledSteps equals the day's steps_est, so the trace cannot diverge.
-                // Pure inputs, carried out so the main actor replays it tagged `.steps` in per-day order.
-                var stepsTrace: [String] = []
-                // #807 — only a counter strap (WHOOP 5/MG) banks step samples; a WHOOP 4.0 has none, so
-                // without the daySteps guard the trace spams "counterSamples=0 (need >=2 for a delta)" every
-                // day and buries the motion-volume calibration trace that actually explains a 4.0's steps.
-                // Mirrors the Android IntelligenceEngine guard (stepsTraceSink != null && daySteps.isNotEmpty()).
-                if stepsTraceActive && !daySteps.isEmpty {
-                    stepsTrace = StepsEstimateEngine.rawCounterTrace(
-                        daySteps: daySteps, dayKey: day, tzOffsetSeconds: tzOffset,
-                        ticksPerStep: up.stepTicksPerStep)
-                }
+                                                     useSleepStagerV2: useSleepStagerV2)
                 // ── RHR floor-vs-mean diagnostic (#691) ────────────────────────────────────────────────
                 // Make the recurring "NOOP's resting HR reads LOWER than my sleeping-HR app" reports
                 // explainable from the strap log instead of a guess. The two numbers measure different
