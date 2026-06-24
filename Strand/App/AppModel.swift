@@ -333,7 +333,7 @@ final class AppModel: ObservableObject {
 
         // FIX 2(b): the launch sequence runs at `.utility` so its heavy one-shot 4000-day heal/rescore
         // yields to UI rendering instead of contending at the inherited user-initiated QoS. The reads are
-        // already off the main actor (analyzeRecent , FIX 1), and at `.utility` the scheduler keeps the
+        // already off the main actor (analyzeRecent — FIX 1), and at `.utility` the scheduler keeps the
         // main thread free for SwiftUI during the deep-history pass right after an import / first launch.
         Task(priority: .utility) { [weak self] in
             guard let self else { return }
@@ -352,7 +352,7 @@ final class AppModel: ObservableObject {
             await self.wireSourceCoordinator()                 // dormant unless a generic strap is active
             try? await Task.sleep(nanoseconds: 6_000_000_000)  // give the first offload a moment
             // FIX 2(a): DEFER the heavy one-shot 4000-day heal/rescore while an import is in flight. A
-            // large Apple Health import is the worst-case launch overlap , running a 4000-iteration heal
+            // large Apple Health import is the worst-case launch overlap — running a 4000-iteration heal
             // + rescore concurrently with the import's parse+writes is what produced the ~1-minute app-wide
             // lag. The import refreshes the dashboard itself on completion, and the steady-state cadence
             // loop below still runs, so deferring the ONE-SHOT passes until the import finishes costs
@@ -1749,7 +1749,7 @@ final class AppModel: ObservableObject {
     func importAppleHealth(url: URL) {
         beginImport(.appleHealth)
         // FIX 2(c): run the parse+writes at `.utility` so a large Apple Health import yields to UI
-        // rendering instead of inheriting the user-initiated QoS of the calling tap , the import's bulk
+        // rendering instead of inheriting the user-initiated QoS of the calling tap — the import's bulk
         // work was contending with the main actor and contributing to the transient post-import lag.
         Task(priority: .utility) {
             let scoped = url.startAccessingSecurityScopedResource()
