@@ -18,150 +18,6 @@
       "screenshotURLs": [],
       "versions": [
         {
-          "version": "7.8.0",
-          "buildVersion": "166",
-          "date": "2026-07-02",
-          "localizedDescription": "NOOP 7.8.0. See the release notes for what changed.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v7.8.0/NOOP-v7.8.0-ios.ipa",
-          "size": 13437213,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "7.7.1",
-          "buildVersion": "165",
-          "date": "2026-07-01",
-          "localizedDescription": "NOOP 7.7.1. See the release notes for what changed.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v7.7.1/NOOP-v7.7.1-ios.ipa",
-          "size": 12878014,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "7.7.0",
-          "buildVersion": "164",
-          "date": "2026-06-30",
-          "localizedDescription": "NOOP 7.7.0. See the release notes for what changed.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v7.7.0/NOOP-v7.7.0-ios.ipa",
-          "size": 12871146,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "7.6.1",
-          "buildVersion": "163",
-          "date": "2026-06-30",
-          "localizedDescription": "NOOP 7.6.1. See the release notes for what changed.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v7.6.1/NOOP-v7.6.1-ios.ipa",
-          "size": 12709999,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "7.6.0",
-          "buildVersion": "162",
-          "date": "2026-06-30",
-          "localizedDescription": "NOOP 7.6.0. See the release notes for what changed.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v7.6.0/NOOP-v7.6.0-ios.ipa",
-          "size": 12710773,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "7.5.0",
-          "buildVersion": "161",
-          "date": "2026-06-29",
-          "localizedDescription": "NOOP 7.5.0. See the release notes for what changed.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v7.5.0/NOOP-v7.5.0-ios.ipa",
-          "size": 12635634,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "7.4.1",
-          "buildVersion": "160",
-          "date": "2026-06-29",
-          "localizedDescription": "NOOP 7.4.1. See the release notes for what changed.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v7.4.1/NOOP-v7.4.1-ios.ipa",
-          "size": 12442600,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "7.4.0",
-          "buildVersion": "159",
-          "date": "2026-06-29",
-          "localizedDescription": "NOOP 7.4.0. See the release notes for what changed.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v7.4.0/NOOP-v7.4.0-ios.ipa",
-          "size": 12444628,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "7.3.2",
-          "buildVersion": "158",
-          "date": "2026-06-28",
-          "localizedDescription": "NOOP 7.3.2. See the release notes for what changed.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v7.3.2/NOOP-v7.3.2-ios.ipa",
-          "size": 12294341,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "7.3.1",
-          "buildVersion": "157",
-          "date": "2026-06-27",
-          "localizedDescription": "NOOP 7.3.1. See the release notes for what changed.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v7.3.1/NOOP-v7.3.1-ios.ipa",
-          "size": 12058542,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "7.3.0",
-          "buildVersion": "156",
-          "date": "2026-06-27",
-          "localizedDescription": "NOOP 7.3.0. See the release notes for what changed.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v7.3.0/NOOP-v7.3.0-ios.ipa",
-          "size": 12032030,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "7.2.3",
-          "buildVersion": "155",
-          "date": "2026-06-25",
-          "localizedDescription": "NOOP 7.2.3. See the release notes for what changed.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v7.2.3/NOOP-v7.2.3-ios.ipa",
-          "size": 11827763,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "7.2.2",
-          "buildVersion": "154",
-          "date": "2026-06-25",
-          "localizedDescription": "NOOP 7.2.2. See the release notes for what changed.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v7.2.2/NOOP-v7.2.2-ios.ipa",
-          "size": 11817340,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "7.2.1",
-          "buildVersion": "153",
-          "date": "2026-06-25",
-          "localizedDescription": "NOOP 7.2.1. See the release notes for what changed.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v7.2.1/NOOP-v7.2.1-ios.ipa",
-          "size": 11817331,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "7.2.0",
-          "buildVersion": "152",
-          "date": "2026-06-24",
-          "localizedDescription": "NOOP 7.2.0. See the release notes for what changed.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v7.2.0/NOOP-v7.2.0-ios.ipa",
-          "size": 13570985,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "7.1.0",
-          "buildVersion": "151",
-          "date": "2026-06-24",
-          "localizedDescription": "NOOP 7.1.0. See the release notes for what changed.",
-          "downloadURL": "https://github.com/NoopApp/noop/releases/download/v7.1.0/NOOP-v7.1.0.ipa",
-          "size": 11692154,
-          "minOSVersion": "17.0"
-        },
-        {
           "version": "7.0.3",
           "buildVersion": "150",
           "date": "2026-06-24",
@@ -1108,12 +964,12 @@
           "NSHealthUpdateUsageDescription": "NOOP writes the metrics it computes from your strap back into Apple Health, on-device and only when you allow it."
         }
       },
-      "version": "7.8.0",
-      "buildVersion": "166",
-      "versionDate": "2026-07-02",
-      "versionDescription": "NOOP 7.8.0. See the release notes for what changed.",
-      "downloadURL": "https://github.com/NoopApp/noop/releases/download/v7.8.0/NOOP-v7.8.0-ios.ipa",
-      "size": 13437213,
+      "version": "7.0.3",
+      "buildVersion": "150",
+      "versionDate": "2026-06-24",
+      "versionDescription": "NOOP 7.0.3. See the release notes for what changed.",
+      "downloadURL": "https://github.com/NoopApp/noop/releases/download/v7.0.3/NOOP-v7.0.3.ipa",
+      "size": 11651859,
       "minOSVersion": "17.0"
     }
   ],
