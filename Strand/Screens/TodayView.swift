@@ -22,145 +22,13 @@ import Foundation
 // Sparse series (weight) fall back to ALL history so a tile never shows an empty
 // state when data exists. Only locked StrandDesign components are used.
 
-/// #762: carries the hero ring ROW's measured width up so `scoreHeroRow` can size the three rings off the
-/// real available width WITHOUT wrapping them in a height-clamped GeometryReader. The old GeometryReader was
-/// pinned to `.frame(height: 150)`; once a Charge/Rest ring also showed a provenance badge (the two-line
-/// SourceBadge + ScoreStatePill block), the column's intrinsic height climbed past 150 and the fixed frame
-/// CLIPPED it, so the badge under the Rest ring overlapped the content below (the reported overlap glitch).
-/// Measuring width via a zero-impact background reader instead lets the row self-size in height, so it grows
-/// to fit the rings + labels + badges and never clips. Reduce keeps the max, ignoring any 0 default.
-private struct HeroRingRowWidthKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
-}
-
-/// #829 follow-up: the Today HR chart's frame in the day-swipe gesture's coordinate space, published by a
-/// zero-impact background reader on the chart. The page-level day-swipe uses it as a MASK: a drag that
-/// STARTS inside this frame belongs to the chart's own pinch/pan/double-tap gestures, so a chart pan can
-/// never also flip the day underneath it. Both the gesture's locations and this frame are measured in the
-/// SAME named space, so plain rect containment is layout-direction safe (no leading/trailing or
-/// alignment-guide math to break under RTL). The frame is content-relative (the named space scrolls with
-/// the content), so scrolling never churns the preference; it only re-publishes on a real layout change.
-/// When the chart leaves the tree (the sparse-day empty card) no view emits, the value falls back to
-/// `.null`, and `.null.contains(_:)` is always false, so the mask disarms itself.
-private struct HRChartFrameKey: PreferenceKey {
-    static var defaultValue: CGRect = .null
-    static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
-        let next = nextValue()
-        if !next.isNull { value = next }
-    }
-}
-
-// MARK: - Active-workout-in-progress indicator (Today)
-//
-// A "workout in progress" card the Today dashboard shows whenever a manual workout is active. Tapping it
-// routes to the Live surface and opens the in-exercise screen (via NavRouter.openActiveWorkout()). Detection
-// reads the single source of truth, `AppModel.activeWorkout`, which already survives an app kill (it's
-// rehydrated from the durable snapshot on launch), so the card auto-appears and auto-clears with no new
-// lifecycle wiring.
-
-/// The Today indicator's value-typed view model: just the sport label + the workout's start, derived from
-/// `AppModel.ActiveWorkout`. Equatable so the leaf below only re-renders when one of these actually changes,
-/// and the elapsed clock is formatted from a pure function the tests pin.
-struct ActiveWorkoutIndicatorModel: Equatable {
-    let sport: String
-    let startedAt: Date
-
-    static func make(from workout: AppModel.ActiveWorkout?) -> ActiveWorkoutIndicatorModel? {
-        guard let workout else { return nil }
-        return ActiveWorkoutIndicatorModel(sport: workout.sport, startedAt: workout.start)
-    }
-
-    /// Elapsed time since `start`, formatted M:SS up to an hour and H:MM:SS once an hour has passed (so a
-    /// 90-minute session reads "1:30:00", not "90:00"). Clamped at zero so a clock-skew negative reads 0:00.
-    /// Pure + injectable `now` for deterministic tests. (StrandFont.bodyNumber already applies tabular figures,
-    /// so the call site does NOT add `.monospacedDigit()`.)
-    static func elapsed(since start: Date, now: Date = Date()) -> String {
-        let total = max(0, Int(now.timeIntervalSince(start)))
-        let h = total / 3600
-        let m = (total % 3600) / 60
-        let s = total % 60
-        return h > 0
-            ? String(format: "%d:%02d:%02d", h, m, s)
-            : String(format: "%d:%02d", m, s)
-    }
-}
-
-private struct ActiveWorkoutIndicatorCard: View {
-    let model: ActiveWorkoutIndicatorModel
-    let onReturn: () -> Void
-
-    var body: some View {
-        NoopCard(tint: StrandPalette.metricRose) {
-            VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
-                HStack(alignment: .firstTextBaseline, spacing: NoopMetrics.space2) {
-                    // Decorative "live" dot, hidden from VoiceOver (the card itself reads the full state).
-                    Circle()
-                        .fill(StrandPalette.metricRose)
-                        .frame(width: NoopMetrics.space2, height: NoopMetrics.space2)
-                        .accessibilityHidden(true)
-                    Text("WORKOUT IN PROGRESS")
-                        .font(StrandFont.overline)
-                        .tracking(StrandFont.overlineTracking)
-                        .foregroundStyle(StrandPalette.metricRose)
-                    Spacer(minLength: NoopMetrics.space2)
-                    // A per-second live clock. The TimelineView re-evaluates ONLY this Text every second, so
-                    // the tick never re-renders the rest of the card (let alone TodayView.body). bodyNumber
-                    // already carries `.monospacedDigit()`, so no extra modifier here.
-                    TimelineView(.periodic(from: .now, by: 1)) { context in
-                        Text(ActiveWorkoutIndicatorModel.elapsed(since: model.startedAt, now: context.date))
-                            .font(StrandFont.bodyNumber)
-                            .foregroundStyle(StrandPalette.textPrimary)
-                    }
-                }
-
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .center, spacing: NoopMetrics.cardInnerSpacing) {
-                        sportLabel
-                        Spacer(minLength: NoopMetrics.space2)
-                        NoopButton("Return to workout", systemImage: "arrow.forward.circle.fill",
-                                   kind: .primary, action: onReturn)
-                    }
-
-                    VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
-                        sportLabel
-                        NoopButton("Return to workout", systemImage: "arrow.forward.circle.fill",
-                                   kind: .primary, fullWidth: true, action: onReturn)
-                    }
-                }
-            }
-        }
-        // Combine the card into one VoiceOver element so the dot + label + clock + button read as a single
-        // "Workout in progress" actionable item rather than five separate stops.
-        .accessibilityElement(children: .combine)
-    }
-
-    private var sportLabel: some View {
-        Text(model.sport)
-            .font(StrandFont.headline)
-            .foregroundStyle(StrandPalette.textPrimary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-    }
-}
-
-/// Leaf-isolated so an in-progress workout's ~per-sample `AppModel` churn (the elapsed clock tick + the
-/// rewritten `activeWorkout`) re-renders ONLY this card, never the whole Today dashboard, the same
-/// leaf-isolation pattern the file documents for the live status/sync rows. Renders nothing when no workout
-/// is active, so the card auto-appears/clears purely off `AppModel.activeWorkout`.
-private struct ActiveWorkoutIndicatorSection: View {
-    @EnvironmentObject var app: AppModel
-    @EnvironmentObject var router: NavRouter
-
-    var body: some View {
-        if let model = ActiveWorkoutIndicatorModel.make(from: app.activeWorkout) {
-            ActiveWorkoutIndicatorCard(model: model) {
-                StrandHaptic.selection.play()
-                router.openActiveWorkout()
-            }
-            .transition(.opacity)
-        }
-    }
+/// Process-lifetime guard for the #605 dashboard auto-land. Lives outside the view so it survives a view
+/// re-mount: a TabView/module switch tears Today's `@State` down and rebuilds it, and with the old `@State`
+/// flag the one-shot reset to `false` and re-snapped the dashboard back onto the strap's start day every
+/// time the user came back (#739). Static = one value per LAUNCH: the auto-land fires at most once per app
+/// run, then the user navigates freely; a genuine relaunch is the only thing that re-arms it.
+private enum TodayAutoLand {
+    static var didLandThisLaunch = false
 }
 
 struct TodayView: View {
@@ -323,12 +191,6 @@ struct TodayView: View {
     // trend and Rest score) resolves to the selected day instead of always showing today. Mirrors the
     // Android TodayScreen.selectedDayOffset. Loads re-run when this changes (see .task(id:)).
     @State private var selectedDayOffset = 0
-    // #762: the hero ring row's measured width, set by a zero-impact background preference reader so the
-    // three rings size off the real available width without a height-clamped GeometryReader clipping the
-    // badge under the Rest/Charge ring. 0 until first layout (the row falls back to a sensible default
-    // width then). Only changes on a genuine width change (rotation / size class), never on the ~1 Hz
-    // live-HR re-render, so this @State doesn't add to the body-eval flood the type note warns about.
-    @State private var heroRingRowWidth: CGFloat = 0
     // iOS top-bar state: the date-jump popover and the profile/settings sheet.
     @State private var showDayPicker = false
     @State private var showSettings = false
@@ -379,32 +241,18 @@ struct TodayView: View {
     @AppStorage(Self.guideCardSeenKey) private var scoringGuideCardSeen = false
     static let guideCardSeenKey = "scoringGuideCardSeen"
 
-    /// #860 item 1: the launch day-landing policy, as ONE pure decision so the rule can't drift between the
-    /// view and its test and stays byte-identical to the Kotlin twin. A FRESH-PROCESS launch ALWAYS lands on
-    /// today (offset 0), even when today has no data yet and the only banked data is N days back (that exact
-    /// case is what stranded a calibrating user on an old day after an app update, the reporter's case). A
-    /// non-fresh (in-session) call returns `savedOffset` UNCHANGED, so tabbing away to an old day and coming
-    /// back within the same process preserves the user-navigated day (#739/#614). `hasTodayData` and
-    /// `latestDataDayBack` are accepted so the signature documents the inputs the retired auto-land consumed,
-    /// but on a fresh launch they intentionally have NO effect: the old "land on the most recent data day"
-    /// behaviour (#605/#739) is retired. Mirror EXACTLY in Kotlin.
-    static func launchDayOffset(isFreshLaunch: Bool,
-                                savedOffset: Int,
-                                hasTodayData: Bool,
-                                latestDataDayBack: Int) -> Int {
-        // Fresh process: snap to today unconditionally. The data-shape inputs are deliberately ignored so a
-        // calibrating user whose newest data is days back still opens on today, not on that old day.
-        guard isFreshLaunch else { return savedOffset }
-        return 0
-    }
+    /// #739: only auto-land (#605) when the newest banked day is within this many days of today. Beyond it
+    /// the data is stale enough that snapping the dashboard there on launch is more surprising than just
+    /// showing an empty today, so we leave the user on today.
+    static let autoLandMaxDaysBack = 14
 
-    /// Dashboard-card placeholder for a baseline-relative metric (Stress) still seeding its window, an
+    /// Dashboard-card placeholder for a baseline-relative metric (Stress) still seeding its window — an
     /// honest "building your baseline" state rather than a bare dash (#706/#684). Rendered dimmed.
     /// Localized: it shows in the card value slot, and the dimming check compares against this same
     /// constant, so localizing both sides keeps the placeholder/real-value distinction intact.
     static let calibratingPlaceholder = String(localized: "Calibrating")
 
-    // H6, the steps-calibration sheet, opened from the Steps tile when it's showing an ESTIMATE (a WHOOP
+    // H6 — the steps-calibration sheet, opened from the Steps tile when it's showing an ESTIMATE (a WHOOP
     // 4.0 user, whose strap doesn't transmit steps). Presents the SAME StepsCalibrationSheet Settings uses,
     // so a 4.0 user can reach calibration from where they actually notice the "est." caption.
     @State private var showStepsCalibration = false
@@ -2191,7 +2039,11 @@ struct TodayView: View {
             // DEBUG promo harness: pin the Stress card (0–3) to the active frame's value. No-op otherwise.
             if let f = DemoDayHarness.active { return "\(f.stress0to3)" }
             #endif
-            return stressToday.map { "\(Int($0.rounded()))" } ?? "—"
+            // #706/#684: Stress is baseline-relative — until the strap has banked enough worn nights to seed
+            // the 30-day RHR/HRV baseline StressView reads, there's no number to show. A bare "—" read like a
+            // broken card; show the honest calibrating state instead, matching StressView's empty/calibrating
+            // copy and the owner's reply on #706.
+            return stressToday.map { "\(Int($0.rounded()))" } ?? Self.calibratingPlaceholder
         case .fitnessAge:
             return withUnit(fitnessAgeToday.map { "\(Int($0.rounded()))" } ?? "—")
         case .vitality:
@@ -2234,7 +2086,7 @@ struct TodayView: View {
                         .lineLimit(1)
                 }
                 Spacer(minLength: 8)
-                // A real number reads white; a placeholder (, / Calibrating) reads dimmed so it doesn't
+                // A real number reads white; a placeholder (— / Calibrating) reads dimmed so it doesn't
                 // masquerade as a value.
                 let isPlaceholder = (value == "—" || value == Self.calibratingPlaceholder)
                 Text(value).font(StrandFont.rounded(18, weight: .semibold))
@@ -2608,6 +2460,30 @@ struct TodayView: View {
         }
     }
 
+    /// The localized natural-case display word for a score domain (Charge / Effort / Rest / Stress). The
+    /// hero label uppercases this via `.textCase(.uppercase)`, so the catalog only needs the title-case key.
+    /// `domain.rawValue` stays the stable styling/lookup id; this is purely the user-facing word. Mirror in
+    /// Kotlin (the Android hero already reads its label from a localized resource, not the enum name).
+    private static func domainLabel(_ domain: DomainTheme) -> LocalizedStringKey {
+        switch domain {
+        case .charge: return "Charge"
+        case .effort: return "Effort"
+        case .rest:   return "Rest"
+        case .stress: return "Stress"
+        }
+    }
+
+    /// The VoiceOver label for a hero ring's "how this score is calculated" button, with the domain word
+    /// interpolated from a localized literal (so the spoken sentence is translated, not half-English).
+    private static func domainGuideAccessibilityLabel(_ domain: DomainTheme) -> LocalizedStringKey {
+        switch domain {
+        case .charge: return "How Charge is calculated"
+        case .effort: return "How Effort is calculated"
+        case .rest:   return "How Rest is calculated"
+        case .stress: return "How Stress is calculated"
+        }
+    }
+
     /// One hero ring column: the ring centred, with a tappable UPPERCASE domain label + chevron
     /// beneath it (the WHOOP affordance) that opens the matching scoring-guide section. The ring is
     /// intrinsically diameter×diameter, so the column just centres it and stretches to an equal share
@@ -2639,17 +2515,6 @@ struct TodayView: View {
             // Effort / Rest open their scoring-guide section.
             Button { if let onRingTap { onRingTap() } else { guideSection = section } } label: {
                 HStack(spacing: 3) {
-                    // #937: an invisible LEADING twin of the trailing chevron. The word + chevron used to
-                    // centre as ONE block, which pushed the word visibly off the ring's axis (worst on short
-                    // labels like REST). Balancing the row with a same-sized clear chevron re-centres the
-                    // WORD itself under the ring while the real chevron stays visible on the trailing side.
-                    // opacity(0) keeps its layout slot (a conditional would remove it), and the HStack stays
-                    // plain leading-to-trailing content with no alignment-guide math, so LTR and RTL mirror
-                    // identically. Hidden from VoiceOver: it is a spacer, not content.
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 9, weight: .bold))
-                        .opacity(0)
-                        .accessibilityHidden(true)
                     // The CHARGE/EFFORT/REST hero label is localized: the catalog key is the natural-case
                     // domain word (Charge/Effort/Rest) and `.textCase(.uppercase)` does the uppercasing in
                     // the current locale, so a de/es/ru build shows the translated word, not the English id.
@@ -2665,9 +2530,8 @@ struct TodayView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(onRingTap == nil ? Self.domainGuideAccessibilityLabel(domain)
-                                                  : "See what shaped your Charge")
-            // Component 4, the real per-day source under the ring (only when this score has a value for
+            .accessibilityLabel(Self.domainGuideAccessibilityLabel(domain))
+            // Component 4 — the real per-day source under the ring (only when this score has a value for
             // the day AND we resolved its winner; a calibrating / empty ring shows no provenance badge).
             // Apple Watch (M1): a watch-sourced score reads "Apple Watch" with its confidence bound to the
             // shared ScoreStatePill dot/label, and a calibrating watch score shows "Needs more data" rather
@@ -3902,20 +3766,30 @@ struct TodayView: View {
             .map { TrendPoint(date: Date(timeIntervalSince1970: TimeInterval($0.ts)), value: $0.bpm) }
         hrPoints = hrPointsLocal
 
-        // #316 / @63, the selected day's representative activity class for the Steps tile icon. Reads the
-        // day's step samples (now carrying `activityClass` after the v19 column) and takes the LAST non-nil
-        // class in the window as "what the wrist was doing most recently today". Reads the active strap +
-        // canonical UNION (like the HR curve / Effort above): a re-added strap banks its live step samples
-        // under its OWN fresh id, so a read pinned to the canonical "my-whoop" would drop the icon for a
-        // re-added strap (the #904/#908 family). nil (no classed sample) hides the icon.
-        let stepClassLocal = await repo.stepActivityClassLatest(from: windowStart, to: windowEnd)
-        stepActivityClassToday = stepClassLocal
-
-        // #860 item 1: the launch auto-land (#605/#739 "snap to the most recent data day when today is
-        // empty") is RETIRED here. A fresh launch lands on today via `launchDayOffset` against the plain
-        // `@State selectedDayOffset` (which re-inits to 0 every process), so a calibrating user whose newest
-        // banked day is days back opens on TODAY, not on that old day. In-session day memory (#739/#614) is
-        // untouched: a tab-away + return keeps the navigated offset because this pass no longer rewrites it.
+        // #605/#739: the first time the app opens to a today with NOTHING banked, land the dashboard on the
+        // most recent day that DOES have data instead of an empty graph (the fresh-strap / mid-backfill
+        // complaint). Two guards keep this honest after #739:
+        //   - The trigger is "today has NO DailyMetric row at all", NOT merely "no HR points". A
+        //     metadata-only strap (recovery/sleep but no streamed HR) DID bank a row for today, so the old
+        //     hrPoints.isEmpty test snapped it back onto the start day even though today had data. Only an
+        //     empty today should auto-land.
+        //   - The latest banked day must be RECENT (within the auto-land window). If a user opens the app
+        //     after a long break their newest data could be weeks old; jumping the dashboard there on launch
+        //     is more confusing than an empty today, so we leave it on today in that case.
+        // The guard is process-lifetime (TodayAutoLand), so a module switch that re-mounts the view can't
+        // reset it and re-snap (#739). One-shot per launch; the user then chevrons freely.
+        // `repo.today` is the canonical resolved today row (the same one `displayDay` shows, including the
+        // #304 local-vs-logical carve-out). Non-nil ⇒ today has banked data ⇒ never auto-land.
+        let todayHasData = repo.today != nil
+        if !TodayAutoLand.didLandThisLaunch, selectedDayOffset == 0, !todayHasData,
+           let latest = await repo.latestDataDayStart() {
+            TodayAutoLand.didLandThisLaunch = true
+            let cal = Calendar.current
+            let todayStart = cal.startOfDay(for: Repository.logicalDay(Date()))
+            let latestStart = cal.startOfDay(for: latest)
+            let back = cal.dateComponents([.day], from: latestStart, to: todayStart).day ?? 0
+            if back > 0, back <= Self.autoLandMaxDaysBack { selectedDayOffset = back; return }
+        }
 
         // In-progress Effort for TODAY (#402): score today's strain over the SAME window the HR curve
         // above shows (logical-day midnight → now) so the gauge tracks the day live instead of lagging
@@ -4171,7 +4045,7 @@ struct TodayView: View {
     /// The Component-2 "needs the strap" tile caption, the honest no-data state word a Charge/Rest tile
     /// shows instead of a bare blank when there's no value, no calibration count and nothing to carry.
     /// Matches `MetricTileState.needsStrap.title` verbatim so the tile and the explained note say the same
-    /// words, both resolve from the SAME catalog key, so they stay in lockstep in every locale.
+    /// words — both resolve from the SAME catalog key, so they stay in lockstep in every locale.
     static let needsStrapCaption = String(localized: "Needs the strap")
 
     /// H10, the honest empty-state caption for a recovery-vital tile (HRV / Resting HR / SpO₂ / Respiratory)
@@ -4454,12 +4328,10 @@ private struct StrapBatteryRow: View {
         let hours = est.hoursRemaining
         guard hours.isFinite, hours > 0 else { return nil }
         if hours < 48 {
-            return String(localized: "~\(Int(hours.rounded()))h left")
+            return "~\(Int(hours.rounded()))h left"
         }
         let days = Int((hours / 24).rounded())
-        return days == 1
-            ? String(localized: "~1 day left")
-            : String(localized: "~\(days) days left")
+        return "~\(days) day\(days == 1 ? "" : "s") left"
     }
 
     var body: some View {
