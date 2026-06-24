@@ -82,31 +82,16 @@ final class IntelligenceEngine: ObservableObject {
     }
 
     /// One day's off-actor scan output (FIX 1). Carries the pure `AnalyticsEngine.DayResult` produced by
-    /// the off-main scan loop plus the pre-computed RHR floor-vs-mean diagnostic line (#691) , computed
+    /// the off-main scan loop plus the pre-computed RHR floor-vs-mean diagnostic line (#691) — computed
     /// inside the detached task from pure inputs so the main actor can replay it through the
     /// MainActor-bound `diagnosticSink` in the SAME per-day order. Deliberately NOT marked `Sendable`:
     /// its `AnalyticsEngine.DayResult` member isn't formally `Sendable` either, and the per-day loop ALREADY
     /// returned a `DayResult` across the `Task.detached` boundary under this project's `minimal` strict-
-    /// concurrency setting (SWIFT_STRICT_CONCURRENCY: minimal, Swift 5 mode) , this wraps the same value
+    /// concurrency setting (SWIFT_STRICT_CONCURRENCY: minimal, Swift 5 mode) — this wraps the same value
     /// type the same way, so it crosses the boundary identically.
     private struct DayScan {
         let result: AnalyticsEngine.DayResult
         let rhrLine: String?
-        /// CAPTURE-B (#814/#799): the resolved READ owner id this day was scored from, and how many HR rows
-        /// that owner returned for the night window, carried out of the off-actor loop so the main-actor
-        /// fold can emit the universal `dayOwner …` self-diagnostic line (it needs the registry active id +
-        /// provenance sets, which are resolved on the main actor).
-        let readOwner: String
-        let hrRows: Int
-        /// Sleep & Rest test-mode gate-trace + Rest sub-score lines for this day, collected off the main
-        /// actor and replayed through `diagnosticSink` tagged `.sleep` in per-day order. Empty unless the
-        /// Sleep mode is active (the gate is read once before the loop), so the default path is unchanged.
-        let sleepTrace: [String]
-        /// Steps test-mode raw-counter trace lines (5/MG cumulative @57 series + wrap-aware deltas + dropped
-        /// deltas) for this day, collected off the main actor and replayed tagged `.steps` in per-day order.
-        /// Empty unless the Steps mode is active (the gate is read once before the loop), so the default path
-        /// is byte-identical: the trace recomputes the SAME wrap-aware sum analyzeDay already computed.
-        let stepsTrace: [String]
     }
 
     struct Computed: Identifiable {
@@ -401,7 +386,7 @@ final class IntelligenceEngine: ObservableObject {
         // Every `await store.…` read inside this loop has its continuation RESUME on the main actor
         // (the engine is `@MainActor`), so on a fresh-import 4000-day pass the ~32 000 read-resumes
         // monopolise the main actor for ~1 minute and SwiftUI can't render. The per-day reads + scoring
-        // touch NO `@Published`/`repo`/`profile` state , only the captured immutable inputs, the
+        // touch NO `@Published`/`repo`/`profile` state — only the captured immutable inputs, the
         // `WhoopStore` actor, the nonisolated `registry`, and the pure `resolveDayOwner` /
         // `bandSleepStateSamples` / `AnalyticsEngine.analyzeDay`. So we hoist the whole loop into ONE
         // `Task.detached(priority:.utility)` whose continuations resume OFF the main actor, then hop back
@@ -413,16 +398,6 @@ final class IntelligenceEngine: ObservableObject {
         // Bind `deviceId` (a MainActor instance `let`) to a local Sendable `String` so the @Sendable
         // detached closure captures the VALUE, never `self` (which would be an isolation violation).
         let ownerFallbackId = deviceId
-        // Sleep & Rest test mode (E5): read the zero-cost gate ONCE here (a single Bool) and capture it
-        // into the detached loop. When false (the default), no per-day trace sink is built and analyzeDay
-        // runs its byte-identical default path. When true, each day collects its gate-trace + Rest line,
-        // replayed below through `diagnosticSink` tagged `.sleep` in per-day order.
-        let sleepTraceActive = TestCentre.active(.sleep)
-        // Steps test mode: read the zero-cost gate ONCE here (a single Bool) and capture it into the detached
-        // loop. When false (the default), no raw-counter trace is built per day. When true, each day collects
-        // the 5/MG cumulative @57 series + wrap-aware deltas + dropped deltas, replayed below tagged `.steps`.
-        // The trace recomputes the SAME wrap-aware sum analyzeDay already did, so the steps total is unchanged.
-        let stepsTraceActive = TestCentre.active(.steps)
         let scanned: [DayScan] = await Task.detached(priority: .utility) {
             var out: [DayScan] = []
             for offset in 0..<maxDays {
@@ -432,7 +407,7 @@ final class IntelligenceEngine: ObservableObject {
                 let from = dayStart - 30 * 3_600
                 // Sleep read-window END. For a PAST day the night may end any time before the NEXT local
                 // midnight (late sleepers / weekend lie-ins / shift workers wake well after noon), so a
-                // hard `dayStart + 18h` (6 PM) bound TRUNCATED the read at exactly 18:00 , and a real wake
+                // hard `dayStart + 18h` (6 PM) bound TRUNCATED the read at exactly 18:00 — and a real wake
                 // past it was reported as a flat 18:00 wake (#500). Read a PAST day through to the next
                 // local midnight so the stager sees the whole night; TODAY keeps the 18:00 cap (the store
                 // clamps to `now` anyway, and an in-progress nap shouldn't be read as a finished night).
@@ -456,7 +431,7 @@ final class IntelligenceEngine: ObservableObject {
                 let skin = (try? await store.skinTempSamples(deviceId: owner, from: from, to: to, limit: 200_000)) ?? []
                 // Wrist-wear events in the night window, paired into off-wrist [start, end) intervals for the
                 // off-wrist sleep backstop (#500). The HR-gap proxy in the stager is the always-on guard;
-                // these explicit intervals sharpen it under the FRACTIONAL rule (#504) , a session is dropped
+                // these explicit intervals sharpen it under the FRACTIONAL rule (#504) — a session is dropped
                 // only when its off-wrist coverage reaches maxOffWristSleepFraction, so a real night with a
                 // short off-wrist tail survives. Pairing needs WRIST_ON too (to bound each interval); a span
                 // still open at the window end closes at `to`. Empty when the strap emitted no wrist events.
@@ -469,7 +444,7 @@ final class IntelligenceEngine: ObservableObject {
                 // undercount. Read exactly [localMidnight(day), localMidnight(day)+86400) and hand it to
                 // analyzeDay's dayHr/daySteps, which use it ONLY for those totals. `dayStart` is already a
                 // LOCAL midnight; midnightLocal is idempotent on it (the store range is inclusive, so end
-                // at -1 s). (#277 , local-day bucketing.)
+                // at -1 s). (#277 — local-day bucketing.)
                 let dayMid = Self.midnightLocal(dayStart, offsetSec: tzOffset)
                 let dayEnd = dayMid + 86_400 - 1
                 // Same `owner` as the night window above (I2): the additive day totals must come from the
@@ -478,7 +453,7 @@ final class IntelligenceEngine: ObservableObject {
                 let daySteps = (try? await store.stepSamples(deviceId: owner, from: dayMid, to: dayEnd, limit: 200_000)) ?? []
                 // Full calendar-day gravity for WORKOUT detection. The night window above ends at
                 // dayStart+12h (≈ noon), so an afternoon/evening workout sits outside it and was only
-                // detected once a later pass re-read it through the next night window , a ~day lag. This
+                // detected once a later pass re-read it through the next night window — a ~day lag. This
                 // [localMidnight, localMidnight+24h) read (today: clamped to `now` by the store) lets the
                 // detector see the whole day, so a 5 pm run shows up on the same day.
                 let dayGrav = (try? await store.gravitySamples(deviceId: owner, from: dayMid, to: dayEnd, limit: 200_000)) ?? []
@@ -494,16 +469,12 @@ final class IntelligenceEngine: ObservableObject {
 
                 // #690: read the experimental-V2 toggle ONCE here (off the detached executor, matching the
                 // Repository self-heal call site) and capture the Bool, so the Settings toggle now drives the
-                // NORMAL detected-night staging path , not only the userEdited self-heal restage.
+                // NORMAL detected-night staging path — not only the userEdited self-heal restage.
                 let useSleepStagerV2 = PuffinExperiment.experimentalSleepV2Enabled
 
-                // Already OFF the main actor , score directly (the prior nested `Task.detached` here only
+                // Already OFF the main actor — score directly (the prior nested `Task.detached` here only
                 // existed to hop off the main actor; the whole loop now runs off it, so the score is computed
                 // inline with the identical inputs and identical result).
-                // Sleep & Rest test mode (E5): a per-day collector for the gate trace + Rest sub-score line,
-                // built ONLY when the mode is active. nil otherwise = analyzeDay's byte-identical default path.
-                var sleepTrace: [String] = []
-                let traceSink: ((String) -> Void)? = sleepTraceActive ? { sleepTrace.append($0) } : nil
                 let res = AnalyticsEngine.analyzeDay(day: day, hr: hr, rr: rr, resp: resp, gravity: grav,
                                                      steps: steps, dayHr: dayHr, daySteps: daySteps,
                                                      dayGravity: dayGrav,
@@ -514,36 +485,20 @@ final class IntelligenceEngine: ObservableObject {
                                                      bandSleepState: bandSleepState,
                                                      // #690: thread the V2 toggle into the NORMAL staging path so
                                                      // it affects detected nights, not just the self-heal restage.
-                                                     useSleepStagerV2: useSleepStagerV2,
-                                                     traceSink: traceSink)
-                // ── Steps test mode: 5/MG raw-counter trace ──────────────────────────────────────────────
-                // Only built when the Steps mode is on (the gate was read once before the loop). Recomputes
-                // the SAME wrap-aware @57 sum analyzeDay just ran, over the SAME `daySteps` calendar-day
-                // stream, so the reported scaledSteps equals the day's steps_est — the trace cannot diverge.
-                // Pure inputs, carried out so the main actor replays it tagged `.steps` in per-day order.
-                var stepsTrace: [String] = []
-                // #807 — only a counter strap (WHOOP 5/MG) banks step samples; a WHOOP 4.0 has none, so
-                // without the daySteps guard the trace spams "counterSamples=0 (need >=2 for a delta)" every
-                // day and buries the motion-volume calibration trace that actually explains a 4.0's steps.
-                // Mirrors the Android IntelligenceEngine guard (stepsTraceSink != null && daySteps.isNotEmpty()).
-                if stepsTraceActive && !daySteps.isEmpty {
-                    stepsTrace = StepsEstimateEngine.rawCounterTrace(
-                        daySteps: daySteps, dayKey: day, tzOffsetSeconds: tzOffset,
-                        ticksPerStep: up.stepTicksPerStep)
-                }
+                                                     useSleepStagerV2: useSleepStagerV2)
                 // ── RHR floor-vs-mean diagnostic (#691) ────────────────────────────────────────────────
                 // Make the recurring "NOOP's resting HR reads LOWER than my sleeping-HR app" reports
                 // explainable from the strap log instead of a guess. The two numbers measure different
                 // things BY DESIGN, not a bug: NOOP's `restingHr` is the WHOOP-style FLOOR (the lowest
-                // sustained 5-min in-bed level , SleepStager picks the min 5-min rolling-mean HR per session,
+                // sustained 5-min in-bed level — SleepStager picks the min 5-min rolling-mean HR per session,
                 // and the day takes the .min() across them), whereas a "sleeping HR" app reports the night
                 // MEAN over the whole asleep span. The mean always sits above the floor, so NOOP looking
                 // lower is correct. Log BOTH so a report ships proof of the gap. Mean is computed over the
                 // SAME matched in-bed span the floor came from (so they're directly comparable); a night
-                // with no banked floor (no matched sleep) logs nil and the line is skipped. Logging only ,
+                // with no banked floor (no matched sleep) logs nil and the line is skipped. Logging only —
                 // no scoring change. Counts/bpm only; no timestamps or PII (LiveState.append also scrubs).
                 // Computed here (pure inputs) and carried out so the main actor can replay it through
-                // `diagnosticSink` in the SAME per-day order , the sink is a MainActor-bound closure.
+                // `diagnosticSink` in the SAME per-day order — the sink is a MainActor-bound closure.
                 var rhrLine: String?
                 if let floor = res.daily.restingHr {
                     let inBedBpms = hr.filter { s in
@@ -551,37 +506,21 @@ final class IntelligenceEngine: ObservableObject {
                     }.map { $0.bpm }
                     rhrLine = Self.rhrFloorMeanLogLine(day: res.daily.day, floor: floor, inBedBpms: inBedBpms)
                 }
-                out.append(DayScan(result: res, rhrLine: rhrLine,
-                                   readOwner: owner, hrRows: hr.count,
-                                   sleepTrace: sleepTrace, stepsTrace: stepsTrace))
+                out.append(DayScan(result: res, rhrLine: rhrLine))
             }
             return out
         }.value
 
-        // CAPTURE-B (#814/#799): per-day resolved READ owner + that owner's HR-row count, keyed by day, so
-        // the second pass (which has the provenance sets) can emit the universal `dayOwner …` line. The
-        // owner is the id this day was actually scored/read from; the registry active id is what the WRITE
-        // side uses; when they DIVERGE on a day that has data, that's the #814 read/write split made
-        // visible in every export.
-        var readOwnerByDay: [String: (owner: String, hrRows: Int)] = [:]
-
         // Back on the main actor: fold the off-actor results into the pass-2 state in the SAME order the
-        // loop produced them. Pure assignment / appends , no further store reads , so this is cheap and the
+        // loop produced them. Pure assignment / appends — no further store reads — so this is cheap and the
         // main actor was free during the heavy enumeration above.
         for scan in scanned {
             let res = scan.result
-            readOwnerByDay[res.daily.day] = (scan.readOwner, scan.hrRows)
             nightlyHrvByDay[res.daily.day] = res.daily.avgHrv
             nightlyRhrByDay[res.daily.day] = res.daily.restingHr.map(Double.init)
             nightlyRespByDay[res.daily.day] = res.daily.respRateBpm
             nightlySkinByDay[res.daily.day] = res.nightlySkinTempC
-            if let line = scan.rhrLine { diagnosticSink?(line, nil) }
-            // Sleep & Rest test mode (E5): replay this day's gate-trace + Rest lines tagged `.sleep` so they
-            // land under the profile tag in the export. Empty unless the mode is active.
-            for line in scan.sleepTrace { diagnosticSink?(line, .sleep) }
-            // Steps test mode: replay this day's 5/MG raw-counter trace tagged `.steps`. Empty unless the
-            // mode is active, so the default path emits zero `.steps` lines here.
-            for line in scan.stepsTrace { diagnosticSink?(line, .steps) }
+            if let line = scan.rhrLine { diagnosticSink?(line) }
             scoredNights.append((daily: res.daily, strain: res.strain, cachedSleep: res.cachedSleep,
                                  workouts: res.workouts, nightlySkin: res.nightlySkinTempC,
                                  sessionMotion: res.sessionMotionByStart))
@@ -956,17 +895,17 @@ final class IntelligenceEngine: ObservableObject {
             nowLocalMidnight - (stepsCalDays - 1) * 86_400, offsetSec: tzOffset)
         // ── FIX 2 (main-actor jank): hoist the 60-day steps-calibration STORE READS off the main actor ──
         // Same residual stall FIX 1 fixed, smaller scale: this class is `@MainActor`, so each `await store.…`
-        // below resumes its continuation ON the main actor , the apple-health read + 60 per-day
+        // below resumes its continuation ON the main actor — the apple-health read + 60 per-day
         // owner-resolve/gravity reads add 60+ read-resumes of main-actor contention every analyzeRecent.
-        // The reads touch NO `@Published`/`profile`/`registry`-isolated state , only the captured immutable
+        // The reads touch NO `@Published`/`profile`/`registry`-isolated state — only the captured immutable
         // inputs (calOldest/newestDay/nowLocalMidnight/tzOffset/regDevices/regActiveId), the `WhoopStore`
         // actor, the nonisolated `registry`, the nonisolated-static `resolveDayOwner`, and the pure static
         // `StepsEstimateEngine.dayMotionIntensity`. So we hoist the whole gather into ONE
         // `Task.detached(priority:.utility)` whose continuations resume OFF the main actor, returning two
-        // plain `[String: Double]` value types (fully Sendable , even cleaner than FIX 1's [DayScan]). The
+        // plain `[String: Double]` value types (fully Sendable — even cleaner than FIX 1's [DayScan]). The
         // pure `StepsEstimateEngine.calibrate/estimate/status` fit + the `profile.*` assignments stay on the
         // main actor below, consuming those dictionaries. Same per-day inputs (same window, same owner
-        // resolution, same `m > 0` / `steps > 0` filters), same outputs , only the executor the reads resume
+        // resolution, same `m > 0` / `steps > 0` filters), same outputs — only the executor the reads resume
         // on changes. Bind `deviceId` (a MainActor instance `let`) to a local Sendable `String` so the
         // @Sendable detached closure captures the VALUE, never `self`, exactly as FIX 1's `ownerFallbackId`.
         let stepsFallbackId = deviceId
@@ -974,7 +913,7 @@ final class IntelligenceEngine: ObservableObject {
             await Task.detached(priority: .utility) {
             // Phone reference steps per day, from the apple-health daily rows (steps > 0 only).
             // #693: read `appleDaily`, NOT `dailyMetrics`. Apple-Health import writes the phone step count into
-            // `appleDaily.steps` (Int?), never into a dailyMetric `steps` row , so the old `dailyMetrics` read
+            // `appleDaily.steps` (Int?), never into a dailyMetric `steps` row — so the old `dailyMetrics` read
             // was always empty and the calibration never advanced past "Need 3 more days" (Android already reads
             // appleDaily here, IntelligenceEngine.kt:676). `store.appleDaily(deviceId:from:to:)` already exists.
             let appleRows = (try? await store.appleDaily(deviceId: Repository.appleHealthSource,
@@ -1197,7 +1136,7 @@ final class IntelligenceEngine: ObservableObject {
     /// resolver returns `fallbackDeviceId` and the caller's reads are byte-identical to the pre-I2 code.
     /// The presence check is the same `LIMIT 1` over the same window the caller already reads.
     ///
-    /// `nonisolated static` (FIX 1): the body touches NO `@Published`/instance-isolated state , only the
+    /// `nonisolated static` (FIX 1): the body touches NO `@Published`/instance-isolated state — only the
     /// passed-in `store` actor, the nonisolated `registry` struct, the value params, and `fallbackDeviceId`
     /// (the former `self.deviceId`). Making it `nonisolated` lets the off-main scan loop call it WITHOUT
     /// hopping back to the main actor each iteration, which is the whole point of FIX 1. Logic identical.
@@ -1209,7 +1148,7 @@ final class IntelligenceEngine: ObservableObject {
         if let locked = (try? registry.dayOwner(day))?.deviceId {
             return locked
         }
-        // No registry rows (shouldn't happen , v15 seeds one , but be safe): keep the legacy id.
+        // No registry rows (shouldn't happen — v15 seeds one — but be safe): keep the legacy id.
         guard !devices.isEmpty else { return fallbackDeviceId }
 
         var candidates: [DayOwnerResolver.Candidate] = []
