@@ -346,7 +346,18 @@ private struct BreathingContent: View {
     private var breathingOrb: some View {
         GeometryReader { geo in
             let maxDiameter = min(geo.size.width, geo.size.height)
-            // The breath ring — the resting track the vessel breathes within. Crisp 1px stroke, no glow.
+            let minScale: CGFloat = 0.42
+            let scale = minScale + (1.0 - minScale) * orbProgress
+            let diameter = maxDiameter * scale
+
+            // The concentric guide ring expands toward the outer track on the inhale and collapses on the
+            // exhale (the sactyr suggestion: the middle ring grows to meet the outer ring, then shrinks
+            // back to the core). It sits just inside the orb's edge so it reads as a clean travelling line
+            // rather than a second disc. Under Reduce Motion orbProgress is held steady, so the ring parks
+            // at its mid radius instead of pulsing.
+            let guideScale = minScale + (1.0 - minScale) * orbProgress
+            let guideDiameter = maxDiameter * guideScale
+
             ZStack {
                 Circle()
                     .strokeBorder(StrandPalette.restColor.opacity(0.28), lineWidth: 1)
@@ -359,6 +370,12 @@ private struct BreathingContent: View {
                 // the phase word + haptics still carry the pace.
                 LiquidVessel(value: orbProgress, tint: StrandPalette.restColor, animated: running)
                     .frame(width: maxDiameter, height: maxDiameter)
+
+                // The travelling guide ring — a brighter 2px stroke that rides the breath out toward the
+                // outer track and back, giving a crisp visual pace line on top of the orb's soft swell.
+                Circle()
+                    .strokeBorder(StrandPalette.restBright.opacity(running ? 0.65 : 0.35), lineWidth: 2)
+                    .frame(width: guideDiameter, height: guideDiameter)
 
                 VStack(spacing: 2) {
                     if let bpm = model.bpm {

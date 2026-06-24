@@ -112,7 +112,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.analytics.BaselineState
 import com.noop.analytics.Baselines
 import com.noop.analytics.BatteryEstimator
-import com.noop.analytics.ChargeDriver
 import com.noop.analytics.HydrationGoal
 import com.noop.analytics.HydrationStore
 import com.noop.analytics.ReadinessEngine
@@ -189,6 +188,16 @@ private val LIQUID_HERO_RADIUS: Dp = 26.dp
 // the mini "Your cards" vessel so Vitality reads the same purple as iOS.
 private val LIQUID_PURPLE: Color = Color(red = 0x9b / 255f, green = 0x7b / 255f, blue = 0xff / 255f, alpha = 1f)
 
+/** Process-lifetime guard for the #605 dashboard auto-land. A top-level var = one value per LAUNCH, which
+ *  survives BOTH a recomposition AND an Activity recreation / tab-away+restore. rememberSaveable only
+ *  survived the save/restore, but a full screen rebuild still re-armed the one-shot and re-snapped the
+ *  dashboard back onto the strap's start day (#739). Reset only happens on a genuine fresh process. */
+private var todayDidAutoLandThisLaunch = false
+
+/** #739: only auto-land (#605) when the newest banked day is within this many days of today. Past this, the
+ *  data is stale enough that jumping the dashboard there on launch is more surprising than an empty today. */
+private const val AUTO_LAND_MAX_DAYS_BACK = 14L
+
 /**
  * The minimal, stable slice of the BLE [com.noop.ble.LiveState] the Today top-level body reads. Pulled out
  * so a per-second heart-rate tick, which the body does not display numerically, produces an EQUAL value
@@ -205,7 +214,7 @@ private data class TodayLiveSnapshot(
     val syncChunksThisSession: Int,
     val historySyncExperimental: Boolean,
     val batteryPct: Double?,
-    /** True once a WHOOP 5/MG strap has been seen this session, picks the 5/MG rated-life fallback for the
+    /** True once a WHOOP 5/MG strap has been seen this session — picks the 5/MG rated-life fallback for the
      *  battery runtime estimate (#713). Changes at most once per connection, so it doesn't reintroduce the
      *  per-tick churn the snapshot exists to avoid. */
     val whoop5: Boolean,
@@ -223,26 +232,12 @@ fun TodayScreen(
     onOpenSettings: () -> Unit = {},
     onOpenHydration: () -> Unit = {},
     // #706/#684: the "Your cards" dashboard rows are tappable on iOS but only Hydration navigated on Android.
-    // These push each card's detail (Stress card -> Stress; Sleep -> Sleep), matching the iOS pinnedCardRow
-    // destinations. Defaulted to no-ops so the call site stays compiling; AppRoot binds them to nav.navigate(...)
-    // like onOpenHydration.
+    // These push each card's detail (Stress card -> Stress; the overnight vitals + Fitness age / Vitality ->
+    // Health; Sleep -> Sleep), matching the iOS pinnedCardRow destinations. Defaulted to no-ops so the call
+    // site stays compiling; AppRoot binds them to nav.navigate(...) like onOpenHydration.
     onOpenStress: () -> Unit = {},
     onOpenHealth: () -> Unit = {},
-    // Every metric/vital card (HRV, Resting HR, Respiratory, SpO₂, Skin Temp, Fitness age, Vitality, Steps,
-    // Calories) opens ITS OWN focused detail trend, not the shared Health hub (2026-07-03: cards were
-    // wrongly dumping into the Health monitor). Mirrors the iOS liquidCard `metricDetail(key)`. Takes the
-    // vital_detail key; defaults to the Health screen so an unbound caller keeps the old behaviour.
-    onOpenMetric: (String) -> Unit = { onOpenHealth() },
     onOpenSleep: () -> Unit = {},
-    // Optional Coupled view card (task #43): a tap-through to the WHOOP-style day screen. Defaulted to a
-    // no-op so the call site stays compiling; AppRoot binds it to nav.navigate(CoupledView).
-    onOpenCoupled: () -> Unit = {},
-    // The "workout in progress" indicator card routes to Live and re-opens the in-exercise overlay. Defaulted
-    // to a no-op so the call site stays compiling; AppRoot binds it to openActiveWorkout() + nav.navigate(Live).
-    onOpenActiveWorkout: () -> Unit = {},
-    // The liquid header battery ring taps through to Devices (iOS parity: the battery ring → router.openDevices()).
-    // Defaulted to fall back to Settings so the call site stays compiling; AppRoot binds it to the Devices route.
-    onOpenDevices: () -> Unit = onOpenSettings,
 ) {
     val today by viewModel.today.collectAsStateWithLifecycle()
     val alert by viewModel.healthAlert.collectAsStateWithLifecycle()
@@ -283,7 +278,7 @@ fun TodayScreen(
     // saveState/restoreState, which only restores rememberSaveable-backed state. With plain remember a
     // tab-away wiped the chosen day back to 0, so on return the dashboard "shifted" off the day the user was
     // looking at (#614 follow-up). Persisting it across the save/restore keeps the chosen day put. The
-    // launch snap-to-today is a separate process-lifetime flag (todayDidSnapToTodayThisLaunch below).
+    // #605/#739 auto-land guard is a separate process-lifetime flag (todayDidAutoLandThisLaunch below).
     var selectedDayOffset by rememberSaveable { mutableIntStateOf(0) }
     // #860 item 1: on a GENUINE fresh process (not a tab-away/recomposition), force the selected day back to
     // today via the pure `launchDayOffset` policy. rememberSaveable restores selectedDayOffset from the
@@ -308,12 +303,33 @@ fun TodayScreen(
     // still resolves to the prior calendar day's banked row instead of an empty new-calendar-day row
     // that blanks the dashboard (#144). Past offsets count back from this anchor. Presentation-only.
     val todayDate = logicalDayNow()
-    // #860 item 1: the launch auto-land (#605/#739 "snap to the most recent data day when today is empty")
-    // is RETIRED. It fired on a fresh process when today had no row yet, and for a calibrating user whose
-    // newest data was a few days back it stranded them on that old day, overriding the snap-to-today above.
-    // A fresh launch now lands on today via `launchDayOffset` (the inline guard above), and in-session day
-    // memory (#739/#614) is preserved because nothing rewrites `selectedDayOffset` after launch. iOS parity
-    // in TodayView (which retired the same block).
+    // #605/#739: the first time the app opens to a today with NOTHING banked, land the dashboard on the most
+    // recent day that DOES have data instead of an empty graph (fresh install, or a strap mid-backfill whose
+    // newest banked day is older than today). Two #739 fixes over the old version:
+    //   - The trigger is "today has NO row at all" (today == null off resolveTodayRow), NOT "no HR samples".
+    //     A metadata-only strap banks a recovery/sleep row for today with no streamed HR; the old hrBuckets
+    //     test treated that as empty and snapped the dashboard back onto the start day even though today had
+    //     data. Only a genuinely empty today should auto-land.
+    //   - The newest banked day must be RECENT (within AUTO_LAND_MAX_DAYS_BACK). Open the app after a long
+    //     gap and jumping weeks back on launch is more confusing than an empty today, so we stay put.
+    // The guard is process-lifetime (todayDidAutoLandThisLaunch), not view/saveable state, so a tab-away that
+    // recreates the screen can't re-arm the one-shot and re-snap the day the user navigated to (#739). It
+    // fires at most once per launch; after that the user chevrons freely. iOS parity in TodayView.
+    LaunchedEffect(days, today) {
+        if (todayDidAutoLandThisLaunch || selectedDayOffset != 0) return@LaunchedEffect
+        // Today already has a banked row -> nothing to land on; arm the guard so we don't keep re-checking.
+        if (today != null) { todayDidAutoLandThisLaunch = true; return@LaunchedEffect }
+        // No newest reading yet means data is still loading (empty initial emission) -> wait, DON'T arm the
+        // guard, otherwise a premature fire on the empty load would burn the one-shot before the strap's
+        // history arrives and we'd never land.
+        val zone = ZoneId.systemDefault()
+        val latestTs = runCatching { viewModel.repo.latestHrSampleTs("my-whoop") }.getOrNull()
+            ?: return@LaunchedEffect
+        todayDidAutoLandThisLaunch = true
+        val latestDay = logicalDay(java.time.Instant.ofEpochSecond(latestTs).atZone(zone))
+        val back = java.time.temporal.ChronoUnit.DAYS.between(latestDay, todayDate)
+        if (back in 1..AUTO_LAND_MAX_DAYS_BACK) selectedDayOffset = back.toInt()
+    }
     val selectedDay = remember(selectedDayOffset, todayDate) { todayDate.minusDays(selectedDayOffset.toLong()) }
     // The key the day-scoped read-outs (Rest score, HR window, sleep band) key on. At offset 0 it
     // follows the resolver's `today?.day` so it tracks the row actually surfaced, including the non-UTC
@@ -417,7 +433,7 @@ fun TodayScreen(
         viewModel.todayCardsLoadedSig = sig
     }
 
-    // #713, strap battery runtime estimate ("~X left") for the Data-sources battery row. The battery lane
+    // #713 — strap battery runtime estimate ("~X left") for the Data-sources battery row. The battery lane
     // banks a SoC time series; here we read it and run the SHARED BatteryEstimator (the iOS twin computes the
     // same value off LiveState.batteryEstimate). Rated-life fallback is chosen by strap generation: WHOOP 5/MG
     // gets the ~12-day figure, WHOOP 4.0 the ~4.5-day one. Recomputed when the banked series grows (a new
@@ -438,18 +454,6 @@ fun TodayScreen(
                     .mapNotNull { s -> s.soc?.let { s.ts to it } }
                 val rated = if (liveSnap.whoop5) BatteryEstimator.ratedLifeHoursWhoop5
                             else BatteryEstimator.ratedLifeHoursWhoop4
-                // Battery test mode (Test Centre #713): emit the discharge-run / fitted-slope / gate ANALYSIS
-                // trace, not only the per-reading "bank soc=" line. This LaunchedEffect re-runs on a natural
-                // throttle (battery% / connection / charging changes), never a tight loop, and reuses the
-                // samples + rated just loaded, so there is no extra Room read. estimateTrace returns the SAME
-                // Estimate the badge shows, so no displayed number changes. Gated zero-cost when the mode is off
-                // (one SharedPreferences bool read) and routed to the .battery-tagged strap log via externalLog.
-                if (com.noop.testcentre.TestCentre.from(context)
-                        .active(com.noop.testcentre.TestDomain.BATTERY)) {
-                    for (line in BatteryEstimator.estimateTrace(samples, rated).second) {
-                        viewModel.ble.externalLog(line, com.noop.testcentre.TestDomain.BATTERY)
-                    }
-                }
                 BatteryEstimator.estimate(samples, rated)?.let { est ->
                     val hours = est.hoursRemaining
                     if (!hours.isFinite() || hours <= 0.0) null
@@ -463,7 +467,7 @@ fun TodayScreen(
         }
     }
 
-    // The latest active-energy figure (kcal) for the Calories card, the newest non-null activeKcal across
+    // The latest active-energy figure (kcal) for the Calories card — the newest non-null activeKcal across
     // the Apple-side daily aggregates, mirroring the Today Calories tile. Null hides the card's value.
     var latestActiveKcal by remember { mutableStateOf<Double?>(null) }
     LaunchedEffect(days) {
@@ -1177,9 +1181,8 @@ fun TodayScreen(
                 hydrationGoalMl = hydrationGoalMl,
                 onOpenHydration = onOpenHydration,
                 onOpenStress = onOpenStress,
-                onOpenMetric = onOpenMetric,
+                onOpenHealth = onOpenHealth,
                 onOpenSleep = onOpenSleep,
-                onOpenCoupled = onOpenCoupled,
                 onCustomise = { showDashboardEditor = true },
             )
         }
@@ -1337,8 +1340,6 @@ fun TodayScreen(
                 footer,
                 strapBatteryPct = if (liveSnap.connected) liveSnap.batteryPct?.roundToInt() else null,
                 strapBatteryEstimate = if (liveSnap.connected) batteryEstimateText else null,
-                expanded = sourcesExpanded,
-                onToggle = { sourcesExpanded = !sourcesExpanded },
             )
         }
     }
@@ -2681,9 +2682,8 @@ private fun YourCardsSection(
     hydrationGoalMl: Int,
     onOpenHydration: () -> Unit,
     onOpenStress: () -> Unit,
-    onOpenMetric: (String) -> Unit,
+    onOpenHealth: () -> Unit,
     onOpenSleep: () -> Unit,
-    onOpenCoupled: () -> Unit,
     onCustomise: () -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxWidth().staggeredAppear(2)) {
@@ -2738,17 +2738,16 @@ private fun YourCardsSection(
                         estimatedStepsForDay = estimatedStepsForDay,
                     ),
                     tint = dashboardCardTint(card),
-                    // #706/#684: every card now opens its OWN detail, matching iOS. The Stress card -> Stress;
-                    // the overnight vitals (HRV / Resting HR / Respiratory / SpO₂ / Skin Temp) + Fitness age /
-                    // Vitality / Steps / Calories -> each metric's focused trend (vital_detail/<key>, the iOS
-                    // metricDetail twin); Sleep -> Sleep; Hydration -> Hydration. Whole row is the button.
+                    // #706/#684: every card now opens its detail, matching iOS. The Stress card -> Stress; the
+                    // overnight vitals (HRV / Resting HR / Respiratory / SpO₂ / Skin Temp) + Fitness age /
+                    // Vitality / Steps / Calories -> Health (the vital-signs surface, the iOS HealthView twin);
+                    // Sleep -> Sleep; Hydration -> Hydration. The whole row is the button, the chevron the hint.
                     onClick = dashboardCardDestination(
                         card = card,
                         onOpenStress = onOpenStress,
-                        onOpenMetric = onOpenMetric,
+                        onOpenHealth = onOpenHealth,
                         onOpenSleep = onOpenSleep,
                         onOpenHydration = onOpenHydration,
-                        onOpenCoupled = onOpenCoupled,
                     ),
                 )
             }
@@ -2756,46 +2755,24 @@ private fun YourCardsSection(
     }
 }
 
-/** The `vital_detail/<key>` key a metric/vital card opens, or null when the card has its OWN dedicated
- *  screen (Stress / Sleep / Hydration / Coupled) rather than a metric-detail trend. Mirrors the iOS
- *  `liquidCard` switch, where every metric/vital card opens `metricDetail(key)` (its own focused trend),
- *  NOT the shared Health hub (2026-07-03). Keys are the Android VitalDetailScreen keys. */
-private fun dashboardCardMetricKey(card: DashboardCard): String? = when (card) {
-    DashboardCard.HRV -> "hrv"
-    DashboardCard.RESTING_HR -> "rhr"
-    DashboardCard.RESPIRATORY -> "resp"
-    DashboardCard.BLOOD_OXYGEN -> "spo2"
-    DashboardCard.SKIN_TEMP -> "skin"
-    DashboardCard.FITNESS_AGE -> "fitness_age"
-    DashboardCard.VITALITY -> "vitality"
-    DashboardCard.STEPS -> "steps_est"
-    DashboardCard.CALORIES -> "active_kcal"
-    // These carry their own full screen, not a per-metric trend.
-    DashboardCard.STRESS, DashboardCard.SLEEP, DashboardCard.HYDRATION, DashboardCard.COUPLED -> null
-}
-
-/** The destination callback a dashboard card opens when tapped. Mirrors the iOS dashboardCardRow switch:
- *  Stress -> Stress; Sleep -> Sleep; Hydration -> Hydration; Coupled -> the WHOOP-style day screen; every
- *  metric/vital card -> its OWN focused trend (`vital_detail/<key>` via [onOpenMetric]), matching the iOS
- *  `metricDetail(key)`. Every card resolves to a destination, so the chevron is always honest (#706/#684). */
+/** The detail-screen callback a dashboard card opens when tapped, or null if it has no destination. Mirrors
+ *  the iOS dashboardCardRow switch: Stress -> Stress; the overnight vitals + Fitness age / Vitality / Steps /
+ *  Calories -> Health (the vital-signs hub); Sleep -> Sleep; Hydration -> Hydration. Every card resolves to a
+ *  destination, so the chevron is always honest (#706/#684). */
 private fun dashboardCardDestination(
     card: DashboardCard,
     onOpenStress: () -> Unit,
-    onOpenMetric: (String) -> Unit,
+    onOpenHealth: () -> Unit,
     onOpenSleep: () -> Unit,
     onOpenHydration: () -> Unit,
-    onOpenCoupled: () -> Unit,
 ): () -> Unit = when (card) {
     DashboardCard.STRESS -> onOpenStress
     DashboardCard.SLEEP -> onOpenSleep
     DashboardCard.HYDRATION -> onOpenHydration
-    // The Coupled view card (#43) taps through to the full WHOOP-style day screen.
-    DashboardCard.COUPLED -> onOpenCoupled
-    // Every overnight vital + Fitness age / Vitality / Steps / Calories opens its own metric-detail trend.
-    else -> {
-        val key = dashboardCardMetricKey(card)
-        if (key != null) ({ onOpenMetric(key) }) else ({})
-    }
+    // Fitness age / Vitality + every overnight vital + steps/calories share the Health detail surface.
+    DashboardCard.FITNESS_AGE, DashboardCard.VITALITY, DashboardCard.HRV, DashboardCard.RESTING_HR,
+    DashboardCard.RESPIRATORY, DashboardCard.BLOOD_OXYGEN, DashboardCard.SKIN_TEMP,
+    DashboardCard.STEPS, DashboardCard.CALORIES -> onOpenHealth
 }
 
 /** A dashboard card's WHOOP-token tint (icon + accent). Score cards take their domain colour; vitals take
@@ -2941,7 +2918,7 @@ private fun dashboardCardValue(
 
 /**
  * One WHOOP "My Dashboard" metric row: a thin-line tinted icon tile, an UPPERCASE tracked label over a grey
- * baseline caption, the big white value + small unit, and a chevron, on the flat frosted card surface (no
+ * baseline caption, the big white value + small unit, and a chevron — on the flat frosted card surface (no
  * glow), tokens only. Mirrors iOS pinnedCardRow. The whole row is the tap target: when [onClick] is set it
  * pushes that card's detail (the chevron is the hint), matching iOS (#706/#684).
  */
@@ -2955,13 +2932,6 @@ private fun DashboardCardRow(
 ) {
     // A real number renders white; a placeholder (No Data, or the Stress calibrating state) renders dimmed.
     val hasValue = value != NO_DATA && value != STRESS_CALIBRATING
-    // iOS `cardLink` corner is 20 (a touch rounder than the app-wide 18dp card), with the SAME neutral
-    // surfaceRaised fill + plain hairline the frosted neutral surface already draws.
-    val rowShape = RoundedCornerShape(20.dp)
-    // liquidPress: the tappable card settles inward on press (the iOS LiquidPressStyle feel). The SAME
-    // interactionSource feeds the clickable and the press modifier, so it responds to the actual touch.
-    // It is applied OUTSIDE the frosted surface so the whole card (surface + content) scales/dims as one.
-    val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -4918,10 +4888,6 @@ private fun TodaySourcesSection(
     footer: TodayFooterState,
     strapBatteryPct: Int? = null,
     strapBatteryEstimate: String? = null,
-    // S5: collapse to a single "Synced from: ..." summary line by default; tapping expands the full
-    // per-source rows + strap battery inline. Nothing is removed, only folded behind a tap.
-    expanded: Boolean = true,
-    onToggle: () -> Unit = {},
 ) {
     SectionHeader("Data Sources", overline = "Provenance")
     val whoopPresent = (footer.whoopDays ?: 0) > 0 || strapBatteryPct != null
@@ -5551,7 +5517,8 @@ private fun intString(v: Double): String {
 
 private const val NO_DATA = "No Data"
 
-/** The dashboard-card placeholder for a baseline-relative metric (Stress) that is still seeding its window,  *  an honest "building your baseline" state rather than a bare dash (#706/#684). Rendered dimmed like NO_DATA. */
+/** The dashboard-card placeholder for a baseline-relative metric (Stress) that is still seeding its window —
+ *  an honest "building your baseline" state rather than a bare dash (#706/#684). Rendered dimmed like NO_DATA. */
 private const val STRESS_CALIBRATING = "Calibrating"
 
 private val workoutDateFmt: DateTimeFormatter =
