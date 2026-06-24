@@ -1718,6 +1718,7 @@ object SleepStager {
     internal fun remRejectReason(
         f: EpochFeatures, hrLo: Double?, hrHi: Double?,
         rmssdHi: Double?, hrvarHi: Double?, rrvHi: Double?, rrvLo: Double?,
+        cardiacSparse: Boolean = false,
     ): REMRejectReason {
         // Mirror classifyOne's derived predicates exactly.
         val hasHR = f.hr.isFinite()
@@ -1726,6 +1727,7 @@ object SleepStager {
         val parasympOK = (!f.rmssd.isFinite()) || (rmssdHi != null && f.rmssd >= rmssdHi)
         val hrvarHigh = f.hrVar.isFinite() && hrvarHi != null && f.hrVar >= hrvarHi
         val cardiacActivated = hrHigh || hrvarHigh
+        val cardiacActivatedForWake = if (cardiacSparse) hrHigh else cardiacActivated
         val rrvIrregular = f.rrv.isFinite() && rrvHi != null && f.rrv >= rrvHi
         val rrvRegular = (!f.rrv.isFinite()) || (rrvLo != null && f.rrv <= rrvLo)
         val still = f.moveFrac <= stageStillMoveFrac
@@ -1733,7 +1735,7 @@ object SleepStager {
 
         // classifyOne precedence: WAKE, then DEEP, then REM (then REM fallback), else LIGHT.
         // An epoch that wins WAKE or DEEP was never a REM candidate.
-        if (moving && (cardiacActivated || !hasHR)) return REMRejectReason.WON_OTHER_STAGE  // → wake
+        if (moving && (cardiacActivatedForWake || !hasHR)) return REMRejectReason.WON_OTHER_STAGE  // → wake
         if (still && parasympOK && hrLow && rrvRegular) return REMRejectReason.WON_OTHER_STAGE // → deep
         // From here the epoch did NOT win wake/deep; it is either REM or falls through to LIGHT.
         if (still && cardiacActivated && rrvIrregular) return REMRejectReason.REM_ELIGIBLE
@@ -1787,6 +1789,7 @@ object SleepStager {
         val hrvarHi = percentile(sleepFeats.map { it.hrVar }, stageHRVarHighPct)
         val rrvHi = percentile(sleepFeats.map { it.rrv }, stageRRVHighPct)
         val rrvLo = percentile(sleepFeats.map { it.rrv }, stageRRVLowPct)
+        val cardiacSparse = isCardiacSparse(sleepFeats)
 
         // Classify + post-process exactly as stageSession does, so we explain the SAME hypnogram.
         val labels = classifyEpochs(feats)
@@ -1807,7 +1810,8 @@ object SleepStager {
             if (f.rrv.isFinite()) respChannelPresent = true
             // Per-epoch REM reason at the raw classifier seam (pre-smoothing) — the funnel's mouth.
             when (remRejectReason(f, hrLo = hrLo, hrHi = hrHi, rmssdHi = rmssdHi,
-                hrvarHi = hrvarHi, rrvHi = rrvHi, rrvLo = rrvLo)) {
+                hrvarHi = hrvarHi, rrvHi = rrvHi, rrvLo = rrvLo,
+                cardiacSparse = cardiacSparse)) {
                 REMRejectReason.REM_ELIGIBLE -> remAtClassify += 1
                 REMRejectReason.WON_OTHER_STAGE -> wonOtherStage += 1
                 REMRejectReason.NOT_STILL -> blockedNotStill += 1

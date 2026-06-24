@@ -1152,6 +1152,11 @@ class WhoopBleClient(
      *  looping silently. Reset on a user-initiated disconnect; the streak is otherwise broken naturally by
      *  any healthy (non-quick-timeout) disconnect. Twin of macOS BLEManager.postBondLoop. */
     private val postBondLoop = PostBondTimeoutLoopDetector()
+    /** Monotonic per-connection token, bumped on every connect. The #711 bond-loop stabilization check
+     *  captures it and clears the re-pair guide only if it is UNCHANGED when the check fires, i.e. the SAME
+     *  continuous connection survived (a reconnect/loop cycle bumps it, so the device address staying equal
+     *  across cycles can't fool it). Twin of macOS BLEManager.connectGeneration. */
+    @Volatile private var connectGeneration = 0
     /** Wall time (System.currentTimeMillis) the encrypted bond was established this connection, to
      *  measure how soon a drop follows the bond (the #617 bond-loop tell). null until bonded; cleared on
      *  disconnect after the detector reads it. Twin of macOS BLEManager.bondedAt. */
@@ -1425,7 +1430,8 @@ class WhoopBleClient(
         // A user-initiated teardown is a clean slate: clear the #617 bond-loop streak so the next (manual)
         // reconnect starts fresh rather than inheriting old suspicion. Twin of macOS disconnect().
         postBondLoop.reset()
-        _state.value = _state.value.copy(scanning = false, statusNote = null)
+        // #711: a user-initiated teardown resolves the re-pair guide (no longer looping).
+        _state.value = _state.value.copy(scanning = false, statusNote = null, reconnectGuide = null)
         // disconnect() can throw on a dead binder (radio off, #314). If it does, the OS won't deliver
         // onConnectionStateChange(DISCONNECTED), so tear down directly instead of crashing.
         try {
