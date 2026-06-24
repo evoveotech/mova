@@ -55,12 +55,11 @@ enum DashboardCard: String, CaseIterable, Identifiable {
         case .sleep:       return String(localized: "Sleep")
         case .calories:    return String(localized: "Calories")
         case .hydration:   return String(localized: "Hydration")
-        case .coupled:     return String(localized: "Coupled view")
         }
     }
 
     /// A short grey baseline/caption shown under the row's value (the WHOOP "30-day baseline" line).
-    /// Static descriptive text only, never invented data. Localized via the String Catalog.
+    /// Static descriptive text only — never invented data. Localized via the String Catalog.
     var subtitle: String {
         switch self {
         case .hrv:         return String(localized: "Heart-rate variability")
@@ -75,7 +74,6 @@ enum DashboardCard: String, CaseIterable, Identifiable {
         case .sleep:       return String(localized: "Last night")
         case .calories:    return String(localized: "Active energy")
         case .hydration:   return String(localized: "Today's fluid")
-        case .coupled:     return String(localized: "Recovery, strain and sleep in one glance")
         }
     }
 

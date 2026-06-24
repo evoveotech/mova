@@ -61,80 +61,21 @@ enum CsvExport {
                 if !points.isEmpty { sidecar[id] = points }
             }
 
-            // The ONLY main-actor-isolated call in the assembly is Repository.localDayKey (Repository is
-            // @MainActor). Precompute every session's local end-day HERE, on main, into a plain Sendable
-            // [startTs: dayKey] map so the detached merge/serialization can key off it without touching the
-            // actor. startTs is the session's natural key (same key `sleepSource` uses). Same for the export
-            // file name (also localDayKey-derived).
-            var endDayByStartTs: [Int: String] = [:]
-            for s in impSleep + compSleep {
-                endDayByStartTs[s.startTs] = Repository.localDayKey(Date(timeIntervalSince1970: TimeInterval(s.endTs)))
-            }
-            let name = defaultName()
-
-            // Assembly + serialization + zip deflate run OFF the main actor (mirrors the timelineSeries
-            // Task.detached): only Sendable value types (the fetched rows, the precomputed day-key map)
-            // cross in, and the result (a temp file URL / the archive on disk) comes back. WhoopCsvExporter
-            // and SleepMerge are pure package statics; workoutSource is a pure static; endDay is now a pure
-            // dictionary lookup. Byte-identical output to the in-line version.
-            let tmp = try await Task.detached(priority: .utility) {
-                // Merged exactly like Repository.mergeDaily: computed first, imported overwrites, so a
-                // real WHOOP import always wins and the strap-only user still exports a full history.
-                var byDay: [String: DailyMetric] = [:]
-                var sourceByDay: [String: String] = [:]
-                for d in computed { byDay[d.day] = d; sourceByDay[d.day] = "noop (APPROXIMATE)" }
-                for d in imported { byDay[d.day] = d; sourceByDay[d.day] = "import" }
-                let days = byDay.values.sorted { $0.day < $1.day }
-
-                // The cycles columns DailyMetric lacks, recovered from the imported metricSeries.
-                var series: [String: [String: Double]] = [:]
-                for (key, points) in seriesRaw {
-                    for p in points { series[p.day, default: [:]][key] = p.value }
-                }
-
-                // Sleep: merged per end-day, imported wins (Repository.mergeSleep semantics). endDay is a
-                // pure lookup into the precomputed map (localDayKey already ran on main).
-                let endDay: (CachedSleepSession) -> String = { endDayByStartTs[$0.startTs] ?? "" }
-                var sleepSource: [Int: String] = [:]   // keyed by startTs (the session's natural key)
-                // #715: keep EVERY session, naps and main nights each export as their own sleeps.csv row.
-                // Imported still wins per end-day. Shared, unit-tested grouping (WhoopStore.SleepMerge) replaces
-                // the per-day dict that silently dropped a second same-day session.
-                for s in compSleep { sleepSource[s.startTs] = "noop (APPROXIMATE)" }
-                for s in impSleep { sleepSource[s.startTs] = "import" }
-                let sleeps = SleepMerge.merge(imported: impSleep, computed: compSleep, endDay: endDay)
-
-                // Workouts: imported WHOOP ∪ on-device detected. Apple-Health workouts are intentionally
-                // omitted (read only the two NOOP sources), matching the cycles/sleep exclusion.
-                // Dedup by (startTs, sport), imported (deviceId) first so it wins. The same session can
-                // exist under both ids (e.g. a reimported export + BLE re-detection), which double-counted
-                // it in the CSV and inflated totals on reimport. (PR #97 review, tigercraft4.)
-                var seenWorkouts = Set<String>()
-                let workouts = (impWorkouts + compWorkouts)
-                    .filter { seenWorkouts.insert("\($0.startTs)|\($0.sport)").inserted }
-
-                let entries: [(name: String, data: Data)] = [
-                    ("physiological_cycles.csv",
-                     Data(WhoopCsvExporter.cyclesCSV(days: days, series: series, sourceByDay: sourceByDay).utf8)),
-                    ("sleeps.csv",
-                     Data(WhoopCsvExporter.sleepsCSV(
-                        sleeps,
-                        // "Cycle start time" = the session's local end-day (the same key cyclesCSV/mergeSleep
-                        // use), so the two CSVs reconcile by cycle for a non-UTC user (#715).
-                        cycleStart: { endDay($0) + " 00:00:00" },
-                        sourceBySession: { sleepSource[$0.startTs] ?? "" }).utf8)),
-                    ("workouts.csv",
-                     Data(WhoopCsvExporter.workoutsCSV(workouts, sourceLabel: { workoutSource($0, computedId: computedId) }).utf8)),
-                    ("journal_entries.csv", Data(WhoopCsvExporter.journalCSV(journal).utf8)),
-                    ("noop_metric_series.json", WhoopCsvExporter.metricSeriesJSON(sidecar)),
-                ]
-                // Deflate to a temp path off main; the cheap atomic swap into the user's chosen destination
-                // stays on main (it needs the panel/picker result).
-                let out = FileManager.default.temporaryDirectory
-                    .appendingPathComponent(UUID().uuidString + ".zip")
-                try WhoopCsvExporter.writeArchive(entries: entries, to: out)
-                return out
-            }.value
-
+            let entries: [(name: String, data: Data)] = [
+                ("physiological_cycles.csv",
+                 Data(WhoopCsvExporter.cyclesCSV(days: days, series: series, sourceByDay: sourceByDay).utf8)),
+                ("sleeps.csv",
+                 Data(WhoopCsvExporter.sleepsCSV(
+                    sleeps,
+                    // "Cycle start time" = the session's local end-day (the same key cyclesCSV/mergeSleep
+                    // use), so the two CSVs reconcile by cycle for a non-UTC user (#715).
+                    cycleStart: { endDay($0) + " 00:00:00" },
+                    sourceBySession: { sleepSource[$0.startTs] ?? "" }).utf8)),
+                ("workouts.csv",
+                 Data(WhoopCsvExporter.workoutsCSV(workouts, sourceLabel: { workoutSource($0, computedId: computedId) }).utf8)),
+                ("journal_entries.csv", Data(WhoopCsvExporter.journalCSV(journal).utf8)),
+                ("noop_metric_series.json", WhoopCsvExporter.metricSeriesJSON(sidecar)),
+            ]
             #if os(macOS)
             // Save panel — DataBackup.runExport precedent (NSSavePanel + .zip content type).
             let panel = NSSavePanel()
