@@ -1802,6 +1802,38 @@ struct SettingsView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("About Apple Watch data")
 
+                // About Apple Watch data: the honest capability/confidence page for running NOOP off
+                // just an Apple Watch (what it's great at, where it's lighter than a strap, why recovery
+                // calibrates, the SpO₂ caveat). Its primary action opens the watch setup + Health
+                // permission flow. Renders the same on macOS and iOS (pure reference content); the setup
+                // sheet itself does the iOS-only HealthKit request.
+                NavigationLink {
+                    AppleWatchAboutView(onStartSetup: { showAppleWatchSetup = true })
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "applewatch")
+                            .foregroundStyle(StrandPalette.accent)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("About Apple Watch data")
+                                .font(StrandFont.body)
+                                .foregroundStyle(StrandPalette.textPrimary)
+                            Text("Use NOOP with just an Apple Watch. What it's great at, and where it's lighter than a strap.")
+                                .font(StrandFont.footnote)
+                                .foregroundStyle(StrandPalette.textTertiary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(StrandPalette.textTertiary)
+                            .accessibilityHidden(true)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("About Apple Watch data")
+
                 // Storage (#590) — on-device space breakdown (database, leftover import Inbox, stranded
                 // temp files) plus a one-tap clean-up. iOS is where "Documents & Data" can balloon after
                 // an Apple Health import; it compiles + reads fine on macOS too, so the link is unconditional.

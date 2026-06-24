@@ -583,14 +583,14 @@ struct TodayView: View {
         Self.isWatchSource(provenanceByMetric[metricKey], appleHealthSource: Repository.appleHealthSource)
     }
 
-    /// PURE (unit-testable), whether a resolved raw source id is the Apple-Health/watch source. Kept
+    /// PURE (unit-testable) — whether a resolved raw source id is the Apple-Health/watch source. Kept
     /// separate from the cross-lane `provenanceDisplayLabel` so the Today-only "Apple Watch" relabel never
     /// leaks into the Kotlin-mirrored footer mapping.
     static func isWatchSource(_ rawSource: String?, appleHealthSource: String) -> Bool {
         rawSource == appleHealthSource
     }
 
-    /// PURE (unit-testable), the Today chip label for a resolved source, relabelling the Apple-Health
+    /// PURE (unit-testable) — the Today chip label for a resolved source, relabelling the Apple-Health
     /// source as "Apple Watch" (the device the audience knows) and otherwise deferring to the shared
     /// provenance label so Whoop / on-device read identically to the footer.
     static func todayProvenanceChipLabel(rawSource: String, deviceId: String, appleHealthSource: String) -> String {
@@ -600,7 +600,7 @@ struct TodayView: View {
 
     /// True for a watch-context user with no strap supplying scores (Apple-Health days present and no WHOOP
     /// recovery banked anywhere). Used for the calibrating case, where there's no value yet so the resolver
-    /// returns no winning source for `provenanceByMetric`, `isWatchSourced` can only fire once a number
+    /// returns no winning source for `provenanceByMetric` — `isWatchSourced` can only fire once a number
     /// lands. Robust watch-only detection is the onboarding lane's job; this is the minimal Today-side gate
     /// so the "Needs more data" affordance shows for the obvious watch-only case without claiming a strap.
     private var isWatchOnlyContext: Bool {
@@ -618,7 +618,8 @@ struct TodayView: View {
 
     /// The watch chip's confidence tier for the selected day, bound to the SAME `ScoreState` affordance the
     /// rest of the app uses (`ScoreStatePill`'s dot+label). Charge rides the HRV baseline exactly like the
-    /// strap path, `.calibrating` until ~a week of nights, then `.building`, then `.solid` once trusted,     /// so an honest watch week reads differently from a thin one, never a blind number. Rest follows whether
+    /// strap path — `.calibrating` until ~a week of nights, then `.building`, then `.solid` once trusted —
+    /// so an honest watch week reads differently from a thin one, never a blind number. Rest follows whether
     /// the night actually has a score; any other key falls back to `.building`.
     private func watchScoreState(_ metricKey: String) -> ScoreState {
         let conf: ScoreConfidence
@@ -2471,7 +2472,7 @@ struct TodayView: View {
             // the day AND we resolved its winner; a calibrating / empty ring shows no provenance badge).
             // Apple Watch (M1): a watch-sourced score reads "Apple Watch" with its confidence bound to the
             // shared ScoreStatePill dot/label, and a calibrating watch score shows "Needs more data" rather
-            // than a bare ring, the honest "the watch can't support this yet" state, never a fake number.
+            // than a bare ring — the honest "the watch can't support this yet" state, never a fake number.
             if let key = provenanceKey {
                 if ringHasValue(key), isWatchSourced(key) {
                     VStack(spacing: 4) {

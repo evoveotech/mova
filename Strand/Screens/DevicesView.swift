@@ -467,7 +467,6 @@ private struct DeviceCard: View {
         if device.sourceKind == .ftms { return "figure.run.treadmill" }
         if device.sourceKind == .huami { return "waveform.path.ecg.rectangle" }
         if device.sourceKind == .liveAppleWatch { return "applewatch" }
-        if device.sourceKind == .oura { return "circle.circle" }
         return SourceCoordinator.isWhoop(device) ? "applewatch.side.right" : "heart.circle"
     }
 
@@ -655,6 +654,23 @@ struct DeviceCapabilityProfile {
                 powers: "Powers Rest, Effort, Fitness Age and steps, plus Charge once recovery calibrates",
                 footnote: "Computed live from your Apple Watch via Health. Recovery needs about a week of nights to calibrate, and every watch-derived score is labelled with its confidence. Only the metrics your watch actually records are listed above.")
         }
+        // Apple Watch (live HealthKit source). UNLIKE the WHOOP/strap branches, the watch's stored
+        // capability `Set` is already the honest per-model trim (AppleWatchDevice only adds a metric
+        // once real data for it arrives), so we read the labels straight off it. An older watch with
+        // no SpO₂/wrist-temp samples simply won't list them. Recovery is the calibrating-by-design
+        // score (~a week of nights), so the footnote sets that expectation rather than over-promising.
+        if d.sourceKind == .liveAppleWatch {
+            let labels: [(Metric, String)] = [
+                (.hr, "Heart rate"), (.hrv, "HRV"), (.sleep, "Sleep"),
+                (.steps, "Steps"), (.spo2, "Blood oxygen"), (.skinTemp, "Wrist temp"),
+            ]
+            let captures = labels.filter { d.capabilities.contains($0.0) }.map { $0.1 }.joined(separator: " · ")
+            return DeviceCapabilityProfile(
+                displayModel: "Apple Watch",
+                captures: captures.isEmpty ? "Calibrating, no data yet" : captures,
+                powers: "Powers Rest, Effort, Fitness Age and steps, plus Charge once recovery calibrates",
+                footnote: "Computed live from your Apple Watch via Health. Recovery needs about a week of nights to calibrate, and every watch-derived score is labelled with its confidence. Only the metrics your watch actually records are listed above.")
+        }
         // Generic heart-rate strap: live HR + R-R only; drives the live console + Effort, nothing nightly.
         // (Same WHOOP test as SourceCoordinator.isWhoop, inlined so this stays nonisolated.)
         let isWhoop = d.id == "my-whoop" || d.brand.caseInsensitiveCompare("WHOOP") == .orderedSame
@@ -746,15 +762,6 @@ struct DeviceCardCatalog: View {
                      status: .paired, addedAt: 0, lastSeenAt: 0)
     }
 
-    /// A locally-adopted Oura ring (sourceKind `.oura`), built with mock data so the honest per-gen Beta
-    /// card renders deterministically WITHOUT a ring. `model` carries the gen ("Oura Ring 3/4/5").
-    static func oura(_ model: String, status: DeviceStatus = .paired) -> PairedDevice {
-        PairedDevice(id: "oura-demo-\(model)", brand: "Oura", model: model, nickname: nil,
-                     peripheralId: "00000000-0000-0000-0000-0000000000aa", sourceKind: .oura,
-                     capabilities: [.hr, .hrv, .spo2, .skinTemp, .sleep],
-                     status: status, addedAt: 0, lastSeenAt: 0)
-    }
-
     var body: some View {
         ScreenScaffold(title: "Devices",
                        subtitle: "What each band captures (and what NOOP uses it for).",
@@ -773,33 +780,6 @@ struct DeviceCardCatalog: View {
                 // Apple Watch, with an older-model trimmed set (no SpO₂ / wrist temp) so the honest
                 // capability read renders deterministically alongside the straps.
                 DeviceCard(device: Self.watch([.hr, .hrv, .sleep, .steps]),
-                           isActive: false, isLiveConnected: false,
-                           onMakeActive: {}, onRename: {}, onRemove: {})
-                // Locally-adopted Oura ring (Beta): per-gen honest capability copy + the Beta chip + the
-                // paired-but-not-connected local-state note, all without a ring on-wrist.
-                DeviceCard(device: Self.oura("Oura Ring 3"),
-                           isActive: false, isLiveConnected: false,
-                           onMakeActive: {}, onRename: {}, onRemove: {})
-            }
-        }
-    }
-}
-
-/// DEBUG-only: just the locally-adopted Oura device card, active + connected, so `--demo-screen ouradevice`
-/// can screenshot the Beta Oura card (battery + "Active · Live") WITHOUT a ring. Same file as `DeviceCard`
-/// so it can reach it. Stripped from Release.
-struct OuraDeviceDemoScreen: View {
-    var body: some View {
-        ScreenScaffold(title: "Devices",
-                       subtitle: "A locally-adopted Oura ring, in beta.") {
-            VStack(spacing: NoopMetrics.gap) {
-                // Active + connected so the card shows "Active · Live" + a live battery readout.
-                DeviceCard(device: DeviceCardCatalog.oura("Oura Ring 3"),
-                           isActive: true, isLiveConnected: true, liveBatteryPct: 71,
-                           onMakeActive: {}, onRename: {}, onRemove: {})
-                // A second, paired-but-not-connected gen-4 ring so the honest local-state note + per-gen
-                // copy render in the same shot.
-                DeviceCard(device: DeviceCardCatalog.oura("Oura Ring 4"),
                            isActive: false, isLiveConnected: false,
                            onMakeActive: {}, onRename: {}, onRemove: {})
             }
