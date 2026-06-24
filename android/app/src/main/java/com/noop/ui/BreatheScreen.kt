@@ -610,6 +610,38 @@ private fun AudioCueToggle(checked: Boolean, onChange: (Boolean) -> Unit) {
                 style = NoopType.caption, color = Palette.textTertiary, maxLines = 1,
             )
         }
+        // Travelling guide ring — a brighter 2px stroke that rides the breath out toward the outer track
+        // and back (the sactyr suggestion: the middle ring grows to meet the outer ring on the inhale,
+        // then shrinks toward the core on the exhale). It scales with the same eased progress as the orb,
+        // so under reduced animations it simply parks at its current radius rather than pulsing.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(scale)
+                .aspectRatio(1f)
+                .clip(CircleShape)
+                .border(2.dp, Palette.restBright.copy(alpha = if (running) 0.65f else 0.35f), CircleShape),
+        )
+    }
+}
+
+// MARK: - Audio cue toggle
+
+@Composable
+private fun AudioCueToggle(checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            if (checked) Icons.Filled.VolumeUp else Icons.Filled.VolumeOff,
+            contentDescription = null,
+            tint = if (checked) Palette.restBright else Palette.textTertiary,
+            modifier = Modifier.size(16.dp).padding(end = 10.dp),
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text("Audio cues", style = NoopType.footnote, color = Palette.textSecondary)
+            Text(
+                "Soft tone on each phase · honours silent mode",
+                style = NoopType.caption, color = Palette.textTertiary, maxLines = 1,
+            )
+        }
         Switch(
             checked = checked,
             onCheckedChange = onChange,

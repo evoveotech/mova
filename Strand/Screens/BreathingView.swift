@@ -377,6 +377,12 @@ private struct BreathingContent: View {
                     .strokeBorder(StrandPalette.restBright.opacity(running ? 0.65 : 0.35), lineWidth: 2)
                     .frame(width: guideDiameter, height: guideDiameter)
 
+                // The travelling guide ring — a brighter 2px stroke that rides the breath out toward the
+                // outer track and back, giving a crisp visual pace line on top of the orb's soft swell.
+                Circle()
+                    .strokeBorder(StrandPalette.restBright.opacity(running ? 0.65 : 0.35), lineWidth: 2)
+                    .frame(width: guideDiameter, height: guideDiameter)
+
                 VStack(spacing: 2) {
                     if let bpm = model.bpm {
                         CountUpText(value: Double(bpm),
