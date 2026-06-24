@@ -749,14 +749,14 @@ struct TodayView: View {
                        // unchanged — this only defers building the single inner stack until it scrolls in.
                        // Byte-identical layout (LazyVStack == eager VStack alignment/spacing/header).
                        lazy: true,
-                       // PERF (scroll stutter): flatten the day-cycle scene (a gradient-masked image with a
-                       // gradient overlay + opacity) into ONE cached GPU layer via `.drawingGroup()`, so it
-                       // composites once rather than re-rasterizing its mask/overlay on each body pass / scroll
-                       // recomposite. The scene is plain alpha compositing — no blend modes — so the flatten is
-                       // visually identical. Scoped to this call site, leaving SceneScreenBackground reusable
-                       // un-flattened elsewhere.
+                       // PERF (scroll stutter): the day-cycle scene is a static masked Image. CoreAnimation
+                       // already caches it as a stable image layer, so it does NOT re-rasterize on body
+                       // re-evals or scroll. NO .drawingGroup() — wrapping this 600pt masked image in a
+                       // second offscreen pass DOUBLED its cost and re-rasterised it on every TodayView
+                       // body re-eval (the masked image is itself one offscreen pass). That was a v7.0.2
+                       // lag regression; removing the flatten restores native layer caching.
                        topBackground: showDayCycleBackground
-                           ? AnyView(SceneScreenBackground().drawingGroup()) : nil) {
+                           ? AnyView(SceneScreenBackground(hour: demoSceneHour)) : nil) {
             VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
                 #if os(iOS)
                 // Compact top bar: profile/settings (left) · ‹ Today › day-nav (centre, bold) · strap
@@ -1239,6 +1239,26 @@ struct TodayView: View {
             }
             .accessibilityElement(children: .combine)
 
+            #if DEBUG
+            // DEBUG promo harness: override the Synthesis headline + body with the active frame's copy.
+            if let f = DemoDayHarness.active {
+                InsightCard(
+                    category: "Synthesis",
+                    status: "\(f.synthHeadline)",
+                    detail: "\(f.synthBody)",
+                    statusColor: StrandPalette.textPrimary,
+                    tint: StrandPalette.chargeColor
+                )
+            } else {
+                InsightCard(
+                    category: "Synthesis",
+                    status: calibrationStatus ?? "\(synthesisCardStatus(d, score: score))",
+                    detail: calibrationDetail ?? "\(synthesisCardDetail(d, score: score))",
+                    statusColor: StrandPalette.textPrimary,
+                    tint: StrandPalette.chargeColor
+                )
+            }
+            #else
             InsightCard(
                 category: "Synthesis",
                 status: calibrationStatus ?? "\(synthesisCardStatus(d, score: score))",
@@ -1372,8 +1392,14 @@ struct TodayView: View {
         }
         switch card {
         case .hrv:
+            #if DEBUG
+            if let f = DemoDayHarness.active { return withUnit("\(f.hrvMs)") }
+            #endif
             return withUnit(d?.avgHrv.map { "\(Int($0.rounded()))" } ?? "—")
         case .restingHr:
+            #if DEBUG
+            if let f = DemoDayHarness.active { return withUnit("\(f.rhrBpm)") }
+            #endif
             return withUnit(d?.restingHr.map { "\($0)" } ?? "—")
         case .respiratory:
             return withUnit(d?.respRateBpm.map { String(format: "%.1f", $0) }
@@ -1396,6 +1422,10 @@ struct TodayView: View {
         case .calories:
             return withUnit(caloriesValue(appleDays.last))
         case .stress:
+            #if DEBUG
+            // DEBUG promo harness: pin the Stress card (0–3) to the active frame's value. No-op otherwise.
+            if let f = DemoDayHarness.active { return "\(f.stress0to3)" }
+            #endif
             return stressToday.map { "\(Int($0.rounded()))" } ?? "—"
         case .fitnessAge:
             return withUnit(fitnessAgeToday.map { "\(Int($0.rounded()))" } ?? "—")
@@ -2525,9 +2555,9 @@ struct TodayView: View {
         xiaomiDays = Set(xSteps.map(\.day) + xSleep.map(\.day)).count
         // Your cards (#582 / Design Reset): latest Stress / Fitness age / Vitality for the pinned home
         // cards. Same merged exploreSeries reads their detail screens use; nil simply hides that card.
-        stressToday = (await repo.exploreSeries(key: "stress", source: "my-whoop")).last?.value
-        fitnessAgeToday = (await repo.exploreSeries(key: "fitness_age", source: "my-whoop")).last?.value
-        vitalityToday = (await repo.exploreSeries(key: "vitality", source: "my-whoop")).last?.value
+        stressToday = (await stressSeriesA).last?.value
+        fitnessAgeToday = (await fitnessAgeSeriesA).last?.value
+        vitalityToday = (await vitalitySeriesA).last?.value
         // Hydration card (opt-in): today's stored total + the sex/Effort goal. Only loaded when the
         // feature is on, so a disabled feature does zero work and the card stays hidden.
         if hydrationEnabled {
