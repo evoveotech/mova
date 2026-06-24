@@ -252,40 +252,6 @@ final class Backfiller {
         return "Backfill: session persisted \(rows) rows (\(motion) with motion, \(skinTemp) skin-temp) across \(nights) night(s)."
     }
 
-    /// The trim=0xFFFFFFFF sentinel line (#783). 0xFFFFFFFF means two different things depending on whether
-    /// THIS run already banked rows. On the first end of a fresh offload it's the "no valid flash cursor"
-    /// state (no banked history, a clock/charge problem). But the #364 auto-continuation re-kicks
-    /// SEND_HISTORICAL after a run that DID persist rows, and the next end then carries 0xFFFFFFFF to mean
-    /// "caught up, nothing left past the last trim", NOT "no history". Emitting the alarming "fully charge
-    /// it" line there falsely scared users whose strap had just synced fine. So pick by `rowsPersisted`:
-    /// > 0 gives a neutral caught-up line; 0 gives the genuine no-history guidance. Pure so a fixture pins both.
-    nonisolated static func noCursorLine(rowsPersisted: Int) -> String {
-        if rowsPersisted > 0 {
-            return "Backfill: reached the end of available history (trim=0xFFFFFFFF) - caught up after persisting \(rowsPersisted) row(s) this run. Nothing more to offload."
-        }
-        return "Backfill: strap reported no flash cursor (trim=0xFFFFFFFF) - it has no banked history to offload. This is a clock/charge state on the strap, not a decode problem; fully charge it and reconnect so it starts banking."
-    }
-
-    /// #773: how far ahead of the wall clock a HISTORY_END's own timestamp may sit before we call the strap
-    /// RTC corrupt. The strap RTC and the phone normally agree within seconds; a genuine offload is always
-    /// dated in the PAST (it's banked history). A timestamp dated days into the FUTURE can only be a corrupt
-    /// strap clock. Generous (1 day) so ordinary skew or a timezone confusion never trips it.
-    nonisolated static let futureRtcToleranceSeconds = 86_400
-
-    /// #773: is this HISTORY_END timestamp an implausible FUTURE date (a corrupt strap RTC)? `endUnix` and
-    /// `wallNowUnix` are unix seconds in the same wall domain. Pure so a fixture pins the boundary.
-    nonisolated static func isCorruptFutureRtc(endUnix: Int, wallNowUnix: Int) -> Bool {
-        endUnix > wallNowUnix + futureRtcToleranceSeconds
-    }
-
-    /// #773: the recovery-hint line for a corrupt future-dated strap RTC. Names the cause plainly (the
-    /// strap's clock, not a NOOP bug) and gives the fix (charge + reconnect re-syncs the RTC). Byte-identical
-    /// to the Android twin. No em-dash (project rule).
-    nonisolated static func futureRtcLine(endUnix: Int, wallNowUnix: Int) -> String {
-        let aheadDays = max(0, (endUnix - wallNowUnix)) / 86_400
-        return "Backfill: the strap reported a record dated about \(aheadDays) day(s) in the FUTURE - its clock (RTC) is corrupt, not a NOOP problem. Those records can't be filed onto the right day. Fully charge the strap to 100% and reconnect so it re-syncs its clock; if it persists, forget and re-pair the strap."
-    }
-
     /// Commit one HISTORY_END chunk: (persist decoded → enqueueRaw when present) → setCursor → ackTrim.
     /// Early-returns on any throw to preserve the safe-trim invariant.
     ///

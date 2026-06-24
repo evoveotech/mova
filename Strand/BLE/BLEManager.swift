@@ -523,18 +523,6 @@ public final class BLEManager: NSObject, ObservableObject {
     /// `===` identity check would NOT tell a healthy session apart from a later loop cycle. Named distinctly
     /// from Repository.swift's v7.0.3 refreshGen publish token so the two never get confused.
     private var connectGeneration = 0
-    // MARK: Connection & Sync test mode (Test Centre) - diagnostic-only counters
-    //
-    // These exist purely to feed the .connection-tagged diagnostic lines + readout when that test mode is
-    // active; they change NO connect / bond / offload behaviour. Every emit site that reads them is gated
-    // behind TestCentre.active(.connection) BEFORE any string is built, so the counters are still
-    // maintained cheaply (a Date()/Int) but nothing tagged is ever produced when the mode is off.
-    /// Wall time the current connect attempt began (the scan/connect call), to measure connect latency at
-    /// didConnect. nil between attempts; set when connect() kicks the radio.
-    private var connectAttemptStartedAt: Date?
-    /// Count of INVOLUNTARY reconnects this run (a drop or failed-connect that was not user-initiated),
-    /// surfaced as the reconnect-churn count. Reset by an intentional disconnect.
-    private var connReconnectCount = 0
     /// #126 false-alarm guard: tracks CONSECUTIVE console-only completed syncs so the "clock has lost
     /// sync" banner only fires on sustained emptiness, not a single transient empty cycle on a healthy strap.
     private var emptySyncTracker = EmptySyncTracker()
@@ -953,8 +941,6 @@ public final class BLEManager: NSObject, ObservableObject {
         // (manual) reconnect attempts the full R10/R11 stream again rather than inheriting old suspicion.
         marginalRadio.reset()
         postBondLoop.reset()   // #617: a clean teardown clears the bond-loop streak so a manual reconnect starts fresh
-        bondGiveUp.reset()     // #747/#750: a clean teardown clears the bond-refusal give-up + un-pauses auto-reconnect
-        autoReconnectPausedForBondLoop = false
         state.reconnectGuide = nil   // #711: a user-initiated teardown resolves the re-pair guide (no longer looping)
         readoptingTo = nil   // #52: a clean teardown abandons any in-flight pin handoff
         standardHRFallback = false

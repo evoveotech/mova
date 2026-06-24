@@ -353,7 +353,7 @@ struct TrendsView: View {
 
             Spacer()
             VStack(spacing: 2) {
-                Text(weekOffset == 0 ? String(localized: "This week") : weekOffsetLabel)
+                Text(weekOffset == 0 ? "This week" : weekOffsetLabel)
                     .font(StrandFont.headline)
                     .foregroundStyle(StrandPalette.textPrimary)
                 Text("Week in review")
@@ -376,8 +376,8 @@ struct TrendsView: View {
     /// "Last week" for -1, else the count of weeks back ("3 weeks ago") for the stepper's centre label.
     private var weekOffsetLabel: String {
         let n = -weekOffset
-        if n == 1 { return String(localized: "Last week") }
-        return String(localized: "\(n) weeks ago")
+        if n == 1 { return "Last week" }
+        return "\(n) weeks ago"
     }
 
     // MARK: Week in Review — the Charge / Effort / Rest trio in pip language

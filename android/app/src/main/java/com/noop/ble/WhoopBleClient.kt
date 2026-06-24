@@ -1563,11 +1563,8 @@ class WhoopBleClient(
         // A user-initiated teardown is a clean slate: clear the #617 bond-loop streak so the next (manual)
         // reconnect starts fresh rather than inheriting old suspicion. Twin of macOS disconnect().
         postBondLoop.reset()
-        // #747/#750: a clean teardown clears the bond-refusal give-up + un-pauses auto-reconnect.
-        bondGiveUp.reset()
-        autoReconnectPausedForBondLoop = false
         // #711: a user-initiated teardown resolves the re-pair guide (no longer looping).
-        _state.update { it.copy(scanning = false, statusNote = null, reconnectGuide = null) }
+        _state.value = _state.value.copy(scanning = false, statusNote = null, reconnectGuide = null)
         // disconnect() can throw on a dead binder (radio off, #314). If it does, the OS won't deliver
         // onConnectionStateChange(DISCONNECTED), so tear down directly instead of crashing.
         try {
@@ -2623,11 +2620,11 @@ class WhoopBleClient(
                     // clear it once THIS connection proves healthy (survives the loop's quick-timeout window,
                     // below) or on a clean teardown. Twin of macOS BLEManager.didConnect.
                     val keepGuide = postBondLoop.tripped
-                    _state.update { it.copy(
+                    _state.value = _state.value.copy(
                         connected = true, advertisingName = g.device.name, scanning = false,
                         statusNote = null, encryptedBond = false,
-                        reconnectGuide = if (keepGuide) it.reconnectGuide else null,
-                    ) }
+                        reconnectGuide = if (keepGuide) _state.value.reconnectGuide else null,
+                    )
                     connectGeneration += 1
                     if (keepGuide) {
                         val gen = connectGeneration
@@ -2638,7 +2635,7 @@ class WhoopBleClient(
                             // could fire during a later cycle's brief connect and wrongly wipe the guide.
                             if (_state.value.connected && connectGeneration == gen) {
                                 postBondLoop.reset()        // survived the window → the bond-loop is resolved
-                                _state.update { it.copy(reconnectGuide = null) }
+                                _state.value = _state.value.copy(reconnectGuide = null)
                             }
                         }, postBondLoop.quickTimeoutWindowMs + 1_000L)
                     }
