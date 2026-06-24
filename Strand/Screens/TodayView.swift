@@ -749,14 +749,14 @@ struct TodayView: View {
                        // unchanged — this only defers building the single inner stack until it scrolls in.
                        // Byte-identical layout (LazyVStack == eager VStack alignment/spacing/header).
                        lazy: true,
-                       // PERF (scroll stutter): flatten the day-cycle scene (a gradient-masked image with a
-                       // gradient overlay + opacity) into ONE cached GPU layer via `.drawingGroup()`, so it
-                       // composites once rather than re-rasterizing its mask/overlay on each body pass / scroll
-                       // recomposite. The scene is plain alpha compositing — no blend modes — so the flatten is
-                       // visually identical. Scoped to this call site, leaving SceneScreenBackground reusable
-                       // un-flattened elsewhere.
+                       // PERF (scroll stutter): the day-cycle scene is a static masked Image. CoreAnimation
+                       // already caches it as a stable image layer, so it does NOT re-rasterize on body
+                       // re-evals or scroll. NO .drawingGroup() — wrapping this 600pt masked image in a
+                       // second offscreen pass DOUBLED its cost and re-rasterised it on every TodayView
+                       // body re-eval (the masked image is itself one offscreen pass). That was a v7.0.2
+                       // lag regression; removing the flatten restores native layer caching.
                        topBackground: showDayCycleBackground
-                           ? AnyView(SceneScreenBackground().drawingGroup()) : nil) {
+                           ? AnyView(SceneScreenBackground(hour: demoSceneHour)) : nil) {
             VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
                 #if os(iOS)
                 // Compact top bar: profile/settings (left) · ‹ Today › day-nav (centre, bold) · strap
@@ -1252,6 +1252,26 @@ struct TodayView: View {
             }
             .accessibilityElement(children: .combine)
 
+            #if DEBUG
+            // DEBUG promo harness: override the Synthesis headline + body with the active frame's copy.
+            if let f = DemoDayHarness.active {
+                InsightCard(
+                    category: "Synthesis",
+                    status: "\(f.synthHeadline)",
+                    detail: "\(f.synthBody)",
+                    statusColor: StrandPalette.textPrimary,
+                    tint: StrandPalette.chargeColor
+                )
+            } else {
+                InsightCard(
+                    category: "Synthesis",
+                    status: calibrationStatus ?? "\(synthesisCardStatus(d, score: score))",
+                    detail: calibrationDetail ?? "\(synthesisCardDetail(d, score: score))",
+                    statusColor: StrandPalette.textPrimary,
+                    tint: StrandPalette.chargeColor
+                )
+            }
+            #else
             InsightCard(
                 category: "Synthesis",
                 status: calibrationStatus ?? "\(synthesisCardStatus(d, score: score))",
@@ -1385,8 +1405,14 @@ struct TodayView: View {
         }
         switch card {
         case .hrv:
+            #if DEBUG
+            if let f = DemoDayHarness.active { return withUnit("\(f.hrvMs)") }
+            #endif
             return withUnit(d?.avgHrv.map { "\(Int($0.rounded()))" } ?? "—")
         case .restingHr:
+            #if DEBUG
+            if let f = DemoDayHarness.active { return withUnit("\(f.rhrBpm)") }
+            #endif
             return withUnit(d?.restingHr.map { "\($0)" } ?? "—")
         case .respiratory:
             return withUnit(d?.respRateBpm.map { String(format: "%.1f", $0) }
@@ -1409,6 +1435,10 @@ struct TodayView: View {
         case .calories:
             return withUnit(caloriesValue(appleDays.last))
         case .stress:
+            #if DEBUG
+            // DEBUG promo harness: pin the Stress card (0–3) to the active frame's value. No-op otherwise.
+            if let f = DemoDayHarness.active { return "\(f.stress0to3)" }
+            #endif
             return stressToday.map { "\(Int($0.rounded()))" } ?? "—"
         case .fitnessAge:
             return withUnit(fitnessAgeToday.map { "\(Int($0.rounded()))" } ?? "—")
@@ -2452,34 +2482,6 @@ struct TodayView: View {
     /// `refreshSeq`, which re-fires this task with `live.backfilling` false, and the deferred set runs then.
     /// Values + provenance are byte-identical to the old single-pass `loadAll` whenever each part runs.
     private func loadAll() async {
-        // Always refresh the selected day — cheap, and it's what a day-switch / return-to-tab needs.
-        // When the one-shot auto-land fires it changes `selectedDayOffset`, which re-fires this whole task
-        // for the landed day; bail here exactly as the old single-pass `loadAll` did on that `return` (skip
-        // the history-wide set + the new-day announce — the re-fired pass does both for the real day).
-        let autoLanded = await loadDayScoped()
-        guard !autoLanded else { return }
-        // Defer the heavy history-wide reads ONLY on a re-load while a backfill is actively writing, so they
-        // don't contend with the offload's bulk writes on the single-connection store. But ALWAYS run them on
-        // the FIRST load (even mid-offload): otherwise a cold launch during a sync would show a blank
-        // dashboard (no sparklines / workouts / your-cards) until the offload ends (#755). Loading on the
-        // first pass also makes the mount-during-sync flag race harmless: with no data yet we load regardless
-        // of the flag. The deferred set is guaranteed to run later via the coalesced refresh (see .task note).
-        if !backfillActivelyWriting || !loadedHistoryWideOnce {
-            await loadHistoryWide()
-            loadedHistoryWideOnce = true
-        }
-        announceNewDaysIfNeeded()
-    }
-
-    /// True while the strap is mid history-offload — the SAME signal the "Syncing strap history…" note
-    /// reads (`LiveState.backfilling`, set across BLEManager.startBackfilling/exitBackfilling). Used to
-    /// defer the bulk history-wide reads so they don't contend with the offload's bulk writes (#755).
-    private var backfillActivelyWriting: Bool { liveBackfillingFlag }
-
-    /// 14-day sparklines + the cross-source bundles + the "your cards" series + workouts — everything that
-    /// does NOT depend on `selectedDayOffset`. The bulk of the dashboard's reads; deferred during an active
-    /// backfill (see `loadAll`). Same reads, same derivations, same assignment order as before.
-    private func loadHistoryWide() async {
         // 14-day sparklines — Whoop + Apple Health. These reads are mutually independent (distinct
         // metric keys/sources), so kick them all off concurrently with `async let` and await the
         // results below. Each hits the @MainActor Repository, fires its `await store.*` on the
@@ -2514,10 +2516,27 @@ struct TodayView: View {
         sparks["weight"]      = await weightSpark
         sparks["active_kcal"] = await activeKcalSpark
 
+        // The next block of reads are all mutually independent (distinct keys/sources, none consumes
+        // another's result): the Rest + steps-estimate series, the two provenance resolves, workout +
+        // Apple-daily rows, the two Mi-Band series, and the three "your cards" series. Fire them all
+        // off concurrently with `async let`, then await each where its result is first used — same
+        // data, same derivations, same assignment order as the sequential version, all on the main actor.
+        async let restSeriesA       = repo.exploreSeries(key: "sleep_performance", source: "my-whoop")
+        async let stepsEstSeriesA    = repo.exploreSeries(key: "steps_est", source: "my-whoop")
+        async let recoveryResolvedA  = repo.resolvedSeries(key: "recovery", source: Repository.whoopSource)
+        async let restResolvedA      = repo.resolvedSeries(key: "sleep_performance", source: Repository.whoopSource)
+        async let workoutsA          = repo.workoutRows()
+        async let appleDaysA         = repo.appleDailyRows()
+        async let xStepsA            = repo.series(key: "steps", source: "xiaomi-band")
+        async let xSleepA            = repo.series(key: "sleep_total_min", source: "xiaomi-band")
+        async let stressSeriesA      = repo.exploreSeries(key: "stress", source: "my-whoop")
+        async let fitnessAgeSeriesA  = repo.exploreSeries(key: "fitness_age", source: "my-whoop")
+        async let vitalitySeriesA    = repo.exploreSeries(key: "vitality", source: "my-whoop")
+
         // Rest SCORE for the logical day. `exploreSeries` already merges imported + computed
         // `sleep_performance` (imported-wins), so a Bluetooth-only user sees the on-device Rest
         // composite and an importer sees the export's figure — exactly like the Rest detail screen.
-        let restSeries = await repo.exploreSeries(key: "sleep_performance", source: "my-whoop")
+        let restSeries = await restSeriesA
         let restByDay = Dictionary(restSeries.map { ($0.day, $0.value) }, uniquingKeysWith: { _, last in last })
         // The Rest TILE's sparkline (#614 follow-up). The tile's number is `restScore` (the Rest composite,
         // 0–100) but its mini-graph used to plot raw sleep MINUTES (`sparks["sleep_total_min"]`), so the
@@ -2608,17 +2627,17 @@ struct TodayView: View {
         }
         provenanceByMetric = provenance
 
-        workouts = await repo.workoutRows()
-        appleDays = await repo.appleDailyRows()
+        workouts = await workoutsA
+        appleDays = await appleDaysA
         // Mi Band (Mi Fitness import) — distinct days across its representative metric keys.
-        let xSteps = await repo.series(key: "steps", source: "xiaomi-band")
-        let xSleep = await repo.series(key: "sleep_total_min", source: "xiaomi-band")
+        let xSteps = await xStepsA
+        let xSleep = await xSleepA
         xiaomiDays = Set(xSteps.map(\.day) + xSleep.map(\.day)).count
         // Your cards (#582 / Design Reset): latest Stress / Fitness age / Vitality for the pinned home
         // cards. Same merged exploreSeries reads their detail screens use; nil simply hides that card.
-        stressToday = (await repo.exploreSeries(key: "stress", source: "my-whoop")).last?.value
-        fitnessAgeToday = (await repo.exploreSeries(key: "fitness_age", source: "my-whoop")).last?.value
-        vitalityToday = (await repo.exploreSeries(key: "vitality", source: "my-whoop")).last?.value
+        stressToday = (await stressSeriesA).last?.value
+        fitnessAgeToday = (await fitnessAgeSeriesA).last?.value
+        vitalityToday = (await vitalitySeriesA).last?.value
         // Hydration card (opt-in): today's stored total + the sex/Effort goal. Only loaded when the
         // feature is on, so a disabled feature does zero work and the card stays hidden.
         if hydrationEnabled {

@@ -289,7 +289,11 @@ final class AppModel: ObservableObject {
         // actor; no-op on macOS for the Inbox part.
         Task.detached { AppModel.purgeImportInbox(); AppModel.purgeImportTemp() }
 
-        Task { [weak self] in
+        // FIX 2(b): the launch sequence runs at `.utility` so its heavy one-shot 4000-day heal/rescore
+        // yields to UI rendering instead of contending at the inherited user-initiated QoS. The reads are
+        // already off the main actor (analyzeRecent — FIX 1), and at `.utility` the scheduler keeps the
+        // main thread free for SwiftUI during the deep-history pass right after an import / first launch.
+        Task(priority: .utility) { [weak self] in
             guard let self else { return }
             #if DEBUG
             // DEBUG-only: when launched with `--demo-seed`, populate a deterministic synthetic
