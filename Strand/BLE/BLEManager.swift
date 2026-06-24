@@ -387,6 +387,12 @@ public final class BLEManager: NSObject, ObservableObject {
     /// Wall time the encrypted bond was established this connection, to measure how soon a drop follows
     /// the bond (the #617 bond-loop tell). nil until bonded; cleared on disconnect.
     private var bondedAt: Date?
+    /// Monotonic per-connection token, bumped on every didConnect. The #711 bond-loop stabilization check
+    /// captures it and clears the re-pair guide only if it is UNCHANGED when the check fires, i.e. the SAME
+    /// continuous connection survived. CoreBluetooth reuses the CBPeripheral object across reconnects, so a
+    /// `===` identity check would NOT tell a healthy session apart from a later loop cycle. Named distinctly
+    /// from Repository.swift's v7.0.3 refreshGen publish token so the two never get confused.
+    private var connectGeneration = 0
     /// #126 false-alarm guard: tracks CONSECUTIVE console-only completed syncs so the "clock has lost
     /// sync" banner only fires on sustained emptiness, not a single transient empty cycle on a healthy strap.
     private var emptySyncTracker = EmptySyncTracker()
@@ -750,6 +756,7 @@ public final class BLEManager: NSObject, ObservableObject {
         // (manual) reconnect attempts the full R10/R11 stream again rather than inheriting old suspicion.
         marginalRadio.reset()
         postBondLoop.reset()   // #617: a clean teardown clears the bond-loop streak so a manual reconnect starts fresh
+        state.reconnectGuide = nil   // #711: a user-initiated teardown resolves the re-pair guide (no longer looping)
         readoptingTo = nil   // #52: a clean teardown abandons any in-flight pin handoff
         standardHRFallback = false
         state.standardHRMode = nil

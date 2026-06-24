@@ -141,10 +141,6 @@ struct TodayView: View {
     // trend and Rest score) resolves to the selected day instead of always showing today. Mirrors the
     // Android TodayScreen.selectedDayOffset. Loads re-run when this changes (see .task(id:)).
     @State private var selectedDayOffset = 0
-    // #605: one-shot guard so the dashboard auto-lands on the most recent day WITH data the first time it
-    // opens to an empty today (fresh install, or a strap mid-backfill whose newest banked day is older than
-    // today). After the single auto-land the user can chevron freely without it snapping forward again.
-    @State private var didAutoLandLatest = false
     // iOS top-bar state: the date-jump popover and the profile/settings sheet.
     @State private var showDayPicker = false
     @State private var showSettings = false
@@ -1439,7 +1435,11 @@ struct TodayView: View {
             // DEBUG promo harness: pin the Stress card (0–3) to the active frame's value. No-op otherwise.
             if let f = DemoDayHarness.active { return "\(f.stress0to3)" }
             #endif
-            return stressToday.map { "\(Int($0.rounded()))" } ?? "—"
+            // #706/#684: Stress is baseline-relative — until the strap has banked enough worn nights to seed
+            // the 30-day RHR/HRV baseline StressView reads, there's no number to show. A bare "—" read like a
+            // broken card; show the honest calibrating state instead, matching StressView's empty/calibrating
+            // copy and the owner's reply on #706.
+            return stressToday.map { "\(Int($0.rounded()))" } ?? Self.calibratingPlaceholder
         case .fitnessAge:
             return withUnit(fitnessAgeToday.map { "\(Int($0.rounded()))" } ?? "—")
         case .vitality:
@@ -1478,7 +1478,11 @@ struct TodayView: View {
                         .lineLimit(1)
                 }
                 Spacer(minLength: 8)
-                Text(value).font(StrandFont.rounded(18, weight: .semibold)).foregroundStyle(StrandPalette.textPrimary)
+                // A real number reads white; a placeholder (— / Calibrating) reads dimmed so it doesn't
+                // masquerade as a value.
+                let isPlaceholder = (value == "—" || value == Self.calibratingPlaceholder)
+                Text(value).font(StrandFont.rounded(18, weight: .semibold))
+                    .foregroundStyle(isPlaceholder ? StrandPalette.textTertiary : StrandPalette.textPrimary)
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(StrandPalette.textTertiary)
             }
@@ -1780,6 +1784,30 @@ struct TodayView: View {
             .frame(width: geo.size.width, height: geo.size.height, alignment: .center)
         }
         .frame(height: 150)
+    }
+
+    /// The localized natural-case display word for a score domain (Charge / Effort / Rest / Stress). The
+    /// hero label uppercases this via `.textCase(.uppercase)`, so the catalog only needs the title-case key.
+    /// `domain.rawValue` stays the stable styling/lookup id; this is purely the user-facing word. Mirror in
+    /// Kotlin (the Android hero already reads its label from a localized resource, not the enum name).
+    private static func domainLabel(_ domain: DomainTheme) -> LocalizedStringKey {
+        switch domain {
+        case .charge: return "Charge"
+        case .effort: return "Effort"
+        case .rest:   return "Rest"
+        case .stress: return "Stress"
+        }
+    }
+
+    /// The VoiceOver label for a hero ring's "how this score is calculated" button, with the domain word
+    /// interpolated from a localized literal (so the spoken sentence is translated, not half-English).
+    private static func domainGuideAccessibilityLabel(_ domain: DomainTheme) -> LocalizedStringKey {
+        switch domain {
+        case .charge: return "How Charge is calculated"
+        case .effort: return "How Effort is calculated"
+        case .rest:   return "How Rest is calculated"
+        case .stress: return "How Stress is calculated"
+        }
     }
 
     /// One hero ring column: the ring centred, with a tappable UPPERCASE domain label + chevron
@@ -2665,18 +2693,29 @@ struct TodayView: View {
         hrPoints = await repo.hrBuckets(from: windowStart, to: windowEnd, bucketSeconds: 300)
             .map { TrendPoint(date: Date(timeIntervalSince1970: TimeInterval($0.ts)), value: $0.bpm) }
 
-        // #605: if today itself has no HR yet, land the dashboard on the most recent day that DOES have
-        // data rather than presenting an empty graph (the top fresh-strap complaint). One-shot — changing
-        // selectedDayOffset re-runs this load for the landed day via .task(id:); the guard stops it
-        // re-evaluating, so the user can chevron back to today freely. Mirrors the Deep Timeline (#597).
-        if !didAutoLandLatest, selectedDayOffset == 0, hrPoints.isEmpty,
+        // #605/#739: the first time the app opens to a today with NOTHING banked, land the dashboard on the
+        // most recent day that DOES have data instead of an empty graph (the fresh-strap / mid-backfill
+        // complaint). Two guards keep this honest after #739:
+        //   - The trigger is "today has NO DailyMetric row at all", NOT merely "no HR points". A
+        //     metadata-only strap (recovery/sleep but no streamed HR) DID bank a row for today, so the old
+        //     hrPoints.isEmpty test snapped it back onto the start day even though today had data. Only an
+        //     empty today should auto-land.
+        //   - The latest banked day must be RECENT (within the auto-land window). If a user opens the app
+        //     after a long break their newest data could be weeks old; jumping the dashboard there on launch
+        //     is more confusing than an empty today, so we leave it on today in that case.
+        // The guard is process-lifetime (TodayAutoLand), so a module switch that re-mounts the view can't
+        // reset it and re-snap (#739). One-shot per launch; the user then chevrons freely.
+        // `repo.today` is the canonical resolved today row (the same one `displayDay` shows, including the
+        // #304 local-vs-logical carve-out). Non-nil ⇒ today has banked data ⇒ never auto-land.
+        let todayHasData = repo.today != nil
+        if !TodayAutoLand.didLandThisLaunch, selectedDayOffset == 0, !todayHasData,
            let latest = await repo.latestDataDayStart() {
-            didAutoLandLatest = true
+            TodayAutoLand.didLandThisLaunch = true
             let cal = Calendar.current
             let todayStart = cal.startOfDay(for: Repository.logicalDay(Date()))
             let latestStart = cal.startOfDay(for: latest)
             let back = cal.dateComponents([.day], from: latestStart, to: todayStart).day ?? 0
-            if back > 0 { selectedDayOffset = back; return }
+            if back > 0, back <= Self.autoLandMaxDaysBack { selectedDayOffset = back; return }
         }
 
         // In-progress Effort for TODAY (#402): score today's strain over the SAME window the HR curve
@@ -3101,6 +3140,20 @@ private struct StrapBatteryRow: View {
         }
     }
 
+    /// #713: "~X left" runtime from `live.batteryEstimate`. Under 48 hours we show hours so a nearly-flat
+    /// strap reads honestly ("~6h left"); at two days or more we round to days ("~9 days left"). nil (no
+    /// banked discharge yet, or charging) hides it, so the badge only ever shows an estimate we trust.
+    private var estimateText: String? {
+        guard live.charging != true, let est = live.batteryEstimate else { return nil }
+        let hours = est.hoursRemaining
+        guard hours.isFinite, hours > 0 else { return nil }
+        if hours < 48 {
+            return "~\(Int(hours.rounded()))h left"
+        }
+        let days = Int((hours / 24).rounded())
+        return "~\(days) day\(days == 1 ? "" : "s") left"
+    }
+
     var body: some View {
         if live.connected, let pct = live.batteryPct {
             Divider().overlay(StrandPalette.hairline)
@@ -3114,9 +3167,18 @@ private struct StrapBatteryRow: View {
                     Text("\(Int(pct.rounded()))%")
                         .font(StrandFont.captionNumber)
                         .foregroundStyle(StrandPalette.textSecondary)
+                    // The runtime estimate sits beside the %, dimmer, only when we have a trusted one.
+                    if let estimateText {
+                        Text("·")
+                            .font(StrandFont.captionNumber)
+                            .foregroundStyle(StrandPalette.textTertiary)
+                        Text(estimateText)
+                            .font(StrandFont.captionNumber)
+                            .foregroundStyle(StrandPalette.textTertiary)
+                    }
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Strap battery \(Int(pct.rounded())) percent\(live.charging == true ? ", charging" : "")")
+                .accessibilityLabel("Strap battery \(Int(pct.rounded())) percent\(live.charging == true ? ", charging" : "")\(estimateText.map { ", \($0)" } ?? "")")
             }
         }
     }
