@@ -285,7 +285,35 @@ final class Repository: ObservableObject {
     /// @Published (pure ordering, never drives the UI); race-free since Repository is @MainActor.
     private var refreshGen = 0
 
+    /// Default fast-paint window (days). A refresh first loads this recent slice so the on-screen
+    /// dashboard paints immediately, then backfills the full history (audit P2). 120 days comfortably
+    /// covers the recent-data screens (Today/Sleep/Health show ≤90 days); the ALL/1Y charts are served
+    /// by the backfill pass that follows.
+    static let fastPaintDays = 120
+
+    /// Reload the dashboard caches over the last `nDays`, merging imported history with the on-device
+    /// computed scores so a strap-only user still gets a populated dashboard.
+    ///
+    /// Two-phase read path (audit P2). The old single pass always queried `nDays` (default 4000 ≈ 11
+    /// years) on a path that fires on every screen's pull-to-refresh and root `.task` — most of that
+    /// work being row-decode for history no recent-data screen shows. Now a fast scoped pass paints the
+    /// recent window first, then — unless the caller already asked for a small window — a second pass
+    /// backfills the full history so the ALL/1Y charts (TrendsView/CompareView read the whole
+    /// `repo.days`) are not starved. The final published state equals a single full load; only first
+    /// paint moves earlier.
+    ///
+    /// Tradeoff (deliberate): on a *warm* refresh of an ALL/1Y chart the scoped pass briefly narrows
+    /// `days` to `fastPaintDays` before the backfill restores the full range — a transient behind the
+    /// pull-to-refresh spinner that self-heals one pass later. Recent-data screens see only the speedup.
     func refresh(days nDays: Int = 4000) async {
+        let fast = min(nDays, Self.fastPaintDays)
+        await loadWindow(days: fast)
+        if nDays > fast { await loadWindow(days: nDays) }
+    }
+
+    /// Loads and publishes the dashboard for the trailing `nDays` window. One actor hop, one read
+    /// transaction (audit P1). Called once or twice per `refresh()`.
+    private func loadWindow(days nDays: Int) async {
         guard let store = await ensureStore() else { return }
         refreshGen &+= 1
         let myGen = refreshGen
