@@ -265,10 +265,9 @@ final class SourceCoordinator: ObservableObject {
         tearDownNonWhoopSource()
 
         // Route by sourceKind: an FTMS gym machine runs FTMSSource; an EXPERIMENTAL Huami device
-        // (Amazfit / Zepp / Mi Band) runs the HuamiHRSource; an EXPERIMENTAL Oura ring runs the
-        // OuraLiveSource; everything else is a generic HR strap on StandardHRSource. All are non-WHOOP
-        // live sources sharing this same strap edge. (`.liveAppleWatch` never reaches this switch: it's
-        // short-circuited above.)
+        // (Amazfit / Zepp / Mi Band) runs the HuamiHRSource; everything else is a generic HR strap on
+        // StandardHRSource. All are non-WHOOP live sources sharing this same strap edge. (`.liveAppleWatch`
+        // never reaches this switch: it's short-circuited above.)
         switch sourceKind(for: id) {
         case .ftms:  startFTMSSource(id: id)
         case .huami: startHuamiSource(id: id)
