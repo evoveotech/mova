@@ -512,7 +512,7 @@ final class Repository: ObservableObject {
     /// ran on the MAIN actor over thousands of rows, and (2) `refreshSeq` bumped UNCONDITIONALLY, so every
     /// bump re-fired `TodayView.loadAll()` (~28 sequential reads + 28 @State writes) even when nothing
     /// changed. Now the sorts run in a detached task and the merged result is DIFFED against the current
-    /// caches , when nothing changed we skip BOTH the re-publish and the `refreshSeq` bump, so the redundant
+    /// caches — when nothing changed we skip BOTH the re-publish and the `refreshSeq` bump, so the redundant
     /// tail refreshes don't each detonate a full Today reload. The "one consistent publish per refresh"
     /// guarantee is kept: on a real change every prop + the seq are assigned in ONE main-actor batch.
     /// Monotonic ordering token (#review): refresh() now suspends on an off-actor merge between the store
@@ -521,33 +521,6 @@ final class Repository: ObservableObject {
     /// newer one. Each call captures the token at entry and only publishes if it is still the latest. Not
     /// @Published (pure ordering, never drives the UI); race-free since Repository is @MainActor.
     private var refreshGen = 0
-
-    /// #849: the `refreshSeq` value at which Today last ran its heavy history-wide reload (the ~40 reads +
-    /// per-day raw-HR pass). Lives HERE, on the long-lived Repository, not in TodayView's `@State`, so it
-    /// SURVIVES a Today re-mount (tab-away + return / an Apple-Health import that recreates the view). A bare
-    /// re-mount resets TodayView's `@State` but `refreshSeq` is unchanged, so the screen re-ran the full
-    /// reload for byte-identical data every time. Today now compares this against the live `refreshSeq` and
-    /// skips the reload when nothing has changed since it last loaded. `-1` = never loaded this launch, so the
-    /// first load (seq 0) always runs. Not @Published (pure load-bookkeeping, never drives the UI).
-    var todayHistoryWideLoadedSeq = -1
-    /// #849: the last history-wide snapshot Today built, so a re-mount can RESTORE it (in-memory, no queries)
-    /// instead of re-running the heavy reload. Paired with `todayHistoryWideLoadedSeq`. Not @Published.
-    var todayHistoryWideCache: TodayHistoryWideCache?
-
-    /// #833 (Insights freeze): macOS destroys + cold-mounts the NavigationSplitView detail on every sidebar
-    /// switch (RootView keys it with `.id`), so InsightsView's `@State` is torn down each time and its
-    /// `load()` re-read full history off the @MainActor on every visit. Mirroring Today's #849 marker, this
-    /// is the `refreshSeq` value at which Insights last ran its heavy load. Lives HERE on the long-lived
-    /// Repository so it SURVIVES the re-mount; `-1` = never loaded this launch, so the first load always runs.
-    /// Not @Published (pure load-bookkeeping, never drives the UI).
-    var insightsLoadedSeq = -1
-    /// #833: the dayKey Insights last loaded for, paired with `insightsLoadedSeq`. A day rollover (the journal
-    /// chips re-key on it) must still re-load even at an unchanged `refreshSeq`, so the cache only short-
-    /// circuits when BOTH the seq AND this dayKey match the current load. Not @Published.
-    var insightsLoadedDayKey = ""
-    /// #833: the computed dictionaries + activity costs InsightsView.load() last built, so a same-seq re-mount
-    /// RESTORES them in-memory (no store queries) instead of re-running the heavy load. Not @Published.
-    var insightsCache: InsightsLoadCache?
 
     func refresh(days nDays: Int = 4000) async {
         guard let store = await ensureStore() else { return }
@@ -570,10 +543,10 @@ final class Repository: ObservableObject {
 
         // Export-verbatim sleep figures (long-format metricSeries rows from WhoopImporter).
         // SleepView prefers these per day over its APPROXIMATE recomputations.
-        let perf = await unionMetricSeries(store: store, key: "sleep_performance", from: fromDay, to: toDay)
-        let cons = await unionMetricSeries(store: store, key: "sleep_consistency", from: fromDay, to: toDay)
-        let need = await unionMetricSeries(store: store, key: "sleep_need_min", from: fromDay, to: toDay)
-        let debt = await unionMetricSeries(store: store, key: "sleep_debt_min", from: fromDay, to: toDay)
+        let perf = (try? await store.metricSeries(deviceId: deviceId, key: "sleep_performance", from: fromDay, to: toDay)) ?? []
+        let cons = (try? await store.metricSeries(deviceId: deviceId, key: "sleep_consistency", from: fromDay, to: toDay)) ?? []
+        let need = (try? await store.metricSeries(deviceId: deviceId, key: "sleep_need_min", from: fromDay, to: toDay)) ?? []
+        let debt = (try? await store.metricSeries(deviceId: deviceId, key: "sleep_debt_min", from: fromDay, to: toDay)) ?? []
 
         // Merge + sort OFF the main actor (FIX 3): the figures build, the two O(n log n) daily/sleep merges,
         // the source-row sort, and the freshness counts are all pure over the rows just read, so they run in
@@ -603,7 +576,7 @@ final class Repository: ObservableObject {
         guard myGen == refreshGen else { return }
 
         // DIFF before publishing (FIX 3): if this refresh produced byte-identical caches AND we've already
-        // loaded once, skip the re-publish and the `refreshSeq` bump entirely , assigning an equal value to
+        // loaded once, skip the re-publish and the `refreshSeq` bump entirely — assigning an equal value to
         // an @Published prop still fires objectWillChange, so the skip must cover the assignments too. This
         // is what stops the analyze-tail's burst of refresh() calls each re-firing TodayView.loadAll().
         let unchanged = loaded
