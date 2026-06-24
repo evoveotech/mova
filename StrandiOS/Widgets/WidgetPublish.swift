@@ -21,17 +21,9 @@ extension WidgetSnapshot {
     /// the rollover yet always describes today.
     @MainActor
     static func publish(from model: AppModel) async {
-        let days = model.repo.days
-        let now = Date()
-        // The recovery-derived anchor: today's row when it's scored, else the freshest STRICTLY-PRIOR
-        // scored day carried over. Resolved through the SHARED `Repository.widgetAnchor`, the ONE selector
-        // the watch snapshot and the iOS Live Activity now also use, so all four surfaces describe the same
-        // day (the #911 fix; see `Repository.widgetAnchor` for the rollover-drift rationale, the #304
-        // pre-04:00 carve-out and the #547 future-day guard it folds in). The `$0.day < carriedKey` bound
-        // inside the helper (matching `TodayView.selectedDayKey`) means a stale scored row can never
-        // re-surface AS today.
-        let day = Repository.widgetAnchor(days: days, now: now)
-        // Rest (sleep_performance) for that same anchor day. exploreSeries merges imported + on-device,
+        // Most recent day that actually has a recovery score — the anchor row for every derived field.
+        let day = model.repo.days.last(where: { $0.recovery != nil })
+        // Rest (sleep_performance) for that same day. exploreSeries merges imported + on-device,
         // exactly like the Today Rest tile. The tail fallback (restSeries.last) is ONLY valid when the
         // anchor day IS the local today: early in a fresh day today's Rest row may not exist yet, so we
         // borrow the latest value. For an anchor that is NOT today, borrowing the tail would surface a
@@ -42,7 +34,7 @@ extension WidgetSnapshot {
         if let day {
             let restSeries = await model.repo.exploreSeries(key: "sleep_performance", source: "my-whoop")
             let restByDay = Dictionary(restSeries.map { ($0.day, $0.value) }, uniquingKeysWith: { _, last in last })
-            let anchorIsToday = day.day == Repository.localDayKey(now)
+            let anchorIsToday = day.day == Repository.localDayKey(Date())
             restScore = restByDay[day.day] ?? (anchorIsToday ? restSeries.last?.value : nil)
         }
         let snap = WidgetSnapshot(
