@@ -104,7 +104,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.analytics.BaselineState
 import com.noop.analytics.Baselines
 import com.noop.analytics.BatteryEstimator
-import com.noop.analytics.ChargeDriver
 import com.noop.analytics.HydrationGoal
 import com.noop.analytics.HydrationStore
 import com.noop.analytics.ReadinessEngine
@@ -152,6 +151,16 @@ private const val CARD_NEW_HERE = "newHere"
 // the other Today info-cards, so a returning user who has read it once isn't nagged with it every day
 // through the multi-night calibration window. Same id on both platforms so it round-trips an export/import.
 private const val CARD_CALIBRATING = "calibratingBaseline"
+
+/** Process-lifetime guard for the #605 dashboard auto-land. A top-level var = one value per LAUNCH, which
+ *  survives BOTH a recomposition AND an Activity recreation / tab-away+restore. rememberSaveable only
+ *  survived the save/restore, but a full screen rebuild still re-armed the one-shot and re-snapped the
+ *  dashboard back onto the strap's start day (#739). Reset only happens on a genuine fresh process. */
+private var todayDidAutoLandThisLaunch = false
+
+/** #739: only auto-land (#605) when the newest banked day is within this many days of today. Past this, the
+ *  data is stale enough that jumping the dashboard there on launch is more surprising than an empty today. */
+private const val AUTO_LAND_MAX_DAYS_BACK = 14L
 
 /** Process-lifetime guard for the #605 dashboard auto-land. A top-level var = one value per LAUNCH, which
  *  survives BOTH a recomposition AND an Activity recreation / tab-away+restore. rememberSaveable only
@@ -396,6 +405,40 @@ fun TodayScreen(
         viewModel.todayFitnessAgeCache = fitnessAgeToday
         viewModel.todayVitalityCache = vitalityToday
         viewModel.todayCardsLoadedSig = sig
+    }
+
+    // #713 — strap battery runtime estimate ("~X left") for the Data-sources battery row. The battery lane
+    // banks a SoC time series; here we read it and run the SHARED BatteryEstimator (the iOS twin computes the
+    // same value off LiveState.batteryEstimate). Rated-life fallback is chosen by strap generation: WHOOP 5/MG
+    // gets the ~12-day figure, WHOOP 4.0 the ~4.5-day one. Recomputed when the banked series grows (a new
+    // reading lands ~every 8 min), when the link comes/goes, or when the strap generation resolves. Charging
+    // hides it (no "X left" while topping up); a too-short discharge run returns null and the badge shows just
+    // the %. Display rule: hours < 48 -> "~Nh left", else "~N days left"; null hides the estimate.
+    var batteryEstimateText by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(liveSnap.connected, liveSnap.batteryPct, liveSnap.whoop5, liveSnap.charging) {
+        batteryEstimateText = if (!liveSnap.connected || liveSnap.charging == true) {
+            null
+        } else {
+            runCatching {
+                val now = System.currentTimeMillis() / 1000
+                // A wide window: SoC readings are sparse (~8 min apart), so a few days back is plenty for the
+                // estimator to find the trailing discharge run and still cheap to load.
+                val from = now - 14L * 86_400
+                val samples = viewModel.repo.batterySamples("my-whoop", from, now, limit = 2_000)
+                    .mapNotNull { s -> s.soc?.let { s.ts to it } }
+                val rated = if (liveSnap.whoop5) BatteryEstimator.ratedLifeHoursWhoop5
+                            else BatteryEstimator.ratedLifeHoursWhoop4
+                BatteryEstimator.estimate(samples, rated)?.let { est ->
+                    val hours = est.hoursRemaining
+                    if (!hours.isFinite() || hours <= 0.0) null
+                    else if (hours < 48) "~${hours.roundToInt()}h left"
+                    else {
+                        val daysLeft = (hours / 24).roundToInt()
+                        "~$daysLeft day${if (daysLeft == 1) "" else "s"} left"
+                    }
+                }
+            }.getOrNull()
+        }
     }
 
     // #713 — strap battery runtime estimate ("~X left") for the Data-sources battery row. The battery lane

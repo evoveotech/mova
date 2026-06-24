@@ -31,18 +31,6 @@ private enum TodayAutoLand {
     static var didLandThisLaunch = false
 }
 
-/// #762: carries the hero ring ROW's measured width up so `scoreHeroRow` can size the three rings off the
-/// real available width WITHOUT wrapping them in a height-clamped GeometryReader. The old GeometryReader was
-/// pinned to `.frame(height: 150)`; once a Charge/Rest ring also showed a provenance badge (the two-line
-/// SourceBadge + ScoreStatePill block), the column's intrinsic height climbed past 150 and the fixed frame
-/// CLIPPED it, so the badge under the Rest ring overlapped the content below (the reported overlap glitch).
-/// Measuring width via a zero-impact background reader instead lets the row self-size in height, so it grows
-/// to fit the rings + labels + badges and never clips. Reduce keeps the max, ignoring any 0 default.
-private struct HeroRingRowWidthKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
-}
-
 struct TodayView: View {
     @EnvironmentObject var repo: Repository
     // PERF (scroll stutter): TodayView deliberately does NOT observe `LiveState` directly. A connected
@@ -197,12 +185,6 @@ struct TodayView: View {
     // trend and Rest score) resolves to the selected day instead of always showing today. Mirrors the
     // Android TodayScreen.selectedDayOffset. Loads re-run when this changes (see .task(id:)).
     @State private var selectedDayOffset = 0
-    // #762: the hero ring row's measured width, set by a zero-impact background preference reader so the
-    // three rings size off the real available width without a height-clamped GeometryReader clipping the
-    // badge under the Rest/Charge ring. 0 until first layout (the row falls back to a sensible default
-    // width then). Only changes on a genuine width change (rotation / size class), never on the ~1 Hz
-    // live-HR re-render, so this @State doesn't add to the body-eval flood the type note warns about.
-    @State private var heroRingRowWidth: CGFloat = 0
     // iOS top-bar state: the date-jump popover and the profile/settings sheet.
     @State private var showDayPicker = false
     @State private var showSettings = false
@@ -1977,7 +1959,11 @@ struct TodayView: View {
             // DEBUG promo harness: pin the Stress card (0–3) to the active frame's value. No-op otherwise.
             if let f = DemoDayHarness.active { return "\(f.stress0to3)" }
             #endif
-            return stressToday.map { "\(Int($0.rounded()))" } ?? "—"
+            // #706/#684: Stress is baseline-relative — until the strap has banked enough worn nights to seed
+            // the 30-day RHR/HRV baseline StressView reads, there's no number to show. A bare "—" read like a
+            // broken card; show the honest calibrating state instead, matching StressView's empty/calibrating
+            // copy and the owner's reply on #706.
+            return stressToday.map { "\(Int($0.rounded()))" } ?? Self.calibratingPlaceholder
         case .fitnessAge:
             return withUnit(fitnessAgeToday.map { "\(Int($0.rounded()))" } ?? "—")
         case .vitality:
@@ -2372,6 +2358,30 @@ struct TodayView: View {
         }
     }
 
+    /// The localized natural-case display word for a score domain (Charge / Effort / Rest / Stress). The
+    /// hero label uppercases this via `.textCase(.uppercase)`, so the catalog only needs the title-case key.
+    /// `domain.rawValue` stays the stable styling/lookup id; this is purely the user-facing word. Mirror in
+    /// Kotlin (the Android hero already reads its label from a localized resource, not the enum name).
+    private static func domainLabel(_ domain: DomainTheme) -> LocalizedStringKey {
+        switch domain {
+        case .charge: return "Charge"
+        case .effort: return "Effort"
+        case .rest:   return "Rest"
+        case .stress: return "Stress"
+        }
+    }
+
+    /// The VoiceOver label for a hero ring's "how this score is calculated" button, with the domain word
+    /// interpolated from a localized literal (so the spoken sentence is translated, not half-English).
+    private static func domainGuideAccessibilityLabel(_ domain: DomainTheme) -> LocalizedStringKey {
+        switch domain {
+        case .charge: return "How Charge is calculated"
+        case .effort: return "How Effort is calculated"
+        case .rest:   return "How Rest is calculated"
+        case .stress: return "How Stress is calculated"
+        }
+    }
+
     /// One hero ring column: the ring centred, with a tappable UPPERCASE domain label + chevron
     /// beneath it (the WHOOP affordance) that opens the matching scoring-guide section. The ring is
     /// intrinsically diameter×diameter, so the column just centres it and stretches to an equal share
@@ -2418,8 +2428,7 @@ struct TodayView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(onRingTap == nil ? Self.domainGuideAccessibilityLabel(domain)
-                                                  : "See what shaped your Charge")
+            .accessibilityLabel(Self.domainGuideAccessibilityLabel(domain))
             // Component 4 — the real per-day source under the ring (only when this score has a value for
             // the day AND we resolved its winner; a calibrating / empty ring shows no provenance badge).
             // Apple Watch (M1): a watch-sourced score reads "Apple Watch" with its confidence bound to the
@@ -3656,7 +3665,7 @@ struct TodayView: View {
             let todayStart = cal.startOfDay(for: Repository.logicalDay(Date()))
             let latestStart = cal.startOfDay(for: latest)
             let back = cal.dateComponents([.day], from: latestStart, to: todayStart).day ?? 0
-            if back > 0, back <= Self.autoLandMaxDaysBack { selectedDayOffset = back; return true }
+            if back > 0, back <= Self.autoLandMaxDaysBack { selectedDayOffset = back; return }
         }
 
         // #860 item 1: the launch auto-land (#605/#739 "snap to the most recent data day when today is

@@ -67,6 +67,15 @@ class BackfillerSessionTallyTest {
         )
     }
 
+    // #727: a strap banking HR/RR-only records (no DSP sleep block) persists rows but ZERO skin-temp,
+    // so the line surfaces that 0 and "skin temp never appears" reports are self-diagnosing from the log.
+    @Test fun sessionSummaryShowsZeroSkinTemp() {
+        assertEquals(
+            "Backfill: session persisted 872 rows (172 with motion, 0 skin-temp) across 1 night(s).",
+            Backfiller.sessionSummaryLine(872, 172, 0, 1),
+        )
+    }
+
     // #783: trim=0xFFFFFFFF on a fresh run that banked NOTHING means "no banked history": the genuine
     // clock/charge guidance with the "fully charge it" hint.
     @Test fun noCursorLineNoRowsGivesNoHistoryGuidance() {
