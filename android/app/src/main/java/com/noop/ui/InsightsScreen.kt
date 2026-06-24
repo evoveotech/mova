@@ -19,14 +19,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -251,24 +252,36 @@ fun InsightsScreen(vm: AppViewModel, onOpenInsightsHub: () -> Unit = {}) {
     androidx.compose.runtime.LaunchedEffect(Unit) { vm.loadWorkouts() }
     val activityCosts = remember(workouts, days) { computeActivityCosts(workouts, days) }
 
-    ScreenScaffold(title = "Insights", subtitle = "Interrogate what affects what.") {
+    // PERF (#707): migrate to the lazy scaffold so only on-screen sections compose + get
+    // accessibility-walked. Each eager child becomes its own `item { }` — INCLUDING the standalone
+    // `Spacer(sectionGap - 20)` separators, which are real Column children that already sat inside the
+    // eager `spacedBy(20.dp)`; a LazyColumn with the same `spacedBy(20.dp)` flanks each item identically,
+    // so the rendered spacing is byte-for-byte unchanged. Conditional sections use `if (cond) { item {} }`
+    // (never `item { if (cond) }`) so a hidden section emits NO item — an unconditional empty item would
+    // otherwise insert a 0-height row that the 20dp arrangement flanks, shifting layout. The one
+    // composable-only block (`run { … remember(snapshot) … }`) moves inside its `item { }` (which is
+    // @Composable). Order is preserved exactly.
+    LazyScreenScaffold(title = "Insights", subtitle = "Interrogate what affects what.") {
 
         // --- "What moves you" deep-link into the v5 Insights Hub (ranked, lag-aware ranked-effect feed +
         //     personal alcohol/caffeine dose-response). The honest in-Insights entry point; the hub is its
         //     own destination too. Mirrors the Swift InsightsView.whatMovesYouLink. ---
-        WhatMovesYouLink(onOpen = onOpenInsightsHub)
+        item { WhatMovesYouLink(onOpen = onOpenInsightsHub) }
 
-        Spacer(Modifier.height(Metrics.sectionGap - 20.dp))
+        item { Spacer(Modifier.height(Metrics.sectionGap - 20.dp)) }
 
         // --- Native journal logging (always reachable — the account-free way in) ---
         if (preFilledFromYesterday) {
+            item {
             Text(
                 "Pre-filled from last night — tap to confirm or change.",
                 style = NoopType.footnote,
                 color = Palette.textTertiary,
                 modifier = Modifier.fillMaxWidth(),
             )
+            }
         }
+        item {
         JournalLogCard(
             catalog = mergeJournalCatalog(importedQuestions, customQuestions, hiddenQuestions),
             answers = dayAnswers,
@@ -313,23 +326,25 @@ fun InsightsScreen(vm: AppViewModel, onOpenInsightsHub: () -> Unit = {}) {
                 hiddenQuestions = next
             },
         )
+        }
 
-        Spacer(Modifier.height(Metrics.sectionGap - 20.dp))
+        item { Spacer(Modifier.height(Metrics.sectionGap - 20.dp)) }
 
         // --- Mind: daily mood check-in + mood ↔ body correlations (Swift Mind-lane
         //     mirror; storage contract + footnote shared verbatim across platforms) ---
-        MindSection(vm)
+        item { MindSection(vm) }
 
-        Spacer(Modifier.height(Metrics.sectionGap - 20.dp))
+        item { Spacer(Modifier.height(Metrics.sectionGap - 20.dp)) }
 
         // --- Caffeine window (#526) — log an intake + a rough on-device "still active"
         //     hint. Self-contained (owns its own SharedPreferences state). Opt-in: shows
         //     nothing until the user logs one. Twin of macOS CaffeineLogCard. ---
-        CaffeineLogCard()
+        item { CaffeineLogCard() }
 
-        Spacer(Modifier.height(Metrics.sectionGap - 20.dp))
+        item { Spacer(Modifier.height(Metrics.sectionGap - 20.dp)) }
 
         // --- Personal experiment (LOCAL ONLY n-of-1 protocol) ------------------
+        item {
         run {
             // Candidates are gated to behaviours the user actually has data for —
             // logged journal questions ∪ imported wording, minus hidden — NOT the
@@ -397,10 +412,13 @@ fun InsightsScreen(vm: AppViewModel, onOpenInsightsHub: () -> Unit = {}) {
                 },
             )
         }
+        }
 
-        Spacer(Modifier.height(Metrics.sectionGap - 20.dp))
+        item { Spacer(Modifier.height(Metrics.sectionGap - 20.dp)) }
 
         // --- Behaviour effects -------------------------------------------------
+        // (Always emits one of three branches → one unconditional item, never empty.)
+        item {
         if (!journalLoaded) {
             NoopCard {
                 Text(
@@ -424,16 +442,17 @@ fun InsightsScreen(vm: AppViewModel, onOpenInsightsHub: () -> Unit = {}) {
                 ranked = ranked,
             )
         }
+        }
 
-        Spacer(Modifier.height(Metrics.sectionGap - 20.dp))
+        item { Spacer(Modifier.height(Metrics.sectionGap - 20.dp)) }
 
         // --- Activity Cost (what each activity costs your recovery) ------------
-        ActivityCostSection(activityCosts)
+        item { ActivityCostSection(activityCosts) }
 
-        Spacer(Modifier.height(Metrics.sectionGap - 20.dp))
+        item { Spacer(Modifier.height(Metrics.sectionGap - 20.dp)) }
 
         // --- Metric relationships ---------------------------------------------
-        RelationshipsSection(relationships)
+        item { RelationshipsSection(relationships) }
     }
 }
 
@@ -474,8 +493,10 @@ private fun WhatMovesYouLink(onOpen: () -> Unit) {
                     modifier = Modifier.size(16.dp),
                 )
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("What moves you", style = NoopType.headline, color = Palette.textPrimary)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                // WHOOP tappable-card title: UPPERCASE tracked WHITE label + a trailing "›" chevron
+                // glyph (mirrors the iOS "WHAT MOVES YOU ›" overline). The descriptive line sits beneath.
+                Overline("What moves you ›", color = Palette.textPrimary)
                 Text(
                     "Ranked, lag-aware: which of your habits actually move your Charge — plus your " +
                         "personal alcohol/caffeine dose-response.",
@@ -486,8 +507,8 @@ private fun WhatMovesYouLink(onOpen: () -> Unit) {
             Icon(
                 Icons.Filled.ChevronRight,
                 contentDescription = null,
-                tint = Palette.textTertiary,
-                modifier = Modifier.size(18.dp),
+                tint = Palette.accent,
+                modifier = Modifier.size(14.dp),
             )
         }
     }
@@ -547,7 +568,10 @@ private fun ActivityCostSection(costs: List<com.noop.analytics.ActivityCost>) {
                 )
             }
         } else {
-            costs.forEach { ActivityCostCard(it) }
+            // Fade + rise the ranked cost cards in sequence (mirrors iOS .staggeredAppear(index:)).
+            costs.forEachIndexed { i, cost ->
+                Box(modifier = Modifier.staggeredAppear(i)) { ActivityCostCard(cost) }
+            }
         }
     }
 }
@@ -667,7 +691,10 @@ private fun BehaviourSection(
                 )
             }
         } else {
-            ranked.forEach { EffectCard(it, outcome) }
+            // Fade + rise the ranked cards in sequence (mirrors iOS .staggeredAppear(index:)).
+            ranked.forEachIndexed { i, e ->
+                Box(modifier = Modifier.staggeredAppear(i)) { EffectCard(e, outcome) }
+            }
         }
     }
 }
@@ -928,21 +955,16 @@ private fun ExperimentSetupCard(
                 )
             }
 
-            Button(
-                onClick = onStart,
+            // Unified button system (mirrors iOS NoopButton("Start experiment", flask, .primary, fullWidth)).
+            NoopButton(
+                text = "Start experiment",
+                leadingIcon = Icons.Filled.Science,
+                kind = NoopButtonKind.Primary,
+                fullWidth = true,
                 enabled = resolvedBehaviour != null,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Palette.accent,
-                    contentColor = Palette.surfaceBase,
-                    disabledContainerColor = Palette.surfaceInset,
-                    disabledContentColor = Palette.textTertiary,
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics { contentDescription = "Start experiment" },
-            ) {
-                Text("Start experiment", style = NoopType.headline)
-            }
+                onClick = onStart,
+                modifier = Modifier.semantics { contentDescription = "Start experiment" },
+            )
         }
     }
 }
@@ -1056,43 +1078,39 @@ private fun ActiveExperimentCard(
             }
         }
 
-        // Mark done / Skip / End.
+        // Mark done / Skip / End — all routed through the unified NoopButton (mirrors iOS
+        // NoopButtonStyle(.primary / .secondary / .destructive) with leading icons).
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Button(
-                onClick = { onMark(true) },
+            NoopButton(
+                text = "Mark done",
+                leadingIcon = Icons.Filled.CheckCircle,
+                kind = NoopButtonKind.Primary,
                 enabled = !snapshot.loggedToday,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Palette.accent,
-                    contentColor = Palette.surfaceBase,
-                    disabledContainerColor = Palette.surfaceInset,
-                    disabledContentColor = Palette.textTertiary,
-                ),
+                onClick = { onMark(true) },
                 modifier = Modifier
                     .weight(1f)
                     .semantics { contentDescription = "Mark done today" },
-            ) {
-                Text("Mark done", style = NoopType.subhead, maxLines = 1)
-            }
-            OutlinedButton(
+            )
+            NoopButton(
+                text = "Skip",
+                leadingIcon = Icons.Filled.Close,
+                kind = NoopButtonKind.Secondary,
                 onClick = { onMark(false) },
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.textPrimary),
                 modifier = Modifier
                     .weight(1f)
                     .semantics { contentDescription = "Skip today" },
-            ) {
-                Text("Skip", style = NoopType.subhead, maxLines = 1)
-            }
-            OutlinedButton(
+            )
+            NoopButton(
+                text = "End",
+                leadingIcon = Icons.Filled.Stop,
+                kind = NoopButtonKind.Destructive,
                 onClick = onEnd,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.statusCritical),
                 modifier = Modifier.semantics { contentDescription = "End experiment" },
-            ) {
-                Text("End", style = NoopType.subhead, maxLines = 1)
-            }
+            )
         }
     }
 }

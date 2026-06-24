@@ -113,11 +113,17 @@ fun LabBookScreen(vm: AppViewModel) {
 
     LaunchedEffect(reloadSeq) { reload() }
 
-    ScreenScaffold(
+    // PERF (#707): lazy scaffold — each top-level section is one `item { }` so only on-screen cards
+    // compose + are accessibility-walked on scroll. Order/spacing unchanged (no standalone Spacers; the
+    // LazyColumn reproduces the eager `spacedBy(20.dp)`). The category/marker list stays inside the single
+    // `when {}` item (it's a user-entered, bounded set, not unbounded history), so its appearance is
+    // byte-identical; the sheets below the scaffold are untouched.
+    LazyScreenScaffold(
         title = "Lab Book",
         subtitle = "Your bloods, BP and body numbers — kept private, on this phone.",
     ) {
         // Header card: count + scope + add action.
+        item {
         NoopCard(padding = 18.dp, tint = Palette.metricCyan) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -158,10 +164,12 @@ fun LabBookScreen(vm: AppViewModel) {
                 PrimaryActionButton("Add a reading", Icons.Filled.Add) { showEditor = true }
             }
         }
+        }
 
         // Import entry — reuses the Data Sources import-card idiom. A bulk "Markers CSV" import is a
         // Phase-2 engine; until it lands the card honestly points the user at Data Sources rather
         // than fabricating a flow.
+        item {
         NoopCard(padding = 18.dp, tint = Palette.metricAmber) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -186,7 +194,9 @@ fun LabBookScreen(vm: AppViewModel) {
                 )
             }
         }
+        }
 
+        item {
         when {
             !loaded -> {
                 Text("Reading your logbook…", style = NoopType.subhead, color = Palette.textTertiary)
@@ -218,8 +228,10 @@ fun LabBookScreen(vm: AppViewModel) {
                 }
             }
         }
+        }
 
         // Always-visible disclaimer footnote + link.
+        item {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 "Lab Book is a private notebook, not a medical service. NOOP stores and lines up the numbers " +
@@ -237,6 +249,7 @@ fun LabBookScreen(vm: AppViewModel) {
                     .clickable { showDisclaimer = true }
                     .semantics { contentDescription = "Read the full Lab Book note" },
             )
+        }
         }
     }
 
@@ -745,7 +758,7 @@ internal fun NoopBottomSheet(onDismiss: () -> Unit, content: @Composable () -> U
     }
 }
 
-/** The gold primary CTA, matching the .noopPrimary button style on Apple. */
+/** The accent primary CTA, matching the .noopPrimary button style on Apple. */
 @Composable
 internal fun PrimaryActionButton(
     label: String,
@@ -759,8 +772,8 @@ internal fun PrimaryActionButton(
         modifier = Modifier
             .fillMaxWidth()
             .height(46.dp)
-            // A crisp, subtle NEUTRAL elevation (soft dark lift, no gold bloom) — matching the iOS
-            // .noopPrimary refresh, which traded the old gold cast-glow for a clean neutral shadow.
+            // A crisp, subtle NEUTRAL elevation (soft dark lift, no bloom) — matching the iOS
+            // .noopPrimary refresh, which trades any cast-glow for a clean neutral shadow.
             .let { if (enabled) it.shadow(elevation = 4.dp, shape = shape, clip = false) else it }
             .clip(shape)
             .background(container)
@@ -770,9 +783,9 @@ internal fun PrimaryActionButton(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = Palette.goldDeepText, modifier = Modifier.size(18.dp))
+        Icon(icon, contentDescription = null, tint = Palette.surfaceBase, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
-        Text(label, style = NoopType.body, color = Palette.goldDeepText)
+        Text(label, style = NoopType.body, color = Palette.surfaceBase)
     }
 }
 

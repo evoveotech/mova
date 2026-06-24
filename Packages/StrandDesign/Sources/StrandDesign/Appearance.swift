@@ -17,7 +17,7 @@ public enum ChartStyle: String, CaseIterable, Identifiable, Sendable {
 
     public var label: String {
         switch self {
-        case .titanium: return "Titanium"
+        case .titanium: return "Default"
         case .classic:  return "Classic"
         }
     }
@@ -84,6 +84,17 @@ public enum AppearanceMode: String, CaseIterable, Identifiable, Sendable {
     public static func resolve(_ raw: String) -> AppearanceMode {
         AppearanceMode(rawValue: raw) ?? .system
     }
+}
+
+/// The day-cycle scene backdrop behind the Today screen (sunrise / day / dusk / night). Default ON —
+/// the scene is the v7 atmosphere. Some people find it distracting and want a plain dark canvas (#698),
+/// so this gates whether Today passes a `SceneScreenBackground` into its scaffold. When OFF, Today drops
+/// the scene and falls back to the opaque `surfaceBase`; the cards already sit on an opaque canvas, so
+/// they stay perfectly readable. Read in `TodayView` via `@AppStorage(SceneBackgroundPrefs.enabledKey)`
+/// and toggled from Settings → Appearance. Mirror in Kotlin via `NoopPrefs.showDayCycleBackground`.
+public enum SceneBackgroundPrefs {
+    /// The @AppStorage key shared by TodayView and the Settings toggle. Default value is `true`.
+    public static let enabledKey = "noop.showDayCycleBackground"
 }
 
 // MARK: - Light-idiom helpers

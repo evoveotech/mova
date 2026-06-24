@@ -154,7 +154,9 @@ private val builtInMetrics: List<MetricSpec> = listOf(
     ),
     MetricSpec(
         key = "sleep", title = "Sleep", unit = "h", category = "Rest",
-        accent = Palette.metricPurple, higherIsBetter = true, decimals = 1,
+        // Rest-score accent rides the reset accent token (iOS metricAccent maps every Rest metric —
+        // sleep_performance / sleep_total_min — to StrandPalette.accent), not a stray metric hue.
+        accent = Palette.accent, higherIsBetter = true, decimals = 1,
         dailyPick = { it.totalSleepMin?.let { m -> m / 60.0 } },
         description = "How restorative your sleep was — duration, efficiency, deep+REM, timing.",
     ),
@@ -179,6 +181,14 @@ private val builtInMetrics: List<MetricSpec> = listOf(
  *  check-in — matching the macOS MetricCatalog entries exactly (v2.2.0 parity). seriesKey/
  *  seriesSource are filled in at discovery time. */
 private val knownSeriesMetrics: Map<String, MetricSpec> = mapOf(
+    // #605/#608: imported avg/max HR is written to metricSeries (Apple Health / WHOOP CSV / Xiaomi) and
+    // the Compare screen exposes it, but Explore's picker didn't — iOS MetricCatalog has had both. Series-
+    // backed (no DailyMetric column), "Heart" category, parity. (Strap-only per-second HR lives in the
+    // Deep Timeline; this surfaces the per-day avg/max for imported sources.)
+    "avg_hr" to MetricSpec("avg_hr", "Average Heart Rate", "bpm", "Heart",
+        Palette.metricRose, null, 0),
+    "max_hr" to MetricSpec("max_hr", "Max Heart Rate", "bpm", "Heart",
+        Palette.metricRose, null, 0),
     "calories_in" to MetricSpec("calories_in", "Calories In", "kcal", "Nutrition",
         Palette.metricAmber, null, 0),
     "protein_g" to MetricSpec("protein_g", "Protein", "g", "Nutrition",
@@ -311,7 +321,16 @@ fun TrendsExploreScreen(vm: AppViewModel) {
     val windowed = remember(series, effectiveRange) { series.windowFor(effectiveRange) }
     val fellBack = effectiveRange != range
 
-    ScreenScaffold(title = "Explore", subtitle = "Every signal, one tap deep.") {
+    // PERF (#707): lazy scaffold so only the on-screen rows (the hero chart card especially) compose +
+    // are accessibility-walked on scroll. Each top-level child is one `item { }` in the same order; the
+    // conditional empty-state note uses `if (cond) { item {} }` so it adds no row when hidden. No standalone
+    // Spacers here — the LazyColumn's `spacedBy(20.dp)` reproduces the eager column's row spacing exactly.
+    LazyScreenScaffold(title = "Explore", subtitle = "Every signal, one tap deep.") {
+
+        // The headline tap-through (#575): a full-day, full-resolution, zoomable timeline. Sits above the
+        // per-metric catalog because it's a different kind of view — every second of one day, not one
+        // number per day. Mirrors the macOS MetricExplorerView "Deep Timeline" hero row.
+        item { DeepTimelineEntry(onClick = { showDeepTimeline = true }) }
 
         // The headline tap-through (#575): a full-day, full-resolution, zoomable timeline. Sits above the
         // per-metric catalog because it's a different kind of view — every second of one day, not one
@@ -321,22 +340,27 @@ fun TrendsExploreScreen(vm: AppViewModel) {
         // Nothing to explore until history is imported — lead with the verbatim note so
         // the empty picker/chart below is explained.
         if (series.isEmpty()) {
+            item {
             DataPendingNote(
                 title = "Import your history first",
                 body = "Import your history first. A WHOOP export in Data Sources fills " +
                     "every metric you can explore here in about a minute.",
             )
+            }
         }
 
         // METRIC PICKER — a dropdown replacing the old horizontal chip row.
+        item {
         MetricDropdown(
             metrics = metrics,
             selected = selected,
             onSelect = { selectedKey = it },
         )
+        }
 
         // RANGE BAR — overline + title + the one segmented window control, with a caption
         // that flags a sparse auto-widen.
+        item {
         Row(verticalAlignment = Alignment.Top) {
             Column(modifier = Modifier.weight(1f)) {
                 Overline(selected.category)
@@ -359,13 +383,17 @@ fun TrendsExploreScreen(vm: AppViewModel) {
                 onSelect = { range = it },
             )
         }
+        }
+        item {
         Text(
             text = rangeCaption(series, windowed, range, effectiveRange, fellBack),
             style = NoopType.footnote,
             color = if (fellBack) Palette.statusWarning else Palette.textTertiary,
         )
+        }
 
         // HERO CHART — line over the window + latest "as of" read-out in the card.
+        item {
         HeroChartCard(
             metric = selected,
             windowed = windowed,
@@ -374,14 +402,53 @@ fun TrendsExploreScreen(vm: AppViewModel) {
             range = range,
             fellBack = fellBack,
         )
+        }
 
         // STAT ROW — Average / Min / Max / Latest / Δ vs previous window.
+        item {
         StatRow(
             metric = selected,
             series = series,
             windowed = windowed,
             effectiveRange = effectiveRange,
         )
+        }
+    }
+}
+
+// MARK: - Deep Timeline entry (#575)
+
+/** The hero entry that opens the Deep Timeline — a full-bleed card above the per-metric catalog. */
+@Composable
+private fun DeepTimelineEntry(onClick: () -> Unit) {
+    NoopCard(modifier = Modifier.clickable(onClick = onClick)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(Palette.metricRose.copy(alpha = StrandAlpha.chartFillStrong)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("∿", style = NoopType.title2, color = Palette.metricRose)
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Deep Timeline", style = NoopType.headline, color = Palette.textPrimary)
+                Text(
+                    "Every second of your day, zoomable.",
+                    style = NoopType.footnote,
+                    color = Palette.textTertiary,
+                )
+            }
+            Icon(
+                Icons.Filled.ChevronRight,
+                contentDescription = null,
+                tint = Palette.textTertiary,
+            )
+        }
     }
 }
 

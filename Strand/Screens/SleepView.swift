@@ -25,7 +25,11 @@ import WhoopStore
 
 struct SleepView: View {
     @EnvironmentObject var repo: Repository
-    @EnvironmentObject var live: LiveState
+    // NOTE: SleepView itself deliberately does NOT observe `LiveState`. A connected strap publishes
+    // at ~1 Hz; observing here would re-evaluate this heavy body on every tick. The only two live
+    // dependencies — the "going to sleep / awake" mark card (it appends to the strap log) and the
+    // "Syncing strap history…" note — each own their OWN `@EnvironmentObject var live` in a small
+    // leaf below (mirrors the Today leaf-scoping pattern), so a tick refreshes only that leaf.
     @EnvironmentObject var intelligence: IntelligenceEngine
 
     // The standard tile grid: ONE adaptive column set, used for every tile group.
@@ -85,11 +89,6 @@ struct SleepView: View {
     /// its OWN separate session row (`userEdited = 1`) — never folded into the night's main sleep.
     @State private var addNap: AddNapSeed?
 
-    /// The most recent sleep-mark the user tapped, shown as a transient confirmation line under the
-    /// two buttons and cleared after a moment. Drives the SwiftUI haptic landing too. LOGGING-ONLY:
-    /// a mark never feeds the sleep detector — it's persisted to the metric series + strap log. (#461)
-    @State private var lastMark: SleepMark?
-
     /// True while the hero's "why this is your main sleep" popover is open. The reason text comes
     /// straight from the foundation `MainNightReason` for the displayed night's blocks — never
     /// re-derived here — so the explainer says exactly what the selector decided. (spec 2026-06-20 C1)
@@ -107,17 +106,24 @@ struct SleepView: View {
         let key = dataKey
         let resolved: SleepModel? = (key == modelKey) ? model : buildModel()
         ScreenScaffold(title: "Sleep", subtitle: "Last night, read in two seconds.",
-                       onRefresh: { await repo.refresh() }) {
+                       // PERF (scroll): lazy column — byte-identical layout (LazyVStack == eager VStack
+                       // alignment/spacing/header), builds trailing trend/ledger cards on demand. Combined
+                       // with dropping the top-level LiveState observation (the sleep-mark card + the
+                       // syncing note now own `live` in their own leaves), so a 1 Hz HR tick no longer
+                       // re-evaluates this heavy body.
+                       onRefresh: { await repo.refresh() },
+                       lazy: true) {
             Group {
                 if let resolved {
-                    VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
-                        restHero(resolved)
-                        sleepMarkCard
-                        hero(resolved)
-                        metricGrid(resolved)
-                        sleepDebtLedger(resolved)
-                        stagesVsTypical(resolved)
-                        durationTrend(resolved)
+                    // Each top-level section fades + rises in sequence on first appear (Reduce-Motion safe).
+                    VStack(alignment: .leading, spacing: NoopMetrics.sectionSpacing) {
+                        restHero(resolved).staggeredAppear(index: 0)
+                        SleepMarkCard().staggeredAppear(index: 1)
+                        hero(resolved).staggeredAppear(index: 2)
+                        metricGrid(resolved).staggeredAppear(index: 3)
+                        sleepDebtLedger(resolved).staggeredAppear(index: 4)
+                        stagesVsTypical(resolved).staggeredAppear(index: 5)
+                        durationTrend(resolved).staggeredAppear(index: 6)
                     }
                 } else {
                     emptyState
@@ -230,43 +236,48 @@ struct SleepView: View {
         let frac = heroScoreFraction(model)
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("Sleep performance", overline: "Last night", trailing: "Rest")
-            ZStack {
-                ScenicHeroBackground(domain: .rest)
-                    .clipShape(RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous))
-                VStack(spacing: 14) {
-                    if let score {
-                        BevelGauge(
-                            fraction: frac,
-                            stops: StrandPalette.restGradient.stops,
-                            tipColor: StrandPalette.restColor,
-                            numberText: "\(Int(score.rounded()))",
-                            captionText: "of 100",
-                            stateText: sleepScoreWord(score),
-                            diameter: 184,
-                            lineWidth: 15,
-                            animatedFraction: heroFraction
+            // A subtle night atmosphere sits behind the sleep hero ONLY (the Rest world's whisper:
+            // faint indigo wash + crescent moon over the near-black canvas, no glow), clipped to the
+            // card. Replaces the now-flat ScenicHeroBackground here.
+            VStack(spacing: NoopMetrics.space4) {
+                if let score {
+                    BevelGauge(
+                        fraction: frac,
+                        stops: StrandPalette.restGradient.stops,
+                        tipColor: StrandPalette.restColor,
+                        numberText: "\(Int(score.rounded()))",
+                        captionText: "of 100",
+                        stateText: sleepScoreWord(score),
+                        diameter: 184,
+                        lineWidth: 15,
+                        animatedFraction: heroFraction
+                    )
+                    .padding(.top, NoopMetrics.space1)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Sleep performance \(Int(score.rounded())) of 100")
+                } else {
+                    // No 0–100 score for the night — lead with hours slept as a big rounded headline
+                    // whose minutes tick up on appear (the same count-up the scored hero gets).
+                    VStack(spacing: NoopMetrics.space1) {
+                        CountUpText(
+                            value: model.night.stages.asleep,
+                            format: { durationText($0) },
+                            font: StrandFont.number(46),
+                            color: StrandPalette.restBright
                         )
-                        .padding(.top, 4)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("Sleep performance \(Int(score.rounded())) of 100")
-                    } else {
-                        // No 0–100 score for the night — lead with hours slept as a big rounded headline.
-                        VStack(spacing: 4) {
-                            Text(durationText(model.night.stages.asleep))
-                                .font(StrandFont.number(46))
-                                .foregroundStyle(StrandPalette.restBright)
-                            Text("asleep last night")
-                                .font(StrandFont.subhead)
-                                .foregroundStyle(StrandPalette.textSecondary)
-                        }
-                        .padding(.vertical, 18)
-                        .accessibilityElement(children: .combine)
+                        Text("asleep last night")
+                            .font(StrandFont.subhead)
+                            .foregroundStyle(StrandPalette.textSecondary)
                     }
-                    SourceBadge(score != nil ? sleepScoreSource(model) : "On-device", tint: StrandPalette.restColor)
+                    .padding(.vertical, NoopMetrics.space5)
+                    .accessibilityElement(children: .combine)
                 }
-                .padding(20)
-                .frame(maxWidth: .infinity)
+                SourceBadge(score != nil ? sleepScoreSource(model) : "On-device", tint: StrandPalette.restColor)
             }
+            .padding(NoopMetrics.cardInnerPadding + NoopMetrics.space1)
+            .frame(maxWidth: .infinity)
+            .timeOfDayBackground(.night)
+            .clipShape(RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous))
         }
     }
 
@@ -304,65 +315,11 @@ struct SleepView: View {
     }
 
     // MARK: - 0b. SLEEP MARKS — tap to log "going to sleep" / "I'm awake" (#461, Phase 1)
-
-    /// A compact additive card with two buttons. Tapping logs a timestamped sleep-mark — persisted to
-    /// the `sleep_mark` metric series AND appended to the shareable strap log — then confirms with a
-    /// haptic and a transient line. LOGGING ONLY: a mark never touches the sleep detector or the night
-    /// boundaries on this screen; it's a record for later tap-driven sleep bounds + calibration.
-    @ViewBuilder
-    private var sleepMarkCard: some View {
-        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            SectionHeader("Sleep marks", overline: "Tap to log", trailing: "Phase 1")
-            NoopCard(tint: StrandPalette.restColor) {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Tap when you're heading to bed or when you wake. Each tap is logged with the time — it doesn't change tonight's detected sleep.")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: NoopMetrics.gap) {
-                        Button { logMark(.bedtime) } label: {
-                            Label("Going to sleep", systemImage: "moon.zzz.fill")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.noopSecondary)
-                        .accessibilityLabel("Log going to sleep")
-
-                        Button { logMark(.wake) } label: {
-                            Label("I'm awake", systemImage: "sun.max.fill")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.noopSecondary)
-                        .accessibilityLabel("Log waking up")
-                    }
-                    if let lastMark {
-                        Text(lastMark.confirmation)
-                            .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.restColor)
-                            .transition(.opacity)
-                            .accessibilityLabel(lastMark.confirmation)
-                    }
-                }
-            }
-        }
-        // A success haptic lands when a new mark is captured (value-driven, not per-tap), matching the
-        // app's sparse tactile vocabulary. No-op on macOS.
-        .strandHaptic(.success, trigger: lastMark?.tsMs ?? 0)
-    }
-
-    /// Persist + log a tapped mark. Optimistically shows the confirmation immediately, fires the
-    /// haptic via `lastMark`, appends the human-readable strap-log line, then writes the metric-series
-    /// row through the repo's live store handle (no new Repository API, no schema change). The write is
-    /// idempotent by (deviceId, day, key). (#461)
-    private func logMark(_ type: SleepMarkType) {
-        let mark = SleepMark(type: type)
-        withAnimation(.easeOut(duration: 0.2)) { lastMark = mark }
-        // The shareable strap log is the human-readable surface that lands in a debug export.
-        live.append(log: mark.logLine)
-        Task {
-            guard let store = await repo.storeHandle() else { return }
-            try? await store.upsertMetricSeries([mark.metricPoint], deviceId: repo.deviceId)
-        }
-    }
+    //
+    // Extracted to the `SleepMarkCard` leaf at the foot of this file. It owns its OWN `@EnvironmentObject
+    // var live` (it appends to the shareable strap log) + `repo`, plus the `lastMark` confirmation state,
+    // so SleepView itself no longer observes LiveState and a 1 Hz HR tick can't re-render this body. The
+    // card renders byte-for-byte what the inline `sleepMarkCard` did (same copy, buttons, haptic, layout).
 
     // MARK: - 1. HERO — stage breakdown
 
@@ -420,8 +377,8 @@ struct SleepView: View {
             .sorted { $0.effectiveStartTs < $1.effectiveStartTs }
         let mainMin = night.stages.total
         let napMin = naps.reduce(0.0) { $0 + Double($1.endTs - $1.effectiveStartTs) / 60.0 }
-        NoopCard(padding: 14, tint: StrandPalette.restColor) {
-            VStack(alignment: .leading, spacing: 12) {
+        NoopCard(padding: NoopMetrics.cardInnerPadding, tint: StrandPalette.restColor) {
+            VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
                 HStack {
                     SectionHeader("Naps", overline: "Daytime sleep", trailing: nil)
                     Spacer(minLength: 8)
@@ -545,7 +502,7 @@ struct SleepView: View {
     private func stageCard(_ night: Night, intervals: [SleepInterval]) -> some View {
         let s = night.stages
         let isPersisted = (night.realSegments?.count ?? 0) >= 2
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: NoopMetrics.space2) {
             ChartCard(
                 title: "Stage breakdown",
                 subtitle: "\(durationText(night.timeInBed)) in bed · \(efficiencyText(night)) efficiency"
@@ -565,12 +522,9 @@ struct SleepView: View {
                     }
                 },
                 footer: {
-                    ChartFooter([
-                        ("REM",   "\(durationText(s.rem)) · \(pct(s.rem, s.total))%"),
-                        ("Deep",  "\(durationText(s.deep)) · \(pct(s.deep, s.total))%"),
-                        ("Light", "\(durationText(s.light)) · \(pct(s.light, s.total))%"),
-                        ("Awake", "\(durationText(s.awake)) · \(pct(s.awake, s.total))%"),
-                    ])
+                    // WHOOP sleep-detail stage rows: swatch + UPPERCASE stage + coloured % + bar +
+                    // right-aligned duration. Same minutes/percentages the old footer grid carried.
+                    stageBreakdownRows(s)
                 }
             )
             // #407 — subordinate movement/restlessness trace UNDER the hypnogram, on the SAME timeline, for
@@ -643,9 +597,14 @@ struct SleepView: View {
                                        efficiency: Double) -> Bool {
         guard asleepMin > 0 else { return false }
         let restorativeMin = max(0, deepMin) + max(0, remMin)
+        // An UNSTAGED night (no deep+REM at all) has no staging split to doubt — its base Rest
+        // confidence already reads honestly as `.building` (NOT a downgrade), so it must never be
+        // flagged. Only a night that DID stage some sleep can be a suspicious "high efficiency yet
+        // implausibly little restorative" staging miss.
+        guard restorativeMin > 0 else { return false }
         let tier = ScoreConfidence.rest(
             hasSession: true,
-            hasStagedSleep: restorativeMin > 0,
+            hasStagedSleep: true,
             asleepSeconds: asleepMin * 60.0,
             restorativeSeconds: restorativeMin * 60.0,
             efficiency: efficiency)
@@ -680,8 +639,8 @@ struct SleepView: View {
     private func sleepWindowRow(_ night: Night) -> some View {
         // A frosted Rest-tinted card (was a flat surfaceRaised block) so the window row sits in the
         // same colour world as the rest of the screen. Bevel treatment — content unchanged.
-        NoopCard(padding: 14, tint: StrandPalette.restColor) {
-            VStack(alignment: .leading, spacing: 10) {
+        NoopCard(padding: NoopMetrics.cardInnerPadding, tint: StrandPalette.restColor) {
+            VStack(alignment: .leading, spacing: NoopMetrics.rowSpacing) {
                 HStack(spacing: 0) {
                     sleepTime(icon: "moon.zzz.fill", label: "Asleep", value: night.onsetText)
                     Spacer(minLength: 12)
@@ -736,8 +695,8 @@ struct SleepView: View {
     /// and the spec's nap-row suffix). Sized for both macOS and iOS. (spec 2026-06-20 C1)
     @ViewBuilder
     private func whyPopover(text: String, napSuffix: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: NoopMetrics.space2) {
+            HStack(spacing: NoopMetrics.space2) {
                 Image(systemName: "moon.stars.fill")
                     .foregroundStyle(StrandPalette.restColor)
                     .accessibilityHidden(true)
@@ -758,7 +717,7 @@ struct SleepView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(14)
+        .padding(NoopMetrics.cardInnerPadding)
         .frame(width: 260)
         .background(StrandPalette.surfaceOverlay)
         .accessibilityElement(children: .combine)
@@ -853,6 +812,54 @@ struct SleepView: View {
                 .frame(width: 9, height: 9)
             Text(label).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
         }
+    }
+
+    // MARK: - WHOOP stage rows (swatch + UPPERCASE stage + coloured % + bar + duration)
+
+    /// The four stage rows that replace the old footer "label · value" grid, read like WHOOP's sleep
+    /// detail: a colour swatch, the UPPERCASE stage name, the share-of-night % in the stage colour, a
+    /// proportional bar in the stage colour over a faint track, and the right-aligned duration. Same data
+    /// as the prior footer (`s.rem` / `s.deep` / `s.light` / `s.awake` over `s.total`) — no new numbers.
+    @ViewBuilder
+    private func stageBreakdownRows(_ s: Stages) -> some View {
+        VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
+            stageBreakdownRow(.rem,   minutes: s.rem,   total: s.total)
+            stageBreakdownRow(.deep,  minutes: s.deep,  total: s.total)
+            stageBreakdownRow(.light, minutes: s.light, total: s.total)
+            stageBreakdownRow(.awake, minutes: s.awake, total: s.total)
+        }
+    }
+
+    /// One WHOOP-style stage row. `fraction = minutes / total` sets both the % and the bar fill.
+    @ViewBuilder
+    private func stageBreakdownRow(_ stage: SleepStage, minutes: Double, total: Double) -> some View {
+        let color = StrandPalette.sleepStageColor(stage)
+        let fraction = total > 0 ? min(1, max(0, minutes / total)) : 0
+        let percent = Int((fraction * 100).rounded())
+        HStack(spacing: 10) {
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(color)
+                .frame(width: 12, height: 12)
+                .accessibilityHidden(true)
+            Text(stage.label.uppercased())
+                .font(StrandFont.overline)
+                .tracking(StrandFont.overlineTracking)
+                .foregroundStyle(StrandPalette.textPrimary)
+                .frame(width: 56, alignment: .leading)
+            Text("\(percent)%")
+                .font(StrandFont.captionNumber)
+                .foregroundStyle(color)
+                .frame(width: 38, alignment: .leading)
+            // The NOOP signature: a segmented PipBar that counts up to the share-of-night fraction,
+            // tinted in the stage colour over the canonical inset track. Flat, crisp, no glow.
+            PipBar(value: fraction * 100, segments: 20, tint: color, height: 8)
+            Text(durationText(minutes))
+                .font(StrandFont.captionNumber)
+                .foregroundStyle(StrandPalette.textPrimary)
+                .frame(width: 60, alignment: .trailing)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(stage.label): \(durationText(minutes)), \(percent) percent of the night")
     }
 
     // MARK: - 2. Metric grid (UNIFORM fixed-height StatTiles, each with sparkline)
@@ -953,15 +960,19 @@ struct SleepView: View {
                         .foregroundStyle(StrandPalette.textTertiary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
-                    VStack(alignment: .leading, spacing: 14) {
-                        // Headline: net balance + the short tag (DEBT / SURPLUS / ON TARGET).
+                    VStack(alignment: .leading, spacing: NoopMetrics.space4) {
+                        // Headline: net balance (count-up on appear) + the short tag (DEBT / SURPLUS / ON
+                        // TARGET). The number ticks from the accumulated magnitude via the same formatter.
                         HStack(alignment: .firstTextBaseline) {
-                            Text(debtHeadline(ledger))
-                                .font(StrandFont.number(26))
-                                .foregroundStyle(debtBalanceColor(ledger))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.6)
-                            Spacer(minLength: 8)
+                            CountUpText(
+                                value: ledger.magnitudeMin,
+                                format: { debtHeadline(forMagnitudeMin: $0, ledger: ledger) },
+                                font: StrandFont.number(26),
+                                color: debtBalanceColor(ledger)
+                            )
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                            Spacer(minLength: NoopMetrics.space2)
                             Text(debtTag(ledger))
                                 .font(StrandFont.captionNumber)
                                 .foregroundStyle(debtBalanceColor(ledger))
@@ -1028,25 +1039,33 @@ struct SleepView: View {
         // over repo.days) and read here.
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("Stages vs typical", overline: "Last night",
-                          trailing: "marker = your mean")
+                          trailing: "hatch = typical")
             NoopCard(tint: StrandPalette.restColor) {
-                VStack(alignment: .leading, spacing: 14) {
-                    stageRow("Deep",  last: s.deep,  typical: model.typicalDeepMin,  color: StrandPalette.sleepDeep)
+                VStack(alignment: .leading, spacing: NoopMetrics.space4) {
+                    stageRow(stage: "Deep",  last: s.deep,  typical: model.typicalDeepMin,  nightTotal: s.total, color: StrandPalette.sleepDeep)
                     Divider().overlay(StrandPalette.hairline)
-                    stageRow("REM",   last: s.rem,   typical: model.typicalRemMin,   color: StrandPalette.sleepREM)
+                    stageRow(stage: "REM",   last: s.rem,   typical: model.typicalRemMin,   nightTotal: s.total, color: StrandPalette.sleepREM)
                     Divider().overlay(StrandPalette.hairline)
-                    stageRow("Light", last: s.light, typical: model.typicalLightMin, color: StrandPalette.sleepLight)
+                    stageRow(stage: "Light", last: s.light, typical: model.typicalLightMin, nightTotal: s.total, color: StrandPalette.sleepLight)
                 }
             }
         }
     }
 
-    /// One stage bar: last-night minutes filled, with a vertical marker at the typical mean.
+    /// One stage row, WHOOP sleep-detail style: a colour swatch + UPPERCASE stage + the share-of-night %
+    /// (in the stage colour), then a bar that reads "solid = you, hatch = the context" — a diagonal-hatch
+    /// track spanning the TYPICAL (the personal mean for this stage) with the user's last-night value as a
+    /// solid coloured fill on top, plus a thin marker at the typical mean and the right-aligned duration.
+    /// Same data as before (`last` minutes, `typical` personal mean) — the hatch just renders the typical
+    /// context the prior vertical-only marker implied.
     @ViewBuilder
-    private func stageRow(_ label: String, last: Double, typical: Double?, color: Color) -> some View {
-        // Scale both values against a shared per-row max so the marker is meaningful.
+    private func stageRow(stage label: String, last: Double, typical: Double?, nightTotal: Double, color: Color) -> some View {
+        // Scale both values against a shared per-row max so the typical hatch + marker are meaningful.
         let scaleMax = max(last, typical ?? 0) * 1.18
         let max = scaleMax > 0 ? scaleMax : 1
+        // Share of the night this stage took (drives the WHOOP coloured %); over time-in-bed, matching the
+        // stage-breakdown rows above.
+        let sharePct = nightTotal > 0 ? Int((last / nightTotal * 100).rounded()) : 0
         let deltaText: String = {
             guard let typical, typical > 0 else { return "" }
             let diff = last - typical
@@ -1054,8 +1073,18 @@ struct SleepView: View {
             return "\(sign)\(durationText(abs(diff))) vs typ"
         }()
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(label.uppercased()).strandOverline()
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                    .fill(color)
+                    .frame(width: 12, height: 12)
+                    .accessibilityHidden(true)
+                Text(label.uppercased())
+                    .font(StrandFont.overline)
+                    .tracking(StrandFont.overlineTracking)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                Text("\(sharePct)%")
+                    .font(StrandFont.captionNumber)
+                    .foregroundStyle(color)
                 Spacer()
                 Text(durationText(last)).font(StrandFont.captionNumber).foregroundStyle(StrandPalette.textPrimary)
                 if !deltaText.isEmpty {
@@ -1067,14 +1096,22 @@ struct SleepView: View {
             GeometryReader { geo in
                 let w = geo.size.width
                 ZStack(alignment: .leading) {
-                    // track
+                    // Track.
                     Capsule(style: .continuous)
                         .fill(StrandPalette.surfaceInset)
-                    // last-night fill
+                    // Typical-range CONTEXT: a diagonal-hatch track spanning the personal mean for this
+                    // stage. "Hatch = the context" — the user's solid value sits over it.
+                    if let typical, typical > 0 {
+                        DiagonalHatch(spacing: 5, lineWidth: 1)
+                            .stroke(color.opacity(0.5), lineWidth: 1)
+                            .frame(width: w * CGFloat(min(1, typical / max)))
+                            .clipShape(Capsule(style: .continuous))
+                    }
+                    // Last-night SOLID value fill — "solid = you".
                     Capsule(style: .continuous)
                         .fill(color)
                         .frame(width: w * CGFloat(min(1, last / max)))
-                    // typical marker
+                    // Crisp typical-mean marker so the exact mean still reads at a glance.
                     if let typical, typical > 0 {
                         Rectangle()
                             .fill(StrandPalette.textPrimary)
@@ -1085,7 +1122,7 @@ struct SleepView: View {
             }
             .frame(height: 10)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(label): \(durationText(last)) last night\(typical.map { ", typical \(durationText($0))" } ?? "")")
+            .accessibilityLabel("\(label): \(durationText(last)) last night, \(sharePct) percent of the night\(typical.map { ", typical \(durationText($0))" } ?? "")")
         }
     }
 
@@ -1378,26 +1415,37 @@ struct SleepView: View {
         let lastIndex = max(navDays.count - 1, 0)
         let title: LocalizedStringKey = nightOffset == 0 ? "Last night"
             : (nightOffset == 1 ? "1 night ago" : "\(nightOffset) nights ago")
-        HStack(spacing: 12) {
-            Button { if nightOffset < lastIndex { nightOffset += 1 } } label: {
-                Image(systemName: "chevron.left")
-                    .font(StrandFont.headline)
-                    .foregroundStyle(nightOffset >= lastIndex ? StrandPalette.textTertiary : StrandPalette.accent)
-            }
-            .buttonStyle(.plain)
-            .disabled(nightOffset >= lastIndex)
-            .accessibilityLabel("Previous night")
+        VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
+            HStack(spacing: NoopMetrics.cardInnerSpacing) {
+                Button { if nightOffset < lastIndex { nightOffset += 1 } } label: {
+                    Image(systemName: "chevron.left")
+                        .font(StrandFont.headline)
+                        .foregroundStyle(nightOffset >= lastIndex ? StrandPalette.textTertiary : StrandPalette.accent)
+                }
+                .buttonStyle(.plain)
+                .disabled(nightOffset >= lastIndex)
+                .accessibilityLabel("Previous night")
 
-            SectionHeader(title, overline: "Sleep", trailing: trailing)
+                SectionHeader(title, overline: "Sleep", trailing: trailing)
 
-            Button { if nightOffset > 0 { nightOffset -= 1 } } label: {
-                Image(systemName: "chevron.right")
-                    .font(StrandFont.headline)
-                    .foregroundStyle(nightOffset == 0 ? StrandPalette.textTertiary : StrandPalette.accent)
+                Button { if nightOffset > 0 { nightOffset -= 1 } } label: {
+                    Image(systemName: "chevron.right")
+                        .font(StrandFont.headline)
+                        .foregroundStyle(nightOffset == 0 ? StrandPalette.textTertiary : StrandPalette.accent)
+                }
+                .buttonStyle(.plain)
+                .disabled(nightOffset == 0)
+                .accessibilityLabel("Next night")
             }
-            .buttonStyle(.plain)
-            .disabled(nightOffset == 0)
-            .accessibilityLabel("Next night")
+            // When the older-night arrow is disabled because no earlier night is banked yet, the
+            // chevron just greying out reads as broken. Show a short, honest hint instead — earlier
+            // nights only appear once the strap has offloaded them (next-morning sync). (#614 follow-up)
+            if nightOffset >= lastIndex {
+                Text("No earlier night stored yet. Earlier nights sync in the morning.")
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+            }
         }
     }
 
@@ -1422,15 +1470,16 @@ struct SleepView: View {
     }
 
     /// Sleep performance %: the imported WHOOP figure (sleep_performance, 0–100) when the
-    /// export carried one for that day; else the APPROXIMATE fallback (asleep / personal
-    /// need, capped 100) so strap-only days after the import horizon stay populated.
+    /// export carried one for that day; else the REAL resolved Rest composite for that day —
+    /// the same single source of truth the Today Rest score reads (AnalyticsEngine.Rest.composite,
+    /// what Repository.dailyColumn resolves "sleep_performance" to), NOT a local hours-vs-need
+    /// approximation. Keeps the Rest detail graph in agreement with the Today Rest score. (#614
+    /// follow-up) Values land 0–100 via the composite; the metric() finite filter drops the rest.
     private var performanceSeries: Metric {
         let imported = repo.importedSleep
-        let need = sleepNeedMin
         return metric { d in
             if let p = imported[d.day]?.performancePct { return p }   // export-verbatim
-            guard let asleep = d.totalSleepMin, asleep > 0, need > 0 else { return nil }
-            return min(100, asleep / need * 100)   // APPROXIMATE fallback
+            return AnalyticsEngine.Rest.composite(daily: d)            // real resolved Rest composite
         }
     }
 
@@ -1548,8 +1597,10 @@ struct SleepView: View {
 
     @ViewBuilder
     private var emptyState: some View {
-        // While the strap is mid-offload, say so — "No nights" reads as final otherwise (#77).
-        if live.backfilling { SyncingHistoryNote(chunks: live.syncChunksThisSession) }
+        // While the strap is mid-offload, say so — "No nights" reads as final otherwise (#77). The note
+        // owns the `LiveState` observation in its own leaf so the chunk count ticks without re-rendering
+        // SleepView (scroll-stutter isolation; identical output to the prior inline check).
+        SleepSyncingNote()
         if repo.loaded {
             ComingSoon(what: "No nights here yet. Import your WHOOP export in Data Sources to see every night, your sleep stages and trends straight away. Or open Intelligence to see last night computed from the strap after you wear it to bed.")
         } else {
@@ -1618,8 +1669,16 @@ struct SleepView: View {
     /// "≈2h 10m" magnitude headline — leading "≈" because it's an accumulated estimate.
     /// Reads "On target" inside the deadband so a few stray minutes don't show as debt.
     private func debtHeadline(_ ledger: SleepDebtLedger) -> String {
-        if ledger.magnitudeMin < SleepDebt.onTargetBandMin { return "On target" }
-        return "≈\(durationText(ledger.magnitudeMin))"
+        debtHeadline(forMagnitudeMin: ledger.magnitudeMin, ledger: ledger)
+    }
+
+    /// The same headline formatter, but for an arbitrary (interpolated) magnitude so `CountUpText` can
+    /// render a coherent string on every frame as the number ticks up. The on-target deadband check
+    /// uses the LIVE magnitude `m` so the headline crosses from "On target" to "≈…" mid-count exactly
+    /// once, matching the final reading. Final-value identical to `debtHeadline(_:)`.
+    private func debtHeadline(forMagnitudeMin m: Double, ledger: SleepDebtLedger) -> String {
+        if m < SleepDebt.onTargetBandMin { return "On target" }
+        return "≈\(durationText(m))"
     }
 
     /// Short tag under/beside the headline: DEBT / SURPLUS / ON TARGET.
@@ -1749,6 +1808,110 @@ struct SleepView: View {
         f.dateFormat = "yyyy-MM-dd"
         return f
     }()
+}
+
+// MARK: - Live-observing leaf subviews (scroll-stutter isolation)
+//
+// SleepView itself does NOT observe `LiveState` (a connected strap publishes at ~1 Hz, which would
+// re-evaluate the heavy Sleep body on every tick). These two small leaves each hold their OWN
+// `@EnvironmentObject var live`, so a live tick re-renders only the mark card / syncing note — never
+// the hero hypnogram, the stage chart, the metric grid or the trends. They render byte-for-byte what
+// the inline code did before the extraction (mirrors the Today leaf-scoping pattern).
+
+/// The "going to sleep / I'm awake" sleep-mark card (#461, Phase 1). Tapping logs a timestamped mark —
+/// persisted to the `sleep_mark` metric series AND appended to the shareable strap log — then confirms
+/// with a haptic and a transient line. LOGGING ONLY: a mark never touches the sleep detector or the
+/// night boundaries. Owns `live` (it appends to the strap log) + `repo` (the metric-series write) and
+/// the `lastMark` confirmation state, so its strap-log write keeps working without SleepView observing.
+private struct SleepMarkCard: View {
+    @EnvironmentObject private var repo: Repository
+    @EnvironmentObject private var live: LiveState
+
+    /// The most recent sleep-mark the user tapped, shown as a transient confirmation line under the
+    /// two buttons. Drives the SwiftUI haptic landing too. LOGGING-ONLY: a mark never feeds the sleep
+    /// detector — it's persisted to the metric series + strap log. (#461)
+    @State private var lastMark: SleepMark?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+            SectionHeader("Sleep marks", overline: "Tap to log", trailing: "Phase 1")
+            NoopCard(tint: StrandPalette.restColor) {
+                VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
+                    Text("Tap when you're heading to bed or when you wake. Each tap is logged with the time — it doesn't change tonight's detected sleep.")
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: NoopMetrics.gap) {
+                        // Routed through the unified NoopButton system so the two marks sit identically
+                        // (sentence-case label, leading icon at 8pt, controlHeight=48, no glow).
+                        NoopButton("Going to sleep", systemImage: "moon.zzz.fill",
+                                   kind: .secondary, fullWidth: true) { logMark(.bedtime) }
+                            .accessibilityLabel("Log going to sleep")
+
+                        NoopButton("I'm awake", systemImage: "sun.max.fill",
+                                   kind: .secondary, fullWidth: true) { logMark(.wake) }
+                            .accessibilityLabel("Log waking up")
+                    }
+                    if let lastMark {
+                        Text(lastMark.confirmation)
+                            .font(StrandFont.footnote)
+                            .foregroundStyle(StrandPalette.restColor)
+                            .transition(.opacity)
+                            .accessibilityLabel(lastMark.confirmation)
+                    }
+                }
+            }
+        }
+        // A success haptic lands when a new mark is captured (value-driven, not per-tap), matching the
+        // app's sparse tactile vocabulary. No-op on macOS.
+        .strandHaptic(.success, trigger: lastMark?.tsMs ?? 0)
+    }
+
+    /// Persist + log a tapped mark. Optimistically shows the confirmation immediately, fires the
+    /// haptic via `lastMark`, appends the human-readable strap-log line, then writes the metric-series
+    /// row through the repo's live store handle (no new Repository API, no schema change). The write is
+    /// idempotent by (deviceId, day, key). (#461)
+    private func logMark(_ type: SleepMarkType) {
+        let mark = SleepMark(type: type)
+        withAnimation(.easeOut(duration: 0.2)) { lastMark = mark }
+        // The shareable strap log is the human-readable surface that lands in a debug export.
+        live.append(log: mark.logLine)
+        Task {
+            guard let store = await repo.storeHandle() else { return }
+            try? await store.upsertMetricSeries([mark.metricPoint], deviceId: repo.deviceId)
+        }
+    }
+}
+
+/// The "Syncing strap history…" note, shown only while a historical offload is running (#77). Owns the
+/// `LiveState` observation so the chunk count ticks without re-rendering the rest of the Sleep screen.
+private struct SleepSyncingNote: View {
+    @EnvironmentObject private var live: LiveState
+    var body: some View {
+        if live.backfilling { SyncingHistoryNote(chunks: live.syncChunksThisSession) }
+    }
+}
+
+// MARK: - Diagonal-hatch track (WHOOP "typical range" context)
+
+/// A repeating set of 45° diagonal lines for the "typical range" context track behind a stage bar
+/// ("solid = you, hatch = the context"). Pure geometry — stroke it in the stage colour and clip it to a
+/// capsule. `spacing` is the gap between lines; the lines run further than the bounds so the clip edges
+/// stay clean. Presentation-only; no data of its own.
+private struct DiagonalHatch: Shape {
+    var spacing: CGFloat = 5
+    var lineWidth: CGFloat = 1
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        // Start well before the left edge so the 45° lines fully cover the rect after the diagonal shear.
+        var x = -rect.height
+        while x < rect.width {
+            p.move(to: CGPoint(x: x, y: rect.height))
+            p.addLine(to: CGPoint(x: x + rect.height, y: 0))
+            x += spacing
+        }
+        return p
+    }
 }
 
 // MARK: - Local value types

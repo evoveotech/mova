@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -76,111 +77,242 @@ fun TrendsScreen(vm: AppViewModel) {
 
     var range by remember { mutableStateOf(TrendsRange.Quarter) }
 
-    ScreenScaffold(title = "Trends", subtitle = "The thread of you over time.") {
+    // Resolve each metric's window ONCE per composition and reuse below — mirrors the macOS resolve(_:)
+    // so caption / widened / points aren't recomputed per use. HOISTED above the lazy scaffold: these
+    // are @Composable `remember` hooks, which can't run inside the LazyListScope content lambda. They're
+    // cheap memoized resolves (no-ops over an empty `days`), so the empty branch below simply ignores
+    // them — same as Intelligence's hoisted range/filter. Mirrors the eager body's per-composition resolve.
+    val recovery = remember(days, range) { resolveMetric(days, range) { it.recovery } }
+    val hrv = remember(days, range) { resolveMetric(days, range) { it.avgHrv } }
+    val rhr = remember(days, range) { resolveMetric(days, range) { it.restingHr?.toDouble() } }
+    val strain = remember(days, range) { resolveMetric(days, range) { it.strain } }
+    // Rest = sleep efficiency over the window, on the same 0–100 score scale as Charge, so the trio
+    // reads as one pip language. Efficiency arrives as either a 0–1 fraction (engine) or a 0–100
+    // percentage (import) depending on source — normalise to 0–100 the way Sleep/Compare do.
+    val rest = remember(days, range) {
+        resolveMetric(days, range) { d -> d.efficiency?.let { if (it <= 1.0) it * 100.0 else it } }
+    }
+    val recAvg = recovery.values.averageOrNull()
+
+    LazyScreenScaffold(title = "Trends", subtitle = "The thread of you over time.") {
         if (days.isEmpty()) {
-            EmptyTrends()
-            return@ScreenScaffold
+            item { EmptyTrends() }
+            return@LazyScreenScaffold
         }
 
-        // Resolve each metric's window ONCE per composition and reuse below — mirrors
-        // the macOS resolve(_:) so caption / widened / points aren't recomputed per use.
-        val recovery = remember(days, range) { resolveMetric(days, range) { it.recovery } }
-        val hrv = remember(days, range) { resolveMetric(days, range) { it.avgHrv } }
-        val rhr = remember(days, range) { resolveMetric(days, range) { it.restingHr?.toDouble() } }
-        val strain = remember(days, range) { resolveMetric(days, range) { it.strain } }
+        // The main card list ripples in once on appear (Reduce-Motion safe), mirroring the iOS
+        // staggeredAppear sequence — each top-level section is one staggered child.
 
-        // --- Range control ---
-        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
-            // Week-in-review digest (#208) — self-hides when this week has no data.
-            WeeklyDigestCard(vm)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SegmentedPillControl(
-                    items = TrendsRange.entries.toList(),
-                    selection = range,
-                    label = { it.label },
-                    onSelect = { range = it },
-                )
-                Spacer(Modifier.weight(1f))
-                Overline(range.subtitle, color = Palette.textTertiary)
-            }
-            Text(
-                recovery.caption,
-                style = NoopType.footnote,
-                color = if (recovery.widened) Palette.statusWarning else Palette.textTertiary,
+        // --- Week-in-review digest (#208) — self-hides when this week has no data. ---
+        item { Column(modifier = Modifier.staggeredAppear(index = 0)) { WeeklyDigestCard(vm) } }
+
+        // --- Week in review — the Charge / Effort / Rest trio in NOOP's pip language (PipBar +
+        // CountUpText), mirroring the iOS TrendsView.weekInReview card. White count-up numbers over
+        // segmented count-up bars; self-hides when none of the three carry a window mean. ---
+        item {
+            WeekInReviewCard(
+                charge = recovery,
+                effort = strain,
+                rest = rest,
+                effortScale = effortScale,
+                modifier = Modifier.staggeredAppear(index = 1),
             )
         }
 
-        // --- Hero — charge over time. Charge (green) world: domain card wash, a glowing line with a
+        // --- Range control ---
+        item {
+            Column(
+                modifier = Modifier.staggeredAppear(index = 2),
+                verticalArrangement = Arrangement.spacedBy(Metrics.space8),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SegmentedPillControl(
+                        items = TrendsRange.entries.toList(),
+                        selection = range,
+                        label = { it.label },
+                        onSelect = { range = it },
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Overline(range.subtitle, color = Palette.textTertiary)
+                }
+                Text(
+                    recovery.caption,
+                    style = NoopType.footnote,
+                    color = if (recovery.widened) Palette.statusWarning else Palette.textTertiary,
+                )
+            }
+        }
+
+        // --- Hero — charge over time. Charge (green) world: domain card wash, a crisp flat line with a
         // bright "now" end-cap, and a TrendChip for the window's move. ---
-        val recAvg = recovery.values.averageOrNull()
-        ChartCard(
-            title = "Charge",
-            // The range bar above already prints the authoritative reading-count caption;
-            // the hero only names its window so the count isn't doubled in one card height.
-            subtitle = range.subtitle,
-            trailing = recAvg?.let { "${it.roundToInt()}" },
-            color = Palette.accent,
-            tipColor = Palette.chargeBright,
-            tint = Palette.chargeColor,
-            values = recovery.values,
-            dates = recovery.dates,
-            formatY = { "${it.roundToInt()}" },
-            change = periodChange(recovery.values),
-            higherIsBetter = true,
-            changeFmt = { "${it.roundToInt()}" },
-            // Lift the ceiling ~6% so a near-100 peak and the now-cap halo clear the top gridline —
-            // mirrors the iOS hero's `valueRange: 0...106`.
-            chartHeadroom = 0.06f,
-            footer = listOf(
-                "Avg" to (recAvg?.let { "${it.roundToInt()}" } ?: EM_DASH),
-                "Peak" to (recovery.values.maxOrNull()?.let { "${it.roundToInt()}" } ?: EM_DASH),
-                "Low" to (recovery.values.minOrNull()?.let { "${it.roundToInt()}" } ?: EM_DASH),
-                "Days" to "${recovery.values.size}",
-            ),
-        )
+        item {
+            ChartCard(
+                modifier = Modifier.staggeredAppear(index = 3),
+                title = "Charge",
+                // The range bar above already prints the authoritative reading-count caption;
+                // the hero only names its window so the count isn't doubled in one card height.
+                subtitle = range.subtitle,
+                trailing = recAvg?.let { "${it.roundToInt()}" },
+                color = Palette.chargeColor,
+                tipColor = Palette.chargeBright,
+                tint = Palette.chargeColor,
+                values = recovery.values,
+                dates = recovery.dates,
+                formatY = { "${it.roundToInt()}" },
+                change = periodChange(recovery.values),
+                higherIsBetter = true,
+                changeFmt = { "${it.roundToInt()}" },
+                // Lift the ceiling ~6% so a near-100 peak and the now-cap halo clear the top gridline —
+                // mirrors the iOS hero's `valueRange: 0...106`.
+                chartHeadroom = 0.06f,
+                footer = listOf(
+                    "Avg" to (recAvg?.let { "${it.roundToInt()}" } ?: EM_DASH),
+                    "Peak" to (recovery.values.maxOrNull()?.let { "${it.roundToInt()}" } ?: EM_DASH),
+                    "Low" to (recovery.values.minOrNull()?.let { "${it.roundToInt()}" } ?: EM_DASH),
+                    "Days" to "${recovery.values.size}",
+                ),
+            )
+        }
 
         // --- Small multiples — HRV / Resting HR / Effort. HRV/RHR are Charge sub-signals → the green
-        // card world (each line keeps its metric hue); Effort sits in its amber world. ---
+        // card world (each line keeps its metric hue); Effort is the WHOOP blue strain world. ---
         // No trailing window label — the range bar's overline already states it.
-        SectionHeader("Daily signals", overline = "Trends")
-        MetricTrendCard(
-            title = "Heart rate variability", unit = "ms",
-            color = Palette.metricPurple,
-            tint = Palette.chargeColor,
-            higherIsBetter = true,
-            resolved = hrv,
-            fmt = { "${it.roundToInt()}" },
-        )
-        MetricTrendCard(
-            title = "Resting heart rate", unit = "bpm",
-            color = Palette.metricRose,
-            tint = Palette.chargeColor,
-            higherIsBetter = false,
-            resolved = rhr,
-            fmt = { "${it.roundToInt()}" },
-        )
-        MetricTrendCard(
-            // Plotted values stay on the stored 0–100 scale (line shape unchanged); only the displayed
-            // numbers + unit follow the Effort-scale toggle, converted inside `fmt`. (#268)
-            title = "Effort", unit = "/ ${UnitFormatter.effortScaleMax(effortScale)}",
-            color = Palette.strain066,
-            tint = Palette.effortColor,
-            tipColor = Palette.effortBright,
-            higherIsBetter = null,
-            resolved = strain,
-            fmt = { UnitFormatter.effortDisplay(it, effortScale) },
-        )
+        item {
+            Column(
+                modifier = Modifier.staggeredAppear(index = 4),
+                verticalArrangement = Arrangement.spacedBy(Metrics.gap),
+            ) {
+                SectionHeader("Daily signals", overline = "Trends")
+                MetricTrendCard(
+                    title = "Heart rate variability", unit = "ms",
+                    color = Palette.metricPurple,
+                    tint = Palette.chargeColor,
+                    higherIsBetter = true,
+                    resolved = hrv,
+                    fmt = { "${it.roundToInt()}" },
+                )
+                MetricTrendCard(
+                    title = "Resting heart rate", unit = "bpm",
+                    color = Palette.metricRose,
+                    tint = Palette.chargeColor,
+                    higherIsBetter = false,
+                    resolved = rhr,
+                    fmt = { "${it.roundToInt()}" },
+                )
+                MetricTrendCard(
+                    // Plotted values stay on the stored 0–100 scale (line shape unchanged); only the displayed
+                    // numbers + unit follow the Effort-scale toggle, converted inside `fmt`. (#268)
+                    title = "Effort", unit = "/ ${UnitFormatter.effortScaleMax(effortScale)}",
+                    // WHOOP: Effort/Strain is always BLUE — a deep→bright blue line, not the amber ramp.
+                    color = Palette.effortColor,
+                    tint = Palette.effortColor,
+                    tipColor = Palette.effortBright,
+                    higherIsBetter = null,
+                    resolved = strain,
+                    fmt = { UnitFormatter.effortDisplay(it, effortScale) },
+                )
+            }
+        }
 
         // --- Recovery history strip (stands in for the macOS YearHeatStrip) ---
-        RecoveryHistoryCard(days = days, range = range)
+        item {
+            Column(modifier = Modifier.staggeredAppear(index = 5)) {
+                RecoveryHistoryCard(days = days, range = range)
+            }
+        }
 
         // --- Export trends report (#436) — the shareable offline PDF exporter. Mirrors the iOS
-        // TrendsView.exportReportRow footer; the gold-washed card + range picker + Export CTA are
-        // the same composable Settings hosts, so both surfaces offer it. ---
-        TrendsReportExportSection(vm)
+        // TrendsView.exportReportRow footer; the same composable Settings hosts, so both surfaces
+        // offer it. Routed through NoopButton like every other CTA (no gold). ---
+        item {
+            Column(modifier = Modifier.staggeredAppear(index = 6)) {
+                TrendsReportExportSection(vm)
+            }
+        }
+    }
+}
+
+// MARK: - Week in review — the Charge / Effort / Rest trio in pip language
+//
+// The three daily scores as NOOP pip rows over the resolved window: Charge (recovery, 0–100),
+// Effort (strain, shown on the WHOOP 0–21 / 0–100 scale per the unit toggle) and Rest (sleep
+// efficiency, 0–100). Each value ticks up via CountUpText; the segmented PipBar cascades on appear.
+// Self-hides when none of the three carry a window mean. Mirrors iOS TrendsView.weekInReview.
+
+@Composable
+private fun WeekInReviewCard(
+    charge: ResolvedMetric,
+    effort: ResolvedMetric,
+    rest: ResolvedMetric,
+    effortScale: EffortScale,
+    modifier: Modifier = Modifier,
+) {
+    val chargeAvg = charge.values.averageOrNull()
+    val effortAvg = effort.values.averageOrNull() // stored 0–100 internal Effort scale
+    val restAvg = rest.values.averageOrNull()
+    if (chargeAvg == null && effortAvg == null && restAvg == null) return
+
+    NoopCard(modifier = modifier, tint = Palette.chargeColor) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SectionHeader("Week in review", overline = "Charge · Effort · Rest")
+            if (chargeAvg != null) {
+                PipScoreRow(
+                    label = "Charge", value = chargeAvg, range = 0f..100f,
+                    tint = Palette.chargeColor, format = { "${it.roundToInt()}" },
+                )
+            }
+            if (effortAvg != null) {
+                // Effort is stored 0–100 but reads on the user's chosen scale: convert the displayed
+                // number AND the bar position so the pip fill and the count-up value agree. On WHOOP's
+                // 0–21 scale Effort reads to one decimal; on 0–100 it's a whole number.
+                val display = UnitFormatter.effortValue(effortAvg, effortScale)
+                val maxV = UnitFormatter.effortValue(100.0, effortScale)
+                val oneDecimal = effortScale == EffortScale.WHOOP
+                PipScoreRow(
+                    label = "Effort", value = display, range = 0f..maxV.toFloat(),
+                    tint = Palette.effortColor,
+                    format = { if (oneDecimal) String.format(Locale.US, "%.1f", it) else "${it.roundToInt()}" },
+                )
+            }
+            if (restAvg != null) {
+                PipScoreRow(
+                    label = "Rest", value = restAvg, range = 0f..100f,
+                    tint = Palette.restColor, format = { "${it.roundToInt()}" },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * One pip row matching PipBarRow's layout, but with the value driven by [CountUpText] so the big
+ * number ticks up. UPPERCASE label + big white count-up value over the segmented count-up bar.
+ * Mirrors iOS TrendsView.pipScoreRow.
+ */
+@Composable
+private fun PipScoreRow(
+    label: String,
+    value: Double,
+    range: ClosedFloatingPointRange<Float>,
+    tint: Color,
+    format: (Double) -> String,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+        Text(
+            text = label.uppercase(),
+            style = NoopType.overline,
+            color = Palette.textSecondary,
+        )
+        CountUpText(
+            value = value,
+            format = format,
+            style = NoopType.number(30f, weight = FontWeight.Bold),
+            color = Palette.textPrimary,
+        )
+        PipBar(value = value.toFloat(), range = range, tint = tint)
     }
 }
 
@@ -522,10 +654,17 @@ private fun ChartFooter(items: List<Pair<String, String>>) {
  */
 @Composable
 private fun RecoveryHistoryCard(days: List<DailyMetric>, range: TrendsRange) {
-    // Always show at least a year; expand to all history on ALL.
-    val span = (range.days ?: days.size).coerceAtLeast(365)
-    val window = days.takeLast(span)
-    val recovery = window.mapNotNull { it.recovery }
+    // PERF (#scroll-jank): memoise the window slice + recovery extraction on (days, range) so the
+    // 800+-day takeLast + mapNotNull don't re-run on every recomposition (e.g. the staggered-appear
+    // animation frames that drive this whole strip). Same span rule, same values, same order — purely
+    // skips redundant re-slicing. NOTE: the bars are NOT caller-downsampled — BarChart already mean-
+    // bucket-downsamples internally to ~one bar per horizontal pixel (pixel-identical), so a second,
+    // coarser caller-side bucket (e.g. ≤180) would visibly widen the bars and is deliberately avoided.
+    val recovery = remember(days, range) {
+        // Always show at least a year; expand to all history on ALL.
+        val span = (range.days ?: days.size).coerceAtLeast(365)
+        days.takeLast(span).mapNotNull { it.recovery }
+    }
     val title = if (range == TrendsRange.All && days.size > 365) {
         "Charge — all history"
     } else {

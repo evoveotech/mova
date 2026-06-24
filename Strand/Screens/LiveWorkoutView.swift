@@ -13,12 +13,15 @@ import WhoopStore
 /// effort is the running `ActiveWorkout.liveStrain` (StrainScorer over the captured window).
 struct LiveWorkoutView: View {
     @EnvironmentObject private var model: AppModel
-    /// The same shared `LiveState` the app injects at its root (StrandApp). Observed here so the additive
-    /// sensor readout (speed / cadence / power from a connected standard fitness sensor) refreshes as
-    /// packets arrive — `model.live` is its own ObservableObject, so SwiftUI wouldn't see its @Published
-    /// changes through `model` alone. HR / zone / effort still come from `model` (smoothed bpm + scorers),
-    /// untouched.
-    @EnvironmentObject private var live: LiveState
+    // PERF (scroll/recompose): this screen deliberately does NOT observe `LiveState` directly. A connected
+    // strap publishes `LiveState` ~1 Hz (HR + each R-R packet, plus sensor frames), and an
+    // `@EnvironmentObject live` here would invalidate the WHOLE body on every tick — the HR hero, effort
+    // gauge, zone rail and stats grid all re-evaluate even though they read from `model` (smoothed bpm +
+    // scorers), not `live`. The only region that genuinely needs `live` is the additive sensor readout
+    // (speed / cadence / power), so it's extracted into the small `SensorRowIfPresent` leaf below that
+    // owns its OWN `@EnvironmentObject live`. A sensor/R-R packet now re-renders just that row, not the
+    // hero. (`model.live` is its own ObservableObject, so the leaf's `live` is the one that sees the
+    // @Published changes — exactly as the parent's direct observation did before.)
     let onClose: () -> Void
 
     /// Effort display scale (#268) — routes the live Effort read-out through the shared helper so it
@@ -31,17 +34,26 @@ struct LiveWorkoutView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                header
-                heroHeartRate
-                effortGauge
-                zoneRail
-                statsGrid
-                if live.hasSensorMetrics { sensorRow }
-                Spacer(minLength: 12)
+            VStack(alignment: .leading, spacing: NoopMetrics.sectionSpacing) {
+                let cards: [AnyView] = [
+                    AnyView(header),
+                    AnyView(heroHeartRate),
+                    AnyView(effortGauge),
+                    AnyView(zoneRail),
+                    AnyView(statsGrid),
+                ]
+                ForEach(Array(cards.enumerated()), id: \.offset) { index, card in
+                    card.staggeredAppear(index: index)
+                }
+                // Live-observing leaf: renders the sensor row (and its entrance stagger) only when a
+                // standard fitness sensor is feeding metrics, refreshing on its own packets without
+                // re-rendering the HR hero / effort gauge above (scroll-stutter isolation).
+                SensorRowIfPresent()
+                Spacer(minLength: NoopMetrics.space3)
                 endButton
             }
-            .padding(28)
+            .screenPadding()
+            .padding(.vertical, NoopMetrics.space6)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         // A scenic Effort-tinted backdrop behind the whole in-exercise screen, fading to the base — the
@@ -52,6 +64,15 @@ struct LiveWorkoutView: View {
         }
         // If the workout ended elsewhere (process restart cleared it), close the screen.
         .onChangeCompat(of: model.activeWorkout == nil) { gone in if gone { onClose() } }
+        // Arm the realtime HR stream while the in-exercise screen is up (#681). On a WHOOP 5/MG live HR
+        // only flows while the puffin realtime stream is armed; previously only the Live tab armed it, so
+        // starting a manual workout straight from Workouts (Live never opened) left `model.bpm == nil` —
+        // captureWorkoutSample bailed on every sample and endWorkout silently discarded the empty
+        // session. Ref-counted in AppModel, so when this sheet sits over an already-armed Live tab the
+        // two balance and neither disarms the other (mirrors Android LiveWorkoutScreen's DisposableEffect
+        // requestRealtimeHr/releaseRealtimeHr). Balanced: one start on appear, one stop on disappear.
+        .onAppear { model.startRealtimeHR() }
+        .onDisappear { model.stopRealtimeHR() }
     }
 
     private var header: some View {
@@ -76,20 +97,22 @@ struct LiveWorkoutView: View {
 
     private var heroHeartRate: some View {
         let tint = zone >= 1 ? StrandPalette.hrZoneColor(zone) : StrandPalette.effortColor
-        return NoopCard(padding: 24, tint: StrandPalette.effortColor) {
-            VStack(spacing: 6) {
+        return NoopCard(padding: NoopMetrics.space6, tint: StrandPalette.effortColor) {
+            VStack(spacing: NoopMetrics.space2) {
                 Text("HEART RATE")
                     .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textSecondary)
-                Text(model.bpm.map { "\($0)" } ?? "—")
-                    .font(StrandFont.rounded(80, weight: .semibold))
-                    .foregroundStyle(tint)
-                    // A soft zone-tinted halo behind the numeral — the Bevel glow.
-                    .background(
-                        Circle().fill(tint.opacity(model.bpm == nil ? 0 : 0.16)).blur(radius: 30)
-                    )
-                    .contentTransition(.numericText())
-                    .animation(.snappy, value: model.bpm)
+                // The big live HR ticks up to its new reading on each beat — crisp, flat, no halo.
+                if let bpm = model.bpm {
+                    CountUpText(value: Double(bpm),
+                                format: { "\(Int($0.rounded()))" },
+                                font: StrandFont.rounded(80, weight: .semibold),
+                                color: tint)
+                } else {
+                    Text("—")
+                        .font(StrandFont.rounded(80, weight: .semibold))
+                        .foregroundStyle(tint)
+                }
                 Text("bpm").font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
                 Text(zone >= 1 ? "Zone \(zone) · \(Self.zoneName(zone))" : "Below Zone 1")
                     .font(StrandFont.captionNumber)
@@ -105,8 +128,8 @@ struct LiveWorkoutView: View {
     /// read-outs (mirrors TodayView's effort hero). Display-only — the captured value stays 0–100.
     private var effortGauge: some View {
         let strain = model.activeWorkout?.liveStrain ?? 0
-        return NoopCard(padding: 18, tint: StrandPalette.effortColor) {
-            VStack(spacing: 10) {
+        return NoopCard(padding: NoopMetrics.cardInnerPadding, tint: StrandPalette.effortColor) {
+            VStack(spacing: NoopMetrics.rowSpacing) {
                 Text("EFFORT BUILDING")
                     .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.effortColor)
@@ -167,29 +190,6 @@ struct LiveWorkoutView: View {
         }
     }
 
-    /// Additive readout for a connected standard fitness sensor (a footpod / bike speed-cadence sensor /
-    /// power meter) feeding RSC/CSC/CPS ALONGSIDE heart rate. Only the fields the sensor actually sent
-    /// render — each tile is dropped when its value is absent, and the whole row is hidden when nothing is
-    /// present (`live.hasSensorMetrics`), so a plain HR-only workout looks exactly as before. Honest units:
-    /// speed km/h, cadence per-minute (steps for running / rpm for cycling), power watts. Reuses the same
-    /// metric tile as the HR stats grid above; tinted with the Effort world so it reads as part of the
-    /// hero, not a competing accent. Nothing here touches HR / zone / effort.
-    private var sensorRow: some View {
-        let speed = LiveState.formatSpeedKmh(live.sensorSpeedKmh)
-        let cadence = LiveState.formatCadence(live.sensorCadence)
-        let power = LiveState.formatPowerWatts(live.sensorPowerWatts)
-        return VStack(alignment: .leading, spacing: 8) {
-            Text("SENSOR")
-                .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
-                .foregroundStyle(StrandPalette.textSecondary)
-            HStack(spacing: NoopMetrics.gap) {
-                if let speed { stat("SPEED", "\(speed) km/h", tint: StrandPalette.effortColor) }
-                if let cadence { stat("CADENCE", "\(cadence)/min", tint: StrandPalette.effortColor) }
-                if let power { stat("POWER", "\(power) W", tint: StrandPalette.effortColor) }
-            }
-        }
-    }
-
     private func stat(_ title: String, _ value: String, tint: Color = StrandPalette.textPrimary) -> some View {
         NoopCard(padding: 14, tint: tint) {
             VStack(alignment: .leading, spacing: 6) {
@@ -206,16 +206,10 @@ struct LiveWorkoutView: View {
     }
 
     private var endButton: some View {
-        Button(role: .destructive) {
+        NoopButton("End workout", systemImage: "stop.fill", kind: .destructive, fullWidth: true) {
             model.endWorkout()
             onClose()
-        } label: {
-            Text("End workout")
-                .font(StrandFont.headline)
-                .frame(maxWidth: .infinity).padding(.vertical, 10)
         }
-        .buttonStyle(.borderedProminent)
-        .tint(StrandPalette.statusCritical)
     }
 
     // MARK: - Helpers
@@ -233,6 +227,60 @@ struct LiveWorkoutView: View {
         case 4: return "Threshold"
         case 5: return "Maximum"
         default: return ""
+        }
+    }
+}
+
+// MARK: - Live-observing leaf (scroll-stutter isolation)
+
+/// Additive readout for a connected standard fitness sensor (a footpod / bike speed-cadence sensor /
+/// power meter) feeding RSC/CSC/CPS ALONGSIDE heart rate. Only the fields the sensor actually sent
+/// render — each tile is dropped when its value is absent, and the WHOLE block (row + entrance stagger)
+/// is hidden when nothing is present (`live.hasSensorMetrics`), so a plain HR-only workout looks exactly
+/// as before. Honest units: speed km/h, cadence per-minute (steps for running / rpm for cycling), power
+/// watts. Tinted with the Effort world so it reads as part of the hero, not a competing accent. Nothing
+/// here touches HR / zone / effort.
+///
+/// This is a standalone leaf that owns its OWN `@EnvironmentObject live` (the parent `LiveWorkoutView`
+/// no longer observes `LiveState`), so an incoming sensor / R-R packet re-renders only this row, not the
+/// HR hero / effort gauge / zone rail above. The gate, layout and `staggeredAppear(index: 5)` are
+/// preserved verbatim, so the rendered output is byte-for-byte the previous inline code.
+private struct SensorRowIfPresent: View {
+    @EnvironmentObject private var live: LiveState
+
+    var body: some View {
+        if live.hasSensorMetrics {
+            let speed = LiveState.formatSpeedKmh(live.sensorSpeedKmh)
+            let cadence = LiveState.formatCadence(live.sensorCadence)
+            let power = LiveState.formatPowerWatts(live.sensorPowerWatts)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("SENSOR")
+                    .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                HStack(spacing: NoopMetrics.gap) {
+                    if let speed { stat("SPEED", "\(speed) km/h", tint: StrandPalette.effortColor) }
+                    if let cadence { stat("CADENCE", "\(cadence)/min", tint: StrandPalette.effortColor) }
+                    if let power { stat("POWER", "\(power) W", tint: StrandPalette.effortColor) }
+                }
+            }
+            .staggeredAppear(index: 5)
+        }
+    }
+
+    /// Same metric tile as `LiveWorkoutView.stat` (the HR stats grid) — duplicated here, unchanged, so the
+    /// leaf is self-contained and the rendered tile is identical.
+    private func stat(_ title: String, _ value: String, tint: Color = StrandPalette.textPrimary) -> some View {
+        NoopCard(padding: 14, tint: tint) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title)
+                    .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                Text(value)
+                    .font(StrandFont.number(26))
+                    .foregroundStyle(tint)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

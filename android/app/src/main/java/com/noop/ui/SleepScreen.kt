@@ -44,6 +44,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -126,7 +127,20 @@ fun SleepScreen(
     onOpenJournal: () -> Unit = {},
 ) {
     val days by vm.recentDays.collectAsStateWithLifecycle()
+
+    // PERF (#scroll-jank): the BLE live state ticks ~1Hz. This screen reads `live` ONLY for the
+    // "syncing history" note (backfilling + the chunk count), so reading the whole `live` object at
+    // body scope recomposed the entire Sleep screen on every HR tick. Collapse it to the two fields the
+    // note needs via a structural-equality snapshot: a 72→73 bpm tick produces an EQUAL snapshot and
+    // the body is NOT recomposed; it only recomposes when the backfilling state / chunk count actually
+    // changes. Mirrors the shipped Today liveSnap fix. Appearance-preserving.
     val live by vm.live.collectAsStateWithLifecycle()
+    val backfillNote by remember {
+        derivedStateOf {
+            val s = live
+            if (s.backfilling) s.syncChunksThisSession else null
+        }
+    }
 
     // Every recorded sleep BLOCK, oldest→newest — the hero's ◀/▶ chevrons walk this whole list,
     // including same-day naps / split sleep that `sleepSessionsMerged` collapses to one-per-night
@@ -306,24 +320,29 @@ fun SleepScreen(
         if (dayIdx >= 0) nightOffset = dayIdx
     }
 
-    ScreenScaffold(title = "Sleep", subtitle = "Last night, read in two seconds.") {
+    LazyScreenScaffold(title = "Sleep", subtitle = "Last night, read in two seconds.") {
         if (model == null && night == null) {
             // While the strap is mid-offload, say so — "No nights" reads as final otherwise (#77).
-            if (live.backfilling) SyncingHistoryNote(chunks = live.syncChunksThisSession)
-            SleepEmptyState()
+            item {
+                if (backfillNote != null) SyncingHistoryNote(chunks = backfillNote!!)
+                SleepEmptyState()
+            }
         } else {
             // REST HERO — a scenic indigo backdrop with the night's sleep-performance score as a
             // layered BevelGauge (Rest gradient), else a big rounded hours-slept headline. Mirrors the
             // macOS SleepView.restHero. Presentation-only — reads the existing model figures. (Bevel)
-            RestHero(
-                score = model?.performance?.latest,
-                asleepMin = model?.stages?.asleep,
-                source = restHeroSource(imported, days),
-            )
-            Spacer(Modifier.height(Metrics.selectorTopUp))
+            item {
+                RestHero(
+                    score = model?.performance?.latest,
+                    asleepMin = model?.stages?.asleep,
+                    source = restHeroSource(imported, days),
+                )
+            }
+            item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
             // SLEEP MARKS — tap to log "going to sleep" / "I'm awake" (#461, Phase 1). LOGGING ONLY:
             // a mark is persisted to the `sleep_mark` series + the shareable strap log; it never
             // changes the detected sleep. Mirrors macOS SleepView.sleepMarkCard.
+            item {
             SleepMarkCard(
                 onMark = { type ->
                     val mark = SleepMark.now(type)
@@ -337,7 +356,9 @@ fun SleepScreen(
                     Toast.makeText(context, mark.confirmation(), Toast.LENGTH_SHORT).show()
                 },
             )
-            Spacer(Modifier.height(Metrics.selectorTopUp))
+            }
+            item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
+            item {
             Hero(
                 display = display,
                 clock = night?.clockLabel ?: model?.clockLabel,
@@ -397,19 +418,23 @@ fun SleepScreen(
                 habitualMidsleepSec = habitualMidsleep,
                 motionEpochs = night?.groupMotion ?: emptyList(),
             )
+            }
             if (model != null) {
-                Spacer(Modifier.height(Metrics.selectorTopUp))
-                MetricGrid(model, onMetricClick = { detailMetricKey = it })
-                Spacer(Modifier.height(Metrics.selectorTopUp))
-                SleepDebtLedgerCard(model.sleepDebtLedger)
-                Spacer(Modifier.height(Metrics.selectorTopUp))
-                StagesVsTypical(model)
-                Spacer(Modifier.height(Metrics.selectorTopUp))
-                DurationTrend(model)
-                Spacer(Modifier.height(Metrics.selectorTopUp))
-                HoursVsNeededCard(model)
-                Spacer(Modifier.height(Metrics.selectorTopUp))
-                SleepConsistencyCard(sleeps)
+                // Bind a non-null local so the smart-cast carries cleanly into each item {} lambda
+                // (a nullable val doesn't smart-cast across a lambda boundary). Same model, same order.
+                val m = model
+                item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
+                item { MetricGrid(m, onMetricClick = { detailMetricKey = it }) }
+                item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
+                item { SleepDebtLedgerCard(m.sleepDebtLedger) }
+                item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
+                item { StagesVsTypical(m) }
+                item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
+                item { DurationTrend(m) }
+                item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
+                item { HoursVsNeededCard(m) }
+                item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
+                item { SleepConsistencyCard(sleeps) }
             }
         }
     }
@@ -480,9 +505,13 @@ private fun RestHero(score: Double?, asleepMin: Double?, source: String) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(Metrics.cardRadius)),
+                .clip(RoundedCornerShape(Metrics.cardRadius))
+                // A subtle night atmosphere sits behind the sleep hero ONLY (the Rest world's whisper:
+                // faint indigo wash + crescent moon + a few stars over the near-black canvas, no glow),
+                // clipped to the card. Mirrors the macOS SleepView.restHero .timeOfDayBackground(.night),
+                // replacing the heavier ScenicHeroBackground here. (Bevel)
+                .timeOfDayBackground(DayPart.Night),
         ) {
-            ScenicHeroBackground(modifier = Modifier.matchParentSize(), domain = DomainTheme.Rest)
             Column(
                 modifier = Modifier.fillMaxWidth().padding(Metrics.space24),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -500,14 +529,17 @@ private fun RestHero(score: Double?, asleepMin: Double?, source: String) {
                         lineWidth = 15.dp,
                     )
                 } else {
-                    // No 0–100 score for the night — lead with hours slept as a big rounded headline.
+                    // No 0–100 score for the night — lead with hours slept as a big rounded headline
+                    // whose minutes tick up on appear (the same count-up the scored hero's arc draws in
+                    // with). Mirrors the macOS SleepView.restHero CountUpText fallback.
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(Metrics.space4),
                         modifier = Modifier.padding(vertical = Metrics.space16),
                     ) {
-                        Text(
-                            durationText(asleepMin ?: 0.0),
+                        CountUpText(
+                            value = asleepMin ?: 0.0,
+                            format = { durationText(it) },
                             style = NoopType.number(46f),
                             color = Palette.restBright,
                         )
@@ -593,14 +625,11 @@ private fun Hero(
                 trailing = durationText(s.asleep),
                 tint = Palette.restColor,
                 footer = {
-                    ChartFooter(
-                        listOf(
-                            "REM" to "${durationText(s.rem)} · ${pct(s.rem, s.total)}%",
-                            "Deep" to "${durationText(s.deep)} · ${pct(s.deep, s.total)}%",
-                            "Light" to "${durationText(s.light)} · ${pct(s.light, s.total)}%",
-                            "Awake" to "${durationText(s.awake)} · ${pct(s.awake, s.total)}%",
-                        ),
-                    )
+                    // WHOOP-style stage rows in the NOOP pip language: swatch + UPPERCASE stage +
+                    // coloured % + a segmented PipBar of the share-of-night + right-aligned duration.
+                    // Same minutes/percentages the old "label · value" footer carried — no new numbers.
+                    // Mirrors the macOS SleepView.stageBreakdownRows. (PipBar)
+                    StageBreakdownRows(s)
                 },
             ) {
                 // True per-epoch segments when the stager persisted them; else the reconstructed
@@ -918,6 +947,81 @@ private fun NapRow(
             dialog.show()
             onDispose { runCatching { dialog.dismiss() } }
         }
+    }
+}
+
+/**
+ * The four WHOOP-style stage rows that replace the old "label · value" footer grid, read like WHOOP's
+ * sleep detail: a colour swatch, the UPPERCASE stage name, the share-of-night % in the stage colour, a
+ * segmented [PipBar] (the NOOP signature) tinted in the stage colour, and the right-aligned duration.
+ * Same data as the prior footer (rem / deep / light / awake over total) — no new numbers. Mirrors the
+ * macOS SleepView.stageBreakdownRows. (PipBar)
+ */
+@Composable
+private fun StageBreakdownRows(s: Stages) {
+    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+        StageBreakdownRow("REM", s.rem, s.total, Palette.sleepREM)
+        StageBreakdownRow("Deep", s.deep, s.total, Palette.sleepDeep)
+        StageBreakdownRow("Light", s.light, s.total, Palette.sleepLight)
+        StageBreakdownRow("Awake", s.awake, s.total, Palette.sleepAwake)
+    }
+}
+
+/**
+ * One WHOOP-style stage row. `fraction = minutes / total` sets both the % and the PipBar fill, so the
+ * coloured percent and the segmented bar always agree. Mirrors the macOS SleepView.stageBreakdownRow.
+ */
+@Composable
+private fun StageBreakdownRow(stage: String, minutes: Double, total: Double, color: Color) {
+    val fraction = if (total > 0.0) (minutes / total).coerceIn(0.0, 1.0) else 0.0
+    val percent = (fraction * 100.0).roundToInt()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Metrics.space10),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics {
+                contentDescription =
+                    "$stage: ${durationText(minutes)}, $percent percent of the night"
+            },
+    ) {
+        Box(
+            modifier = Modifier
+                .size(12.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(color),
+        )
+        Text(
+            stage.uppercase(Locale.getDefault()),
+            style = NoopType.overline,
+            color = Palette.textPrimary,
+            maxLines = 1,
+            modifier = Modifier.width(56.dp),
+        )
+        Text(
+            "$percent%",
+            style = NoopType.captionNumber,
+            color = color,
+            maxLines = 1,
+            modifier = Modifier.width(38.dp),
+        )
+        // The NOOP signature: a segmented bar that counts up to the share-of-night fraction, tinted in
+        // the stage colour over the canonical inset track. Flat, crisp, no glow. Takes the remaining width.
+        PipBar(
+            value = (fraction * 100.0).toFloat(),
+            segments = 20,
+            tint = color,
+            height = 8.dp,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            durationText(minutes),
+            style = NoopType.captionNumber,
+            color = Palette.textPrimary,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            modifier = Modifier.width(60.dp),
+        )
     }
 }
 
@@ -1459,6 +1563,18 @@ private fun NightNavHeader(
                     modifier = Modifier.size(14.dp).clickable { addingNapStart = true },
                 )
             }
+        }
+        // When the older-night arrow is disabled because no earlier night is banked yet, the chevron
+        // just greying out reads as broken. Show a short, honest hint instead — earlier nights only
+        // appear once the strap has offloaded them (typically the next morning sync). (#614 follow-up)
+        if (!canGoOlder) {
+            Text(
+                "No earlier night stored yet. Earlier nights sync in the morning.",
+                style = NoopType.footnote,
+                color = Palette.textTertiary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 
@@ -3007,7 +3123,11 @@ private fun buildSleepMetricPoints(days: List<DailyMetric>, key: String): List<P
     val needMin = max(450.0, days.mapNotNull { it.totalSleepMin?.takeIf { m -> m > 0.0 } }.average().let { if (it.isNaN()) 480.0 else it })
     return days.mapNotNull { d ->
         val v: Double? = when (key) {
-            "performance" -> d.totalSleepMin?.takeIf { it > 0.0 && needMin > 0.0 }?.let { minOf(100.0, it / needMin * 100.0) }
+            // The Rest detail graph reads the REAL resolved Rest composite per day — the same single
+            // source of truth the Today Rest score uses (RestScorer.restFromDaily, the composite the
+            // sleep_performance series carries) — not a local hours-vs-need approximation. Keeps the
+            // graph and the score in agreement. (#614 follow-up)
+            "performance" -> com.noop.analytics.RestScorer.restFromDaily(d)?.takeIf { it in 0.0..100.0 }
             "efficiency"  -> d.efficiency?.let { if (it <= 1.0) it * 100.0 else it }
             "consistency" -> {
                 val idx = days.indexOf(d)

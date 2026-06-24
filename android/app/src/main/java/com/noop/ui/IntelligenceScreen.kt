@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,7 +51,19 @@ import kotlin.math.roundToInt
 @Composable
 fun IntelligenceScreen(vm: AppViewModel) {
     val days by vm.recentDays.collectAsStateWithLifecycle()
+    // PERF (#scroll-jank): the BLE live state ticks ~1Hz. This screen reads `live` ONLY for the
+    // "syncing history" note (backfilling + the chunk count), so reading the whole `live` object at
+    // body scope recomposed the entire Intelligence screen on every HR tick. Collapse it to the two
+    // fields the note needs via a structural-equality snapshot: a 72→73 bpm tick produces an EQUAL
+    // snapshot and the body is NOT recomposed; it only recomposes when the backfilling state / chunk
+    // count actually changes. Mirrors the shipped Today liveSnap fix. Appearance-preserving.
     val live by vm.live.collectAsStateWithLifecycle()
+    val backfillNote by remember {
+        derivedStateOf {
+            val s = live
+            if (s.backfilling) s.syncChunksThisSession else null
+        }
+    }
 
     // Effort display scale (#268) — routes every Effort value/label on this screen. Display-only.
     val effortScale = UnitPrefs.effortScale(LocalContext.current)
@@ -97,7 +110,7 @@ fun IntelligenceScreen(vm: AppViewModel) {
         if (ordered.isEmpty()) {
             item {
                 // While the strap is mid-offload, say so — an empty list reads as final otherwise (#77).
-                if (live.backfilling) SyncingHistoryNote(chunks = live.syncChunksThisSession)
+                if (backfillNote != null) SyncingHistoryNote(chunks = backfillNote!!)
                 EmptyNote()
             }
         } else {
@@ -153,10 +166,11 @@ fun IntelligenceScreen(vm: AppViewModel) {
 //
 // An evening ESTIMATE of tomorrow-morning Charge from tonight's known levers —
 // today's Effort vs your norm, your typical sleep, and the recent recovery baseline.
-// Bevel hero: the estimate as a layered Charge-world [BevelGauge] over a scenic
-// [ScenicHeroBackground], with the ± band as the caption and the plain-English read-out
-// beneath. Labelled an estimate; the real Charge is scored from tomorrow's HRV. The
-// number, band and copy are unchanged — only the container + gauge are new.
+// Design Reset (Today parity): a clean flat Charge ring on an opaque flat card — a
+// [GlowRing] (bloom off) on a [NoopCard] surfaceRaised surface, NOT a layered bevel
+// gauge floated over a scenic backdrop — with the ± band + state word beneath it and
+// the plain-English read-out below. Labelled an estimate; the real Charge is scored
+// from tomorrow's HRV. The number, band and copy are unchanged.
 
 @Composable
 private fun ForecastCard(f: RecoveryForecast) {
@@ -164,27 +178,33 @@ private fun ForecastCard(f: RecoveryForecast) {
     val band = f.band.roundToInt()
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader("Tomorrow's Charge", overline = "Evening forecast", trailing = "Estimate")
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(Metrics.cardRadius)),
-        ) {
-            ScenicHeroBackground(modifier = Modifier.matchParentSize(), domain = DomainTheme.Charge)
+        NoopCard(padding = 20.dp) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                BevelGauge(
-                    fraction = (f.charge / 100.0).coerceIn(0.0, 1.0),
-                    stops = Palette.recoveryStops,
-                    tipColor = Palette.recoveryColor(f.charge),
-                    numberText = "$charge",
-                    captionText = "± $band",
-                    stateText = Palette.recoveryState(f.charge),
-                    diameter = 184.dp,
-                    lineWidth = 15.dp,
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    GlowRing(
+                        fraction = (f.charge / 100.0).coerceIn(0.0, 1.0).toFloat(),
+                        value = f.charge,
+                        color = Palette.recoveryColor(f.charge),
+                        diameter = 168.dp,
+                        lineWidth = 168.dp * 0.10f,
+                    )
+                    Text(
+                        "± $band",
+                        style = NoopType.captionNumber,
+                        color = Palette.textTertiary,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    Text(
+                        Palette.recoveryState(f.charge),
+                        style = NoopType.overline,
+                        color = Palette.recoveryColor(f.charge),
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
