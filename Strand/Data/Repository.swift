@@ -295,18 +295,29 @@ final class Repository: ObservableObject {
         let nowTs = Int(now.timeIntervalSince1970)
         let lo = nowTs - nDays * 86_400, hi = nowTs + 86_400
 
-        let imported = (try? await store.dailyMetrics(deviceId: deviceId, from: fromDay, to: toDay)) ?? []
-        let computed = (try? await store.dailyMetrics(deviceId: computedDeviceId, from: fromDay, to: toDay)) ?? []
-        let apple = (try? await store.dailyMetrics(deviceId: Self.appleHealthSource, from: fromDay, to: toDay)) ?? []
-        let impSleep = (try? await store.sleepSessions(deviceId: deviceId, from: lo, to: hi, limit: 4000)) ?? []
-        let compSleep = (try? await store.sleepSessions(deviceId: computedDeviceId, from: lo, to: hi, limit: 4000)) ?? []
+        // Audit P1: one batched read in a single actor hop + read transaction replaces the nine
+        // sequential `store.…` round-trips this used to issue (output-identical — the snapshot calls
+        // the same fetch primitives the individual accessors do).
+        let snap = try? await store.dashboardSnapshot(
+            importedDeviceId: deviceId,
+            computedDeviceId: computedDeviceId,
+            appleDeviceId: Self.appleHealthSource,
+            fromDay: fromDay, toDay: toDay,
+            fromTs: lo, toTs: hi,
+            sleepLimit: 4000,
+            importedSeriesKeys: ["sleep_performance", "sleep_consistency", "sleep_need_min", "sleep_debt_min"])
+        let imported = snap?.imported ?? []
+        let computed = snap?.computed ?? []
+        let apple = snap?.apple ?? []
+        let impSleep = snap?.importedSleep ?? []
+        let compSleep = snap?.computedSleep ?? []
 
         // Export-verbatim sleep figures (long-format metricSeries rows from WhoopImporter).
         // SleepView prefers these per day over its APPROXIMATE recomputations.
-        let perf = (try? await store.metricSeries(deviceId: deviceId, key: "sleep_performance", from: fromDay, to: toDay)) ?? []
-        let cons = (try? await store.metricSeries(deviceId: deviceId, key: "sleep_consistency", from: fromDay, to: toDay)) ?? []
-        let need = (try? await store.metricSeries(deviceId: deviceId, key: "sleep_need_min", from: fromDay, to: toDay)) ?? []
-        let debt = (try? await store.metricSeries(deviceId: deviceId, key: "sleep_debt_min", from: fromDay, to: toDay)) ?? []
+        let perf = snap?.importedSeries["sleep_performance"] ?? []
+        let cons = snap?.importedSeries["sleep_consistency"] ?? []
+        let need = snap?.importedSeries["sleep_need_min"] ?? []
+        let debt = snap?.importedSeries["sleep_debt_min"] ?? []
 
         // Merge + sort OFF the main actor (FIX 3): the figures build, the two O(n log n) daily/sleep merges,
         // the source-row sort, and the freshness counts are all pure over the rows just read, so they run in
