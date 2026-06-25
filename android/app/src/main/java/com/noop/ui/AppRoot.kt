@@ -152,20 +152,17 @@ private enum class Destination(
     AppleHealth("apple_health", R.string.nav_apple_health, Icons.Filled.HealthAndSafety),
 
     // Group: System
-    Automations("automations", R.string.nav_automations, Icons.Filled.Bolt),
-    // "Alarms" is the ONE alarm surface (#766): the phone-based Wake Window (light-sleep detection with a
-    // guaranteed OS backup), the strap's own firmware wake-alarm, and the wind-down reminder, all in one
-    // place. Previously "Wake Window" (#730), but the strap alarm moved in from Automations so the broader
-    // name fits. Route id stays "smart_alarm" (display string only).
-    SmartAlarm("smart_alarm", R.string.nav_alarms, Icons.Filled.Alarm),
-    Devices("devices", R.string.nav_devices, Icons.Filled.Sensors),
-    DataSources("data_sources", R.string.nav_data_sources, Icons.Filled.Storage),
-    BackupSync("backup_sync", R.string.nav_backup_sync, Icons.Filled.CloudSync),
-    FusedRecord("fused_record", R.string.nav_fused_record, Icons.AutoMirrored.Filled.CompareArrows),
-    Notifications("notifications", R.string.nav_notifications, Icons.Filled.Notifications),
-    Support("support", R.string.nav_support, Icons.Filled.Tune),
-    Settings("settings", R.string.nav_settings, Icons.Filled.Settings),
-    TestCentre("test_centre", R.string.nav_test_centre, Icons.Filled.BugReport),
+    Automations("automations", "Automations", Icons.Filled.Bolt),
+    // "Wake Window" is the NOOP phone-based smart wake (light-sleep detection inside a window, with a
+    // guaranteed OS backup alarm). Renamed from "Smart Alarm" so it no longer collides with the strap
+    // firmware Smart alarm in Automations (#730). Route id stays "smart_alarm" — display string only.
+    SmartAlarm("smart_alarm", "Wake Window", Icons.Filled.Alarm),
+    Devices("devices", "Devices", Icons.Filled.Sensors),
+    DataSources("data_sources", "Data Sources", Icons.Filled.Storage),
+    FusedRecord("fused_record", "Your Data, Fused", Icons.AutoMirrored.Filled.CompareArrows),
+    Notifications("notifications", "Notifications", Icons.Filled.Notifications),
+    Support("support", "Support", Icons.Filled.Tune),
+    Settings("settings", "Settings", Icons.Filled.Settings),
 
     // The "More" tab: its own navigated page (mirroring the iOS More tab) that hosts the full
     // grouped destination list. It is NOT itself in any [DrawerGroup] — it's the door to them.
