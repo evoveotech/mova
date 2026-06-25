@@ -453,32 +453,9 @@ struct RootView: View {
     // macOS-only and leaves iOS untouched (TodayView's `.toolbar` stays on its own view body either way).
     @ViewBuilder private var todayDetail: some View {
         #if os(macOS)
-        NavigationStack {
-            if liquidTodayEnabled { LiquidTodayView() } else { TodayView() }
-        }
+        NavigationStack { TodayView() }
         #else
         TodayView()
-        #endif
-    }
-
-    // Settings now pushes into Test Centre via a NavigationLink. On macOS the detail column has no
-    // enclosing NavigationStack of its own, so the same #753 fix applies: wrap the Settings pane in its
-    // own NavigationStack so the Test Centre push gets Back chrome. iOS already wraps each tab.
-    @ViewBuilder private var settingsDetail: some View {
-        #if os(macOS)
-        NavigationStack { SettingsView() }
-        #else
-        SettingsView()
-        #endif
-    }
-
-    // Live's strap-log card pushes into Test Centre (#507/#509). Same macOS NavigationStack wrap so the
-    // push gets Back chrome on the detail column; iOS already wraps each tab.
-    @ViewBuilder private var liveDetail: some View {
-        #if os(macOS)
-        NavigationStack { LiveView() }
-        #else
-        LiveView()
         #endif
     }
 }
