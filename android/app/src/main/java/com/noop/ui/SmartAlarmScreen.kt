@@ -75,10 +75,10 @@ fun SmartAlarmScreen(vm: AppViewModel) {
     // spacing unchanged (LazyColumn reproduces the eager `spacedBy(20.dp)`); only on-screen cards compose +
     // are accessibility-walked.
     LazyScreenScaffold(
-        // #766: "Alarms" because this screen now holds the phone Wake Window, the strap's firmware
-        // wake-alarm (moved here from Automations), and the wind-down reminder, so the broader title fits.
-        title = "Alarms",
-        subtitle = "Your wake window, the strap wake-alarm, and the evening wind-down reminder, in one place.",
+        // "Wake Window" so this NOOP phone-based smart wake doesn't collide with the strap firmware
+        // Smart alarm over in Automations (#730). Same feature, just a non-colliding name.
+        title = "Wake Window",
+        subtitle = "Wake in a lighter sleep phase, with a guaranteed backup at the window's end.",
     ) {
         // The guaranteed-wake card always shows so the safety promise is the first thing read.
         item { WindowCard(enabled = enabled, targetMinutes = targetMinutes, windowMinutes = windowMinutes) }
