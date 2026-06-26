@@ -38,24 +38,6 @@ import kotlinx.coroutines.withContext
 object IntelligenceEngine {
 
     /**
-     * Serialises [analyzeRecent] against itself. The pass is launched from four independent coroutines: the
-     * 15-min backstop loop and rescoreAfterEdit (both AppViewModel), the post-offload analyze
-     * (WhoopBleClient), plus the one-shot Effort rescore ([runEffortRescoreIfNeeded]). These can overlap:
-     * two parallel 21-night passes double the CPU/battery AND race the #899 self-heal, whose concurrent
-     * overlapping-session deletes can pick different survivors. This mirrors the intent of the Swift
-     * `computing` guard, but SERIALISES rather than coalesces on purpose: Android's callers pass
-     * heterogeneous windows , the Effort rescore uses maxDays=4000, not 21, and can overlap the *independent*
-     * BLE-offload analyze. A drop-guard would skip that full-history rescore while its unconditional flagSet
-     * marks it permanently done, and would re-run the holder's 21-day window in its place. withLock lets
-     * every caller run its OWN pass, queued and never parallel, so nothing is dropped and no window is
-     * silently lost. Suspending (not thread-blocking) and cancellation-cooperative, matching the callers'
-     * #125 CancellationException handling. No re-entrancy: nothing analyzeRecent calls re-enters it
-     * ([runEffortRescoreIfNeeded] delegates to analyzeRecent and does NOT take the lock itself, so the
-     * Mutex is acquired exactly once per Effort pass, never nested).
-     */
-    private val analyzeGate = Mutex()
-
-    /**
      * Per-day owner resolution source (invariant I2 , a day's scores come from exactly ONE device).
      * Pure abstraction so [analyzeRecent] resolves the owning device without taking an Android Context
      * or a Room dependency (mirrors how the engine already stays pure-JVM testable). A null source
@@ -175,7 +157,7 @@ object IntelligenceEngine {
         // Sleep & Rest test-mode trace sink (Test Centre E5). The analytics layer is Context-free, so the
         // Context-aware caller (AppViewModel / WhoopBleClient) reads TestCentre.active(SLEEP) and passes a
         // non-null sink ONLY when the mode is on, routing each line to the .sleep-tagged strap log. null (the
-        // default) = byte-identical default path — analyzeDay then runs its untraced staging. Mirrors the
+        // default) = byte-identical default path , analyzeDay then runs its untraced staging. Mirrors the
         // Swift sleepTraceActive wiring in IntelligenceEngine.swift.
         sleepTraceSink: ((String) -> Unit)? = null,
     ): List<Computed> = withContext(Dispatchers.Default) {
@@ -958,7 +940,7 @@ object IntelligenceEngine {
         // detected twin. Sleep has no delete-reinsert pass (unlike dailyMetric/workout), so this IS the
         // idempotency guard for the edited case. Overlap uses the edit's EFFECTIVE window. (#318)
         val editedWindows = editedRows.map { it.effectiveStartTs to it.endTs }
-        // #33: also drop any re-detected night the user has DELETED: a dismissedSleep tombstone keeps it
+        // #33: also drop any re-detected night the user has DELETED , a dismissedSleep tombstone keeps it
         // from regenerating, mirroring the dismissedWorkout guard. Overlap (not exact startTs) because a
         // re-detected onset drifts as more raw data arrives.
         // #65 3A: dismissedSleeps now reads the UNION of the imported + computed ids, so a tombstone
