@@ -741,36 +741,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                                     .active(com.noop.testcentre.TestDomain.SLEEP))
                                 { line -> ble.externalLog(line, com.noop.testcentre.TestDomain.SLEEP) }
                             else null,
-                        // Recovery (Charge) test mode (Test Centre Group G): when the RECOVERY domain is on,
-                        // route each night's Charge term-breakdown into the .recovery-tagged strap log so a
-                        // "Charge looks wrong" report shows which term moved it (and which was nil). Zero-cost
-                        // when off: one SharedPreferences bool read and the sink stays null, so the Charge
-                        // score path is byte-identical. Mirrors the macOS recoveryTraceActive wiring.
-                        recoveryTraceSink =
-                            if (com.noop.testcentre.TestCentre.from(appContext)
-                                    .active(com.noop.testcentre.TestDomain.RECOVERY))
-                                { line -> ble.externalLog(line, com.noop.testcentre.TestDomain.RECOVERY) }
-                            else null,
-                        // Steps test mode (Test Centre): when the STEPS domain is on, route the per-day 5/MG
-                        // raw-counter trace + the WHOOP-4 calibration trace into the .steps-tagged strap log so
-                        // a "steps look off" report shows the wrap-aware deltas and the calibration state.
-                        // Zero-cost when off: one SharedPreferences bool read and the sink stays null, so the
-                        // steps total path is byte-identical. Mirrors the macOS stepsTraceActive wiring.
-                        stepsTraceSink =
-                            if (com.noop.testcentre.TestCentre.from(appContext)
-                                    .active(com.noop.testcentre.TestDomain.STEPS))
-                                { line -> ble.externalLog(line, com.noop.testcentre.TestDomain.STEPS) }
-                            else null,
-                        // CAPTURE-B universal diagnostic (Test Centre, domain .universal): when ANY test
-                        // mode is on, stamp each scored day's `dayOwner …` line into the .universal-tagged
-                        // strap log so EVERY export self-diagnoses the read-vs-write identity + provenance.
-                        // active(UNIVERSAL) returns true whenever any non-universal mode is on, so the
-                        // universal line rides whatever domain the user enabled. Zero-cost when all off.
-                        universalSink =
-                            if (com.noop.testcentre.TestCentre.from(appContext)
-                                    .active(com.noop.testcentre.TestDomain.UNIVERSAL))
-                                { line -> ble.externalLog(line, com.noop.testcentre.TestDomain.UNIVERSAL) }
-                            else null,
                     )
                     // analyzeRecent now hops to Dispatchers.Default; a scope cancellation surfaces as a
                     // CancellationException that runCatching would otherwise swallow, breaking the loop's
