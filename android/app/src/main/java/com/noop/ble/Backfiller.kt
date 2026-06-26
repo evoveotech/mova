@@ -301,18 +301,18 @@ class Backfiller(
     private suspend fun finishChunk(unix: Long, trim: Long, endFrame: ByteArray) {
         val endData = endData(endFrame, family) ?: return
 
-        // #773: corrupt future-RTC detection. A HISTORY_END carries the strap's own clock; a genuine offload
-        // is always PAST-dated (it's banked history), so an end dated days into the future can only be a
-        // corrupt strap RTC. Surface it ONCE per session with a recovery hint so the cause (the strap clock,
-        // not a NOOP bug) is named and the fix (charge + reconnect re-syncs the RTC) is given. Observability
-        // only - the ack still proceeds and the #547 ingest gate already keeps the bad-dated rows out of the
-        // DB. The 0xFFFFFFFF sentinel above is a different state (it isn't a real date), so skip it here.
-        if (trim != 0xFFFFFFFFL && !loggedFutureRtc) {
-            val wallNow = System.currentTimeMillis() / 1000L
-            if (isCorruptFutureRtc(unix, wallNow)) {
-                loggedFutureRtc = true
-                log(futureRtcLine(unix, wallNow))
-            }
+        // #150 forensics: trim=0xFFFFFFFF is the strap's "no valid flash cursor" sentinel — it has no
+        // banked history to hand over. Surface it once so a log reads as a clock/charge state on the
+        // strap, not a NOOP decode bug (retro-decode can't help here). The ack still proceeds below.
+        if (trim == 0xFFFFFFFFL && !loggedNoCursor) {
+            loggedNoCursor = true
+            log(
+                "Backfill: strap reported no flash cursor (trim=0xFFFFFFFF) — it has no banked history to " +
+                    "offload. This is a clock/charge state on the strap, not a decode problem; fully charge " +
+                    "it and reconnect so it starts banking.",
+            )
+            // Connection test mode: the no-cursor sentinel as a compact tagged line (gated zero-cost).
+            emitConnection { com.noop.analytics.ConnectionTrace.noCursorLine() }
         }
 
         val frames = synchronized(chunkLock) {
@@ -349,33 +349,6 @@ class Backfiller(
                         }
                     }
                 }
-            // SpO2 RE dump (PR #945, reimplemented): while the Connection test mode is on, dump a few FULL
-            // historical records + their mapped raw SpO2 channels so an offline pass can tell whether the
-            // strap banks a COMPUTED SpO2 (a byte tracking the WHOOP app's nightly %) vs only the raw
-            // red/IR ADC we already decode. Log-only and bounded per session across chunks ([spo2Dumped],
-            // reset in begin); zero-cost when the mode is off (one Bool short-circuit). Only genuine
-            // historical records (decodeHistorical returns a map with `unix`) spend the sample budget -
-            // the strap's type-50 console frames carry no record bytes to correlate. Records dump whether
-            // or not they carry SpO2 channels, so "nothing banked" is provable too. Never a user-facing
-            // number (never-fabricate; the #194 lesson). Twin of the Swift Backfiller emit.
-            if (spo2Dumped < com.noop.analytics.Spo2ReTrace.MAX_SAMPLES && connectionActive()) {
-                for (f in frames) {
-                    if (spo2Dumped >= com.noop.analytics.Spo2ReTrace.MAX_SAMPLES) break
-                    val d = decodeHistorical(f, family) ?: continue
-                    val unix = d["unix"] as? Int ?: continue
-                    connectionLog(
-                        com.noop.analytics.Spo2ReTrace.recordLine(
-                            frame = f,
-                            version = d["hist_version"] as? Int,
-                            unix = unix,
-                            red = d["spo2_red"] as? Int,
-                            ir = d["spo2_ir"] as? Int,
-                            skinRaw = d["skin_temp_raw"] as? Int,
-                        ),
-                    )
-                    spo2Dumped++
-                }
-            }
             // #547: the strap is emitting records with implausible timestamps (a bad clock/flash —
             // far-past, a year-2027 spike, or future-dated `unix`). The ingest gate dropped them so they
             // can't pollute the day-windowed analytics; surface it ONCE per session so a bad-clock strap
