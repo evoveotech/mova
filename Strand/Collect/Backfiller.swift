@@ -142,11 +142,6 @@ final class Backfiller {
     /// Both default inert (always-off / nil) so tests + non-prod inits get the byte-identical untraced path.
     private let connectionActive: () -> Bool
     private let connectionLog: ((String) -> Void)?
-    /// UNIVERSAL clock-drift wiring (RTC cluster): banks the strap's historical record-layout version
-    /// (hist_version) onto LiveState so the export assembler's universal clock-drift line is firmware-aware
-    /// on EVERY export, not only in Connection mode. Called UNCONDITIONALLY (it is observability, not gated)
-    /// once per distinct layout this session. Default nil (inert) so tests / non-prod inits are untouched.
-    private let firmwareLayout: ((Int) -> Void)?
 
     init(store: BackfillStoreWriting,
          deviceId: String,
@@ -157,7 +152,6 @@ final class Backfiller {
          onChunk: ((_ decoded: Bool, _ console: Bool) -> Void)? = nil,
          connectionActive: @escaping () -> Bool = { false },
          connectionLog: ((String) -> Void)? = nil,
-         firmwareLayout: ((Int) -> Void)? = nil,
          extract: @escaping Extractor = { extractHistoricalStreams($0, deviceClockRef: $1, wallClockRef: $2,
                                                                     sessionOldestUnix: $3, sessionNewestUnix: $4) }) {
         self.store = store
@@ -169,7 +163,6 @@ final class Backfiller {
         self.onChunk = onChunk
         self.connectionActive = connectionActive
         self.connectionLog = connectionLog
-        self.firmwareLayout = firmwareLayout
         self.extract = extract
     }
 
@@ -276,18 +269,14 @@ final class Backfiller {
     private func finishChunk(unix: UInt32, trim: UInt32, endFrame: [UInt8]) async {
         guard let endData = Backfiller.endData(from: endFrame, family: family) else { return }
 
-        // #773: corrupt future-RTC detection. A HISTORY_END carries the strap's own clock; a genuine offload
-        // is always PAST-dated (it's banked history), so an end dated days into the future can only be a
-        // corrupt strap RTC. Surface it ONCE per session with a recovery hint so the cause (the strap clock,
-        // not a NOOP bug) is named and the fix (charge + reconnect re-syncs the RTC) is given. Observability
-        // only - the ack still proceeds and the #547 ingest gate already keeps the bad-dated rows out of the
-        // DB. The 0xFFFFFFFF sentinel above is a different state (it isn't a real date), so skip it here.
-        if trim != 0xFFFFFFFF, !loggedFutureRtc {
-            let wallNow = Int(Date().timeIntervalSince1970)
-            if Backfiller.isCorruptFutureRtc(endUnix: Int(unix), wallNowUnix: wallNow) {
-                loggedFutureRtc = true
-                log?(Backfiller.futureRtcLine(endUnix: Int(unix), wallNowUnix: wallNow))
-            }
+        // #150 forensics: trim=0xFFFFFFFF is the strap's "no valid flash cursor" sentinel — it has no
+        // banked history to hand over. Surface it once so a log reads as a clock/charge state on the
+        // strap, not a NOOP decode bug (retro-decode can't help here). The ack still proceeds below.
+        if trim == 0xFFFFFFFF, !loggedNoCursor {
+            loggedNoCursor = true
+            log?("Backfill: strap reported no flash cursor (trim=0xFFFFFFFF) — it has no banked history to offload. This is a clock/charge state on the strap, not a decode problem; fully charge it and reconnect so it starts banking.")
+            // Connection test mode: the no-cursor sentinel as a compact tagged line (gated zero-cost).
+            emitConnection(ConnectionTrace.noCursorLine())
         }
 
         let frames = chunk
@@ -323,9 +312,6 @@ final class Backfiller {
             if let v = parsed.lazy.compactMap({ $0.parsed["hist_version"]?.intValue }).first,
                loggedLayoutVersions.insert(v).inserted {
                 log?("Backfill: historical records use layout v\(v)")
-                // UNIVERSAL clock-drift: bank the layout so the export's universal clock-drift line is
-                // firmware-aware on every export (not only Connection mode). Unconditional observability.
-                firmwareLayout?(v)
                 // Connection test mode: the firmware layout as a compact tagged line. A layout that decoded
                 // a signature field (heart_rate / gravity_x / ppg_waveform) is decodable; otherwise the
                 // unmapped-version path below fires too. Gated zero-cost.
@@ -336,28 +322,6 @@ final class Backfiller {
                     }
                     return ConnectionTrace.firmwareLine(version: v, decodable: decodable)
                 }())
-            }
-            // SpO2 RE dump (PR #945, reimplemented): while the Connection test mode is on, dump a few FULL
-            // historical records + their mapped raw SpO2 channels so an offline pass can tell whether the
-            // strap banks a COMPUTED SpO2 (a byte tracking the WHOOP app's nightly %) vs only the raw
-            // red/IR ADC we already decode. Log-only and bounded per session across chunks (`spo2Dumped`,
-            // reset in begin); zero-cost when the mode is off (one Bool short-circuit). Only genuine
-            // historical records (a decoded `unix`) spend the sample budget - the strap's type-50 console
-            // frames carry no record bytes to correlate. Records dump whether or not they carry SpO2
-            // channels, so "nothing banked" is provable too. Never a user-facing number (never-fabricate;
-            // the #194 lesson). Twin of the Android Backfiller emit.
-            if spo2Dumped < Spo2ReTrace.maxSamples, connectionActive(), let connectionLog {
-                for (raw, p) in zip(frames, parsed) where spo2Dumped < Spo2ReTrace.maxSamples {
-                    guard let unix = p.parsed["unix"]?.intValue else { continue }
-                    connectionLog(Spo2ReTrace.recordLine(
-                        frame: raw,
-                        version: p.parsed["hist_version"]?.intValue,
-                        unix: unix,
-                        red: p.parsed["spo2_red"]?.intValue,
-                        ir: p.parsed["spo2_ir"]?.intValue,
-                        skinRaw: p.parsed["skin_temp_raw"]?.intValue))
-                    spo2Dumped += 1
-                }
             }
             // Diagnostic (#30): a historical record whose firmware version we don't have a field map for
             // bails out of decode entirely — no HR, no R-R, no GRAVITY — so sleep (which is gravity/
