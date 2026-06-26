@@ -21,25 +21,18 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.BuildConfig
 import com.noop.analytics.Baselines
 import com.noop.ble.PuffinExperiment
 import com.noop.ble.WhoopModel
-import com.noop.testcentre.CaptureAccumulator
-import com.noop.testcentre.CaptureKind
-import com.noop.testcentre.DisplayPerformanceMonitor
 import com.noop.testcentre.ReportReviewGate
 import com.noop.testcentre.TestBundleAssembler
 import com.noop.testcentre.TestCentre
@@ -49,7 +42,6 @@ import com.noop.testcentre.TestMode
 import com.noop.testcentre.TestModeRegistry
 import com.noop.testcentre.TestReportFlow
 import com.noop.testcentre.TestReportLink
-import kotlinx.coroutines.launch
 
 /**
  * Settings -> Test Centre (spec section 7), the Android twin of TestCentreView. Four sections: domain
@@ -62,44 +54,16 @@ import kotlinx.coroutines.launch
 fun TestCentreScreen(vm: AppViewModel) {
     val context = LocalContext.current
     val testCentre = remember { TestCentre.from(context) }
-    // CAPTURE-D: a UI scope to emit the data-volume line off the toggle-on path (a store read, so it can't
-    // run inline in the non-suspend onToggle).
-    val scope = rememberCoroutineScope()
 
     // The strap model the Settings #22 gate reads, mirrored here so the 5/MG block shows for a 5/MG only.
-    val live by vm.live.collectAsStateWithLifecycle()
     val selectedModelName = remember {
         NoopPrefs.of(context).getString("noop.selectedWhoopModel", null)
     }
-    // Match the Settings `showFiveMGControls` gate exactly: pref OR a live-detected 5/MG this session, so a
-    // 5/MG connected before its pref is written still sees the experimental block. (SettingsScreen.kt:346.)
-    val is5MG = selectedModelName == WhoopModel.WHOOP5_MG.name || live.whoop5Detected
+    val is5MG = selectedModelName == WhoopModel.WHOOP5_MG.name
 
     // A report awaiting the mandatory review-before-share gate (spec section 12). Non-null shows the
     // review dialog; confirming runs TestReportFlow.run.
     var pendingReport by remember { mutableStateOf<PendingReport?>(null) }
-
-    // The Display frame monitor follows the screen: if the Display mode was already on when the screen
-    // appears, (re)start it; always tear it down when the screen leaves so no Choreographer callback
-    // survives a navigation away. The mode flag stays on (the user's test is still active); the monitor
-    // resumes next time this screen is shown. This keeps the perpetual-callback contract: a callback
-    // exists only while the Test Centre is on screen with the Display mode on.
-    DisposableEffect(Unit) {
-        if (testCentre.active(TestDomain.DISPLAY)) {
-            // CAPTURE-D (#797): wire the data-volume provider so the monitor can emit ONE `dataVolume` line
-            // read STRAIGHT from the store (not the reactive caches), against the registry's active strap id.
-            DisplayPerformanceMonitor.dataVolumeProvider = { vm.repo.dataVolumeSnapshot(vm.activeStrapId) }
-            DisplayPerformanceMonitor.start(context) { line ->
-                vm.ble.externalLog(line, TestDomain.DISPLAY)
-            }
-        }
-        onDispose { DisplayPerformanceMonitor.stop() }
-    }
-    // CAPTURE-D: emit the data-volume line once when the Display mode is active on entry. Kept off the
-    // (non-suspend) DisposableEffect: the read hits the store, so it runs from a coroutine.
-    LaunchedEffect(Unit) {
-        if (testCentre.active(TestDomain.DISPLAY)) DisplayPerformanceMonitor.emitDataVolume()
-    }
 
     ScreenScaffold(
         title = "Test Centre",
@@ -117,30 +81,8 @@ fun TestCentreScreen(vm: AppViewModel) {
                         mode = mode,
                         active = testCentre.active(mode.domain),
                         startedAtSeconds = testCentre.startedAt(mode.domain),
-                        // #965: the shareable strap log the report exports, so the row's "K of N" is the
-                        // HONEST per-mode captured-day count (CaptureAccumulator), not an elapsed-clock proxy.
-                        // Recomputes with `live` (collected above) so the count updates as new days land.
-                        logText = vm.ble.exportLogText(),
                         onToggle = { on ->
                             if (on) testCentre.activate(mode.domain) else testCentre.deactivate(mode.domain)
-                            // Display & Performance owns a live frame monitor. It must run ONLY while the
-                            // mode is on: start it on toggle-on (wiring its sink to the redacting DISPLAY
-                            // log), tear it down on toggle-off so no Choreographer callback survives.
-                            // Zero-cost when off.
-                            if (mode.domain == TestDomain.DISPLAY) {
-                                if (on) {
-                                    // CAPTURE-D (#797): wire the data-volume provider (store-read, active id),
-                                    // start the monitor, then emit the upfront dataVolume line off a scope.
-                                    DisplayPerformanceMonitor.dataVolumeProvider =
-                                        { vm.repo.dataVolumeSnapshot(vm.activeStrapId) }
-                                    DisplayPerformanceMonitor.start(context) { line ->
-                                        vm.ble.externalLog(line, TestDomain.DISPLAY)
-                                    }
-                                    scope.launch { DisplayPerformanceMonitor.emitDataVolume() }
-                                } else {
-                                    DisplayPerformanceMonitor.stop()
-                                }
-                            }
                         },
                         onReport = {
                             // Launched (#1002): buildPending is now suspend (storage probe reads the store).
@@ -265,32 +207,17 @@ private fun TestModeRow(
     mode: TestMode,
     active: Boolean,
     startedAtSeconds: Long?,
-    logText: String,
     onToggle: (Boolean) -> Unit,
     onReport: () -> Unit,
 ) {
     var on by remember { mutableStateOf(active) }
     val elapsed = startedAtSeconds?.let { (System.currentTimeMillis() / 1000.0) - it }
-    // #965: HONEST per-mode captured-day count for a guided row (distinct days THIS mode produced its own
-    // trace on), read from the same log the report exports, so each active mode accumulates its OWN count
-    // instead of every guided row sharing one elapsed number. null for a toggle mode (no "K of N") / when off.
-    val capturedUnits: Int? =
-        if (on && mode.capture is CaptureKind.Guided) {
-            CaptureAccumulator.capturedDays(
-                domain = mode.domain,
-                reportText = logText,
-                tzOffsetSeconds =
-                    (java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000).toLong(),
-            )
-        } else {
-            null
-        }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(mode.title, style = NoopType.body, color = Palette.textPrimary)
                 Text(
-                    TestCentreLayout.statusText(mode, on, elapsed, capturedUnits),
+                    TestCentreLayout.statusText(mode, on, elapsed),
                     style = NoopType.footnote,
                     color = Palette.textSecondary,
                 )
@@ -440,9 +367,6 @@ private fun AdvancedCard(vm: AppViewModel, is5MG: Boolean) {
     val context = LocalContext.current
     val puffin = remember { PuffinExperiment.from(context) }
     var v2 by remember { mutableStateOf(puffin.experimentalSleepV2) }
-    // Re-hosted Continuous-HRV toggle, bound to the SAME NoopPrefs key (noop.continuousHrv) the Settings
-    // card uses, so flipping it here or there is one and the same setting (mirrors the iOS Test Centre).
-    var continuousHrv by remember { mutableStateOf(NoopPrefs.continuousHrv(context)) }
     var probes by remember { mutableStateOf(puffin.isEnabled) }
     var deepData by remember { mutableStateOf(puffin.isDeepDataEnabled) }
     var broadcast by remember { mutableStateOf(puffin.broadcastHr) }
@@ -455,11 +379,6 @@ private fun AdvancedCard(vm: AppViewModel, is5MG: Boolean) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ToggleRowTC("Experimental sleep staging (V2)", v2) {
                 v2 = it; puffin.experimentalSleepV2 = it
-            }
-            // Same write path as Settings: vm.setContinuousHrv persists noop.continuousHrv and re-applies
-            // keep-stream-for-data, so the live capture follows the toggle from either screen.
-            ToggleRowTC("Continuous HRV capture", continuousHrv) {
-                continuousHrv = it; vm.setContinuousHrv(it)
             }
             if (is5MG) {
                 ToggleRowTC("Try WHOOP 5/MG protocol probes", probes) {
