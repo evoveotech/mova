@@ -545,7 +545,7 @@ final class IntelligenceEngine: ObservableObject {
             nightlyRhrByDay[res.daily.day] = res.daily.restingHr.map(Double.init)
             nightlyRespByDay[res.daily.day] = res.daily.respRateBpm
             nightlySkinByDay[res.daily.day] = res.nightlySkinTempC
-            if let line = scan.rhrLine { diagnosticSink?(line) }
+            if let line = scan.rhrLine { diagnosticSink?(line, nil) }
             scoredNights.append((daily: res.daily, strain: res.strain, cachedSleep: res.cachedSleep,
                                  workouts: res.workouts, nightlySkin: res.nightlySkinTempC,
                                  sessionMotion: res.sessionMotionByStart))
@@ -702,25 +702,6 @@ final class IntelligenceEngine: ObservableObject {
             let tsmLog = daily.totalSleepMin.map { String(Int($0.rounded())) } ?? "nil"
             diagnosticSink?("sleep day=\(daily.day) totalSleepMin=\(tsmLog) "
                             + "matched=\(night.cachedSleep.count) source=\(source.logToken)", nil)
-            // ── CAPTURE-B: universal dayOwner self-diagnostic (#814/#799) ────────────────────────────────
-            // ONE line per scored day, tagged `.universal` so it rides EVERY Test Centre export regardless
-            // of which mode is on. It pins down the read/write split #814 is about: `readId` is the owner
-            // this day was actually read+scored from, `writeActiveId` is the registry's active id the
-            // Collector writes raw under; when they DIVERGE on a day with HR rows, the dashboard and the
-            // strap are reading two different namespaces. `hrRows` is the owner's HR-row count for the night
-            // window; `provenance` says what backed the day (strap-measured vs a WHOOP/Apple import).
-            // Counts + ids only (ids are local "my-whoop"/"whoop-…"/import tokens, no PII; LiveState also
-            // scrubs). Verbatim format so the export parser reads it.
-            // Gated on `.universal` (== any Test Centre mode active) so it rides every export but stays OFF
-            // the strap log in normal use, matching the sleep/recovery/steps emitters' call-site gate. The
-            // gate is one UserDefaults bool; the line is only built when it passes.
-            if universalTraceActive {
-                let owned = readOwnerByDay[daily.day]
-                diagnosticSink?(Self.dayOwnerLine(
-                    day: daily.day, readId: owned?.owner ?? regActiveId, writeActiveId: regActiveId,
-                    hrRows: owned?.hrRows ?? 0, importedWhoop: importedWhoopDays.contains(daily.day),
-                    importedApple: appleHealthDays.contains(daily.day)), .universal)
-            }
             dailies.append(daily.with(recovery: recovery, skinTempDevC: skinDev))
             if let rest = AnalyticsEngine.Rest.composite(daily: daily) {
                 restPoints.append(MetricPoint(day: daily.day, key: "sleep_performance", value: rest))
