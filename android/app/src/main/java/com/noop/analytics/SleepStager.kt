@@ -825,57 +825,6 @@ object SleepStager {
         // byte-identical to the untraced call. Default null = no work, byte-identical. Mirrors Swift.
         traceSink: ((String) -> Unit)? = null,
     ): List<DetectedSleep> {
-        // Test mode ONLY: a requested trace MUST run the live gate ladder so every verdict emits for THIS
-        // night — never a silent memo replay. The trace is side-effect-only (the returned list is
-        // byte-identical to the untraced call), so every real call still memoizes below. Mirrors the
-        // Swift detectSleep traceSink bypass (#707).
-        if (traceSink != null) {
-            return detectSleepUncached(hr, rr, resp, gravity, tzOffsetSeconds, wristOff,
-                bandSleepState, useSleepStagerV2, traceSink)
-        }
-        val key = DetectKey(
-            // Fold the three gravity axes SEPARATELY (raw IEEE-754 bits, like StagerCache.fingerprint)
-            // rather than quantising the x+y+z SUM: two different postures sharing a component sum must
-            // not alias. DELIBERATELY harder than the Swift key's summed quant — a fingerprint difference
-            // can only cost one platform an extra recompute, never change a value, so this is free
-            // collision hardening, not a parity break.
-            grav = streamFingerprint(gravity, { it.ts }) { s ->
-                var q = java.lang.Double.doubleToRawLongBits(s.x)
-                q = q * 1_000_003L + java.lang.Double.doubleToRawLongBits(s.y)
-                q = q * 1_000_003L + java.lang.Double.doubleToRawLongBits(s.z)
-                q
-            },
-            hr = streamFingerprint(hr, { it.ts }) { it.bpm.toLong() },
-            rr = streamFingerprint(rr, { it.ts }) { it.rrMs.toLong() },
-            resp = streamFingerprint(resp, { it.ts }) { it.raw.toLong() },
-            tz = tzOffsetSeconds,
-            wristOff = streamFingerprint(wristOff, { it.first }) { it.second },
-            band = streamFingerprint(bandSleepState, { it.first }) { it.second.toLong() },
-            v2 = useSleepStagerV2,
-        )
-        synchronized(detectCacheLock) { detectCache[key] }?.let { return copyDetected(it) }
-        // Compute OUTSIDE the lock (the Swift AnalyticsMemoCache does the same): a slow night never
-        // serialises another thread's lookup, and a racing duplicate compute just overwrites the entry
-        // with an identical value — benign, the function is deterministic.
-        val sessions = detectSleepUncached(hr, rr, resp, gravity, tzOffsetSeconds, wristOff,
-            bandSleepState, useSleepStagerV2, null)
-        synchronized(detectCacheLock) { detectCache[key] = copyDetected(sessions) }
-        return sessions
-    }
-
-    /** The unchanged detection + staging pipeline, split out verbatim so [detectSleep] can memoize in
-     *  front (#707 parity). Parameters are documented on the public wrapper. */
-    private fun detectSleepUncached(
-        hr: List<HrSample>,
-        rr: List<RrInterval>,
-        resp: List<RespSample>,
-        gravity: List<GravitySample>,
-        tzOffsetSeconds: Long,
-        wristOff: List<Pair<Long, Long>>,
-        bandSleepState: List<Pair<Long, Int>>,
-        useSleepStagerV2: Boolean,
-        traceSink: ((String) -> Unit)?,
-    ): List<DetectedSleep> {
         val grav = gravity.sortedBy { it.ts }
         if (grav.size < 2) return emptyList()
 
