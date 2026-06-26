@@ -55,6 +55,47 @@ object LogExport {
     }
 
     /**
+     * Pure zip builder (twin of Swift `FileExport.zipData`): write `entries` (in-zip name to bytes) into a
+     * single zip and return its bytes, or null if there are no entries. No file IO or UI so it is JVM
+     * unit-testable. EVERY entry must already be redacted by the caller (spec section 5.3).
+     */
+    fun zipEntries(entries: List<Pair<String, ByteArray>>): ByteArray? {
+        if (entries.isEmpty()) return null
+        val bos = java.io.ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(bos).use { zos ->
+            for ((name, data) in entries) {
+                zos.putNextEntry(java.util.zip.ZipEntry(name))
+                zos.write(data)
+                zos.closeEntry()
+            }
+        }
+        return bos.toByteArray()
+    }
+
+    /**
+     * Zip `entries` into one `.zip` under cache/logs (the FileProvider path) and fire the share chooser,
+     * returning the staged file or null. Twin of Swift `FileExport.exportBundle`. EVERY entry must already
+     * be redacted by the caller; the 20 MB cap is the assembler's job before this is called.
+     */
+    fun exportBundle(context: Context, entries: List<Pair<String, ByteArray>>, suggestedName: String): File? =
+        runCatching {
+            val bytes = zipEntries(entries) ?: return null
+            val dir = File(context.cacheDir, "logs").apply { mkdirs() }
+            val file = File(dir, suggestedName)
+            file.writeBytes(bytes)
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "application/zip"
+                putExtra(Intent.EXTRA_STREAM, fileUri(context, file))
+                putExtra(Intent.EXTRA_SUBJECT, suggestedName)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(send, "Share report bundle"))
+            file
+        }.onFailure {
+            Toast.makeText(context, "Couldn't export the bundle: ${it.message}", Toast.LENGTH_LONG).show()
+        }.getOrNull()
+
+    /**
      * Mirror the latest strap-log tail into the durable [StrapLogBuffer] (#510). Called from the same UI
      * actions that ship a log interactively, AND on demand by [DebugExportScheduler] before a scheduled
      * write, so the 24h rolling buffer that the background worker reads is kept current even though the
