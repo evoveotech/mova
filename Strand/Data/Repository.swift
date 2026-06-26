@@ -190,18 +190,6 @@ final class Repository: ObservableObject {
     /// the workout list the query returns.
     var workoutsLog: ((String) -> Void)?
 
-    /// The user's HRmax + sex, injected once by AppModel so the read path can BACKFILL a strap-native
-    /// workout's Effort (strain) on display when its stored value is nil (#961). Default nil (inert): tests
-    /// and non-prod inits skip the fill and take the byte-identical untraced path. A live/manual session can
-    /// end with strain nil (sparse live HR at save time on a 5/MG) while the DAY total already counted the
-    /// bout from the raw stream; the backend rescore (IntelligenceEngine.rescoreManualWorkouts) fills it on
-    /// the next analyze tick, but that can be up to a tick away. This lets the row show a real Effort the
-    /// instant the strap trace covers the window, recomputed from the SAME samples the graph/zones use, so
-    /// per-workout Effort can never read blank while the day total counted it. Honest: only filled when the
-    /// window is genuinely dense (the same minSamples gate the HR reconcile uses); never fabricated.
-    struct StrainProfile: Sendable { let hrMax: Double; let sex: String }
-    var strainProfile: StrainProfile?
-
     /// Emit one Workouts & GPS test-mode line iff the mode is on and a sink is wired. The cheap
     /// `TestCentre.active(.workouts)` gate is checked BEFORE `build()` runs, so the string is never
     /// constructed when the mode is off (the @autoclosure defers it).
