@@ -20,9 +20,21 @@ struct ReportReviewGate {
     /// surface, and is already PII-scrubbed by the assembler. Order is the natural bundle order. Empty
     /// string if there is nothing text-decodable to show.
     var previewText: String {
-        guard let report = entries.first(where: { $0.name == "report.txt" }),
-              let text = String(data: report.data, encoding: .utf8) else { return "" }
-        return text
+        let textBlocks = entries.compactMap { entry -> String? in
+            guard entry.name != "raw-capture.jsonl",
+                  let text = String(data: entry.data, encoding: .utf8) else { return nil }
+            return "=== \(entry.name) ===\n\(text)"
+        }.joined(separator: "\n\n")
+        // Binary attachments (the Display mode's screenshot.png, raw-capture.jsonl) are not text, so they
+        // cannot be shown inline. Name them so the review is honest about EVERYTHING in the bundle: the
+        // user sees that a screenshot is attached and can cancel if they don't want to share it.
+        let binaryNames = entries.compactMap { entry -> String? in
+            if entry.name == "raw-capture.jsonl" || entry.name == "screenshot.png" { return entry.name }
+            return String(data: entry.data, encoding: .utf8) == nil ? entry.name : nil
+        }
+        guard !binaryNames.isEmpty else { return textBlocks }
+        let note = "=== attached (not shown above) ===\n" + binaryNames.joined(separator: "\n")
+        return textBlocks.isEmpty ? note : textBlocks + "\n\n" + note
     }
 
     /// Explicit user confirmation: the only way the gate clears.
