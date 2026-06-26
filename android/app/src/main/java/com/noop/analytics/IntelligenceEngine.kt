@@ -175,55 +175,13 @@ object IntelligenceEngine {
         // Sleep & Rest test-mode trace sink (Test Centre E5). The analytics layer is Context-free, so the
         // Context-aware caller (AppViewModel / WhoopBleClient) reads TestCentre.active(SLEEP) and passes a
         // non-null sink ONLY when the mode is on, routing each line to the .sleep-tagged strap log. null (the
-        // default) = byte-identical default path , analyzeDay then runs its untraced staging. Mirrors the
+        // default) = byte-identical default path — analyzeDay then runs its untraced staging. Mirrors the
         // Swift sleepTraceActive wiring in IntelligenceEngine.swift.
         sleepTraceSink: ((String) -> Unit)? = null,
-        // Recovery (Charge) test-mode trace sink (Test Centre Group G). The analytics layer is Context-free,
-        // so the Context-aware caller (AppViewModel / WhoopBleClient) reads TestCentre.active(RECOVERY) and
-        // passes a non-null sink ONLY when the mode is on, routing each Charge term-breakdown line to the
-        // .recovery-tagged strap log. null (the default) = byte-identical default path; the Charge score is
-        // unchanged because the trace reuses RecoveryScorer.recovery verbatim. Mirrors the Swift
-        // recoveryTraceActive wiring in IntelligenceEngine.swift.
-        recoveryTraceSink: ((String) -> Unit)? = null,
-        // Steps test-mode trace sink (Test Centre). The analytics layer is Context-free, so the Context-aware
-        // caller (AppViewModel / WhoopBleClient) reads TestCentre.active(STEPS) and passes a non-null sink ONLY
-        // when the mode is on, routing each line to the .steps-tagged strap log. null (the default) =
-        // byte-identical default path: the trace recomputes the SAME wrap-aware @57 sum analyzeDay already did,
-        // and reuses StepsEstimateEngine.calibrate/estimate verbatim, so the steps total is unchanged. Mirrors
-        // the Swift stepsTraceActive wiring.
-        stepsTraceSink: ((String) -> Unit)? = null,
-        // CAPTURE-B universal diagnostic sink (Test Centre, domain .universal). When non-null, EACH scored
-        // day emits one verbatim `dayOwner day=… readId=… writeActiveId=… hrRows=… provenance=…` line so
-        // EVERY Test Centre export self-diagnoses the read-vs-write identity and the day's data provenance,
-        // byte-identical to the iOS lanes' format. null (the default) = zero lines, byte-identical default
-        // path. The Context-aware caller (AppViewModel) reads TestCentre.active(UNIVERSAL) and passes a
-        // non-null sink ONLY when any test mode is on, routing each line to the .universal-tagged strap log.
-        universalSink: ((String) -> Unit)? = null,
-        // Workouts & GPS test-mode trace sink (Test Centre, #975). Context-free layer, so the caller reads
-        // TestCentre.active(WORKOUTS) and passes a non-null sink ONLY when the mode is on, routing each
-        // detected-bout persist/drop decision to the .workouts-tagged strap log. null (the default) =
-        // byte-identical default path (no lines). Mirrors the Swift workoutsTraceActive wiring.
-        workoutsTraceSink: ((String) -> Unit)? = null,
     ): List<Computed> = withContext(Dispatchers.Default) {
-        // Serialise the whole pass so overlapping callers never run two rescores in parallel (see
-        // [analyzeGate]). The heavy scoring already ran off the caller's thread via withContext above; the
-        // lock is held only for this engine's own passes, never across an unrelated suspension.
-        analyzeGate.withLock {
-            val (out, healed) = analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride,
-                nowSeconds, ownerSource, manualStepCoefficient, persistStepsCalibration, baselineEpoch,
-                recoveryEpoch, diag, useExperimentalSleepV2, sleepTraceSink, recoveryTraceSink, stepsTraceSink,
-                universalSink, workoutsTraceSink)
-            if (healed == 0) out
-            // #899 heal re-pass: the pass above deleted overlapping duplicate sleep sessions AFTER its days
-            // were scored, and the read-side dedup those days consumed had no bank-recency witness (the fresh
-            // detections weren't banked yet), so its survivor can differ from the heal's. ONE bounded re-pass
-            // re-scores the window against the cleaned store; its own heal then finds nothing (the duplicates
-            // are gone), so this can never loop. Mirrors the Swift pendingForcedRescore re-arm.
-            else analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride,
-                nowSeconds, ownerSource, manualStepCoefficient, persistStepsCalibration, baselineEpoch,
-                recoveryEpoch, diag, useExperimentalSleepV2, sleepTraceSink, recoveryTraceSink, stepsTraceSink,
-                universalSink, workoutsTraceSink).first
-        }
+        analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride, nowSeconds,
+            ownerSource, manualStepCoefficient, persistStepsCalibration, baselineEpoch, recoveryEpoch, diag,
+            useExperimentalSleepV2, sleepTraceSink)
     }
 
     /** History span for the one-shot Effort rescore , large enough to cover any real wear history,
@@ -287,30 +245,11 @@ object IntelligenceEngine {
         // each scored day threads it into AnalyticsEngine.analyzeDay so detectSleep's gate trace + the Rest
         // sub-score line forward line-by-line to the .sleep-tagged strap log. Mirrors Swift.
         sleepTraceSink: ((String) -> Unit)? = null,
-        // Recovery (Charge) test-mode trace sink (Test Centre Group G). null = byte-identical default; when
-        // non-null each scored night emits its Charge term-breakdown to the .recovery-tagged strap log via
-        // RecoveryScorerTrace.recoveryTrace, whose score is RecoveryScorer.recovery verbatim. Mirrors Swift.
-        recoveryTraceSink: ((String) -> Unit)? = null,
-        // Steps test-mode trace sink (Test Centre). null = byte-identical default; when non-null each scored
-        // day emits its 5/MG raw-counter trace and (after the fit) the WHOOP-4 calibration trace to the
-        // .steps-tagged strap log. The trace recomputes the SAME wrap-aware sum + reuses calibrate verbatim,
-        // so the steps total is unchanged. Mirrors Swift.
-        stepsTraceSink: ((String) -> Unit)? = null,
-        // CAPTURE-B universal diagnostic sink. null = byte-identical default (no lines); when non-null each
-        // scored day emits the verbatim `dayOwner …` line. See the public overload's doc.
-        universalSink: ((String) -> Unit)? = null,
-        // Workouts & GPS test-mode trace sink (#975). null = byte-identical default (no lines); when non-null
-        // each detected bout emits a `detectedBout verdict=persisted|droppedOverlap …` line to the .workouts-
-        // tagged strap log, so an "auto workout appeared then vanished" is explainable from an export. Swift twin.
-        workoutsTraceSink: ((String) -> Unit)? = null,
-        // #899 heal re-pass: the second component of the return is how many overlapping duplicate sleep
-        // sessions the heal below deleted this pass. The public wrapper re-runs ONCE when it is non-zero
-        // so the affected days re-score against the cleaned store.
-    ): Pair<List<Computed>, Int> {
-        val hrvCfg = Baselines.metricCfg["hrv"] ?: return emptyList<Computed>() to 0
-        val rhrCfg = Baselines.metricCfg["resting_hr"] ?: return emptyList<Computed>() to 0
-        val skinCfg = Baselines.metricCfg["skin_temp"] ?: return emptyList<Computed>() to 0
-        val respCfg = Baselines.metricCfg["resp"] ?: return emptyList<Computed>() to 0
+    ): List<Computed> {
+        val hrvCfg = Baselines.metricCfg["hrv"] ?: return emptyList()
+        val rhrCfg = Baselines.metricCfg["resting_hr"] ?: return emptyList()
+        val skinCfg = Baselines.metricCfg["skin_temp"] ?: return emptyList()
+        val respCfg = Baselines.metricCfg["resp"] ?: return emptyList()
 
         val computedId = importedDeviceId + "-noop"
 
