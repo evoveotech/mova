@@ -547,6 +547,33 @@ final class AppModel: ObservableObject {
         live.append(log: build(), domain: .workouts)
     }
 
+    /// The gated sink the import handlers pass to the importers for the Import & Data Ingest test mode.
+    /// Returns nil when the mode is off, so the importer takes its byte-identical untraced path (it builds
+    /// no trace line and captures nothing extra); returns a `@Sendable` closure that hops the batch of
+    /// already-redacted lines to the main actor (LiveState is @MainActor) and appends them, tagged
+    /// `.dataImport`, in order, when the mode is on. The importer runs nonisolated, so the main-actor hop
+    /// keeps the append race-free. One UserDefaults bool read decides whether any of this runs.
+    private func importTraceSink() -> (@Sendable ([String]) -> Void)? {
+        guard TestCentre.active(.dataImport) else { return nil }
+        return { [weak self] lines in
+            Task { @MainActor in
+                guard let self else { return }
+                for line in lines { self.live.append(log: line, domain: .dataImport) }
+            }
+        }
+    }
+
+    /// Emit the file-meta line for an import run (detected kind + extension + size BUCKET, never the path or
+    /// name), tagged `.dataImport`, iff the mode is on. Called by the handlers that have the materialized
+    /// URL. The size is bucketed inside `ImportTrace`, so no byte-exact size or filename leaves the device.
+    private func emitImportFileMeta(kind: DataSourceKind, url: URL) {
+        guard TestCentre.active(.dataImport) else { return }
+        let ext = url.pathExtension
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? -1
+        live.append(log: ImportTrace.fileMetaLine(sourceKind: kind, ext: ext, sizeBytes: size),
+                    domain: .dataImport)
+    }
+
     /// Persist the in-flight manual workout to `UserDefaults` so it survives the app being killed mid-
     /// session (#529). Called on start + each captured sample. A no-op when nothing is running. Apple has
     /// no GPS-route session, so every manual workout is the "non-GPS" case and gets this durability ,
