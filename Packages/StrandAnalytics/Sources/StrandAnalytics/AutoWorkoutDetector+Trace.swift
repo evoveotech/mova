@@ -154,31 +154,9 @@ public enum WorkoutsTrace {
 
     /// A GPS-fix-progress line: the raw fixes seen, how many the accuracy / speed filter accepted, and the
     /// running distance. So a route that under-records (a weak signal, a denied permission) is visible.
-    ///
-    /// `rawFixes` is OPTIONAL: macOS sees the pre-filter raw stream and passes a real count, so the line can
-    /// show a true accept rate. Android's LocationTracker pre-filters upstream, so the raw count is NOT
-    /// available at the GpsSession seam (every fix here is already accepted); it passes nil and the line
-    /// renders `rawFixes=n/a` rather than implying an accept rate the platform cannot actually measure.
-    public static func gpsLine(rawFixes: Int?, acceptedPoints: Int, distanceM: Double) -> String {
-        "gps rawFixes=\(rawFixes.map(String.init) ?? "n/a") accepted=\(acceptedPoints) "
+    public static func gpsLine(rawFixes: Int, acceptedPoints: Int, distanceM: Double) -> String {
+        "gps rawFixes=\(rawFixes) accepted=\(acceptedPoints) "
             + "distanceM=\(Int(distanceM.rounded())) (filter: accuracy+speed gate)"
-    }
-
-    /// An engine detected-bout decision line: the IntelligenceEngine derives a workout bout from the raw HR
-    /// stream, then either PERSISTS it (source "-noop", sport "detected") or DROPS it because it overlaps a
-    /// real session the user already logged (manual / imported), so the same bout is never counted twice.
-    /// This is the "auto workout appeared then vanished" seam (#975): a bout can persist on one pass then be
-    /// dropped on the next once the manual row lands, and without this line the export shows NO workouts
-    /// trace for the auto path at all. `verdict` is "persisted" / "droppedOverlap"; `durMin` is the whole-
-    /// minute bout length; on a drop, `overlapSource` names the real row it collided with. No PII (a source
-    /// label + minutes + bpm only). Mirrors the Kotlin `WorkoutsTrace.detectedBoutLine`.
-    public static func detectedBoutLine(verdict: String,
-                                        durMin: Int,
-                                        avgBpm: Int,
-                                        overlapSource: String? = nil) -> String {
-        var line = "detectedBout verdict=\(verdict) durMin=\(durMin) avgBpm=\(avgBpm)"
-        if let overlapSource { line += " overlapSource=\(overlapSource)" }
-        return line
     }
 
     /// A cross-source dedup decision line: two same-activity rows from different sources were collapsed to
