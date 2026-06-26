@@ -163,6 +163,7 @@ private enum class Destination(
     Notifications("notifications", "Notifications", Icons.Filled.Notifications),
     Support("support", "Support", Icons.Filled.Tune),
     Settings("settings", "Settings", Icons.Filled.Settings),
+    TestCentre("test_centre", "Test Centre", Icons.Filled.BugReport),
 
     // The "More" tab: its own navigated page (mirroring the iOS More tab) that hosts the full
     // grouped destination list. It is NOT itself in any [DrawerGroup] — it's the door to them.
