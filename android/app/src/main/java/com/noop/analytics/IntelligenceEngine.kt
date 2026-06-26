@@ -148,7 +148,7 @@ object IntelligenceEngine {
         // Sleep & Rest test-mode trace sink (Test Centre E5). The analytics layer is Context-free, so the
         // Context-aware caller (AppViewModel / WhoopBleClient) reads TestCentre.active(SLEEP) and passes a
         // non-null sink ONLY when the mode is on, routing each line to the .sleep-tagged strap log. null (the
-        // default) = byte-identical default path — analyzeDay then runs its untraced staging. Mirrors the
+        // default) = byte-identical default path , analyzeDay then runs its untraced staging. Mirrors the
         // Swift sleepTraceActive wiring in IntelligenceEngine.swift.
         sleepTraceSink: ((String) -> Unit)? = null,
     ): List<Computed> = withContext(Dispatchers.Default) {
@@ -896,7 +896,7 @@ object IntelligenceEngine {
         // detected twin. Sleep has no delete-reinsert pass (unlike dailyMetric/workout), so this IS the
         // idempotency guard for the edited case. Overlap uses the edit's EFFECTIVE window. (#318)
         val editedWindows = editedRows.map { it.effectiveStartTs to it.endTs }
-        // #33: also drop any re-detected night the user has DELETED: a dismissedSleep tombstone keeps it
+        // #33: also drop any re-detected night the user has DELETED , a dismissedSleep tombstone keeps it
         // from regenerating, mirroring the dismissedWorkout guard. Overlap (not exact startTs) because a
         // re-detected onset drifts as more raw data arrives.
         // #65 3A: dismissedSleeps now reads the UNION of the imported + computed ids, so a tombstone
