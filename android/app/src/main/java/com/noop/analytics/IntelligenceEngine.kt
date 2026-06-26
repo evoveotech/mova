@@ -158,10 +158,17 @@ object IntelligenceEngine {
         // unchanged because the trace reuses RecoveryScorer.recovery verbatim. Mirrors the Swift
         // recoveryTraceActive wiring in IntelligenceEngine.swift.
         recoveryTraceSink: ((String) -> Unit)? = null,
+        // Steps test-mode trace sink (Test Centre). The analytics layer is Context-free, so the Context-aware
+        // caller (AppViewModel / WhoopBleClient) reads TestCentre.active(STEPS) and passes a non-null sink ONLY
+        // when the mode is on, routing each line to the .steps-tagged strap log. null (the default) =
+        // byte-identical default path: the trace recomputes the SAME wrap-aware @57 sum analyzeDay already did,
+        // and reuses StepsEstimateEngine.calibrate/estimate verbatim, so the steps total is unchanged. Mirrors
+        // the Swift stepsTraceActive wiring.
+        stepsTraceSink: ((String) -> Unit)? = null,
     ): List<Computed> = withContext(Dispatchers.Default) {
         analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride, nowSeconds,
             ownerSource, manualStepCoefficient, persistStepsCalibration, baselineEpoch, recoveryEpoch, diag,
-            useExperimentalSleepV2, sleepTraceSink, recoveryTraceSink)
+            useExperimentalSleepV2, sleepTraceSink, recoveryTraceSink, stepsTraceSink)
     }
 
     /** History span for the one-shot Effort rescore , large enough to cover any real wear history,
@@ -229,6 +236,11 @@ object IntelligenceEngine {
         // non-null each scored night emits its Charge term-breakdown to the .recovery-tagged strap log via
         // RecoveryScorerTrace.recoveryTrace, whose score is RecoveryScorer.recovery verbatim. Mirrors Swift.
         recoveryTraceSink: ((String) -> Unit)? = null,
+        // Steps test-mode trace sink (Test Centre). null = byte-identical default; when non-null each scored
+        // day emits its 5/MG raw-counter trace and (after the fit) the WHOOP-4 calibration trace to the
+        // .steps-tagged strap log. The trace recomputes the SAME wrap-aware sum + reuses calibrate verbatim,
+        // so the steps total is unchanged. Mirrors Swift.
+        stepsTraceSink: ((String) -> Unit)? = null,
     ): List<Computed> {
         val hrvCfg = Baselines.metricCfg["hrv"] ?: return emptyList()
         val rhrCfg = Baselines.metricCfg["resting_hr"] ?: return emptyList()
@@ -428,13 +440,7 @@ object IntelligenceEngine {
             // wrap-aware deltas + dropped deltas), tagged .steps. Only when the mode is on (the sink is
             // non-null), so the default path emits zero .steps lines. The trace recomputes the SAME
             // wrap-aware sum analyzeDay just ran over the SAME `daySteps`, so the steps total is unchanged.
-            //
-            // #810: GUARD on daySteps being non-empty. A WHOOP 4.0 sends no raw step counter, so its
-            // `daySteps` is empty and the raw-counter trace is the wrong path (its steps are
-            // motion-estimated, surfaced by the calibration/estimate trace below). Skipping the call here
-            // stops the 4.0 export carrying a "counterSamples=0 ... need >=2" line that read as broken; a
-            // 5/MG always banks counter rows so this never suppresses its real trace.
-            if (stepsTraceSink != null && daySteps.isNotEmpty()) {
+            if (stepsTraceSink != null) {
                 for (line in StepsEstimateEngineTrace.rawCounterTrace(
                     daySteps = daySteps, dayKey = day, tzOffsetSeconds = tzOffsetSeconds,
                     ticksPerStep = profile.stepTicksPerStep,

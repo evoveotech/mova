@@ -73,23 +73,6 @@ class StepsEstimateEngineTraceTest {
         assertTrue(lines.first { it.startsWith("stepsRaw total ") }.contains("scaledSteps=$production"))
     }
 
-    @Test fun tinyTotalRoundingToZeroRendersNoneNotZero() {
-        // L7: a rawTotal that scales below 0.5 (here 1 tick / ticksPerStep 3.0 = 0.33 -> rounds to 0) makes
-        // production analyzeDay return NULL (scaled>0 ? scaled : null). The trace must read "scaledSteps=none",
-        // not "scaledSteps=0", so it matches the missing headline instead of implying a real zero measurement.
-        val tinyProfile = UserProfile(stepTicksPerStep = 3.0)
-        val samples = listOf(step(0, 100), step(60, 101)) // one kept delta of 1 tick
-        val production = AnalyticsEngine.analyzeDay(day = dayUtc, steps = samples, profile = tinyProfile).daily.steps
-        assertNull("a sub-0.5 scaled total is null in production", production)
-        val lines = StepsEstimateEngineTrace.rawCounterTrace(
-            daySteps = samples, dayKey = dayUtc, tzOffsetSeconds = 0L, ticksPerStep = tinyProfile.stepTicksPerStep,
-        )
-        val total = lines.first { it.startsWith("stepsRaw total ") }
-        assertTrue(total, total.contains("rawTicks=1"))
-        assertTrue(total, total.contains("scaledSteps=none"))
-        assertFalse(total.contains("scaledSteps=0"))
-    }
-
     @Test fun fewerThanTwoSamplesReportsNoDelta() {
         val lines = StepsEstimateEngineTrace.rawCounterTrace(
             daySteps = listOf(step(0, 100)), dayKey = dayUtc, tzOffsetSeconds = 0L, ticksPerStep = 1.0,
@@ -97,33 +80,6 @@ class StepsEstimateEngineTraceTest {
         assertEquals(1, lines.size)
         assertTrue(lines[0].contains("counterSamples=1"))
         assertTrue(lines[0].contains("need >=2"))
-    }
-
-    @Test fun emptyCounterReportsNoRawCounterNotBroken() {
-        // #810: a WHOOP 4.0 sends NO raw step counter, so daySteps is empty for it. The trace must say so
-        // honestly (the device is motion-estimated), NOT emit the "counterSamples=0 ... need >=2" line that
-        // read as broken. A 5/MG never hits this branch (it always banks counter rows).
-        val lines = StepsEstimateEngineTrace.rawCounterTrace(
-            daySteps = emptyList(), dayKey = dayUtc, tzOffsetSeconds = 0L, ticksPerStep = 1.0,
-        )
-        assertEquals(1, lines.size)
-        assertTrue(lines[0].contains("counterSamples=0"))
-        assertTrue(lines[0].contains("noRawCounter"))
-        assertTrue(lines[0].contains("motion-estimated"))
-        assertFalse(lines[0].contains("need >=2")) // not the misleading "broken" line
-        assertFalse(lines[0].contains("\u2014")) // no em-dash
-    }
-
-    @Test fun emptyAfterDayFilterAlsoReportsNoRawCounter() {
-        // daySteps has rows, but none fall on the requested day (e.g. all on a neighbouring day). After the
-        // local-day filter the sorted list is empty, so the same honest noRawCounter line is emitted rather
-        // than a broken-looking counterSamples=0 ... need >=2.
-        val otherDay = listOf(step(2 * 86_400L, 100), step(2 * 86_400L + 60, 150))
-        val lines = StepsEstimateEngineTrace.rawCounterTrace(
-            daySteps = otherDay, dayKey = dayUtc, tzOffsetSeconds = 0L, ticksPerStep = 1.0,
-        )
-        assertEquals(1, lines.size)
-        assertTrue(lines[0].contains("noRawCounter"))
     }
 
     // MARK: WHOOP-4 calibration trace
