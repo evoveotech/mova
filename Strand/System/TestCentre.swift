@@ -12,7 +12,6 @@ public enum TestCentre {
     // names (see migrate()), so no user loses a setting.
     private static let activePrefix = "testcentre.active."          // + domain.id  -> Bool
     private static let startedPrefix = "testcentre.startedAt."      // + domain.id  -> Double (unix)
-    private static let guidedTargetPrefix = "testcentre.target."    // + domain.id  -> Int (nights/days)
     private static let answersPrefix = "testcentre.answers."        // + domain.id  -> [String:String] (Data)
     private static let migratedKey = "testcentre.migrated.v1"
 
@@ -47,16 +46,6 @@ public enum TestCentre {
         return t > 0 ? Date(timeIntervalSince1970: t) : nil
     }
 
-    /// The guided capture target (nights for Sleep, days for Battery), 0 when unset. Read-through of
-    /// the single namespace; the guided flow (Group E/F) writes it via `setGuidedTarget`.
-    public static func guidedTarget(_ d: TestDomain) -> Int {
-        UserDefaults.standard.integer(forKey: guidedTargetPrefix + d.id)
-    }
-
-    @MainActor public static func setGuidedTarget(_ count: Int, for d: TestDomain) {
-        UserDefaults.standard.set(count, forKey: guidedTargetPrefix + d.id)
-    }
-
     public static func answers(_ d: TestDomain) -> [String: String] {
         guard let data = UserDefaults.standard.data(forKey: answersPrefix + d.id),
               let m = try? JSONDecoder().decode([String: String].self, from: data) else { return [:] }
@@ -67,30 +56,6 @@ public enum TestCentre {
         if let data = try? JSONEncoder().encode(m) {
             UserDefaults.standard.set(data, forKey: answersPrefix + d.id)
         }
-    }
-
-    // MARK: - All-time drained-rows tally (#990)
-
-    /// Key for the ALL-TIME drained (persisted) row counter. Sits in the testcentre.* namespace because
-    /// the Connection readout is its consumer, but it accrues UNCONDITIONALLY (the Backfiller's session
-    /// summary is not test-mode gated), so it answers "has this install ever drained anything" across
-    /// sessions - the #990 ask: the per-session counter resets on every reconnect, so a strap stuck in a
-    /// pull-restart loop looked like it never progressed even when rows were landing.
-    private static let cumulativeDrainedKey = "testcentre.cumulativeDrainedRows"
-
-    /// Fold one session's drained rows into the persisted all-time tally. Called from the LiveState log
-    /// sink when the Backfiller's "session persisted N rows" summary lands (the single emit point), so
-    /// no BLE-path code needs a new seam. `nonisolated` - a UserDefaults read-modify-write only.
-    public nonisolated static func noteDrainedRows(_ rows: Int) {
-        guard rows > 0 else { return }
-        let d = UserDefaults.standard
-        d.set(d.integer(forKey: cumulativeDrainedKey) + rows, forKey: cumulativeDrainedKey)
-    }
-
-    /// The all-time drained-rows tally (0 before anything ever drained). The Connection readout shows it
-    /// beside the per-session count (#990).
-    public nonisolated static func cumulativeDrainedRows() -> Int {
-        UserDefaults.standard.integer(forKey: cumulativeDrainedKey)
     }
 
     /// One-time migration: fold the scattered @AppStorage / PuffinExperiment / ScheduledDebugExport keys
