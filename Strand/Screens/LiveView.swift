@@ -775,86 +775,22 @@ private struct LiveHeartReadout: View {
                             .padding(.top, NoopMetrics.space1)
                     }
                 }
-                .allowsHitTesting(false)   // taps fall through to the vessel → splash
-            }
-            .frame(width: 210, height: 210)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(displayHR.map { "Heart rate \($0) beats per minute" } ?? "Heart rate not available")
-            Text(signalTrustSummary)
-                .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textTertiary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity)
-        .onAppear { rollTo(displayHR) }
-        .onChangeCompat(of: displayHR) { rollTo($0) }
-    }
 
-    /// Roll the count-up numeral to the new HR, matching the vessel's fill animation.
-    private func rollTo(_ v: Int?) {
-        guard let v else { shown = 0; return }
-        withAnimation(.easeOut(duration: 0.6)) { shown = Double(v) }
-    }
-
-    private var signalTrustSummary: String {
-        if activeConnection && live.encryptedBond { return String(localized: "Encrypted stream: deep controls and history sync available.") }
-        if activeConnection { return String(localized: "Live heart rate is flowing; full strap controls need an encrypted bond.") }
-        if live.connected { return String(localized: "Connected, waiting for a streaming state.") }
-        // The actionable "Scan and connect…" CTA now lives in `offlineConnectCallout` above the fold, so
-        // this caption stays a calm empty-state descriptor rather than a second, competing CTA.
-        return String(localized: "Live heart rate appears here once a strap is connected.")
-    }
-}
-
-/// The console centrepiece's physiology half: the live R-R thread/tube, rolling RMSSD, and the
-/// R-R / Frame / Event proof tiles. Owns LiveState so the ~1 Hz R-R / frame notifies re-render only
-/// this leaf, never the whole console.
-private struct LivePhysiology: View {
-    @EnvironmentObject private var live: LiveState
-
-    private var activeConnection: Bool { live.connected && live.bonded }
-
-    /// The liquid heart pink (matches LiquidThread's default + the mockup #ff6b81).
-    private let liquidHeart = Color(.sRGB, red: 1, green: 107 / 255, blue: 129 / 255, opacity: 1)
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: NoopMetrics.space4) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("LIVE PHYSIOLOGY")
-                        .font(StrandFont.overline)
-                        .tracking(StrandFont.overlineTracking)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                    Text(connectionModeDetail)
-                        .font(StrandFont.headline)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                }
-                Spacer()
-                if let rmssd = rollingRMSSD {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text("RMSSD")
-                            .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.textTertiary)
-                        Text("\(Int(rmssd.rounded())) ms")
-                            .font(StrandFont.number(24))
-                            .foregroundStyle(StrandPalette.metricCyan)
+                // Users look on Live first when something's wrong (#507/#509), so link straight into the
+                // Test Centre diagnostic home, one tap from the log.
+                Divider().overlay(StrandPalette.hairline)
+                NavigationLink(destination: TestCentreView()) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "testtube.2").foregroundStyle(StrandPalette.accent)
+                        Text("Open Test Centre to report a bug").font(StrandFont.mono)
+                            .foregroundStyle(StrandPalette.accent)
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundStyle(StrandPalette.textSecondary)
                     }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("Rolling RMSSD \(Int(rmssd.rounded())) milliseconds")
+                    .contentShape(Rectangle())
                 }
-            }
-            rrTrace
-            HStack(spacing: NoopMetrics.gap) {
-                // Offline: show a muted "Offline" word (dimmed to textTertiary) instead of three bare
-                // accent-coloured em-dashes that read as broken live readouts. Once there's an active
-                // stream the real values (and their cyan/green/amber accents) return.
-                proofMetric("R-R", activeConnection ? rrSummary : String(localized: "Offline"),
-                            StrandPalette.metricCyan, offline: !activeConnection)
-                proofMetric(String(localized: "Frame"), activeConnection ? (live.lastFrameType ?? "—") : String(localized: "Offline"),
-                            StrandPalette.accent, offline: !activeConnection)
-                proofMetric(String(localized: "Event"), activeConnection ? (live.lastEvent ?? "—") : String(localized: "Offline"),
-                            StrandPalette.statusWarning, offline: !activeConnection)
+                .buttonStyle(.plain)
+                .accessibilityLabel("Open Test Centre")
             }
         }
     }
