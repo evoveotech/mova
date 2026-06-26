@@ -157,16 +157,9 @@ object WorkoutsTrace {
         return sb.toString()
     }
 
-    /**
-     * A GPS-fix-progress line: raw fixes seen, how many the filter accepted, and the running distance.
-     *
-     * [rawFixes] is OPTIONAL: macOS sees the pre-filter raw stream and passes a real count so the line shows
-     * a true accept rate. Android's LocationTracker pre-filters upstream, so the raw count is NOT available
-     * at the GpsSession seam (every fix here is already accepted); it passes null and the line renders
-     * `rawFixes=n/a` rather than implying an accept rate the platform cannot measure. Mirrors Swift gpsLine.
-     */
-    fun gpsLine(rawFixes: Int?, acceptedPoints: Int, distanceM: Double): String =
-        "gps rawFixes=${rawFixes?.toString() ?: "n/a"} accepted=$acceptedPoints " +
+    /** A GPS-fix-progress line: raw fixes seen, how many the filter accepted, and the running distance. */
+    fun gpsLine(rawFixes: Int, acceptedPoints: Int, distanceM: Double): String =
+        "gps rawFixes=$rawFixes accepted=$acceptedPoints " +
             "distanceM=${Math.round(distanceM)} (filter: accuracy+speed gate)"
 
     /** A cross-source dedup decision line: two same-activity rows collapsed to the richer one. */
@@ -179,25 +172,6 @@ object WorkoutsTrace {
     ): String =
         "dedup sport=$sportKey kept=$keptSource(richness=$keptRichness) " +
             "dropped=$droppedSource(richness=$droppedRichness) (same activity, richer kept)"
-
-    /**
-     * An engine detected-bout decision line (#975): the IntelligenceEngine derives a bout from raw HR then
-     * either PERSISTS it (source "-noop", sport "detected") or DROPS it because it overlaps a real logged
-     * session (manual / imported), so the same bout is never counted twice. `verdict` is "persisted" /
-     * "droppedOverlap" / "droppedShadow"; `durMin` is the whole-minute bout length; on a drop, `overlapSource`
-     * names the real row it collided with. No PII (a source label + minutes + bpm only). Swift twin
-     * AutoWorkoutDetector.detectedBoutLine.
-     */
-    fun detectedBoutLine(
-        verdict: String,
-        durMin: Int,
-        avgBpm: Int,
-        overlapSource: String? = null,
-    ): String {
-        var line = "detectedBout verdict=$verdict durMin=$durMin avgBpm=$avgBpm"
-        if (overlapSource != null) line += " overlapSource=$overlapSource"
-        return line
-    }
 }
 
 /**
