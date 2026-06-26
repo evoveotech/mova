@@ -1,7 +1,6 @@
 import SwiftUI
 import StrandDesign
 import StrandAnalytics
-import StrandImport
 
 /// Settings -> Test Centre. The single home for every diagnostic, log and test control (spec section 7).
 ///
@@ -179,20 +178,6 @@ struct TestCentreView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                // M3 (#812): the mobile copy fallback, now visible. If the user cannot attach the .zip in
-                // the GitHub composer, this pastes the redacted report into the clipboard to drop straight
-                // into the issue. Only appears after a confirmed share on the path that offers it.
-                if let reportText = report.copyableReport {
-                    Button {
-                        PlatformPasteboard.copy(reportText)
-                    } label: {
-                        Label("Copy report.txt", systemImage: "doc.on.clipboard")
-                            .font(StrandFont.subhead)
-                    }
-                    .buttonStyle(.bordered)
-                    .accessibilityLabel("Copy the redacted report to the clipboard")
-                }
-
                 Divider().overlay(StrandPalette.hairline)
 
                 // Scheduled daily auto-export, the same ScheduledDebugExport reads/writes as the Settings
@@ -341,7 +326,6 @@ private struct TestModeRow: View {
     let mode: TestMode
     @ObservedObject var report: TestCentreReport
     @EnvironmentObject var live: LiveState
-    @EnvironmentObject var model: AppModel
     @State private var on: Bool = false
 
     private var elapsed: Double? {
@@ -365,46 +349,11 @@ private struct TestModeRow: View {
                     .accessibilityLabel("\(mode.title) test mode")
                     .onChangeCompat(of: on) { isOn in
                         if isOn { TestCentre.activate(mode.domain) } else { TestCentre.deactivate(mode.domain) }
-                        // Display & Performance owns a live frame monitor. It must run ONLY while the mode
-                        // is on: start it on toggle-on (after wiring its sink to the redacting .display
-                        // log), tear it down on toggle-off so no display link survives. Zero-cost when off.
-                        if mode.domain == .display {
-                            if isOn { startDisplayMonitor() } else { DisplayPerformanceMonitor.shared.stop() }
-                        }
                     }
             }
             Text(mode.blurb)
                 .font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
-            // Live readout (Group E/F): the per-mode panel binding the registry's liveReadout ids. Shown
-            // only while the mode is on, so an inactive row stays compact.
-            if on, mode.domain == .sleep {
-                SleepReadoutPanel(live: live)
-            }
-            if on, mode.domain == .battery {
-                BatteryReadoutPanel(live: live)
-            }
-            if on, mode.domain == .connection {
-                ConnectionReadoutPanel(live: live)
-            }
-            if on, mode.domain == .recovery {
-                RecoveryReadoutPanel(live: live)
-            }
-            if on, mode.domain == .hrv {
-                HrvReadoutPanel(live: live)
-            }
-            if on, mode.domain == .steps {
-                StepsReadoutPanel(live: live)
-            }
-            if on, mode.domain == .workouts {
-                WorkoutsReadoutPanel(live: live)
-            }
-            if on, mode.domain == .dataImport {
-                ImportReadoutPanel(live: live)
-            }
-            if on, mode.domain == .display {
-                DisplayReadoutPanel(live: live)
-            }
             HStack {
                 Spacer()
                 Button("Report") { report.start(mode: mode, live: live) }
@@ -412,223 +361,7 @@ private struct TestModeRow: View {
                     .accessibilityLabel("Report a \(mode.title) bug")
             }
         }
-        .onAppear {
-            on = TestCentre.active(mode.domain)
-            // If the Display mode was already on when the screen appears, (re)start its frame monitor and
-            // wire the sink, so a monitor that was torn down (e.g. the screen left and came back) resumes.
-            if mode.domain == .display, on { startDisplayMonitor() }
-        }
-        .onDisappear {
-            // Leaving the screen tears the frame monitor down so no display link survives a navigation
-            // away. The mode flag stays on (the user's test is still active); the monitor resumes on
-            // .onAppear above. This keeps the perpetual-display-link contract: a link exists only while the
-            // Test Centre is on screen with the mode on.
-            if mode.domain == .display { DisplayPerformanceMonitor.shared.stop() }
-        }
-    }
-
-    /// Wire the Display monitor's sink to the redacting `.display` log and start it. The sink is set every
-    /// start so a fresh LiveState (e.g. after a screen re-entry) is always the live target.
-    private func startDisplayMonitor() {
-        DisplayPerformanceMonitor.shared.emit = { [weak live] line in
-            live?.append(log: line, domain: .display)
-        }
-        // CAPTURE-D (#797): wire the data-volume provider so start() emits one `dataVolume` line read STRAIGHT
-        // from the store (Repository.dataVolumeSnapshot queries the store, not the @Published caches), so an
-        // import-driven-lag report shows the read-set behind the frame stats.
-        DisplayPerformanceMonitor.shared.dataVolumeProvider = { [weak model] in
-            await model?.repo.dataVolumeSnapshot()
-        }
-        DisplayPerformanceMonitor.shared.start()
-    }
-}
-
-/// The Sleep & Rest live-readout panel (Group E): HR density, gravity coverage, and the gate that
-/// fired tonight, bound from the pure `SleepReadout` source over LiveState's live buffers + tagged log
-/// tail. No hardcoded colours; uses the same tokens as the surrounding Test Centre rows.
-private struct SleepReadoutPanel: View {
-    @ObservedObject var live: LiveState
-
-    var body: some View {
-        let hrDensity = SleepReadout.hrDensityPerMinute(hr: live.recentHrSamples)
-        let gravCoverage = SleepReadout.gravityCoverageFraction(gravity: live.recentGravitySamples, hr: live.recentHrSamples)
-        let lastGate = SleepReadout.lastGateFired(taggedTail: live.taggedTail(domain: .sleep))
-        VStack(alignment: .leading, spacing: 4) {
-            ReadoutRow(label: "HR density (per min)",
-                       value: live.recentHrSamples.isEmpty ? "no live HR yet" : String(format: "%.1f", hrDensity))
-            ReadoutRow(label: "Gravity coverage",
-                       value: live.recentGravitySamples.isEmpty ? "no live gravity yet" : String(format: "%.0f%%", gravCoverage * 100))
-            ReadoutRow(label: "Last gate fired", value: lastGate ?? "no night yet")
-        }
-        .padding(.top, 2)
-    }
-}
-
-/// The Battery & Charging live-readout panel (Group F): current SoC, the "~X days left" estimate, and
-/// whether the discharge slope is the user's own measured rate or the rated fallback. Bound from
-/// LiveState.batteryReadout over the SAME banked SoC series the Today badge reads, so the panel never
-/// diverges from the headline number. No hardcoded colours; uses the same ReadoutRow tokens as the Sleep
-/// panel above. No em-dash in any string here.
-private struct BatteryReadoutPanel: View {
-    @ObservedObject var live: LiveState
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ReadoutRow(label: "Current charge", value: live.batteryReadout("currentSoc"))
-            ReadoutRow(label: "Estimated runtime left", value: live.batteryReadout("estimateDaysLeft"))
-            ReadoutRow(label: "Slope source", value: live.batteryReadout("slopeSource"))
-        }
-        .padding(.top, 2)
-    }
-}
-
-/// The Connection & Sync live-readout panel: connection uptime, the involuntary-reconnect count this run,
-/// and the last offload result, all parsed from the `.connection`-tagged log tail (plus the live connection
-/// state for the up/down headline) by the pure `ConnectionReadout`. Binding off the tagged tail mirrors the
-/// Recovery / HRV panels, so the BLE layer needs no new published properties. No hardcoded colours; uses the
-/// same ReadoutRow tokens as the other panels. No em-dash in any string here.
-private struct ConnectionReadoutPanel: View {
-    @ObservedObject var live: LiveState
-
-    var body: some View {
-        let tail = live.taggedTail(domain: .connection)
-        let now = Int(Date().timeIntervalSince1970)
-        // Trust the live link state for the up/down headline; fall back to the tagged tail for the
-        // since-when. Once disconnected, the link state is the source of truth (the tail may still hold a
-        // stale uptimeStart from the last connect).
-        let uptime = live.connected
-            ? ConnectionReadout.uptimeLabel(taggedTail: tail, nowUnix: now)
-            : "not connected"
-        let reconnects = ConnectionReadout.reconnectCount(taggedTail: tail)
-        let lastOffload = ConnectionReadout.lastOffloadResult(taggedTail: tail)
-        VStack(alignment: .leading, spacing: 4) {
-            ReadoutRow(label: "Connection uptime", value: uptime)
-            ReadoutRow(label: "Reconnects this run", value: String(reconnects))
-            ReadoutRow(label: "Last offload result", value: lastOffload ?? "no offload yet")
-        }
-        .padding(.top, 2)
-    }
-}
-
-/// The Recovery (Charge) live-readout panel (Group G): the last Charge term-breakdown from the
-/// `.recovery`-tagged log tail (the score + band, or the nil reason when a night could not be scored).
-/// Bound from the pure `TestReadout.lastChargeBreakdown`, parsed from the SAME tagged lines the Recovery
-/// emitter writes, so the panel never diverges from the headline Charge number. No hardcoded colours;
-/// uses the same ReadoutRow tokens as the Sleep / Battery panels. No em-dash in any string here.
-private struct RecoveryReadoutPanel: View {
-    @ObservedObject var live: LiveState
-
-    var body: some View {
-        let last = TestReadout.lastChargeBreakdown(taggedTail: live.taggedTail(domain: .recovery))
-        VStack(alignment: .leading, spacing: 4) {
-            ReadoutRow(label: "Last Charge breakdown", value: last ?? "no night scored yet")
-        }
-        .padding(.top, 2)
-    }
-}
-
-/// The HRV & Autonomic live-readout panel (Group G): the last HRV computation from the `.hrv`-tagged log
-/// tail (RMSSD / SDNN, or "no reading" when the cleaning gates filtered the capture out). Bound from the
-/// pure `TestReadout.lastHrvComputation`, parsed from the SAME tagged lines the HRV emitter writes, so the
-/// panel reads the same outcome the snapshot screen showed. No hardcoded colours. No em-dash here.
-private struct HrvReadoutPanel: View {
-    @ObservedObject var live: LiveState
-
-    var body: some View {
-        let last = TestReadout.lastHrvComputation(taggedTail: live.taggedTail(domain: .hrv))
-        VStack(alignment: .leading, spacing: 4) {
-            ReadoutRow(label: "Last HRV reading", value: last ?? "no reading yet")
-        }
-        .padding(.top, 2)
-    }
-}
-
-/// The Steps live-readout panel: today's steps and the calibration state, parsed from the `.steps`-tagged
-/// log tail the Steps test-mode emitters write (the WHOOP-4 calibration / estimate lines and the 5/MG raw
-/// scaledSteps), by the pure `StepsReadout`. Binding off the tagged tail mirrors the Recovery / HRV panels,
-/// so the analytics layer needs no new published properties. No hardcoded colours; uses the same ReadoutRow
-/// tokens as the other panels. No em-dash in any string here.
-private struct StepsReadoutPanel: View {
-    @ObservedObject var live: LiveState
-
-    var body: some View {
-        let tail = live.taggedTail(domain: .steps)
-        let steps = StepsReadout.stepsToday(taggedTail: tail)
-        let calState = StepsReadout.calibrationState(taggedTail: tail)
-        VStack(alignment: .leading, spacing: 4) {
-            ReadoutRow(label: "Steps today", value: steps.map(String.init) ?? "no estimate yet")
-            ReadoutRow(label: "Calibration", value: calState ?? "no calibration yet")
-        }
-        .padding(.top, 2)
-    }
-}
-
-/// The Workouts & GPS live-readout panel: the last session summary (event + sport + counts), parsed from the
-/// `.workouts`-tagged log tail the session-lifecycle emitter writes, by the pure `WorkoutsReadout`. Binding
-/// off the tagged tail mirrors the Recovery / HRV / Steps panels, so the app layer needs no new published
-/// properties. No hardcoded colours; uses the same ReadoutRow tokens as the other panels. No em-dash here.
-private struct WorkoutsReadoutPanel: View {
-    @ObservedObject var live: LiveState
-
-    var body: some View {
-        let summary = WorkoutsReadout.lastSessionSummary(taggedTail: live.taggedTail(domain: .workouts))
-        VStack(alignment: .leading, spacing: 4) {
-            ReadoutRow(label: "Last session", value: summary ?? "no session yet")
-        }
-        .padding(.top, 2)
-    }
-}
-
-/// The Import & Data Ingest live-readout panel: the last import summary (parser source + version, and the
-/// most recent per-stage and day-delta fragment), parsed from the `.dataImport`-tagged log tail the import
-/// emitters write, by the pure `ImportReadout`. Binding off the tagged tail mirrors the other app-level
-/// panels, so the import layer needs no new published properties. No hardcoded colours; uses the same
-/// ReadoutRow tokens as the other panels. No em-dash in any string here.
-private struct ImportReadoutPanel: View {
-    @ObservedObject var live: LiveState
-
-    var body: some View {
-        let summary = ImportReadout.lastImportSummary(taggedTail: live.taggedTail(domain: .dataImport))
-        VStack(alignment: .leading, spacing: 4) {
-            ReadoutRow(label: "Last import", value: summary ?? "no import yet")
-        }
-        .padding(.top, 2)
-    }
-}
-
-/// The Display & Performance live-readout panel: the device-metrics summary (size / size-class / Dynamic
-/// Type / orientation / theme) and the latest frame-time summary, parsed from the `.display`-tagged log
-/// tail the device-metrics + frame-monitor emitters write, by the pure `DisplayReadout`. Binding off the
-/// tagged tail mirrors the other app-level panels, so the monitor needs no new published property. No
-/// hardcoded colours; uses the same ReadoutRow tokens as the other panels. No em-dash in any string here.
-private struct DisplayReadoutPanel: View {
-    @ObservedObject var live: LiveState
-
-    var body: some View {
-        let tail = live.taggedTail(domain: .display)
-        let metrics = DisplayReadout.deviceMetricsNow(taggedTail: tail)
-        let frames = DisplayReadout.frameSummaryNow(taggedTail: tail)
-        VStack(alignment: .leading, spacing: 4) {
-            ReadoutRow(label: "Device metrics", value: metrics ?? "reading…")
-            ReadoutRow(label: "Frame summary", value: frames ?? "no window yet")
-        }
-        .padding(.top, 2)
-    }
-}
-
-/// A compact key/value readout row for the Test Centre live panels (Group E/F/G). Mono value so the
-/// counts line up; secondary/tertiary tokens so it reads as a diagnostic, not a headline.
-private struct ReadoutRow: View {
-    let label: String
-    let value: String
-    var body: some View {
-        HStack {
-            Text(label).font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
-            Spacer()
-            Text(value).font(StrandFont.mono).foregroundStyle(StrandPalette.textSecondary)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(label): \(value)")
+        .onAppear { on = TestCentre.active(mode.domain) }
     }
 }
 
