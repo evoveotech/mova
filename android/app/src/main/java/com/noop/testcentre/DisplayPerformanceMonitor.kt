@@ -34,15 +34,6 @@ object DisplayPerformanceMonitor {
     private var running = false
     private var sink: ((String) -> Unit)? = null
 
-    /**
-     * CAPTURE-D (#797): a provider of the on-device DATA VOLUME, wired by the Test Centre screen to
-     * [com.noop.data.WhoopRepository.dataVolumeSnapshot]. When set, [emitDataVolume] emits ONE upfront
-     * `dataVolume` line so an import-driven-lag report shows the read-set the screens render over, not only
-     * frame stats. null leaves the line unemitted (e.g. a test with no store). Mirrors the Swift
-     * DisplayPerformanceMonitor.dataVolumeProvider.
-     */
-    var dataVolumeProvider: (suspend () -> com.noop.analytics.DataVolume?)? = null
-
     private var lastFrameNanos: Long = 0
     private val windowDurationsMs = ArrayList<Double>()
     private var windowHitches = 0
@@ -79,20 +70,6 @@ object DisplayPerformanceMonitor {
         sampleMemory()
         emit(DisplayTrace.deviceMetricsLine(readMetrics(context)))
         Choreographer.getInstance().postFrameCallback(frameCallback)
-    }
-
-    /**
-     * CAPTURE-D (#797): read the on-device DATA VOLUME (via [dataVolumeProvider]) and emit ONE upfront
-     * `dataVolume` line. Suspend because the read hits the store; the Test Centre screen calls it once from
-     * a coroutine right after [start] (the monitor object itself owns no scope, mirroring how the Swift
-     * monitor emits it in a Task wired by TestCentreView). A no-op when the monitor is off, the sink is
-     * gone, or no provider is set. A null snapshot emits nothing (never a fabricated zero line).
-     */
-    suspend fun emitDataVolume() {
-        if (!running) return
-        val provider = dataVolumeProvider ?: return
-        val volume = runCatching { provider() }.getOrNull() ?: return
-        sink?.invoke(DisplayTrace.dataVolumeLine(volume))
     }
 
     /**
@@ -153,12 +130,8 @@ object DisplayPerformanceMonitor {
         if (durationsMs.isEmpty()) return 0.0 to 0.0
         val mean = durationsMs.sum() / durationsMs.size
         val sorted = durationsMs.sorted()
-        // Nearest-rank p95 as a 0-based index: idx = ceil(0.95 * n), clamped to the last element. This
-        // counts the values that fall BELOW the percentile, so at least 95% of frames are at or below the
-        // returned value. For a hitch trace that matters: a window of 20 frames with one 5%-tail hitch
-        // lands p95 ON the hitch (idx = ceil(0.95 * 20) = 19 = the worst of 20). Mirrors the Swift twin.
-        val idx = Math.ceil(0.95 * sorted.size).toInt()
-        val p95 = sorted[minOf(idx, sorted.size - 1)]
+        val rank = Math.ceil(0.95 * sorted.size).toInt() - 1
+        val p95 = sorted[minOf(maxOf(0, rank), sorted.size - 1)]
         return mean to p95
     }
 

@@ -63,31 +63,7 @@ class DisplayTraceTest {
 
     @Test
     fun memoryHighWaterLineShape() {
-        // 187.46 is unambiguously above .45 in IEEE 754 (187.45 stores as 187.4499... and rounds DOWN),
-        // so %.1f gives 187.5 identically on Kotlin and Swift. The input exercises round-up at the second
-        // decimal without depending on round-half-even of a non-representable .45.
-        assertEquals("memoryHighWater peak=187.5MB", DisplayTrace.memoryHighWaterLine(187.46))
-    }
-
-    // CAPTURE-D (#797): the data-volume line
-
-    @Test
-    fun dataVolumeLineShape() {
-        assertEquals(
-            "dataVolume dbRows=1234567 importedDays=420 workouts=88 lastRenderRows=512",
-            DisplayTrace.dataVolumeLine(
-                DataVolume(dbRows = 1_234_567, importedDays = 420, workouts = 88, lastRenderRows = 512),
-            ),
-        )
-    }
-
-    @Test
-    fun dataVolumeLineNullRenderRowsPrintsNa() {
-        // No render measured yet must print "n/a", never a fabricated 0. Byte-identical to the Swift line.
-        val line = DisplayTrace.dataVolumeLine(
-            DataVolume(dbRows = 0, importedDays = 0, workouts = 0, lastRenderRows = null),
-        )
-        assertEquals("dataVolume dbRows=0 importedDays=0 workouts=0 lastRenderRows=n/a", line)
+        assertEquals("memoryHighWater peak=187.5MB", DisplayTrace.memoryHighWaterLine(187.45))
     }
 
     @Test
