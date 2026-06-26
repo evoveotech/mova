@@ -3,7 +3,6 @@ import StrandAnalytics
 
 #if canImport(UIKit)
 import UIKit
-import SafariServices
 #elseif canImport(AppKit)
 import AppKit
 #endif
@@ -40,55 +39,20 @@ enum TestReportFlow {
         }
     }
 
-    /// The review gate is mandatory and not skippable (spec section 12): the flow only proceeds once
-    /// the user has explicitly confirmed the review.
-    static func shouldProceed(gate: ReportReviewGate) -> Bool { gate.isCleared }
-
     /// Save/share the already-redacted bundle, open the prefilled issue, and toast. `entries` is the
     /// redacted, capped bundle the caller assembled (the Group D orchestrator builds it from
     /// TestBundleAssembler.redactEntries + capEntries + meta.json). `showToast` and `copyToPasteboard`
-    /// are injected so the call site supplies the platform presenters. Review-before-share is mandatory:
-    /// nothing is shared, no URL opened and no toast shown until the gate is cleared (spec section 12).
+    /// are injected so the call site supplies the platform presenters.
     @MainActor
     static func run(profile: TestDomain, title: String,
                     version: String, platform: String, osVersion: String,
-                    gate: ReportReviewGate,
                     entries: [FileExport.BundleEntry],
                     showToast: @escaping (String) -> Void,
-                    copyToPasteboard: @escaping (String) -> Void,
-                    // CAPTURE-A (#812): the questionnaire-derived one-liner seeding the form's what_happens
-                    // box. nil leaves that required field for the user. The report.txt tail is read from
-                    // `entries` below, so a report submitted without the .zip still carries the trace.
-                    whatHappensSeed: String? = nil) {
-        // Review-before-share is mandatory: do nothing until the user has confirmed.
-        guard shouldProceed(gate: gate) else { return }
+                    copyToPasteboard: @escaping (String) -> Void) {
         let name = Plan.bundleName(profile: profile, platform: platform, version: version)
-        // The redacted report.txt (already scrubbed by TestBundleAssembler) prefills the issue's log block
-        // so a forgotten attachment doesn't yield an empty report (#812).
-        let reportText = entries.first(where: { $0.name == "report.txt" })
-            .flatMap { String(data: $0.data, encoding: .utf8) }
-        let issueURL = TestReportLink.reportURL(profile: profile, title: title,
-                                                version: version, platform: platform, osVersion: osVersion,
-                                                reportText: reportText, whatHappensSeed: whatHappensSeed)
-        // Save/share the .zip first, THEN open the prefilled issue. M1 (#812): on iOS the issue MUST open
-        // in an in-app SFSafariViewController, never UIApplication.open, a bare github.com universal link
-        // is handed to the installed GitHub app, which ignores the web prefill and just foregrounds itself
-        // ("opens GitHub and nothing happens"). Opening it in the share sheet's completion (after the sheet
-        // is dismissed) keeps the SafariVC from racing the share sheet and lets the user attach the .zip
-        // they just saved. macOS opens in the default browser via NSWorkspace (no hijack there).
-        #if canImport(UIKit)
-        _ = FileExport.exportBundle(entries: entries, suggestedName: name, completion: {
-            if let issueURL { presentInSafari(issueURL) }
-        })
-        #elseif canImport(AppKit)
         _ = FileExport.exportBundle(entries: entries, suggestedName: name)
-        // The redacted report.txt (already scrubbed by TestBundleAssembler) prefills the issue's log block
-        // so a forgotten attachment doesn't yield an empty report (#812).
-        let reportText = entries.first(where: { $0.name == "report.txt" })
-            .flatMap { String(data: $0.data, encoding: .utf8) }
         if let url = TestReportLink.reportURL(profile: profile, title: title,
-                                              version: version, platform: platform, osVersion: osVersion,
-                                              reportText: reportText, whatHappensSeed: whatHappensSeed) {
+                                              version: version, platform: platform, osVersion: osVersion) {
             #if canImport(UIKit)
             UIApplication.shared.open(url)
             #elseif canImport(AppKit)
@@ -104,25 +68,4 @@ enum TestReportFlow {
             copyToPasteboard(text)
         }
     }
-
-    #if canImport(UIKit)
-    /// M1 (#812): present the prefilled new-issue URL in an in-app Safari view so the installed GitHub app
-    /// cannot hijack the github.com universal link (which it does for a bare UIApplication.open, ignoring
-    /// the web prefill). Climbs to the top-most view controller, the same presenter pattern FileExport uses.
-    @MainActor
-    private static func presentInSafari(_ url: URL) {
-        guard let scene = UIApplication.shared.connectedScenes
-                .compactMap({ $0 as? UIWindowScene })
-                .first(where: { $0.activationState == .foregroundActive })
-                ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
-              let root = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController
-                ?? scene.windows.first?.rootViewController else {
-            UIApplication.shared.open(url)   // last-resort fallback if no window is reachable
-            return
-        }
-        var presenter = root
-        while let next = presenter.presentedViewController, !next.isBeingDismissed { presenter = next }
-        presenter.present(SFSafariViewController(url: url), animated: true)
-    }
-    #endif
 }
