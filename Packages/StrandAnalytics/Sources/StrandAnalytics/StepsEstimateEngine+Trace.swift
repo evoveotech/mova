@@ -95,17 +95,6 @@ extension StepsEstimateEngine {
             .sorted { $0.ts < $1.ts }
 
         var lines: [String] = []
-        // #810: a WHOOP 4.0 sends NO raw step counter over BLE at all, so `sorted` is empty for it; its
-        // steps are MOTION-ESTIMATED (the calibrationTrace path), not counted. Emitting the bare
-        // "counterSamples=0 (need >=2 for a delta)" line made a 4.0 export read as BROKEN. When there is
-        // no counter sample at all, say so honestly so the trace reflects the model, not a fault. (A 5/MG
-        // with a single counter sample still falls through to the "need >=2" line: it HAS a counter, just
-        // one read this window.) The Kotlin twin emits the same branch first; keep them byte-identical.
-        if sorted.isEmpty {
-            lines.append("stepsRaw day=\(dayKey) counterSamples=0 noRawCounter "
-                + "(no step counter on this device; steps are motion-estimated, e.g. WHOOP 4.0)")
-            return lines
-        }
         guard sorted.count >= 2 else {
             lines.append("stepsRaw day=\(dayKey) counterSamples=\(sorted.count) (need >=2 for a delta)")
             return lines
@@ -145,12 +134,8 @@ extension StepsEstimateEngine {
         let scaled = rawTotal > 0
             ? Int((Double(rawTotal) / Swift.max(ticksPerStep, 0.5)).rounded())
             : 0
-        // L7: production analyzeDay returns `scaled > 0 ? scaled : nil`, so a tiny rawTotal that rounds to 0
-        // yields NO steps_est for the day. Render "none" (not 0) so the trace matches the nil headline rather
-        // than implying a real zero-step measurement.
-        let scaledText = scaled > 0 ? String(scaled) : "none"
         lines.append("stepsRaw total rawTicks=\(rawTotal) ticksPerStep=\((ticksPerStep * 100).rounded() / 100) "
-            + "scaledSteps=\(scaledText) (steps_est for the day)")
+            + "scaledSteps=\(scaled) (steps_est for the day)")
         return lines
     }
 }
