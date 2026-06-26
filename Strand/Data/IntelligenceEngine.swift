@@ -647,9 +647,6 @@ final class IntelligenceEngine: ObservableObject {
         // via `recoveryTrace`, which returns the SAME score `recomputeRecovery` computes (it reuses
         // RecoveryScorer.recovery verbatim), so the headline Charge number is unaffected.
         let recoveryTraceActive = TestCentre.active(.recovery)
-        // CAPTURE-B (#814/#799): the universal dayOwner line rides every export, so its gate is "ANY mode
-        // active" (TestCentre.active(.universal) == anyActive). Read once here, like the other gates.
-        let universalTraceActive = TestCentre.active(.universal)
         for night in scoredNights {
             let daily = sleepEditedDaily(night.daily, detected: night.cachedSleep, editsByStart: editsByStart,
                                          habitualMidsleepSec: habitualMidsleepSec)
@@ -1172,6 +1169,32 @@ final class IntelligenceEngine: ObservableObject {
                                        hrvBaseline: hrvBase, rhrBaseline: baselines.restingHR,
                                        respBaseline: baselines.resp, sleepPerf: restQuality,
                                        skinTempDev: daily.skinTempDevC)
+    }
+
+    /// The Charge term-breakdown trace lines for one day (Recovery test mode, Group G). Pure: it feeds the
+    /// SAME inputs `recomputeRecovery` does (the SAME `restQuality` derivation) into RecoveryScorer's
+    /// side-effect-free `recoveryTrace`, whose returned score IS `RecoveryScorer.recovery` verbatim, so the
+    /// trace can never diverge from the Charge number written for the day. Empty when a hard input
+    /// (HRV / RHR / HRV-baseline) is missing, mirroring `recomputeRecovery`'s own early-nil. Only CALLED
+    /// when `TestCentre.active(.recovery)` is true, so it costs nothing when the mode is off.
+    private func recoveryTraceLines(_ daily: DailyMetric, _ baselines: AnalyticsEngine.ProfileBaselines) -> [String] {
+        guard let hrvVal = daily.avgHrv, let rhrVal = daily.restingHr, let hrvBase = baselines.hrv else {
+            return ["charge day=\(daily.day) nilScore reason=missingInput "
+                + "(hrv/rhr/hrvBaseline required)"]
+        }
+        let restQuality = AnalyticsEngine.Rest.composite(daily: daily).map { $0 / 100.0 } ?? daily.efficiency
+        let (_, trace) = RecoveryScorer.recoveryTrace(
+            hrv: hrvVal, rhr: Double(rhrVal), resp: daily.respRateBpm,
+            hrvBaseline: hrvBase, rhrBaseline: baselines.restingHR,
+            respBaseline: baselines.resp, sleepPerf: restQuality,
+            skinTempDev: daily.skinTempDevC)
+        // Prefix each line with the day key so a multi-night export stays parseable, matching the sleep
+        // trace's per-day shape. Strip ONLY the leading "charge " token the trace builder writes (every
+        // line starts with it), then re-emit as "charge day=<day> ...".
+        return trace.map { line in
+            let body = line.hasPrefix("charge ") ? String(line.dropFirst("charge ".count)) : line
+            return "charge day=\(daily.day) " + body
+        }
     }
 
     /// One day's watch-derived recovery output, keyed by day.
