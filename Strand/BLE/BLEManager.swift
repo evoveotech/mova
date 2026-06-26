@@ -546,6 +546,18 @@ public final class BLEManager: NSObject, ObservableObject {
     /// `===` identity check would NOT tell a healthy session apart from a later loop cycle. Named distinctly
     /// from Repository.swift's v7.0.3 refreshGen publish token so the two never get confused.
     private var connectGeneration = 0
+    // MARK: Connection & Sync test mode (Test Centre) - diagnostic-only counters
+    //
+    // These exist purely to feed the .connection-tagged diagnostic lines + readout when that test mode is
+    // active; they change NO connect / bond / offload behaviour. Every emit site that reads them is gated
+    // behind TestCentre.active(.connection) BEFORE any string is built, so the counters are still
+    // maintained cheaply (a Date()/Int) but nothing tagged is ever produced when the mode is off.
+    /// Wall time the current connect attempt began (the scan/connect call), to measure connect latency at
+    /// didConnect. nil between attempts; set when connect() kicks the radio.
+    private var connectAttemptStartedAt: Date?
+    /// Count of INVOLUNTARY reconnects this run (a drop or failed-connect that was not user-initiated),
+    /// surfaced as the reconnect-churn count. Reset by an intentional disconnect.
+    private var connReconnectCount = 0
     /// #126 false-alarm guard: tracks CONSECUTIVE console-only completed syncs so the "clock has lost
     /// sync" banner only fires on sustained emptiness, not a single transient empty cycle on a healthy strap.
     private var emptySyncTracker = EmptySyncTracker()
@@ -817,10 +829,7 @@ public final class BLEManager: NSObject, ObservableObject {
                                 // Backfiller checks before building any .connection diagnostic line. The gate is
                                 // one UserDefaults bool; nothing is emitted (or built) when the mode is off.
                                 connectionActive: { TestCentre.active(.connection) },
-                                connectionLog: { [weak self] s in self?.state.append(log: s, domain: .connection) },
-                                // UNIVERSAL clock-drift: bank the strap's historical layout so the export's
-                                // universal clock-drift line is firmware-aware on every export. Unconditional.
-                                firmwareLayout: { [weak self] v in self?.state.setStrapFirmwareLayout(v) })
+                                connectionLog: { [weak self] s in self?.state.append(log: s, domain: .connection) })
         // Strand: no server uploader/sync — all data stays on-device.
 
         // Retro-decode: when the decoder gains a historical layout (e.g. WHOOP 4.0 v25), re-run every
@@ -2791,7 +2800,7 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
             connReconnectCount += 1
             if TestCentre.active(.connection) {
                 let reason = (error as? CBError)?.code == .connectionTimeout
-                    ? "connectionTimeout" : connErrorToken(error)
+                    ? "connectionTimeout" : (error?.localizedDescription ?? "unknown")
                 state.append(log: "connect down (uptime ends)", domain: .connection)
                 state.append(log: "reconnect n=\(connReconnectCount) reason=\(reason)", domain: .connection)
             }
@@ -2825,9 +2834,9 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         if TestCentre.active(.connection) {
             let reason: String
             if let cbErr = error as? CBError, cbErr.code == .peerRemovedPairingInformation {
-                reason = "peerRemovedPairing"   // stable token (strap re-bonded elsewhere or firmware reset)
+                reason = "peerRemovedPairing (strap re-bonded elsewhere or firmware reset)"
             } else {
-                reason = connErrorToken(error)
+                reason = error?.localizedDescription ?? "unknown"
             }
             state.append(log: "reconnect n=\(connReconnectCount) failedConnect reason=\(reason)", domain: .connection)
         }
@@ -3013,17 +3022,15 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                            error: Error?) {
         if let error = error {
             log("Confirmed write failed: \(error.localizedDescription)")
-            // #78 hole-1: classify by ATT code first (locale-proof), English string fallback second.
-            // This one change repairs the pairing hint (streak>=2), the #747 give-up (5) AND the #52
-            // stale-pin handoff below for non-English devices, which all key off this same flag.
-            let insufficient = BLEManager.isInsufficientAuthError(error)
+            let insufficient = error.localizedDescription.lowercased().contains("encryption")
+                || error.localizedDescription.lowercased().contains("authentication")
             // Connection test mode: surface the failed-encrypt / "held by another central" hint as an
             // upfront tagged line (the strap is still bonded to the official WHOOP app or a stale OS
             // pairing, so the just-works bond is refused). Gated zero-cost; diagnostic only.
             if TestCentre.active(.connection) {
                 state.append(log: insufficient
                     ? "otherCentral bondWrite refused=insufficient (strap likely held by the WHOOP app or a stale pairing; cannot start a fresh encrypted bond)"
-                    : "otherCentral bondWrite failed=\(connErrorToken(error))", domain: .connection)
+                    : "otherCentral bondWrite failed=\(error.localizedDescription)", domain: .connection)
             }
             // WHOOP 5/MG first connect: CoreBluetooth won't start a fresh just-works bond against a strap
             // still bonded to the official WHOOP app, so the CLIENT_HELLO .withResponse write fails with
@@ -3384,11 +3391,6 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                             let spanDays = (newest - oldest) / 86_400
                             log("Strap banked history span: \(d.string(from: Date(timeIntervalSince1970: TimeInterval(oldest)))) → newest (~\(spanDays) day\(spanDays == 1 ? "" : "s") of backlog, drained oldest-first)")
                         }
-                        // UNIVERSAL clock-drift snapshot (RTC cluster #531/#767/#804/#812): bank the strap's
-                        // [oldest, newest] window onto LiveState UNCONDITIONALLY (observability, not gated) so the
-                        // export assembler can ride a universal clock-drift line on EVERY Test Centre export, not
-                        // only when Connection mode is on. Additive; the decode above is unchanged.
-                        state.setStrapRange(newestUnix: newest, oldestUnix: (oldest.map { $0 < newest } ?? false) ? oldest : nil)
                         // Connection test mode: promote the CLOCK-DRIFT picture from the buried raw frames to one
                         // upfront tagged line - the strap-reported [oldest, newest] window vs wall clock with a
                         // FUTURE-DATE flag (#767 / #754 cluster). Gated zero-cost; pure formatter, no behaviour
