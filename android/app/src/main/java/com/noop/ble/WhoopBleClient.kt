@@ -1301,11 +1301,9 @@ class WhoopBleClient(
     /** Count of INVOLUNTARY reconnects this run, surfaced as the reconnect-churn count. Reset by an
      *  intentional disconnect. */
     private var connReconnectCount = 0
-    /** The last live frame TYPE name seen while the Connection test mode is ON, so it emits one frame-timing
-     *  line per genuine type transition (never per frame - the raw flood repeats one type). Test-only: it is
-     *  read AND written exclusively inside the mode gate, so the live hot path is untouched when the mode is
-     *  off. The Swift side instead reuses LiveState.lastFrameType (a production field the Live console readout
-     *  maintains anyway); Android has no such field, so this mirrors the emit while staying zero-cost off. */
+    /** The last live frame TYPE name seen, so the Connection test mode emits one frame-timing line per
+     *  genuine type transition (never per frame - the raw flood repeats one type). Diagnostic only; the
+     *  Swift side guards on LiveState.lastFrameType, which Android does not track, so this mirrors it. */
     private var connLastFrameType: String? = null
     /** #580: tracks CONSECUTIVE empty 5/MG offloads so a 5/MG whose firmware serves no history (but streams
      *  live HR fine) reads as "history sync experimental on 5.0" instead of a sync error, and the 120s
@@ -2881,7 +2879,7 @@ class WhoopBleClient(
                 // Separately (#78): count the refusal toward the user-facing pairing hint. A 5/MG still
                 // bonded to the official WHOOP app keeps refusing the just-works bond; after two refusals
                 // we surface concrete pairing-mode guidance. Independent of the pin recovery above.
-                noteBondRefusalForPairingHint(status, g.device.address)
+                noteBondRefusalForPairingHint(status)
                 // Connection test mode: surface the failed-encrypt / "held by another central" hint as an
                 // upfront tagged line. INSUFFICIENT_AUTHENTICATION (5) / INSUFFICIENT_ENCRYPTION (15) ==
                 // the strap is still bonded to the official WHOOP app or a stale OS pairing. Gated
@@ -3089,21 +3087,17 @@ class WhoopBleClient(
                                 log("Strap banked history span: ${fmt.format(java.util.Date(oldestUnix * 1000L))} → newest " +
                                     "(~$spanDays day${if (spanDays == 1L) "" else "s"} of backlog, drained oldest-first)")
                             }
-                            // CAPTURE-B parity: promote the CLOCK-DRIFT picture from the buried raw frames to
-                            // one upfront line in the UNIVERSAL block - the strap-reported [oldest, newest]
-                            // window vs wall clock with a FUTURE-DATE flag (#767 / #754 / #72 cluster). A
-                            // wandering / un-clocked strap is the single most common root cause (live HR works
-                            // but offloaded history lands months off), so this rides EVERY Test Centre export
-                            // (gate = active(UNIVERSAL) == any mode on), tagged .universal, not just the
-                            // Connection mode. Matches the universal dayOwner line. Gated zero-cost; pure
+                            // Connection test mode: promote the CLOCK-DRIFT picture from the buried raw frames
+                            // to one upfront tagged line - the strap-reported [oldest, newest] window vs wall
+                            // clock with a FUTURE-DATE flag (#767 / #754 cluster). Gated zero-cost; pure
                             // formatter, no behaviour change. Twin of the macOS data-range emit.
-                            if (testCentre.active(com.noop.testcentre.TestDomain.UNIVERSAL)) {
+                            if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
                                 val line = com.noop.analytics.ConnectionTrace.clockDriftLine(
                                     oldestUnix = if (oldestUnix != null && oldestUnix < it) oldestUnix else null,
                                     newestUnix = it,
                                     wallNowUnix = System.currentTimeMillis() / 1000L,
                                 )
-                                log(line, com.noop.testcentre.TestDomain.UNIVERSAL)
+                                log(line, com.noop.testcentre.TestDomain.CONNECTION)
                             }
                         }
                     }
@@ -3203,18 +3197,15 @@ class WhoopBleClient(
         if (parsed.crcOk == false) return
 
         // Connection test mode: one tagged line per genuine frame-TYPE transition (not per frame - the raw
-        // flood repeats one type, so the transition guard naturally throttles it). Gated FIRST so this is
-        // genuinely zero-work on the live hot path when the mode is off: the type compare AND the
-        // connLastFrameType write both happen only inside the gate, so a frame on the non-test path touches
-        // no extra state at all. (connLastFrameType is test-only here; the macOS FrameRouter instead reuses
-        // its EXISTING lastFrameType field, which the Live console readout maintains anyway, so on macOS the
-        // per-change write is not extra work. Android has no such production field, hence the gate.)
-        if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
-            if (parsed.typeName != connLastFrameType) {
+        // flood repeats one type, so the transition guard naturally throttles it). Gated zero-cost: the
+        // CONNECTION bool is read before any string is built. We track the last type only while the mode is
+        // on so the non-test path stays byte-identical. Twin of the macOS FrameRouter emit.
+        if (parsed.typeName != connLastFrameType) {
+            if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
                 log("frameTiming type=${parsed.typeName} t=${System.currentTimeMillis() / 1000L}s",
                     com.noop.testcentre.TestDomain.CONNECTION)
-                connLastFrameType = parsed.typeName
             }
+            connLastFrameType = parsed.typeName
         }
 
         when (parsed.typeName) {
@@ -4668,33 +4659,15 @@ class WhoopBleClient(
         gattOps = null
         cmdCharacteristic = null
 
-        if (autoReconnectPausedForBondLoop) {
-            // #747: the bond keeps being refused, so auto-reconnect is paused: we stop hammering a strap that
-            // can't bond (the epitaph + paused hint were already surfaced when the give-up tripped). The user
-            // re-arms it by tapping Connect (clearPairingHintForUserConnect). We do NOT schedule a reconnect.
-            log("Disconnected (status=$status); auto-reconnect paused (strap keeps refusing to pair; tap Connect once it's free)")
-            if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
-                log("connect down (uptime ends)", com.noop.testcentre.TestDomain.CONNECTION)
-                log("reconnect paused=bondLoop (strap refusing bond)", com.noop.testcentre.TestDomain.CONNECTION)
-            }
-        } else if (!intentionalDisconnect) {
-            // Connection test mode: count + describe the reconnect churn, and mark the link down for the
-            // uptime readout. Gated zero-cost (the CONNECTION bool is read before any string is built).
-            // Diagnostic only - the reconnect logic below is unchanged. Twin of macOS, event-for-event:
-            //  - a real drop AFTER a session (wasConnected) is the involuntary reconnect: increment the count
-            //    THEN emit `connect down` + the plain `reconnect n=N` line (macOS didDisconnectPeripheral).
-            //  - a FAILED connect (never reached STATE_CONNECTED) emits the `failedConnect` variant at the
-            //    CURRENT count WITHOUT incrementing it (macOS didFailToConnect reports n but does not bump),
-            //    so the reconnect-churn count means the same thing on both platforms.
-            if (wasConnected) connReconnectCount += 1
+        if (!intentionalDisconnect) {
+            // Connection test mode: count + describe the involuntary reconnect churn, and mark the link
+            // down for the uptime readout. Gated zero-cost (the CONNECTION bool is read before any string
+            // is built). Diagnostic only - the reconnect logic below is unchanged. Twin of macOS.
+            connReconnectCount += 1
             if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
                 val reason = if (status == GATT_CONN_TIMEOUT) "connectionTimeout" else "status$status"
-                if (wasConnected) {
-                    log("connect down (uptime ends)", com.noop.testcentre.TestDomain.CONNECTION)
-                    log("reconnect n=$connReconnectCount reason=$reason", com.noop.testcentre.TestDomain.CONNECTION)
-                } else {
-                    log("reconnect n=$connReconnectCount failedConnect reason=$reason", com.noop.testcentre.TestDomain.CONNECTION)
-                }
+                log("connect down (uptime ends)", com.noop.testcentre.TestDomain.CONNECTION)
+                log("reconnect n=$connReconnectCount reason=$reason", com.noop.testcentre.TestDomain.CONNECTION)
             }
             if (staleDirectBond) {
                 staleDirectFailures++
@@ -4975,6 +4948,14 @@ class WhoopBleClient(
      * one log the user copies for a bug report. (Issue #421 — the generic-HR path used to be invisible.)
      */
     fun externalLog(s: String, domain: com.noop.testcentre.TestDomain? = null) { log(s, domain) }
+
+    /** Emit one Connection & Sync test-mode bond-state line, gated zero-cost behind testCentre.active(CONNECTION).
+     *  The gate (one SharedPreferences bool) is read BEFORE the tagged string is built, so this is a no-op when
+     *  the mode is off. Diagnostic only - it never changes the bond path. Twin of macOS emitConnectionBondState. */
+    private fun emitConnectionBondState(detail: String) {
+        if (!testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) return
+        log("bondState $detail", com.noop.testcentre.TestDomain.CONNECTION)
+    }
 
     /** Snapshot of the recent strap log, newest last, for the "Share strap log" diagnostics export. */
     fun exportLogText(): String = synchronized(logBuffer) { logBuffer.joinToString("\n") }
