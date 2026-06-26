@@ -176,12 +176,6 @@ final class Repository: ObservableObject {
     /// date string within a day and would freeze e.g. the Today HR trend until the date rolls over.
     @Published private(set) var refreshSeq = 0
 
-    /// #989: bumped by every hydration mutation (log / edit / delete). Today's hydration card re-reads on
-    /// this instead of waiting for a full `refreshSeq` data refresh, which a hydration write never causes,
-    /// so the card sat stale until an unrelated sync landed. Race-free: Repository is @MainActor.
-    @Published private(set) var hydrationSeq = 0
-    func noteHydrationChanged() { hydrationSeq += 1 }
-
     /// Workouts & GPS test mode (Test Centre): the tagged sink for the `.workouts` diagnostic lines
     /// (auto-detect inputs/thresholds/why, cross-source dedup decisions). Default nil (inert) so tests +
     /// non-prod inits get the byte-identical untraced path; AppModel wires it to `live.append(log:domain:)`.
@@ -189,18 +183,6 @@ final class Repository: ObservableObject {
     /// bool read), so the read facades pay nothing when the mode is off. Diagnostic only - it never changes
     /// the workout list the query returns.
     var workoutsLog: ((String) -> Void)?
-
-    /// The user's HRmax + sex, injected once by AppModel so the read path can BACKFILL a strap-native
-    /// workout's Effort (strain) on display when its stored value is nil (#961). Default nil (inert): tests
-    /// and non-prod inits skip the fill and take the byte-identical untraced path. A live/manual session can
-    /// end with strain nil (sparse live HR at save time on a 5/MG) while the DAY total already counted the
-    /// bout from the raw stream; the backend rescore (IntelligenceEngine.rescoreManualWorkouts) fills it on
-    /// the next analyze tick, but that can be up to a tick away. This lets the row show a real Effort the
-    /// instant the strap trace covers the window, recomputed from the SAME samples the graph/zones use, so
-    /// per-workout Effort can never read blank while the day total counted it. Honest: only filled when the
-    /// window is genuinely dense (the same minSamples gate the HR reconcile uses); never fabricated.
-    struct StrainProfile: Sendable { let hrMax: Double; let sex: String }
-    var strainProfile: StrainProfile?
 
     /// Emit one Workouts & GPS test-mode line iff the mode is on and a sink is wired. The cheap
     /// `TestCentre.active(.workouts)` gate is checked BEFORE `build()` runs, so the string is never

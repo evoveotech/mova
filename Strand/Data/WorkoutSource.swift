@@ -1,6 +1,6 @@
 import Foundation
 import WhoopStore
-import StrandAnalytics   // WorkoutsTrace: the dedup-decision line formatter for the Workouts test mode
+import StrandAnalytics   // WorkoutsTrace — the dedup-decision line formatter for the Workouts test mode
 
 /// Origin of a workout row, classified from its stored `source` column. The macOS read model
 /// (`WorkoutRow`) carries no `deviceId`, so the row's origin has to be recovered from `source`.
@@ -253,40 +253,17 @@ enum WorkoutSource: Equatable {
     /// kept list (the SAME walk, the SAME `preferred` choice) plus a trace line per collapsed pair naming the
     /// kept vs dropped source and their richness. The kept output equals `dedupCrossSource(...)` exactly, so
     /// the trace can never diverge from the list the screen shows. Only called when the mode is on.
-    /// #975: it FIRST drops any detected shadow of a real session (the SAME `dropDetectedShadows` step the
-    /// plain path runs) and emits one `detectedBout verdict=droppedShadow` line per drop, so the export shows
-    /// exactly which detected twin was suppressed to keep the live/manual session single.
     static func dedupCrossSourceTrace(_ rows: [WorkoutRow]) -> (kept: [WorkoutRow], trace: [String]) {
         var kept: [WorkoutRow] = []
+        kept.reserveCapacity(rows.count)
         var lines: [String] = []
-        // Detected-shadow drop first (byte-identical to dedupCrossSource's `dropDetectedShadows`), tracing each.
-        let reals = rows.filter { classify($0.source) != .detected }
-        var input: [WorkoutRow] = []
-        input.reserveCapacity(rows.count)
-        for row in rows {
-            if classify(row.source) == .detected,
-               let hit = reals.first(where: { detectedShadowsReal(row, $0) }) {
-                let durMin = max(0, (row.endTs - row.startTs) / 60)
-                lines.append(WorkoutsTrace.detectedBoutLine(
-                    verdict: "droppedShadow", durMin: durMin, avgBpm: row.avgHr ?? 0,
-                    overlapSource: sourceLabel(hit)))
-                continue
-            }
-            input.append(row)
-        }
-        kept.reserveCapacity(input.count)
-        outer: for row in input {
+        outer: for row in rows {
             for i in kept.indices where sameActivity(kept[i], row) {
-                // L8: identify kept-vs-dropped by the REAL keep decision, not by a (startTs, source) tuple
-                // that collides when row and kept[i] share both fields (e.g. a same-start same-source pair
-                // differing only in richness). preferred() returns one of the two rows; a full-row ==
-                // against kept[i] tells us which side won. When the two rows are byte-identical the label is
-                // interchangeable, so == is correct in every case.
-                let keptWins = preferred(kept[i], row) == kept[i]
-                let winner = keptWins ? kept[i] : row
-                let loser = keptWins ? row : kept[i]
+                let winner = preferred(kept[i], row)
+                // The winner is one of the two; the other is the dropped one.
+                let loser = (winner.startTs == kept[i].startTs && winner.source == kept[i].source) ? row : kept[i]
                 lines.append(WorkoutsTrace.dedupLine(
-                    sportKey: traceSportKey(row.sport),   // PRIVACY: catalogue key or "custom", never free text
+                    sportKey: sportKey(row.sport),
                     keptSource: sourceLabel(winner), droppedSource: sourceLabel(loser),
                     keptRichness: richness(winner), droppedRichness: richness(loser)))
                 kept[i] = winner
