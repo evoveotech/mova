@@ -214,6 +214,12 @@ final class AppModel: ObservableObject {
         // was computed per day. `live` is captured strongly (created just above) , the engine outlives the
         // app session, so there's no retain-cycle risk worth a weak dance here. (Sleep overhaul §2.5.)
         self.intelligence.diagnosticSink = { [live] line, domain in live.append(log: line, domain: domain) }
+        // Workouts & GPS test mode (Test Centre): wire the Repository (auto-detect inputs/why + cross-source
+        // dedup decisions) and the GPS recorder (fix-progress) tagged sinks to the SAME shareable strap log.
+        // Each emitter re-checks `TestCentre.active(.workouts)` before building a line, so these wirings are
+        // inert (one UserDefaults bool read) when the mode is off. `live` is captured strongly, as above.
+        self.repo.workoutsLog = { [live] line in live.append(log: line, domain: .workouts) }
+        self.gpsRecorder.workoutsLog = { [live] line in live.append(log: line, domain: .workouts) }
         // Smooth HR centrally so it's solid everywhere it's shown.
         live.$heartRate.sink { [weak self] _ in self?.ingestHR() }.store(in: &hrCancellables)
         live.$rr.sink { [weak self] _ in self?.ingestHR() }.store(in: &hrCancellables)
@@ -529,7 +535,7 @@ final class AppModel: ObservableObject {
         // Workouts & GPS test mode (Test Centre): one session-start line tagged `.workouts`. Zero-cost when
         // off (the gate is one UserDefaults bool read), so the lifecycle of a missing workout is visible.
         emitWorkoutsTrace(WorkoutsTrace.sessionLine(
-            event: "start", sportKey: WorkoutSource.traceSportKey(resolved), hrSamples: 0))
+            event: "start", sportKey: WorkoutSource.sportKey(resolved), hrSamples: 0))
         buzz(loops: 1)
     }
 
@@ -539,33 +545,6 @@ final class AppModel: ObservableObject {
     private func emitWorkoutsTrace(_ build: @autoclosure () -> String) {
         guard TestCentre.active(.workouts) else { return }
         live.append(log: build(), domain: .workouts)
-    }
-
-    /// The gated sink the import handlers pass to the importers for the Import & Data Ingest test mode.
-    /// Returns nil when the mode is off, so the importer takes its byte-identical untraced path (it builds
-    /// no trace line and captures nothing extra); returns a `@Sendable` closure that hops the batch of
-    /// already-redacted lines to the main actor (LiveState is @MainActor) and appends them, tagged
-    /// `.dataImport`, in order, when the mode is on. The importer runs nonisolated, so the main-actor hop
-    /// keeps the append race-free. One UserDefaults bool read decides whether any of this runs.
-    private func importTraceSink() -> (@Sendable ([String]) -> Void)? {
-        guard TestCentre.active(.dataImport) else { return nil }
-        return { [weak self] lines in
-            Task { @MainActor in
-                guard let self else { return }
-                for line in lines { self.live.append(log: line, domain: .dataImport) }
-            }
-        }
-    }
-
-    /// Emit the file-meta line for an import run (detected kind + extension + size BUCKET, never the path or
-    /// name), tagged `.dataImport`, iff the mode is on. Called by the handlers that have the materialized
-    /// URL. The size is bucketed inside `ImportTrace`, so no byte-exact size or filename leaves the device.
-    private func emitImportFileMeta(kind: DataSourceKind, url: URL) {
-        guard TestCentre.active(.dataImport) else { return }
-        let ext = url.pathExtension
-        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? -1
-        live.append(log: ImportTrace.fileMetaLine(sourceKind: kind, ext: ext, sizeBytes: size),
-                    domain: .dataImport)
     }
 
     /// Persist the in-flight manual workout to `UserDefaults` so it survives the app being killed mid-
@@ -625,7 +604,7 @@ final class AppModel: ObservableObject {
         guard samples.count >= 2 || route != nil else {
             // Workouts & GPS test mode: record WHY a session vanished (too short / no route), tagged `.workouts`.
             emitWorkoutsTrace(WorkoutsTrace.sessionLine(
-                event: "discarded", sportKey: WorkoutSource.traceSportKey(w.sport),
+                event: "discarded", sportKey: WorkoutSource.sportKey(w.sport),
                 hrSamples: samples.count, gpsPoints: route == nil ? 0 : nil))
             lastWorkout = nil
             return
@@ -661,7 +640,7 @@ final class AppModel: ObservableObject {
         // lifecycle of a saved session is visible end to end. `pointCount` is the recorder's accepted-fix tally
         // (not reset by stop), 0 for a non-GPS session. Zero-cost when off.
         emitWorkoutsTrace(WorkoutsTrace.sessionLine(
-            event: "end", sportKey: WorkoutSource.traceSportKey(w.sport), hrSamples: samples.count,
+            event: "end", sportKey: WorkoutSource.sportKey(w.sport), hrSamples: samples.count,
             durationSec: Int(end.timeIntervalSince(w.start)),
             gpsPoints: wasGps ? gpsRecorder.pointCount : nil))
         buzz(loops: 2)
