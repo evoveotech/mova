@@ -240,42 +240,16 @@ object WorkoutEditing {
      * vs dropped source and their richness. The kept output equals [dedupCrossSource] exactly. Mirrors Swift.
      */
     fun dedupCrossSourceTrace(rows: List<WorkoutRow>): Pair<List<WorkoutRow>, List<String>> {
+        val kept = ArrayList<WorkoutRow>(rows.size)
         val lines = ArrayList<String>()
-        // #975: detected-shadow drop first (byte-identical to dedupCrossSource's dropDetectedShadows), tracing
-        // each drop with a `detectedBout verdict=droppedShadow` line naming the real row it collided with.
-        val reals = rows.filter { classify(it.source) != WorkoutSource.DETECTED }
-        val input = ArrayList<WorkoutRow>(rows.size)
-        for (row in rows) {
-            if (classify(row.source) == WorkoutSource.DETECTED) {
-                val hit = reals.firstOrNull { detectedShadowsReal(row, it) }
-                if (hit != null) {
-                    val durMin = maxOf(0L, (row.endTs - row.startTs) / 60L).toInt()
-                    lines.add(
-                        WorkoutsTrace.detectedBoutLine(
-                            verdict = "droppedShadow", durMin = durMin, avgBpm = row.avgHr ?: 0,
-                            overlapSource = sourceLabel(hit),
-                        ),
-                    )
-                    continue
-                }
-            }
-            input.add(row)
-        }
-        val kept = ArrayList<WorkoutRow>(input.size)
-        outer@ for (row in input) {
+        outer@ for (row in rows) {
             for (i in kept.indices) {
                 if (sameActivity(kept[i], row)) {
-                    // L8: identify kept-vs-dropped by the REAL keep decision, not by a (startTs, source)
-                    // tuple that collides when row and kept[i] share both fields (e.g. a same-start same-
-                    // source pair differing only in richness). preferred() returns one of the two rows; a
-                    // full-row == against kept[i] tells us which side won. When the two rows are byte-
-                    // identical the label is interchangeable, so == is correct in every case.
-                    val keptWins = preferred(kept[i], row) == kept[i]
-                    val winner = if (keptWins) kept[i] else row
-                    val loser = if (keptWins) row else kept[i]
+                    val winner = preferred(kept[i], row)
+                    val loser = if (winner.startTs == kept[i].startTs && winner.source == kept[i].source) row else kept[i]
                     lines.add(
                         WorkoutsTrace.dedupLine(
-                            sportKey = traceSportKey(row.sport), // PRIVACY: catalogue key or "custom", never free text
+                            sportKey = sportKey(row.sport),
                             keptSource = sourceLabel(winner), droppedSource = sourceLabel(loser),
                             keptRichness = richness(winner), droppedRichness = richness(loser),
                         ),
