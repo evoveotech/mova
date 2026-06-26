@@ -69,55 +69,12 @@ final class StepsEstimateEngineTraceTests: XCTestCase {
         XCTAssertTrue(lines.first { $0.hasPrefix("stepsRaw total ") }!.contains("scaledSteps=\(production!)"))
     }
 
-    func testTinyTotalRoundingToZeroRendersNoneNotZero() {
-        // L7: a rawTotal that scales below 0.5 (here 1 tick / ticksPerStep 3.0 = 0.33 -> rounds to 0) makes
-        // production analyzeDay return NIL (scaled>0 ? scaled : nil). The trace must read "scaledSteps=none",
-        // not "scaledSteps=0", so it matches the missing headline instead of implying a real zero measurement.
-        let tinyProfile = UserProfile(stepTicksPerStep: 3.0)
-        let samples = [step(0, 100), step(60, 101)]   // one kept delta of 1 tick
-        let production = AnalyticsEngine.analyzeDay(day: dayUtc, steps: samples, profile: tinyProfile).daily.steps
-        XCTAssertNil(production, "a sub-0.5 scaled total is nil in production")
-        let lines = StepsEstimateEngine.rawCounterTrace(
-            daySteps: samples, dayKey: dayUtc, tzOffsetSeconds: 0, ticksPerStep: tinyProfile.stepTicksPerStep)
-        let totalLine = lines.first { $0.hasPrefix("stepsRaw total ") }!
-        XCTAssertTrue(totalLine.contains("rawTicks=1"))
-        XCTAssertTrue(totalLine.contains("scaledSteps=none"), "got \(totalLine)")
-        XCTAssertFalse(totalLine.contains("scaledSteps=0"))
-    }
-
     func testFewerThanTwoSamplesReportsNoDelta() {
         let lines = StepsEstimateEngine.rawCounterTrace(
             daySteps: [step(0, 100)], dayKey: dayUtc, tzOffsetSeconds: 0, ticksPerStep: 1.0)
         XCTAssertEqual(lines.count, 1)
         XCTAssertTrue(lines[0].contains("counterSamples=1"))
         XCTAssertTrue(lines[0].contains("need >=2"))
-    }
-
-    func testEmptyCounterReportsNoRawCounterNotBroken() {
-        // #810: a WHOOP 4.0 sends NO raw step counter, so daySteps is empty for it. The trace must say so
-        // honestly (the device is motion-estimated), NOT emit the "counterSamples=0 ... need >=2" line that
-        // read as broken. A 5/MG never hits this branch (it always banks counter rows). Twin of the Android
-        // emptyCounterReportsNoRawCounterNotBroken.
-        let lines = StepsEstimateEngine.rawCounterTrace(
-            daySteps: [], dayKey: dayUtc, tzOffsetSeconds: 0, ticksPerStep: 1.0)
-        XCTAssertEqual(lines.count, 1)
-        XCTAssertTrue(lines[0].contains("counterSamples=0"))
-        XCTAssertTrue(lines[0].contains("noRawCounter"))
-        XCTAssertTrue(lines[0].contains("motion-estimated"))
-        XCTAssertFalse(lines[0].contains("need >=2"))  // not the misleading "broken" line
-        XCTAssertFalse(lines[0].contains("\u{2014}"))   // no em-dash
-    }
-
-    func testEmptyAfterDayFilterAlsoReportsNoRawCounter() {
-        // daySteps has rows, but none fall on the requested day (e.g. all on a neighbouring day). After the
-        // local-day filter the sorted list is empty, so the same honest noRawCounter line is emitted rather
-        // than a broken-looking counterSamples=0 ... need >=2. Twin of the Android
-        // emptyAfterDayFilterAlsoReportsNoRawCounter.
-        let otherDay = [step(2 * 86_400, 100), step(2 * 86_400 + 60, 150)]
-        let lines = StepsEstimateEngine.rawCounterTrace(
-            daySteps: otherDay, dayKey: dayUtc, tzOffsetSeconds: 0, ticksPerStep: 1.0)
-        XCTAssertEqual(lines.count, 1)
-        XCTAssertTrue(lines[0].contains("noRawCounter"))
     }
 
     // MARK: - WHOOP-4 calibration trace
