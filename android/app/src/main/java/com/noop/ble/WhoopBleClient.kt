@@ -5195,14 +5195,6 @@ class WhoopBleClient(
      */
     fun externalLog(s: String, domain: com.noop.testcentre.TestDomain? = null) { log(s, domain) }
 
-    /** Emit one Connection & Sync test-mode bond-state line, gated zero-cost behind testCentre.active(CONNECTION).
-     *  The gate (one SharedPreferences bool) is read BEFORE the tagged string is built, so this is a no-op when
-     *  the mode is off. Diagnostic only - it never changes the bond path. Twin of macOS emitConnectionBondState. */
-    private fun emitConnectionBondState(detail: String) {
-        if (!testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) return
-        log("bondState $detail", com.noop.testcentre.TestDomain.CONNECTION)
-    }
-
     /** Snapshot of the recent strap log, newest last, for the "Share strap log" diagnostics export. */
     fun exportLogText(): String = synchronized(logBuffer) { logBuffer.joinToString("\n") }
 }
