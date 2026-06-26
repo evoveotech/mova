@@ -36,26 +36,15 @@ object TestReportFlow {
             platform.lowercase() == "android" || platform.lowercase() == "ios"
     }
 
-    /** The review gate is mandatory and not skippable (spec section 12). */
-    fun shouldProceed(gate: ReportReviewGate): Boolean = gate.isCleared
-
     /** Share the already-redacted bundle, open the prefilled issue, toast, and prime the copy fallback.
-     *  `entries` is the redacted, capped bundle the caller assembled. Review-before-share is mandatory:
-     *  nothing is shared until the gate is cleared (spec section 12). */
+     *  `entries` is the redacted, capped bundle the caller assembled. */
     fun run(context: Context, profile: TestDomain, title: String,
             version: String, platform: String, osVersion: String,
-            gate: ReportReviewGate,
             entries: List<Pair<String, ByteArray>>) {
         runCatching {
-            if (!shouldProceed(gate)) return@runCatching
             val name = Plan.bundleName(profile, platform, version)
             LogExport.exportBundle(context, entries, name)              // existing ACTION_SEND chooser
-            // CAPTURE-A (#812): prefill the issue `log` body from the already-redacted report.txt so a
-            // submission without the .zip attached still carries the diagnostic trace (incl. the universal
-            // dayOwner line). The bundle is already v2-redacted; this reuses that text verbatim.
-            val reportText = entries.firstOrNull { it.first == "report.txt" }?.second?.let { String(it) }
-            TestReportLink.openReport(context, profile, title, version, platform, osVersion,
-                reportText = reportText)
+            TestReportLink.openReport(context, profile, title, version, platform, osVersion)
             Toast.makeText(context, Plan.attachToast(name), Toast.LENGTH_LONG).show()
             if (Plan.offersCopyFallback(platform)) {
                 val report = entries.firstOrNull { it.first == "report.txt" }?.second
