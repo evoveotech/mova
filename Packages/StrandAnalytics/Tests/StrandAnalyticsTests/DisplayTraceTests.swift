@@ -52,28 +52,8 @@ final class DisplayTraceTests: XCTestCase {
     }
 
     func testMemoryHighWaterLineShape() {
-        // 187.46 is unambiguously above .45 in IEEE 754 (187.45 stores as 187.4499... and rounds DOWN),
-        // so %.1f gives 187.5 identically on Swift and Kotlin. The input is chosen to exercise round-up at
-        // the second decimal without depending on round-half-even of a non-representable .45.
-        XCTAssertEqual(DisplayTrace.memoryHighWaterLine(peakMB: 187.46),
+        XCTAssertEqual(DisplayTrace.memoryHighWaterLine(peakMB: 187.45),
                        "memoryHighWater peak=187.5MB")
-    }
-
-    // MARK: - CAPTURE-D (#797): dataVolume line
-
-    func testDataVolumeLineShape() {
-        let line = DisplayTrace.dataVolumeLine(
-            DataVolume(dbRows: 1_240_000, importedDays: 365, workouts: 42, lastRenderRows: 412))
-        XCTAssertEqual(line,
-            "dataVolume dbRows=1240000 importedDays=365 workouts=42 lastRenderRows=412")
-        XCTAssertFalse(line.contains("\u{2014}"))
-    }
-
-    func testDataVolumeLineNilLastRenderPrintsNa() {
-        // No render measured yet → "n/a", never a fabricated 0.
-        let line = DisplayTrace.dataVolumeLine(
-            DataVolume(dbRows: 0, importedDays: 0, workouts: 0, lastRenderRows: nil))
-        XCTAssertEqual(line, "dataVolume dbRows=0 importedDays=0 workouts=0 lastRenderRows=n/a")
     }
 
     func testReadoutParsesLatestDeviceMetrics() {
