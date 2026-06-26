@@ -277,16 +277,11 @@ enum WorkoutSource: Equatable {
         var lines: [String] = []
         outer: for row in rows {
             for i in kept.indices where sameActivity(kept[i], row) {
-                // L8: identify kept-vs-dropped by the REAL keep decision, not by a (startTs, source) tuple
-                // that collides when row and kept[i] share both fields (e.g. a same-start same-source pair
-                // differing only in richness). preferred() returns one of the two rows; a full-row ==
-                // against kept[i] tells us which side won. When the two rows are byte-identical the label is
-                // interchangeable, so == is correct in every case.
-                let keptWins = preferred(kept[i], row) == kept[i]
-                let winner = keptWins ? kept[i] : row
-                let loser = keptWins ? row : kept[i]
+                let winner = preferred(kept[i], row)
+                // The winner is one of the two; the other is the dropped one.
+                let loser = (winner.startTs == kept[i].startTs && winner.source == kept[i].source) ? row : kept[i]
                 lines.append(WorkoutsTrace.dedupLine(
-                    sportKey: traceSportKey(row.sport),   // PRIVACY: catalogue key or "custom", never free text
+                    sportKey: sportKey(row.sport),
                     keptSource: sourceLabel(winner), droppedSource: sourceLabel(loser),
                     keptRichness: richness(winner), droppedRichness: richness(loser)))
                 kept[i] = winner
