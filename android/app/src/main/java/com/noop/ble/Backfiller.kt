@@ -301,18 +301,18 @@ class Backfiller(
     private suspend fun finishChunk(unix: Long, trim: Long, endFrame: ByteArray) {
         val endData = endData(endFrame, family) ?: return
 
-        // #773: corrupt future-RTC detection. A HISTORY_END carries the strap's own clock; a genuine offload
-        // is always PAST-dated (it's banked history), so an end dated days into the future can only be a
-        // corrupt strap RTC. Surface it ONCE per session with a recovery hint so the cause (the strap clock,
-        // not a NOOP bug) is named and the fix (charge + reconnect re-syncs the RTC) is given. Observability
-        // only - the ack still proceeds and the #547 ingest gate already keeps the bad-dated rows out of the
-        // DB. The 0xFFFFFFFF sentinel above is a different state (it isn't a real date), so skip it here.
-        if (trim != 0xFFFFFFFFL && !loggedFutureRtc) {
-            val wallNow = System.currentTimeMillis() / 1000L
-            if (isCorruptFutureRtc(unix, wallNow)) {
-                loggedFutureRtc = true
-                log(futureRtcLine(unix, wallNow))
-            }
+        // #150 forensics: trim=0xFFFFFFFF is the strap's "no valid flash cursor" sentinel — it has no
+        // banked history to hand over. Surface it once so a log reads as a clock/charge state on the
+        // strap, not a NOOP decode bug (retro-decode can't help here). The ack still proceeds below.
+        if (trim == 0xFFFFFFFFL && !loggedNoCursor) {
+            loggedNoCursor = true
+            log(
+                "Backfill: strap reported no flash cursor (trim=0xFFFFFFFF) — it has no banked history to " +
+                    "offload. This is a clock/charge state on the strap, not a decode problem; fully charge " +
+                    "it and reconnect so it starts banking.",
+            )
+            // Connection test mode: the no-cursor sentinel as a compact tagged line (gated zero-cost).
+            emitConnection { com.noop.analytics.ConnectionTrace.noCursorLine() }
         }
 
         val frames = synchronized(chunkLock) {
