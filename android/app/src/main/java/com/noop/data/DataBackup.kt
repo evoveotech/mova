@@ -161,21 +161,18 @@ object DataBackup {
         //    If it's a plain SQLite (legacy), copy it to the same temp file.
         //    The container-staging step is factored into [stageBackupSqlite] (a pure file/stream
         //    function) so it can be exercised under real file I/O in unit tests without Room/Context.
-        //    A `settings.json` entry (#1000) is staged alongside when present; the stale-delete first
-        //    matters, or a leftover from an earlier import could masquerade as THIS backup's settings.
         val tempSqlite = File(appContext.cacheDir, "import-extract.sqlite")
         val tempSettings = File(appContext.cacheDir, "import-settings.json")
         tempSettings.delete()
         try {
-            when (val staged = stageBackupSqlite(resolver.openInputStream(uri), header, tempSqlite, tempSettings)) {
+            when (val staged = stageBackupSqlite(resolver.openInputStream(uri), header, tempSqlite)) {
                 StageResult.OK -> Unit
                 StageResult.CANNOT_OPEN -> return ImportResult.Failed("Could not open the chosen file.")
-                StageResult.NO_DB_IN_ZIP -> {
-                    tempSettings.delete()
-                    return ImportResult.Failed("The backup archive doesn't contain a database file.")
-                }
+                StageResult.NO_DB_IN_ZIP -> return ImportResult.Failed(
+                    "The backup archive doesn't contain a database file."
+                )
                 StageResult.NOT_A_BACKUP -> return ImportResult.Failed(
-                    "That file is not a NOOP backup - it doesn't look like a .noopbak archive or a SQLite database."
+                    "That file is not a NOOP backup — it doesn't look like a .noopbak archive or a SQLite database."
                 )
                 else -> error("unreachable stage result $staged")
             }
@@ -188,7 +185,6 @@ object DataBackup {
         // 3. Validate the extracted file is a real SQLite database (magic-byte check).
         if (!isValidSqliteHeader(tempSqlite)) {
             tempSqlite.delete()
-            tempSettings.delete()
             return ImportResult.Failed("The backup archive doesn't contain a valid NOOP database.")
         }
 
@@ -203,7 +199,6 @@ object DataBackup {
             BackupOrigin.MAC ->
                 return rejectForeign(
                     tempSqlite,
-                    tempSettings,
                     "This isn't a NOOP backup from this app. It looks like a backup from the Mac or " +
                         "iOS NOOP app (it carries that platform's migration bookkeeping). Restoring it here " +
                         "would strand your store. To move your history across platforms, export the " +
@@ -213,31 +208,12 @@ object DataBackup {
                 if (holdsData(backupTables)) {
                     return rejectForeign(
                         tempSqlite,
-                        tempSettings,
                         "This isn't a NOOP backup from this app. It's missing the database bookkeeping a " +
                             "NOOP backup carries (it looks like another app's database). Restoring it would " +
                             "strand your store.",
                     )
                 }
             BackupOrigin.ANDROID -> Unit // our own backup, proceed.
-        }
-
-        // 3c. #1014 defence-in-depth: gates 3 and 3b read only the FIRST pages of the file — the
-        //     16-byte magic and sqlite_master both survive a backup that was truncated mid-upload or
-        //     torn by a flaky drive/cloud client, and such a file then "restores" into a store that
-        //     silently shows no data (the #1014 report; the #1000 settings code was exonerated, but
-        //     the family needed armour). Run SQLite's own `PRAGMA quick_check` over the STAGED file,
-        //     read-only, BEFORE the live DB is touched, and refuse the swap honestly. quick_check
-        //     (not integrity_check) skips index-content verification so it stays fast on a 100 MB+
-        //     library while still catching truncation and malformed pages. Twin of the Apple side's
-        //     DatabaseIntegrity gate.
-        sqliteQuickCheckFailure(tempSqlite)?.let { complaint ->
-            tempSqlite.delete()
-            tempSettings.delete()
-            return ImportResult.Failed(
-                "This backup file is damaged and can't be restored (SQLite reports: $complaint). " +
-                    "Your current data is untouched. Try an earlier backup file."
-            )
         }
 
         val dbFile = appContext.getDatabasePath(WhoopDatabase.DB_NAME)
@@ -335,46 +311,27 @@ object DataBackup {
      * tests drive it with real `java.util.zip` archives and real files, exercising the exact extraction
      * the live import uses (no behaviour fork between test and production).
      *
-     * When [settingsDest] is given, a `settings.json` entry (#1000) is ALSO staged there if the ZIP
-     * carries one (either platform's exporter may have written it, in either entry order). Its absence
-     * is not an error — every pre-#1000 backup is a single-entry ZIP — and it never affects the
-     * returned [StageResult]: the DB is the payload that decides success.
-     *
      * NOTE this does NOT validate the staged file's SQLite header or origin; [importFrom] does that
      * next, on the staged file. Keeping staging and validation separate keeps each pure-testable.
      */
-    fun stageBackupSqlite(
-        input: java.io.InputStream?,
-        header: ByteArray,
-        dest: File,
-        settingsDest: File? = null,
-    ): StageResult {
+    fun stageBackupSqlite(input: java.io.InputStream?, header: ByteArray, dest: File): StageResult {
         if (input == null) return StageResult.CANNOT_OPEN
         input.use { stream ->
             when {
                 header.startsWith(ZIP_MAGIC) -> {
-                    var foundDb = false
-                    var foundSettings = false
+                    var found = false
                     ZipInputStream(stream).use { zip ->
                         var entry = zip.nextEntry
                         while (entry != null) {
-                            when {
-                                !entry.isDirectory && !foundDb && entry.name.endsWith(".sqlite") -> {
-                                    FileOutputStream(dest).use { out -> zip.copyTo(out) }
-                                    foundDb = true
-                                }
-                                !entry.isDirectory && !foundSettings && settingsDest != null &&
-                                    entry.name.substringAfterLast('/') == SETTINGS_ENTRY_NAME -> {
-                                    FileOutputStream(settingsDest).use { out -> zip.copyTo(out) }
-                                    foundSettings = true
-                                }
+                            if (!entry.isDirectory && entry.name.endsWith(".sqlite")) {
+                                FileOutputStream(dest).use { out -> zip.copyTo(out) }
+                                found = true
+                                break
                             }
-                            // Everything we could want is staged - stop reading the archive.
-                            if (foundDb && (settingsDest == null || foundSettings)) break
                             entry = zip.nextEntry
                         }
                     }
-                    return if (foundDb) StageResult.OK else StageResult.NO_DB_IN_ZIP
+                    return if (found) StageResult.OK else StageResult.NO_DB_IN_ZIP
                 }
                 header.startsWith(SQLITE_MAGIC) -> {
                     FileOutputStream(dest).use { out -> stream.copyTo(out) }
@@ -385,22 +342,15 @@ object DataBackup {
         }
     }
 
-    /** Write [dbFile]'s bytes into a deflate ZIP at [dest] (the `.noopbak` container), DB entry first,
-     *  plus the optional `settings.json` entry (#1000) when [settingsJson] is non-null. Context-free
-     *  twin of the stream the live [exportTo] writes, so tests round-trip a real archive of either
-     *  shape (legacy single-entry when [settingsJson] is null). */
+    /** Write [dbFile]'s bytes into a single-entry deflate ZIP at [dest] (the `.noopbak` container).
+     *  Context-free twin of the stream the live [exportTo] writes, so tests round-trip a real archive. */
     @Throws(IOException::class)
-    fun writeBackupZip(dbFile: File, dest: File, settingsJson: String? = null) {
+    fun writeBackupZip(dbFile: File, dest: File) {
         FileOutputStream(dest).use { out ->
             ZipOutputStream(out).use { zip ->
                 zip.putNextEntry(ZipEntry(ZIP_ENTRY_NAME))
                 dbFile.inputStream().use { input -> input.copyTo(zip) }
                 zip.closeEntry()
-                if (settingsJson != null) {
-                    zip.putNextEntry(ZipEntry(SETTINGS_ENTRY_NAME))
-                    zip.write(settingsJson.toByteArray(Charsets.UTF_8))
-                    zip.closeEntry()
-                }
             }
         }
     }
@@ -476,12 +426,10 @@ object DataBackup {
         return tableNames.any { it !in housekeeping && !it.startsWith("sqlite_") }
     }
 
-    /** Every table name in [file], opened READ-ONLY so the probed file is never mutated. Empty on
-     *  failure. Carries [PRESERVE_ON_CORRUPTION] (#1014): without an explicit handler the framework
-     *  default would DELETE the staged file when the open reports SQLITE_NOTADB/CORRUPT. */
+    /** Every table name in [file], opened READ-ONLY so the probed file is never mutated. Empty on failure. */
     private fun sqliteTableNames(file: File): Set<String> {
         val db = runCatching {
-            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY, PRESERVE_ON_CORRUPTION)
+            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY)
         }.getOrNull() ?: return emptySet()
         return try {
             val names = LinkedHashSet<String>()
@@ -496,161 +444,9 @@ object DataBackup {
         }
     }
 
-    /** Delete the staged temp files and return a Failed result, keeping the live DB untouched. */
-    private fun rejectForeign(tempSqlite: File, tempSettings: File, message: String): ImportResult {
+    /** Delete the staged temp file and return a Failed result, keeping the live DB untouched. */
+    private fun rejectForeign(tempSqlite: File, message: String): ImportResult {
         tempSqlite.delete()
-        tempSettings.delete()
         return ImportResult.Failed(message)
-    }
-
-    // ── Integrity gate (#1014 defence-in-depth; twin of the Apple DatabaseIntegrity) ─────
-
-    /**
-     * Pure classification of the rows `PRAGMA quick_check` returned: null = healthy (the single
-     * canonical "ok" row), otherwise the first complaint row VERBATIM — never a fabricated summary.
-     * An EMPTY result set is a failure too: quick_check always answers, so silence means the query
-     * was swallowed and the file must not be trusted. Mirrors the Apple side's
-     * `DatabaseIntegrity.verdict(fromRows:)` byte-for-byte — the same golden vectors are pinned in
-     * [DataBackupIntegrityTest] here and `DatabaseIntegrityTests` there, so both platforms agree on
-     * what "healthy" means. Pure + public so the plain-JVM test can drive it without Robolectric.
-     */
-    fun quickCheckVerdict(rows: List<String>): String? {
-        if (rows.size == 1 && rows[0].equals("ok", ignoreCase = true)) return null
-        return rows.firstOrNull { !it.equals("ok", ignoreCase = true) }
-            ?: "quick_check returned no verdict"
-    }
-
-    /**
-     * A [android.database.DatabaseErrorHandler] that closes the handle and PRESERVES the file. The
-     * framework default ([android.database.DefaultDatabaseErrorHandler]) DELETES the file it was
-     * probing on SQLITE_CORRUPT/SQLITE_NOTADB — every `openDatabase` overload without an explicit
-     * handler inherits that. For the integrity probes below that would be catastrophic: the export
-     * probe opens the LIVE database, so a corrupt store would be silently destroyed by the very
-     * check meant to protect it (#1014). Also used by the origin probe for the same reason.
-     */
-    private val PRESERVE_ON_CORRUPTION = android.database.DatabaseErrorHandler { dbObj ->
-        runCatching { dbObj.close() }
-    }
-
-    /**
-     * Run `PRAGMA quick_check(1)` on [file]. Returns null when the file is healthy, otherwise a
-     * short human-readable complaint for the caller's honest failure message. `quick_check(1)`
-     * stops at the first error, so a damaged 100 MB library still answers quickly.
-     *
-     * Opens READ-ONLY first (never mutates the probed file; sits safely beside an open Room
-     * connection — WAL allows concurrent readers). If the read-only open itself fails, falls back
-     * to a read-write open: pre-3.22 SQLite (API 26/27, minSdk 26) cannot read-only-open a
-     * WAL-header file without an initialized `-shm`, which is exactly what a checkpointed staged
-     * backup looks like — refusing those would break valid restores on Android 8.x. Every probed
-     * file is ours to touch (the staged temp copy, the just-swapped live file, or the live store
-     * the export is about to archive), and a read-write open only performs standard SQLite
-     * recovery, never a content change. Both opens carry [PRESERVE_ON_CORRUPTION] so no probe can
-     * ever delete what it probes.
-     */
-    private fun sqliteQuickCheckFailure(file: File): String? {
-        val db = runCatching {
-            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY, PRESERVE_ON_CORRUPTION)
-        }.recoverCatching {
-            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE, PRESERVE_ON_CORRUPTION)
-        }.getOrElse { return "could not open the database: ${it.message}" }
-        return try {
-            val rows = ArrayList<String>()
-            db.rawQuery("PRAGMA quick_check(1)", null).use { c ->
-                while (c.moveToNext()) c.getString(0)?.let(rows::add)
-            }
-            quickCheckVerdict(rows)
-        } catch (e: Exception) {
-            // The query failed outright (SQLITE_NOTADB on garbage behind a valid magic header,
-            // a malformed page 1, …). That IS the verdict: the file is not a usable database.
-            "quick_check failed: ${e.message}"
-        } finally {
-            runCatching { db.close() }
-        }
-    }
-}
-
-/**
- * #1014 defence-in-depth: a Room open-helper factory whose ONLY behavioural change is corruption
- * handling. The platform DEFAULT — androidx.sqlite routes SQLITE_CORRUPT to
- * [SupportSQLiteOpenHelper.Callback.onCorruption], whose base implementation mirrors Android's
- * `DefaultDatabaseErrorHandler` — silently DELETES the corrupt database file. For NOOP that means
- * permanently destroying already-acked strap history the strap will never re-send, without the user
- * ever seeing a byte of it. Confirmed absent in this app before #1014: nothing overrode
- * onCorruption, so the delete-on-corruption default applied.
- *
- * The factory wraps the stock [FrameworkSQLiteOpenHelperFactory] and delegates every lifecycle
- * callback (configure/create/migrate/open) to Room's real callback UNCHANGED, so migrations behave
- * exactly as before. Only `onCorruption` is replaced: it logs loudly, closes the handle, sets ONE
- * `.corrupt` sibling copy aside (best-effort, skipped when one already exists so repeated failed
- * opens can't multiply 100 MB files), and — crucially — deletes NOTHING. The trade-off is
- * deliberate and matches [WhoopDatabase]'s no-destructive-fallback doctrine: the app may then fail
- * to open the store (the user sees an error instead of a silently empty app), but the file survives
- * for backup/recovery instead of vanishing.
- *
- * `allowDataLossOnRecovery` is pinned FALSE for the same reason: androidx's recovery path deletes
- * the file when an open fails, which is exactly the destruction this factory exists to prevent.
- */
-class CorruptionPreservingOpenHelperFactory(
-    private val delegate: SupportSQLiteOpenHelper.Factory = FrameworkSQLiteOpenHelperFactory(),
-) : SupportSQLiteOpenHelper.Factory {
-
-    override fun create(configuration: SupportSQLiteOpenHelper.Configuration): SupportSQLiteOpenHelper {
-        val preserving = SupportSQLiteOpenHelper.Configuration.builder(configuration.context)
-            .name(configuration.name)
-            .callback(PreservingCallback(configuration.callback))
-            .noBackupDirectory(configuration.useNoBackupDirectory)
-            .allowDataLossOnRecovery(false)
-            .build()
-        return delegate.create(preserving)
-    }
-
-    /** Delegates everything to Room's callback except the destructive corruption default. */
-    private class PreservingCallback(
-        private val roomCallback: SupportSQLiteOpenHelper.Callback,
-    ) : SupportSQLiteOpenHelper.Callback(roomCallback.version) {
-        override fun onConfigure(db: SupportSQLiteDatabase) = roomCallback.onConfigure(db)
-        override fun onCreate(db: SupportSQLiteDatabase) = roomCallback.onCreate(db)
-        override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) =
-            roomCallback.onUpgrade(db, oldVersion, newVersion)
-        override fun onDowngrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) =
-            roomCallback.onDowngrade(db, oldVersion, newVersion)
-        override fun onOpen(db: SupportSQLiteDatabase) = roomCallback.onOpen(db)
-
-        override fun onCorruption(db: SupportSQLiteDatabase) {
-            // Do NOT call super — the base implementation DELETES the file outright (non-resendable strap
-            // history gone without a trace). Instead QUARANTINE the corrupt file aside and let the store
-            // recreate a fresh one, so the app OPENS instead of crash-looping on every launch. #1014
-            // (wanxorg): 8.2.0 preserved the file but left it in place, so the very next open re-hit the
-            // same corruption and the app crashed on startup until a reinstall. Moving the original out of
-            // the way keeps the crash-recovery the platform default gives (next open finds no file → clean
-            // rebuild) WITHOUT the silent data loss — the corrupt copy stays as `*.corrupt` for recovery.
-            val path = runCatching { db.path }.getOrNull()
-            Log.e(
-                "WhoopDatabase",
-                "SQLite reported corruption in $path — quarantining it to *.corrupt and recreating a fresh " +
-                    "store. The corrupt copy is kept; restore from a backup to get your data back.",
-            )
-            runCatching { db.close() }
-            if (path != null && path != ":memory:") {
-                val original = File(path)
-                if (original.exists()) {
-                    val preserved = File("$path.corrupt")
-                    if (!preserved.exists()) {
-                        // Move (not copy) so the original is gone and the next open rebuilds clean. Fall
-                        // back to copy+delete if rename fails (e.g. across a storage boundary).
-                        if (!runCatching { original.renameTo(preserved) }.getOrDefault(false)) {
-                            runCatching { original.copyTo(preserved, overwrite = false) }
-                            runCatching { original.delete() }
-                        }
-                    } else {
-                        // A quarantine copy already exists — just drop the still-corrupt original.
-                        runCatching { original.delete() }
-                    }
-                }
-                // Drop the WAL/SHM sidecars so a fresh DB can't inherit a stale write-ahead log.
-                runCatching { File("$path-wal").delete() }
-                runCatching { File("$path-shm").delete() }
-            }
-        }
     }
 }

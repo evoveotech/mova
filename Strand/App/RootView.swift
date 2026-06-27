@@ -306,6 +306,18 @@ struct RootView: View {
                 await FolderBackup.catchUpIfDue(checkpoint: { await backupRepo.checkpointForBackup() })
             }
         }
+        .task {
+            await repo.refresh()
+            // Backup & Sync: on-launch catch-up. Gated on the auto toggle being ON (default OFF). A
+            // whole-DB ZIP can be 100MB+, so it must never block startup: fire it in a DETACHED,
+            // utility-priority task AFTER the launch-critical refresh, fully off the main actor (the
+            // `FolderBackup` enum is nonisolated; only the picker hops to the main actor, and it isn't
+            // reached here). The screen also offers an explicit "Back up now". (Must-fix #4.)
+            let backupRepo = repo
+            Task.detached(priority: .utility) {
+                await FolderBackup.catchUpIfDue(checkpoint: { await backupRepo.checkpointForBackup() })
+            }
+        }
         // Honour a cross-screen request to open a top-level destination (e.g. Live's "Manage devices"),
         // then clear it so the same tap can fire again later. Devices maps to the `.devices` sidebar item.
         .onChangeCompat(of: router.requestedDestination) { dest in
