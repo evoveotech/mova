@@ -1294,10 +1294,9 @@ fun LazyScreenScaffold(
         LazyColumn(
             modifier = listModifier,
             contentPadding = PaddingValues(start = 28.dp, top = topPadding, end = 28.dp, bottom = 28.dp),
-            // #765: the shared inter-card spacing token by default (Today/Explore + the eager screens share
-            // one uniform card rhythm); a caller may pass a tighter [rowSpacing] (the liquid Today does, for
-            // the iOS-compact section rhythm).
-            verticalArrangement = Arrangement.spacedBy(rowSpacing),
+            // #765: the SAME shared inter-card spacing token as the eager ScreenScaffold, so Today/Explore
+            // (both lazy) and the eager screens share one uniform card rhythm.
+            verticalArrangement = Arrangement.spacedBy(Metrics.screenRowSpacing),
         ) {
             if (header != null) {
                 item { header() }
