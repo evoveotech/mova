@@ -1365,7 +1365,6 @@ fun TodayScreen(
                 profileWeightKg = profileWeightKg,
                 importedStepsForDay = importedStepsForDay,
                 estimatedStepsForDay = stepsEstForDay,
-                stepActivityClassForDay = stepActivityClassForDay,
                 stepsEstimateCaption = stepsEstimateCaption(profileStore),
                 restScore = restScoreForDay,
                 restSpark = restCompositeSpark,
@@ -2589,78 +2588,32 @@ private fun SynthesisHeroCard(
                 tone = if (todayRecovery != null) StrandTone.Accent else StrandTone.Neutral,
             )
         }
-        // S4: the Synthesis card collapses to a one-liner that expands on tap. The headline (the status) is
-        // the SAME in both states, only the detail body and chrome fold, never the read (#506).
-        val status = if (recoveryCalibration != null) "Calibrating" else synthesisWord(recovery)
-        val detail = if (recoveryCalibration != null) {
-            // Comma (not the old em-dash) to match the Swift canonical synthesis copy VERBATIM
-            // (TodayView "Learning your baseline, N of M nights.") and the no-em-dash standing rule.
-            "Learning your baseline, $recoveryCalibration of ${Baselines.minNightsSeed} nights."
-        } else if (carriedDay != null) {
-            // Carried prior-day read, summarise that day + stamp it so it isn't passed off as today's.
-            synthesisDetail(carriedDay) + " ${carriedCaption(carriedDay.day)}."
-        } else {
-            synthesisDetail(day)
-        }
-        if (synthesisExpanded) {
-            val expandedInteraction = remember { MutableInteractionSource() }
-            Box(
-                modifier = Modifier
-                    .liquidPress(expandedInteraction)
-                    .clickable(
-                        interactionSource = expandedInteraction,
-                        indication = null,
-                        onClickLabel = "Collapse",
-                        onClick = onToggleSynthesis,
-                    ),
-            ) {
-                InsightCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    category = "Synthesis",
-                    status = status,
-                    detail = detail,
-                    // The SYNTHESIS headline reads WHITE (textPrimary), not the recovery/charge colour, the
-                    // key iOS Design-Reset change (TodayView.synthesisSection passes statusColor textPrimary).
-                    statusColor = Palette.textPrimary,
-                    // FLAT card to match iOS (no navy-bevel gradient / border): identity comes from the white
-                    // headline alone. tint = null routes to the neutral FLAT surfaceRaised + hairline path.
-                    tint = null,
-                )
-            }
-        } else {
-            // Collapsed: a one-liner with the SYNTHESIS overline, the status headline and a down-chevron.
-            val collapsedInteraction = remember { MutableInteractionSource() }
-            NoopCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .liquidPress(collapsedInteraction)
-                    .clickable(
-                        interactionSource = collapsedInteraction,
-                        indication = null,
-                        onClickLabel = "Expand for the full read",
-                        onClick = onToggleSynthesis,
-                    ),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("SYNTHESIS", style = NoopType.overline, color = Palette.textTertiary)
-                        Text(
-                            status,
-                            style = NoopType.headline,
-                            color = Palette.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Icon(
-                        Icons.Filled.KeyboardArrowDown,
-                        contentDescription = null,
-                        tint = Palette.textTertiary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-        }
+        InsightCard(
+            modifier = Modifier.fillMaxWidth(),
+            category = "Synthesis",
+            status = if (recoveryCalibration != null) "Calibrating" else synthesisWord(recovery),
+            detail = if (recoveryCalibration != null) {
+                // Comma (not the old em-dash) to match the Swift canonical synthesis copy VERBATIM
+                // (TodayView "Learning your baseline, N of M nights.") and the no-em-dash standing rule.
+                "Learning your baseline, $recoveryCalibration of ${Baselines.minNightsSeed} nights."
+            } else if (carriedDay != null) {
+                // Carried prior-day read — summarise that day + stamp it so it isn't passed off as today's.
+                synthesisDetail(carriedDay) + " ${carriedCaption(carriedDay.day)}."
+            } else {
+                synthesisDetail(day)
+            },
+            // The SYNTHESIS headline reads WHITE (textPrimary), not the recovery/charge colour — the key
+            // iOS Design-Reset change (TodayView.synthesisSection passes `statusColor: textPrimary`).
+            statusColor = Palette.textPrimary,
+            // FLAT card to match iOS: the iOS FrostedCardSurface was design-reset so even a tinted card is a
+            // plain `surfaceRaised` fill with NO navy-bevel gradient and NO border (StrandCard.swift) — so
+            // the Synthesis InsightCard reads identical to every other card on the page. Android's tinted
+            // path still draws the old navy-bevel + hue-biased border, which is exactly why the Synthesis
+            // card looked different here. Passing tint = null routes it to the neutral FLAT surfaceRaised +
+            // plain hairline path (Components.kt frostedCardSurface), removing the green gradient wash and
+            // the border. Identity now comes from the white headline alone, matching iOS.
+            tint = null,
+        )
     }
 }
 
@@ -2744,32 +2697,60 @@ private fun RingNeedsTrackedNight() {
  *  card to the Key-Metrics tiles, which already read per-field. Each row still falls through to "No Data"
  *  for a vital neither today nor the carry supplies. */
 @Composable
-private fun HeroMetricRows(day: DailyMetric?, carriedDay: DailyMetric? = null, vitalsDay: DailyMetric? = null) {
-    // Per-field, today-first: today's own value wins; the vitals carry only fills a field today lacks.
-    val hrv = day?.avgHrv ?: vitalsDay?.avgHrv
-    val rhr = day?.restingHr ?: vitalsDay?.restingHr
-    val resp = day?.respRateBpm ?: vitalsDay?.respRateBpm
-    // The caption reflects the row the shown vitals actually came from: if today supplied ANY of them the
-    // values are today's own, so don't stamp them as a prior "Last night · <date>"; only when EVERY shown
-    // vital is carried do we stamp the carry's date (relabelled "Latest sleep · <date>" when weeks-old).
-    val carriedFromVitals = day?.avgHrv == null && day?.restingHr == null && day?.respRateBpm == null &&
-        (hrv != null || rhr != null || resp != null) && vitalsDay != null
-    // iOS `recoveryVitalsSection`: a frosted card with a "RECOVERY VITALS" header + a "last night · <date>"
-    // on the right, then three `vitalRow`s (26dp mini LIQUID VESSEL + label + value). NoopCard supplies the
-    // same neutral surfaceRaised + hairline as iOS's frosted card. Inner spacing 12, matching iOS.
-    NoopCard(padding = Metrics.space16) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(Metrics.space12),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Overline("Recovery vitals", modifier = Modifier.weight(1f))
-                // iOS `lastNightLine` — today's own "Last night · <date>" unless the shown vitals are a carry.
-                Text(
-                    if (carriedFromVitals) carriedCaption(vitalsDay!!.day) else heroVitalsLastNightLine(),
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
+private fun HeroMetricRows(day: DailyMetric?, carriedDay: DailyMetric? = null) {
+    // The row the vitals read from: today's own when it carries recovery, else the carried prior day.
+    val vd = carriedDay ?: day
+    // The neutral white card surface (matching iOS's frosted vitals card + every other card) — NOT a
+    // faint surfaceInset wash, which blended into the page. NoopCard(tint = null) fills the white
+    // surfaceRaised + a hairline + a rounded clip so the inter-row dividers trim cleanly.
+    NoopCard(padding = 0.dp) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            HeroMetricRow(
+                icon = Icons.Filled.Favorite,
+                label = "HRV",
+                value = vd?.avgHrv?.let { it.roundToInt().toString() } ?: NO_DATA,
+                unit = "ms",
+                hue = Palette.metricCyan,
+            )
+            HeroMetricDivider()
+            HeroMetricRow(
+                icon = Icons.Filled.MonitorHeart,
+                label = "Resting HR",
+                value = vd?.restingHr?.toString() ?: NO_DATA,
+                unit = "bpm",
+                hue = Palette.metricRose,
+            )
+            HeroMetricDivider()
+            HeroMetricRow(
+                icon = Icons.Filled.Air,
+                label = "Respiratory",
+                value = vd?.respRateBpm?.let { String.format(Locale.US, "%.1f", it) } ?: NO_DATA,
+                unit = "rpm",
+                hue = Palette.sleepLight,
+            )
+            // ONE provenance footnote when these are carried prior-day vitals — matching the carried Charge
+            // ring's "Last night · <date>" stamp so the whole recovery side is labelled as a prior read.
+            if (carriedDay != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Metrics.space14, vertical = Metrics.space12)
+                        .semantics { contentDescription = "These vitals are from last night ${lastChargeDateLabel(carriedDay.day)}" },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(
+                        Icons.Filled.History,
+                        contentDescription = null,
+                        tint = Palette.textTertiary,
+                        modifier = Modifier.size(13.dp),
+                    )
+                    Text(
+                        carriedCaption(carriedDay.day),
+                        style = NoopType.footnote,
+                        color = Palette.textTertiary,
+                    )
+                }
             }
             HeroVitalRow(
                 label = "Heart-rate variability",
@@ -3769,22 +3750,6 @@ internal fun isCarryStale(priorDayKey: String, today: String = LocalDate.now().t
         ChronoUnit.DAYS.between(LocalDate.parse(priorDayKey), LocalDate.parse(today)) > CARRY_FRESHNESS_DAYS
     }.getOrDefault(false)
 
-/** #977 — HONEST Rest resolution for the selected day. Today's own scored Rest wins; otherwise, ONLY on
- *  today, tail-fall-back to the last scored night — but ONLY when that night is within the carry-freshness
- *  window ([isCarryStale] == false). A live 5.0 whose sleep never scores (no overnight gravity ⇒ no
- *  `sleep_performance` point ever written) used to pin Rest to a weeks-old scored night while Charge kept
- *  advancing; gating the tail-fallback lets the Rest ring fall through to its needs-a-tracked-night state
- *  instead of freezing on a stale number. The legitimate morning carry of last night's Rest (before today
- *  scores) is preserved unchanged. Pure + unit-testable. Mirrors iOS TodayView.freshRestScore. */
-internal fun freshRestScore(
-    todayValue: Double?, lastDay: String?, lastValue: Double?,
-    isTodaySelected: Boolean, today: String = LocalDate.now().toString(),
-): Double? {
-    if (todayValue != null) return todayValue
-    if (!isTodaySelected || lastDay == null || lastValue == null) return null
-    return if (isCarryStale(lastDay, today)) null else lastValue
-}
-
 /** The carried recovery caption stamp, keyed on that scored day's own date and its recency. Within the
  *  freshness cap it reads "Last night · <date>"; once the carried day is older than the cap (#779) it reads
  *  "Latest sleep · <date>" so a weeks-old import is never surfaced as "Last night". Shared by every carried
@@ -4130,9 +4095,6 @@ private fun MetricGrid(
     profileWeightKg: Double = 75.0,
     importedStepsForDay: Int? = null,
     estimatedStepsForDay: Int? = null,
-    // #316 / @63, the selected day's representative activity class (0=still, 1=walk, 2=run), shown as a small
-    // still/walk/run glyph on a REAL (measured) Steps tile. null hides the icon (no classed sample for the day).
-    stepActivityClassForDay: Int? = null,
     // #760/#792: the caption under an ESTIMATED Steps tile: the engine's STATUS line (manual k, or
     // k=… from N days + confidence tier) so a frozen-looking estimate self-explains. Built from the SAME
     // persisted calibration the estimate used; defaults to a bare "est." for callers that don't supply it.
@@ -4151,17 +4113,23 @@ private fun MetricGrid(
     metricsExpanded: Boolean = true,
     onToggleMetrics: () -> Unit = {},
 ) {
-    // FIX 3 (iOS `keyMetricsSection` parity): a 3-COLUMN grid of COMPACT liquid tiles, each an iOS `ktile`
-    // — a 9sp/+1.2 overline label, a value + small unit, and a thin 8dp LiquidTube fill bar — REPLACING the
-    // old 2-column large sparkline cards. One descriptor per KeyMetric, carrying the SAME value/tint reads
-    // the old builders used PLUS the tile's LiquidTube fraction (mirroring the iOS ktile frac). The #251
-    // editor + enabled-order + collapse expander are all preserved; only the tile look changes.
-    val descriptors: Map<KeyMetric, KeyTileData> = mapOf(
-        KeyMetric.CHARGE to run {
-            val v = d?.recovery ?: lastScoredCharge?.value
-            KeyTileData(
-                label = "Recovery",
-                value = d?.recovery?.let { "${it.roundToInt()}" }
+    // The "Last night · <date>" caption carried recovery-vital tiles show in place of their unit when
+    // they're showing the prior scored day's value (#543); null when not carrying. Mirrors iOS.
+    val carriedVitalCaption = carriedDay?.let { carriedCaption(it.day) }
+    // One builder per tile, keyed by KeyMetric so the grid can be filtered + reordered per the saved
+    // layout (#251). Each builder is byte-for-byte the tile that used to be hard-coded in the list — the
+    // refactor only changes WHICH tiles render and in WHAT order, never how an individual tile looks.
+    val builders: Map<KeyMetric, @Composable (Modifier) -> Unit> = mapOf(
+        KeyMetric.CHARGE to { m ->
+            // Order of precedence: today's own scored recovery → mid-calibration "N of 4" → the last
+            // scored day carried over ("Last night · <date>", #543) so a post-rollover today that isn't
+            // scored yet keeps a real Charge instead of a bare "No Data" while live HR ticks → NO_DATA
+            // only when there is genuinely nothing banked anywhere. The carry-over shows the PRIOR value
+            // labelled as prior — it never fabricates a number for the new day. Mirrors iOS.
+            SparkStatTile(
+                modifier = m,
+                label = "Charge",
+                value = d?.recovery?.let { "${it.roundToInt()}%" }
                     ?: recoveryCalibration?.let { "$it/${Baselines.minNightsSeed}" }
                     ?: lastScoredCharge?.let { "${it.value.roundToInt()}" } ?: NO_DATA,
                 unit = if (d?.recovery != null || lastScoredCharge != null) "%" else "",
@@ -4230,9 +4198,18 @@ private fun MetricGrid(
             KeyTileData(
                 label = "Steps",
                 value = steps?.let { intString(it.toDouble()) } ?: NO_DATA,
-                unit = "",
-                tint = Palette.metricCyan,
-                frac = steps?.let { (it / 10000.0).coerceIn(0.0, 1.0) },
+                // An estimated day reads "est." plus the calibration STATUS (k / days / confidence) so a
+                // frozen-looking estimate self-explains (#760/#792); the number is never taken as a measured
+                // count. H10: with no count at all, say steps are still building today rather than a
+                // captionless "No Data" (today only; a past day with no steps stays a bare dash).
+                caption = when {
+                    realSteps != null -> "steps"
+                    estimatedStepsForDay != null -> stepsEstimateCaption
+                    else -> buildingHint(KeyMetric.STEPS, isToday)
+                },
+                accent = steps?.let { Palette.metricCyan } ?: Palette.textTertiary,
+                spark = emptyList(),
+                sparkColor = Palette.metricCyan,
             )
         },
         KeyMetric.WEIGHT to run {
