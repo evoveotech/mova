@@ -176,16 +176,16 @@ enum DataBackup {
     static func writeBackup(checkpoint: @escaping () async -> Bool, to dest: URL) async -> BackupResult {
         let dbPath: String
         do { dbPath = try StorePaths.defaultDatabasePath() }
-        catch { return .failure(String(localized: "Couldn't locate the NOOP database. \(error.localizedDescription)")) }
+        catch { return .failure("Couldn't locate the NOOP database. \(error.localizedDescription)") }
 
         let dbURL = URL(fileURLWithPath: dbPath)
         guard FileManager.default.fileExists(atPath: dbPath) else {
-            return .failure(String(localized: "There's no NOOP data to export yet."))
+            return .failure("There's no NOOP data to export yet.")
         }
         // Flush the WAL into the single file (same requirement as the interactive export: a single-file
         // ZIP has no sidecar fallback, so committed pages still in the WAL would otherwise be absent).
         guard await checkpoint() else {
-            return .failure(String(localized: "Couldn't safely back up right now. Recent changes are still in the write-ahead log."))
+            return .failure("Couldn't safely back up right now. Recent changes are still in the write-ahead log.")
         }
         do {
             let fm = FileManager.default
@@ -193,7 +193,7 @@ enum DataBackup {
             try writeVerifiedBackupZip(dbURL: dbURL, to: dest, settingsJSON: currentSettingsJSON())
             return .exported(dest)
         } catch {
-            return .failure(String(localized: "Backup failed: \(error.localizedDescription)"))
+            return .failure("Backup failed: \(error.localizedDescription)")
         }
     }
 
@@ -243,14 +243,7 @@ enum DataBackup {
 
         // Hand the chosen file to the same hardened restore core the folder (Backup & Sync) path uses,
         // so the unzip / magic-byte / GRDB-origin / sidecar-snapshot / rollback logic lives in one place.
-        // The restore does heavy synchronous file work (unzip, copy the whole DB, scan sqlite_master,
-        // snapshot + rollback), which can run tens of seconds on a big library. Push it off the main
-        // actor so the picker's UI thread stays live; the security-scoped access opened above (macOS)
-        // stays valid because the surrounding function is still awaiting here. Only Sendable value
-        // types (URL, String) cross the hop; the result hops back to main for handleBackup.
-        return await Task.detached(priority: .utility) {
-            restore(from: pickedSource, toDatabaseAt: dbPath)
-        }.value
+        return restore(from: pickedSource, toDatabaseAt: dbPath)
     }
 
     /// Restore a chosen backup file directly, with NO picker. The Backup & Sync folder flow calls this
@@ -264,7 +257,7 @@ enum DataBackup {
     static func restore(from pickedSource: URL) -> BackupResult {
         let dbPath: String
         do { dbPath = try StorePaths.defaultDatabasePath() }
-        catch { return .failure(String(localized: "Couldn't locate the NOOP database. \(error.localizedDescription)")) }
+        catch { return .failure("Couldn't locate the NOOP database. \(error.localizedDescription)") }
         return restore(from: pickedSource, toDatabaseAt: dbPath)
     }
 
