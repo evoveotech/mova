@@ -194,7 +194,7 @@ private val drawerGroups: List<DrawerGroup> = listOf(
     DrawerGroup("Data", listOf(
         Destination.FusedRecord, Destination.AppleHealth, Destination.DataSources,
         Destination.BackupSync, Destination.Devices,
-    ), defaultExpanded = false),
+    )),
     DrawerGroup("App", listOf(
         Destination.Automations, Destination.SmartAlarm, Destination.Notifications,
         Destination.TestCentre, Destination.Settings, Destination.Support,
