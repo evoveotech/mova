@@ -796,6 +796,13 @@ public final class BLEManager: NSObject, ObservableObject {
     // MARK: Public API
     public func connect(model: WhoopModel = .persisted) {
         intentionalDisconnect = false
+        // #747/#750: a connect() that fires while the bond-loop pause is active can only be USER-initiated
+        // (the pause suppresses the auto-reconnect schedulers), so re-arm: clear the give-up streak + pause
+        // so this fresh attempt isn't immediately re-paused and the auto-reconnect works again if it bonds.
+        if autoReconnectPausedForBondLoop {
+            bondGiveUp.reset()
+            autoReconnectPausedForBondLoop = false
+        }
         // Connection test mode: stamp when this connect attempt began so didConnect can report the connect
         // latency. A plain Date() assignment, no behaviour change; only read behind the .connection gate.
         connectAttemptStartedAt = Date()
@@ -879,6 +886,8 @@ public final class BLEManager: NSObject, ObservableObject {
         // (manual) reconnect attempts the full R10/R11 stream again rather than inheriting old suspicion.
         marginalRadio.reset()
         postBondLoop.reset()   // #617: a clean teardown clears the bond-loop streak so a manual reconnect starts fresh
+        bondGiveUp.reset()     // #747/#750: a clean teardown clears the bond-refusal give-up + un-pauses auto-reconnect
+        autoReconnectPausedForBondLoop = false
         state.reconnectGuide = nil   // #711: a user-initiated teardown resolves the re-pair guide (no longer looping)
         readoptingTo = nil   // #52: a clean teardown abandons any in-flight pin handoff
         standardHRFallback = false
