@@ -1626,6 +1626,9 @@ class WhoopBleClient(
         // A user-initiated teardown is a clean slate: clear the #617 bond-loop streak so the next (manual)
         // reconnect starts fresh rather than inheriting old suspicion. Twin of macOS disconnect().
         postBondLoop.reset()
+        // #747/#750: a clean teardown clears the bond-refusal give-up + un-pauses auto-reconnect.
+        bondGiveUp.reset()
+        autoReconnectPausedForBondLoop = false
         // #711: a user-initiated teardown resolves the re-pair guide (no longer looping).
         _state.value = _state.value.copy(scanning = false, statusNote = null, reconnectGuide = null)
         // disconnect() can throw on a dead binder (radio off, #314). If it does, the OS won't deliver
@@ -1975,30 +1978,6 @@ class WhoopBleClient(
         val n = loops.coerceIn(0, 255)
         send(CommandNumber.RUN_HAPTICS_PATTERN, byteArrayOf(2, n.toByte(), 0, 0, 0))
         log("Buzz: patternId=2 loops=$n")
-    }
-
-    /**
-     * One-shot user buzz (#921): the on-device-confirmed "vibrate the strap now" sequence, the twin
-     * of Swift `BLEManager.buzzStrapOnce()`. RUN_HAPTICS_PATTERN(79) with `[patternId=2, loops=3,
-     * 0, 0, 0]` followed by RUN_ALARM(68) `[0x01]` as a belt-and-suspenders; a bare pattern write is
-     * exactly what a WHOOP 4.0 was reported ignoring on the iOS shortcut path, and the Live-screen
-     * Buzz button used the same bare write here.
-     *
-     * Both writes are ACKNOWLEDGED (withResponse = true): a busy link can silently drop a
-     * without-response write, which logs the command with no vibration.
-     *
-     * 5/MG: [send] remaps cmd 79 to the maverick 0x13 notify buzz (hardware-confirmed), but the
-     * Android 5/MG allow-list does NOT include RUN_ALARM, so the follow-up is WHOOP 4.0 only here.
-     * That gate is intentional and unchanged; the maverick buzz alone is the confirmed 5/MG one-shot.
-     */
-    fun buzzStrapOnce() {
-        send(CommandNumber.RUN_HAPTICS_PATTERN, byteArrayOf(2, 3, 0, 0, 0), withResponse = true)
-        if (connectedFamily == DeviceFamily.WHOOP5) {
-            log("Buzz: one-shot fired (5/MG maverick buzz, acked)")
-            return
-        }
-        send(CommandNumber.RUN_ALARM, byteArrayOf(0x01), withResponse = true)
-        log("Buzz: one-shot fired (patternId=2 loops=3 + RUN_ALARM, acked)")
     }
 
     /**
@@ -2613,16 +2592,6 @@ class WhoopBleClient(
     @Volatile
     private var autoReconnectPausedForBondLoop = false
 
-    /** When the bond-loop pause last tripped (or last salvage-probed), epoch ms. Drives the #78 hole-4
-     *  salvage probe's floor ([BOND_LOOP_SALVAGE_FLOOR_MS] via [shouldSalvageProbe]): a paused strap the
-     *  user has since FREED self-heals on the next app-foreground instead of staying disconnected until a
-     *  manual Connect, while a still-held strap gets at most one bounded attempt per foreground per floor
-     *  window. Set wherever the pause trips (#747 give-up + the #617 bond-then-quick-timeout detector,
-     *  deliberately both: probing a #617-paused link costs one bounded cycle and self-heals the same
-     *  way); null whenever the pause clears. Never persisted. Twin of iOS `bondLoopPausedAt`. */
-    @Volatile
-    private var bondLoopPausedAtMs: Long? = null
-
     /** A genuine bond this run: [address] is a live working strap (re-adopt target), and a bond proves no
      *  stale pin is wedging us — so clear the refusal streak. Twin of iOS `noteGenuineBond`. */
     private fun noteGenuineBond(address: String?) {
@@ -2722,6 +2691,20 @@ class WhoopBleClient(
                     com.noop.testcentre.TestDomain.CONNECTION)
             }
         }
+        // #747 / #750: feed the same refusal into the give-up tracker. Once it crosses the higher threshold
+        // (the pairing hint has had several cycles to be acted on), pause auto-reconnect so we stop hammering
+        // a strap that can't bond, write the one-line epitaph (opaque hashed id only, no PII), and surface
+        // the honest paused hint. A genuine bond or a manual reconnect re-arms it.
+        if (bondGiveUp.recordRefusal()) {
+            autoReconnectPausedForBondLoop = true
+            val opaque = BondRefusalGiveUp.opaqueId(failedAddress ?: "device")
+            log(BondRefusalGiveUp.epitaphLine(bondGiveUp.refusals, opaque))
+            _state.value = _state.value.copy(pairingHint = BondRefusalGiveUp.pausedHint())
+            if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
+                log("bond gaveUp refusals=${bondGiveUp.refusals} id=$opaque (auto-reconnect paused)",
+                    com.noop.testcentre.TestDomain.CONNECTION)
+            }
+        }
     }
 
     /** Clear the pairing-hint streak + published hint after a genuine bond or a fresh connect. Also clears
@@ -2730,11 +2713,7 @@ class WhoopBleClient(
         bondRefusalStreak = 0
         // #747/#750: a genuine bond or a fresh user connect re-arms auto-reconnect and clears the give-up.
         bondGiveUp.reset()
-        // #971: a genuine bond or a fresh user connect also clears the bond-watchdog bounce streak, so the
-        // next slow handshake starts back at the tight base window and can escalate afresh.
-        bondWatchdogBackoff.reset()
         autoReconnectPausedForBondLoop = false
-        bondLoopPausedAtMs = null
         if (_state.value.pairingHint != null) {
             _state.update {
                 val clearedNote = if (it.statusNote == PAIRING_HINT_TEXT) null else it.statusNote
@@ -3018,7 +2997,7 @@ class WhoopBleClient(
                 // Separately (#78): count the refusal toward the user-facing pairing hint. A 5/MG still
                 // bonded to the official WHOOP app keeps refusing the just-works bond; after two refusals
                 // we surface concrete pairing-mode guidance. Independent of the pin recovery above.
-                noteBondRefusalForPairingHint(status)
+                noteBondRefusalForPairingHint(status, g.device.address)
                 // Connection test mode: surface the failed-encrypt / "held by another central" hint as an
                 // upfront tagged line. INSUFFICIENT_AUTHENTICATION (5) / INSUFFICIENT_ENCRYPTION (15) ==
                 // the strap is still bonded to the official WHOOP app or a stale OS pairing. Gated
@@ -4857,7 +4836,16 @@ class WhoopBleClient(
         gattOps = null
         cmdCharacteristic = null
 
-        if (!intentionalDisconnect) {
+        if (autoReconnectPausedForBondLoop) {
+            // #747: the bond keeps being refused, so auto-reconnect is paused: we stop hammering a strap that
+            // can't bond (the epitaph + paused hint were already surfaced when the give-up tripped). The user
+            // re-arms it by tapping Connect (clearPairingHintForUserConnect). We do NOT schedule a reconnect.
+            log("Disconnected (status=$status); auto-reconnect paused (strap keeps refusing to pair; tap Connect once it's free)")
+            if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
+                log("connect down (uptime ends)", com.noop.testcentre.TestDomain.CONNECTION)
+                log("reconnect paused=bondLoop (strap refusing bond)", com.noop.testcentre.TestDomain.CONNECTION)
+            }
+        } else if (!intentionalDisconnect) {
             // Connection test mode: count + describe the reconnect churn, and mark the link down for the
             // uptime readout. Gated zero-cost (the CONNECTION bool is read before any string is built).
             // Diagnostic only - the reconnect logic below is unchanged. Twin of macOS, event-for-event:
