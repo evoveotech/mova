@@ -1256,7 +1256,12 @@ fun TodayScreen(
         // NOT deleted, only moved behind a tap; a one-word readiness read (Push / Maintain / Rest, #205)
         // stays on the hero via SynthesisHeroCard. Mirrors the iOS chargeBreakdownSheet + readiness fold.
 
-        // METRICS, uniform tile grid (two columns), each tile with a 14-day sparkline.
+        // READINESS — on-device training-readiness synthesis (HRV / resting-HR / load).
+        // Mirrors the macOS readinessSection: rendered only once there's enough history. When today isn't
+        // scored yet, anchor on the last scored day (#543) so the card doesn't vanish at the rollover.
+        if (selectedDayOffset == 0) item { ReadinessSection(days, carriedDay = lastScoredRecoveryDay) }
+
+        // METRICS — uniform tile grid (two columns), each tile with a 14-day sparkline.
         // #765: no ad-hoc Spacer row before this header. The lone `selectorTopUp` spacer here (a device the
         // Health/Sleep screens use to tug a SEGMENTED SELECTOR up toward the section above) had no selector
         // to tug on Today; it just injected an extra gap that, on top of the scaffold's per-row spacing on
