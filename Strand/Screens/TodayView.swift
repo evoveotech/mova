@@ -31,6 +31,18 @@ private enum TodayAutoLand {
     static var didLandThisLaunch = false
 }
 
+/// #762: carries the hero ring ROW's measured width up so `scoreHeroRow` can size the three rings off the
+/// real available width WITHOUT wrapping them in a height-clamped GeometryReader. The old GeometryReader was
+/// pinned to `.frame(height: 150)`; once a Charge/Rest ring also showed a provenance badge (the two-line
+/// SourceBadge + ScoreStatePill block), the column's intrinsic height climbed past 150 and the fixed frame
+/// CLIPPED it, so the badge under the Rest ring overlapped the content below (the reported overlap glitch).
+/// Measuring width via a zero-impact background reader instead lets the row self-size in height, so it grows
+/// to fit the rings + labels + badges and never clips. Reduce keeps the max, ignoring any 0 default.
+private struct HeroRingRowWidthKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 struct TodayView: View {
     @EnvironmentObject var repo: Repository
     // PERF (scroll stutter): TodayView deliberately does NOT observe `LiveState` directly. A connected
@@ -168,6 +180,12 @@ struct TodayView: View {
     // trend and Rest score) resolves to the selected day instead of always showing today. Mirrors the
     // Android TodayScreen.selectedDayOffset. Loads re-run when this changes (see .task(id:)).
     @State private var selectedDayOffset = 0
+    // #762: the hero ring row's measured width, set by a zero-impact background preference reader so the
+    // three rings size off the real available width without a height-clamped GeometryReader clipping the
+    // badge under the Rest/Charge ring. 0 until first layout (the row falls back to a sensible default
+    // width then). Only changes on a genuine width change (rotation / size class), never on the ~1 Hz
+    // live-HR re-render, so this @State doesn't add to the body-eval flood the type note warns about.
+    @State private var heroRingRowWidth: CGFloat = 0
     // iOS top-bar state: the date-jump popover and the profile/settings sheet.
     @State private var showDayPicker = false
     @State private var showSettings = false
@@ -1893,30 +1911,6 @@ struct TodayView: View {
         }
     }
 
-    /// The localized natural-case display word for a score domain (Charge / Effort / Rest / Stress). The
-    /// hero label uppercases this via `.textCase(.uppercase)`, so the catalog only needs the title-case key.
-    /// `domain.rawValue` stays the stable styling/lookup id; this is purely the user-facing word. Mirror in
-    /// Kotlin (the Android hero already reads its label from a localized resource, not the enum name).
-    private static func domainLabel(_ domain: DomainTheme) -> LocalizedStringKey {
-        switch domain {
-        case .charge: return "Charge"
-        case .effort: return "Effort"
-        case .rest:   return "Rest"
-        case .stress: return "Stress"
-        }
-    }
-
-    /// The VoiceOver label for a hero ring's "how this score is calculated" button, with the domain word
-    /// interpolated from a localized literal (so the spoken sentence is translated, not half-English).
-    private static func domainGuideAccessibilityLabel(_ domain: DomainTheme) -> LocalizedStringKey {
-        switch domain {
-        case .charge: return "How Charge is calculated"
-        case .effort: return "How Effort is calculated"
-        case .rest:   return "How Rest is calculated"
-        case .stress: return "How Stress is calculated"
-        }
-    }
-
     /// One hero ring column: the ring centred, with a tappable UPPERCASE domain label + chevron
     /// beneath it (the WHOOP affordance) that opens the matching scoring-guide section. The ring is
     /// intrinsically diameter×diameter, so the column just centres it and stretches to an equal share
@@ -2708,7 +2702,17 @@ struct TodayView: View {
         async let appleDaysA         = repo.appleDailyRows()
         async let xStepsA            = repo.series(key: "steps", source: "xiaomi-band")
         async let xSleepA            = repo.series(key: "sleep_total_min", source: "xiaomi-band")
-        async let stressSeriesA      = repo.exploreSeries(key: "stress", source: "my-whoop")
+        // #753: the pinned Stress card must read its number the SAME way StressView (the detail page) does,
+        // not off the merged stress series' last row. StressView builds `StressModel(days: repo.days,
+        // stored:)` and shows `model.score`, which PREFERS today's stored stress row but otherwise DERIVES
+        // today's score from the live `repo.days` RHR/HRV baseline. The old pinned read
+        // (`exploreSeries("stress").last`) returned the latest *banked* day instead, so when today had no
+        // stored stress row yet the pinned card sat on yesterday's number (e.g. "2") while the detail page
+        // moved to today's freshly-derived value. They diverged because they computed from different sources
+        // AND the pinned card never re-derived. Reading the SAME `repo.series` the detail uses, and building
+        // the SAME StressModel below, ties the pinned card to today's score; both then refresh on the shared
+        // `repo.refreshSeq` task key (loadAll's TodayLoadKey) and stay in sync.
+        async let stressStoredA      = repo.series(key: "stress", source: "my-whoop")
         async let fitnessAgeSeriesA  = repo.exploreSeries(key: "fitness_age", source: "my-whoop")
         async let vitalitySeriesA    = repo.exploreSeries(key: "vitality", source: "my-whoop")
 
@@ -2726,9 +2730,12 @@ struct TodayView: View {
         let xSteps = await xStepsA
         let xSleep = await xSleepA
         xiaomiDays = Set(xSteps.map(\.day) + xSleep.map(\.day)).count
-        // Your cards (#582 / Design Reset): latest Stress / Fitness age / Vitality for the pinned home
-        // cards. Same merged exploreSeries reads their detail screens use; nil simply hides that card.
-        stressToday = (await stressSeriesA).last?.value
+        // Your cards (#582 / Design Reset): Stress / Fitness age / Vitality for the pinned home cards.
+        // #753: Stress mirrors StressView. `StressModel(days:stored:).score` is TODAY's score (stored row
+        // preferred, else derived off the live RHR/HRV baseline), so the pinned card never lags the detail
+        // page on a day with no banked stress row. nil (no usable signal) keeps the honest "Calibrating"
+        // placeholder, matching StressView's empty state. Fitness age / Vitality keep their merged reads.
+        stressToday = StressModel(days: repo.days, stored: await stressStoredA)?.score
         fitnessAgeToday = (await fitnessAgeSeriesA).last?.value
         vitalityToday = (await vitalitySeriesA).last?.value
         // Hydration card (opt-in): today's stored total + the sex/Effort goal. Only loaded when the
