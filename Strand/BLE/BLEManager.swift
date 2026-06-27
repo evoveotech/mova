@@ -2631,7 +2631,7 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
             connReconnectCount += 1
             if TestCentre.active(.connection) {
                 let reason = (error as? CBError)?.code == .connectionTimeout
-                    ? "connectionTimeout" : (error?.localizedDescription ?? "unknown")
+                    ? "connectionTimeout" : connErrorToken(error)
                 state.append(log: "connect down (uptime ends)", domain: .connection)
                 state.append(log: "reconnect n=\(connReconnectCount) reason=\(reason)", domain: .connection)
             }
@@ -2663,9 +2663,9 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         if TestCentre.active(.connection) {
             let reason: String
             if let cbErr = error as? CBError, cbErr.code == .peerRemovedPairingInformation {
-                reason = "peerRemovedPairing (strap re-bonded elsewhere or firmware reset)"
+                reason = "peerRemovedPairing"   // stable token (strap re-bonded elsewhere or firmware reset)
             } else {
-                reason = error?.localizedDescription ?? "unknown"
+                reason = connErrorToken(error)
             }
             state.append(log: "reconnect n=\(connReconnectCount) failedConnect reason=\(reason)", domain: .connection)
         }
@@ -2857,7 +2857,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
             if TestCentre.active(.connection) {
                 state.append(log: insufficient
                     ? "otherCentral bondWrite refused=insufficient (strap likely held by the WHOOP app or a stale pairing; cannot start a fresh encrypted bond)"
-                    : "otherCentral bondWrite failed=\(error.localizedDescription)", domain: .connection)
+                    : "otherCentral bondWrite failed=\(connErrorToken(error))", domain: .connection)
             }
             // WHOOP 5/MG first connect: CoreBluetooth won't start a fresh just-works bond against a strap
             // still bonded to the official WHOOP app, so the CLIENT_HELLO .withResponse write fails with
