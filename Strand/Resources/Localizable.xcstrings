@@ -89,6 +89,12 @@
             "state": "translated",
             "value": "—"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "—"
+          }
         }
       }
     },
@@ -183,6 +189,12 @@
             "state": "translated",
             "value": "·"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "·"
+          }
         }
       }
     },
@@ -273,6 +285,12 @@
           }
         },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %@"
+          }
+        },
+        "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "· %@"
@@ -377,6 +395,12 @@
             "state": "translated",
             "value": "/ %lld"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/ %lld"
+          }
         }
       }
     },
@@ -443,18 +467,6 @@
           }
         },
         "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "% Max"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "% Máx"
-          }
-        },
-        "it": {
           "stringUnit": {
             "state": "translated",
             "value": "% Max"
@@ -553,6 +565,12 @@
             "state": "translated",
             "value": "%@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@"
+          }
         }
       }
     },
@@ -647,6 +665,12 @@
             "state": "translated",
             "value": "%@ – %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ – %@"
+          }
         }
       }
     },
@@ -731,6 +755,12 @@
           }
         },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@"
+          }
+        },
+        "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ · %@"
@@ -829,6 +859,12 @@
             "state": "translated",
             "value": "%@ · n = %lld"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · n = %lld"
+          }
         }
       }
     },
@@ -913,6 +949,12 @@
           }
         },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ / %@"
+          }
+        },
+        "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ / %@"
@@ -1011,6 +1053,12 @@
             "state": "translated",
             "value": "%@ %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@"
+          }
         }
       }
     },
@@ -1095,6 +1143,12 @@
           }
         },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ↔ %@"
+          }
+        },
+        "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ ↔ %@"
@@ -1291,6 +1345,12 @@
             "state": "translated",
             "value": "%@ è gratuito e lo sarà sempre. Se ti è utile, puoi contribuire ai costi di sviluppo e test. Del tutto facoltativo."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est gratuit et le sera toujours. S'il vous est utile, vous pouvez contribuer aux coûts de développement et de test. Totalement facultatif."
+          }
         }
       }
     },
@@ -1319,18 +1379,6 @@
             "state": "translated",
             "value": "%@ versus %@, r = %@, %lld jours"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ versus %@, r igual a %@, %lld días"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ contro %@, r uguale a %@, %lld giorni"
-          }
         }
       }
     },
@@ -1358,18 +1406,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ alertes au poignet"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alertas de pulsera de %@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ avvisi al polso"
           }
         }
       }
@@ -1425,6 +1461,12 @@
           }
         },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@%@"
+          }
+        },
+        "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "%@, %@%@"
@@ -1523,6 +1565,12 @@
             "state": "translated",
             "value": "%@, correlazione %@, %lld giorni"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, corrélation %@, %lld jours"
+          }
         }
       }
     },
@@ -1593,6 +1641,12 @@
             "state": "translated",
             "value": "%@, intervallo da %@ a %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, plage %@ à %@"
+          }
         }
       }
     },
@@ -1660,6 +1714,12 @@
             "state": "translated",
             "value": "%@: %@ la scorsa notte%@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ : %@ la nuit dernière%@"
+          }
         }
       }
     },
@@ -1684,18 +1744,6 @@
           }
         },
         "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@%@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@%@"
-          }
-        },
-        "it": {
           "stringUnit": {
             "state": "translated",
             "value": "%@%@"
@@ -1728,18 +1776,6 @@
             "state": "translated",
             "value": "%lld"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld"
-          }
         }
       }
     },
@@ -1764,18 +1800,6 @@
           }
         },
         "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld / %lld"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld / %lld"
-          }
-        },
-        "it": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld / %lld"
@@ -1808,18 +1832,6 @@
             "state": "translated",
             "value": "%lld app%@ sur"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld app%@ activas"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld app%@ attive"
-          }
         }
       }
     },
@@ -1847,18 +1859,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld respirations"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld respiraciones"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld respiri"
           }
         }
       }
@@ -1888,18 +1888,6 @@
             "state": "translated",
             "value": "%lld jours · %lld nuits stockées"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld días · %lld sueño almacenado"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld giorni · %lld sonni memorizzati"
-          }
         }
       }
     },
@@ -1928,18 +1916,6 @@
             "state": "translated",
             "value": "%lld trame%@ capturée cette séance."
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld fotograma%@ capturados en esta sesión."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld frame%@ acquisiti in questa sessione."
-          }
         }
       }
     },
@@ -1964,18 +1940,6 @@
           }
         },
         "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld min"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld min"
-          }
-        },
-        "it": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld min"
@@ -2008,18 +1972,6 @@
             "state": "translated",
             "value": "%lld de %lld nuits"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld de %lld noches"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld di %lld notti"
-          }
         }
       }
     },
@@ -2047,18 +1999,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld jours chevauchants · corrélation %@ %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld días solapados · correlación %@ %@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld giorni sovrapposti · correlazione %@ %@"
           }
         }
       }
@@ -2088,18 +2028,6 @@
             "state": "translated",
             "value": "%lld–%lld%@ · étape %lld"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld–%lld%@ · paso %lld"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld–%lld%@ · passo %lld"
-          }
         }
       }
     },
@@ -2124,18 +2052,6 @@
           }
         },
         "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "•"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "•"
-          }
-        },
-        "it": {
           "stringUnit": {
             "state": "translated",
             "value": "•"
@@ -2168,18 +2084,6 @@
             "state": "translated",
             "value": "✓"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "✓"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "✓"
-          }
         }
       }
     },
@@ -2207,18 +2111,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Une fenêtre privée sur votre récupération, sommeil et effort , lu directement depuis votre bracelet, conservé uniquement sur ce Mac."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una ventana privada a tu recuperación, sueño y esfuerzo, leída directamente desde tu pulsera y guardada solo en esta Mac."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una finestra privata sul tuo recupero, sonno e carico, letti direttamente dalla tua fascia, conservati solo su questo Mac."
           }
         }
       }
@@ -2248,18 +2140,6 @@
             "state": "translated",
             "value": "Un compagnon autonome pour votre WHOOP. Tout reste sur cet appareil , votre historique, votre flux en direct, vos chiffres. Rien n'est téléchargé. NOOP est un projet indépendant et expérimental, pas l'application WHOOP."
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un complemento independiente para tu WHOOP. Todo permanece en este dispositivo: tu historial, tu transmisión de datos, tus números. No se sube nada. NOOP es un proyecto independiente y experimental, no la app de WHOOP."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un'app companion autonoma per il tuo WHOOP. Tutto resta su questo dispositivo, la tua cronologia, il tuo flusso in diretta, i tuoi numeri. Nulla viene caricato online. NOOP è un progetto indipendente e sperimentale, non è l'app WHOOP."
-          }
         }
       }
     },
@@ -2288,18 +2168,6 @@
             "state": "translated",
             "value": "À propos"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Acerca de"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Informazioni"
-          }
         }
       }
     },
@@ -2327,6 +2195,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Energía activa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Énergie active"
           }
         }
       }
@@ -2544,6 +2418,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Attività"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activité"
           }
         }
       }
@@ -3003,6 +2883,12 @@
             "state": "translated",
             "value": "Attività ed energia"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activité et énergie"
+          }
         }
       }
     },
@@ -3073,6 +2959,12 @@
             "state": "translated",
             "value": "Dettaglio attività"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Répartition de l'activité"
+          }
         }
       }
     },
@@ -3102,18 +2994,6 @@
             "state": "translated",
             "value": "Charge d'entraînement aiguë (7 jours) vs chronique (28 jours). 0,8–1,3 est la zone idéale."
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carga de entrenamiento aguda (7 días) frente a crónica (28 días). 0,8–1,3 es el rango ideal."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carico di allenamento acuto (7 giorni) rispetto a cronico (28 giorni). 0,8–1,3 è la fascia ideale."
-          }
         }
       }
     },
@@ -3141,18 +3021,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajouter une métrique à comparer"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añade una métrica para comparar"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aggiungi una metrica da confrontare"
           }
         }
       }
@@ -3182,18 +3050,6 @@
             "state": "translated",
             "value": "Ajouter une métrique"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añadir métrica"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aggiungi metrica"
-          }
         }
       }
     },
@@ -3221,18 +3077,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Âge"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edad"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Età"
           }
         }
       }
@@ -3262,18 +3106,6 @@
             "state": "translated",
             "value": "Âge, %lld ans"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edad, %lld años"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Età, %lld anni"
-          }
         }
       }
     },
@@ -3301,18 +3133,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toutes les séances"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todas las sesiones"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tutte le sessioni"
           }
         }
       }
@@ -3342,18 +3162,6 @@
             "state": "translated",
             "value": "TOUTES VOS DONNÉES · SANS LE CLOUD"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TODOS TUS DATOS · NADA EN LA NUBE"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TUTTI I TUOI DATI · NIENTE CLOUD"
-          }
         }
       }
     },
@@ -3381,18 +3189,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "toutes vos données, sans le cloud"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "todos tus datos, nada en la nube"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "tutti i tuoi dati, niente cloud"
           }
         }
       }
@@ -3422,18 +3218,6 @@
             "state": "translated",
             "value": "Tout montant est utile. Merci , sincèrement."
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cualquier cantidad ayuda. Gracias, de verdad."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Qualsiasi importo è d'aiuto. Grazie, davvero."
-          }
         }
       }
     },
@@ -3461,18 +3245,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Clé API"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clave de API"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chiave API"
           }
         }
       }
@@ -3532,6 +3304,12 @@
             "state": "translated",
             "value": "Apple"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple"
+          }
         }
       }
     },
@@ -3578,18 +3356,6 @@
             "state": "translated",
             "value": "Apple Santé"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Health"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Health"
-          }
         }
       }
     },
@@ -3617,18 +3383,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Posez des questions sur votre récupération, effort, sommeil et entraînements , basées sur vos propres chiffres."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pregunta sobre tu recuperación, esfuerzo, sueño y entrenamientos, basados en tus propios números."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fai domande su recupero, carico, sonno e allenamenti, basate sui tuoi numeri."
           }
         }
       }
@@ -3699,6 +3453,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chiedi al Coach informazioni sui tuoi dati…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demandez à Coach à propos de vos données…"
           }
         }
       }
@@ -3788,6 +3548,12 @@
             "state": "translated",
             "value": "Fai la tua prima domanda"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posez votre première question"
+          }
         }
       }
     },
@@ -3857,6 +3623,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Addormentato"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endormi"
           }
         }
       }
@@ -3928,6 +3700,12 @@
             "state": "translated",
             "value": "Media addormentato"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moy. endormi"
+          }
         }
       }
     },
@@ -3955,18 +3733,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Durée de sommeil"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Duración del sueño"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Durata del sonno"
           }
         }
       }
@@ -3996,18 +3762,6 @@
             "state": "translated",
             "value": "En un coup d'œil"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "De un vistazo"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In sintesi"
-          }
         }
       }
     },
@@ -4032,18 +3786,6 @@
           }
         },
         "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auto"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auto"
-          }
-        },
-        "it": {
           "stringUnit": {
             "state": "translated",
             "value": "Auto"
@@ -4076,18 +3818,6 @@
             "state": "translated",
             "value": "Auto · %lld bpm (Tanaka)"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auto · %lld ppm (Tanaka)"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auto · %lld bpm (Tanaka)"
-          }
         }
       }
     },
@@ -4115,18 +3845,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Automatisations"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatizaciones"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automazioni"
           }
         }
       }
@@ -4156,18 +3874,6 @@
             "state": "translated",
             "value": "Charge autonome à partir de la VFC et de la FC au repos"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carga autonómica a partir de la VFC y frecuencia cardíaca en reposo"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carico autonomico da HRV e frequenza cardiaca a riposo"
-          }
         }
       }
     },
@@ -4195,18 +3901,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Moyenne"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Promedio"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Media"
           }
         }
       }
@@ -4242,12 +3936,6 @@
             "state": "translated",
             "value": "Moy."
           }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Media"
-          }
         }
       }
     },
@@ -4275,18 +3963,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Éveillé"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Despierto"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sveglio"
           }
         }
       }
@@ -4316,18 +3992,6 @@
             "state": "translated",
             "value": "Retour"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atrás"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Indietro"
-          }
         }
       }
     },
@@ -4355,18 +4019,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sauvegarde et restauration"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copia de seguridad y restauración"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Backup e ripristino"
           }
         }
       }
@@ -4396,18 +4048,6 @@
             "state": "translated",
             "value": "Batterie %lld%%"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Batería %lld%%"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Batteria %lld%%"
-          }
         }
       }
     },
@@ -4435,18 +4075,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Batterie %lld%% · En charge"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Batería %lld%% · Cargando"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Batteria %lld%% · In carica"
           }
         }
       }
@@ -4476,18 +4104,6 @@
             "state": "translated",
             "value": "Effets comportementaux"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Efectos del comportamiento"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Effetti dei comportamenti"
-          }
         }
       }
     },
@@ -4515,6 +4131,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Oxígeno en sangre"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oxygène sanguin"
           }
         }
       }
@@ -4580,6 +4202,12 @@
             "state": "translated",
             "value": "Oxígeno en sangre"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oxygène sanguin"
+          }
         }
       }
     },
@@ -4595,6 +4223,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@. %2$@. %3$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IMC"
           }
         }
       }
@@ -4623,6 +4257,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ossigeno nel sangue"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Composition corporelle"
           }
         }
       }
@@ -5056,6 +4696,16 @@
             "state": "translated",
             "value": "Graisse corporelle"
           }
+        }
+      }
+    },
+    "Body Fat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graisse corporelle"
+          }
         },
         "es": {
           "stringUnit": {
@@ -5067,6 +4717,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Grasso corporeo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graisse corporelle"
           }
         }
       }
@@ -5114,6 +4770,12 @@
             "state": "translated",
             "value": "Abbina la tua fascia nella schermata In diretta per sentire le transizioni a mani libere."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Associez votre bracelet sur l'écran En direct pour ressentir les transitions sans les mains."
+          }
         }
       }
     },
@@ -5144,18 +4806,6 @@
           }
         },
         "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "bpm"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ppm"
-          }
-        },
-        "it": {
           "stringUnit": {
             "state": "translated",
             "value": "bpm"
@@ -5306,6 +4956,12 @@
             "state": "translated",
             "value": "BPM"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BPM"
+          }
         }
       }
     },
@@ -5333,18 +4989,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Respirer"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Respira"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Respira"
           }
         }
       }
@@ -5428,6 +5072,12 @@
             "state": "translated",
             "value": "Creazione in corso dalla fascia"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Construction depuis votre bracelet"
+          }
         }
       }
     },
@@ -5455,18 +5105,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Construit le"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Basado en"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Basato su"
           }
         }
       }
@@ -5496,18 +5134,6 @@
             "state": "translated",
             "value": "Signaux haptiques activés"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avisos por vibración activados"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Segnali vibrazione attivi"
-          }
         }
       }
     },
@@ -5535,18 +5161,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vibrer le bracelet"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vibrar pulsera"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fai vibrare la fascia"
           }
         }
       }
@@ -5576,18 +5190,6 @@
             "state": "translated",
             "value": "Vibrez votre bracelet quand ces apps vous notifient. Tout fonctionne sur ce Mac."
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Haz vibrar tu pulsera cuando estas apps te notifiquen. Todo se ejecuta en esta Mac."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fai vibrare la tua fascia quando queste app ti inviano notifiche. Tutto avviene su questo Mac."
-          }
         }
       }
     },
@@ -5615,18 +5217,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vibre à votre poignet"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vibra en tu muñeca"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fa vibrare il tuo polso"
           }
         }
       }
@@ -5656,18 +5246,6 @@
             "state": "translated",
             "value": "Par sport"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Por deporte"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Per sport"
-          }
         }
       }
     },
@@ -5695,18 +5273,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Calendrier"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calendario"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calendario"
           }
         }
       }
@@ -5742,12 +5308,6 @@
             "state": "translated",
             "value": "Calibration en cours"
           }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calibrazione"
-          }
         }
       }
     },
@@ -5776,18 +5336,6 @@
             "state": "translated",
             "value": "Temps calme"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tiempo de calma"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tempo di calma"
-          }
         }
       }
     },
@@ -5815,6 +5363,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Calorías"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calories"
           }
         }
       }
@@ -5892,6 +5446,12 @@
             "state": "translated",
             "value": "Cardiaco"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cardiaque"
+          }
         }
       }
     },
@@ -5967,6 +5527,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Categoria"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catégorie"
           }
         }
       }
@@ -6057,6 +5623,12 @@
             "state": "translated",
             "value": "Scegli l'esportazione…"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir l'export…"
+          }
         }
       }
     },
@@ -6084,18 +5656,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choisir export.zip…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elegir export.zip…"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scegli export.zip…"
           }
         }
       }
@@ -6125,18 +5685,6 @@
             "state": "translated",
             "value": "Choisir le schéma de vibration pour %@"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige el patrón de vibración para %@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scegli il motivo di vibrazione per %@"
-          }
         }
       }
     },
@@ -6164,18 +5712,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Effacer"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Borrar"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancella"
           }
         }
       }
@@ -6228,6 +5764,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chiudi"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermer"
           }
         }
       }
@@ -6434,6 +5976,12 @@
             "state": "translated",
             "value": "Chiudi Supporto"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermer l'assistance"
+          }
         }
       }
     },
@@ -6506,6 +6054,12 @@
           }
         },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coach"
+          }
+        },
+        "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Coach"
@@ -6589,6 +6143,12 @@
             "state": "translated",
             "value": "Il Coach sta pensando"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coach réfléchit"
+          }
         }
       }
     },
@@ -6665,6 +6225,12 @@
             "state": "translated",
             "value": "Il Coach sta pensando…"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coach réfléchit…"
+          }
         }
       }
     },
@@ -6728,6 +6294,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il Coach legge un riepilogo delle tue ultime due settimane più le medie su 30 giorni e gli allenamenti recenti, poi risponde in linguaggio naturale. Prova un suggerimento qui sotto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coach lit un résumé de vos deux dernières semaines, les moyennes sur 30 jours et vos récents entraînements, puis répond en langage clair. Essayez une suggestion ci-dessous."
           }
         }
       }
@@ -6799,6 +6371,12 @@
             "state": "translated",
             "value": "Il Coach ha detto: %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coach a dit : %@"
+          }
         }
       }
     },
@@ -6826,18 +6404,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Coach utilise votre propre clé API. Choisissez un fournisseur, collez une clé et sélectionnez un modèle. Votre clé est stockée de façon sécurisée dans le trousseau macOS et ne quitte jamais votre Mac sauf pour la requête que vous effectuez."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El Entrenador usa tu propia clave de API. Elige un proveedor, pega una clave y elige un modelo. Tu clave se almacena de forma segura en el Llavero de macOS y nunca sale de tu Mac salvo como la solicitud que tú haces."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Il Coach usa la tua chiave API. Scegli un provider, incolla una chiave e seleziona un modello. La tua chiave è conservata in modo sicuro nel Portachiavi di macOS e non lascia mai il tuo Mac, se non come parte della richiesta che effettui."
           }
         }
       }
@@ -6915,6 +6481,12 @@
             "state": "translated",
             "value": "Stima di coerenza"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimation de cohérence"
+          }
         }
       }
     },
@@ -6945,18 +6517,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "En cours d'assemblage"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tomando forma"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si sta componendo"
           }
         }
       }
@@ -7034,6 +6594,12 @@
             "state": "translated",
             "value": "Confronta"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparer"
+          }
         }
       }
     },
@@ -7104,6 +6670,12 @@
             "state": "translated",
             "value": "Il confronto richiede almeno due metriche con cronologia. Importa prima la tua esportazione WHOOP in Sorgenti dati."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparer nécessite au moins deux métriques avec un historique. Importez d'abord votre export WHOOP dans Sources de données."
+          }
         }
       }
     },
@@ -7131,18 +6703,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Terminé"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Completo"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Completo"
           }
         }
       }
@@ -7220,6 +6780,12 @@
             "state": "translated",
             "value": "Configura"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurer"
+          }
         }
       }
     },
@@ -7247,18 +6813,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Connecter un fournisseur"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Conectar un proveedor"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Collega un provider"
           }
         }
       }
@@ -7336,6 +6890,12 @@
             "state": "translated",
             "value": "Collega la fascia per i segnali di vibrazione"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecter le bracelet pour les signaux haptiques"
+          }
         }
       }
     },
@@ -7363,18 +6923,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Connectez votre bracelet pour un guidage haptique , vous sentirez une impulsion à l'inspiration, deux à l'expiration, pour respirer les yeux fermés."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Conecta tu pulsera para recibir guía háptica: sentirás un pulso al inhalar y dos al exhalar, para que puedas respirar con los ojos cerrados."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Collega la tua fascia per la guida aptica, sentirai un impulso durante l'inspirazione e due durante l'espirazione, così puoi respirare a occhi chiusi."
           }
         }
       }
@@ -7452,6 +7000,12 @@
             "state": "translated",
             "value": "Collega la tua fascia per abilitare"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connectez votre bracelet pour activer"
+          }
         }
       }
     },
@@ -7479,18 +7033,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Connectez votre bracelet pour tester"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Conecta tu pulsera para probar"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Collega la tua fascia per provare"
           }
         }
       }
@@ -7590,6 +7132,12 @@
             "state": "translated",
             "value": "Collegata"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecté"
+          }
         }
       }
     },
@@ -7618,18 +7166,6 @@
             "state": "translated",
             "value": "Connexion en cours…"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Conectando…"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Collegamento…"
-          }
         }
       }
     },
@@ -7657,18 +7193,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Régularité"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Consistencia"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Costanza"
           }
         }
       }
@@ -7746,6 +7270,12 @@
             "state": "translated",
             "value": "Centro di Controllo"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Centre de contrôle"
+          }
         }
       }
     },
@@ -7779,18 +7309,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copié !"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¡Copiado!"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copiato!"
           }
         }
       }
@@ -7868,6 +7386,12 @@
             "state": "translated",
             "value": "Copia"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier"
+          }
         }
       }
     },
@@ -7943,6 +7467,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copia indirizzo %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier l'adresse %@"
           }
         }
       }
@@ -8020,6 +7550,12 @@
             "state": "translated",
             "value": "Copia indirizzo"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier l'adresse"
+          }
         }
       }
     },
@@ -8096,6 +7632,12 @@
             "state": "translated",
             "value": "Elaborazione dei tuoi flussi grezzi…"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traitement de vos flux bruts…"
+          }
         }
       }
     },
@@ -8126,18 +7668,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "ID de modèle personnalisé"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ID de modelo personalizado"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ID modello personalizzato"
           }
         }
       }
@@ -8246,6 +7776,12 @@
             "state": "translated",
             "value": "Personalizzato…"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personnalisé…"
+          }
         }
       }
     },
@@ -8273,18 +7809,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Signaux quotidiens"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Señales diarias"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Segnali giornalieri"
           }
         }
       }
@@ -8319,18 +7843,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sources de données"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fuentes de datos"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sorgenti dati"
           }
         }
       }
@@ -8407,6 +7919,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Data"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date"
           }
         }
       }
@@ -8489,18 +8007,6 @@
             "state": "translated",
             "value": "Effort du jour"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esfuerzo del día"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carico giornaliero"
-          }
         }
       }
     },
@@ -8558,6 +8064,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Carico giornaliero"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effort du jour"
           }
         }
       }
@@ -8634,6 +8146,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Giorni"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jours"
           }
         }
       }
@@ -8718,6 +8236,12 @@
             "state": "translated",
             "value": "Profondo"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profond"
+          }
         }
       }
     },
@@ -8793,6 +8317,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esaurito"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Épuisé"
           }
         }
       }
@@ -8871,6 +8401,12 @@
             "state": "translated",
             "value": "Disconnetti"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déconnecter"
+          }
         }
       }
     },
@@ -8947,6 +8483,12 @@
             "state": "translated",
             "value": "Non la vedi? È normale."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous ne le voyez pas ? C'est normal."
+          }
         }
       }
     },
@@ -8998,6 +8540,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Codice QR per donazione"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code QR de don"
           }
         }
       }
@@ -9106,6 +8654,12 @@
             "state": "translated",
             "value": "Dimensione dell'effetto"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taille d'effet"
+          }
         }
       }
     },
@@ -9182,6 +8736,12 @@
             "state": "translated",
             "value": "Efficienza"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efficacité"
+          }
         }
       }
     },
@@ -9240,18 +8800,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "E-mail"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Correo electrónico"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Email"
           }
         }
       }
@@ -9329,6 +8877,12 @@
             "state": "translated",
             "value": "Email %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer un e-mail à %@"
+          }
         }
       }
     },
@@ -9398,6 +8952,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abilita avvisi al polso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activer les alertes au poignet"
           }
         }
       }
@@ -9484,6 +9044,12 @@
             "state": "translated",
             "value": "Inserisci un ID modello"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrez un ID de modèle"
+          }
         }
       }
     },
@@ -9560,6 +9126,12 @@
             "state": "translated",
             "value": "Errore: %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erreur : %@"
+          }
         }
       }
     },
@@ -9587,18 +9159,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estimation uniquement , un RMSSD plus élevé lors d'un rythme imposé signifie généralement que votre branche parasympathique de « repos » s'engage. Ce n'est pas une lecture clinique ; les tendances sur une séance comptent plus que chaque chiffre seul."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo una estimación: un RMSSD más alto durante la respiración pausada suele indicar que tu rama parasimpática de «descanso» se está activando. No es una lectura clínica; las tendencias a lo largo de una sesión importan más que cualquier número aislado."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo una stima, un RMSSD più alto durante la respirazione guidata di solito significa che il ramo parasimpatico del \"riposo\" si sta attivando. Non è una lettura clinica; gli andamenti nel corso di una sessione contano più di qualsiasi singolo numero."
           }
         }
       }
@@ -9704,6 +9264,12 @@
             "state": "translated",
             "value": "Ogni battito, ogni notte, ogni giorno, intrecciati in un quadro silenzioso di te. Benvenuto in NOOP."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC max estimée · %lld bpm"
+          }
         }
       }
     },
@@ -9772,18 +9338,6 @@
             "state": "translated",
             "value": "Chaque séance, reliée ensemble."
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cada sesión, hilada con las demás."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ogni sessione, intrecciata insieme."
-          }
         }
       }
     },
@@ -9812,18 +9366,6 @@
             "state": "translated",
             "value": "Chaque signal, à un tap."
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cada señal, a un toque de distancia."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ogni segnale, a un tocco di distanza."
-          }
         }
       }
     },
@@ -9851,18 +9393,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tout reste sur ce Mac. Importez votre historique une fois, il est à vous."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todo permanece en esta Mac. Importa tu historial una vez y será tuyo."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tutto resta su questo Mac. Importa la tua cronologia una volta, poi è tua."
           }
         }
       }
@@ -9940,6 +9470,12 @@
             "state": "translated",
             "value": "Sperimentale · WHOOP 5 / MG"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expérimental · WHOOP 5 / MG"
+          }
         }
       }
     },
@@ -9967,18 +9503,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "EXPLORATOIRE"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "EXPLORATORIO"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ESPLORATIVO"
           }
         }
       }
@@ -10047,12 +9571,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Explorer"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esplora"
           }
         }
       }
@@ -10129,6 +9647,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esporta frame…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporter les trames…"
           }
         }
       }
@@ -10221,6 +9745,12 @@
             "state": "translated",
             "value": "Esporta…"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporter…"
+          }
         }
       }
     },
@@ -10296,6 +9826,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Donna"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Féminin"
           }
         }
       }
@@ -10382,6 +9918,12 @@
             "state": "translated",
             "value": "Recupera i modelli disponibili da %@ usando la tua chiave salvata"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Récupérer les modèles disponibles depuis %@ avec votre clé enregistrée"
+          }
         }
       }
     },
@@ -10458,6 +10000,12 @@
             "state": "translated",
             "value": "Lo trovi nella barra laterale sotto Sorgenti dati."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retrouvez-le dans la barre latérale sous Sources de données."
+          }
         }
       }
     },
@@ -10531,6 +10079,12 @@
             "state": "translated",
             "value": "Invia un singolo impulso aptico alla fascia (richiede una connessione abbinata)"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer une impulsion haptique sur le bracelet (nécessite une connexion associée)"
+          }
         }
       }
     },
@@ -10577,6 +10131,12 @@
             "state": "translated",
             "value": "Invia ora una vibrazione di prova"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer une vibration test maintenant"
+          }
         }
       }
     },
@@ -10622,6 +10182,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Invia una vibrazione aptica di prova alla fascia (richiede una connessione attiva con la fascia)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer une vibration haptique test sur le bracelet (nécessite une connexion active)"
           }
         }
       }
@@ -10692,6 +10258,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Invia una vibrazione di prova alla tua fascia"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoie une vibration test sur votre bracelet"
           }
         }
       }
@@ -10865,6 +10437,12 @@
             "state": "translated",
             "value": "Dimentica la chiave salvata e disconnetti"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oublier la clé enregistrée et déconnecter"
+          }
         }
       }
     },
@@ -10940,6 +10518,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Da"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De"
           }
         }
       }
@@ -11017,6 +10601,12 @@
             "state": "translated",
             "value": "Mettiti in contatto"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nous contacter"
+          }
         }
       }
     },
@@ -11044,18 +10634,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Obtenir la dernière version"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obtén la última versión"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scarica l'ultima versione"
           }
         }
       }
@@ -11119,12 +10697,6 @@
             "state": "translated",
             "value": "Compris"
           }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Capito"
-          }
         }
       }
     },
@@ -11153,18 +10725,6 @@
             "state": "translated",
             "value": "Respiration rythmée haptiquement · observez votre VFC réagir"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Respiración guiada por hápticos · observa cómo responde tu VFC"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Respirazione guidata da vibrazioni · osserva la risposta del tuo HRV"
-          }
         }
       }
     },
@@ -11192,18 +10752,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Haptiques activés"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hápticos activados"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vibrazioni attive"
           }
         }
       }
@@ -11295,12 +10843,6 @@
             "state": "translated",
             "value": "Santé"
           }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salute"
-          }
         }
       }
     },
@@ -11376,6 +10918,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Monitor salute"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moniteur de santé"
           }
         }
       }
@@ -11456,6 +11004,12 @@
             "state": "translated",
             "value": "Cuore e parametri vitali"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cœur et constantes"
+          }
         }
       }
     },
@@ -11532,6 +11086,12 @@
             "state": "translated",
             "value": "Frequenza cardiaca"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fréquence cardiaque"
+          }
         }
       }
     },
@@ -11599,6 +11159,12 @@
             "state": "translated",
             "value": "FREQUENZA CARDIACA"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FRÉQUENCE CARDIAQUE"
+          }
         }
       }
     },
@@ -11650,6 +11216,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Frequenza cardiaca %lld battiti al minuto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fréquence cardiaque %lld battements par minute"
           }
         }
       }
@@ -11770,6 +11342,12 @@
             "state": "translated",
             "value": "Variabilità della frequenza cardiaca"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variabilité de la fréquence cardiaque"
+          }
         }
       }
     },
@@ -11845,6 +11423,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Altezza"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taille"
           }
         }
       }
@@ -11923,6 +11507,12 @@
             "state": "translated",
             "value": "alta"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "élevé"
+          }
         }
       }
     },
@@ -11998,6 +11588,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cronologia"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historique"
           }
         }
       }
@@ -12078,6 +11674,12 @@
             "state": "translated",
             "value": "Cronologia sincronizzata %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historique synchronisé %@"
+          }
         }
       }
     },
@@ -12153,6 +11755,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ore di sonno"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heures de sommeil"
           }
         }
       }
@@ -12242,6 +11850,12 @@
             "state": "translated",
             "value": "Ore vs necessarie"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heures vs nécessaires"
+          }
         }
       }
     },
@@ -12317,6 +11931,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Come si muovono insieme"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment ils évoluent ensemble"
           }
         }
       }
@@ -12394,6 +12014,12 @@
             "state": "translated",
             "value": "Come viene calcolato"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment c'est calculé"
+          }
         }
       }
     },
@@ -12421,18 +12047,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comment ça fonctionne"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cómo funciona esto"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Come funziona"
           }
         }
       }
@@ -12462,18 +12076,6 @@
             "state": "translated",
             "value": "Zones FC"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zonas de FC"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zone FC"
-          }
         }
       }
     },
@@ -12498,6 +12100,12 @@
           }
         },
         "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VFC"
+          }
+        },
+        "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "VFC"
@@ -12530,18 +12138,6 @@
             "state": "translated",
             "value": "Je maintiens ce projet anonyme, donc la crypto est le seul moyen de contribuer , pas de Patreon, pas de PayPal, pas de nom attaché. Rapide, mondial et privé pour nous deux."
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mantengo este proyecto de forma anónima, así que las criptomonedas son la única forma de contribuir: sin Patreon, sin PayPal, sin nombres. Rápido, global y privado para ambos."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mantengo questo progetto anonimo, quindi le cripto sono l'unico modo per contribuire, niente Patreon, niente PayPal, nessun nome collegato. Veloce, globale e privato per entrambi."
-          }
         }
       }
     },
@@ -12569,18 +12165,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Importez d'abord votre historique. Un export WHOOP dans Sources de données remplit toutes les métriques que vous pouvez explorer ici en environ une minute."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Importa primero tu historial. Una exportación de WHOOP en Fuentes de datos rellena en aproximadamente un minuto todas las métricas que puedes explorar aquí."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Importa prima la tua cronologia. Un'esportazione WHOOP in Sorgenti dati riempie in circa un minuto ogni metrica che puoi esplorare qui."
           }
         }
       }
@@ -12610,18 +12194,6 @@
             "state": "translated",
             "value": "Importer…"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Importar…"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Importa…"
-          }
         }
       }
     },
@@ -12649,18 +12221,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "L'importation écrase tout ce qui se trouve actuellement sur ce Mac. Vos anciennes données sont conservées dans un fichier annexe au cas où. NOOP doit être relancé pour qu'une importation prenne effet."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Importar sobrescribe todo lo que hay actualmente en este Mac. Tus datos antiguos se guardan en un archivo aparte por si acaso. NOOP necesita reiniciarse para que una importación tenga efecto."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L'importazione sovrascrive tutto ciò che è attualmente su questo Mac. I tuoi vecchi dati vengono conservati in un file a parte per sicurezza. NOOP deve essere riavviato perché l'importazione abbia effetto."
           }
         }
       }
@@ -12713,6 +12273,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Importazione…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importation…"
           }
         }
       }
@@ -12902,6 +12468,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Approfondimenti"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perspectives"
           }
         }
       }
@@ -13216,18 +12788,6 @@
             "state": "translated",
             "value": "Les perspectives lisent votre journal et vos résultats. Importez votre export WHOOP, qui inclut votre journal, dans Sources de données pour les débloquer."
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los análisis leen tu diario y tus resultados. Importa tu exportación de WHOOP, que incluye tu diario, en Fuentes de datos para desbloquearlos."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gli Approfondimenti leggono il tuo diario e i risultati. Importa la tua esportazione WHOOP, che include il tuo diario, in Sorgenti dati per sbloccarli."
-          }
         }
       }
     },
@@ -13255,18 +12815,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Intelligence"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inteligencia"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Intelligenza"
           }
         }
       }
@@ -13296,18 +12844,6 @@
             "state": "translated",
             "value": "Interrogez ce qui affecte quoi."
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Investiga qué afecta a qué."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Indaga cosa influenza cosa."
-          }
         }
       }
     },
@@ -13335,18 +12871,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Minuteur d'intervalle"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Temporizador de intervalos"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Timer a intervalli"
           }
         }
       }
@@ -13376,18 +12900,6 @@
             "state": "translated",
             "value": "Intervalles"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Intervalos"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Intervalli"
-          }
         }
       }
     },
@@ -13415,18 +12927,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Métriques clés"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Métricas clave"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Metriche chiave"
           }
         }
       }
@@ -13456,6 +12956,12 @@
             "state": "translated",
             "value": "Anoche"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La nuit dernière"
+          }
         }
       }
     },
@@ -13483,18 +12989,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "La nuit dernière, lu en deux secondes."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anoche, resumido en dos segundos."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La scorsa notte, in due secondi."
           }
         }
       }
@@ -13576,6 +13070,12 @@
             "state": "translated",
             "value": "Ultimi allenamenti"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Derniers entraînements"
+          }
         }
       }
     },
@@ -13652,6 +13152,12 @@
             "state": "translated",
             "value": "Più recente"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dernier"
+          }
         }
       }
     },
@@ -13718,6 +13224,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ultima lettura"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dernière lecture"
           }
         }
       }
@@ -13795,6 +13307,12 @@
             "state": "translated",
             "value": "Massa magra"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masse corporelle maigre"
+          }
         }
       }
     },
@@ -13871,6 +13389,12 @@
             "state": "translated",
             "value": "Massa magra"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masse maigre"
+          }
         }
       }
     },
@@ -13898,18 +13422,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apprentissage de votre référence , %lld de %lld nuits."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aprendiendo tu línea base: %lld de %lld noches."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apprendimento della tua linea di base, %lld di %lld notti."
           }
         }
       }
@@ -13939,18 +13451,6 @@
             "state": "translated",
             "value": "Laisser le coach utiliser mes données"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permitir que el entrenador use mis datos"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Consenti al Coach di usare i miei dati"
-          }
         }
       }
     },
@@ -13978,18 +13478,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Léger"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ligero"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leggero"
           }
         }
       }
@@ -14087,12 +13575,6 @@
             "state": "translated",
             "value": "En direct"
           }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In diretta"
-          }
         }
       }
     },
@@ -14120,18 +13602,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "La fréquence cardiaque en direct fonctionne déjà sur un bracelet WHOOP 5/MG. Ces sondes vont plus loin et essaient d'en extraire davantage. Ce sont des estimations, désactivées par défaut, et elles ne touchent jamais qu'un bracelet 5/MG , le WHOOP 4.0 n'est jamais affecté."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La frecuencia cardíaca en vivo ya funciona en una pulsera WHOOP 5/MG. Estas pruebas van más allá e intentan sacarle más beneficio. Son conjeturas, están desactivadas por defecto y solo afectan a una correa 5/MG: la WHOOP 4.0 nunca se ve afectada."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La frequenza cardiaca in diretta funziona già su una fascia WHOOP 5/MG. Queste sonde vanno oltre e cercano di ottenere di più. Sono ipotesi, disattivate per impostazione predefinita, e interessano solo una fascia 5/MG, la WHOOP 4.0 non viene mai toccata."
           }
         }
       }
@@ -14197,6 +13667,12 @@
             "state": "translated",
             "value": "Ora in diretta. I tuoi punteggi si stanno costruendo."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En direct maintenant. Vos scores se construisent."
+          }
         }
       }
     },
@@ -14224,18 +13700,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Constantes en direct, diffusées depuis le bracelet."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Constantes vitales en vivo, transmitidas desde la correa."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parametri vitali in diretta, trasmessi dalla fascia."
           }
         }
       }
@@ -14313,6 +13777,12 @@
             "state": "translated",
             "value": "carico %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "charge %@"
+          }
         }
       }
     },
@@ -14389,6 +13859,12 @@
             "state": "translated",
             "value": "Caricamento della tua cronologia…"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chargement de votre historique…"
+          }
         }
       }
     },
@@ -14464,6 +13940,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Caricamento delle tue sessioni…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chargement de vos séances…"
           }
         }
       }
@@ -14544,6 +14026,12 @@
             "state": "translated",
             "value": "Caricamento della cronologia del tuo sonno…"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chargement de votre historique de sommeil…"
+          }
         }
       }
     },
@@ -14572,18 +14060,6 @@
             "state": "translated",
             "value": "Journal"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diario"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Registro"
-          }
         }
       }
     },
@@ -14611,18 +14087,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "faible"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "baja"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "bassa"
           }
         }
       }
@@ -14676,6 +14140,12 @@
             "state": "translated",
             "value": "Bassa"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faible"
+          }
         }
       }
     },
@@ -14703,18 +14173,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Faites faire des choses au bracelet , tapez pour agir, éloignez-vous pour verrouiller, entraînez-vous au ressenti."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Haz que la correa haga cosas: toca para actuar, aléjate para bloquear, entrena por sensaciones."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fai fare cose alla fascia, tocca per agire, allontanati per bloccare, allenati a sensazione."
           }
         }
       }
@@ -14771,18 +14229,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Masculin"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hombre"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uomo"
           }
         }
       }
@@ -14860,6 +14306,12 @@
             "state": "translated",
             "value": "Override manuale"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplacement manuel"
+          }
         }
       }
     },
@@ -14924,6 +14376,12 @@
             "state": "translated",
             "value": "Indicatori"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marqueurs"
+          }
         }
       }
     },
@@ -14980,18 +14438,6 @@
           }
         },
         "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Max"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Máx"
-          }
-        },
-        "it": {
           "stringUnit": {
             "state": "translated",
             "value": "Max"
@@ -15084,6 +14530,12 @@
             "state": "translated",
             "value": "Max 4"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max 4"
+          }
         }
       }
     },
@@ -15159,6 +14611,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Frequenza cardiaca massima"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fréquence cardiaque maximale"
           }
         }
       }
@@ -15236,6 +14694,12 @@
             "state": "translated",
             "value": "Override frequenza cardiaca massima"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplacement FC max"
+          }
         }
       }
     },
@@ -15312,6 +14776,12 @@
             "state": "translated",
             "value": "Override frequenza cardiaca massima, %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplacement FC max, %@"
+          }
         }
       }
     },
@@ -15360,18 +14830,6 @@
           }
         },
         "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "FC max"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "FC máx"
-          }
-        },
-        "it": {
           "stringUnit": {
             "state": "translated",
             "value": "FC max"
@@ -15452,6 +14910,12 @@
             "state": "translated",
             "value": "Media %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moyenne %@"
+          }
         }
       }
     },
@@ -15500,6 +14964,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Metrica"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Métrique"
           }
         }
       }
@@ -15615,6 +15085,12 @@
             "state": "translated",
             "value": "Relazioni tra metriche"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relations entre métriques"
+          }
         }
       }
     },
@@ -15690,6 +15166,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Metriche"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Métriques"
           }
         }
       }
@@ -15767,6 +15249,12 @@
             "state": "translated",
             "value": "media"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "moyen"
+          }
         }
       }
     },
@@ -15839,6 +15327,12 @@
           }
         },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Min"
+          }
+        },
+        "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Min"
@@ -15919,6 +15413,12 @@
             "state": "translated",
             "value": "Modello"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modèle"
+          }
         }
       }
     },
@@ -15995,6 +15495,12 @@
             "state": "translated",
             "value": "Più attivo"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le plus actif"
+          }
         }
       }
     },
@@ -16022,18 +15528,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Transférez toutes vos données NOOP vers une autre machine. L'export sauvegarde tout , historique, nuits, entraînements, paramètres , dans un seul fichier à copier ; l'import remplace les données de ce Mac par une sauvegarde."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mueve todos tus datos de NOOP a otra máquina. La exportación guarda todo , historial, sueños, entrenamientos, ajustes , en un único archivo que puedes copiar; la importación reemplaza los datos de este Mac con una copia de seguridad."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sposta tutti i tuoi dati NOOP su un altro computer. L'esportazione salva tutto, cronologia, sonni, allenamenti, impostazioni, in un unico file che puoi copiare; l'importazione sostituisce i dati di questo Mac con un backup."
           }
         }
       }
@@ -16111,6 +15605,12 @@
             "state": "translated",
             "value": "Movimento"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mouvement"
+          }
         }
       }
     },
@@ -16135,18 +15635,6 @@
           }
         },
         "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "n.s."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "n.s."
-          }
-        },
-        "it": {
           "stringUnit": {
             "state": "translated",
             "value": "n.s."
@@ -16227,6 +15715,12 @@
             "state": "translated",
             "value": "Dettaglio notte"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Détail de nuit"
+          }
         }
       }
     },
@@ -16254,18 +15748,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nuits"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noches"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notti"
           }
         }
       }
@@ -16343,6 +15825,12 @@
             "state": "translated",
             "value": "Ancora nessun dato biometrico. Importa la tua esportazione WHOOP (e Apple Health se ce l'hai) in Sorgenti dati per popolare questa sezione."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore de données biométriques. Importez votre export WHOOP (et Apple Santé si vous l'avez) dans Sources de données pour les compléter."
+          }
         }
       }
     },
@@ -16394,6 +15882,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nessun dato"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de données"
           }
         }
       }
@@ -16502,6 +15996,12 @@
             "state": "translated",
             "value": "NESSUN DATO"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PAS DE DONNÉES"
+          }
         }
       }
     },
@@ -16578,6 +16078,12 @@
             "state": "translated",
             "value": "Nessun dato per queste metriche in %@. Amplia l'intervallo o scegli metriche che hai registrato."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de données pour ces métriques dans %@. Élargissez la plage ou choisissez des métriques que vous avez enregistrées."
+          }
         }
       }
     },
@@ -16605,18 +16111,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pas encore de nuits ici. Importez votre export WHOOP dans Sources de données pour voir chaque nuit, vos stades de sommeil et tendances immédiatement. Ou ouvrez Intelligence pour voir la nuit dernière calculée depuis le bracelet après l'avoir porté au lit."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no hay noches aquí. Importa tu exportación de WHOOP en Fuentes de datos para ver cada noche, tus fases de sueño y tendencias de inmediato. O abre Inteligencia para ver la noche anterior calculada desde la pulsera después de llevarla puesta a dormir."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ancora nessuna notte qui. Importa la tua esportazione WHOOP in Sorgenti dati per vedere subito ogni notte, le fasi del sonno e gli andamenti. Oppure apri Intelligenza per vedere la scorsa notte calcolata dalla fascia dopo averla indossata a letto."
           }
         }
       }
@@ -16694,6 +16188,12 @@
             "state": "translated",
             "value": "Nessuna lettura registrata."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune lecture enregistrée."
+          }
         }
       }
     },
@@ -16724,18 +16224,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pas encore d'historique de stress. Importez votre export WHOOP dans Sources de données pour le voir."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no hay historial de estrés. Importa tu exportación de WHOOP en Fuentes de datos para verlo."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ancora nessuna cronologia dello stress. Importa la tua esportazione WHOOP in Sorgenti dati per vederla."
           }
         }
       }
@@ -16812,6 +16300,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ancora nessun allenamento. Provengono dalla cronologia del tuo WHOOP e di Apple Health. Importa in Sorgenti dati per aggiungerli."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore d'entraînements. Ils proviennent de votre historique WHOOP et Apple Santé. Importez dans Sources de données pour les intégrer."
           }
         }
       }
@@ -16895,6 +16389,12 @@
             "state": "translated",
             "value": "Non binario"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non-binaire"
+          }
         }
       }
     },
@@ -16971,6 +16471,12 @@
             "state": "translated",
             "value": "NOOP"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP"
+          }
         }
       }
     },
@@ -16998,18 +16504,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "NOOP , toutes vos données, sans le cloud."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NOOP: todos tus datos, nada en la nube."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NOOP, tutti i tuoi dati, niente cloud."
           }
         }
       }
@@ -17087,6 +16581,12 @@
             "state": "translated",
             "value": "NOOP %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP %@"
+          }
         }
       }
     },
@@ -17114,18 +16614,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "NOOP est et sera toujours gratuit, rien n'est verrouillé. Il m'a coûté de l'argent et beaucoup d'heures non rémunérées à construire, et il y a une app Windows, une app Android et une app iOS que je veux livrer ensuite. Si cela vous est utile et que vous voulez aider avec les coûts de développement et de test, même quelques euros en crypto maintient vraiment le projet en vie, et honnêtement ça me motive à continuer."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NOOP es gratis y siempre lo será, nada está bloqueado. Cuesta dinero real y muchas horas no remuneradas construirlo, y hay una app para Windows, una para Android y una para iOS que quiero lanzar a continuación. Si te resulta útil y quieres ayudar con los costes de desarrollo y pruebas, incluso unos pocos euros en cripto realmente lo mantienen en marcha y, sinceramente, me mantienen motivado para seguir construyendo."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NOOP è gratuito e lo sarà sempre, nulla è bloccato. Costruirlo è costato soldi veri e tante ore non pagate, e ci sono un'app Windows, un'app Android e un'app iOS che voglio rilasciare presto. Se ti è utile e vuoi aiutare con i costi di sviluppo e test, anche pochi euro in cripto lo fanno davvero andare avanti e, sinceramente, mi tengono motivato a continuare a costruirlo."
           }
         }
       }
@@ -17203,6 +16691,12 @@
             "state": "translated",
             "value": "NOOP non è un dispositivo medico. Ha solo finalità informative e di conoscenza personale e non è destinato a diagnosticare, trattare, curare o prevenire alcuna condizione. Per consigli medici rivolgiti a un medico."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP n'est pas un dispositif médical. Il est destiné uniquement à des fins d'information et d'introspection personnelle et n'est pas conçu pour diagnostiquer, traiter, guérir ou prévenir une condition. Consultez un clinicien pour des conseils médicaux."
+          }
         }
       }
     },
@@ -17231,18 +16725,6 @@
             "state": "translated",
             "value": "NOOP se connecte directement à votre WHOOP via Bluetooth , sans app WHOOP, sans cloud."
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NOOP se conecta directamente con tu WHOOP por Bluetooth: sin app de WHOOP, sin nube."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NOOP si abbina direttamente al tuo WHOOP via Bluetooth, niente app WHOOP, niente cloud."
-          }
         }
       }
     },
@@ -17270,18 +16752,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "NOOP calcule lui-même votre récupération, effort et sommeil , sur l'appareil, sans cloud."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NOOP calcula tu recuperación, esfuerzo y sueño por sí mismo: en el dispositivo, sin nube."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NOOP calcola da sé il tuo recupero, carico e sonno, sul dispositivo, senza cloud."
           }
         }
       }
@@ -17359,6 +16829,12 @@
             "state": "translated",
             "value": "Calcolato da NOOP"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calculé par NOOP"
+          }
         }
       }
     },
@@ -17435,6 +16911,12 @@
             "state": "translated",
             "value": "Normalizzato"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normalisé"
+          }
         }
       }
     },
@@ -17499,6 +16981,12 @@
             "state": "translated",
             "value": "Sovrapposizione normalizzata"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Superposition normalisée"
+          }
         }
       }
     },
@@ -17529,18 +17017,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non affilié à, approuvé par ou connecté à WHOOP. Logiciel d'interopérabilité pour le matériel que vous possédez et vos propres données. Utilisez-le uniquement avec un appareil que vous possédez et sans enfreindre aucun accord qui vous est applicable. Pas un dispositif médical."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No está afiliado, respaldado ni conectado a WHOOP. Software de interoperabilidad para hardware que posees y tus propios datos. Úsalo solo con un dispositivo que poseas y sin incumplir ningún acuerdo que te sea aplicable. No es un dispositivo médico."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Non affiliato, approvato o collegato a WHOOP. Software di interoperabilità per hardware di tua proprietà e per i tuoi dati. Usalo solo con un dispositivo di tua proprietà e senza violare alcun accordo a te applicabile. Non è un dispositivo medico."
           }
         }
       }
@@ -17618,6 +17094,12 @@
             "state": "translated",
             "value": "Dati insufficienti per questo intervallo."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas assez de données pour cette fenêtre."
+          }
         }
       }
     },
@@ -17645,18 +17127,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pas encore assez de nuits."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no hay suficientes noches."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ancora notti insufficienti."
           }
         }
       }
@@ -17734,6 +17204,12 @@
             "state": "translated",
             "value": "Giorni sovrapposti insufficienti tra queste metriche in %@. Amplia l'intervallo."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas assez de jours chevauchants entre ces métriques dans %@. Élargissez la plage."
+          }
         }
       }
     },
@@ -17761,18 +17237,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pas encore assez d'historique chevauchant pour corréler vos métriques."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no hay suficiente historial solapado para correlacionar tus métricas."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cronologia sovrapposta ancora insufficiente per correlare le tue metriche."
           }
         }
       }
@@ -17850,6 +17314,12 @@
             "state": "translated",
             "value": "Giorni recenti ancora insufficienti per tracciare un andamento. Importa una cronologia o continua a indossare la tua fascia."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore assez de jours récents pour tracer une tendance. Importez un historique ou continuez à porter votre bracelet."
+          }
         }
       }
     },
@@ -17920,6 +17390,12 @@
             "state": "translated",
             "value": "Non ancora sincronizzato"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore synchronisé"
+          }
         }
       }
     },
@@ -17948,18 +17424,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rien d'importé encore. Sur iPhone : app Santé, tapez votre photo, Exporter toutes les données de santé, puis importez le .zip ici dans Sources de données."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no se ha importado nada. En un iPhone: app Salud, toca tu foto, Exportar todos los datos de salud y luego importa el .zip aquí en Fuentes de datos."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ancora nulla importato. Su iPhone: app Salute, tocca la tua foto, Esporta tutti i dati sulla salute, poi importa il file .zip qui in Sorgenti dati."
           }
         }
       }
@@ -18037,6 +17501,12 @@
             "state": "translated",
             "value": "Nessuna metrica del catalogo si muove chiaramente insieme a %@ in questo intervallo. Amplia l'intervallo per far emergere le relazioni."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien dans le catalogue n'évolue clairement avec %@ sur cette fenêtre. Élargissez la plage pour faire apparaître des relations."
+          }
         }
       }
     },
@@ -18112,6 +17582,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ancora nulla di selezionato."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien de sélectionné encore."
           }
         }
       }
@@ -18189,6 +17665,12 @@
             "state": "translated",
             "value": "Notifiche"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications"
+          }
         }
       }
     },
@@ -18219,18 +17701,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "de 3 · %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "de 3 · %@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "di 3 · %@"
           }
         }
       }
@@ -18308,6 +17778,12 @@
             "state": "translated",
             "value": "Off"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivé"
+          }
         }
       }
     },
@@ -18335,18 +17811,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Désactivé , le coach répond de manière générale et n'envoie aucune de vos métriques."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desactivado: el entrenador responde de forma general y no envía ninguna de tus métricas."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Off, il Coach risponde in modo generico e non invia nessuna delle tue metriche."
           }
         }
       }
@@ -18424,6 +17888,12 @@
             "state": "translated",
             "value": "OK"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
         }
       }
     },
@@ -18452,18 +17922,6 @@
             "state": "translated",
             "value": "Activé , votre récupération, sommeil, VFC et entraînements sont partagés avec le fournisseur pour un coaching personnalisé."
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Activado: tu recuperación, sueño, VFC y entrenamientos se comparten con el proveedor para un asesoramiento personalizado."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On, il tuo recupero, sonno, HRV e allenamenti vengono condivisi con il provider per un coaching su misura."
-          }
         }
       }
     },
@@ -18491,18 +17949,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sur une connexion 5/MG, NOOP enverra une requête de flux temps réel puffin après la poignée de main et journalisera ce qui revient. Si vous avez un bracelet 5/MG, activer ceci et partager votre journal de bracelet aide à cartographier le protocole. Aucun effet sur le WHOOP 4.0."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En una conexión 5/MG, NOOP enviará una solicitud de transmisión en tiempo real «puffin» tras el handshake y registrará lo que reciba. Si tienes una correa 5/MG, activar esto y compartir el registro de tu correa ayuda a mapear el protocolo. No afecta a la WHOOP 4.0."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Con una connessione 5/MG, NOOP invierà una richiesta di flusso in tempo reale puffin dopo l'handshake e registrerà ciò che riceve. Se hai una fascia 5/MG, attivare questa opzione e condividere il registro della fascia aiuta a mappare il protocollo. Nessun effetto sulla WHOOP 4.0."
           }
         }
       }
@@ -18580,6 +18026,12 @@
             "state": "translated",
             "value": "Lavoro open-source di reverse engineering BLE. Grazie."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travail de rétro-ingénierie BLE open-source. Merci."
+          }
         }
       }
     },
@@ -18607,18 +18059,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ouvre la page des versions GitHub dans votre navigateur. NOOP lui-même n'effectue aucune connexion réseau , le bac à sable macOS n'a pas de droit réseau."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abre la página de versiones de GitHub en tu navegador. NOOP en sí no realiza conexiones de red: el sandbox de macOS no tiene permiso de red."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apre la pagina delle release di GitHub nel tuo browser. NOOP di per sé non effettua alcuna connessione di rete, la sandbox di macOS non ha l'autorizzazione di rete."
           }
         }
       }
@@ -18696,6 +18136,12 @@
             "state": "translated",
             "value": "Metrica di risultato"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Métrique de résultat"
+          }
         }
       }
     },
@@ -18723,18 +18169,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Superposition"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Superposición"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sovrapposizione"
           }
         }
       }
@@ -18812,6 +18246,12 @@
             "state": "translated",
             "value": "Sovrapponi 2–4 segnali"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Superposer 2–4 signaux"
+          }
         }
       }
     },
@@ -18845,18 +18285,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Superposez les signaux, tirez des conclusions."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Superpón señales, saca conclusiones."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sovrapponi i segnali, trai le conclusioni."
           }
         }
       }
@@ -18934,6 +18362,12 @@
             "state": "translated",
             "value": "p < 0,05"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "p < 0,05"
+          }
         }
       }
     },
@@ -18961,18 +18395,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Collez votre clé API %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pega tu clave de API de %@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Incolla la tua chiave API di %@"
           }
         }
       }
@@ -19050,6 +18472,12 @@
             "state": "translated",
             "value": "Pausa"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
         }
       }
     },
@@ -19089,18 +18517,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "En pause"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En pausa"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In pausa"
           }
         }
       }
@@ -19178,6 +18594,12 @@
             "state": "translated",
             "value": "Picco"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pic"
+          }
         }
       }
     },
@@ -19205,18 +18627,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Au sommet"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En su pico"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Al picco"
           }
         }
       }
@@ -19294,6 +18704,12 @@
             "state": "translated",
             "value": "r di Pearson"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pearson r"
+          }
         }
       }
     },
@@ -19331,18 +18747,6 @@
             "state": "translated",
             "value": "Pearson r · %@"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "r de Pearson · %@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "r di Pearson · %@"
-          }
         }
       }
     },
@@ -19370,18 +18774,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pearson r sur la fenêtre visible · |r| ≥ 0,30, n ≥ 10"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "r de Pearson sobre la ventana visible · |r| ≥ 0,30, n ≥ 10"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "r di Pearson sull'intervallo visibile · |r| ≥ 0,30, n ≥ 10"
           }
         }
       }
@@ -19434,6 +18826,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Punti"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Points"
           }
         }
       }
@@ -19646,6 +19044,12 @@
             "state": "translated",
             "value": "Profilo"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil"
+          }
         }
       }
     },
@@ -19722,6 +19126,12 @@
             "state": "translated",
             "value": "Provenienza"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provenance"
+          }
         }
       }
     },
@@ -19767,18 +19177,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fournisseur"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Proveedor"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Provider"
           }
         }
       }
@@ -19847,6 +19245,12 @@
             "state": "translated",
             "value": "Domanda"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Question"
+          }
         }
       }
     },
@@ -19874,18 +19278,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Questions, retours, bugs , %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preguntas, comentarios, errores, %@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Domande, feedback, bug, %@"
           }
         }
       }
@@ -19963,6 +19355,12 @@
             "state": "translated",
             "value": "Fine ore di silenzio"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fin des heures silencieuses"
+          }
         }
       }
     },
@@ -20026,6 +19424,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inizio ore di silenzio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Début des heures silencieuses"
           }
         }
       }
@@ -20121,6 +19525,12 @@
             "state": "translated",
             "value": "r = %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "r = %@"
+          }
         }
       }
     },
@@ -20196,6 +19606,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scansiona di nuovo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouveau scan"
           }
         }
       }
@@ -20285,6 +19701,12 @@
             "state": "translated",
             "value": "Prontezza"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préparation"
+          }
         }
       }
     },
@@ -20318,18 +19740,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lecture de votre %@…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leyendo tu %@…"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lettura del tuo %@…"
           }
         }
       }
@@ -20407,6 +19817,12 @@
             "state": "translated",
             "value": "Lettura della tua cronologia Apple Health…"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture de votre historique Apple Santé…"
+          }
         }
       }
     },
@@ -20440,18 +19856,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lecture de votre variabilité de la fréquence cardiaque et FC au repos…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leyendo tu variabilidad de la frecuencia cardíaca y tu frecuencia cardíaca en reposo…"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lettura della variabilità della frequenza cardiaca e della frequenza cardiaca a riposo…"
           }
         }
       }
@@ -20529,6 +19933,12 @@
             "state": "translated",
             "value": "Lettura della tua cronologia…"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture de votre historique…"
+          }
         }
       }
     },
@@ -20562,18 +19972,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lecture de votre journal et résultats…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leyendo tu diario y tus resultados…"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lettura del tuo diario e dei risultati…"
           }
         }
       }
@@ -20651,6 +20049,12 @@
             "state": "translated",
             "value": "Pronto"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prêt"
+          }
         }
       }
     },
@@ -20678,18 +20082,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prêt à scanner"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Listo para escanear"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pronto per la scansione"
           }
         }
       }
@@ -20767,6 +20159,12 @@
             "state": "translated",
             "value": "Momenti recenti"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moments récents"
+          }
         }
       }
     },
@@ -20794,18 +20192,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recalculer"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recalcular"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ricalcola"
           }
         }
       }
@@ -20883,6 +20269,12 @@
             "state": "translated",
             "value": "Registra i frame puffin in un file"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer les trames puffin dans un fichier"
+          }
         }
       }
     },
@@ -20911,18 +20303,6 @@
             "state": "translated",
             "value": "Récupération"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recuperación"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recupero"
-          }
         }
       }
     },
@@ -20950,18 +20330,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "La récupération pondère votre VFC par rapport à votre référence personnelle (~60%), fréquence cardiaque au repos (~20%), performance du sommeil (~15%) et respiration (~5%). L'effort du jour est une charge cardiovasculaire de 0 à 21 basée sur le temps dans les zones de fréquence cardiaque. Le sommeil est stagé à partir du mouvement et de la fréquence cardiaque. Tout est calculé ici à partir des données brutes du bracelet , cela fonctionne pour chaque jour où NOOP a collecté des flux bruts."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La recuperación pondera tu VFC frente a tu línea base personal (~60%), la frecuencia cardíaca en reposo (~20%), el rendimiento del sueño (~15%) y la respiración (~5%). El esfuerzo del día es una carga cardiovascular de 0–21 según el tiempo en zonas de frecuencia cardíaca. El sueño se clasifica a partir del movimiento y la frecuencia cardíaca. Todo se calcula aquí a partir de los datos en bruto de la pulsera: funciona para cualquier día en el que NOOP recopiló flujos en bruto."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Il recupero pesa il tuo HRV rispetto alla tua linea di base personale (~60%), la frequenza cardiaca a riposo (~20%), la prestazione del sonno (~15%) e la respirazione (~5%). Il carico giornaliero è un carico cardiovascolare da 0 a 21 basato sul tempo trascorso nelle zone di frequenza cardiaca. Il sonno viene suddiviso in fasi a partire da movimento e frequenza cardiaca. Tutto viene calcolato qui dai dati grezzi della fascia, funziona per qualsiasi giorno in cui NOOP ha raccolto i flussi grezzi."
           }
         }
       }
@@ -21046,6 +20414,12 @@
             "state": "translated",
             "value": "Aggiorna modelli"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualiser les modèles"
+          }
         }
       }
     },
@@ -21122,6 +20496,12 @@
             "state": "translated",
             "value": "Aggiorna i modelli dal provider"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualiser les modèles depuis le fournisseur"
+          }
         }
       }
     },
@@ -21194,6 +20574,12 @@
           }
         },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REM"
+          }
+        },
+        "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "REM"
@@ -21274,6 +20660,12 @@
             "state": "translated",
             "value": "Rimuovi %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer %@"
+          }
         }
       }
     },
@@ -21337,6 +20729,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reimposta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réinitialiser"
           }
         }
       }
@@ -21405,6 +20803,12 @@
             "state": "translated",
             "value": "Reimposta chiave API"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réinitialiser la clé API"
+          }
         }
       }
     },
@@ -21436,18 +20840,6 @@
             "state": "translated",
             "value": "Réinitialiser la clé"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restablecer clave"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reimposta chiave"
-          }
         }
       }
     },
@@ -21476,6 +20868,12 @@
             "state": "translated",
             "value": "Respiración"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respiratoire"
+          }
         }
       }
     },
@@ -21503,18 +20901,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fréquence respiratoire"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Frecuencia respiratoria"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Frequenza respiratoria"
           }
         }
       }
@@ -21642,12 +21028,6 @@
             "state": "translated",
             "value": "Repos"
           }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Riposo"
-          }
         }
       }
     },
@@ -21676,18 +21056,6 @@
             "state": "translated",
             "value": "Redémarrer"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reiniciar"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Riavvia"
-          }
         }
       }
     },
@@ -21715,6 +21083,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Frecuencia cardíaca en reposo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fréquence cardiaque au repos"
           }
         }
       }
@@ -21783,12 +21157,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "FC au repos"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "FC a riposo"
           }
         }
       }
@@ -21866,6 +21234,12 @@
             "state": "translated",
             "value": "Rigenerante"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réparateur"
+          }
         }
       }
     },
@@ -21897,18 +21271,6 @@
             "state": "translated",
             "value": "Afficher dans le Finder"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mostrar en Finder"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mostra nel Finder"
-          }
         }
       }
     },
@@ -21936,18 +21298,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "CYCLE"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "RONDA"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GIRO"
           }
         }
       }
@@ -22013,12 +21363,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "En cours"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Corsa"
           }
         }
       }
@@ -22096,6 +21440,12 @@
             "state": "translated",
             "value": "Salva chiave"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer la clé"
+          }
         }
       }
     },
@@ -22160,6 +21510,12 @@
             "state": "translated",
             "value": "Salva…"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer…"
+          }
         }
       }
     },
@@ -22187,18 +21543,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enregistre chaque trame brute 5/MG (avec un horodatage et la fréquence cardiaque en direct) dans un fichier JSON que vous pouvez partager pour aider à cartographier la disposition biométrique. Cela n'enregistre que les trames que le bracelet a déjà envoyées , il n'écrit jamais sur votre bracelet , il est donc sans danger de le laisser activé. Exportez le fichier et joignez-le à une issue de cartographie de protocole."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guarda cada fotograma en bruto 5/MG (con una marca de tiempo y la frecuencia cardíaca en vivo) en un archivo JSON que puedes compartir para ayudar a mapear la disposición biométrica. Esto solo registra los fotogramas que la correa ya envió, nunca escribe en tu correa, así que es seguro dejarlo activado. Exporta el archivo y adjúntalo a un issue de mapeo del protocolo."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salva ogni frame grezzo 5/MG (con un timestamp e la frequenza cardiaca in diretta) in un file JSON che puoi condividere per aiutare a mappare la struttura biometrica. Registra solo i frame che la fascia ha già inviato, non scrive mai sulla tua fascia, quindi è sicuro lasciarlo attivo. Esporta il file e allegalo a una issue di mappatura del protocollo."
           }
         }
       }
@@ -22276,6 +21620,12 @@
             "state": "translated",
             "value": "Scansiona"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanner"
+          }
         }
       }
     },
@@ -22342,6 +21692,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scansiona e collega"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanner et connecter"
           }
         }
       }
@@ -22428,6 +21784,12 @@
             "state": "translated",
             "value": "Scansiona con qualsiasi wallet %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanner avec n'importe quel portefeuille %@"
+          }
         }
       }
     },
@@ -22503,6 +21865,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scansione…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan en cours…"
           }
         }
       }
@@ -22581,6 +21949,12 @@
             "state": "translated",
             "value": "Ricerca in corso"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche en cours"
+          }
         }
       }
     },
@@ -22657,6 +22031,12 @@
             "state": "translated",
             "value": "SECONDI"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SECONDES"
+          }
         }
       }
     },
@@ -22687,18 +22067,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Envoyer"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enviar"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Invia"
           }
         }
       }
@@ -22776,6 +22144,12 @@
             "state": "translated",
             "value": "Sessione"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Séance"
+          }
         }
       }
     },
@@ -22852,6 +22226,12 @@
             "state": "translated",
             "value": "SESSIONE COMPLETATA"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SÉANCE TERMINÉE"
+          }
         }
       }
     },
@@ -22879,18 +22259,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Séance en direct"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sesión en vivo"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sessione in diretta"
           }
         }
       }
@@ -22943,6 +22311,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Impostazioni"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paramètres"
           }
         }
       }
@@ -23024,18 +22398,6 @@
             "state": "translated",
             "value": "Sexe"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sexo"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sesso"
-          }
         }
       }
     },
@@ -23112,6 +22474,12 @@
             "state": "translated",
             "value": "Quota del tempo importato per zona, ponderata per durata tra le sessioni, approssimativa."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part du temps de zone importé, pondéré par la durée entre les séances , approximatif."
+          }
         }
       }
     },
@@ -23139,18 +22507,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Devriez-vous forcer aujourd'hui ?"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Deberías esforzarte hoy?"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dovresti spingere oggi?"
           }
         }
       }
@@ -23296,6 +22652,12 @@
             "state": "translated",
             "value": "Mostra l'indirizzo per donazioni %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher l'adresse de don %@"
+          }
         }
       }
     },
@@ -23323,18 +22685,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "SIGNIFICATIF"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SIGNIFICATIVO"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SIGNIFICATIVO"
           }
         }
       }
@@ -23364,18 +22714,6 @@
             "state": "translated",
             "value": "HIIT haptique silencieux , le bracelet vibre aux transitions"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HIIT háptico silencioso: la correa vibra en las transiciones"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HIIT aptico silenzioso, la fascia vibra alle transizioni"
-          }
         }
       }
     },
@@ -23403,18 +22741,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Passer pour l'instant"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Omitir por ahora"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salta per ora"
           }
         }
       }
@@ -23480,6 +22806,12 @@
             "state": "translated",
             "value": "Sonno"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sommeil"
+          }
         }
       }
     },
@@ -23510,18 +22842,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dette de sommeil"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deuda de sueño"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Debito di sonno"
           }
         }
       }
@@ -23599,6 +22919,12 @@
             "state": "translated",
             "value": "Prestazione del sonno"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Performance du sommeil"
+          }
         }
       }
     },
@@ -23626,18 +22952,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Répartition des stades de sommeil : profond %lld %, léger %lld %, REM %lld %, éveillé %lld %"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desglose de fases del sueño: profundo %lld por ciento, ligero %lld por ciento, REM %lld por ciento, despierto %lld por ciento"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dettaglio fasi del sonno: profondo %lld percento, leggero %lld percento, REM %lld percento, sveglio %lld percento"
           }
         }
       }
@@ -23715,6 +23029,12 @@
             "state": "translated",
             "value": "Fili lenti"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fils lents"
+          }
         }
       }
     },
@@ -23790,6 +23110,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Origine Apple Health"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source Apple Santé"
           }
         }
       }
@@ -23867,6 +23193,12 @@
             "state": "translated",
             "value": "Origine Whoop"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source Whoop"
+          }
         }
       }
     },
@@ -23894,18 +23226,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Répartition des stades"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desglose de fases"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dettaglio fasi"
           }
         }
       }
@@ -23935,18 +23255,6 @@
             "state": "translated",
             "value": "Stades vs typique"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fases vs lo habitual"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fasi vs tipico"
-          }
         }
       }
     },
@@ -23974,18 +23282,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Démarrer"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Iniciar"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avvia"
           }
         }
       }
@@ -24015,18 +23311,6 @@
             "state": "translated",
             "value": "Démarrer la séance"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Iniciar sesión"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avvia sessione"
-          }
         }
       }
     },
@@ -24054,18 +23338,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "État"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estado"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stato"
           }
         }
       }
@@ -24118,6 +23390,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Passi"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas"
           }
         }
       }
@@ -24183,6 +23461,12 @@
             "state": "translated",
             "value": "Termina sessione"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter la séance"
+          }
         }
       }
     },
@@ -24247,6 +23531,12 @@
             "state": "translated",
             "value": "Fascia"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bracelet"
+          }
         }
       }
     },
@@ -24310,6 +23600,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fascia abbinata"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bracelet associé"
           }
         }
       }
@@ -24503,18 +23799,6 @@
             "state": "translated",
             "value": "JOURNAL DU BRACELET"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "REGISTRO DE LA PULSERA"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "REGISTRO FASCIA"
-          }
         }
       }
     },
@@ -24543,18 +23827,6 @@
             "state": "translated",
             "value": "Bracelet non connecté"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pulsera no conectada"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fascia non collegata"
-          }
         }
       }
     },
@@ -24582,18 +23854,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sync du bracelet"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sincronización de la pulsera"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sincronizzazione fascia"
           }
         }
       }
@@ -24643,6 +23903,12 @@
           }
         },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress"
+          }
+        },
+        "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Stress"
@@ -24784,18 +24050,6 @@
             "state": "translated",
             "value": "Stress · %@"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estrés · %@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stress · %@"
-          }
         }
       }
     },
@@ -24826,18 +24080,6 @@
           }
         },
         "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stress · M"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estrés · M"
-          }
-        },
-        "it": {
           "stringUnit": {
             "state": "translated",
             "value": "Stress · M"
@@ -24918,6 +24160,12 @@
             "state": "translated",
             "value": "Stress %@ di 3, %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress %@ de 3, %@"
+          }
         }
       }
     },
@@ -24966,6 +24214,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lo stress deriva da due segnali autonomici."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le stress est dérivé de deux signaux autonomes."
           }
         }
       }
@@ -25022,18 +24276,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Moniteur de stress"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Monitor de estrés"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Monitor dello stress"
           }
         }
       }
@@ -25111,6 +24353,12 @@
             "state": "translated",
             "value": "Andamento dello stress"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tendance du stress"
+          }
         }
       }
     },
@@ -25186,6 +24434,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Suggerimento proposto: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggestion : %@"
           }
         }
       }
@@ -25263,6 +24517,12 @@
             "state": "translated",
             "value": "Supporto"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistance"
+          }
         }
       }
     },
@@ -25290,18 +24550,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Soutenir NOOP , faire un don ou nous contacter"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apoya a NOOP: dona o ponte en contacto"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sostieni NOOP, fai una donazione o mettiti in contatto"
           }
         }
       }
@@ -25379,6 +24627,12 @@
             "state": "translated",
             "value": "Sostieni lo sviluppo"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soutenir le développement"
+          }
         }
       }
     },
@@ -25407,18 +24661,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Synchronisation de l'historique du bracelet…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sincronizando el historial de la pulsera…"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sincronizzazione della cronologia della fascia…"
           }
         }
       }
@@ -25495,6 +24737,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prova vibrazione %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test de vibration %@"
           }
         }
       }
@@ -25573,6 +24821,12 @@
             "state": "translated",
             "value": "Prova azione"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action test"
+          }
         }
       }
     },
@@ -25649,6 +24903,12 @@
             "state": "translated",
             "value": "Prova vibrazione"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vibration test"
+          }
         }
       }
     },
@@ -25713,6 +24973,12 @@
             "state": "translated",
             "value": "Il filo di te nel tempo."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fil de vous au fil du temps."
+          }
         }
       }
     },
@@ -25740,18 +25006,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ces éléments alimentent vos zones de fréquence cardiaque, estimations de calories et références de récupération. Gardez-les précis."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estos alimentan tus zonas de frecuencia cardíaca, las estimaciones de calorías y las líneas base de recuperación. Mantenlos precisos."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Questi alimentano le tue zone di frequenza cardiaca, le stime caloriche e le linee di base del recupero. Mantienili accurati."
           }
         }
       }
@@ -25828,6 +25082,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sto pensando"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réflexion en cours"
           }
         }
       }
@@ -25908,6 +25168,12 @@
             "state": "translated",
             "value": "Si costruisce dalla fascia man mano che si sincronizza. Carico e sonno compaiono dopo che l'hai indossata e hai dormito una notte. Il recupero ha bisogno di circa una settimana di notti per apprendere la tua linea di base, oppure importa la tua esportazione WHOOP per evitare l'attesa."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ceci se construit depuis le bracelet au fil de la synchronisation. L'effort et le sommeil apparaissent après que vous l'ayez porté et dormi une nuit. La récupération nécessite environ une semaine de nuits pour apprendre votre référence, ou importez votre export WHOOP pour éviter l'attente."
+          }
         }
       }
     },
@@ -25984,6 +25250,12 @@
             "state": "translated",
             "value": "Questa è l'unica funzione che lascia il tuo Mac, invia un riepilogo delle tue metriche a %@ usando la tua chiave. Nulla viene inviato finché non lo chiedi."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C'est la seule fonctionnalité qui quitte votre Mac , elle envoie un résumé de vos métriques à %@ en utilisant votre propre clé. Rien n'est envoyé jusqu'à ce que vous le demandiez."
+          }
         }
       }
     },
@@ -26038,6 +25310,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Questo si basa sul reverse engineering della community. Grazie di cuore:"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ceci repose sur la rétro-ingénierie communautaire. Un immense merci :"
           }
         }
       }
@@ -26128,18 +25406,6 @@
             "state": "translated",
             "value": "Plage de temps"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rango de tiempo"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Intervallo di tempo"
-          }
         }
       }
     },
@@ -26167,18 +25433,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "à"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "a"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "a"
           }
         }
       }
@@ -26380,12 +25634,6 @@
             "state": "translated",
             "value": "Aujourd'hui"
           }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oggi"
-          }
         }
       }
     },
@@ -26414,18 +25662,6 @@
             "state": "translated",
             "value": "Synthèse du jour"
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Resumen del dia"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sintesi di oggi"
-          }
         }
       }
     },
@@ -26453,18 +25689,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Today's value is your recorded daily stress score (0–3)."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El valor de hoy es tu puntuación diaria de estrés registrada (0–3)."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Il valore di oggi è il tuo punteggio di stress giornaliero registrato (0–3)."
           }
         }
       }
@@ -26541,6 +25765,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Calorie totali"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calories totales"
           }
         }
       }
@@ -26624,6 +25854,12 @@
             "state": "translated",
             "value": "Distanza totale"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distance totale"
+          }
         }
       }
     },
@@ -26672,6 +25908,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tempo totale"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temps total"
           }
         }
       }
@@ -26724,6 +25966,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Allenamenti totali"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total des entraînements"
           }
         }
       }
@@ -26789,6 +26037,12 @@
             "state": "translated",
             "value": "Andamento"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tendance"
+          }
         }
       }
     },
@@ -26837,6 +26091,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Andamenti"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tendances"
           }
         }
       }
@@ -26923,6 +26183,12 @@
             "state": "translated",
             "value": "Gli andamenti hanno bisogno di una cronologia per essere tracciati. Importa la tua esportazione WHOOP in Sorgenti dati per vedere subito settimane, mesi e anni."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les tendances ont besoin d'historique pour s'afficher. Importez votre export WHOOP dans Sources de données pour voir semaines, mois et années instantanément."
+          }
         }
       }
     },
@@ -26987,6 +26253,12 @@
             "state": "translated",
             "value": "Riprova"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réessayer"
+          }
         }
       }
     },
@@ -27032,6 +26304,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prova le sonde di protocollo WHOOP 5/MG"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essayer les sondes de protocole WHOOP 5/MG"
           }
         }
       }
@@ -27090,6 +26368,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser"
           }
         }
       }
@@ -27199,6 +26483,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usa modello personalizzato"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser un modèle personnalisé"
           }
         }
       }
@@ -27627,6 +26917,12 @@
             "state": "translated",
             "value": "v%@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "v%@"
+          }
         }
       }
     },
@@ -27722,6 +27018,12 @@
             "state": "translated",
             "value": "Solo visivo"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visuel uniquement"
+          }
         }
       }
     },
@@ -27770,6 +27072,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Segni vitali"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signes vitaux"
           }
         }
       }
@@ -27887,6 +27195,12 @@
             "state": "translated",
             "value": "VO₂ Max"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VO₂ Max"
+          }
         }
       }
     },
@@ -27949,6 +27263,12 @@
             "state": "translated",
             "value": "Sveglia alle"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réveil à"
+          }
         }
       }
     },
@@ -27976,18 +27296,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "We compare today's resting heart rate and HRV to your own 30-day baseline. A higher-than-usual resting HR and a lower-than-usual HRV both push the score up , classic signs the body is activated. The combined shift is mapped onto a 0–3 scale: 0 is calm, 1.5 sits at your baseline, 3 is highly activated."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comparamos la frecuencia cardíaca en reposo y la VFC de hoy con tu propia línea base de 30 días. Una FC en reposo más alta de lo habitual y una VFC más baja de lo habitual empujan la puntuación hacia arriba: signos clásicos de que el cuerpo está activado. El cambio combinado se mapea en una escala de 0–3: 0 es calma, 1,5 se sitúa en tu línea base, 3 es muy activado."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Confrontiamo la frequenza cardiaca a riposo e l'HRV di oggi con la tua linea di base di 30 giorni. Una FC a riposo più alta del solito e un HRV più basso del solito spingono entrambi il punteggio verso l'alto, segni classici di un corpo attivato. Lo spostamento combinato viene mappato su una scala 0–3: 0 è calmo, 1,5 corrisponde alla tua linea di base, 3 è altamente attivato."
           }
         }
       }
@@ -28130,6 +27438,12 @@
             "state": "translated",
             "value": "Peso"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poids"
+          }
         }
       }
     },
@@ -28160,6 +27474,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cosa è correlato"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce qui corrèle"
           }
         }
       }
@@ -28218,6 +27538,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cosa influenza il tuo %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce qui fait évoluer votre %@"
           }
         }
       }
@@ -28288,6 +27614,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "COSA ASPETTARSI"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À QUOI S'ATTENDRE"
           }
         }
       }
@@ -28378,6 +27710,12 @@
             "state": "translated",
             "value": "Novità"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's new"
+          }
         }
       }
     },
@@ -28435,6 +27773,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quando tocco due volte"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand je double-tape"
           }
         }
       }
@@ -28507,6 +27851,12 @@
             "state": "translated",
             "value": "Quando appare la richiesta di sistema, scegli Consenti così NOOP può trovare la tua fascia."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand la demande système apparaît, choisissez Autoriser pour que NOOP puisse trouver votre bracelet."
+          }
         }
       }
     },
@@ -28567,6 +27917,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quale fascia?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quel bracelet ?"
           }
         }
       }
@@ -28634,6 +27990,12 @@
           }
         },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whoop"
+          }
+        },
+        "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Whoop"
@@ -28730,6 +28092,12 @@
             "state": "translated",
             "value": "Importazione Whoop"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importation Whoop"
+          }
         }
       }
     },
@@ -28757,18 +28125,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "WHOOP straps don't appear in macOS System Settings → Bluetooth. They advertise on a custom profile that only apps like NOOP can find , so there's nothing to pair there, and you shouldn't try."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las pulseras WHOOP no aparecen en Ajustes del sistema de macOS → Bluetooth. Se anuncian con un perfil personalizado que solo apps como NOOP pueden encontrar, así que no hay nada que emparejar ahí y no deberías intentarlo."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le fasce WHOOP non compaiono in Impostazioni di Sistema → Bluetooth su macOS. Si annunciano su un profilo personalizzato che solo app come NOOP possono trovare, quindi non c'è nulla da abbinare lì e non dovresti provarci."
           }
         }
       }
@@ -28873,6 +28229,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Finestra"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fenêtre"
           }
         }
       }
@@ -42940,6 +42302,12 @@
             "state": "translated",
             "value": "Con"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec"
+          }
         }
       }
     },
@@ -42997,6 +42365,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Senza"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans"
           }
         }
       }
@@ -43056,6 +42430,12 @@
             "state": "translated",
             "value": "Elaborazione…"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traitement en cours…"
+          }
         }
       }
     },
@@ -43114,6 +42494,12 @@
             "state": "translated",
             "value": "Allenamenti"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entraînements"
+          }
         }
       }
     },
@@ -43141,18 +42527,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wrist delivery isn't live yet , it needs a small on-device watcher (coming in an update) to read macOS notifications. Everything stays on this Mac. Your choices are saved now and will apply automatically once delivery ships."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La entrega en la muñeca aún no está disponible: necesita un pequeño observador en el dispositivo (próximamente en una actualización) para leer las notificaciones de macOS. Todo permanece en este Mac. Tus elecciones se guardan ahora y se aplicarán automáticamente cuando la entrega esté disponible."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La consegna al polso non è ancora attiva, richiede un piccolo servizio sul dispositivo (in arrivo in un aggiornamento) per leggere le notifiche di macOS. Tutto resta su questo Mac. Le tue scelte sono salvate ora e verranno applicate automaticamente non appena la consegna sarà disponibile."
           }
         }
       }
@@ -43187,6 +42561,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hai detto: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez dit : %@"
           }
         }
       }
@@ -43238,18 +42618,6 @@
             "state": "translated",
             "value": "You're connected."
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estás conectado."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sei collegato."
-          }
         }
       }
     },
@@ -43277,18 +42645,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Votre fréquence cardiaque en direct fonctionne depuis le bracelet, et la récupération, l'effort et le sommeil se construisent à partir de là sur vos prochaines nuits de port, s'affinant au fur et à mesure qu'il apprend votre référence. Vous voulez votre historique complet instantanément ? Importez votre export WHOOP dans Sources de données et il se remplit en environ une minute."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tu frecuencia cardíaca en vivo funciona desde la correa, y la recuperación, el esfuerzo y el sueño se construyen a partir de ella durante tus próximas noches de uso, afinándose a medida que aprende tu línea base. ¿Quieres todo tu historial al instante? Importa tu exportación de WHOOP en Fuentes de datos y se rellenará en aproximadamente un minuto."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La tua frequenza cardiaca in diretta funziona dalla fascia, e recupero, carico e sonno si costruiscono da essa nelle tue prossime notti di utilizzo, affinandosi man mano che apprende la tua linea di base. Vuoi subito la tua cronologia completa? Importa la tua esportazione WHOOP in Sorgenti dati e verrà ricostruita in circa un minuto."
           }
         }
       }
@@ -43358,6 +42714,12 @@
             "state": "translated",
             "value": "La tua fascia in tempo reale, frequenza cardiaca e frame man mano che arrivano."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos chiffres, votre bracelet et comment NOOP fonctionne. Tout sur ce Mac."
+          }
         }
       }
     },
@@ -43414,18 +42776,6 @@
             "state": "translated",
             "value": "Votre fil commence ici."
           }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tu hilo empieza aquí."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Il tuo filo inizia qui."
-          }
         }
       }
     },
@@ -43466,6 +42816,12 @@
             "state": "translated",
             "value": "Zona"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zone"
+          }
         }
       }
     },
@@ -71780,6 +71136,12 @@
             "state": "translated",
             "value": "Δ"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δ vs préc."
+          }
         }
       }
     },
@@ -71807,6 +71169,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Фитнес-возраст"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Âge fitness"
           }
         }
       }
@@ -71836,6 +71204,12 @@
             "state": "translated",
             "value": "Жизненная энергия"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vitalité"
+          }
         }
       }
     },
@@ -71863,6 +71237,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Темп. кожи"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temp. cutanée"
           }
         }
       }
@@ -71892,6 +71272,12 @@
             "state": "translated",
             "value": "Гидратация"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hydratation"
+          }
         }
       }
     },
@@ -71919,6 +71305,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Вариабельность сердечного ритма"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variabilité de la fréquence cardiaque"
           }
         }
       }
@@ -71948,6 +71340,12 @@
             "state": "translated",
             "value": "Вдохов в минуту"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respirations par minute"
+          }
         }
       }
     },
@@ -71975,6 +71373,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Вегетативная нагрузка"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge autonome"
           }
         }
       }
@@ -72004,6 +71408,12 @@
             "state": "translated",
             "value": "Обновляется еженедельно"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mis à jour hebdomadairement"
+          }
         }
       }
     },
@@ -72031,6 +71441,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Оценка благополучия"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Score de bien-être"
           }
         }
       }
@@ -72060,6 +71476,12 @@
             "state": "translated",
             "value": "Температура кожи"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Température cutanée"
+          }
         }
       }
     },
@@ -72087,6 +71509,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Жидкость за сегодня"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today's fluid"
           }
         }
       }
@@ -72116,6 +71544,12 @@
             "state": "translated",
             "value": "Заряд"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge"
+          }
         }
       }
     },
@@ -72143,6 +71577,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Усилие"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effort"
           }
         }
       }
@@ -72172,6 +71612,12 @@
             "state": "translated",
             "value": "Как рассчитывается Заряд"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment la charge est calculée"
+          }
         }
       }
     },
@@ -72199,6 +71645,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Как рассчитывается Усилие"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment l'effort est calculé"
           }
         }
       }
@@ -72228,6 +71680,12 @@
             "state": "translated",
             "value": "Как рассчитывается Отдых"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment le repos est calculé"
+          }
         }
       }
     },
@@ -72255,6 +71713,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Как рассчитывается Стресс"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment le stress est calculé"
           }
         }
       }
@@ -72284,6 +71748,12 @@
             "state": "translated",
             "value": "Нужен ремешок"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nécessite le bracelet"
+          }
         }
       }
     },
@@ -72311,6 +71781,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Формируется, наденьте на ночь"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Construction, portez-le ce soir"
           }
         }
       }
@@ -72340,6 +71816,12 @@
             "state": "translated",
             "value": "Формируется, меняется с активностью"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Construction, évolue avec vous"
+          }
         }
       }
     },
@@ -72368,33 +71850,45 @@
             "state": "translated",
             "value": "После сегодняшнего сна"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After tonight's sleep"
+          }
         }
       }
     },
-    "Calibrating — %lld of %lld": {
+    "Calibrating , %lld of %lld": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Calibrating — %lld of %lld"
+            "value": "Calibrating , %lld of %lld"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kalibrierung — %lld von %lld"
+            "value": "Kalibrierung , %lld von %lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Calibrando — %lld de %lld"
+            "value": "Calibrando , %lld de %lld"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Калибровка — %lld из %lld"
+            "value": "Калибровка , %lld из %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calibration , %lld de %lld"
           }
         }
       }
