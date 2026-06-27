@@ -160,6 +160,7 @@ private enum class Destination(
     SmartAlarm("smart_alarm", "Alarms", Icons.Filled.Alarm),
     Devices("devices", "Devices", Icons.Filled.Sensors),
     DataSources("data_sources", "Data Sources", Icons.Filled.Storage),
+    BackupSync("backup_sync", "Backup & Sync", Icons.Filled.CloudSync),
     FusedRecord("fused_record", "Your Data, Fused", Icons.AutoMirrored.Filled.CompareArrows),
     Notifications("notifications", "Notifications", Icons.Filled.Notifications),
     Support("support", "Support", Icons.Filled.Tune),
@@ -206,12 +207,12 @@ private val drawerGroups: List<DrawerGroup> = listOf(
         Destination.Live, Destination.Workouts, Destination.Health, Destination.VitalSigns,
         Destination.LabBook, Destination.Stress, Destination.Breathe, Destination.Intervals,
         Destination.Rhythm,
-    ), defaultExpanded = true),
-    DrawerGroup("Data", R.string.more_group_data, listOf(
+    )),
+    DrawerGroup("Data", listOf(
         Destination.FusedRecord, Destination.AppleHealth, Destination.DataSources,
         Destination.BackupSync, Destination.Devices,
-    ), defaultExpanded = false),
-    DrawerGroup("App", R.string.more_group_app, listOf(
+    )),
+    DrawerGroup("App", listOf(
         Destination.Automations, Destination.SmartAlarm, Destination.Notifications,
         Destination.TestCentre, Destination.Settings, Destination.Support,
     ), defaultExpanded = false),

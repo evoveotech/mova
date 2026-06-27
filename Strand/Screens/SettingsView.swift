@@ -1575,7 +1575,7 @@ struct SettingsView: View {
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.accent)
                 }
-                .buttonStyle(LiquidPressStyle())
+                .buttonStyle(.plain)
                 .accessibilityLabel("Open Backup and Sync to a folder")
             }
         }
