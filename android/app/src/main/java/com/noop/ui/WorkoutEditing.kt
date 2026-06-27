@@ -245,11 +245,17 @@ object WorkoutEditing {
         outer@ for (row in rows) {
             for (i in kept.indices) {
                 if (sameActivity(kept[i], row)) {
-                    val winner = preferred(kept[i], row)
-                    val loser = if (winner.startTs == kept[i].startTs && winner.source == kept[i].source) row else kept[i]
+                    // L8: identify kept-vs-dropped by the REAL keep decision, not by a (startTs, source)
+                    // tuple that collides when row and kept[i] share both fields (e.g. a same-start same-
+                    // source pair differing only in richness). preferred() returns one of the two rows; a
+                    // full-row == against kept[i] tells us which side won. When the two rows are byte-
+                    // identical the label is interchangeable, so == is correct in every case.
+                    val keptWins = preferred(kept[i], row) == kept[i]
+                    val winner = if (keptWins) kept[i] else row
+                    val loser = if (keptWins) row else kept[i]
                     lines.add(
                         WorkoutsTrace.dedupLine(
-                            sportKey = sportKey(row.sport),
+                            sportKey = traceSportKey(row.sport), // PRIVACY: catalogue key or "custom", never free text
                             keptSource = sourceLabel(winner), droppedSource = sourceLabel(loser),
                             keptRichness = richness(winner), droppedRichness = richness(loser),
                         ),
