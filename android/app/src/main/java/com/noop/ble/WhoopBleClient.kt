@@ -1512,6 +1512,9 @@ class WhoopBleClient(
         // A user-initiated teardown is a clean slate: clear the #617 bond-loop streak so the next (manual)
         // reconnect starts fresh rather than inheriting old suspicion. Twin of macOS disconnect().
         postBondLoop.reset()
+        // #747/#750: a clean teardown clears the bond-refusal give-up + un-pauses auto-reconnect.
+        bondGiveUp.reset()
+        autoReconnectPausedForBondLoop = false
         // #711: a user-initiated teardown resolves the re-pair guide (no longer looping).
         _state.value = _state.value.copy(scanning = false, statusNote = null, reconnectGuide = null)
         // disconnect() can throw on a dead binder (radio off, #314). If it does, the OS won't deliver
@@ -2433,6 +2436,20 @@ class WhoopBleClient(
                     com.noop.testcentre.TestDomain.CONNECTION)
             }
         }
+        // #747 / #750: feed the same refusal into the give-up tracker. Once it crosses the higher threshold
+        // (the pairing hint has had several cycles to be acted on), pause auto-reconnect so we stop hammering
+        // a strap that can't bond, write the one-line epitaph (opaque hashed id only, no PII), and surface
+        // the honest paused hint. A genuine bond or a manual reconnect re-arms it.
+        if (bondGiveUp.recordRefusal()) {
+            autoReconnectPausedForBondLoop = true
+            val opaque = BondRefusalGiveUp.opaqueId(failedAddress ?: "device")
+            log(BondRefusalGiveUp.epitaphLine(bondGiveUp.refusals, opaque))
+            _state.value = _state.value.copy(pairingHint = BondRefusalGiveUp.pausedHint())
+            if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
+                log("bond gaveUp refusals=${bondGiveUp.refusals} id=$opaque (auto-reconnect paused)",
+                    com.noop.testcentre.TestDomain.CONNECTION)
+            }
+        }
     }
 
     /** Clear the pairing-hint streak + published hint after a genuine bond or a fresh connect. Also clears
@@ -2722,7 +2739,7 @@ class WhoopBleClient(
                 // Separately (#78): count the refusal toward the user-facing pairing hint. A 5/MG still
                 // bonded to the official WHOOP app keeps refusing the just-works bond; after two refusals
                 // we surface concrete pairing-mode guidance. Independent of the pin recovery above.
-                noteBondRefusalForPairingHint(status)
+                noteBondRefusalForPairingHint(status, g.device.address)
                 // Connection test mode: surface the failed-encrypt / "held by another central" hint as an
                 // upfront tagged line. INSUFFICIENT_AUTHENTICATION (5) / INSUFFICIENT_ENCRYPTION (15) ==
                 // the strap is still bonded to the official WHOOP app or a stale OS pairing. Gated
@@ -4420,7 +4437,16 @@ class WhoopBleClient(
         gattOps = null
         cmdCharacteristic = null
 
-        if (!intentionalDisconnect) {
+        if (autoReconnectPausedForBondLoop) {
+            // #747: the bond keeps being refused, so auto-reconnect is paused: we stop hammering a strap that
+            // can't bond (the epitaph + paused hint were already surfaced when the give-up tripped). The user
+            // re-arms it by tapping Connect (clearPairingHintForUserConnect). We do NOT schedule a reconnect.
+            log("Disconnected (status=$status); auto-reconnect paused (strap keeps refusing to pair; tap Connect once it's free)")
+            if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
+                log("connect down (uptime ends)", com.noop.testcentre.TestDomain.CONNECTION)
+                log("reconnect paused=bondLoop (strap refusing bond)", com.noop.testcentre.TestDomain.CONNECTION)
+            }
+        } else if (!intentionalDisconnect) {
             // Connection test mode: count + describe the reconnect churn, and mark the link down for the
             // uptime readout. Gated zero-cost (the CONNECTION bool is read before any string is built).
             // Diagnostic only - the reconnect logic below is unchanged. Twin of macOS, event-for-event:
