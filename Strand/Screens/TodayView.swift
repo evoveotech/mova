@@ -364,15 +364,35 @@ struct TodayView: View {
         return days.last(where: { $0.recovery != nil && $0.day < selectedDayKey })
     }
 
-    /// #817 - day-nav swipe/arrow clamp. Pure + unit-testable so the bounds can't drift between the
-    /// swipe gesture, the chevrons and the date jump. `current` is the days-back offset (0 = today),
-    /// `delta` is +1 to step one day OLDER, -1 to step one day NEWER. The result is clamped to
-    /// `0 ... maxOffset`: never past today (no future day), never older than the earliest data day.
-    /// `maxOffset` is the number of whole days from today's logical day back to the earliest banked day
-    /// (0 when there's no data yet, so the only reachable day is today). Mirror EXACTLY in Kotlin.
-    static func clampedDayOffset(current: Int, delta: Int, maxOffset: Int) -> Int {
-        let upper = max(0, maxOffset)
-        return min(upper, max(0, current + delta))
+    /// Carry-over recency cap (#779): the "Last night" framing only holds when the carried scored day is
+    /// within this many days of today. A weeks-old import is still carried so the recovery side isn't a bare
+    /// blank, but it is relabelled "Latest sleep · <date>" so a stale number is NEVER passed off as today's.
+    static let carryFreshnessDays = 2
+
+    /// True when the carried scored day is OLDER than the freshness cap (#779), which drives the "Latest
+    /// sleep" relabel. Pure + unit-testable. Both keys are "yyyy-MM-dd"; an unparseable key (or non-positive gap)
+    /// reads as fresh so we never over-claim staleness. `todayKey` is today's logical-day key (carry-over is
+    /// today-only). Mirror EXACTLY in Kotlin.
+    static func isCarryStale(priorDayKey: String, todayKey: String) -> Bool {
+        guard let prior = dayKeyParser.date(from: priorDayKey),
+              let today = dayKeyParser.date(from: todayKey) else { return false }
+        let days = Calendar.current.dateComponents([.day], from: prior, to: today).day ?? 0
+        return days > carryFreshnessDays
+    }
+
+    /// The carried recovery caption stamp, keyed on that scored day's own date and its recency. Within the
+    /// freshness cap it reads "Last night · <date>"; once the carried day is older than the cap (#779) it
+    /// reads "Latest sleep · <date>" so a weeks-old import is never surfaced as "Last night". Shared by every
+    /// carried recovery read-out so the prior-day provenance reads identically. Mirror EXACTLY in Kotlin.
+    static func carriedCaption(priorDayKey: String, todayKey: String) -> String {
+        let prefix = isCarryStale(priorDayKey: priorDayKey, todayKey: todayKey) ? "Latest sleep" : "Last night"
+        return "\(prefix) · \(lastChargeDateFmt(priorDayKey))"
+    }
+
+    /// Instance convenience over the pure `carriedCaption`. `selectedDayKey` is today's logical-day key in
+    /// every carry-over context (the selector gates `isToday`), so it supplies the recency anchor.
+    private func carriedCaption(_ prior: DailyMetric) -> String {
+        Self.carriedCaption(priorDayKey: prior.day, todayKey: selectedDayKey)
     }
 
     /// Whole days from today's logical day back to `earliestDayKey` (the oldest banked day across all
@@ -4227,7 +4247,7 @@ enum MetricTileState: Equatable {
     /// recovery side isn't a bare blank, but it's relabelled "Latest sleep" so a weeks-old import is never
     /// passed off as "Last night".
     case carriedLastNight(date: String, stale: Bool)
-    /// No data for the period, strap not worn / not connected / not synced. No number.
+    /// No data for the period — strap not worn / not connected / not synced. No number.
     case needsStrap
 
     /// The state's short title. `scored` has no title (the value is the headline) so it returns nil.
@@ -4237,9 +4257,7 @@ enum MetricTileState: Equatable {
         case .scored:                       return nil
         case .calibrating:                  return "Calibrating"
         case .carriedLastNight(let date, let stale):
-            // stringLiteral keeps this a stable, fully-formed key (the date is already substituted) rather
-            // than a "... %@" format key, so the caption is testable + renders the exact same string.
-            return LocalizedStringKey(stringLiteral: stale ? "Latest sleep · \(date)" : "Last night · \(date)")
+            return stale ? "Latest sleep · \(date)" : "Last night · \(date)"
         case .needsStrap:                   return "Needs the strap"
         }
     }
