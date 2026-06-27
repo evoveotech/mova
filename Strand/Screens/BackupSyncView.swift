@@ -53,10 +53,7 @@ struct BackupSyncView: View {
             Button("Replace all data", role: .destructive) { runRestore(snap) }
             Button("Cancel", role: .cancel) { pendingRestore = nil }
         } message: { snap in
-            // A hand-named file with no resolved date (timeMs 0) confirms by NAME, not "1 Jan 1970".
-            Text(snap.timeMs > 0
-                ? "Replace all current data with the backup from \(absoluteTime(snap.timeMs))? This cannot be undone."
-                : "Replace all current data with the backup \(snap.name)? This cannot be undone.")
+            Text("Replace all current data with the backup from \(absoluteTime(snap.timeMs))? This cannot be undone.")
         }
     }
 
@@ -67,8 +64,8 @@ struct BackupSyncView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Backup folder")
                     .font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
-                Text(folderLabel.map { String(localized: "Saving to: \($0)") }
-                     ?? String(localized: "No folder chosen yet. Pick one your cloud app already syncs, or any local folder."))
+                Text(folderLabel.map { "Saving to: \($0)" }
+                     ?? "No folder chosen yet. Pick one your cloud app already syncs, or any local folder.")
                     .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Tip: choose a folder in iCloud Drive and your backups sync to all your Apple devices automatically, no account setup needed.")
@@ -140,10 +137,10 @@ struct BackupSyncView: View {
             await MainActor.run {
                 lastMs = FolderBackup.lastBackupMs
                 busy = false
-                alertTitle = ok ? String(localized: "Backed up") : String(localized: "Backup problem")
+                alertTitle = ok ? "Backed up" : "Backup problem"
                 alertMessage = ok
-                    ? String(localized: "Saved a backup to your folder.")
-                    : String(localized: "Backup failed - re-pick the folder and try again.")
+                    ? "Saved a backup to your folder."
+                    : "Backup failed - re-pick the folder and try again."
                 showAlert = true
             }
         }
@@ -152,8 +149,8 @@ struct BackupSyncView: View {
     private func openRestorePicker() {
         snapshots = FolderBackup.listSnapshots()
         if snapshots.isEmpty {
-            alertTitle = String(localized: "No backups found")
-            alertMessage = String(localized: "There are no NOOP backups in your folder yet. Use Back up now first.")
+            alertTitle = "No backups found"
+            alertMessage = "There are no NOOP backups in your folder yet. Use Back up now first."
             showAlert = true
         } else {
             showRestoreSheet = true
@@ -173,12 +170,12 @@ struct BackupSyncView: View {
                 busy = false
                 switch result {
                 case .imported:
-                    alertTitle = String(localized: "Restored")
-                    alertMessage = String(localized: "Fully quit and reopen NOOP to load it.")
+                    alertTitle = "Restored"
+                    alertMessage = "Fully quit and reopen NOOP to load it."
                 case .failure(let m):
-                    alertTitle = String(localized: "Restore problem"); alertMessage = m
+                    alertTitle = "Restore problem"; alertMessage = m
                 case .cancelled, .exported:
-                    alertTitle = String(localized: "Restore problem"); alertMessage = String(localized: "Couldn't restore that backup.")
+                    alertTitle = "Restore problem"; alertMessage = "Couldn't restore that backup."
                 }
                 showAlert = true
             }
@@ -213,22 +210,17 @@ private struct RestorePickerSheet: View {
                 Button { onChoose(snap) } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            // A hand-named file whose date lookup failed has timeMs 0; show its name as the
-                            // primary line rather than "1 Jan 1970". The filename subtitle then only repeats
-                            // when we DO have a real date to head the row.
-                            Text(primaryLabel(snap))
+                            Text(absoluteTime(snap.timeMs))
                                 .font(StrandFont.body).foregroundStyle(StrandPalette.textPrimary)
-                            if snap.timeMs > 0 {
-                                Text(snap.name)
-                                    .font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
-                            }
+                            Text(snap.name)
+                                .font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
                         }
                         Spacer()
                         Image(systemName: "chevron.right")
                             .font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
                     }
                 }
-                .accessibilityLabel(accessibilityLabel(snap))
+                .accessibilityLabel("Restore backup from \(absoluteTime(snap.timeMs))")
             }
             .navigationTitle("Choose a backup")
             .toolbar {
@@ -237,17 +229,6 @@ private struct RestorePickerSheet: View {
                 }
             }
         }
-    }
-
-    /// The row's headline: a friendly date when we resolved one, else the filename (never the epoch date).
-    private func primaryLabel(_ snap: FolderBackup.Snapshot) -> String {
-        snap.timeMs > 0 ? absoluteTime(snap.timeMs) : snap.name
-    }
-
-    /// VoiceOver label: reads the resolved date when we have one, else the filename (no epoch date).
-    private func accessibilityLabel(_ snap: FolderBackup.Snapshot) -> String {
-        snap.timeMs > 0 ? String(localized: "Restore backup from \(absoluteTime(snap.timeMs))")
-                        : String(localized: "Restore backup \(snap.name)")
     }
 
     private func absoluteTime(_ ms: Int) -> String {
