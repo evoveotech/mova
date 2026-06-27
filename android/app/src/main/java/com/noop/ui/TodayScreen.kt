@@ -1219,7 +1219,6 @@ fun TodayScreen(
                 profileWeightKg = profileWeightKg,
                 importedStepsForDay = importedStepsForDay,
                 estimatedStepsForDay = stepsEstForDay,
-                stepActivityClassForDay = stepActivityClassForDay,
                 stepsEstimateCaption = stepsEstimateCaption(profileStore),
                 restScore = restScoreForDay,
                 restSpark = restCompositeSpark,
@@ -2218,61 +2217,32 @@ private fun SynthesisHeroCard(
                 tone = if (todayRecovery != null) StrandTone.Accent else StrandTone.Neutral,
             )
         }
-        // S4: the Synthesis card collapses to a one-liner that expands on tap. The headline (the status) is
-        // the SAME in both states, only the detail body and chrome fold, never the read (#506).
-        val status = if (recoveryCalibration != null) "Calibrating" else synthesisWord(recovery)
-        val detail = if (recoveryCalibration != null) {
-            // Comma (not the old em-dash) to match the Swift canonical synthesis copy VERBATIM
-            // (TodayView "Learning your baseline, N of M nights.") and the no-em-dash standing rule.
-            "Learning your baseline, $recoveryCalibration of ${Baselines.minNightsSeed} nights."
-        } else if (carriedDay != null) {
-            // Carried prior-day read, summarise that day + stamp it so it isn't passed off as today's.
-            synthesisDetail(carriedDay) + " ${carriedCaption(carriedDay.day)}."
-        } else {
-            synthesisDetail(day)
-        }
-        if (synthesisExpanded) {
-            Box(modifier = Modifier.clickable(onClickLabel = "Collapse", onClick = onToggleSynthesis)) {
-                InsightCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    category = "Synthesis",
-                    status = status,
-                    detail = detail,
-                    // The SYNTHESIS headline reads WHITE (textPrimary), not the recovery/charge colour, the
-                    // key iOS Design-Reset change (TodayView.synthesisSection passes statusColor textPrimary).
-                    statusColor = Palette.textPrimary,
-                    // FLAT card to match iOS (no navy-bevel gradient / border): identity comes from the white
-                    // headline alone. tint = null routes to the neutral FLAT surfaceRaised + hairline path.
-                    tint = null,
-                )
-            }
-        } else {
-            // Collapsed: a one-liner with the SYNTHESIS overline, the status headline and a down-chevron.
-            NoopCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClickLabel = "Expand for the full read", onClick = onToggleSynthesis),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("SYNTHESIS", style = NoopType.overline, color = Palette.textTertiary)
-                        Text(
-                            status,
-                            style = NoopType.headline,
-                            color = Palette.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Icon(
-                        Icons.Filled.KeyboardArrowDown,
-                        contentDescription = null,
-                        tint = Palette.textTertiary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-        }
+        InsightCard(
+            modifier = Modifier.fillMaxWidth(),
+            category = "Synthesis",
+            status = if (recoveryCalibration != null) "Calibrating" else synthesisWord(recovery),
+            detail = if (recoveryCalibration != null) {
+                // Comma (not the old em-dash) to match the Swift canonical synthesis copy VERBATIM
+                // (TodayView "Learning your baseline, N of M nights.") and the no-em-dash standing rule.
+                "Learning your baseline, $recoveryCalibration of ${Baselines.minNightsSeed} nights."
+            } else if (carriedDay != null) {
+                // Carried prior-day read — summarise that day + stamp it so it isn't passed off as today's.
+                synthesisDetail(carriedDay) + " ${carriedCaption(carriedDay.day)}."
+            } else {
+                synthesisDetail(day)
+            },
+            // The SYNTHESIS headline reads WHITE (textPrimary), not the recovery/charge colour — the key
+            // iOS Design-Reset change (TodayView.synthesisSection passes `statusColor: textPrimary`).
+            statusColor = Palette.textPrimary,
+            // FLAT card to match iOS: the iOS FrostedCardSurface was design-reset so even a tinted card is a
+            // plain `surfaceRaised` fill with NO navy-bevel gradient and NO border (StrandCard.swift) — so
+            // the Synthesis InsightCard reads identical to every other card on the page. Android's tinted
+            // path still draws the old navy-bevel + hue-biased border, which is exactly why the Synthesis
+            // card looked different here. Passing tint = null routes it to the neutral FLAT surfaceRaised +
+            // plain hairline path (Components.kt frostedCardSurface), removing the green gradient wash and
+            // the border. Identity now comes from the white headline alone, matching iOS.
+            tint = null,
+        )
     }
 }
 
@@ -3658,9 +3628,6 @@ private fun MetricGrid(
     profileWeightKg: Double = 75.0,
     importedStepsForDay: Int? = null,
     estimatedStepsForDay: Int? = null,
-    // #316 / @63, the selected day's representative activity class (0=still, 1=walk, 2=run), shown as a small
-    // still/walk/run glyph on a REAL (measured) Steps tile. null hides the icon (no classed sample for the day).
-    stepActivityClassForDay: Int? = null,
     // #760/#792: the caption under an ESTIMATED Steps tile: the engine's STATUS line (manual k, or
     // k=… from N days + confidence tier) so a frozen-looking estimate self-explains. Built from the SAME
     // persisted calibration the estimate used; defaults to a bare "est." for callers that don't supply it.

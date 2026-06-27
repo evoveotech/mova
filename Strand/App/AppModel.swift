@@ -949,7 +949,7 @@ final class AppModel: ObservableObject {
         ble.send(.stopHaptics, payload: [0x00])
     }
 
-    // MARK: - Wrist-buzz mirror notifications (PR #577 , iOS only)
+    // MARK: - Wrist-buzz mirror notifications (PR #577 — iOS only)
     //
     // iOS can't keep the strap buzz silent in a pocket the way macOS surfaces it on screen, so a wrist
     // buzz the user might miss (a long sedentary stretch, the smart-alarm wake) is ALSO posted as a
