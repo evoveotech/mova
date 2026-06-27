@@ -673,16 +673,6 @@ public final class BLEManager: NSObject, ObservableObject {
     /// disconnect() clears it via `bondGiveUp.reset()`. Distinct from `intentionalDisconnect` so a paused
     /// link still reports its state honestly rather than looking like a user teardown.
     private var autoReconnectPausedForBondLoop = false
-    /// When the bond-loop pause last tripped (or last salvage-probed). Drives the #78 hole-4 salvage
-    /// probe's 10-minute floor (`shouldSalvageProbe`): a paused strap the user has since FREED self-heals
-    /// on the next app-foreground instead of staying disconnected until a manual Connect, while a strap
-    /// that's still held gets at most one bounded attempt per foreground per floor window. Set wherever
-    /// the pause trips (#747 give-up + the #617 bond-then-quick-timeout detector, deliberately both:
-    /// probing a #617-paused link costs one bounded cycle and self-heals the same way); nil whenever the
-    /// pause clears. Never persisted.
-    private var bondLoopPausedAt: Date?
-    /// NotificationCenter token for the app-foreground salvage probe (installForegroundSalvageProbe).
-    private var foregroundSalvageObserver: NSObjectProtocol?
     /// Multi-WHOOP stale-pin recovery (#52). Consecutive "Encryption/Authentication is insufficient" bond
     /// refusals on the CURRENTLY PINNED peripheral. A stale registry pin (pointing at a strap that bonds to
     /// the official app / isn't really here) makes `connect()` drop the strap that DOES bond and loop
@@ -910,6 +900,13 @@ public final class BLEManager: NSObject, ObservableObject {
 
     private func connectCore(model: WhoopModel) {
         intentionalDisconnect = false
+        // #747/#750: a connect() that fires while the bond-loop pause is active can only be USER-initiated
+        // (the pause suppresses the auto-reconnect schedulers), so re-arm: clear the give-up streak + pause
+        // so this fresh attempt isn't immediately re-paused and the auto-reconnect works again if it bonds.
+        if autoReconnectPausedForBondLoop {
+            bondGiveUp.reset()
+            autoReconnectPausedForBondLoop = false
+        }
         // Connection test mode: stamp when this connect attempt began so didConnect can report the connect
         // latency. A plain Date() assignment, no behaviour change; only read behind the .connection gate.
         connectAttemptStartedAt = Date()
@@ -993,6 +990,8 @@ public final class BLEManager: NSObject, ObservableObject {
         // (manual) reconnect attempts the full R10/R11 stream again rather than inheriting old suspicion.
         marginalRadio.reset()
         postBondLoop.reset()   // #617: a clean teardown clears the bond-loop streak so a manual reconnect starts fresh
+        bondGiveUp.reset()     // #747/#750: a clean teardown clears the bond-refusal give-up + un-pauses auto-reconnect
+        autoReconnectPausedForBondLoop = false
         state.reconnectGuide = nil   // #711: a user-initiated teardown resolves the re-pair guide (no longer looping)
         readoptingTo = nil   // #52: a clean teardown abandons any in-flight pin handoff
         standardHRFallback = false
@@ -3033,7 +3032,6 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                 // PII), and surface the honest paused hint. A genuine bond or a manual reconnect re-arms it.
                 if bondGiveUp.recordRefusal() {
                     autoReconnectPausedForBondLoop = true
-                    bondLoopPausedAt = Date()   // starts the #78 hole-4 salvage-probe floor
                     let opaque = BondRefusalGiveUp.opaqueId(fromLocalUUID: peripheral.identifier.uuidString)
                     log(BondRefusalGiveUp.epitaphLine(refusals: bondGiveUp.refusals, opaqueId: opaque))
                     state.pairingHint = BondRefusalGiveUp.pausedHint()
@@ -3076,7 +3074,6 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                 bondRefusalStreak = 0         // #78: a genuine bond resets the refusal streak
                 bondGiveUp.reset()            // #747/#750: a genuine bond clears the give-up + re-arms auto-reconnect
                 autoReconnectPausedForBondLoop = false
-                bondLoopPausedAt = nil
                 noteGenuineBond(of: peripheral)   // #52: this strap bonds fine; clears any pin-refusal streak
                 emitConnectionBondState("encryptedBond family=whoop5 (CLIENT_HELLO acked)")
                 log("WHOOP 5/MG: CLIENT_HELLO acked — link established; subscribing notify chars (experimental).")
