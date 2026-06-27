@@ -243,6 +243,44 @@ enum DataBackup {
         try writeBackupZip(dbURL: dbURL, to: dest)
     }
 
+    /// (Backup & Sync) Write a `.noopbak` to a SPECIFIC `dest` URL with NO save panel: the folder /
+    /// auto-backup path. Checkpoints the WAL (so the single `.sqlite` is whole) then writes the same
+    /// deflate ZIP via the same `writeBackupZip` the interactive export uses, so folder / auto backups
+    /// are byte-identical to a manual export. The CALLER owns any security-scoped access to `dest`
+    /// (start/stop around this call). Never presents UI, so it is safe off the main actor.
+    static func writeBackup(checkpoint: @escaping () async -> Bool, to dest: URL) async -> BackupResult {
+        let dbPath: String
+        do { dbPath = try StorePaths.defaultDatabasePath() }
+        catch { return .failure("Couldn't locate the NOOP database. \(error.localizedDescription)") }
+
+        let dbURL = URL(fileURLWithPath: dbPath)
+        guard FileManager.default.fileExists(atPath: dbPath) else {
+            return .failure("There's no NOOP data to export yet.")
+        }
+        // Flush the WAL into the single file (same requirement as the interactive export: a single-file
+        // ZIP has no sidecar fallback, so committed pages still in the WAL would otherwise be absent).
+        guard await checkpoint() else {
+            return .failure("Couldn't safely back up right now. Recent changes are still in the write-ahead log.")
+        }
+        do {
+            let fm = FileManager.default
+            if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
+            try writeBackupZip(dbURL: dbURL, to: dest)
+            return .exported(dest)
+        } catch {
+            return .failure("Backup failed: \(error.localizedDescription)")
+        }
+    }
+
+    /// Test seam: write a `.noopbak` for an EXPLICIT source database (no checkpoint, no `StorePaths`),
+    /// so a unit test can round-trip a throwaway SQLite through the exact ZIP container the app writes.
+    /// Not used by app code; production goes through `writeBackup(checkpoint:to:)`.
+    static func writeBackupForTesting(databaseAt dbURL: URL, to dest: URL) throws {
+        let fm = FileManager.default
+        if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
+        try writeBackupZip(dbURL: dbURL, to: dest)
+    }
+
     // MARK: - Import
 
     /// Pick a `.noopbak` (ZIP) or legacy `.sqlite` backup, validate it, snapshot the current DB
@@ -276,14 +314,7 @@ enum DataBackup {
 
         // Hand the chosen file to the same hardened restore core the folder (Backup & Sync) path uses,
         // so the unzip / magic-byte / GRDB-origin / sidecar-snapshot / rollback logic lives in one place.
-        // The restore does heavy synchronous file work (unzip, copy the whole DB, scan sqlite_master,
-        // snapshot + rollback), which can run tens of seconds on a big library. Push it off the main
-        // actor so the picker's UI thread stays live; the security-scoped access opened above (macOS)
-        // stays valid because the surrounding function is still awaiting here. Only Sendable value
-        // types (URL, String) cross the hop; the result hops back to main for handleBackup.
-        return await Task.detached(priority: .utility) {
-            restore(from: pickedSource, toDatabaseAt: dbPath)
-        }.value
+        return restore(from: pickedSource, toDatabaseAt: dbPath)
     }
 
     /// Restore a chosen backup file directly, with NO picker. The Backup & Sync folder flow calls this
@@ -297,7 +328,7 @@ enum DataBackup {
     static func restore(from pickedSource: URL) -> BackupResult {
         let dbPath: String
         do { dbPath = try StorePaths.defaultDatabasePath() }
-        catch { return .failure(String(localized: "Couldn't locate the NOOP database. \(error.localizedDescription)")) }
+        catch { return .failure("Couldn't locate the NOOP database. \(error.localizedDescription)") }
         return restore(from: pickedSource, toDatabaseAt: dbPath)
     }
 
