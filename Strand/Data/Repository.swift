@@ -174,11 +174,14 @@ final class Repository: ObservableObject {
 
     init(deviceId: String) { self.deviceId = deviceId }
 
-    /// Re-point the read model at the device registry's ACTIVE device id, so the dashboard reads today's
-    /// data under the SAME id the Collector wrote it (#814). Called by AppModel once the registry is wired
-    /// (and again after a device add/activate). Idempotent and best-effort: an empty/unchanged id is a
-    /// no-op, so a single-device install (active id still "my-whoop") never moves and is byte-identical to
-    /// the pre-#814 behaviour. The `computedDeviceId` sibling tracks it automatically (it's derived).
+    /// Re-point the read model's ACTIVE-strap id at the device registry's active device, so a re-added
+    /// strap's LIVE raw (written under its fresh "whoop-<uuid>" id) surfaces on the dashboard (#814).
+    /// Called by AppModel on every registry active-id change. Idempotent + best-effort: an empty/unchanged
+    /// id is a no-op, so a single-device install (active id still "my-whoop") never moves and is byte-
+    /// identical to the pre-#814 behaviour. This moves only the ACTIVE-strap read id; the dashboard reads
+    /// the UNION of it and the canonical "my-whoop" (see `importedReadIds`), so the canonical imported/
+    /// computed history a prior import banked still surfaces too (it is NOT orphaned by the move). The
+    /// import + computed WRITE targets stay STABLE on the canonical id elsewhere, this is read-side only.
     /// Returns true when the id actually changed (so the caller can `refresh()` the now-restapped caches).
     @discardableResult
     func adoptActiveDeviceId(_ id: String) -> Bool {
@@ -428,16 +431,19 @@ final class Repository: ObservableObject {
     func dataVolumeSnapshot() async -> DataVolume? {
         guard let store = await ensureStore() else { return nil }
         let dbRows = (try? await store.storageStats().decodedRows) ?? 0
-        // Imported daily-metric rows live under the active strap id (computed scores are merged UNDER them
-        // from `computedDeviceId`). A wide day range covers the full local-history span an import can carry.
-        let imported = (try? await store.dailyMetrics(deviceId: deviceId, from: "0000-01-01", to: "9999-12-31")) ?? []
+        // Imported daily-metric rows live under the UNION of the active strap + the canonical "my-whoop"
+        // (computed scores are merged UNDER them from the computed siblings). A wide day range covers the
+        // full local-history span an import can carry. Union-deduped per day so a re-add's history still counts.
+        let imported = await unionDailyMetrics(store: store, from: "0000-01-01", to: "9999-12-31")
         // Whole recordable epoch in unix seconds [0, ~2^31) so every recorded workout row is counted.
-        let workouts = (try? await store.workouts(deviceId: deviceId, from: 0, to: 4_102_444_800, limit: 1_000_000)) ?? []
+        var workouts: [WorkoutRow] = []
+        for id in importedReadIds { workouts += (try? await store.workouts(deviceId: id, from: 0, to: 4_102_444_800, limit: 1_000_000)) ?? [] }
+        workouts = Self.dedupWorkoutsByNaturalKey(workouts)
         // lastRenderRows = the size of the merged DAILY set the dashboard list/charts actually render: the
         // union of distinct days across the three daily sources (imported strap + on-device computed + Apple)
         // over the full local-history window. This is the read-set whose size drives the post-import list/
         // chart lag (#797) - so the trace pairs frame stats with "how many rows it was rendering over".
-        let computed = (try? await store.dailyMetrics(deviceId: computedDeviceId, from: "0000-01-01", to: "9999-12-31")) ?? []
+        let computed = await unionComputedDailyMetrics(store: store, from: "0000-01-01", to: "9999-12-31")
         let apple = (try? await store.dailyMetrics(deviceId: Self.appleHealthSource, from: "0000-01-01", to: "9999-12-31")) ?? []
         var renderDays = Set<String>()
         for m in imported { renderDays.insert(m.day) }
@@ -476,7 +482,7 @@ final class Repository: ObservableObject {
     /// ran on the MAIN actor over thousands of rows, and (2) `refreshSeq` bumped UNCONDITIONALLY, so every
     /// bump re-fired `TodayView.loadAll()` (~28 sequential reads + 28 @State writes) even when nothing
     /// changed. Now the sorts run in a detached task and the merged result is DIFFED against the current
-    /// caches — when nothing changed we skip BOTH the re-publish and the `refreshSeq` bump, so the redundant
+    /// caches , when nothing changed we skip BOTH the re-publish and the `refreshSeq` bump, so the redundant
     /// tail refreshes don't each detonate a full Today reload. The "one consistent publish per refresh"
     /// guarantee is kept: on a real change every prop + the seq are assigned in ONE main-actor batch.
     /// Monotonic ordering token (#review): refresh() now suspends on an off-actor merge between the store
@@ -507,10 +513,10 @@ final class Repository: ObservableObject {
 
         // Export-verbatim sleep figures (long-format metricSeries rows from WhoopImporter).
         // SleepView prefers these per day over its APPROXIMATE recomputations.
-        let perf = (try? await store.metricSeries(deviceId: deviceId, key: "sleep_performance", from: fromDay, to: toDay)) ?? []
-        let cons = (try? await store.metricSeries(deviceId: deviceId, key: "sleep_consistency", from: fromDay, to: toDay)) ?? []
-        let need = (try? await store.metricSeries(deviceId: deviceId, key: "sleep_need_min", from: fromDay, to: toDay)) ?? []
-        let debt = (try? await store.metricSeries(deviceId: deviceId, key: "sleep_debt_min", from: fromDay, to: toDay)) ?? []
+        let perf = await unionMetricSeries(store: store, key: "sleep_performance", from: fromDay, to: toDay)
+        let cons = await unionMetricSeries(store: store, key: "sleep_consistency", from: fromDay, to: toDay)
+        let need = await unionMetricSeries(store: store, key: "sleep_need_min", from: fromDay, to: toDay)
+        let debt = await unionMetricSeries(store: store, key: "sleep_debt_min", from: fromDay, to: toDay)
 
         // Merge + sort OFF the main actor (FIX 3): the figures build, the two O(n log n) daily/sleep merges,
         // the source-row sort, and the freshness counts are all pure over the rows just read, so they run in
@@ -540,7 +546,7 @@ final class Repository: ObservableObject {
         guard myGen == refreshGen else { return }
 
         // DIFF before publishing (FIX 3): if this refresh produced byte-identical caches AND we've already
-        // loaded once, skip the re-publish and the `refreshSeq` bump entirely — assigning an equal value to
+        // loaded once, skip the re-publish and the `refreshSeq` bump entirely , assigning an equal value to
         // an @Published prop still fires objectWillChange, so the skip must cover the assignments too. This
         // is what stops the analyze-tail's burst of refresh() calls each re-firing TodayView.loadAll().
         let unchanged = loaded
