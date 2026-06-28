@@ -58,12 +58,6 @@ object IntelligenceEngine {
          *  active id so the universal dayOwner diagnostic can name where new data is being WRITTEN, which
          *  is the read-vs-write mismatch the #814/#799 spine bug was about. */
         suspend fun activeWriteId(): String? = null
-
-        /** The strap family that wrote [deviceId]'s rows (#938), so the nightly skin-temp funnel converts
-         *  the raw register on the right scale (5/MG centidegrees vs a WHOOP 4.0 v24 raw ADC). The default
-         *  returns WHOOP5 (the prior /100 behaviour), so legacy/test sources are byte-identical;
-         *  [RegistryDayOwnerSource] resolves a positively-identified 4.0 to WHOOP4. */
-        suspend fun skinTempFamily(deviceId: String): DeviceFamily = DeviceFamily.WHOOP5
     }
 
     /** Minimum HR samples in a day's window before it is worth scoring. */
@@ -73,11 +67,6 @@ object IntelligenceEngine {
     const val STREAM_LIMIT: Int = 200_000
 
     private const val SECONDS_PER_DAY: Long = 86_400L
-
-    /** Imported wearable-export source ids whose DAILY aggregates can be scored for a NOOP Charge/Rest on
-     *  an import-only day (#823). Matches WearableExportImporter.Brand.deviceId. Mirrors the Swift
-     *  Repository.wearableImportSources. */
-    private val WEARABLE_IMPORT_SOURCES = listOf("oura-import", "fitbit-import", "garmin-import")
 
     /** CAPTURE-B: a day's resolved read owner + the HR-row count read for it, captured in pass 1 and
      *  consumed by pass 2's universal dayOwner emit. */
@@ -174,10 +163,17 @@ object IntelligenceEngine {
         // and reuses StepsEstimateEngine.calibrate/estimate verbatim, so the steps total is unchanged. Mirrors
         // the Swift stepsTraceActive wiring.
         stepsTraceSink: ((String) -> Unit)? = null,
+        // CAPTURE-B universal diagnostic sink (Test Centre, domain .universal). When non-null, EACH scored
+        // day emits one verbatim `dayOwner day=… readId=… writeActiveId=… hrRows=… provenance=…` line so
+        // EVERY Test Centre export self-diagnoses the read-vs-write identity and the day's data provenance,
+        // byte-identical to the iOS lanes' format. null (the default) = zero lines, byte-identical default
+        // path. The Context-aware caller (AppViewModel) reads TestCentre.active(UNIVERSAL) and passes a
+        // non-null sink ONLY when any test mode is on, routing each line to the .universal-tagged strap log.
+        universalSink: ((String) -> Unit)? = null,
     ): List<Computed> = withContext(Dispatchers.Default) {
         analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride, nowSeconds,
             ownerSource, manualStepCoefficient, persistStepsCalibration, baselineEpoch, recoveryEpoch, diag,
-            useExperimentalSleepV2, sleepTraceSink, recoveryTraceSink, stepsTraceSink)
+            useExperimentalSleepV2, sleepTraceSink, recoveryTraceSink, stepsTraceSink, universalSink)
     }
 
     /** History span for the one-shot Effort rescore , large enough to cover any real wear history,
@@ -250,6 +246,9 @@ object IntelligenceEngine {
         // .steps-tagged strap log. The trace recomputes the SAME wrap-aware sum + reuses calibrate verbatim,
         // so the steps total is unchanged. Mirrors Swift.
         stepsTraceSink: ((String) -> Unit)? = null,
+        // CAPTURE-B universal diagnostic sink. null = byte-identical default (no lines); when non-null each
+        // scored day emits the verbatim `dayOwner …` line. See the public overload's doc.
+        universalSink: ((String) -> Unit)? = null,
     ): List<Computed> {
         val hrvCfg = Baselines.metricCfg["hrv"] ?: return emptyList()
         val rhrCfg = Baselines.metricCfg["resting_hr"] ?: return emptyList()
@@ -465,7 +464,13 @@ object IntelligenceEngine {
             // wrap-aware deltas + dropped deltas), tagged .steps. Only when the mode is on (the sink is
             // non-null), so the default path emits zero .steps lines. The trace recomputes the SAME
             // wrap-aware sum analyzeDay just ran over the SAME `daySteps`, so the steps total is unchanged.
-            if (stepsTraceSink != null) {
+            //
+            // #810: GUARD on daySteps being non-empty. A WHOOP 4.0 sends no raw step counter, so its
+            // `daySteps` is empty and the raw-counter trace is the wrong path (its steps are
+            // motion-estimated, surfaced by the calibration/estimate trace below). Skipping the call here
+            // stops the 4.0 export carrying a "counterSamples=0 ... need >=2" line that read as broken; a
+            // 5/MG always banks counter rows so this never suppresses its real trace.
+            if (stepsTraceSink != null && daySteps.isNotEmpty()) {
                 for (line in StepsEstimateEngineTrace.rawCounterTrace(
                     daySteps = daySteps, dayKey = day, tzOffsetSeconds = tzOffsetSeconds,
                     ticksPerStep = profile.stepTicksPerStep,

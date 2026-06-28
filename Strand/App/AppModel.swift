@@ -32,15 +32,13 @@ final class AppModel: ObservableObject {
         let f = DateFormatter(); f.dateFormat = "HH:mm:ss"; return f
     }()
 
-    /// The CANONICAL imported/computed id ("my-whoop"). The WHOOP-IMPORT target (`WhoopImporter`), the
-    /// FusionSource `.whoopImport` mapping, and a manually-saved workout all land under THIS stable id, and
-    /// the engine writes its computed scores under the matching `-noop` sibling. It must NOT follow the
-    /// active strap (#814 union-model follow-up): a remove+re-add gives the strap a fresh "whoop-<uuid>" id,
-    /// but if the import/computed target drifted to it, history banked earlier under "my-whoop" would be
-    /// orphaned. The Repository's ACTIVE-strap read id follows the registry instead (`adoptActiveDevice`),
-    /// and the dashboard reads the UNION of the two, so the re-added strap's live data AND the canonical
-    /// history both surface. `let` because nothing moves it.
-    let deviceId = "my-whoop"
+    /// Shared device id for both live capture (BLEManager) and imported history. SEEDED with the legacy
+    /// "my-whoop", then RE-POINTED to the device registry's active id once the store opens (#814), so the
+    /// WHOOP-import target, the FusionSource `.whoopImport` mapping, and a manually-saved workout all land
+    /// under the SAME id the Collector writes raw to and the read spine reads from. Single-device install:
+    /// active id stays "my-whoop", so this never moves (byte-identical). `private(set)` so only
+    /// `adoptActiveDevice` can move it.
+    private(set) var deviceId = "my-whoop"
     /// Source id for imported Apple Health data (stored beside Whoop for per-source pages + consensus).
     let appleDeviceId = "apple-health"
     /// Observable snapshot driven by the BLE engine (connection, HR, battery, log).
@@ -416,39 +414,27 @@ final class AppModel: ObservableObject {
         coordinator.start()
         self.deviceRegistry = registry
         self.sourceCoordinator = coordinator
-        // #814 READ SPINE (HIGH-1): drive the read side off the registry's `activeDeviceId` for the WHOLE
-        // session, exactly as SourceCoordinator drives the WRITE side off the SAME publisher. A Devices-
-        // screen switch/remove/re-add calls `registry.setActive` DIRECTLY (NOT through `registerDevice`), so
-        // a one-shot adopt at wiring time would leave the reads pinned to the launch-time active id all
-        // session, a re-add's fresh "whoop-<uuid>" raw never surfaced until the next relaunch. The
-        // subscription re-points the Repository's active-strap READ id on every change; `adoptActiveDevice`
-        // is idempotent, so the initial emission (the current active id) does the first adopt and any later
-        // explicit `adoptActiveDevice` call (e.g. from `registerDevice`) is safely redundant. The import +
-        // computed WRITE targets stay STABLE on the canonical id (see `adoptActiveDevice`'s union-model note).
-        readSpineCancellable = registry.$activeDeviceId
-            .removeDuplicates()
-            .sink { [weak self] id in
-                Task { await self?.adoptActiveDevice(id) }
-            }
+        // #814 READ SPINE: re-point the read side (Repository) and the scoring/persist side
+        // (IntelligenceEngine) at the registry's ACTIVE device id, exactly as BLEManager.bootstrapStore
+        // already re-points the WRITE side. A remove+re-add gives the strap a fresh id ("whoop-<uuid>"),
+        // so the Collector writes today's raw under THAT id; without this the dashboard kept reading the
+        // stale "my-whoop" namespace and snapped Today onto an old day. Single-device install: active id
+        // is still "my-whoop", so this is a no-op (byte-identical to before).
+        await adoptActiveDevice(registry.activeDeviceId)
     }
 
-    /// Re-point the Repository's ACTIVE-strap READ id at `activeId` and, if it moved, refresh + re-score so a
-    /// re-added strap's LIVE raw (written under its fresh "whoop-<uuid>" id) surfaces on the dashboard (#814).
-    /// Centralised so the registry-active subscription and a device add/activate share one path. A no-op (no
-    /// refresh) when the id is unchanged (the common single-device case).
-    ///
-    /// UNION MODEL (#814 follow-up): this moves ONLY the read-side active-strap id. The WHOOP-IMPORT + the
-    /// engine's COMPUTED write target, and the FusionSource `.whoopImport` mapping, stay STABLE on the
-    /// canonical `deviceId` ("my-whoop"), they must NOT follow the active strap, or history imported/scored
-    /// earlier under the canonical id would be orphaned. The Repository reads the UNION of the active strap +
-    /// the canonical id, so both the re-added strap's live data AND the canonical history surface. The engine
-    /// already resolves the active strap per day via the registry's own active id (`resolveDayOwner`), so it
-    /// reads + scores the re-added strap's raw and writes the computed result to the STABLE canonical
-    /// `-noop` sibling, no engine re-point needed.
+    /// Re-point the read spine (Repository + IntelligenceEngine) at `activeId` and, if it actually moved,
+    /// refresh + re-score so the dashboard reads today under the SAME id the Collector wrote it (#814).
+    /// Centralised so both the initial registry wiring and a later device add/activate share one path.
+    /// A no-op (no refresh) when the id is unchanged (the common single-device case).
     private func adoptActiveDevice(_ activeId: String) async {
         let trimmed = activeId.trimmingCharacters(in: .whitespaces)
         let repoMoved = repo.adoptActiveDeviceId(trimmed)
-        guard repoMoved else { return }
+        let engineMoved = intelligence.adoptActiveDeviceId(trimmed)
+        // Keep AppModel's own import/whoopSource id aligned with the read spine so the WHOOP-import target
+        // and FusionSource `.whoopImport` mapping follow the active strap too. Best-effort + idempotent.
+        if !trimmed.isEmpty, trimmed != deviceId { deviceId = trimmed }
+        guard repoMoved || engineMoved else { return }
         live.append(log: "Read spine re-pointed to active device after registry change (#814).")
         await repo.refresh()
         await intelligence.analyzeRecent()
@@ -825,66 +811,14 @@ final class AppModel: ObservableObject {
         guard let registry = deviceRegistry else { return }
         registry.add(device)
         if makeActive {
-            // `setActive` republishes `registry.$activeDeviceId`, which the read-spine subscription
-            // (`readSpineCancellable`, wired in `wireSourceCoordinator`) observes and re-points the reads
-            // off, so the dashboard follows a re-add without a one-shot call here. The explicit adopt below
-            // is kept as a belt-and-braces immediate re-point (idempotent, so it's a safe no-op once the
-            // subscription has also fired). The just-activated id IS `device.id` (`setActive` made it active).
             registry.setActive(device.id)
+            // #814: a re-added strap is a NEW registry id ("whoop-<uuid>"). The write side (BLEManager)
+            // re-reads the active id on its next bootstrap, but the read spine is constructed once at
+            // launch, so re-point it now so the dashboard reads today's data under the same id the Collector
+            // will write it to, instead of staying on the stale namespace until the next relaunch. The
+            // just-activated id IS `device.id` (setActive made it active above).
             Task { [weak self] in await self?.adoptActiveDevice(device.id) }
         }
-    }
-
-    // MARK: - Oura adopt (factory-reset-and-adopt)
-
-    /// The live adopt outcome of the active Oura ring, mirrored off the coordinator's live `OuraLiveSource`
-    /// so the Add-device wizard can drive its "Taking over your ring" step to success or an honest Failed
-    /// WITHOUT reaching into the BLE layer. nil when no Oura source is live or no adopt is in flight. PARITY:
-    /// the Android wizard observes the same coarse outcome to leave its Adopting step.
-    @Published private(set) var ouraAdoptPhase: OuraLiveSource.AdoptPhase = .idle
-    /// The active Oura ring's honest needs-pairing message (mirrored off the live source), surfaced verbatim
-    /// on the wizard's Failed step. nil when the ring is fine or no Oura source is live.
-    @Published private(set) var ouraNeedsPairing: String?
-    /// Combine subscriptions mirroring the live Oura source's `adoptPhase` / `needsPairing` into the two
-    /// published properties above. Re-bound whenever the active Oura source changes.
-    private var ouraAdoptCancellables = Set<AnyCancellable>()
-
-    /// Take over a factory-reset Oura ring: grant the coordinator explicit adopt consent for THIS ring (so
-    /// its live session may run the one-time key install, s3.2), register it active (which starts that live
-    /// session), then begin mirroring its adopt outcome for the wizard. The irreversible-consent gate has
-    /// ALREADY been passed in the wizard (the consent tick + the "Take over this ring?" confirm); this is the
-    /// commit. Never prompts to make-active (the takeover IS the user's new active source).
-    func adoptOuraRing(_ device: PairedDevice) {
-        sourceCoordinator?.requestOuraAdopt(deviceId: device.id)
-        // Reset the mirror so a previous attempt's outcome never leaks into this one.
-        ouraAdoptPhase = .idle
-        ouraNeedsPairing = nil
-        registerDevice(device, makeActive: true)
-        bindOuraAdoptMirror()
-    }
-
-    /// (Re)bind the adopt-outcome mirror to whichever `OuraLiveSource` the coordinator has live now and on
-    /// every later swap. `flatMap` switches to the current source's `adoptPhase` (defaulting to `.idle` when
-    /// there is no source), so the published value always tracks the live source without leaking subscriptions.
-    private func bindOuraAdoptMirror() {
-        ouraAdoptCancellables.removeAll()
-        guard let coordinator = sourceCoordinator else { return }
-        coordinator.$ouraSource
-            .flatMap { source -> AnyPublisher<OuraLiveSource.AdoptPhase, Never> in
-                source?.$adoptPhase.eraseToAnyPublisher()
-                    ?? Just(.idle).eraseToAnyPublisher()
-            }
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] in self?.ouraAdoptPhase = $0 }
-            .store(in: &ouraAdoptCancellables)
-        coordinator.$ouraSource
-            .flatMap { source -> AnyPublisher<String?, Never> in
-                source?.$needsPairing.eraseToAnyPublisher()
-                    ?? Just(nil).eraseToAnyPublisher()
-            }
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] in self?.ouraNeedsPairing = $0 }
-            .store(in: &ouraAdoptCancellables)
     }
 
     /// How many on-screen surfaces currently want the realtime HR stream (the Live tab and the
