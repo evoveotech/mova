@@ -26,10 +26,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.noop.analytics.HrvAnalyzer
-import com.noop.ble.WhoopModel
-import com.noop.protocol.DeviceFamily
-import com.noop.protocol.skinTempCelsius
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.Calendar
@@ -317,16 +313,15 @@ private suspend fun readTimeline(
     }
     val raw: List<TimelinePoint> = when (metric) {
         TimelineMetric.Hr -> emptyList()
-        TimelineMetric.Hrv -> {
+        TimelineMetric.Hrv ->
             // #803: plot a rolling rMSSD (ms) over the RR series, NOT the raw RR interval. Raw RR is the
             // beat-to-beat heart PERIOD, not variability, so labelling it "HRV" was dishonest. HrvAnalyzer
             // applies the SAME Malik/range artifact filter the nightly RMSSD uses, then slides a 5-min
             // window. The result is already (ts, value); skip the in-process downsample below (the
             // windowing IS the smoothing) by returning here.
-            return@withContext runCatching { repo.rrIntervals(deviceId, from, to, 200_000) }.getOrDefault(emptyList())
+            return runCatching { repo.rrIntervals(deviceId, from, to, 200_000) }.getOrDefault(emptyList())
                 .let { HrvAnalyzer.rollingRmssd(it) }
                 .map { (ts, v) -> TimelinePoint(ts, v) }
-        }
         TimelineMetric.Spo2 ->
             runCatching { repo.spo2Samples(deviceId, from, to, 200_000) }.getOrDefault(emptyList())
                 .mapNotNull { if (it.ir > 0) TimelinePoint(it.ts, it.red.toDouble() / it.ir) else null }

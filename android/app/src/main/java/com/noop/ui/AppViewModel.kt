@@ -795,6 +795,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                                     .active(com.noop.testcentre.TestDomain.STEPS))
                                 { line -> ble.externalLog(line, com.noop.testcentre.TestDomain.STEPS) }
                             else null,
+                        // CAPTURE-B universal diagnostic (Test Centre, domain .universal): when ANY test
+                        // mode is on, stamp each scored day's `dayOwner …` line into the .universal-tagged
+                        // strap log so EVERY export self-diagnoses the read-vs-write identity + provenance.
+                        // active(UNIVERSAL) returns true whenever any non-universal mode is on, so the
+                        // universal line rides whatever domain the user enabled. Zero-cost when all off.
+                        universalSink =
+                            if (com.noop.testcentre.TestCentre.from(appContext)
+                                    .active(com.noop.testcentre.TestDomain.UNIVERSAL))
+                                { line -> ble.externalLog(line, com.noop.testcentre.TestDomain.UNIVERSAL) }
+                            else null,
                     )
                     // analyzeRecent now hops to Dispatchers.Default; a scope cancellation surfaces as a
                     // CancellationException that runCatching would otherwise swallow, breaking the loop's
