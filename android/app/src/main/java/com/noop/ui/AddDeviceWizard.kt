@@ -819,7 +819,7 @@ private fun OnePhoneWarningCard() {
     }
 }
 
-// MARK: - Step 2 - type-specific prep + guidance
+// MARK: - Step 2 — type-specific prep + guidance
 
 @Composable
 private fun PrepStep(type: DeviceType, onScan: () -> Unit) {
