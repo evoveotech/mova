@@ -35,8 +35,6 @@ import androidx.compose.material.icons.filled.Accessibility
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Functions
@@ -958,7 +956,6 @@ fun TodayScreen(
             TodayTopBar(
                 dateText = dayNavNumericDate(selectedDay),
                 selectedDay = selectedDay,
-                selectedOffset = selectedDayOffset,
                 recordingState = headerRecordingState,
                 onPickDay = { offset -> selectedDayOffset = offset },
                 updateStore = updateStore,
@@ -996,13 +993,10 @@ fun TodayScreen(
             // or "Needs the strap" (no data overnight). The carried Charge now draws a dimmed filled ring on
             // the hero with NO in-ring caption, so its "Last night ..." note renders BELOW the rings here,
             // matching iOS explainedScoreNote. Today only; never a fabricated value.
-            //
-            // #827: CarriedLastNight + NeedsStrap ALWAYS show. They're either a today-blocking state or a
-            // one-off carry-over, not a recurring nag. The Calibrating note, by contrast, repeats for several
-            // consecutive nights, so it gets a × that tucks it into the Updates inbox (restorable from there),
-            // and is rendered separately just below so a returning user isn't shown it every single day.
             if (selectedDayOffset == 0 &&
-                (scoreState is ScoreState.CarriedLastNight || scoreState is ScoreState.NeedsStrap)
+                (scoreState is ScoreState.Calibrating ||
+                    scoreState is ScoreState.CarriedLastNight ||
+                    scoreState is ScoreState.NeedsStrap)
             ) {
                 ScoreStateNote(scoreState)
             }
@@ -1326,6 +1320,13 @@ fun TodayScreen(
                 carriedDay = lastScoredRecoveryDay,
                 showReadiness = selectedDayOffset == 0,
                 onClose = { showChargeBreakdown = false },
+                // "How Charge is calculated" → close the breakdown and open the scoring guide at the Charge
+                // section, the same target the per-ring ⓘ buttons use. Mirrors the iOS NavigationLink to
+                // ScoringGuideView(initialSection: .charge) whose onClose dismisses the breakdown.
+                onHowCalculated = {
+                    showChargeBreakdown = false
+                    openGuide(ScoreSection.CHARGE)
+                },
             )
         }
     }
@@ -1667,6 +1668,10 @@ private fun dayNavNumericDate(selectedDay: LocalDate): String {
     return selectedDay.format(DateTimeFormatter.ofPattern(fourDigitYearPattern, locale))
 }
 
+/** The two one-word day-nav hints flashed in place of the date, alternating, in the accent colour. With the
+ *  arrows gone the swipe / tap affordances are otherwise invisible, so this teaches them. Mirrors iOS. */
+private val DAY_NAV_HINTS = listOf("Swipe", "Tap")
+
 // MARK: - Day navigation (#817) - chevron arrows + horizontal swipe, iOS parity
 //
 // `selectedDayOffset` is days-back-from-today (0 = today, 1 = yesterday, …). The header chevrons and a
@@ -1702,16 +1707,10 @@ internal fun dayNavSwipeTarget(selectedOffset: Int, dragX: Float, thresholdPx: F
     else -> dayNavNewer(selectedOffset)
 }
 
-/** The full date subtitle under the large title, e.g. "Tuesday, 23 June" — mirrors iOS's
- *  weekday().day().month() stamp so the header shows the explicit day the data belongs to. */
-private fun headerFullDate(selectedDay: LocalDate): String =
-    selectedDay.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.US))
-
 @Composable
 private fun TodayTopBar(
     dateText: String,
     selectedDay: LocalDate,
-    selectedOffset: Int,
     recordingState: RecordingState?,
     onPickDay: (Int) -> Unit,
     updateStore: UpdateStore?,
@@ -1778,23 +1777,12 @@ private fun TodayTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // #817 - ◀ chevron: step one day OLDER. Unbounded back-navigation (no lower edge), mirroring the
-        // iOS DayNavBar "Previous day" chevron. A compact 28dp glyph so it sits flush against the large
-        // title without stealing the icon row's width.
-        IconButton(
-            onClick = { onPickDay(dayNavOlder(selectedOffset)) },
-            modifier = Modifier.size(28.dp),
-        ) {
-            Icon(
-                Icons.Filled.ChevronLeft,
-                contentDescription = "Previous day",
-                tint = Palette.accent,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-
-        // LEFT — the tappable large title ("Today ⌄") over the full date. Taps open the date picker.
-        Column(
+        // LEFT side: JUST the date, small (locale numeric), no relative word and no prev/next arrows. Taps open
+        // the date picker; a horizontal swipe across the dashboard still changes the day. Every ~10s it
+        // swaps for ~1.5s to a one-word "Swipe" / "Tap" hint in the accent colour so users learn the now-
+        // invisible day-nav gestures. weight(1f) so the date claims the leading room and never pushes the
+        // trailing icon cluster, which sits after this. Mirrors iOS dayNavDateText + the .task hint loop.
+        Box(
             modifier = Modifier
                 .weight(1f)
                 .clip(RoundedCornerShape(Metrics.cornerSm))
@@ -1819,29 +1807,13 @@ private fun TodayTopBar(
             }
         }
 
-        // #817 - ▶ chevron: step one day NEWER, DISABLED on today so a future day can't be selected
-        // (greyed glyph). Mirrors the iOS DayNavBar "Next day" chevron + its `canGoNewer` gate.
-        val canGoNewer = dayNavCanGoNewer(selectedOffset)
-        IconButton(
-            onClick = { if (canGoNewer) onPickDay(dayNavNewer(selectedOffset)) },
-            enabled = canGoNewer,
-            modifier = Modifier.size(28.dp),
-        ) {
-            Icon(
-                Icons.Filled.ChevronRight,
-                contentDescription = "Next day",
-                tint = if (canGoNewer) Palette.accent else Palette.textTertiary,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-
         // RIGHT — the UNIFORM 36dp circular icon set: recording-status light · bell · + · avatar. All
         // share Metrics.iconButton (36dp), matching iOS's uniform-size top-bar icons.
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // Recording-status light, a colour-coded dot inside a 36dp inset disc (green recording /
+            // Recording-status light — a colour-coded dot inside a 36dp inset disc (green recording /
             // amber synced / red not-recording / accent experimental). The chip ALWAYS renders so the icon
             // row never jumps when you scrub to a past day; a past day (null state) shows a muted,
             // non-interactive dot, recording status only means something for today. Mirrors iOS.
@@ -2037,18 +2009,41 @@ private fun ScoreHeroRow(
                     onRingTap = onChargeTap,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        GlowRing(
-                            fraction = ((recovery ?: 0.0) / 100.0).toFloat(),
-                            value = recovery ?: 0.0,
-                            color = Palette.recoveryColor(recovery ?: 0.0),
-                            diameter = ring,
-                            lineWidth = ring * 0.10f,
-                            showsLabel = recovery != null,
-                        )
-                        if (recovery == null) RingEmptyOverlay(recoveryCalibration, lastScoredCharge, diameter = ring)
-                        // A1: the "tap me" chevron cue, pinned to the ring's bottom edge INSIDE the ring box
-                        // (BottomCenter + a downward offset) so it never adds to the column's stacked height.
-                        if (onChargeTap != null) RingTapCue(modifier = Modifier.align(Alignment.BottomCenter))
+                        // #802: when today has no Charge yet but a prior night's value is carried, draw a
+                        // DIMMED (0.8 opacity) REAL ring filled to the carried value, matching the Rest ring,
+                        // rather than a bare number on an empty track (which read as broken). Same diameter so
+                        // the self-sizing hero row is untouched; the dim + the carried "Last night · <date>"
+                        // caption mark it as carried, not today's fresh score. Mirrors iOS chargeRing (#802).
+                        val carried = if (recovery == null && recoveryCalibration == null) lastScoredCharge else null
+                        if (carried != null) {
+                            // #802: the carried branch draws ONLY the dimmed filled ring with the value
+                            // number inside, matching iOS chargeRing. The "Last night · <date>" note is NOT
+                            // drawn in-ring (an unbounded in-ring caption inflated the Charge column and broke
+                            // the three-equal-rings layout); it renders BELOW the hero via ScoreStateNote.
+                            GlowRing(
+                                modifier = Modifier.alpha(0.8f),
+                                fraction = (carried.value / 100.0).toFloat(),
+                                value = carried.value,
+                                color = Palette.recoveryColor(carried.value),
+                                diameter = ring,
+                                lineWidth = ring * 0.10f,
+                                showsLabel = true,
+                                format = { "${it.roundToInt()}" },
+                            )
+                        } else {
+                            GlowRing(
+                                fraction = ((recovery ?: 0.0) / 100.0).toFloat(),
+                                value = recovery ?: 0.0,
+                                color = Palette.recoveryColor(recovery ?: 0.0),
+                                diameter = ring,
+                                lineWidth = ring * 0.10f,
+                                showsLabel = recovery != null,
+                            )
+                            // Empty track + calibrating / no-data overlay (the carried case is handled above).
+                            if (recovery == null) RingEmptyOverlay(recoveryCalibration, diameter = ring)
+                        }
+                        // No in-ring tap cue: the single tap affordance is the CHARGE-label chevron below the
+                        // ring (HeroRingColumn), matching iOS where the in-ring cue was removed.
                     }
                 }
                 // EFFORT, strain on the gauge, on the user's selected scale.
@@ -2176,33 +2171,6 @@ private fun HeroRingColumn(
 }
 
 /**
- * A1: the small "tap me" chevron cue overlaid on the tappable Charge ring. A near-black circular chip with
- * a down-chevron tinted to the Charge world, sat at the ring's bottom edge INSIDE the ring box (so it adds
- * no stacked height, the #762 self-sizing parity). Decorative: the ring's own click label carries the
- * action, so this is hidden from accessibility. Mirrors the iOS ringTapCue.
- */
-@Composable
-private fun RingTapCue(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .offset(y = 9.dp)
-            .size(18.dp)
-            .clip(CircleShape)
-            .background(Palette.surfaceBase)
-            .border(1.dp, DomainTheme.Charge.color.copy(alpha = 0.35f), CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        // Decorative: the ring's own click label carries the action, so the cue itself describes nothing.
-        Icon(
-            Icons.Filled.KeyboardArrowDown,
-            contentDescription = null,
-            tint = DomainTheme.Charge.color,
-            modifier = Modifier.size(12.dp),
-        )
-    }
-}
-
-/**
  * The plain-English Synthesis card — the Charge-tinted [InsightCard] read-out under the ring hero, with a
  * WHITE headline (the key iOS Design-Reset change — `statusColor: textPrimary`, not the recovery/charge
  * colour), carrying the greeting + the SOLID / CALIBRATING data-confidence pill in its top-right. Mirrors
@@ -2322,28 +2290,6 @@ private fun SynthesisHeroCard(
                 }
             }
         }
-    }
-}
-
-/**
- * S4 (#205): the one-word readiness pill on the hero (Push / Maintain / Rest). A small tinted capsule
- * matching the score-pill chrome, coloured by the readiness level; tapping opens the Charge breakdown sheet
- * where the full Readiness card lives. Mirrors the iOS readinessHeroPill.
- */
-@Composable
-private fun ReadinessHeroPill(word: String, level: ReadinessEngine.Level, onTap: () -> Unit) {
-    val tone = readinessColor(level)
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(tone.copy(alpha = 0.12f))
-            .border(1.dp, tone.copy(alpha = 0.32f), RoundedCornerShape(50))
-            .clickable(onClickLabel = "See your full readiness", onClick = onTap)
-            .padding(horizontal = 10.dp, vertical = 5.dp)
-            .semantics { contentDescription = "Readiness: $word" },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(word.uppercase(), style = NoopType.overline, color = tone)
     }
 }
 
@@ -2965,6 +2911,7 @@ private fun ChargeBreakdownSheet(
     carriedDay: DailyMetric?,
     showReadiness: Boolean,
     onClose: () -> Unit,
+    onHowCalculated: () -> Unit,
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = Palette.surfaceBase) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -2999,6 +2946,54 @@ private fun ChargeBreakdownSheet(
                 // S4: the SEPARATE Readiness block now lives here behind the Charge-ring tap (today-only,
                 // matching the old inline gate). A one-word read (Push / Maintain / Rest) stays on the hero.
                 if (showReadiness) ReadinessSection(days, carriedDay = carriedDay)
+                // Everything above is what shaped YOUR Charge today; this opens the general METHOD behind the
+                // score, so the two are clearly separated, not conflated. Opens the scoring guide at the
+                // Charge section, the same target the per-ring ⓘ buttons use. Mirrors the iOS chargeBreakdown
+                // "How Charge is calculated" NavigationLink to ScoringGuideView(initialSection: .charge).
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable(
+                            onClickLabel = "How Charge is calculated",
+                            onClick = onHowCalculated,
+                        )
+                        .background(Palette.surfaceInset)
+                        .padding(14.dp)
+                        .semantics {
+                            contentDescription = "How Charge is calculated. The method behind the score."
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(
+                        Icons.Filled.Functions,
+                        contentDescription = null,
+                        tint = DomainTheme.Charge.color,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(1.dp),
+                    ) {
+                        Text(
+                            "How Charge is calculated",
+                            style = NoopType.subhead,
+                            color = Palette.textPrimary,
+                        )
+                        Text(
+                            "The method behind the score, not today's values.",
+                            style = NoopType.caption,
+                            color = Palette.textTertiary,
+                        )
+                    }
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = Palette.textTertiary,
+                        modifier = Modifier.size(12.dp),
+                    )
+                }
             }
         }
     }

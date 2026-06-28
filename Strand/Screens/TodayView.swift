@@ -840,6 +840,18 @@ struct TodayView: View {
         let f = DateFormatter(); f.dateFormat = "EEE d MMM"; f.locale = Locale(identifier: "en_US_POSIX"); return f
     }()
 
+    /// The selected day as a small locale-aware numeric date ("28/06/2026" or "6/28/2026" per region). The
+    /// top bar shows just this now, no "Today" / "Yesterday" word and no prev/next arrows. Day-change is by
+    /// horizontal swipe or by tapping to open the picker, and the rotating hint below teaches both.
+    private var dayNavDateText: String {
+        selectedLogicalDay.formatted(date: .numeric, time: .omitted)
+    }
+
+    /// Periodic one-word hint shown in place of the date for ~1.5s every ~10s (nil = show the date). With the
+    /// arrows gone the day-nav affordances are otherwise invisible, so this teaches them in the accent colour.
+    @State private var dayNavHint: String? = nil
+    private static let dayNavHints = ["Swipe", "Tap"]
+
     /// #817 - the day-nav swipe. A horizontal drag flips the day: swipe right (toward today) to the newer
     /// day, swipe left to the older one. Gated so it only fires on a clearly-horizontal drag past a small
     /// threshold (vertical scrolling keeps winning), and clamped to `0 ... earliestDayOffset` so it can't
@@ -908,26 +920,6 @@ struct TodayView: View {
                     // clip the calendar grid (anchored to a 13pt label it otherwise sizes too small).
                     .frame(minWidth: 320, minHeight: 360)
             }
-
-            // #817 - prev/next day chevrons beside the date. ‹ steps OLDER (disabled at the earliest banked
-            // day), › steps NEWER (disabled at today, so no future day). Same clamp as the swipe gesture, so
-            // both day-nav affordances share one bound.
-            topNavChevron("chevron.left", enabled: selectedDayOffset < earliestDayOffset) {
-                StrandHaptic.selection.play()
-                withAnimation(StrandMotion.interactive) {
-                    selectedDayOffset = Self.clampedDayOffset(current: selectedDayOffset, delta: 1,
-                                                              maxOffset: earliestDayOffset)
-                }
-            }
-            .accessibilityLabel("Previous day")
-            topNavChevron("chevron.right", enabled: selectedDayOffset > 0) {
-                StrandHaptic.selection.play()
-                withAnimation(StrandMotion.interactive) {
-                    selectedDayOffset = Self.clampedDayOffset(current: selectedDayOffset, delta: -1,
-                                                              maxOffset: earliestDayOffset)
-                }
-            }
-            .accessibilityLabel("Next day")
 
             Spacer(minLength: 8)
 
@@ -1650,6 +1642,34 @@ struct TodayView: View {
                     // S4: the SEPARATE Readiness block now lives here, behind the Charge-ring tap, instead of
                     // a full-width card on the home screen (a one-word read stays on the hero, #205).
                     readinessSheetBody
+
+                    // UX differentiation: everything above is what shaped YOUR Charge today; this opens the
+                    // general METHOD behind the score, so the two are clearly separated, not conflated. It
+                    // pushes within this sheet's own NavigationStack, so there is no second modal to manage.
+                    NavigationLink {
+                        ScoringGuideView(initialSection: .charge, onClose: { showChargeBreakdown = false })
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "function")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(StrandPalette.chargeColor)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("How Charge is calculated")
+                                    .font(StrandFont.subhead).foregroundStyle(StrandPalette.textPrimary)
+                                Text("The method behind the score, not today's values.")
+                                    .font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
+                            }
+                            Spacer(minLength: 8)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(StrandPalette.textTertiary)
+                        }
+                        .padding(14)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(StrandPalette.surfaceInset))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("How Charge is calculated. The method behind the score.")
                 }
                 .padding(NoopMetrics.screenPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -2404,14 +2424,13 @@ struct TodayView: View {
         @ViewBuilder ring: () -> RingBody
     ) -> some View {
         VStack(spacing: 8) {
-            // A1: when the column is tappable (Charge), wrap the ring in a button and overlay a small
-            // chevron cue at the ring's bottom edge, INSIDE the ring's own frame (`.overlay`) so the cue
-            // never adds to the column's stacked height. The non-tappable rings render unchanged.
+            // A1: when the column is tappable (Charge), wrap the ring in a button (the body is just the ring
+            // with a contentShape so the whole disc is hittable). The tappable ring carries NO in-ring cue:
+            // the single affordance is the label chevron below it (see the comment near the Button below).
+            // The non-tappable rings render unchanged.
             if let onRingTap {
                 Button(action: onRingTap) {
-                    ring()
-                        .overlay(alignment: .bottom) { ringTapCue }
-                        .contentShape(Rectangle())
+                    ring().contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Self.domainLabel(domain))
@@ -2420,7 +2439,10 @@ struct TodayView: View {
             } else {
                 ring()
             }
-            Button { guideSection = section } label: {
+            // ONE chevron affordance under every ring, so the row reads uniformly (no second cue on the
+            // Charge ring). Charge's chevron opens the "what shaped it" breakdown (its richest explanation);
+            // Effort / Rest open their scoring-guide section.
+            Button { if let onRingTap { onRingTap() } else { guideSection = section } } label: {
                 HStack(spacing: 3) {
                     // The CHARGE/EFFORT/REST hero label is localized: the catalog key is the natural-case
                     // domain word (Charge/Effort/Rest) and `.textCase(.uppercase)` does the uppercasing in
@@ -2437,7 +2459,8 @@ struct TodayView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Self.domainGuideAccessibilityLabel(domain))
+            .accessibilityLabel(onRingTap == nil ? Self.domainGuideAccessibilityLabel(domain)
+                                                  : "See what shaped your Charge")
             // Component 4 — the real per-day source under the ring (only when this score has a value for
             // the day AND we resolved its winner; a calibrating / empty ring shows no provenance badge).
             // Apple Watch (M1): a watch-sourced score reads "Apple Watch" with its confidence bound to the
@@ -2460,21 +2483,6 @@ struct TodayView: View {
                 }
             }
         }
-    }
-
-    /// A1: the small "tap me" chevron cue overlaid on the tappable Charge ring. A near-black circular
-    /// chip with a chevron, tinted to the Charge world, sat at the ring's bottom edge INSIDE the ring frame
-    /// so it adds no stacked height (the #762 self-sizing row is untouched). Decorative: the button's own
-    /// accessibility label/hint carry the action, so this is hidden from VoiceOver.
-    private var ringTapCue: some View {
-        Image(systemName: "chevron.down")
-            .font(.system(size: 9, weight: .bold))
-            .foregroundStyle(StrandPalette.chargeColor)
-            .frame(width: 18, height: 18)
-            .background(Circle().fill(StrandPalette.surfaceBase))
-            .overlay(Circle().stroke(StrandPalette.chargeColor.opacity(0.35), lineWidth: 1))
-            .offset(y: 9)
-            .accessibilityHidden(true)
     }
 
     /// Whether the score behind a provenance key has a real value for the selected day — gates the ring's
@@ -2873,9 +2881,11 @@ struct TodayView: View {
             // pinned/selected tile is dropped or reordered (#251); the rest just fold until the expander.
             LazyVGrid(columns: grid, alignment: .leading, spacing: NoopMetrics.gap) {
                 ForEach(visibleKeyMetrics) { metric in
+                    // Fill the row height so both cards in a row are equal height: otherwise a taller tile
+                    // (e.g. Rest with its sparkline) leaves its row-mate short, and the empty space below the
+                    // shorter card reads as an uneven gap on one side of the grid.
                     keyMetricTile(metric)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: NoopMetrics.keyMetricTileHeight)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
             if metricsHasOverflow {
@@ -4153,7 +4163,7 @@ private struct RecordingStatusLight: View {
         }
         .buttonStyle(.plain)
         .disabled(state == nil)
-        .accessibilityLabel(state?.accessibilityText ?? String(localized: "Recording status, not shown for a past day"))
+        .accessibilityLabel(state?.accessibilityText ?? "Recording status, not shown for a past day")
     }
 }
 
