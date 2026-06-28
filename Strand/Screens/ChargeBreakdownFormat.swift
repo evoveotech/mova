@@ -23,16 +23,10 @@ enum ChargeBreakdownFormat {
     /// Always carries an explicit sign for a non-zero delta so a positive term reads "+N" not "N".
     /// Pure + unit-tested (`ChargeBreakdownFormatTests`).
     static func chipLabel(deltaPoints: Int) -> String {
-        // Whole-phrase variants per sign/count so translators never see a stitched unit fragment.
-        if deltaPoints > 0 {
-            return deltaPoints == 1 ? String(localized: "+\(deltaPoints) pt")
-                                    : String(localized: "+\(deltaPoints) pts")
-        }
-        if deltaPoints < 0 {   // the minus sign rides the value
-            return deltaPoints == -1 ? String(localized: "\(deltaPoints) pt")
-                                     : String(localized: "\(deltaPoints) pts")
-        }
-        return String(localized: "0 pts")
+        let unit = abs(deltaPoints) == 1 ? "pt" : "pts"
+        if deltaPoints > 0 { return "+\(deltaPoints) \(unit)" }
+        if deltaPoints < 0 { return "\(deltaPoints) \(unit)" }   // the minus sign rides the value
+        return "0 \(unit)"
     }
 
     /// The chip colour for a signed delta, sampled from the RECOVERY RAMP endpoints so the Charge
@@ -48,24 +42,13 @@ enum ChargeBreakdownFormat {
     /// VoiceOver phrasing of one driver row: label, signed points, value vs baseline, verdict.
     /// Built from the engine row verbatim (no recompute). Pure.
     static func driverAccessibilityLabel(_ d: ChargeDriver) -> String {
-        // Whole-phrase variants (direction x count, and with/without baseline) so translators see
-        // complete sentences, never stitched direction/plural fragments.
-        let pts: String
-        if d.deltaPoints == 0 {
-            pts = String(localized: "no change")
-        } else {
-            let n = abs(d.deltaPoints)
-            switch (d.deltaPoints > 0, n == 1) {
-            case (true, true):   pts = String(localized: "up 1 point")
-            case (true, false):  pts = String(localized: "up \(n) points")
-            case (false, true):  pts = String(localized: "down 1 point")
-            case (false, false): pts = String(localized: "down \(n) points")
-            }
-        }
-        if d.baselineText.isEmpty {
-            return String(localized: "\(d.label): \(pts). \(d.valueText). \(d.verdict).")
-        }
-        return String(localized: "\(d.label): \(pts). \(d.valueText), \(d.baselineText). \(d.verdict).")
+        let pts = d.deltaPoints == 0
+            ? "no change"
+            : "\(d.deltaPoints > 0 ? "up" : "down") \(abs(d.deltaPoints)) \(abs(d.deltaPoints) == 1 ? "point" : "points")"
+        var s = "\(d.label): \(pts). \(d.valueText)"
+        if !d.baselineText.isEmpty { s += ", \(d.baselineText)" }
+        s += ". \(d.verdict)."
+        return s
     }
 
     // MARK: - Score-confidence tier chip (A3)
@@ -75,9 +58,9 @@ enum ChargeBreakdownFormat {
     /// solid -> REL. (reliable). Unit-tested.
     static func tierTag(_ confidence: ScoreConfidence) -> String {
         switch confidence {
-        case .calibrating: return String(localized: "CALIBRATING")
-        case .building:    return String(localized: "EST.")
-        case .solid:       return String(localized: "REL.")
+        case .calibrating: return "CALIBRATING"
+        case .building:    return "EST."
+        case .solid:       return "REL."
         }
     }
 
@@ -104,22 +87,21 @@ enum ChargeBreakdownFormat {
     /// gate minus banked, clamped >= 1 by the caller); the singular/plural reads honestly. Pure +
     /// unit-tested.
     static func calibrationCountdown(nightsRemaining: Int) -> String {
-        // Whole-phrase variants per count so translators never see a stitched plural fragment.
         let n = max(0, nightsRemaining)
-        return n == 1 ? String(localized: "1 night to go") : String(localized: "\(n) nights to go")
+        return "\(n) \(n == 1 ? "night" : "nights") to go"
     }
 
     /// The supporting line under the countdown, naming the score whose baseline is unlocking. Pure.
     /// `scoreName` is the user-facing score word (e.g. "Charge"); kept a parameter so the same copy
     /// serves any baseline-building score honestly without hard-coding one.
     static func calibrationUnlockCopy(scoreName: String) -> String {
-        String(localized: "more overnight wear to unlock your \(scoreName) baseline")
+        "more overnight wear to unlock your \(scoreName) baseline"
     }
 
     /// "Calibrating, 1 of 4 nights" progress label for the countdown card header. `banked` is the
     /// nights gathered so far, `seed` the gate (`Baselines.minNightsSeed`). Pure + unit-tested.
     static func calibrationProgress(banked: Int, seed: Int) -> String {
-        String(localized: "Calibrating, \(max(0, banked)) of \(seed) nights")
+        "Calibrating, \(max(0, banked)) of \(seed) nights"
     }
 
     // MARK: - Relative skin-temp label (A5)
@@ -129,15 +111,15 @@ enum ChargeBreakdownFormat {
     /// Pure + unit-tested.
     static func skinTempDeviationLabel(_ rel: SkinTempRelative) -> String {
         let sign = rel.deviationC >= 0 ? "+" : ""
-        return String(localized: "\(sign)\(String(format: "%.1f", rel.deviationC)) C vs your normal")
+        return "\(sign)\(String(format: "%.1f", rel.deviationC)) C vs your normal"
     }
 
     /// The plain-English tier word for the relative skin-temp marker. Pure.
     static func skinTempTierWord(_ tier: SkinTempRelative.Tier) -> String {
         switch tier {
-        case .cooler:  return String(localized: "Cooler than your baseline")
-        case .typical: return String(localized: "Typical for you")
-        case .warmer:  return String(localized: "Warmer than your baseline")
+        case .cooler:  return "Cooler than your baseline"
+        case .typical: return "Typical for you"
+        case .warmer:  return "Warmer than your baseline"
         }
     }
 }
@@ -176,9 +158,9 @@ struct ConfidenceTierChip: View {
 
     private var accessibility: String {
         switch confidence {
-        case .calibrating: return String(localized: "Confidence: calibrating")
-        case .building:    return String(localized: "Confidence: estimate")
-        case .solid:       return String(localized: "Confidence: reliable")
+        case .calibrating: return "Confidence: calibrating"
+        case .building:    return "Confidence: estimate"
+        case .solid:       return "Confidence: reliable"
         }
     }
 }
@@ -340,46 +322,5 @@ struct SkinTempDeviationRow: View {
     }
     .background(StrandPalette.surfaceBase)
     .preferredColorScheme(.dark)
-}
-
-/// DEBUG-only screenshot host for `--demo-screen chargebreakdown`: renders the "What shaped it" Charge
-/// breakdown populated with deterministic demo drivers, exactly as it appears when the Today Charge ring is
-/// tapped (confidence/tier chip in the header, signed point rows, the relative skin-temp marker). Stripped
-/// from Release.
-struct ChargeBreakdownDemoHost: View {
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: NoopMetrics.gap) {
-                    NoopCard(padding: 18, tint: StrandPalette.chargeColor) {
-                        ChargeBreakdownSection(
-                            drivers: [
-                                ChargeDriver(label: "Heart rate variability", deltaPoints: 9,
-                                             valueText: "78 ms", baselineText: "62 ms baseline",
-                                             verdict: "above baseline, supporting recovery"),
-                                ChargeDriver(label: "Resting heart rate", deltaPoints: 4,
-                                             valueText: "53 bpm", baselineText: "58 bpm baseline",
-                                             verdict: "below baseline, supporting recovery"),
-                                ChargeDriver(label: "Sleep quality", deltaPoints: 2,
-                                             valueText: "91%", baselineText: "",
-                                             verdict: "a strong night, supporting recovery"),
-                                ChargeDriver(label: "Respiratory rate", deltaPoints: 1,
-                                             valueText: "14.2 br/min", baselineText: "15.0 br/min baseline",
-                                             verdict: "below baseline, supporting recovery"),
-                                ChargeDriver(label: "Skin temperature", deltaPoints: -1,
-                                             valueText: "+0.4 C vs baseline", baselineText: "",
-                                             verdict: "warmer than baseline, limiting recovery"),
-                            ],
-                            confidence: .solid,
-                            skinTempRel: SkinTempRelative(deviationC: 0.4, tier: .warmer))
-                    }
-                }
-                .padding(NoopMetrics.screenPadding)
-            }
-            .background(StrandPalette.surfaceBase)
-            .navigationTitle("What shaped your Charge")
-        }
-        .preferredColorScheme(.dark)
-    }
 }
 #endif
