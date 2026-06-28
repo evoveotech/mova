@@ -293,7 +293,7 @@ struct TodayView: View {
     // tight; nothing is removed, only folded behind a tap. @State (not persisted) so it reopens collapsed.
     @State private var sourcesExpanded = false
 
-    // THE single grid definition, every tile group reuses it so margins line up. minimum 150 (not
+    // THE single grid definition — every tile group reuses it so margins line up. minimum 150 (not
     // 168) so two tiles reliably fit a phone's ~345pt content width; at 168 the grid sat on the
     // single-vs-two-column boundary and could collapse to one full-width column on a narrow phone.
     private let grid = [GridItem(.adaptive(minimum: 150), spacing: NoopMetrics.gap)]
@@ -561,7 +561,7 @@ struct TodayView: View {
         }
     }
 
-    // MARK: Component 2, explained score states (calibrating / carriedLastNight / needsStrap)
+    // MARK: Component 2 — explained score states (calibrating / carriedLastNight / needsStrap)
 
     /// The Charge (recovery) score's explained state for the selected day. Built ENTIRELY from the
     /// bindings the rings/tiles already drive, today's recovery, the running calibration count, the
@@ -1611,6 +1611,89 @@ struct TodayView: View {
         .accessibilityLabel("Charge baseline calibrating. \(countdown), \(unlock). \(progress).")
     }
 
+    // MARK: A1/S4 Charge breakdown sheet (the Charge-ring tap target)
+
+    /// The sheet opened by tapping the Today hero Charge ring (A1). Its body builds LAZILY here (#819 lag),
+    /// reading the drivers/confidence DERIVED from the same `displayDay` the ring shows (never a second
+    /// store read). A scored night shows the existing `ChargeBreakdownSection` (the A3 confidence dot + tier
+    /// ride in its header) plus the folded Readiness card (S4); a calibrating night (empty drivers) shows
+    /// the EXISTING `chargeCalibrationCountdown` instead, so it never opens to a blank breakdown.
+    @ViewBuilder
+    private var chargeBreakdownSheet: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
+                    let drivers = chargeDrivers
+                    if drivers.isEmpty {
+                        // A calibrating / cold-start night has no contributions to attribute: tap through to
+                        // the honest countdown rather than an empty breakdown.
+                        if let banked = recoveryCalibration {
+                            chargeCalibrationCountdown(banked: banked)
+                        } else {
+                            chargeBreakdownEmptyNote
+                        }
+                    } else {
+                        NoopCard(padding: 18, tint: StrandPalette.chargeColor) {
+                            ChargeBreakdownSection(drivers: drivers,
+                                                   confidence: chargeBreakdownConfidence,
+                                                   skinTempRel: chargeSkinTempRel)
+                        }
+                    }
+                    // S4: the SEPARATE Readiness block now lives here, behind the Charge-ring tap, instead of
+                    // a full-width card on the home screen (a one-word read stays on the hero, #205).
+                    readinessSheetBody
+                }
+                .padding(NoopMetrics.screenPadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .background(StrandPalette.surfaceBase.ignoresSafeArea())
+            .navigationTitle("What shaped your Charge")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                #if os(iOS)
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { showChargeBreakdown = false }
+                        .foregroundStyle(StrandPalette.accent)
+                }
+                #else
+                ToolbarItem {
+                    Button("Done") { showChargeBreakdown = false }
+                        .foregroundStyle(StrandPalette.accent)
+                }
+                #endif
+            }
+        }
+    }
+
+    /// The honest fallback when the Charge ring is tapped but there is no value AND no running calibration
+    /// (a navigated past day with no score, or a fresh strap with nothing banked), never a blank sheet.
+    private var chargeBreakdownEmptyNote: some View {
+        NoopCard(padding: 18, tint: StrandPalette.chargeColor) {
+            VStack(alignment: .leading, spacing: NoopMetrics.space2) {
+                Text("No Charge breakdown yet")
+                    .font(StrandFont.headline)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                Text(Self.needsStrapCaption)
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// S4: the Readiness card folded into the breakdown sheet. Same content as the old standalone
+    /// `readinessSection`, just hosted here behind the Charge-ring tap. Hidden when there isn't enough
+    /// history (the `.insufficient` level), matching the old card's own hide.
+    @ViewBuilder
+    private var readinessSheetBody: some View {
+        let r = readiness
+        if r.level != .insufficient {
+            readinessCard(r)
+        }
+    }
+
     /// Design Reset: the greeting + gold Synthesis read-out + vitals, lifted OUT of the hero so Today
     /// reads rings -> Heart rate -> Your cards (the flat mockup order). Same content + behaviour, it just
     /// sits below the HR card and the pinned cards now instead of crowding directly under the rings.
@@ -1637,34 +1720,11 @@ struct TodayView: View {
             }
             .accessibilityElement(children: .combine)
 
-            #if DEBUG
-            // DEBUG promo harness: override the Synthesis headline + body with the active frame's copy.
-            if let f = DemoDayHarness.active {
-                InsightCard(
-                    category: "Synthesis",
-                    status: "\(f.synthHeadline)",
-                    detail: "\(f.synthBody)",
-                    statusColor: StrandPalette.textPrimary,
-                    tint: StrandPalette.chargeColor
-                )
-            } else {
-                InsightCard(
-                    category: "Synthesis",
-                    status: calibrationStatus ?? "\(synthesisCardStatus(d, score: score))",
-                    detail: calibrationDetail ?? "\(synthesisCardDetail(d, score: score))",
-                    statusColor: StrandPalette.textPrimary,
-                    tint: StrandPalette.chargeColor
-                )
-            }
-            #else
-            InsightCard(
-                category: "Synthesis",
-                status: calibrationStatus ?? "\(synthesisCardStatus(d, score: score))",
-                detail: calibrationDetail ?? "\(synthesisCardDetail(d, score: score))",
-                statusColor: StrandPalette.textPrimary,
-                tint: StrandPalette.chargeColor
-            )
-            #endif
+            // S4: the Synthesis card collapses to a single one-liner that EXPANDS on tap. Default collapsed
+            // so the home screen stays tight; the live content (#506) is unchanged, only the chrome folds.
+            // The headline (synthesisCardStatus / the calibration status / the DEBUG frame) stays visible in
+            // both states, so a glance still reads today's verdict; the detail body reveals on tap.
+            synthesisCollapsible(d: d, score: score)
 
             if let note = effortZeroNote {
                 HStack(alignment: .top, spacing: 6) {
@@ -2276,7 +2336,14 @@ struct TodayView: View {
         let ring = Self.heroRingDiameter(rowWidth: measured)
         HStack(alignment: .top, spacing: 22) {
             // Component 4: Charge/Rest badge their real per-day merge winner; Effort has no badge.
-            heroRingColumn(section: .charge, domain: .charge, provenanceKey: "recovery") { chargeRing(score: score, d: d, diameter: ring) }
+            // A1 (#514/#706): the Charge ring is TAPPABLE (a small chevron cue overlays the ring's bottom
+            // edge, INSIDE the ring frame so it adds no stacked height, keeping the #762 self-sizing row
+            // untouched). It opens the Charge breakdown sheet (the existing ChargeBreakdownSection), built
+            // lazily on tap. No new badge/dot/tier sits under the ring (that would re-load the #762 stack).
+            heroRingColumn(section: .charge, domain: .charge, provenanceKey: "recovery",
+                           onRingTap: { showChargeBreakdown = true }) {
+                chargeRing(score: score, d: d, diameter: ring)
+            }
             heroRingColumn(section: .effort, domain: .effort) { effortRing(d: d, diameter: ring) }
             heroRingColumn(section: .rest, domain: .rest, provenanceKey: "sleep_performance") { restRing(diameter: ring) }
         }
@@ -2328,13 +2395,14 @@ struct TodayView: View {
         @ViewBuilder ring: () -> RingBody
     ) -> some View {
         VStack(spacing: 8) {
-            // A1: when the column is tappable (Charge), wrap the ring in a button (the body is just the ring
-            // with a contentShape so the whole disc is hittable). The tappable ring carries NO in-ring cue:
-            // the single affordance is the label chevron below it (see the comment near the Button below).
-            // The non-tappable rings render unchanged.
+            // A1: when the column is tappable (Charge), wrap the ring in a button and overlay a small
+            // chevron cue at the ring's bottom edge, INSIDE the ring's own frame (`.overlay`) so the cue
+            // never adds to the column's stacked height. The non-tappable rings render unchanged.
             if let onRingTap {
                 Button(action: onRingTap) {
-                    ring().contentShape(Rectangle())
+                    ring()
+                        .overlay(alignment: .bottom) { ringTapCue }
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Self.domainLabel(domain))
@@ -2343,10 +2411,7 @@ struct TodayView: View {
             } else {
                 ring()
             }
-            // ONE chevron affordance under every ring, so the row reads uniformly (no second cue on the
-            // Charge ring). Charge's chevron opens the "what shaped it" breakdown (its richest explanation);
-            // Effort / Rest open their scoring-guide section.
-            Button { if let onRingTap { onRingTap() } else { guideSection = section } } label: {
+            Button { guideSection = section } label: {
                 HStack(spacing: 3) {
                     // The CHARGE/EFFORT/REST hero label is localized: the catalog key is the natural-case
                     // domain word (Charge/Effort/Rest) and `.textCase(.uppercase)` does the uppercasing in
@@ -2388,7 +2453,22 @@ struct TodayView: View {
         }
     }
 
-    /// Whether the score behind a provenance key has a real value for the selected day, gates the ring's
+    /// A1: the small "tap me" chevron cue overlaid on the tappable Charge ring. A near-black circular
+    /// chip with a chevron, tinted to the Charge world, sat at the ring's bottom edge INSIDE the ring frame
+    /// so it adds no stacked height (the #762 self-sizing row is untouched). Decorative: the button's own
+    /// accessibility label/hint carry the action, so this is hidden from VoiceOver.
+    private var ringTapCue: some View {
+        Image(systemName: "chevron.down")
+            .font(.system(size: 9, weight: .bold))
+            .foregroundStyle(StrandPalette.chargeColor)
+            .frame(width: 18, height: 18)
+            .background(Circle().fill(StrandPalette.surfaceBase))
+            .overlay(Circle().stroke(StrandPalette.chargeColor.opacity(0.35), lineWidth: 1))
+            .offset(y: 9)
+            .accessibilityHidden(true)
+    }
+
+    /// Whether the score behind a provenance key has a real value for the selected day — gates the ring's
     /// provenance badge so it only appears alongside an actual number (Charge = recovery, Rest = restScore).
     private func ringHasValue(_ metricKey: String) -> Bool {
         switch metricKey {
@@ -2773,11 +2853,6 @@ struct TodayView: View {
             // pinned/selected tile is dropped or reordered (#251); the rest just fold until the expander.
             LazyVGrid(columns: grid, alignment: .leading, spacing: NoopMetrics.gap) {
                 ForEach(visibleKeyMetrics) { metric in
-                    // Pin every tile to one height so the grid reads as an even matrix. A LazyVGrid only
-                    // offers a cell its own content height, so maxHeight: .infinity never stretched a
-                    // shorter tile up to its row-mate: a tile carrying a sparkline (e.g. Rest) sat taller
-                    // than a plain-value one and the row looked ragged. A single fixed height fixes that,
-                    // and holds up as text scales because it clears the tallest tile layout.
                     keyMetricTile(metric)
                         .frame(maxWidth: .infinity)
                         .frame(height: NoopMetrics.keyMetricTileHeight)
