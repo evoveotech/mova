@@ -82,8 +82,19 @@ enum TestReportFlow {
         })
         #elseif canImport(AppKit)
         _ = FileExport.exportBundle(entries: entries, suggestedName: name)
-        if let issueURL { NSWorkspace.shared.open(issueURL) }
-        #endif
+        // The redacted report.txt (already scrubbed by TestBundleAssembler) prefills the issue's log block
+        // so a forgotten attachment doesn't yield an empty report (#812).
+        let reportText = entries.first(where: { $0.name == "report.txt" })
+            .flatMap { String(data: $0.data, encoding: .utf8) }
+        if let url = TestReportLink.reportURL(profile: profile, title: title,
+                                              version: version, platform: platform, osVersion: osVersion,
+                                              reportText: reportText, whatHappensSeed: whatHappensSeed) {
+            #if canImport(UIKit)
+            UIApplication.shared.open(url)
+            #elseif canImport(AppKit)
+            NSWorkspace.shared.open(url)
+            #endif
+        }
         showToast(Plan.attachToast(savedName: name))
         if Plan.offersCopyFallback(platform: platform),
            let report = entries.first(where: { $0.name == "report.txt" }),
