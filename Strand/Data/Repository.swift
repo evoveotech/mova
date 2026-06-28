@@ -200,11 +200,14 @@ final class Repository: ObservableObject {
 
     init(deviceId: String) { self.deviceId = deviceId }
 
-    /// Re-point the read model at the device registry's ACTIVE device id, so the dashboard reads today's
-    /// data under the SAME id the Collector wrote it (#814). Called by AppModel once the registry is wired
-    /// (and again after a device add/activate). Idempotent and best-effort: an empty/unchanged id is a
-    /// no-op, so a single-device install (active id still "my-whoop") never moves and is byte-identical to
-    /// the pre-#814 behaviour. The `computedDeviceId` sibling tracks it automatically (it's derived).
+    /// Re-point the read model's ACTIVE-strap id at the device registry's active device, so a re-added
+    /// strap's LIVE raw (written under its fresh "whoop-<uuid>" id) surfaces on the dashboard (#814).
+    /// Called by AppModel on every registry active-id change. Idempotent + best-effort: an empty/unchanged
+    /// id is a no-op, so a single-device install (active id still "my-whoop") never moves and is byte-
+    /// identical to the pre-#814 behaviour. This moves only the ACTIVE-strap read id; the dashboard reads
+    /// the UNION of it and the canonical "my-whoop" (see `importedReadIds`), so the canonical imported/
+    /// computed history a prior import banked still surfaces too (it is NOT orphaned by the move). The
+    /// import + computed WRITE targets stay STABLE on the canonical id elsewhere, this is read-side only.
     /// Returns true when the id actually changed (so the caller can `refresh()` the now-restapped caches).
     @discardableResult
     func adoptActiveDeviceId(_ id: String) -> Bool {
@@ -357,59 +360,6 @@ final class Repository: ObservableObject {
         }
         return days.last(where: { $0.day == logicalKey })
     }
-
-    /// #911: the SINGLE anchor every off-dashboard surface (Home/Lock widget, the watch snapshot AND the
-    /// iOS Live Activity) resolves the row it describes through, so a fourth surface can never drift its
-    /// own way again. Pure + injectable so the boundary is testable without a live clock.
-    ///
-    /// It is exactly what Today does: resolve today's row (`resolveToday`, which carries the #304 pre-04:00
-    /// local-day carve-out and the #144 anti-blank guard), then use that row when it's scored, else carry
-    /// over the freshest STRICTLY-PRIOR scored day for the recovery-derived fields. Anchoring on today's
-    /// row (not "the newest row with any recovery score") is what fixes the rollover drift: the new logical
-    /// day exists but isn't scored yet, and the old `days.last(where: recovery != nil)` still pointed at
-    /// yesterday's scored row, so the widget/wrist/Live Activity showed the older day while Today had moved
-    /// on. The `$0.day < carriedKey` bound (`carriedKey` = today's own key) mirrors
-    /// `TodayView.lastScoredRecoveryDay` + its #547 future-day guard, so a stale or stray future-dated
-    /// scored row can never re-surface AS today.
-    nonisolated static func widgetAnchor(days: [DailyMetric], logicalKey: String, localKey: String) -> DailyMetric? {
-        let todayRow = resolveToday(days: days, logicalKey: logicalKey, localKey: localKey)
-        if todayRow?.recovery != nil { return todayRow }
-        let carriedKey = todayRow?.day ?? logicalKey
-        return days.last(where: { $0.recovery != nil && $0.day < carriedKey })
-    }
-
-    /// Live-clock convenience over the pure `widgetAnchor`: resolves the anchor for `now` (defaults to the
-    /// current instant) so every surface's call site reads as one line and can never partially re-derive
-    /// the keys and drift. Inherits `Repository`'s MainActor isolation (like the `today` computed var)
-    /// because it reads the MainActor-isolated `logicalDayKey` / `localDayKey`; every caller (the widget
-    /// publish, the watch snapshot build, the Live Activity onReceive closures) already runs on the
-    /// MainActor. Tests call the pure 3-arg overload above instead.
-    static func widgetAnchor(days: [DailyMetric], now: Date = Date()) -> DailyMetric? {
-        widgetAnchor(days: days, logicalKey: logicalDayKey(now), localKey: localDayKey(now))
-    }
-
-    /// The recovery-INDEPENDENT overnight-vitals carry (the durable fix for the v8 Today rollover blank):
-    /// the freshest strictly-prior day that recorded any of HRV / resting HR / respiratory, so the recovery
-    /// VITALS keep reading through the post-04:00 window before tonight's sleep is scored, WITHOUT being
-    /// gated on the prior night's recovery (a night with real HRV/RHR but null recovery is a valid source
-    /// here, unlike `widgetAnchor`/`lastScoredRecoveryDay`). It is only the fallback — call sites read each
-    /// vital today-first (`displayDay?.field ?? vitalsDay?.field`), so today's own value always wins.
-    ///
-    /// `todayKey` is the future-clock-safe today key — the LATER of the logical/local day key, exactly like
-    /// `widgetAnchor`'s `carriedKey` — so a device whose local calendar has already ticked past the logical
-    /// day still bounds the carry at true "today" and can't pick up today's own still-forming row. The pure
-    /// filter lives on `DailyMetric` (package-side, unit-tested headlessly via `swift test`). Strictly a
-    /// vitals selector: it must NEVER feed Charge/Effort/Rest or any recovery/strain-derived surface.
-    static func lastVitalsDay(days: [DailyMetric], now: Date = Date()) -> DailyMetric? {
-        lastVitalsDay(days: days, todayKey: max(logicalDayKey(now), localDayKey(now)))
-    }
-
-    /// Explicit-`todayKey` overload for call sites that already hold the resolved today key (e.g. Today,
-    /// which passes `displayDay?.day ?? selectedDayKey`). Forwards to the pure package selector. Pass the
-    /// future-clock-safe key (the later of logical/local) so the `< todayKey` bound is honest.
-    nonisolated static func lastVitalsDay(days: [DailyMetric], todayKey: String) -> DailyMetric? {
-        DailyMetric.lastVitalsDay(days: days, todayKey: todayKey)
-    }
     /// The trailing 7 CALENDAR days ending today (for the week strip), oldest→newest , not the last 7
     /// stored rows, which on a stale import were old data. ISO yyyy-MM-dd compares chronologically.
     var week: [DailyMetric] {
@@ -473,40 +423,27 @@ final class Repository: ObservableObject {
 
     private func ensureStore() async -> WhoopStore? {
         if let store { return store }
-        // SINGLE-FLIGHT (measured 2026-07-01 on a 5M-row DB): several screens ask for the store at once
-        // on launch (RootView refresh, AppModel init, exploreSeries). ensureStore is async and `store`
-        // is not set until after the `await WhoopStore(path:)` below, so without this guard every caller
-        // races past the `if let store` check while the others are awaiting the open, and they ALL open a
-        // fresh connection and re-run quarantineIncompatibleDatabase (a thundering herd of DB opens on a
-        // large library at the worst moment). Cache the in-flight open Task so concurrent callers join it.
-        if let storeOpenTask { return await storeOpenTask.value }
-        let task = Task { [deviceId] () -> WhoopStore? in
-            // Don't swallow the open failure with `try?` (#222): an import-time open failure (e.g. the iOS
-            // data-protected store while the device is locked) was previously invisible, surfacing only as
-            // a generic "Couldn't open the local store." Log the real error so the cause is diagnosable.
-            let path: String
-            do {
-                path = try StorePaths.defaultDatabasePath()
-            } catch {
-                NSLog("WhoopStore: ensureStore FAILED resolving DB path: \(error)")
-                return nil
-            }
-            let s: WhoopStore
-            do {
-                s = try await WhoopStore(path: path)
-            } catch {
-                let ns = error as NSError
-                NSLog("WhoopStore: ensureStore FAILED opening store: \(ns.domain) code=\(ns.code): \(ns.localizedDescription)")
-                return nil
-            }
-            try? await s.upsertDevice(id: deviceId, mac: nil, name: "WHOOP")
-            return s
+        // Don't swallow the open failure with `try?` (#222): an import-time open failure (e.g. the iOS
+        // data-protected store while the device is locked) was previously invisible, surfacing only as a
+        // generic "Couldn't open the local store." Log the real error so the cause is diagnosable.
+        let path: String
+        do {
+            path = try StorePaths.defaultDatabasePath()
+        } catch {
+            NSLog("WhoopStore: ensureStore FAILED resolving DB path , \(error)")
+            return nil
         }
-        storeOpenTask = task
-        let opened = await task.value
-        if let opened { store = opened }
-        storeOpenTask = nil
-        return opened
+        let s: WhoopStore
+        do {
+            s = try await WhoopStore(path: path)
+        } catch {
+            let ns = error as NSError
+            NSLog("WhoopStore: ensureStore FAILED opening store , \(ns.domain) code=\(ns.code): \(ns.localizedDescription)")
+            return nil
+        }
+        try? await s.upsertDevice(id: deviceId, mac: nil, name: "WHOOP")
+        store = s
+        return s
     }
 
     /// Expose the shared store handle (used by the importer to persist mapped rows).
@@ -523,16 +460,19 @@ final class Repository: ObservableObject {
     func dataVolumeSnapshot() async -> DataVolume? {
         guard let store = await ensureStore() else { return nil }
         let dbRows = (try? await store.storageStats().decodedRows) ?? 0
-        // Imported daily-metric rows live under the active strap id (computed scores are merged UNDER them
-        // from `computedDeviceId`). A wide day range covers the full local-history span an import can carry.
-        let imported = (try? await store.dailyMetrics(deviceId: deviceId, from: "0000-01-01", to: "9999-12-31")) ?? []
+        // Imported daily-metric rows live under the UNION of the active strap + the canonical "my-whoop"
+        // (computed scores are merged UNDER them from the computed siblings). A wide day range covers the
+        // full local-history span an import can carry. Union-deduped per day so a re-add's history still counts.
+        let imported = await unionDailyMetrics(store: store, from: "0000-01-01", to: "9999-12-31")
         // Whole recordable epoch in unix seconds [0, ~2^31) so every recorded workout row is counted.
-        let workouts = (try? await store.workouts(deviceId: deviceId, from: 0, to: 4_102_444_800, limit: 1_000_000)) ?? []
+        var workouts: [WorkoutRow] = []
+        for id in importedReadIds { workouts += (try? await store.workouts(deviceId: id, from: 0, to: 4_102_444_800, limit: 1_000_000)) ?? [] }
+        workouts = Self.dedupWorkoutsByNaturalKey(workouts)
         // lastRenderRows = the size of the merged DAILY set the dashboard list/charts actually render: the
         // union of distinct days across the three daily sources (imported strap + on-device computed + Apple)
         // over the full local-history window. This is the read-set whose size drives the post-import list/
         // chart lag (#797) - so the trace pairs frame stats with "how many rows it was rendering over".
-        let computed = (try? await store.dailyMetrics(deviceId: computedDeviceId, from: "0000-01-01", to: "9999-12-31")) ?? []
+        let computed = await unionComputedDailyMetrics(store: store, from: "0000-01-01", to: "9999-12-31")
         let apple = (try? await store.dailyMetrics(deviceId: Self.appleHealthSource, from: "0000-01-01", to: "9999-12-31")) ?? []
         var renderDays = Set<String>()
         for m in imported { renderDays.insert(m.day) }
@@ -571,7 +511,7 @@ final class Repository: ObservableObject {
     /// ran on the MAIN actor over thousands of rows, and (2) `refreshSeq` bumped UNCONDITIONALLY, so every
     /// bump re-fired `TodayView.loadAll()` (~28 sequential reads + 28 @State writes) even when nothing
     /// changed. Now the sorts run in a detached task and the merged result is DIFFED against the current
-    /// caches — when nothing changed we skip BOTH the re-publish and the `refreshSeq` bump, so the redundant
+    /// caches , when nothing changed we skip BOTH the re-publish and the `refreshSeq` bump, so the redundant
     /// tail refreshes don't each detonate a full Today reload. The "one consistent publish per refresh"
     /// guarantee is kept: on a real change every prop + the seq are assigned in ONE main-actor batch.
     /// Monotonic ordering token (#review): refresh() now suspends on an off-actor merge between the store
@@ -602,10 +542,10 @@ final class Repository: ObservableObject {
 
         // Export-verbatim sleep figures (long-format metricSeries rows from WhoopImporter).
         // SleepView prefers these per day over its APPROXIMATE recomputations.
-        let perf = (try? await store.metricSeries(deviceId: deviceId, key: "sleep_performance", from: fromDay, to: toDay)) ?? []
-        let cons = (try? await store.metricSeries(deviceId: deviceId, key: "sleep_consistency", from: fromDay, to: toDay)) ?? []
-        let need = (try? await store.metricSeries(deviceId: deviceId, key: "sleep_need_min", from: fromDay, to: toDay)) ?? []
-        let debt = (try? await store.metricSeries(deviceId: deviceId, key: "sleep_debt_min", from: fromDay, to: toDay)) ?? []
+        let perf = await unionMetricSeries(store: store, key: "sleep_performance", from: fromDay, to: toDay)
+        let cons = await unionMetricSeries(store: store, key: "sleep_consistency", from: fromDay, to: toDay)
+        let need = await unionMetricSeries(store: store, key: "sleep_need_min", from: fromDay, to: toDay)
+        let debt = await unionMetricSeries(store: store, key: "sleep_debt_min", from: fromDay, to: toDay)
 
         // Merge + sort OFF the main actor (FIX 3): the figures build, the two O(n log n) daily/sleep merges,
         // the source-row sort, and the freshness counts are all pure over the rows just read, so they run in
@@ -635,7 +575,7 @@ final class Repository: ObservableObject {
         guard myGen == refreshGen else { return }
 
         // DIFF before publishing (FIX 3): if this refresh produced byte-identical caches AND we've already
-        // loaded once, skip the re-publish and the `refreshSeq` bump entirely — assigning an equal value to
+        // loaded once, skip the re-publish and the `refreshSeq` bump entirely , assigning an equal value to
         // an @Published prop still fires objectWillChange, so the skip must cover the assignments too. This
         // is what stops the analyze-tail's burst of refresh() calls each re-firing TodayView.loadAll().
         let unchanged = loaded
@@ -798,39 +738,6 @@ final class Repository: ObservableObject {
         return byStart.values.sorted { $0.ts < $1.ts }
     }
 
-    /// The latest (greatest-ts) non-nil @63 activity class over `[from, to]`, read across the active strap +
-    /// canonical UNION (`importedReadIds`), for the Steps tile icon (#316 / @63). A re-added strap banks its
-    /// LIVE step samples (which carry `activityClass`) under its OWN fresh id via the Collector, exactly like
-    /// HR, so a read pinned to the canonical "my-whoop" would return nothing and the tile icon would vanish for
-    /// a re-added strap (the #904/#908 family). Reading the union keeps the icon whichever id the samples
-    /// landed under; a single-device install reads one id (byte-identical). Ties on ts favour the active strap
-    /// (its list is scanned first by `latestActivityClass`).
-    func stepActivityClassLatest(from: Int, to: Int) async -> Int? {
-        guard let store = await ensureStore() else { return nil }
-        var perId: [[StepSample]] = []
-        for id in importedReadIds {   // active strap FIRST so it wins a ts tie
-            perId.append((try? await store.stepSamples(deviceId: id, from: from, to: to, limit: 200_000)) ?? [])
-        }
-        return Self.latestActivityClass(perId)
-    }
-
-    /// Pure pick of the latest classed activity across the union's per-id step lists: the non-nil
-    /// `activityClass` on the sample with the greatest ts, resolving a ts tie in favour of the FIRST list (the
-    /// active strap, mirroring the union's active-wins rule). Static + pure so it's unit-testable without a
-    /// store. A single non-empty list reduces to "last non-nil class in that list".
-    nonisolated static func latestActivityClass(_ perId: [[StepSample]]) -> Int? {
-        var bestTs = Int.min
-        var bestClass: Int? = nil
-        for list in perId {
-            for s in list where s.activityClass != nil {
-                // Strict `>` keeps the FIRST list's sample on an exact ts tie: earlier lists are scanned
-                // first, so a later list's equal-ts sample never overwrites the active strap's.
-                if s.ts > bestTs { bestTs = s.ts; bestClass = s.activityClass }
-            }
-        }
-        return bestClass
-    }
-
     func sleepSessions(from: Int, to: Int, limit: Int = 100) async -> [CachedSleepSession] {
         guard let store = await ensureStore() else { return [] }
         return await unionSleepSessions(store: store, from: from, to: to, limit: limit)
@@ -956,41 +863,28 @@ final class Repository: ObservableObject {
         await refresh()
     }
 
-    /// Delete ONE sleep session: the `editSleepTimes` path minus the re-stage/re-insert, so the user can
+    /// Delete ONE sleep session , the `editSleepTimes` path minus the re-stage/re-insert, so the user can
     /// clear a misread or spurious night and the day recomputes as if it were never recorded (#68; Android
-    /// parity `WhoopRepository.deleteSleepSession`). `detectedStartTs` is the immutable detected key
+    /// parity , `WhoopRepository.deleteSleepSession`). `detectedStartTs` is the immutable detected key
     /// (`startTs`); `endTs` is the night's span, recorded in the tombstone so the engine's overlap test
     /// suppresses a re-detected onset that drifts second-to-second.
     ///
     /// Two durable effects, mirroring the workout-dismiss path:
-    ///  1. delete the row from whichever namespace OWNS it: try the computed source first, fall back to
+    ///  1. delete the row from whichever namespace OWNS it , try the computed source first, fall back to
     ///     the imported `deviceId` only when no computed row matched, exactly as `editSleepTimes` applies
     ///     its edit (the merged session list carries no source deviceId, so we resolve the owner here and
     ///     never delete a coincidental same-startTs row in the other namespace);
     ///  2. persist a `dismissedSleep` span in UserDefaults so the next `analyzeRecent` re-detection doesn't
-    ///     simply regenerate the night: the engine's sleep guard now skips any re-detected session
+    ///     simply regenerate the night , the engine's sleep guard now skips any re-detected session
     ///     overlapping a dismissed span (just as the dismissed-WORKOUT spans hide a re-derived bout).
     /// Refreshes so the hero re-reads without the deleted night immediately.
-    /// Returns the snapshot needed to UNDO the delete (the deleted row + which namespace owned it), or nil
-    /// when no row matched. #65: a DETECTED night is tombstoned so `analyzeRecent` does not silently
-    /// re-detect + re-insert it; a user-created/edited (`userEdited`) night is deleted WITHOUT a tombstone
-    /// (it is never re-detected, so it needs no suppression). The undo re-inserts the snapshot into its
-    /// ORIGINAL namespace and lifts the tombstone.
-    @discardableResult
-    func deleteSleepSession(detectedStartTs: Int, endTs: Int) async -> SleepDeletionSnapshot? {
-        guard let store = await ensureStore() else { return nil }
-        // Snapshot the owning row BEFORE deleting, resolving the owner exactly as the delete does below:
-        // computed source first, imported deviceId as the fallback. A one-second-wide window around the
-        // immutable detected key uniquely identifies the row (the key never moves).
-        let snapshot = await ownedSleepRowSnapshot(store: store, detectedStartTs: detectedStartTs)
-        // Record the durable tombstone ONLY for a DETECTED night. A `userEdited` row (a hand-corrected
-        // night or a manually-added nap) is never re-detected, so suppressing its window would needlessly
-        // block a real future night that happens to overlap it.
-        if DismissedSleepSpans.writesTombstoneOnDelete(userEdited: snapshot?.session.userEdited ?? false) {
-            dismissedSleepSpans = DismissedSleepSpans.adding(startTs: detectedStartTs, endTs: endTs,
-                                                             to: dismissedSleepSpans)
-        }
-        // Delete from the namespace that actually owns the row: computed first, imported as a fallback.
+    func deleteSleepSession(detectedStartTs: Int, endTs: Int) async {
+        guard let store = await ensureStore() else { return }
+        // Record the durable tombstone first (idempotent) so a delete that races a recompute still wins.
+        var spans = dismissedSleepSpans
+        let token = "\(detectedStartTs):\(endTs)"
+        if !spans.contains(token) { spans.append(token); dismissedSleepSpans = spans }
+        // Delete from the namespace that actually owns the row , computed first, imported as a fallback.
         let computedDeleted = (try? await store.deleteSleepSession(
             deviceId: computedDeviceId, startTs: detectedStartTs)) ?? 0
         if computedDeleted == 0 {
@@ -1073,21 +967,6 @@ final class Repository: ObservableObject {
     /// entries are dropped so a corrupt value can never hide everything (mirrors `WorkoutSource`'s parser).
     func dismissedSleepWindows() -> [(start: Int, end: Int)] {
         DismissedSleepSpans.windows(from: dismissedSleepSpans)
-    }
-
-    /// The user's deleted-sleep windows for the "Deleted sleep windows" management list (#65 escape hatch):
-    /// each with its parsed window so the UI can render "d MMM, HH:mm-HH:mm" + an "Allow re-detection"
-    /// action. Ordered newest-first by end-time.
-    func dismissedSleepManagementWindows() -> [(start: Int, end: Int)] {
-        dismissedSleepWindows().sorted { $0.end > $1.end }
-    }
-
-    /// Remove a tombstone by its window (#65 "Allow re-detection" / expiry escape hatch): the night
-    /// regenerates from raw on the next `analyzeRecent` for a computed night. Imported nights cannot be
-    /// re-created (there is no raw to re-derive); the caller shows that honest caption.
-    func allowSleepReDetection(startTs: Int, endTs: Int) async {
-        dismissedSleepSpans = DismissedSleepSpans.removing(startTs: startTs, endTs: endTs,
-                                                           from: dismissedSleepSpans)
     }
 
     /// Manually ADD a missed sleep session , typically a daytime NAP the detector didn't pick up (#508).
@@ -1204,17 +1083,11 @@ final class Repository: ObservableObject {
     /// When `source` is the canonical WHOOP id, UNION the active strap so a series stored under a re-added
     /// strap's id ("whoop-<uuid>") still surfaces alongside the canonical history (deduped per day, active
     /// strap wins). Other sources (apple-health / xiaomi-band / lab-book) read that source verbatim.
-    ///
-    /// #833/v7.7.2: `fullHistory` is a full-range sentinel. When true the read spans the whole recordable
-    /// epoch ("0000-01-01" ... "9999-12-31", the same literals `dataVolumeSnapshot` uses) REGARDLESS of
-    /// `days`; when false (the default) `days` is honoured exactly as before, so every existing caller (all
-    /// default `fullHistory: false`, keep `days: 4000`) is byte-identical. The per-source pages window their
-    /// genuine reloads with `days` and force full range only for their ALL view via this flag.
-    func series(key: String, source: String, days: Int = 4000, fullHistory: Bool = false) async -> [(day: String, value: Double)] {
+    func series(key: String, source: String, days: Int = 4000) async -> [(day: String, value: Double)] {
         guard let store = await ensureStore() else { return [] }
         let now = Date()
-        let from = fullHistory ? "0000-01-01" : Self.dayString(now.addingTimeInterval(-Double(days) * 86_400))
-        let to = fullHistory ? "9999-12-31" : Self.dayString(now.addingTimeInterval(86_400))
+        let from = Self.dayString(now.addingTimeInterval(-Double(days) * 86_400))
+        let to = Self.dayString(now.addingTimeInterval(86_400))
         let pts: [MetricPoint]
         if source == canonicalDeviceId {
             pts = await unionMetricSeries(store: store, key: key, from: from, to: to)
@@ -1318,17 +1191,13 @@ final class Repository: ObservableObject {
             // Both HR paths COALESCE measured + ppgHrSample (#156) , preserved by delegating to the
             // store reads rather than re-querying. Day scale → SQL-aggregated buckets; zoomed-in → raw.
             if isRaw {
-                // Read each source's raw seconds (off the WhoopStore actor), then hand the union to the
-                // pure helper on a utility task so the dedup + sort + map (up to 200k 1 Hz rows) runs OFF
-                // the main actor and can't beach-ball a dense day. Mirrors `restageFromRaw`.
-                var perId: [[HRSample]] = []
+                var byTs: [Int: HRSample] = [:]
                 for id in unionIds {
-                    perId.append((try? await store.hrSamples(deviceId: id, from: from, to: to, limit: 200_000)) ?? [])
+                    for s in (try? await store.hrSamples(deviceId: id, from: from, to: to, limit: 200_000)) ?? [] where byTs[s.ts] == nil { byTs[s.ts] = s }
                 }
-                let points = await Task.detached(priority: .utility) {
-                    Self.dedupSortRawHr(perId)
-                }.value
-                return TimelineSeries(points: points, isRaw: true, bucketSeconds: 1)
+                return TimelineSeries(points: byTs.values.sorted { $0.ts < $1.ts }.map {
+                    TrendPoint(date: Date(timeIntervalSince1970: TimeInterval($0.ts)), value: Double($0.bpm))
+                }, isRaw: true, bucketSeconds: 1)
             }
             var byStart: [Int: HRBucket] = [:]
             for id in unionIds {
@@ -1340,24 +1209,20 @@ final class Repository: ObservableObject {
         }
 
         // Non-HR streams: read raw rows (these tables are far sparser than 1 Hz HR, so a day's worth is
-        // safe to load) and, when zoomed out, downsample to the bucket grid for a clean line. The reads
-        // run here (each `timelineRawMetric` awaits the store actor); the dedup + sort + downsample over
-        // the union is handed to a utility task so it runs OFF the main actor on a dense window. Mirrors
-        // `restageFromRaw`.
-        // #938: resolve each source id's strap family ONCE (skin-temp raw→°C is family-specific: 5/MG
-        // centidegrees vs a 4.0 v24 raw ADC). Cheap registry snapshot; a positively-identified 4.0 maps to
-        // `.whoop4`, everything else (5/MG, imports, unknown) to `.whoop5` — the prior /100 behaviour.
-        let familyById = Self.skinTempFamilies(store: store, ids: unionIds)
-        var perId: [[TrendPoint]] = []
+        // safe to load) and, when zoomed out, downsample to the bucket grid in-process for a clean line.
+        var raw: [TrendPoint] = []
+        var seenTs = Set<Int>()
         for id in unionIds {
-            perId.append(await timelineRawMetric(metric: metric, store: store, source: id,
-                                                 family: familyById[id] ?? .whoop5, from: from, to: to))
+            for p in await timelineRawMetric(metric: metric, store: store, source: id, from: from, to: to) {
+                let ts = Int(p.date.timeIntervalSince1970)
+                if seenTs.insert(ts).inserted { raw.append(p) }
+            }
         }
-        let points = await Task.detached(priority: .utility) {
-            Self.dedupSortDownsampleRaw(perId, isRaw: isRaw, bucketSeconds: bucket)
-        }.value
-        guard !points.isEmpty else { return TimelineSeries(points: [], isRaw: isRaw, bucketSeconds: bucket) }
-        return TimelineSeries(points: points, isRaw: isRaw, bucketSeconds: isRaw ? 1 : bucket)
+        raw.sort { $0.date < $1.date }
+        guard !raw.isEmpty else { return TimelineSeries(points: [], isRaw: isRaw, bucketSeconds: bucket) }
+        if isRaw { return TimelineSeries(points: raw, isRaw: true, bucketSeconds: 1) }
+        return TimelineSeries(points: Self.downsampleToBuckets(raw, bucketSeconds: bucket),
+                              isRaw: false, bucketSeconds: bucket)
     }
 
     /// Map each device id to the strap family that wrote its rows (#938), for the family-aware skin-temp
@@ -1764,17 +1629,6 @@ final class Repository: ObservableObject {
                           uniquingKeysWith: { _, last in last })
     }
 
-    /// One day's native numeric values (question → value) for the logging card's numeric fields.
-    /// Only rows that carry a numericValue appear; a plain yes/no answer is absent.
-    func nativeJournalNumeric(day: String) async -> [String: Double] {
-        guard let store = await ensureStore() else { return [:] }
-        let rows = (try? await store.journalEntries(deviceId: Self.journalDeviceId,
-                                                    from: day, to: day)) ?? []
-        var out: [String: Double] = [:]
-        for r in rows { if let v = r.numericValue { out[r.question] = v } }
-        return out
-    }
-
     /// Union; the NATIVE row wins per (day, question) , the in-app answer is the user's most recent
     /// explicit action and stays editable, unlike the immutable imported history.
     nonisolated static func mergeJournal(imported: [JournalEntry], native: [JournalEntry]) -> [JournalEntry] {
@@ -1790,31 +1644,6 @@ final class Repository: ObservableObject {
         _ = try? await store.upsertJournal(
             [JournalEntry(day: day, question: question, answeredYes: answeredYes, notes: notes)],
             deviceId: Self.journalDeviceId)
-    }
-
-    /// Write one native NUMERIC answer (#322): stores the value AND answeredYes=true, so the existing
-    /// BehaviorInsights with/without split treats a numeric log as "behaviour occurred" unchanged,
-    /// while the value is carried for dose-response. Day per the importer's wake-day convention.
-    func saveJournalNumeric(day: String, question: String, value: Double, notes: String? = nil) async {
-        guard let store = await ensureStore() else { return }
-        _ = try? await store.upsertJournal(
-            [JournalEntry(day: day, question: question, answeredYes: true, notes: notes,
-                          numericValue: value)],
-            deviceId: Self.journalDeviceId)
-    }
-
-    /// Per-question numeric series (question → [day: value]) over the imported ∪ native union, native
-    /// winning per (day, question). Only rows that carry a numericValue contribute, so a numeric
-    /// journal item ("caffeine mg", "alcohol units") becomes a daily series the effect ranker can
-    /// consume the same way it consumes any metric series. Behaviours logged only as yes/no never
-    /// appear here (nil numericValue), so this is additive and never perturbs the boolean effects.
-    func numericJournalSeries() async -> [String: [String: Double]] {
-        let entries = await journalEntries()
-        var out: [String: [String: Double]] = [:]
-        for e in entries {
-            if let v = e.numericValue { out[e.question, default: [:]][e.day] = v }
-        }
-        return out
     }
 
     /// Clear one native answer (never touches imported rows , scoped to the dedicated source id).
@@ -2077,70 +1906,6 @@ final class Repository: ObservableObject {
                                             from: row.startTs, to: row.startTs)
     }
 
-    /// #64: merge two-or-more overlapping / adjacent MANUAL or DETECTED sessions into ONE manual session
-    /// (`merged`, built by the pure `WorkoutMerge.merge`), then retire the originals. Imported history is
-    /// NEVER passed here (the caller gates on `WorkoutMerge.canMerge`, and this only writes the manual-row
-    /// path), so the imported-read-only invariant holds. Sequence:
-    ///   1. re-key at most one GPS route onto the merged natural key (the longest, matching #10), dropping
-    ///      the others so no route is orphaned;
-    ///   2. save the merged row under the strap id (the manual path);
-    ///   3. per original: a DETECTED bout is durably dismissed (so a re-detect can't resurrect it), a
-    ///      MANUAL row is deleted by natural key, BUT never touch a source that equals the merged row's
-    ///      own natural key (a detected original that shares the merged start/sport would otherwise dismiss
-    ///      a span the merged row now occupies).
-    /// The caller runs `analyzeRecent` (rescores the merged row's strain from the strap HR, the #598
-    /// pattern) + reloads afterwards.
-    func mergeWorkouts(_ rows: [WorkoutRow], into merged: WorkoutRow) async {
-        guard rows.count >= 2 else { return }
-        // Pick the richest route to carry onto the merged key BEFORE deleting the originals (the DB write
-        // below doesn't drop routes, so we read + move them explicitly). Keep the longest polyline.
-        var bestRoute: (route: WorkoutRoute, startTs: Int, sport: String)?
-        for r in rows {
-            guard let route = RouteStore.load(startTs: r.startTs, sport: r.sport) else { continue }
-            if bestRoute == nil || route.polyline.count > bestRoute!.route.polyline.count {
-                bestRoute = (route, r.startTs, r.sport)
-            }
-        }
-
-        // Save the merged manual row.
-        await saveManualWorkout(merged)
-
-        // Retire each original. Skip any row whose natural key matches the merged row's, so we never
-        // dismiss/delete the span the merged row now owns.
-        for r in rows where !(r.startTs == merged.startTs && r.sport == merged.sport) {
-            switch WorkoutSource.classify(r.source) {
-            case .detected: await dismissDetected(r)
-            case .manual:   await deleteWorkout(r)
-            case .whoop, .apple, .lifting, .activityFile:
-                // Defensive: canMerge already excludes imported rows; never rewrite imported history.
-                continue
-            }
-            // Drop each original's route unless it's the one we're re-keeping onto the merged key.
-            if !(bestRoute?.startTs == r.startTs && bestRoute?.sport == r.sport) {
-                RouteStore.remove(startTs: r.startTs, sport: r.sport)
-            }
-        }
-
-        // Move the kept route onto the merged natural key, then drop it from the old key.
-        if let best = bestRoute, !(best.startTs == merged.startTs && best.sport == merged.sport) {
-            RouteStore.store(best.route, startTs: merged.startTs, sport: merged.sport)
-            RouteStore.remove(startTs: best.startTs, sport: best.sport)
-        }
-    }
-
-    /// #64: bulk-delete the selected sessions, routing per class exactly like the single-row path
-    /// (detected → durable dismiss, manual → delete). Imported rows are never selectable, so never reach
-    /// here. The caller reloads afterwards.
-    func bulkDeleteWorkouts(_ rows: [WorkoutRow]) async {
-        for r in rows {
-            switch WorkoutSource.classify(r.source) {
-            case .detected: await dismissDetected(r)
-            case .manual:   await deleteWorkout(r)
-            case .whoop, .apple, .lifting, .activityFile: continue
-            }
-        }
-    }
-
     // MARK: - Auto-detect workouts (opt-in MVP) , the "Looks like a workout?" Today prompt
     //
     // Pure read + suggestion path for the opt-in `AutoWorkoutDetector`. This is SEPARATE from the
@@ -2302,61 +2067,6 @@ final class Repository: ObservableObject {
             deviceId: "apple-health",
             from: Self.dayString(now.addingTimeInterval(-Double(days) * 86_400)),
             to: Self.dayString(now.addingTimeInterval(86_400)))) ?? []
-    }
-
-    /// #833/v7.7.2 (Apple Health per-source freeze): the SHARED heavy-load seam behind `AppleHealthView.load()`.
-    /// It owns the cache short-circuit, the DEBUG fire tally, the whole-history store reads, and the write-back,
-    /// so the freeze fix lives in ONE testable place instead of the view's `@State` (which can't be driven
-    /// headlessly). The view calls this then copies the returned snapshot into its `@State`; the regression test
-    /// calls it twice at an unchanged seq and asserts the second call short-circuited.
-    ///
-    /// When `allowCache` is set AND the live state is unchanged (`appleHealthLoadedSeq == refreshSeq` AND the
-    /// same local dayKey) AND a snapshot exists, it RESTORES that snapshot with no store queries and does NOT
-    /// bump the fire tally, that same-state re-mount is exactly the cold-mount the freeze fix must absorb. Any
-    /// other call runs the genuine full read (bumping the tally AFTER the short-circuit), snapshots it onto the
-    /// long-lived repo keyed by the seq + dayKey it loaded for, and returns it. (The whole class is `@MainActor`,
-    /// so this seam is main-actor isolated like every other read facade here.)
-    func performAppleHealthLoad(seriesKeys: [String], allowCache: Bool) async -> AppleHealthLoadCache {
-        // #833/v7.7.2: same-state re-mount → restore the prior snapshot (no store queries), which is the freeze
-        // fix. The dayKey guard mirrors the `.task(id:)` key so a day rollover still re-loads at an unchanged seq.
-        if allowCache,
-           appleHealthLoadedSeq == refreshSeq,
-           appleHealthLoadedDayKey == Repository.localDayKey(Date()),
-           let cached = appleHealthCache {
-            return cached
-        }
-
-        #if DEBUG
-        // v7.7.2 regression guard: count only genuine heavy loads (the cache restore above returned BEFORE this
-        // and must not increment it).
-        loadFireCounts["appleHealth", default: 0] += 1
-        #endif
-
-        async let rows = appleDailyRows()
-        async let workouts = workoutRows()
-
-        // The per-source page's data contract: ALL history is loaded ONCE and the range control windows it
-        // client-side, anchored to the latest data point (not "now"). The client-side widen therefore needs the
-        // WHOLE series in hand, so the fetch forces the full recordable epoch via `fullHistory` rather than a
-        // `days` window that "now"-anchored windowing could truncate below the user's latest-point-relative ALL
-        // view. `days` stays at its 4000 default but is IGNORED while `fullHistory` is true.
-        var fetched: [String: [(day: String, value: Double)]] = [:]
-        for key in seriesKeys {
-            fetched[key] = await series(key: key, source: "apple-health", days: 4000, fullHistory: true)
-        }
-
-        let loadedRows = await rows
-        let appleWorkouts = await workouts.filter { WorkoutSource.isAppleHealth($0.source) }
-
-        let snapshot = AppleHealthLoadCache(appleRows: loadedRows.sorted { $0.day < $1.day },
-                                            workoutCount: appleWorkouts.count,
-                                            series: fetched)
-        // #833/v7.7.2: snapshot what we just read onto the long-lived repo, keyed by the seq + dayKey we loaded
-        // for, so a later same-state re-mount restores it in-memory instead of re-querying.
-        appleHealthCache = snapshot
-        appleHealthLoadedSeq = refreshSeq
-        appleHealthLoadedDayKey = Repository.localDayKey(Date())
-        return snapshot
     }
 
     /// Shared formatter , created once. Hot read path (called per series window / refresh);
