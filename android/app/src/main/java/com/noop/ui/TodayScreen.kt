@@ -36,6 +36,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.BatteryUnknown
 import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Functions
@@ -83,15 +85,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChanged
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculateCentroid
-import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -954,6 +948,23 @@ fun TodayScreen(
         )
     }
 
+    // #817 - horizontal swipe to change day, alongside the header chevrons. `detectHorizontalDragGestures`
+    // only claims HORIZONTAL drags, so the LazyColumn keeps its vertical scroll; we accumulate the drag and
+    // resolve the day ONCE on lift via the pure `dayNavSwipeTarget` (rightward = older, leftward = newer,
+    // clamped at today). The threshold is density-scaled from DAY_NAV_SWIPE_THRESHOLD_DP so a small wobble
+    // during a scroll doesn't flip the day. Mirrors the iOS day-nav swipe lane.
+    val swipeThresholdPx = with(LocalDensity.current) { DAY_NAV_SWIPE_THRESHOLD_DP.dp.toPx() }
+    val daySwipeModifier = Modifier.pointerInput(Unit) {
+        var accumulatedX = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { accumulatedX = 0f },
+            onDragEnd = {
+                selectedDayOffset = dayNavSwipeTarget(selectedDayOffset, accumulatedX, swipeThresholdPx)
+            },
+            onHorizontalDrag = { _, dragAmount -> accumulatedX += dragAmount },
+        )
+    }
+
     LazyScreenScaffold(
         modifier = daySwipeModifier,
         // title = null suppresses the big scaffold header (the nullable-title path); the compact
@@ -1008,7 +1019,8 @@ fun TodayScreen(
                 dayTitle = dayTitle,
                 humanDate = humanDate,
                 selectedDay = selectedDay,
-                batteryPct = if (liveSnap.connected) liveSnap.batteryPct else null,
+                selectedOffset = selectedDayOffset,
+                recordingState = headerRecordingState,
                 onPickDay = { offset -> selectedDayOffset = offset },
                 onSupport = onSupport,
                 onQuickActions = onQuickActions,
@@ -1832,6 +1844,14 @@ internal fun launchDayOffset(
     return 0
 }
 
+// MARK: - Day navigation (#817) - chevron arrows + horizontal swipe, iOS parity
+//
+// `selectedDayOffset` is days-back-from-today (0 = today, 1 = yesterday, …). The header chevrons and a
+// horizontal swipe across the dashboard both move it: older increments the offset (no upper bound - you
+// can browse arbitrarily far back), newer decrements it but is CLAMPED at 0 so a future day can never be
+// selected. These pure helpers hold that clamp so it's covered by a JVM test and shared by both the
+// arrow taps and the swipe handler, matching the iOS DayNavBar's `canGoNewer` / `selectedOffset ± 1`.
+
 /** The offset for one step toward an OLDER day (previous). Unbounded above - history runs as far back as
  *  the data does. */
 internal fun dayNavOlder(selectedOffset: Int): Int = selectedOffset + 1
@@ -1859,21 +1879,18 @@ internal fun dayNavSwipeTarget(selectedOffset: Int, dragX: Float, thresholdPx: F
     else -> dayNavNewer(selectedOffset)
 }
 
-// MARK: - Liquid Today header (iOS LiquidTodayView.scene parity)
-//
-// A STRUCTURAL rebuild to mirror the iOS liquid Today header element-for-element (NOT the old numeric-date +
-// recording-light + bell header). LEFT: a tappable title block — the big rounded-bold day title over a human
-// date line ("Friday, 3 July"), tap opens the day picker. RIGHT: exactly the iOS four controls, in order —
-// a filled HEART (→ Support), the PROFILE AVATAR (→ Settings), a "+" ADD button (→ quick actions), and the
-// strap BATTERY RING (→ Devices). Each ~34dp, spacing ~8dp. There is no recording light and no bell here;
-// iOS's Today header has neither, and the Updates inbox is relocated into the "+" quick-actions sheet.
+/** The full date subtitle under the large title, e.g. "Tuesday, 23 June" — mirrors iOS's
+ *  weekday().day().month() stamp so the header shows the explicit day the data belongs to. */
+private fun headerFullDate(selectedDay: LocalDate): String =
+    selectedDay.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.US))
 
 @Composable
 private fun LiquidTodayHeader(
     dayTitle: String,
     humanDate: String,
     selectedDay: LocalDate,
-    batteryPct: Double?,
+    selectedOffset: Int,
+    recordingState: RecordingState?,
     onPickDay: (Int) -> Unit,
     onSupport: () -> Unit,
     onQuickActions: () -> Unit,
@@ -1916,9 +1933,22 @@ private fun LiquidTodayHeader(
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // LEFT: the tappable title block — big rounded-bold day title over the human date line. Taps open the
-        // day picker; a horizontal swipe across the dashboard still changes the day. weight(1f) so the title
-        // claims the leading room and never pushes the trailing control cluster. Mirrors iOS's title Button.
+        // #817 - ◀ chevron: step one day OLDER. Unbounded back-navigation (no lower edge), mirroring the
+        // iOS DayNavBar "Previous day" chevron. A compact 28dp glyph so it sits flush against the large
+        // title without stealing the icon row's width.
+        IconButton(
+            onClick = { onPickDay(dayNavOlder(selectedOffset)) },
+            modifier = Modifier.size(28.dp),
+        ) {
+            Icon(
+                Icons.Filled.ChevronLeft,
+                contentDescription = "Previous day",
+                tint = Palette.accent,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+
+        // LEFT — the tappable large title ("Today ⌄") over the full date. Taps open the date picker.
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -1951,7 +1981,24 @@ private fun LiquidTodayHeader(
             )
         }
 
-        // RIGHT: the iOS four controls, in order — heart · avatar · + · battery ring. Each ~34dp, 8dp apart.
+        // #817 - ▶ chevron: step one day NEWER, DISABLED on today so a future day can't be selected
+        // (greyed glyph). Mirrors the iOS DayNavBar "Next day" chevron + its `canGoNewer` gate.
+        val canGoNewer = dayNavCanGoNewer(selectedOffset)
+        IconButton(
+            onClick = { if (canGoNewer) onPickDay(dayNavNewer(selectedOffset)) },
+            enabled = canGoNewer,
+            modifier = Modifier.size(28.dp),
+        ) {
+            Icon(
+                Icons.Filled.ChevronRight,
+                contentDescription = "Next day",
+                tint = if (canGoNewer) Palette.accent else Palette.textTertiary,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+
+        // RIGHT — the UNIFORM 36dp circular icon set: recording-status light · bell · + · avatar. All
+        // share Metrics.iconButton (36dp), matching iOS's uniform-size top-bar icons.
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
