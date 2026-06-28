@@ -105,7 +105,7 @@ fun TrendsScreen(vm: AppViewModel) {
 
     var range by remember { mutableStateOf(TrendsRange.Quarter) }
 
-    // #710 — browse previous weeks in the Week-in-review digest. 0 = the week containing today; each step
+    // #710 , browse previous weeks in the Week-in-review digest. 0 = the week containing today; each step
     // back is one Mon–Sun week earlier, clamped so it never runs past the earliest day we hold. The Trends
     // RANGE control above scopes the long charts; this only moves the weekly digest at the top.
     var weekOffset by remember { mutableStateOf(0) }
@@ -114,7 +114,7 @@ fun TrendsScreen(vm: AppViewModel) {
     val minWeekOffset = remember(days) { minWeekOffset(days) }
     LaunchedEffect(minWeekOffset) { weekOffset = weekOffset.coerceIn(minWeekOffset, 0) }
 
-    // Resolve each metric's window ONCE per composition and reuse below — mirrors the macOS resolve(_:)
+    // Resolve each metric's window ONCE per composition and reuse below , mirrors the macOS resolve(_:)
     // so caption / widened / points aren't recomputed per use. HOISTED above the lazy scaffold: these
     // are @Composable `remember` hooks, which can't run inside the LazyListScope content lambda. They're
     // cheap memoized resolves (no-ops over an empty `days`), so the empty branch below simply ignores
@@ -123,7 +123,7 @@ fun TrendsScreen(vm: AppViewModel) {
     val hrv = remember(days, range) { resolveMetric(days, range) { it.avgHrv } }
     val rhr = remember(days, range) { resolveMetric(days, range) { it.restingHr?.toDouble() } }
     val strain = remember(days, range) { resolveMetric(days, range) { it.strain } }
-    // Rest = the sleep_performance COMPOSITE (0–100) — the SAME metric the Today Rest score/tile and the
+    // Rest = the sleep_performance COMPOSITE (0–100) , the SAME metric the Today Rest score/tile and the
     // Sleep Rest-detail plot (#614 follow-up), NOT raw efficiency, which is a different number under the
     // same "Rest" label and made the Trends Rest graph disagree with the Today Rest score (#732).
     // sleep_performance is a metricSeries (imported-wins resolved), not a DailyMetric column, so fetch the
@@ -404,7 +404,7 @@ private fun WeekNavBar(weekOffset: Int, minWeekOffset: Int, onStep: (Int) -> Uni
     }
 }
 
-// MARK: - Week in review — the Charge / Effort / Rest trio in pip language
+// MARK: - Week in review , the Charge / Effort / Rest trio in pip language
 //
 // The three daily scores as NOOP pip rows over the resolved window: Charge (recovery, 0–100),
 // Effort (strain, shown on the WHOOP 0–21 / 0–100 scale per the unit toggle) and Rest (sleep
@@ -631,12 +631,7 @@ private fun ChartCard(
                         Text(subtitle, style = NoopType.footnote, color = Palette.textTertiary)
                     }
                 }
-                if (liquidHero && headlineValue != null) {
-                    // The one liquid accent on this screen: a small Charge vessel filled to the window
-                    // average, the value counting up over it (white, tabular, soft shadow, hit-transparent).
-                    // Same value + charge tint as the plain readout it replaces — the chart stays crisp.
-                    HeadlineVessel(value = headlineValue, tint = Palette.recoveryColor(headlineValue))
-                } else if (trailing != null) {
+                if (trailing != null) {
                     // Neutral 15pt readout (matches iOS TrendsView) , not the 22sp tinted figure.
                     Text(trailing, style = NoopType.bodyNumber, color = Palette.textPrimary)
                 }
@@ -682,34 +677,6 @@ private fun ChartCard(
         }
     } else {
         NoopCard(modifier = modifier, padding = Metrics.cardPadding, tint = tint) { body() }
-    }
-}
-
-/**
- * The screen's single liquid accent: a small [LiquidVessel] filled to [value] (0..100 → 0..1) in the
- * charge [tint], the number rolling up over it via [CountUpText] (white, tabular, a soft shadow so it reads
- * on the vessel, hit-transparent so a tap falls through to the vessel's own splash). The Trends echo of the
- * liquid Today `HeroScoreVessel`, sized down to a header readout so it accents the headline value without
- * competing with the crisp chart below.
- */
-@Composable
-private fun HeadlineVessel(value: Double, tint: Color) {
-    val diameter = 44.dp
-    Box(modifier = Modifier.size(diameter), contentAlignment = Alignment.Center) {
-        LiquidVessel(
-            value = (value / 100.0).coerceIn(0.0, 1.0),
-            tint = tint,
-            animated = true,
-            modifier = Modifier.size(diameter),
-        )
-        CountUpText(
-            value = value,
-            format = { "${it.roundToInt()}" },
-            style = NoopType.number(17f, weight = FontWeight.Bold)
-                .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-            color = Color.White,
-            modifier = Modifier.clearAndSetSemantics {},
-        )
     }
 }
 
