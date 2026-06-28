@@ -1600,21 +1600,8 @@ struct TodayView: View {
             // "more overnight wear to unlock your Charge baseline" sits under the rings, in place of an
             // empty/zero Charge. Uses the EXISTING calibrating-nights value (no recompute) and only on
             // TODAY (a past day with no Charge is missing data, not mid-calibration).
-            // #827: this repeats nightly through the calibration window, so it's dismissible into the inbox
-            // (restorable) instead of nagging a returning user every day. Hidden once dismissed.
-            if selectedDayOffset == 0, !calibratingDismissed, let banked = recoveryCalibration {
+            if selectedDayOffset == 0, let banked = recoveryCalibration {
                 chargeCalibrationCountdown(banked: banked)
-                    // A small × tucks the calibration note into the Updates inbox (restorable from there).
-                    .overlay(alignment: .topTrailing) {
-                        todayCardDismissButton {
-                            dismissTodayCard(
-                                id: "calibratingBaseline",
-                                title: String(localized: "Building your baseline"),
-                                message: String(localized: "Charge, Effort and Rest become personal after a few nights of wear.")
-                            )
-                        }
-                    }
-                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
             }
         }
     }
@@ -1627,7 +1614,7 @@ struct TodayView: View {
     private func chargeCalibrationCountdown(banked: Int) -> some View {
         let remaining = max(1, Baselines.minNightsSeed - banked)
         let countdown = ChargeBreakdownFormat.calibrationCountdown(nightsRemaining: remaining)
-        let unlock = ChargeBreakdownFormat.calibrationUnlockCopy(scoreName: String(localized: "Charge"))
+        let unlock = ChargeBreakdownFormat.calibrationUnlockCopy(scoreName: "Charge")
         let progress = ChargeBreakdownFormat.calibrationProgress(banked: banked, seed: Baselines.minNightsSeed)
         NoopCard(padding: 14, tint: StrandPalette.chargeColor) {
             HStack(alignment: .top, spacing: 12) {
@@ -1655,117 +1642,6 @@ struct TodayView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Charge baseline calibrating. \(countdown), \(unlock). \(progress).")
-    }
-
-    // MARK: A1/S4 Charge breakdown sheet (the Charge-ring tap target)
-
-    /// The sheet opened by tapping the Today hero Charge ring (A1). Its body builds LAZILY here (#819 lag),
-    /// reading the drivers/confidence DERIVED from the same `displayDay` the ring shows (never a second
-    /// store read). A scored night shows the existing `ChargeBreakdownSection` (the A3 confidence dot + tier
-    /// ride in its header) plus the folded Readiness card (S4); a calibrating night (empty drivers) shows
-    /// the EXISTING `chargeCalibrationCountdown` instead, so it never opens to a blank breakdown.
-    @ViewBuilder
-    private var chargeBreakdownSheet: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
-                    let drivers = chargeDrivers
-                    if drivers.isEmpty {
-                        // A calibrating / cold-start night has no contributions to attribute: tap through to
-                        // the honest countdown rather than an empty breakdown.
-                        if let banked = recoveryCalibration {
-                            chargeCalibrationCountdown(banked: banked)
-                        } else {
-                            chargeBreakdownEmptyNote
-                        }
-                    } else {
-                        NoopCard(padding: 18, tint: StrandPalette.chargeColor) {
-                            ChargeBreakdownSection(drivers: drivers,
-                                                   confidence: chargeBreakdownConfidence,
-                                                   skinTempRel: chargeSkinTempRel)
-                        }
-                    }
-                    // S4: the SEPARATE Readiness block now lives here, behind the Charge-ring tap, instead of
-                    // a full-width card on the home screen (a one-word read stays on the hero, #205).
-                    readinessSheetBody
-
-                    // UX differentiation: everything above is what shaped YOUR Charge today; this opens the
-                    // general METHOD behind the score, so the two are clearly separated, not conflated. It
-                    // pushes within this sheet's own NavigationStack, so there is no second modal to manage.
-                    NavigationLink {
-                        ScoringGuideView(initialSection: .charge, onClose: { showChargeBreakdown = false })
-                    } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: "function")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(StrandPalette.chargeColor)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text("How Charge is calculated")
-                                    .font(StrandFont.subhead).foregroundStyle(StrandPalette.textPrimary)
-                                Text("The method behind the score, not today's values.")
-                                    .font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
-                            }
-                            Spacer(minLength: 8)
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(StrandPalette.textTertiary)
-                        }
-                        .padding(14)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(StrandPalette.surfaceInset))
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("How Charge is calculated. The method behind the score.")
-                }
-                .padding(NoopMetrics.screenPadding)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .background(StrandPalette.surfaceBase.ignoresSafeArea())
-            .navigationTitle("What shaped your Charge")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                #if os(iOS)
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { showChargeBreakdown = false }
-                        .foregroundStyle(StrandPalette.accent)
-                }
-                #else
-                ToolbarItem {
-                    Button("Done") { showChargeBreakdown = false }
-                        .foregroundStyle(StrandPalette.accent)
-                }
-                #endif
-            }
-        }
-    }
-
-    /// The honest fallback when the Charge ring is tapped but there is no value AND no running calibration
-    /// (a navigated past day with no score, or a fresh strap with nothing banked), never a blank sheet.
-    private var chargeBreakdownEmptyNote: some View {
-        NoopCard(padding: 18, tint: StrandPalette.chargeColor) {
-            VStack(alignment: .leading, spacing: NoopMetrics.space2) {
-                Text("No Charge breakdown yet")
-                    .font(StrandFont.headline)
-                    .foregroundStyle(StrandPalette.textPrimary)
-                Text(Self.needsStrapCaption)
-                    .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    /// S4: the Readiness card folded into the breakdown sheet. Same content as the old standalone
-    /// `readinessSection`, just hosted here behind the Charge-ring tap. Hidden when there isn't enough
-    /// history (the `.insufficient` level), matching the old card's own hide.
-    @ViewBuilder
-    private var readinessSheetBody: some View {
-        let r = readiness
-        if r.level != .insufficient {
-            readinessCard(r)
-        }
     }
 
     /// Design Reset: the greeting + gold Synthesis read-out + vitals, lifted OUT of the hero so Today

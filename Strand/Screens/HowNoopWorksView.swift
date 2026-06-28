@@ -221,10 +221,10 @@ struct HowNoopWorksView: View {
 
         var name: String {
             switch self {
-            case .charge:     return String(localized: "Charge")
-            case .effort:     return String(localized: "Effort")
-            case .rest:       return String(localized: "Rest")
-            case .fitnessAge: return String(localized: "Fitness Age")
+            case .charge:     return "Charge"
+            case .effort:     return "Effort"
+            case .rest:       return "Rest"
+            case .fitnessAge: return "Fitness Age"
             }
         }
 
@@ -232,23 +232,23 @@ struct HowNoopWorksView: View {
         var method: String {
             switch self {
             case .charge:
-                return String(localized: "A baseline-normalized recovery score: your resting heart rate, sleep quality and night-to-night consistency, weighted against your own baseline, with heart-rate variability (rMSSD) leading wherever the strap gives us a clean reading.")
+                return "A baseline-normalized recovery score: your resting heart rate, sleep quality and night-to-night consistency, weighted against your own baseline, with heart-rate variability (rMSSD) leading wherever the strap gives us a clean reading."
             case .effort:
-                return String(localized: "A cardiovascular load in the Banister TRIMP family: time spent in each heart-rate zone, weighted so harder zones count for more, summed into one daily figure.")
+                return "A cardiovascular load in the Banister TRIMP family: time spent in each heart-rate zone, weighted so harder zones count for more, summed into one daily figure."
             case .rest:
-                return String(localized: "Sleep scored from how long you slept versus how much you needed, how efficient the night was, and the restorative (deep and REM) share of it.")
+                return "Sleep scored from how long you slept versus how much you needed, how efficient the night was, and the restorative (deep and REM) share of it."
             case .fitnessAge:
-                return String(localized: "An estimated VO2max from the Nes / HUNT Fitness Study model (resting heart rate, age and activity), read against population norms to express it as a fitness age.")
+                return "An estimated VO2max from the Nes / HUNT Fitness Study model (resting heart rate, age and activity), read against population norms to express it as a fitness age."
             }
         }
 
         /// The short method-family tag shown as an overline next to the score name.
         var family: String {
             switch self {
-            case .charge:     return String(localized: "RESTING HR + SLEEP + HRV")
-            case .effort:     return String(localized: "BANISTER TRIMP / HR ZONES")
-            case .rest:       return String(localized: "DURATION + EFFICIENCY + STAGES")
-            case .fitnessAge: return String(localized: "NES / HUNT VO2MAX")
+            case .charge:     return "RESTING HR + SLEEP + HRV"
+            case .effort:     return "BANISTER TRIMP / HR ZONES"
+            case .rest:       return "DURATION + EFFICIENCY + STAGES"
+            case .fitnessAge: return "NES / HUNT VO2MAX"
             }
         }
 
