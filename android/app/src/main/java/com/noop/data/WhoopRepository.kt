@@ -577,23 +577,15 @@ class WhoopRepository(private val dao: WhoopDao) {
             if (!strapNative && row.avgHr != null && !needsStrainFill) return@map row
             budget -= 1
             val stats = dao.hrWindowStats(strapDeviceId, row.startTs, row.endTs)
-            if (stats.n < minSamples || stats.avg == null || stats.max == null) return@map row
-            // #961: recompute Effort from the SAME samples the graph/zones use. Read the raw window ONLY when
-            // this row actually needs a strain (keeps the common no-fill path a single aggregate query), and
-            // let StrainScorer return null on a still-too-thin window (never a fabricated number).
-            val filledStrain = if (needsStrainFill && strainMaxHR != null) {
-                val samples = dao.hrSamples(strapDeviceId, row.startTs, row.endTs, 8000)
-                com.noop.analytics.StrainScorer.strain(samples, maxHR = strainMaxHR, sex = strainSex)
-            } else null
-            if (strapNative) {
-                // True mean / peak of the very samples the graph + zones + effort use; FILL a null Effort
-                // (never override a stored one) from the recompute.
-                row.copy(avgHr = stats.avg.roundToInt(), maxHr = stats.max,
-                         strain = row.strain ?: filledStrain)
-            } else {
-                // Imported row with no avg , fill from strap, preserving any imported max.
-                row.copy(avgHr = stats.avg.roundToInt(), maxHr = row.maxHr ?: stats.max)
-            }
+            if (stats.n >= minSamples && stats.avg != null && stats.max != null) {
+                if (strapNative) {
+                    // True mean / peak of the very samples the graph + zones + effort use.
+                    row.copy(avgHr = stats.avg.roundToInt(), maxHr = stats.max)
+                } else {
+                    // Imported row with no avg , fill from strap, preserving any imported max.
+                    row.copy(avgHr = stats.avg.roundToInt(), maxHr = row.maxHr ?: stats.max)
+                }
+            } else row
         }
     }
 
@@ -906,47 +898,6 @@ class WhoopRepository(private val dao: WhoopDao) {
     }
 
     /**
-     * CAPTURE-D (#797): the on-device DATA VOLUME read FRESH from the store (never the reactive dashboard
-     * caches), for the Display & Performance test mode's `dataVolume` line. Kotlin twin of the Swift
-     * Repository.dataVolumeSnapshot:
-     *   - dbRows = the raw decoded-stream footprint (HR + RR + events + the biometric streams), the dominant cost;
-     *   - importedDays = imported daily-metric rows under [strapDeviceId] (the #799 import surface);
-     *   - workouts = recorded/detected workout-row count under [strapDeviceId];
-     *   - lastRenderRows = the size of the merged DAILY set the dashboard renders: the union of distinct days
-     *     across the three daily sources (imported strap + on-device computed + Apple), the read-set whose
-     *     size drives post-import list/chart lag.
-     * [strapDeviceId] is the registry's ACTIVE strap id (SPINE / #814), so it reads the right source, not the
-     * hardcoded legacy id. Pure store reads: no merge, no scoring, nothing reactive mutates, so calling it
-     * never perturbs the screens it measures. Best-effort: a read failure contributes 0 rather than throwing.
-     */
-    suspend fun dataVolumeSnapshot(
-        strapDeviceId: String = WHOOP_SOURCE,
-    ): com.noop.analytics.DataVolume {
-        val dbRows = runCatching {
-            dao.countHr() + dao.countRr() + dao.countEvents() + dao.countSpo2() +
-                dao.countSkinTemp() + dao.countSteps() + dao.countResp() + dao.countGravity()
-        }.getOrDefault(0)
-        val imported = runCatching { dao.days(strapDeviceId) }.getOrDefault(emptyList())
-        val workouts = runCatching {
-            dao.workouts(strapDeviceId, 0L, 4_102_444_800L, 1_000_000)
-        }.getOrDefault(emptyList())
-        // The merged daily read-set the dashboard renders over: union of distinct days across the three
-        // daily sources. Mirrors the Swift renderDays union.
-        val computed = runCatching { dao.days(computedDeviceId(strapDeviceId)) }.getOrDefault(emptyList())
-        val apple = runCatching { dao.days(APPLE_HEALTH_SOURCE) }.getOrDefault(emptyList())
-        val renderDays = HashSet<String>()
-        for (m in imported) renderDays.add(m.day)
-        for (m in computed) renderDays.add(m.day)
-        for (m in apple) renderDays.add(m.day)
-        return com.noop.analytics.DataVolume(
-            dbRows = dbRows,
-            importedDays = imported.size,
-            workouts = workouts.size,
-            lastRenderRows = renderDays.size,
-        )
-    }
-
-    /**
      * All cached daily metrics for [deviceId], oldest first, MERGED with the on-device
      * computed scores from "<deviceId>-noop". Imported rows win per day; computed rows
      * fill the days the import doesn't cover. Port of macOS Repository.mergeDaily.
@@ -1002,24 +953,37 @@ class WhoopRepository(private val dao: WhoopDao) {
     /**
      * #797: BOUNDED reactive merged daily metrics for the dashboard. Same per-day merge as
      * [daysMergedFlow] (imported wins, computed gap-fills, edited days keep the correction), but each
-     * source is capped to the most-recent [RECENT_DAYS_CAP] rows before the merge, so a years-deep import
+     * SOURCE is capped to the most-recent [RECENT_DAYS_CAP] rows before the merge, so a years-deep import
      * stops re-merging the WHOLE history on every DB change (the heavy refresh #797 is about). The cap is
      * generous enough to cover every current dashboard surface (Trends' deepest range, the 7-day Fitness
      * Age / Vitality windows). Rows come back oldest-first, IDENTICAL ordering to [daysMergedFlow], so the
      * consumer (Today / illness watch / Trends) is unchanged apart from no longer carrying ancient days the
      * UI never shows. Edited-day precedence still reads the userEdited sessions (not day-capped: the set is
      * already tiny), so a hand-edited recent night keeps winning.
+     *
+     * Like [daysMergedFlow] the imported/computed buckets are the active-id ∪ canonical "my-whoop" union
+     * (SPINE / #814 + HIGH-2): the cap stays PER SOURCE, so the union is still bounded (at most two capped
+     * pages per bucket) and #797's "never re-merge the whole 3000-day history" guarantee holds.
      */
     fun recentDaysMergedFlow(deviceId: String): Flow<List<DailyMetric>> =
         combine(
-            dao.recentDaysFlow(deviceId, RECENT_DAYS_CAP),
-            dao.recentDaysFlow(computedDeviceId(deviceId), RECENT_DAYS_CAP),
-            dao.editedSleepSessionsFlow(computedDeviceId(deviceId)),
+            unionDaysFlow(importedSourceIds(deviceId).map { dao.recentDaysFlow(it, RECENT_DAYS_CAP) }),
+            unionDaysFlow(computedSourceIds(deviceId).map { dao.recentDaysFlow(it, RECENT_DAYS_CAP) }),
+            editedSleepSessionsFlow(deviceId),
         ) { imported, computed, edited ->
             // recentDaysFlow returns newest-first (DESC LIMIT); mergeDaily re-sorts ascending by day, so the
             // emitted order matches daysMergedFlow exactly.
             mergeDaily(imported = imported, computed = computed, userEditedDays = userEditedDays(edited))
         }
+
+    /** Pooled user-edited sleep sessions across every computed source in the active∪canonical union, so a
+     *  re-add doesn't drop an earlier-id night's edit precedence (#509 + HIGH-2). Single-source ⇒ the plain
+     *  flow. */
+    private fun editedSleepSessionsFlow(deviceId: String): Flow<List<SleepSession>> {
+        val flows = computedSourceIds(deviceId).map { dao.editedSleepSessionsFlow(it) }
+        return if (flows.size == 1) flows[0]
+        else combine(flows) { arrays -> arrays.flatMap { it } }
+    }
 
     /**
      * Sleep sessions for [deviceId] in [from, to] (unix seconds) MERGED with the computed
@@ -1274,16 +1238,6 @@ class WhoopRepository(private val dao: WhoopDao) {
         fun computedSourceIdsFor(activeDeviceId: String): List<String> =
             importedSourceIdsFor(activeDeviceId).map { "$it-noop" }
 
-        /** Drop sleep blocks sharing an identical (startTs, endTs) , the same physical night recorded
-         *  under two #814 union ids , keeping the FIRST seen (the callers pass active-strap-first lists,
-         *  so the active copy survives). Genuinely distinct blocks (a nap + a main night) are preserved.
-         *  Pure companion form so the JVM tests exercise it without Room ([ResolverUnionTest]). Mirrors
-         *  Swift Repository.dedupBlocks. (#1008) */
-        internal fun dedupSleepBlocks(sessions: List<SleepSession>): List<SleepSession> {
-            val seen = HashSet<Pair<Long, Long>>()
-            return sessions.filter { seen.add(it.startTs to it.endTs) }
-        }
-
         /** Build a repository backed by the process-wide singleton database. */
         fun from(context: Context): WhoopRepository = WhoopRepository(WhoopDatabase.get(context))
 
@@ -1424,45 +1378,6 @@ class WhoopRepository(private val dao: WhoopDao) {
         }
 
         /**
-         * #993: whether [d]'s sleep block is a BARE aggregate , a totalSleepMin with NO efficiency and
-         * NO stage minutes beside it. That is exactly the shape HealthConnectImporter backfills under
-         * "my-whoop" (only the aggregates HC carries; sleep detail columns all null), and on a phone
-         * whose OS banks a stage-less bedtime-SCHEDULE SleepSessionRecord the total is the SCHEDULE
-         * length (the reporter's constant 450 min), a target rather than measured sleep. Session-grade
-         * rows (WHOOP CSV / Xiaomi imports, every strap-computed night) always carry efficiency and/or
-         * stages, so they never match. Shared by [mergeDaily] and the cross-source resolver so the two
-         * read paths apply ONE definition of "not real scored sleep".
-         */
-        internal fun bareSleepAggregate(d: DailyMetric): Boolean =
-            d.totalSleepMin != null && d.efficiency == null &&
-                d.deepMin == null && d.remMin == null && d.lightMin == null
-
-        /**
-         * The resolver's per-day merge, pure for JVM tests: first candidate wins per day; later
-         * candidates only fill days no earlier one covered , byte-identical to the historical loop ,
-         * EXCEPT (#993) a day held only by a WEAK sleep-total (a bare imported aggregate, e.g. the
-         * Health Connect 450-min schedule span) is REPLACED by a later candidate's real scored value
-         * (the strap-computed night). A weak value with no stronger sibling still shows (an HC-only
-         * user keeps their sleep, #983) , never fabricate, never blank.
-         */
-        internal fun resolveFirstWins(
-            perCandidate: List<Pair<MetricSourceCandidate, List<CandidateRow>>>,
-        ): List<ResolvedMetricPoint> {
-            val byDay = LinkedHashMap<String, ResolvedMetricPoint>()
-            val weakDays = HashSet<String>()
-            for ((candidate, rows) in perCandidate) {
-                for (row in rows) {
-                    val taken = byDay.containsKey(row.day)
-                    if (!taken || (row.day in weakDays && !row.weakSleepTotal)) {
-                        byDay[row.day] = ResolvedMetricPoint(row.day, row.value, candidate.source, candidate.key)
-                        if (row.weakSleepTotal) weakDays.add(row.day) else weakDays.remove(row.day)
-                    }
-                }
-            }
-            return byDay.values.sortedBy { it.day }
-        }
-
-        /**
          * Collapse the per-day rows of one logical bucket that is physically split across MORE THAN ONE
          * source id into a single row per day, EARLIER list wins the day (SPINE / #814 + HIGH-2). Used to
          * fold the active strap id's rows together with the canonical "my-whoop" rows BEFORE [mergeDaily]:
@@ -1479,52 +1394,6 @@ class WhoopRepository(private val dao: WhoopDao) {
             // First list wins: only fill a day a later (lower-precedence) list covers and an earlier one didn't.
             for (list in lists) for (d in list) byDay.putIfAbsent(d.day, d)
             return byDay.values.toList()
-        }
-
-        /**
-         * Merge HR sample lists (the active-id ∪ canonical "my-whoop" union) into one time-ordered
-         * stream, deduped by ts with the FIRST list (the active strap) winning on a tie. Kotlin twin of
-         * the Swift Repository.hrSamples(from:to:) union body. A single-id read (single-WHOOP install)
-         * returns that list untouched, so the union is byte-identical there. (#908 / SPINE #814.)
-         */
-        internal fun mergeHrByTs(lists: List<List<HrSample>>): List<HrSample> {
-            if (lists.size == 1) return lists[0]
-            val byTs = LinkedHashMap<Long, HrSample>()
-            for (list in lists) for (s in list) byTs.putIfAbsent(s.ts, s)
-            return byTs.values.sortedBy { it.ts }
-        }
-
-        /**
-         * Merge HR bucket lists (the active-id ∪ canonical union) into one time-ordered stream, deduped
-         * by bucket start with the FIRST list (the active strap) winning on a tie. Kotlin twin of the
-         * Swift Repository.hrBuckets(from:to:) union body. Single-id ⇒ byte-identical. (#908 / SPINE #814.)
-         */
-        internal fun mergeHrBucketsByStart(lists: List<List<HrBucket>>): List<HrBucket> {
-            if (lists.size == 1) return lists[0]
-            val byStart = LinkedHashMap<Long, HrBucket>()
-            for (list in lists) for (b in list) byStart.putIfAbsent(b.bucket, b)
-            return byStart.values.sortedBy { it.bucket }
-        }
-
-        /**
-         * Pure pick of the latest classed @63 activity across the union's per-id step-sample lists: the
-         * non-null [com.noop.data.StepSample.activityClass] on the greatest-ts sample, resolving a ts tie in
-         * favour of the FIRST list (the active strap, mirroring the union's active-wins rule). Kotlin twin of
-         * the Swift Repository.latestActivityClass. A single non-empty list reduces to "last non-null class in
-         * that list"; an empty union returns null (no icon). (#908 family / #316.)
-         */
-        internal fun latestActivityClass(lists: List<List<StepSample>>): Int? {
-            var bestTs = Long.MIN_VALUE
-            var bestClass: Int? = null
-            for (list in lists) for (s in list) {
-                // Strict > keeps the FIRST list's sample on an exact ts tie: earlier lists are scanned first,
-                // so a later list's equal-ts sample never overwrites the active strap's.
-                if (s.activityClass != null && s.ts > bestTs) {
-                    bestTs = s.ts
-                    bestClass = s.activityClass
-                }
-            }
-            return bestClass
         }
 
         /**
