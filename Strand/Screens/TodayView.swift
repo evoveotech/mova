@@ -775,6 +775,18 @@ struct TodayView: View {
         let f = DateFormatter(); f.dateFormat = "EEE d MMM"; f.locale = Locale(identifier: "en_US_POSIX"); return f
     }()
 
+    /// The selected day as a small locale-aware numeric date ("28/06/2026" or "6/28/2026" per region). The
+    /// top bar shows just this now, no "Today" / "Yesterday" word and no prev/next arrows. Day-change is by
+    /// horizontal swipe or by tapping to open the picker, and the rotating hint below teaches both.
+    private var dayNavDateText: String {
+        selectedLogicalDay.formatted(date: .numeric, time: .omitted)
+    }
+
+    /// Periodic one-word hint shown in place of the date for ~1.5s every ~10s (nil = show the date). With the
+    /// arrows gone the day-nav affordances are otherwise invisible, so this teaches them in the accent colour.
+    @State private var dayNavHint: String? = nil
+    private static let dayNavHints = ["Swipe", "Tap"]
+
     /// #817 - the day-nav swipe. A horizontal drag flips the day: swipe right (toward today) to the newer
     /// day, swipe left to the older one. Gated so it only fires on a clearly-horizontal drag past a small
     /// threshold (vertical scrolling keeps winning), and clamped to `0 ... earliestDayOffset` so it can't
@@ -843,26 +855,6 @@ struct TodayView: View {
                     // clip the calendar grid (anchored to a 13pt label it otherwise sizes too small).
                     .frame(minWidth: 320, minHeight: 360)
             }
-
-            // #817 - prev/next day chevrons beside the date. ‹ steps OLDER (disabled at the earliest banked
-            // day), › steps NEWER (disabled at today, so no future day). Same clamp as the swipe gesture, so
-            // both day-nav affordances share one bound.
-            topNavChevron("chevron.left", enabled: selectedDayOffset < earliestDayOffset) {
-                StrandHaptic.selection.play()
-                withAnimation(StrandMotion.interactive) {
-                    selectedDayOffset = Self.clampedDayOffset(current: selectedDayOffset, delta: 1,
-                                                              maxOffset: earliestDayOffset)
-                }
-            }
-            .accessibilityLabel("Previous day")
-            topNavChevron("chevron.right", enabled: selectedDayOffset > 0) {
-                StrandHaptic.selection.play()
-                withAnimation(StrandMotion.interactive) {
-                    selectedDayOffset = Self.clampedDayOffset(current: selectedDayOffset, delta: -1,
-                                                              maxOffset: earliestDayOffset)
-                }
-            }
-            .accessibilityLabel("Next day")
 
             Spacer(minLength: 8)
 
@@ -1552,6 +1544,117 @@ struct TodayView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Charge baseline calibrating. \(countdown), \(unlock). \(progress).")
+    }
+
+    // MARK: A1/S4 Charge breakdown sheet (the Charge-ring tap target)
+
+    /// The sheet opened by tapping the Today hero Charge ring (A1). Its body builds LAZILY here (#819 lag),
+    /// reading the drivers/confidence DERIVED from the same `displayDay` the ring shows (never a second
+    /// store read). A scored night shows the existing `ChargeBreakdownSection` (the A3 confidence dot + tier
+    /// ride in its header) plus the folded Readiness card (S4); a calibrating night (empty drivers) shows
+    /// the EXISTING `chargeCalibrationCountdown` instead, so it never opens to a blank breakdown.
+    @ViewBuilder
+    private var chargeBreakdownSheet: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
+                    let drivers = chargeDrivers
+                    if drivers.isEmpty {
+                        // A calibrating / cold-start night has no contributions to attribute: tap through to
+                        // the honest countdown rather than an empty breakdown.
+                        if let banked = recoveryCalibration {
+                            chargeCalibrationCountdown(banked: banked)
+                        } else {
+                            chargeBreakdownEmptyNote
+                        }
+                    } else {
+                        NoopCard(padding: 18, tint: StrandPalette.chargeColor) {
+                            ChargeBreakdownSection(drivers: drivers,
+                                                   confidence: chargeBreakdownConfidence,
+                                                   skinTempRel: chargeSkinTempRel)
+                        }
+                    }
+                    // S4: the SEPARATE Readiness block now lives here, behind the Charge-ring tap, instead of
+                    // a full-width card on the home screen (a one-word read stays on the hero, #205).
+                    readinessSheetBody
+
+                    // UX differentiation: everything above is what shaped YOUR Charge today; this opens the
+                    // general METHOD behind the score, so the two are clearly separated, not conflated. It
+                    // pushes within this sheet's own NavigationStack, so there is no second modal to manage.
+                    NavigationLink {
+                        ScoringGuideView(initialSection: .charge, onClose: { showChargeBreakdown = false })
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "function")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(StrandPalette.chargeColor)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("How Charge is calculated")
+                                    .font(StrandFont.subhead).foregroundStyle(StrandPalette.textPrimary)
+                                Text("The method behind the score, not today's values.")
+                                    .font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
+                            }
+                            Spacer(minLength: 8)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(StrandPalette.textTertiary)
+                        }
+                        .padding(14)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(StrandPalette.surfaceInset))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("How Charge is calculated. The method behind the score.")
+                }
+                .padding(NoopMetrics.screenPadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .background(StrandPalette.surfaceBase.ignoresSafeArea())
+            .navigationTitle("What shaped your Charge")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                #if os(iOS)
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { showChargeBreakdown = false }
+                        .foregroundStyle(StrandPalette.accent)
+                }
+                #else
+                ToolbarItem {
+                    Button("Done") { showChargeBreakdown = false }
+                        .foregroundStyle(StrandPalette.accent)
+                }
+                #endif
+            }
+        }
+    }
+
+    /// The honest fallback when the Charge ring is tapped but there is no value AND no running calibration
+    /// (a navigated past day with no score, or a fresh strap with nothing banked), never a blank sheet.
+    private var chargeBreakdownEmptyNote: some View {
+        NoopCard(padding: 18, tint: StrandPalette.chargeColor) {
+            VStack(alignment: .leading, spacing: NoopMetrics.space2) {
+                Text("No Charge breakdown yet")
+                    .font(StrandFont.headline)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                Text(Self.needsStrapCaption)
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// S4: the Readiness card folded into the breakdown sheet. Same content as the old standalone
+    /// `readinessSection`, just hosted here behind the Charge-ring tap. Hidden when there isn't enough
+    /// history (the `.insufficient` level), matching the old card's own hide.
+    @ViewBuilder
+    private var readinessSheetBody: some View {
+        let r = readiness
+        if r.level != .insufficient {
+            readinessCard(r)
+        }
     }
 
     /// Design Reset: the greeting + gold Synthesis read-out + vitals, lifted OUT of the hero so Today
@@ -2306,7 +2409,8 @@ struct TodayView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Self.domainGuideAccessibilityLabel(domain))
+            .accessibilityLabel(onRingTap == nil ? Self.domainGuideAccessibilityLabel(domain)
+                                                  : "See what shaped your Charge")
             // Component 4 — the real per-day source under the ring (only when this score has a value for
             // the day AND we resolved its winner; a calibrating / empty ring shows no provenance badge).
             // Apple Watch (M1): a watch-sourced score reads "Apple Watch" with its confidence bound to the
@@ -2331,7 +2435,7 @@ struct TodayView: View {
         }
     }
 
-    /// Whether the score behind a provenance key has a real value for the selected day, gates the ring's
+    /// Whether the score behind a provenance key has a real value for the selected day — gates the ring's
     /// provenance badge so it only appears alongside an actual number (Charge = recovery, Rest = restScore).
     private func ringHasValue(_ metricKey: String) -> Bool {
         switch metricKey {
