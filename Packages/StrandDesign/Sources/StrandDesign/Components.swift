@@ -207,11 +207,10 @@ public struct StatTile<Accessory: View>: View {
             }
         }
         // A FLOOR, not a fixed height: a sparkline tile's content exceeds the 96pt base and must be
-        // allowed to grow rather than clip. maxHeight: .infinity lets a caller that DOES hand this tile a
-        // bounded height (e.g. the Key Metrics grid pins every cell to NoopMetrics.keyMetricTileHeight)
-        // stretch it to fill; in an unbounded parent it resolves to the content's own height, unchanged.
-        // Note: inside a LazyVGrid the cell only offers content height, so equal heights come from the
-        // caller pinning a fixed height, not from maxHeight: .infinity alone.
+        // allowed to grow instead of overflowing downward into the inter-card gap (which read as an
+        // uneven margin beside its shorter row-mate). maxHeight: .infinity lets a grid cell stretch the
+        // tile to match the tallest tile in its row, so every row's two cards are equal height and the
+        // gaps stay uniform. In an unbounded parent it resolves to the content's own height, unchanged.
         .frame(minHeight: NoopMetrics.tileHeight, maxHeight: .infinity)
         // One VoiceOver stop per tile (label, value, caption, delta) instead of up
         // to four fragmented stops; the decorative sparkline is hidden above.
