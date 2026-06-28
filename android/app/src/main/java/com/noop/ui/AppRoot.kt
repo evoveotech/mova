@@ -184,16 +184,7 @@ private enum class Destination(
 
 /** More-page groups, mirroring the iOS More tab exactly: Insights · Body · Data · App. `defaultExpanded`
  *  mirrors the iOS S2 default: Insights + Body open at rest, Data + App collapsed to just their header. */
-// [header] is the STABLE persistence key (stored in SharedPreferences and kept byte-identical to iOS's
-// `more.expandedSections` CSV — see [MoreSectionPrefs]); it must NEVER be localized. [headerRes] is the
-// localized DISPLAY label the More page shows. Decoupling the two lets the label translate without
-// touching the persisted open/closed state or the iOS parity of the stored string.
-private data class DrawerGroup(
-    val header: String,
-    @StringRes val headerRes: Int,
-    val items: List<Destination>,
-    val defaultExpanded: Boolean,
-)
+private data class DrawerGroup(val header: String, val items: List<Destination>, val defaultExpanded: Boolean)
 
 // Mirrors the iOS RootTabView `moreTab` grouping + order one-for-one. Today / Trends / Sleep are NOT
 // listed (they're bottom-bar tabs, exactly as on iOS). Android-only screens (Vital Signs, Wake Window,
@@ -203,18 +194,18 @@ private val drawerGroups: List<DrawerGroup> = listOf(
         Destination.InsightsHub, Destination.Intelligence, Destination.Coach,
         Destination.Insights, Destination.Explore, Destination.Compare,
     ), defaultExpanded = true),
-    DrawerGroup("Body", R.string.more_group_body, listOf(
+    DrawerGroup("Body", listOf(
         Destination.Live, Destination.Workouts, Destination.Health, Destination.VitalSigns,
         Destination.LabBook, Destination.Stress, Destination.Breathe, Destination.Intervals,
         Destination.Rhythm,
-    )),
+    ), defaultExpanded = true),
     DrawerGroup("Data", listOf(
         Destination.FusedRecord, Destination.AppleHealth, Destination.DataSources,
         Destination.BackupSync, Destination.Devices,
-    )),
+    ), defaultExpanded = false),
     DrawerGroup("App", listOf(
         Destination.Automations, Destination.SmartAlarm, Destination.Notifications,
-        Destination.TestCentre, Destination.Settings, Destination.Support,
+        Destination.Settings, Destination.Support,
     ), defaultExpanded = false),
 )
 
@@ -543,16 +534,10 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
 @Composable
 private fun MoreScreen(onNavigate: (String) -> Unit) {
     // S2 parity: each group's open/closed state, seeded from `defaultExpanded` (Insights + Body open,
-    // Data + App collapsed). PERSISTED (#860 item 2): the user's open/closed choice must survive leaving
-    // and re-entering the More page (and relaunch), not reset to the seed every visit. Backed by
-    // [MoreSectionPrefs] (a CSV of expanded headers in SharedPreferences), mirroring the iOS
-    // @AppStorage("more.expandedSections"). Seeded ONCE from the stored value so first run still shows the
-    // Insights+Body default; every toggle writes through so the next visit reflects the saved state.
-    val context = androidx.compose.ui.platform.LocalContext.current
+    // Data + App collapsed) so the page reads shorter at rest without dropping a single row.
     val expanded = remember {
-        val stored = MoreSectionPrefs.read(NoopPrefs.of(context), defaultExpandedHeaders())
         androidx.compose.runtime.mutableStateMapOf<String, Boolean>().apply {
-            drawerGroups.forEach { put(it.header, stored.contains(it.header)) }
+            drawerGroups.forEach { put(it.header, it.defaultExpanded) }
         }
     }
     ScreenScaffold(
@@ -566,15 +551,9 @@ private fun MoreScreen(onNavigate: (String) -> Unit) {
             val isOpen = expanded[group.header] ?: group.defaultExpanded
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 MoreGroupHeader(
-                    title = stringResource(group.headerRes),
+                    title = group.header,
                     expanded = isOpen,
-                    onToggle = {
-                        expanded[group.header] = !isOpen
-                        // Persist the new open set so the choice survives leaving + re-entering the page
-                        // and relaunch (#860 item 2), mirroring the iOS @AppStorage write.
-                        val open = drawerGroups.map { it.header }.filter { expanded[it] == true }.toSet()
-                        MoreSectionPrefs.write(NoopPrefs.of(context), open)
-                    },
+                    onToggle = { expanded[group.header] = !isOpen },
                 )
                 if (isOpen) {
                     NoopCard(padding = 0.dp) {
