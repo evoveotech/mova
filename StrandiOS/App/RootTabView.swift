@@ -22,21 +22,9 @@ struct RootTabView: View {
     /// between tab roots, calm easing). Defaults to Today.
     @State private var selectedTab: Int = 0
     /// Which More-tab groups are expanded (S2). Insights + Body stay open at rest; Data + App collapse to
-    /// just their header until tapped. Persisted (#860 item 2): the user's open/closed choice must SURVIVE
-    /// leaving and re-entering the More tab (and relaunch), not reset to the seed every visit. Backed by an
-    /// `@AppStorage` CSV string (keyed identically to the Android `MoreSectionPrefs`), bridged to a
-    /// `Set<String>` through `MoreSectionPrefs` so the section logic below is unchanged.
-    @AppStorage(MoreSectionPrefs.storageKey) private var expandedMoreSectionsCSV = MoreSectionPrefs.defaultCSV
-    private var expandedMoreSections: Set<String> { MoreSectionPrefs.decode(expandedMoreSectionsCSV) }
-
-    /// V8 liquid redesign is the default Today; the Settings toggle lets a user fall back to the classic
-    /// Today if they prefer it (keyed identically to the SettingsView toggle). Default ON.
-    @AppStorage("noop.liquidTodayEnabled") private var liquidTodayEnabled = true
-
-    /// The Today tab root, honouring the liquid/classic preference.
-    @ViewBuilder private var todayTabRoot: some View {
-        if liquidTodayEnabled { LiquidTodayView() } else { TodayView() }
-    }
+    /// just their header until tapped, so the More list reads shorter without losing a single row. Keyed
+    /// by the section title so the set survives view rebuilds.
+    @State private var expandedMoreSections: Set<String> = ["Insights", "Body"]
 
     init() {
         // Plain Titanium bar: pin the background to `surfaceBase` and clear the system
@@ -353,11 +341,8 @@ struct RootTabView: View {
             // the exact strandOverline styling and the card layout below stays identical to before.
             Button {
                 withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) {
-                    // Persist the toggle via the CSV-backed @AppStorage so the choice survives leaving and
-                    // re-entering the More tab and relaunch (#860 item 2). MoreSectionPrefs owns encode/decode.
-                    var open = expandedMoreSections
-                    if isOpen { open.remove(title) } else { open.insert(title) }
-                    expandedMoreSectionsCSV = MoreSectionPrefs.encode(open)
+                    if isOpen { expandedMoreSections.remove(title) }
+                    else { expandedMoreSections.insert(title) }
                 }
             } label: {
                 HStack(spacing: 6) {
@@ -373,8 +358,8 @@ struct RootTabView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text(title))
-            .accessibilityValue(Text(isOpen ? String(localized: "Expanded") : String(localized: "Collapsed")))
-            .accessibilityHint(Text(isOpen ? String(localized: "Double tap to collapse") : String(localized: "Double tap to expand")))
+            .accessibilityValue(Text(isOpen ? "Expanded" : "Collapsed"))
+            .accessibilityHint(Text(isOpen ? "Double tap to collapse" : "Double tap to expand"))
 
             if isOpen {
                 // Zero internal padding so each MoreRow owns its own comfortable insets + height; the rows
