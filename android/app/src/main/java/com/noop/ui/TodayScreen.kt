@@ -106,6 +106,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.analytics.BaselineState
 import com.noop.analytics.Baselines
 import com.noop.analytics.BatteryEstimator
+import com.noop.analytics.ChargeDriver
 import com.noop.analytics.HydrationGoal
 import com.noop.analytics.HydrationStore
 import com.noop.analytics.ReadinessEngine
@@ -1251,10 +1252,16 @@ fun TodayScreen(
         }
         }
 
-        // A1/S4: the WHAT SHAPED IT breakdown, the Contributors bars and the READINESS card all folded into
-        // the Charge-ring TAP (the showChargeBreakdown dialog below), collapsing the home screen. They are
-        // NOT deleted, only moved behind a tap; a one-word readiness read (Push / Maintain / Rest, #205)
-        // stays on the hero via SynthesisHeroCard. Mirrors the iOS chargeBreakdownSheet + readiness fold.
+        // WHAT SHAPED IT: the engine-computed Charge driver breakdown (one signed-points row per real
+        // term, value vs personal baseline, plus the surfaced confidence dot + tier). Sits directly under
+        // the Charge ring, above the typical-range Contributors bars. Hidden when the day can't score.
+        // Carries the last scored day at the rollover so it matches the carried ring (#543).
+        item { RecoveryDriversSection(days = days, displayDay = displayMetric, carriedDay = lastScoredRecoveryDay) }
+
+        // CONTRIBUTORS (README screen #5, recovery detail) — what drove today's Charge, as labelled
+        // progress bars (HRV / Resting HR / Sleep / Respiratory) in the shared stage/zone bar style.
+        // Carries the last scored day at the rollover so the bars don't all read "No Data" (#543).
+        item { RecoveryContributorsSection(day = displayMetric, carriedDay = lastScoredRecoveryDay) }
 
         // READINESS — on-device training-readiness synthesis (HRV / resting-HR / load).
         // Mirrors the macOS readinessSection: rendered only once there's enough history. When today isn't
@@ -3185,111 +3192,117 @@ private fun DashboardCardsEditorDialog(
 /** One row's working state in the dashboard editor: the card + whether it's currently enabled. */
 private data class EditableDashboardCard(val card: DashboardCard, val enabled: Boolean)
 
-/**
- * A1/S4: the Charge breakdown sheet opened by tapping the hero Charge ring. A full-screen surface with a
- * titled top bar (Close) and a scrollable body hosting the existing What-shaped-it breakdown, the
- * Contributors bars and (S4) the folded Readiness card. Built only when shown (the caller gates on
- * showChargeBreakdown), so the heavy rows materialise on tap (#819). Nothing is recomputed here, it reuses
- * the existing sections, which read the SAME carried/today row the ring shows. Mirrors iOS chargeBreakdownSheet.
- * `internal` (not private) so the Coupled view's hero ring (task #43) opens THIS same sheet, one breakdown,
- * never a duplicate.
- */
+// MARK: - "What shaped it" the engine-computed Charge driver breakdown
+//
+// The SHARED-CONTRACT driver rows under the Charge ring: one row per REAL term the recovery scorer used,
+// each carrying its signed point contribution (deltaPoints), the night's value, the personal baseline it
+// was scored against, and a short plain-English verdict. Computed by RecoveryDrivers.chargeDrivers from
+// the SAME inputs the Charge ring reads, so a row can never describe a term the score did not use; a
+// missing input yields NO row (never a faked zero). The confidence dot + tier tag SURFACE the existing
+// ScoreConfidence.forCharge: they are read, not recomputed. Hidden entirely when the day can't score
+// (cold-start / no drivers). Byte-aligned with the iOS "What shaped it" section. No em-dashes.
+
 @Composable
-internal fun ChargeBreakdownSheet(
+private fun RecoveryDriversSection(
     days: List<DailyMetric>,
     displayDay: DailyMetric?,
-    carriedDay: DailyMetric?,
-    showReadiness: Boolean,
-    onClose: () -> Unit,
-    onHowCalculated: () -> Unit,
+    carriedDay: DailyMetric? = null,
 ) {
-    Surface(modifier = Modifier.fillMaxSize(), color = Palette.surfaceBase) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Metrics.screenPadding, vertical = Metrics.gap),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "What shaped your Charge",
-                    style = NoopType.headline,
-                    color = Palette.textPrimary,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = onClose) {
-                    Icon(Icons.Filled.Close, contentDescription = "Close", tint = Palette.textSecondary)
-                }
+    // Read the row the Charge ring itself reads: today's own when scored, else the carried last-scored
+    // day (#543) so the breakdown matches the carried ring instead of vanishing at the rollover.
+    val readDay = carriedDay ?: displayDay
+    val drivers = remember(days, readDay) { recoveryChargeDrivers(days, readDay) }
+    if (drivers.isEmpty()) return
+
+    val tier = remember(days, readDay) { chargeConfidenceTier(days, readDay) }
+    val overline = carriedDay?.let { "Charge · ${carriedCaption(it.day)}" } ?: "Charge"
+
+    Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
+        // Header row: section title + the SURFACED confidence pill (dot + tier tag) on the right.
+        Row(verticalAlignment = Alignment.Top) {
+            Box(modifier = Modifier.weight(1f)) {
+                SectionHeader("What shaped it", overline = overline, trailing = "vs your baseline")
             }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = Metrics.screenPadding)
-                    .padding(bottom = Metrics.sectionGap),
-                verticalArrangement = Arrangement.spacedBy(Metrics.sectionGap),
-            ) {
-                // The breakdown self-gates: a calibrating night (empty drivers) renders nothing here, the
-                // Contributors + Readiness below still give an honest read, never a blank sheet.
-                RecoveryDriversSection(days = days, displayDay = displayDay, carriedDay = carriedDay)
-                RecoveryContributorsSection(day = displayDay, carriedDay = carriedDay)
-                // S4: the SEPARATE Readiness block now lives here behind the Charge-ring tap (today-only,
-                // matching the old inline gate). A one-word read (Push / Maintain / Rest) stays on the hero.
-                if (showReadiness) ReadinessSection(days, carriedDay = carriedDay)
-                // Everything above is what shaped YOUR Charge today; this opens the general METHOD behind the
-                // score, so the two are clearly separated, not conflated. Opens the scoring guide at the
-                // Charge section, the same target the per-ring ⓘ buttons use. Mirrors the iOS chargeBreakdown
-                // "How Charge is calculated" NavigationLink to ScoringGuideView(initialSection: .charge).
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable(
-                            onClickLabel = "How Charge is calculated",
-                            onClick = onHowCalculated,
-                        )
-                        .background(Palette.surfaceInset)
-                        .padding(14.dp)
-                        .semantics {
-                            contentDescription = "How Charge is calculated. The method behind the score."
-                        },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Icon(
-                        Icons.Filled.Functions,
-                        contentDescription = null,
-                        tint = DomainTheme.Charge.color,
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(1.dp),
-                    ) {
-                        Text(
-                            "How Charge is calculated",
-                            style = NoopType.subhead,
-                            color = Palette.textPrimary,
-                        )
-                        Text(
-                            "The method behind the score, not today's values.",
-                            style = NoopType.caption,
-                            color = Palette.textTertiary,
-                        )
-                    }
-                    Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = Palette.textTertiary,
-                        modifier = Modifier.size(12.dp),
-                    )
-                }
+            ChargeConfidencePill(tier)
+        }
+        NoopCard {
+            Column(verticalArrangement = Arrangement.spacedBy(Metrics.space16)) {
+                drivers.forEach { DriverRow(it) }
+                Text(
+                    "Each line is how many points that signal moved Charge versus sitting at your " +
+                        "on-device baseline. Approximate, not medical advice.",
+                    style = NoopType.footnote,
+                    color = Palette.textTertiary,
+                )
             }
         }
     }
 }
 
-// MARK: - "What shaped it" the engine-computed Charge driver breakdown
+/** The SURFACED Charge confidence pill (dot + tier tag). Reads the existing ScoreConfidence, never
+ *  recomputes it. SOLID = gold/accent, BUILDING = the blue warning tone, CALIBRATING = neutral slate. */
+@Composable
+private fun ChargeConfidencePill(tier: ScoreConfidence) {
+    val (label, tone) = when (tier) {
+        ScoreConfidence.SOLID -> "SOLID" to StrandTone.Accent
+        ScoreConfidence.BUILDING -> "BUILDING" to StrandTone.Warning
+        ScoreConfidence.CALIBRATING -> "CALIBRATING" to StrandTone.Neutral
+    }
+    StatePill(title = label, tone = tone)
+}
+
+/** One "What shaped it" driver row: an up/down delta chip (signed points, green up / red down),
+ *  the label + verdict, and the value over its baseline. Mirrors the iOS driver row layout. */
+@Composable
+private fun DriverRow(driver: ChargeDriver) {
+    val positive = driver.deltaPoints >= 0
+    // A zero delta reads neutral (no green/red), not a misleading "good".
+    val tone = when {
+        driver.deltaPoints > 0 -> Palette.statusPositive
+        driver.deltaPoints < 0 -> Palette.statusCritical
+        else -> Palette.textTertiary
+    }
+    val signed = if (driver.deltaPoints > 0) "+${driver.deltaPoints}" else "${driver.deltaPoints}"
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.semantics {
+            contentDescription =
+                "${driver.label}, ${driver.valueText}, ${driver.baselineText}, " +
+                    "$signed points, ${driver.verdict}"
+        },
+    ) {
+        // Signed-point delta chip with a direction glyph.
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier
+                .clip(RoundedCornerShape(Metrics.cornerPill))
+                .background(tone.copy(alpha = 0.12f))
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+        ) {
+            if (driver.deltaPoints != 0) {
+                Icon(
+                    if (positive) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = tone,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+            Text("$signed pts", style = NoopType.captionNumber, color = tone)
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(driver.label, style = NoopType.headline, color = Palette.textPrimary)
+            Text(driver.verdict, style = NoopType.footnote, color = Palette.textSecondary)
+        }
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(driver.valueText, style = NoopType.captionNumber, color = Palette.textPrimary)
+            Text(driver.baselineText, style = NoopType.footnote, color = Palette.textTertiary)
+        }
+    }
+}
+
+// MARK: - Recovery contributors (README screen #5) — labelled progress bars
 //
 // The SHARED-CONTRACT driver rows under the Charge ring: one row per REAL term the recovery scorer used,
 // each carrying its signed point contribution (deltaPoints), the night's value, the personal baseline it
