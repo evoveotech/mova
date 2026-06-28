@@ -867,6 +867,47 @@ class WhoopRepository(private val dao: WhoopDao) {
     }
 
     /**
+     * CAPTURE-D (#797): the on-device DATA VOLUME read FRESH from the store (never the reactive dashboard
+     * caches), for the Display & Performance test mode's `dataVolume` line. Kotlin twin of the Swift
+     * Repository.dataVolumeSnapshot:
+     *   - dbRows = the raw decoded-stream footprint (HR + RR + events + the biometric streams), the dominant cost;
+     *   - importedDays = imported daily-metric rows under [strapDeviceId] (the #799 import surface);
+     *   - workouts = recorded/detected workout-row count under [strapDeviceId];
+     *   - lastRenderRows = the size of the merged DAILY set the dashboard renders: the union of distinct days
+     *     across the three daily sources (imported strap + on-device computed + Apple), the read-set whose
+     *     size drives post-import list/chart lag.
+     * [strapDeviceId] is the registry's ACTIVE strap id (SPINE / #814), so it reads the right source, not the
+     * hardcoded legacy id. Pure store reads: no merge, no scoring, nothing reactive mutates, so calling it
+     * never perturbs the screens it measures. Best-effort: a read failure contributes 0 rather than throwing.
+     */
+    suspend fun dataVolumeSnapshot(
+        strapDeviceId: String = WHOOP_SOURCE,
+    ): com.noop.analytics.DataVolume {
+        val dbRows = runCatching {
+            dao.countHr() + dao.countRr() + dao.countEvents() + dao.countSpo2() +
+                dao.countSkinTemp() + dao.countSteps() + dao.countResp() + dao.countGravity()
+        }.getOrDefault(0)
+        val imported = runCatching { dao.days(strapDeviceId) }.getOrDefault(emptyList())
+        val workouts = runCatching {
+            dao.workouts(strapDeviceId, 0L, 4_102_444_800L, 1_000_000)
+        }.getOrDefault(emptyList())
+        // The merged daily read-set the dashboard renders over: union of distinct days across the three
+        // daily sources. Mirrors the Swift renderDays union.
+        val computed = runCatching { dao.days(computedDeviceId(strapDeviceId)) }.getOrDefault(emptyList())
+        val apple = runCatching { dao.days(APPLE_HEALTH_SOURCE) }.getOrDefault(emptyList())
+        val renderDays = HashSet<String>()
+        for (m in imported) renderDays.add(m.day)
+        for (m in computed) renderDays.add(m.day)
+        for (m in apple) renderDays.add(m.day)
+        return com.noop.analytics.DataVolume(
+            dbRows = dbRows,
+            importedDays = imported.size,
+            workouts = workouts.size,
+            lastRenderRows = renderDays.size,
+        )
+    }
+
+    /**
      * All cached daily metrics for [deviceId], oldest first, MERGED with the on-device
      * computed scores from "<deviceId>-noop". Imported rows win per day; computed rows
      * fill the days the import doesn't cover. Port of macOS Repository.mergeDaily.
@@ -922,37 +963,24 @@ class WhoopRepository(private val dao: WhoopDao) {
     /**
      * #797: BOUNDED reactive merged daily metrics for the dashboard. Same per-day merge as
      * [daysMergedFlow] (imported wins, computed gap-fills, edited days keep the correction), but each
-     * SOURCE is capped to the most-recent [RECENT_DAYS_CAP] rows before the merge, so a years-deep import
+     * source is capped to the most-recent [RECENT_DAYS_CAP] rows before the merge, so a years-deep import
      * stops re-merging the WHOLE history on every DB change (the heavy refresh #797 is about). The cap is
      * generous enough to cover every current dashboard surface (Trends' deepest range, the 7-day Fitness
      * Age / Vitality windows). Rows come back oldest-first, IDENTICAL ordering to [daysMergedFlow], so the
      * consumer (Today / illness watch / Trends) is unchanged apart from no longer carrying ancient days the
      * UI never shows. Edited-day precedence still reads the userEdited sessions (not day-capped: the set is
      * already tiny), so a hand-edited recent night keeps winning.
-     *
-     * Like [daysMergedFlow] the imported/computed buckets are the active-id ∪ canonical "my-whoop" union
-     * (SPINE / #814 + HIGH-2): the cap stays PER SOURCE, so the union is still bounded (at most two capped
-     * pages per bucket) and #797's "never re-merge the whole 3000-day history" guarantee holds.
      */
     fun recentDaysMergedFlow(deviceId: String): Flow<List<DailyMetric>> =
         combine(
-            unionDaysFlow(importedSourceIds(deviceId).map { dao.recentDaysFlow(it, RECENT_DAYS_CAP) }),
-            unionDaysFlow(computedSourceIds(deviceId).map { dao.recentDaysFlow(it, RECENT_DAYS_CAP) }),
-            editedSleepSessionsFlow(deviceId),
+            dao.recentDaysFlow(deviceId, RECENT_DAYS_CAP),
+            dao.recentDaysFlow(computedDeviceId(deviceId), RECENT_DAYS_CAP),
+            dao.editedSleepSessionsFlow(computedDeviceId(deviceId)),
         ) { imported, computed, edited ->
             // recentDaysFlow returns newest-first (DESC LIMIT); mergeDaily re-sorts ascending by day, so the
             // emitted order matches daysMergedFlow exactly.
             mergeDaily(imported = imported, computed = computed, userEditedDays = userEditedDays(edited))
         }
-
-    /** Pooled user-edited sleep sessions across every computed source in the active∪canonical union, so a
-     *  re-add doesn't drop an earlier-id night's edit precedence (#509 + HIGH-2). Single-source ⇒ the plain
-     *  flow. */
-    private fun editedSleepSessionsFlow(deviceId: String): Flow<List<SleepSession>> {
-        val flows = computedSourceIds(deviceId).map { dao.editedSleepSessionsFlow(it) }
-        return if (flows.size == 1) flows[0]
-        else combine(flows) { arrays -> arrays.flatMap { it } }
-    }
 
     /**
      * Sleep sessions for [deviceId] in [from, to] (unix seconds) MERGED with the computed
