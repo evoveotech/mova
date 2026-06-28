@@ -2573,18 +2573,12 @@ private fun SettingsDisclosure(
         targetValue = if (expanded) 0f else -90f,
         label = "advancedChevron",
     )
-    val headerInteraction = remember { MutableInteractionSource() }
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.screenRowSpacing)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .liquidPress(headerInteraction)
                 .clip(RoundedCornerShape(12.dp))
-                .clickable(
-                    interactionSource = headerInteraction,
-                    indication = null,
-                    onClick = onToggle,
-                )
+                .clickable(onClick = onToggle)
                 .semantics {
                     contentDescription = title
                     stateDescription = if (expanded) "Expanded" else "Collapsed"
