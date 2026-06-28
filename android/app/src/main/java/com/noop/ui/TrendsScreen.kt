@@ -105,7 +105,7 @@ fun TrendsScreen(vm: AppViewModel) {
 
     var range by remember { mutableStateOf(TrendsRange.Quarter) }
 
-    // #710 — browse previous weeks in the Week-in-review digest. 0 = the week containing today; each step
+    // #710 , browse previous weeks in the Week-in-review digest. 0 = the week containing today; each step
     // back is one Mon–Sun week earlier, clamped so it never runs past the earliest day we hold. The Trends
     // RANGE control above scopes the long charts; this only moves the weekly digest at the top.
     var weekOffset by remember { mutableStateOf(0) }
@@ -114,7 +114,7 @@ fun TrendsScreen(vm: AppViewModel) {
     val minWeekOffset = remember(days) { minWeekOffset(days) }
     LaunchedEffect(minWeekOffset) { weekOffset = weekOffset.coerceIn(minWeekOffset, 0) }
 
-    // Resolve each metric's window ONCE per composition and reuse below — mirrors the macOS resolve(_:)
+    // Resolve each metric's window ONCE per composition and reuse below , mirrors the macOS resolve(_:)
     // so caption / widened / points aren't recomputed per use. HOISTED above the lazy scaffold: these
     // are @Composable `remember` hooks, which can't run inside the LazyListScope content lambda. They're
     // cheap memoized resolves (no-ops over an empty `days`), so the empty branch below simply ignores
@@ -123,7 +123,7 @@ fun TrendsScreen(vm: AppViewModel) {
     val hrv = remember(days, range) { resolveMetric(days, range) { it.avgHrv } }
     val rhr = remember(days, range) { resolveMetric(days, range) { it.restingHr?.toDouble() } }
     val strain = remember(days, range) { resolveMetric(days, range) { it.strain } }
-    // Rest = the sleep_performance COMPOSITE (0–100) — the SAME metric the Today Rest score/tile and the
+    // Rest = the sleep_performance COMPOSITE (0–100) , the SAME metric the Today Rest score/tile and the
     // Sleep Rest-detail plot (#614 follow-up), NOT raw efficiency, which is a different number under the
     // same "Rest" label and made the Trends Rest graph disagree with the Today Rest score (#732).
     // sleep_performance is a metricSeries (imported-wins resolved), not a DailyMetric column, so fetch the
@@ -404,7 +404,7 @@ private fun WeekNavBar(weekOffset: Int, minWeekOffset: Int, onStep: (Int) -> Uni
     }
 }
 
-// MARK: - Week in review — the Charge / Effort / Rest trio in pip language
+// MARK: - Week in review , the Charge / Effort / Rest trio in pip language
 //
 // The three daily scores as NOOP pip rows over the resolved window: Charge (recovery, 0–100),
 // Effort (strain, shown on the WHOOP 0–21 / 0–100 scale per the unit toggle) and Rest (sleep
