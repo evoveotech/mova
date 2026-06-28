@@ -406,6 +406,26 @@ fun HydrationScreen(viewModel: AppViewModel) {
                             modifier = Modifier.weight(1f),
                         ) { remove(totalMl.toInt()) }
                     }
+                    // #798 - undo / correct affordances. "Undo last" appears once something has been logged
+                    // this session and removes exactly that container from the day total. "Clear today" zeroes
+                    // the day's total outright (the delete-everything correction). Both route through the
+                    // store's clamped remove/set, so the total never goes negative.
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        lastLoggedMl?.let { last ->
+                            NoopButton(
+                                text = "Undo last ($last ml)",
+                                leadingIcon = Icons.AutoMirrored.Filled.Undo,
+                                kind = NoopButtonKind.Secondary,
+                                modifier = Modifier.weight(1f),
+                            ) { remove(last) }
+                        }
+                        NoopButton(
+                            text = "Clear today",
+                            leadingIcon = Icons.Filled.Delete,
+                            kind = NoopButtonKind.Secondary,
+                            modifier = Modifier.weight(1f),
+                        ) { remove(totalMl.toInt()) }
+                    }
                 }
             }
         }
