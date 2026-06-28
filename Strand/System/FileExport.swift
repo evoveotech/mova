@@ -176,9 +176,10 @@ enum FileExport {
     /// EVERY entry must already be redacted by the caller (section 5.3); the 20 MB cap (section 5.4) is the
     /// assembler's job before it calls here. Returns the staged / saved zip URL, nil on cancel or failure.
     @MainActor @discardableResult
-    static func exportBundle(entries: [BundleEntry], suggestedName: String) -> URL? {
+    static func exportBundle(entries: [BundleEntry], suggestedName: String,
+                             completion: (() -> Void)? = nil) -> URL? {
         let base = suggestedName.hasSuffix(".zip") ? String(suggestedName.dropLast(4)) : suggestedName
-        guard let staged = zipData(entries: entries, baseName: base) else { return nil }
+        guard let staged = zipData(entries: entries, baseName: base) else { completion?(); return nil }
         #if os(macOS)
         let panel = NSSavePanel()
         panel.nameFieldStringValue = suggestedName
@@ -198,7 +199,7 @@ enum FileExport {
         try? fm.removeItem(at: staged)
         return dest
         #else
-        present(activityItems: [staged], cleanup: [staged])
+        present(activityItems: [staged], cleanup: [staged], completion: completion)
         return staged
         #endif
     }
