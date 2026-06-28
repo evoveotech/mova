@@ -137,7 +137,7 @@ struct NavGroup: Identifiable {
         ]),
         NavGroup(title: "Data & App", id: "data_app", items: [
             .devices, .dataSources, .appleHealth, .xiaomi, .backupSync, .fusedRecord,
-            .notifications, .automation, .smartAlarm, .settings, .support, .testCentre,
+            .notifications, .automation, .smartAlarm, .settings, .support,
         ]),
     ]
 

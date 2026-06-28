@@ -179,12 +179,26 @@ struct SettingsView: View {
                 unitsCard.staggeredAppear(index: 2)
                 appearanceCard.staggeredAppear(index: 3)
                 strapCard.staggeredAppear(index: 4)
-                recoveryCard.staggeredAppear(index: 5)
-                featuresCard.staggeredAppear(index: 6)
-                testCentreCard.staggeredAppear(index: 7)
-                experimentalCard.staggeredAppear(index: 8)
-                backupCard.staggeredAppear(index: 9)
-                aboutCard.staggeredAppear(index: 10)
+                featuresCard.staggeredAppear(index: 5)
+
+                // Lower-frequency sections collapse behind a single default-closed disclosure so the
+                // screen opens at ~6 sections instead of 11. Nothing is removed; every section here
+                // (Recovery / advanced scoring, Test Centre, the experimental probes + raw-capture, and
+                // Backup & restore) stays one tap away. Modelled on the Test Centre "Advanced" group.
+                SettingsDisclosureGroup(
+                    title: "Advanced",
+                    subtitle: "Recovery, Test Centre, experimental probes, and backup. Tucked away to keep the everyday screen tidy.",
+                    isExpanded: $advancedOpen
+                ) {
+                    recoveryCard
+                    testCentreCard
+                    experimentalCard
+                    backupCard
+                }
+                .staggeredAppear(index: 6)
+
+                // About stays expanded at the foot (version, links and the help sheets people return to).
+                aboutCard.staggeredAppear(index: 7)
             }
         }
         .alert(backupAlertTitle, isPresented: $showBackupAlert) {
