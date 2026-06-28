@@ -382,6 +382,30 @@ struct TodayView: View {
         return days.last(where: { $0.recovery != nil && $0.day < selectedDayKey })
     }
 
+    /// #817 - day-nav swipe/arrow clamp. Pure + unit-testable so the bounds can't drift between the
+    /// swipe gesture, the chevrons and the date jump. `current` is the days-back offset (0 = today),
+    /// `delta` is +1 to step one day OLDER, -1 to step one day NEWER. The result is clamped to
+    /// `0 ... maxOffset`: never past today (no future day), never older than the earliest data day.
+    /// `maxOffset` is the number of whole days from today's logical day back to the earliest banked day
+    /// (0 when there's no data yet, so the only reachable day is today). Mirror EXACTLY in Kotlin.
+    static func clampedDayOffset(current: Int, delta: Int, maxOffset: Int) -> Int {
+        let upper = max(0, maxOffset)
+        return min(upper, max(0, current + delta))
+    }
+
+    /// Whole days from today's logical day back to `earliestDayKey` (the oldest banked day across all
+    /// sources). nil/unparseable earliest, or a key on/after today, both yield 0 - today is then the only
+    /// navigable day. Both keys are "yyyy-MM-dd". Pure + unit-testable.
+    static func maxDayOffset(earliestDayKey: String?, todayKey: String) -> Int {
+        guard let earliestKey = earliestDayKey,
+              let earliest = dayKeyParser.date(from: earliestKey),
+              let today = dayKeyParser.date(from: todayKey) else { return 0 }
+        let gap = Calendar.current.dateComponents([.day],
+                                                  from: Calendar.current.startOfDay(for: earliest),
+                                                  to: Calendar.current.startOfDay(for: today)).day ?? 0
+        return max(0, gap)
+    }
+
     /// Carry-over recency cap (#779): the "Last night" framing only holds when the carried scored day is
     /// within this many days of today. A weeks-old import is still carried so the recovery side isn't a bare
     /// blank, but it is relabelled "Latest sleep · <date>" so a stale number is NEVER passed off as today's.
@@ -795,18 +819,6 @@ struct TodayView: View {
         let f = DateFormatter(); f.dateFormat = "EEE d MMM"; f.locale = Locale(identifier: "en_US_POSIX"); return f
     }()
 
-    /// The selected day as a small locale-aware numeric date ("28/06/2026" or "6/28/2026" per region). The
-    /// top bar shows just this now, no "Today" / "Yesterday" word and no prev/next arrows. Day-change is by
-    /// horizontal swipe or by tapping to open the picker, and the rotating hint below teaches both.
-    private var dayNavDateText: String {
-        selectedLogicalDay.formatted(date: .numeric, time: .omitted)
-    }
-
-    /// Periodic one-word hint shown in place of the date for ~1.5s every ~10s (nil = show the date). With the
-    /// arrows gone the day-nav affordances are otherwise invisible, so this teaches them in the accent colour.
-    @State private var dayNavHint: String? = nil
-    private static let dayNavHints = ["Swipe", "Tap"]
-
     /// #817 - the day-nav swipe. A horizontal drag flips the day: swipe right (toward today) to the newer
     /// day, swipe left to the older one. Gated so it only fires on a clearly-horizontal drag past a small
     /// threshold (vertical scrolling keeps winning), and clamped to `0 ... earliestDayOffset` so it can't
@@ -875,6 +887,26 @@ struct TodayView: View {
                     // clip the calendar grid (anchored to a 13pt label it otherwise sizes too small).
                     .frame(minWidth: 320, minHeight: 360)
             }
+
+            // #817 - prev/next day chevrons beside the date. ‹ steps OLDER (disabled at the earliest banked
+            // day), › steps NEWER (disabled at today, so no future day). Same clamp as the swipe gesture, so
+            // both day-nav affordances share one bound.
+            topNavChevron("chevron.left", enabled: selectedDayOffset < earliestDayOffset) {
+                StrandHaptic.selection.play()
+                withAnimation(StrandMotion.interactive) {
+                    selectedDayOffset = Self.clampedDayOffset(current: selectedDayOffset, delta: 1,
+                                                              maxOffset: earliestDayOffset)
+                }
+            }
+            .accessibilityLabel("Previous day")
+            topNavChevron("chevron.right", enabled: selectedDayOffset > 0) {
+                StrandHaptic.selection.play()
+                withAnimation(StrandMotion.interactive) {
+                    selectedDayOffset = Self.clampedDayOffset(current: selectedDayOffset, delta: -1,
+                                                              maxOffset: earliestDayOffset)
+                }
+            }
+            .accessibilityLabel("Next day")
 
             Spacer(minLength: 8)
 
@@ -1121,6 +1153,15 @@ struct TodayView: View {
                 #endif
                 sourcesSection
             }
+            #if os(iOS)
+            // #817 - horizontal swipe to change day. A right-swipe (positive X) steps to the NEWER day
+            // (toward today), a left-swipe to the OLDER day, both clamped by `clampedDayOffset` so it can't
+            // pass today or go older than the earliest banked day - the same bounds the chevrons use. A
+            // height/width ratio gate keeps a near-vertical scroll from registering as a day swipe, and a
+            // ~50pt minimum distance avoids stray taps flipping the day. minimumDistance lets the scroll view
+            // win short drags so vertical scrolling is unaffected.
+            .gesture(daySwipeGesture)
+            #endif
             // #755: mirror `LiveState.backfilling` into `liveBackfillingFlag` WITHOUT TodayView observing
             // LiveState (which would re-flood `body` ~1 Hz — see the top-of-type note). The bridge is a
             // zero-size leaf in `.background` (no layout impact) that owns the observation and pushes only
