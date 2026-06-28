@@ -194,14 +194,11 @@ final class Repository: ObservableObject {
 
     init(deviceId: String) { self.deviceId = deviceId }
 
-    /// Re-point the read model's ACTIVE-strap id at the device registry's active device, so a re-added
-    /// strap's LIVE raw (written under its fresh "whoop-<uuid>" id) surfaces on the dashboard (#814).
-    /// Called by AppModel on every registry active-id change. Idempotent + best-effort: an empty/unchanged
-    /// id is a no-op, so a single-device install (active id still "my-whoop") never moves and is byte-
-    /// identical to the pre-#814 behaviour. This moves only the ACTIVE-strap read id; the dashboard reads
-    /// the UNION of it and the canonical "my-whoop" (see `importedReadIds`), so the canonical imported/
-    /// computed history a prior import banked still surfaces too (it is NOT orphaned by the move). The
-    /// import + computed WRITE targets stay STABLE on the canonical id elsewhere, this is read-side only.
+    /// Re-point the read model at the device registry's ACTIVE device id, so the dashboard reads today's
+    /// data under the SAME id the Collector wrote it (#814). Called by AppModel once the registry is wired
+    /// (and again after a device add/activate). Idempotent and best-effort: an empty/unchanged id is a
+    /// no-op, so a single-device install (active id still "my-whoop") never moves and is byte-identical to
+    /// the pre-#814 behaviour. The `computedDeviceId` sibling tracks it automatically (it's derived).
     /// Returns true when the id actually changed (so the caller can `refresh()` the now-restapped caches).
     @discardableResult
     func adoptActiveDeviceId(_ id: String) -> Bool {
@@ -454,19 +451,16 @@ final class Repository: ObservableObject {
     func dataVolumeSnapshot() async -> DataVolume? {
         guard let store = await ensureStore() else { return nil }
         let dbRows = (try? await store.storageStats().decodedRows) ?? 0
-        // Imported daily-metric rows live under the UNION of the active strap + the canonical "my-whoop"
-        // (computed scores are merged UNDER them from the computed siblings). A wide day range covers the
-        // full local-history span an import can carry. Union-deduped per day so a re-add's history still counts.
-        let imported = await unionDailyMetrics(store: store, from: "0000-01-01", to: "9999-12-31")
+        // Imported daily-metric rows live under the active strap id (computed scores are merged UNDER them
+        // from `computedDeviceId`). A wide day range covers the full local-history span an import can carry.
+        let imported = (try? await store.dailyMetrics(deviceId: deviceId, from: "0000-01-01", to: "9999-12-31")) ?? []
         // Whole recordable epoch in unix seconds [0, ~2^31) so every recorded workout row is counted.
-        var workouts: [WorkoutRow] = []
-        for id in importedReadIds { workouts += (try? await store.workouts(deviceId: id, from: 0, to: 4_102_444_800, limit: 1_000_000)) ?? [] }
-        workouts = Self.dedupWorkoutsByNaturalKey(workouts)
+        let workouts = (try? await store.workouts(deviceId: deviceId, from: 0, to: 4_102_444_800, limit: 1_000_000)) ?? []
         // lastRenderRows = the size of the merged DAILY set the dashboard list/charts actually render: the
         // union of distinct days across the three daily sources (imported strap + on-device computed + Apple)
         // over the full local-history window. This is the read-set whose size drives the post-import list/
         // chart lag (#797) - so the trace pairs frame stats with "how many rows it was rendering over".
-        let computed = await unionComputedDailyMetrics(store: store, from: "0000-01-01", to: "9999-12-31")
+        let computed = (try? await store.dailyMetrics(deviceId: computedDeviceId, from: "0000-01-01", to: "9999-12-31")) ?? []
         let apple = (try? await store.dailyMetrics(deviceId: Self.appleHealthSource, from: "0000-01-01", to: "9999-12-31")) ?? []
         var renderDays = Set<String>()
         for m in imported { renderDays.insert(m.day) }
