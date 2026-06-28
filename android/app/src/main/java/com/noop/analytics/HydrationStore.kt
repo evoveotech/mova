@@ -84,7 +84,6 @@ object HydrationStore {
         val day = dayKey(ts)
         val next = clampedTotal(totalMl)
         repo.upsertMetricSeries(listOf(MetricSeriesRow(SOURCE_ID, day, KEY, next)))
-        mutationSeq.value += 1   // #989: edits/deletes route through here too
         return next
     }
 
