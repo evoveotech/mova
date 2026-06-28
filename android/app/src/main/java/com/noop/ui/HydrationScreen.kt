@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
@@ -74,14 +73,6 @@ import java.util.Locale
 /** The reset accent blue (matches NoopButton's pinned iOS `StrandPalette.accent`: #234F9E / #60A0E0). */
 private val hydrationAccent: Color
     @Composable get() = if (Palette.isLight) Color(0xFF234F9E) else Color(0xFF60A0E0)
-
-// MARK: - Liquid hero tokens (shared with the liquid Today hero card)
-//
-// The frosted translucent near-black the hydration vessel floats on (mock rgba(13,14,20,.80)), so the vessel
-// + the white count-up litre figure read crisp over the day-of-sky. Radius 26 + a white@0.11 hairline give
-// the frosted-glass edge. Same numbers as the liquid Today heroCard (TodayScreen.kt LIQUID_HERO_*).
-private val LIQUID_HERO_FILL: Color = Color(red = 13f / 255f, green = 14f / 255f, blue = 20f / 255f, alpha = 0.80f)
-private val LIQUID_HERO_RADIUS = 26.dp
 
 /** Upper bound (ml) for a single custom hydration log (#798) - a sane cap so a stray digit can't bank an
  *  absurd 50-litre day. A 3-litre container covers any realistic bottle/jug. Mirrors the iOS clamp. */
@@ -156,7 +147,7 @@ fun HydrationScreen(viewModel: AppViewModel) {
 
     // #798 - the custom-amount entry. Logs any whole-ml amount the Sip/Cup/Bottle quick buttons don't
     // cover (a bespoke container), clamped to a sane 1..MAX_CUSTOM_ML, then routed through the SAME
-    // additive `log` path so it accumulates into the day total and refreshes the vessel + history.
+    // additive `log` path so it accumulates into the day total and refreshes the ring + history.
     if (showCustom) {
         CustomAmountDialog(
             accent = accent,
@@ -261,25 +252,51 @@ fun HydrationScreen(viewModel: AppViewModel) {
         // interactionSource wired to BOTH its clickable and liquidPress, so the whole tile settles inward on
         // press (the iOS LiquidPressStyle feel), routing the SAME `log(...)` amounts as before.
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                LiquidLogTile(
-                    label = "Sip",
-                    icon = Icons.Filled.WaterDrop,
-                    accent = accent,
-                    modifier = Modifier.weight(1f),
-                ) { log(HydrationGoal.SIP_ML) }
-                LiquidLogTile(
-                    label = "Cup",
-                    icon = Icons.Filled.LocalDrink,
-                    accent = accent,
-                    modifier = Modifier.weight(1f),
-                ) { log(HydrationGoal.CUP_ML) }
-                LiquidLogTile(
-                    label = "Bottle",
-                    icon = Icons.Filled.LocalDrink,
-                    accent = accent,
-                    modifier = Modifier.weight(1f),
-                ) { log(HydrationGoal.BOTTLE_ML) }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            NoopButton(
+                text = "Sip",
+                leadingIcon = Icons.Filled.WaterDrop,
+                kind = NoopButtonKind.Secondary,
+                modifier = Modifier.weight(1f),
+            ) { log(HydrationGoal.SIP_ML) }
+            NoopButton(
+                text = "Cup",
+                leadingIcon = Icons.Filled.LocalDrink,
+                kind = NoopButtonKind.Secondary,
+                modifier = Modifier.weight(1f),
+            ) { log(HydrationGoal.CUP_ML) }
+            NoopButton(
+                text = "Bottle",
+                leadingIcon = Icons.Filled.LocalDrink,
+                kind = NoopButtonKind.Secondary,
+                modifier = Modifier.weight(1f),
+            ) { log(HydrationGoal.BOTTLE_ML) }
+        }
+        }
+        // #798 - "Custom" (a bespoke container size). Full-width secondary button under the quick-add row;
+        // opens the custom-amount dialog so any ml the presets don't cover can be logged.
+        item {
+        NoopButton(
+            text = "Custom amount",
+            leadingIcon = Icons.Filled.Add,
+            kind = NoopButtonKind.Secondary,
+            modifier = Modifier.fillMaxWidth(),
+        ) { showCustom = true }
+        }
+        item {
+        Text(
+            "Sip ${HydrationGoal.SIP_ML} ml · Cup ${HydrationGoal.CUP_ML} ml · Bottle ${HydrationGoal.BOTTLE_ML} ml",
+            style = NoopType.footnote,
+            color = Palette.textTertiary,
+        )
+        }
+
+        // 7-DAY HISTORY — flat mini bars, today on the right.
+        item {
+        NoopCard(padding = 18.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Overline("Last 7 days")
+                HydrationHistoryBars(history = history, goalMl = goalMl, accent = accent)
             }
         }
         // #798 - "Custom" (a bespoke container size). Full-width secondary button under the quick-add tiles;
@@ -368,6 +385,26 @@ fun HydrationScreen(viewModel: AppViewModel) {
                                 modifier = Modifier.weight(1f),
                             ) { remove(totalMl.toInt()) }
                         }
+                    }
+                    // #798 - undo / correct affordances. "Undo last" appears once something has been logged
+                    // this session and removes exactly that container from the day total. "Clear today" zeroes
+                    // the day's total outright (the delete-everything correction). Both route through the
+                    // store's clamped remove/set, so the total never goes negative.
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        lastLoggedMl?.let { last ->
+                            NoopButton(
+                                text = "Undo last ($last ml)",
+                                leadingIcon = Icons.AutoMirrored.Filled.Undo,
+                                kind = NoopButtonKind.Secondary,
+                                modifier = Modifier.weight(1f),
+                            ) { remove(last) }
+                        }
+                        NoopButton(
+                            text = "Clear today",
+                            leadingIcon = Icons.Filled.Delete,
+                            kind = NoopButtonKind.Secondary,
+                            modifier = Modifier.weight(1f),
+                        ) { remove(totalMl.toInt()) }
                     }
                 }
             }
