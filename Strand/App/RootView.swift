@@ -73,47 +73,6 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
-    /// The same label as `titleKey`, resolved to a plain `String` so the sidebar filter (#915) can
-    /// match what the user actually reads in their language. `LocalizedStringKey` cannot be compared
-    /// against typed text, so each case repeats its literal through `String(localized:)`: the
-    /// extractor merges these with the `titleKey` literals into the same catalog entries, so no new
-    /// keys appear. Keep the two switches in lockstep (the compiler forces a new case into both;
-    /// a string edit must be mirrored by hand, or search stops finding that row).
-    var localizedTitle: String {
-        switch self {
-        case .today: return String(localized: "Today")
-        case .intelligence: return String(localized: "Intelligence")
-        case .insightsHub: return String(localized: "What Moves You")
-        case .coach: return String(localized: "Coach")
-        case .live: return String(localized: "Live")
-        case .breathe: return String(localized: "Breathe")
-        case .intervals: return String(localized: "Intervals")
-        case .explore: return String(localized: "Explore")
-        case .compare: return String(localized: "Compare")
-        case .insights: return String(localized: "Insights")
-        case .sleep: return String(localized: "Sleep")
-        case .trends: return String(localized: "Trends")
-        case .workouts: return String(localized: "Workouts")
-        case .health: return String(localized: "Health")
-        case .stress: return String(localized: "Stress")
-        case .labBook: return String(localized: "Lab Book")
-        case .rhythm: return String(localized: "Rhythm")
-        case .appleHealth: return String(localized: "Apple Health")
-        case .xiaomi: return String(localized: "Mi Band")
-        case .dataSources: return String(localized: "Data Sources")
-        case .backupSync: return String(localized: "Backup & Sync")
-        case .fusedRecord: return String(localized: "Your Data, Fused")
-        case .devices: return String(localized: "Devices")
-        case .notifications: return String(localized: "Notifications")
-        case .automation: return String(localized: "Automations")
-        // Mirrors the `titleKey` remap above (#766): the row reads "Alarms", not the raw "Smart Alarm".
-        case .smartAlarm: return String(localized: "Alarms")
-        case .settings: return String(localized: "Settings")
-        case .support: return String(localized: "Support")
-        case .testCentre: return String(localized: "Test Centre")
-        }
-    }
-
     var icon: String {
         switch self {
         case .today: return "circle.hexagongrid.fill"
@@ -178,7 +137,7 @@ struct NavGroup: Identifiable {
         ]),
         NavGroup(title: "Data & App", id: "data_app", items: [
             .devices, .dataSources, .appleHealth, .xiaomi, .backupSync, .fusedRecord,
-            .notifications, .automation, .smartAlarm, .settings, .support,
+            .notifications, .automation, .smartAlarm, .settings, .support, .testCentre,
         ]),
     ]
 
