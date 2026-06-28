@@ -35,6 +35,8 @@ import androidx.compose.material.icons.filled.Accessibility
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Functions
@@ -887,6 +889,23 @@ fun TodayScreen(
         )
     }
 
+    // #817 - horizontal swipe to change day, alongside the header chevrons. `detectHorizontalDragGestures`
+    // only claims HORIZONTAL drags, so the LazyColumn keeps its vertical scroll; we accumulate the drag and
+    // resolve the day ONCE on lift via the pure `dayNavSwipeTarget` (rightward = older, leftward = newer,
+    // clamped at today). The threshold is density-scaled from DAY_NAV_SWIPE_THRESHOLD_DP so a small wobble
+    // during a scroll doesn't flip the day. Mirrors the iOS day-nav swipe lane.
+    val swipeThresholdPx = with(LocalDensity.current) { DAY_NAV_SWIPE_THRESHOLD_DP.dp.toPx() }
+    val daySwipeModifier = Modifier.pointerInput(Unit) {
+        var accumulatedX = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { accumulatedX = 0f },
+            onDragEnd = {
+                selectedDayOffset = dayNavSwipeTarget(selectedDayOffset, accumulatedX, swipeThresholdPx)
+            },
+            onHorizontalDrag = { _, dragAmount -> accumulatedX += dragAmount },
+        )
+    }
+
     LazyScreenScaffold(
         modifier = daySwipeModifier,
         // title = null suppresses the big scaffold header (the nullable-title path); the compact
@@ -937,6 +956,7 @@ fun TodayScreen(
             TodayTopBar(
                 dateText = dayNavNumericDate(selectedDay),
                 selectedDay = selectedDay,
+                selectedOffset = selectedDayOffset,
                 recordingState = headerRecordingState,
                 onPickDay = { offset -> selectedDayOffset = offset },
                 updateStore = updateStore,
@@ -1655,10 +1675,6 @@ private fun dayNavNumericDate(selectedDay: LocalDate): String {
     return selectedDay.format(DateTimeFormatter.ofPattern(fourDigitYearPattern, locale))
 }
 
-/** The two one-word day-nav hints flashed in place of the date, alternating, in the accent colour. With the
- *  arrows gone the swipe / tap affordances are otherwise invisible, so this teaches them. Mirrors iOS. */
-private val DAY_NAV_HINTS = listOf("Swipe", "Tap")
-
 // MARK: - Day navigation (#817) - chevron arrows + horizontal swipe, iOS parity
 //
 // `selectedDayOffset` is days-back-from-today (0 = today, 1 = yesterday, …). The header chevrons and a
@@ -1666,29 +1682,6 @@ private val DAY_NAV_HINTS = listOf("Swipe", "Tap")
 // can browse arbitrarily far back), newer decrements it but is CLAMPED at 0 so a future day can never be
 // selected. These pure helpers hold that clamp so it's covered by a JVM test and shared by both the
 // arrow taps and the swipe handler, matching the iOS DayNavBar's `canGoNewer` / `selectedOffset ± 1`.
-
-/**
- * #860 item 1: the launch day-landing policy, as ONE pure decision so the rule can't drift between the
- * screen and its test and stays byte-identical to the iOS `TodayView.launchDayOffset` twin. A FRESH-PROCESS
- * launch ALWAYS lands on today (offset 0), even when today has no data yet and the only banked data is N days
- * back - that exact case is what stranded a calibrating user on an old day after an app update (the reporter's
- * case on v7.6.0). A non-fresh (in-session) call returns [savedOffset] UNCHANGED, so tabbing away to an old
- * day and coming back within the same process preserves the user-navigated day (#739/#614). [hasTodayData]
- * and [latestDataDayBack] are accepted so the signature documents the inputs the retired auto-land consumed,
- * but on a fresh launch they intentionally have NO effect - the old "land on the most recent data day"
- * behaviour (#605/#739) is retired. Mirror EXACTLY in Swift.
- */
-internal fun launchDayOffset(
-    isFreshLaunch: Boolean,
-    savedOffset: Int,
-    hasTodayData: Boolean,
-    latestDataDayBack: Int,
-): Int {
-    // Fresh process: snap to today unconditionally. The data-shape inputs are deliberately ignored so a
-    // calibrating user whose newest data is days back still opens on today, not on that old day.
-    if (!isFreshLaunch) return savedOffset
-    return 0
-}
 
 /** The offset for one step toward an OLDER day (previous). Unbounded above - history runs as far back as
  *  the data does. */
@@ -1717,10 +1710,16 @@ internal fun dayNavSwipeTarget(selectedOffset: Int, dragX: Float, thresholdPx: F
     else -> dayNavNewer(selectedOffset)
 }
 
+/** The full date subtitle under the large title, e.g. "Tuesday, 23 June" — mirrors iOS's
+ *  weekday().day().month() stamp so the header shows the explicit day the data belongs to. */
+private fun headerFullDate(selectedDay: LocalDate): String =
+    selectedDay.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.US))
+
 @Composable
 private fun TodayTopBar(
     dateText: String,
     selectedDay: LocalDate,
+    selectedOffset: Int,
     recordingState: RecordingState?,
     onPickDay: (Int) -> Unit,
     updateStore: UpdateStore?,
@@ -1787,12 +1786,23 @@ private fun TodayTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // LEFT side: JUST the date, small (locale numeric), no relative word and no prev/next arrows. Taps open
-        // the date picker; a horizontal swipe across the dashboard still changes the day. Every ~10s it
-        // swaps for ~1.5s to a one-word "Swipe" / "Tap" hint in the accent colour so users learn the now-
-        // invisible day-nav gestures. weight(1f) so the date claims the leading room and never pushes the
-        // trailing icon cluster, which sits after this. Mirrors iOS dayNavDateText + the .task hint loop.
-        Box(
+        // #817 - ◀ chevron: step one day OLDER. Unbounded back-navigation (no lower edge), mirroring the
+        // iOS DayNavBar "Previous day" chevron. A compact 28dp glyph so it sits flush against the large
+        // title without stealing the icon row's width.
+        IconButton(
+            onClick = { onPickDay(dayNavOlder(selectedOffset)) },
+            modifier = Modifier.size(28.dp),
+        ) {
+            Icon(
+                Icons.Filled.ChevronLeft,
+                contentDescription = "Previous day",
+                tint = Palette.accent,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+
+        // LEFT — the tappable large title ("Today ⌄") over the full date. Taps open the date picker.
+        Column(
             modifier = Modifier
                 .weight(1f)
                 .clip(RoundedCornerShape(Metrics.cornerSm))
@@ -1817,7 +1827,23 @@ private fun TodayTopBar(
             }
         }
 
-        // RIGHT, the UNIFORM 36dp circular icon set: recording-status light · bell · + · avatar. All
+        // #817 - ▶ chevron: step one day NEWER, DISABLED on today so a future day can't be selected
+        // (greyed glyph). Mirrors the iOS DayNavBar "Next day" chevron + its `canGoNewer` gate.
+        val canGoNewer = dayNavCanGoNewer(selectedOffset)
+        IconButton(
+            onClick = { if (canGoNewer) onPickDay(dayNavNewer(selectedOffset)) },
+            enabled = canGoNewer,
+            modifier = Modifier.size(28.dp),
+        ) {
+            Icon(
+                Icons.Filled.ChevronRight,
+                contentDescription = "Next day",
+                tint = if (canGoNewer) Palette.accent else Palette.textTertiary,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+
+        // RIGHT — the UNIFORM 36dp circular icon set: recording-status light · bell · + · avatar. All
         // share Metrics.iconButton (36dp), matching iOS's uniform-size top-bar icons.
         Row(
             verticalAlignment = Alignment.CenterVertically,
