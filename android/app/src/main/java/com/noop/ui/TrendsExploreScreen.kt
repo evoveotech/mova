@@ -496,42 +496,6 @@ private fun DeepTimelineEntry(onClick: () -> Unit) {
     }
 }
 
-// MARK: - Deep Timeline entry (#575)
-
-/** The hero entry that opens the Deep Timeline — a full-bleed card above the per-metric catalog. */
-@Composable
-private fun DeepTimelineEntry(onClick: () -> Unit) {
-    NoopCard(modifier = Modifier.clickable(onClick = onClick)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(Palette.metricRose.copy(alpha = StrandAlpha.chartFillStrong)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("∿", style = NoopType.title2, color = Palette.metricRose)
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Deep Timeline", style = NoopType.headline, color = Palette.textPrimary)
-                Text(
-                    "Every second of your day, zoomable.",
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                )
-            }
-            Icon(
-                Icons.Filled.ChevronRight,
-                contentDescription = null,
-                tint = Palette.textTertiary,
-            )
-        }
-    }
-}
-
 // MARK: - Metric picker dropdown
 
 @OptIn(ExperimentalMaterial3Api::class)

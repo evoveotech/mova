@@ -32,13 +32,15 @@ final class AppModel: ObservableObject {
         let f = DateFormatter(); f.dateFormat = "HH:mm:ss"; return f
     }()
 
-    /// Shared device id for both live capture (BLEManager) and imported history. SEEDED with the legacy
-    /// "my-whoop", then RE-POINTED to the device registry's active id once the store opens (#814), so the
-    /// WHOOP-import target, the FusionSource `.whoopImport` mapping, and a manually-saved workout all land
-    /// under the SAME id the Collector writes raw to and the read spine reads from. Single-device install:
-    /// active id stays "my-whoop", so this never moves (byte-identical). `private(set)` so only
-    /// `adoptActiveDevice` can move it.
-    private(set) var deviceId = "my-whoop"
+    /// The CANONICAL imported/computed id ("my-whoop"). The WHOOP-IMPORT target (`WhoopImporter`), the
+    /// FusionSource `.whoopImport` mapping, and a manually-saved workout all land under THIS stable id, and
+    /// the engine writes its computed scores under the matching `-noop` sibling. It must NOT follow the
+    /// active strap (#814 union-model follow-up): a remove+re-add gives the strap a fresh "whoop-<uuid>" id,
+    /// but if the import/computed target drifted to it, history banked earlier under "my-whoop" would be
+    /// orphaned. The Repository's ACTIVE-strap read id follows the registry instead (`adoptActiveDevice`),
+    /// and the dashboard reads the UNION of the two, so the re-added strap's live data AND the canonical
+    /// history both surface. `let` because nothing moves it.
+    let deviceId = "my-whoop"
     /// Source id for imported Apple Health data (stored beside Whoop for per-source pages + consensus).
     let appleDeviceId = "apple-health"
     /// Observable snapshot driven by the BLE engine (connection, HR, battery, log).
@@ -274,12 +276,12 @@ final class AppModel: ObservableObject {
         // #755 COALESCE: a strap whose firmware segments a deep offload into many small HISTORY_COMPLETE
         // slices stamps `lastSyncedAt` once PER slice (BLEManager.exitBackfilling), seconds apart, for the
         // whole multi-minute download. Without coalescing each slice fired refreshAfterCompletedBackfill()
-        // — a full repo.refresh (~50 store reads) + analyzeRecent — and every one re-fired TodayView's
+        // , a full repo.refresh (~50 store reads) + analyzeRecent , and every one re-fired TodayView's
         // ~50-read loadAll, all contending with the backfill's bulk writes on the single-connection store.
         // On a heavy + actively-syncing history that stacked into a ~10s freeze. `.debounce` collapses the
         // slice storm: it suppresses the intermediate emissions and fires ONCE, 2s after the stream goes
-        // quiet — i.e. after the LAST slice lands (the backfill is done). Crucially it ALWAYS delivers the
-        // trailing edge, so the dashboard still refreshes with the newly-synced data — freshness is kept,
+        // quiet , i.e. after the LAST slice lands (the backfill is done). Crucially it ALWAYS delivers the
+        // trailing edge, so the dashboard still refreshes with the newly-synced data , freshness is kept,
         // we just stop re-doing it dozens of times mid-download. removeDuplicates() still drops a slice that
         // stamped an identical second; the trailing refresh after a real change is never dropped.
         live.$lastSyncedAt
@@ -318,7 +320,7 @@ final class AppModel: ObservableObject {
 
         // FIX 2(b): the launch sequence runs at `.utility` so its heavy one-shot 4000-day heal/rescore
         // yields to UI rendering instead of contending at the inherited user-initiated QoS. The reads are
-        // already off the main actor (analyzeRecent — FIX 1), and at `.utility` the scheduler keeps the
+        // already off the main actor (analyzeRecent , FIX 1), and at `.utility` the scheduler keeps the
         // main thread free for SwiftUI during the deep-history pass right after an import / first launch.
         Task(priority: .utility) { [weak self] in
             guard let self else { return }
@@ -337,7 +339,7 @@ final class AppModel: ObservableObject {
             await self.wireSourceCoordinator()                 // dormant unless a generic strap is active
             try? await Task.sleep(nanoseconds: 6_000_000_000)  // give the first offload a moment
             // FIX 2(a): DEFER the heavy one-shot 4000-day heal/rescore while an import is in flight. A
-            // large Apple Health import is the worst-case launch overlap — running a 4000-iteration heal
+            // large Apple Health import is the worst-case launch overlap , running a 4000-iteration heal
             // + rescore concurrently with the import's parse+writes is what produced the ~1-minute app-wide
             // lag. The import refreshes the dashboard itself on completion, and the steady-state cadence
             // loop below still runs, so deferring the ONE-SHOT passes until the import finishes costs
@@ -414,27 +416,39 @@ final class AppModel: ObservableObject {
         coordinator.start()
         self.deviceRegistry = registry
         self.sourceCoordinator = coordinator
-        // #814 READ SPINE: re-point the read side (Repository) and the scoring/persist side
-        // (IntelligenceEngine) at the registry's ACTIVE device id, exactly as BLEManager.bootstrapStore
-        // already re-points the WRITE side. A remove+re-add gives the strap a fresh id ("whoop-<uuid>"),
-        // so the Collector writes today's raw under THAT id; without this the dashboard kept reading the
-        // stale "my-whoop" namespace and snapped Today onto an old day. Single-device install: active id
-        // is still "my-whoop", so this is a no-op (byte-identical to before).
-        await adoptActiveDevice(registry.activeDeviceId)
+        // #814 READ SPINE (HIGH-1): drive the read side off the registry's `activeDeviceId` for the WHOLE
+        // session, exactly as SourceCoordinator drives the WRITE side off the SAME publisher. A Devices-
+        // screen switch/remove/re-add calls `registry.setActive` DIRECTLY (NOT through `registerDevice`), so
+        // a one-shot adopt at wiring time would leave the reads pinned to the launch-time active id all
+        // session, a re-add's fresh "whoop-<uuid>" raw never surfaced until the next relaunch. The
+        // subscription re-points the Repository's active-strap READ id on every change; `adoptActiveDevice`
+        // is idempotent, so the initial emission (the current active id) does the first adopt and any later
+        // explicit `adoptActiveDevice` call (e.g. from `registerDevice`) is safely redundant. The import +
+        // computed WRITE targets stay STABLE on the canonical id (see `adoptActiveDevice`'s union-model note).
+        readSpineCancellable = registry.$activeDeviceId
+            .removeDuplicates()
+            .sink { [weak self] id in
+                Task { await self?.adoptActiveDevice(id) }
+            }
     }
 
-    /// Re-point the read spine (Repository + IntelligenceEngine) at `activeId` and, if it actually moved,
-    /// refresh + re-score so the dashboard reads today under the SAME id the Collector wrote it (#814).
-    /// Centralised so both the initial registry wiring and a later device add/activate share one path.
-    /// A no-op (no refresh) when the id is unchanged (the common single-device case).
+    /// Re-point the Repository's ACTIVE-strap READ id at `activeId` and, if it moved, refresh + re-score so a
+    /// re-added strap's LIVE raw (written under its fresh "whoop-<uuid>" id) surfaces on the dashboard (#814).
+    /// Centralised so the registry-active subscription and a device add/activate share one path. A no-op (no
+    /// refresh) when the id is unchanged (the common single-device case).
+    ///
+    /// UNION MODEL (#814 follow-up): this moves ONLY the read-side active-strap id. The WHOOP-IMPORT + the
+    /// engine's COMPUTED write target, and the FusionSource `.whoopImport` mapping, stay STABLE on the
+    /// canonical `deviceId` ("my-whoop"), they must NOT follow the active strap, or history imported/scored
+    /// earlier under the canonical id would be orphaned. The Repository reads the UNION of the active strap +
+    /// the canonical id, so both the re-added strap's live data AND the canonical history surface. The engine
+    /// already resolves the active strap per day via the registry's own active id (`resolveDayOwner`), so it
+    /// reads + scores the re-added strap's raw and writes the computed result to the STABLE canonical
+    /// `-noop` sibling, no engine re-point needed.
     private func adoptActiveDevice(_ activeId: String) async {
         let trimmed = activeId.trimmingCharacters(in: .whitespaces)
         let repoMoved = repo.adoptActiveDeviceId(trimmed)
-        let engineMoved = intelligence.adoptActiveDeviceId(trimmed)
-        // Keep AppModel's own import/whoopSource id aligned with the read spine so the WHOOP-import target
-        // and FusionSource `.whoopImport` mapping follow the active strap too. Best-effort + idempotent.
-        if !trimmed.isEmpty, trimmed != deviceId { deviceId = trimmed }
-        guard repoMoved || engineMoved else { return }
+        guard repoMoved else { return }
         live.append(log: "Read spine re-pointed to active device after registry change (#814).")
         await repo.refresh()
         await intelligence.analyzeRecent()
@@ -802,12 +816,12 @@ final class AppModel: ObservableObject {
         guard let registry = deviceRegistry else { return }
         registry.add(device)
         if makeActive {
+            // `setActive` republishes `registry.$activeDeviceId`, which the read-spine subscription
+            // (`readSpineCancellable`, wired in `wireSourceCoordinator`) observes and re-points the reads
+            // off, so the dashboard follows a re-add without a one-shot call here. The explicit adopt below
+            // is kept as a belt-and-braces immediate re-point (idempotent, so it's a safe no-op once the
+            // subscription has also fired). The just-activated id IS `device.id` (`setActive` made it active).
             registry.setActive(device.id)
-            // #814: a re-added strap is a NEW registry id ("whoop-<uuid>"). The write side (BLEManager)
-            // re-reads the active id on its next bootstrap, but the read spine is constructed once at
-            // launch, so re-point it now so the dashboard reads today's data under the same id the Collector
-            // will write it to, instead of staying on the stale namespace until the next relaunch. The
-            // just-activated id IS `device.id` (setActive made it active above).
             Task { [weak self] in await self?.adoptActiveDevice(device.id) }
         }
     }
@@ -1635,7 +1649,7 @@ final class AppModel: ObservableObject {
     func importAppleHealth(url: URL) {
         beginImport(.appleHealth)
         // FIX 2(c): run the parse+writes at `.utility` so a large Apple Health import yields to UI
-        // rendering instead of inheriting the user-initiated QoS of the calling tap — the import's bulk
+        // rendering instead of inheriting the user-initiated QoS of the calling tap , the import's bulk
         // work was contending with the main actor and contributing to the transient post-import lag.
         Task(priority: .utility) {
             let scoped = url.startAccessingSecurityScopedResource()
