@@ -1280,21 +1280,10 @@ fun TodayScreen(
         }
         }
 
-        // WHAT SHAPED IT: the engine-computed Charge driver breakdown (one signed-points row per real
-        // term, value vs personal baseline, plus the surfaced confidence dot + tier). Sits directly under
-        // the Charge ring, above the typical-range Contributors bars. Hidden when the day can't score.
-        // Carries the last scored day at the rollover so it matches the carried ring (#543).
-        item { RecoveryDriversSection(days = days, displayDay = displayMetric, carriedDay = lastScoredRecoveryDay) }
-
-        // CONTRIBUTORS (README screen #5, recovery detail) — what drove today's Charge, as labelled
-        // progress bars (HRV / Resting HR / Sleep / Respiratory) in the shared stage/zone bar style.
-        // Carries the last scored day at the rollover so the bars don't all read "No Data" (#543).
-        item { RecoveryContributorsSection(day = displayMetric, carriedDay = lastScoredRecoveryDay) }
-
-        // READINESS — on-device training-readiness synthesis (HRV / resting-HR / load).
-        // Mirrors the macOS readinessSection: rendered only once there's enough history. When today isn't
-        // scored yet, anchor on the last scored day (#543) so the card doesn't vanish at the rollover.
-        if (selectedDayOffset == 0) item { ReadinessSection(days, carriedDay = lastScoredRecoveryDay) }
+        // A1/S4: the WHAT SHAPED IT breakdown, the Contributors bars and the READINESS card all folded into
+        // the Charge-ring TAP (the showChargeBreakdown dialog below), collapsing the home screen. They are
+        // NOT deleted, only moved behind a tap; a one-word readiness read (Push / Maintain / Rest, #205)
+        // stays on the hero via SynthesisHeroCard. Mirrors the iOS chargeBreakdownSheet + readiness fold.
 
         // METRICS — uniform tile grid (two columns), each tile with a 14-day sparkline.
         // #765: no ad-hoc Spacer row before this header. The lone `selectorTopUp` spacer here (a device the
@@ -1375,6 +1364,8 @@ fun TodayScreen(
                 footer,
                 strapBatteryPct = if (liveSnap.connected) liveSnap.batteryPct?.roundToInt() else null,
                 strapBatteryEstimate = if (liveSnap.connected) batteryEstimateText else null,
+                expanded = sourcesExpanded,
+                onToggle = { sourcesExpanded = !sourcesExpanded },
             )
         }
     }
@@ -1410,18 +1401,11 @@ fun TodayScreen(
                 carriedDay = lastScoredRecoveryDay,
                 showReadiness = selectedDayOffset == 0,
                 onClose = { showChargeBreakdown = false },
-                // "How Charge is calculated" → close the breakdown and open the scoring guide at the Charge
-                // section, the same target the per-ring ⓘ buttons use. Mirrors the iOS NavigationLink to
-                // ScoringGuideView(initialSection: .charge) whose onClose dismisses the breakdown.
-                onHowCalculated = {
-                    showChargeBreakdown = false
-                    openGuide(ScoreSection.CHARGE)
-                },
             )
         }
     }
 
-    // Key-Metrics layout editor (#251), a Today-local dialog (no new nav destination). Saves the layout
+    // Key-Metrics layout editor (#251) — a Today-local dialog (no new nav destination). Saves the layout
     // and re-reads it into local state so the grid updates immediately and survives relaunch.
     if (showMetricsEditor) {
         KeyMetricsEditorDialog(
@@ -2184,43 +2168,21 @@ private fun ScoreHeroRow(
                     domain = DomainTheme.Charge,
                     onInfo = { onScoreInfo(ScoreSection.CHARGE) },
                     provenance = chargeProvenance,
-                    // iOS shows a static "WHOOP" pill under Charge; here it's the fallback when no dynamic
-                    // per-metric provenance resolved, and only when the ring actually shows a value (own or
-                    // carried), so an empty/calibrating Charge shows no pill.
-                    sourcePill = if (recovery != null || lastScoredCharge != null) "WHOOP" else null,
                     onRingTap = onChargeTap,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        // #802: when today has no Charge yet but a prior night's value is carried, draw a
-                        // DIMMED (0.8 opacity) REAL vessel filled to the carried value, matching the Rest
-                        // vessel, rather than a bare number on an empty vessel (which read as broken). Same
-                        // diameter so the self-sizing hero row is untouched; the dim + the carried "Last
-                        // night · <date>" caption mark it as carried, not today's fresh score. Mirrors iOS.
-                        val carried = if (recovery == null && recoveryCalibration == null) lastScoredCharge else null
-                        if (carried != null) {
-                            HeroScoreVessel(
-                                modifier = Modifier.alpha(0.8f),
-                                fraction = carried.value / 100.0,
-                                value = carried.value,
-                                tint = Palette.recoveryColor(carried.value),
-                                diameter = ring,
-                                animated = animated,
-                                showsValue = true,
-                            )
-                        } else {
-                            HeroScoreVessel(
-                                fraction = (recovery ?: 0.0) / 100.0,
-                                value = recovery ?: 0.0,
-                                tint = Palette.recoveryColor(recovery ?: 0.0),
-                                diameter = ring,
-                                animated = animated,
-                                showsValue = recovery != null,
-                            )
-                            // Empty vessel + calibrating / no-data overlay (the carried case is above).
-                            if (recovery == null) RingEmptyOverlay(recoveryCalibration, diameter = ring)
-                        }
-                        // No in-vessel tap cue: the single tap affordance is the CHARGE-label chevron below
-                        // the vessel (HeroRingColumn), matching iOS where the in-ring cue was removed.
+                        GlowRing(
+                            fraction = ((recovery ?: 0.0) / 100.0).toFloat(),
+                            value = recovery ?: 0.0,
+                            color = Palette.recoveryColor(recovery ?: 0.0),
+                            diameter = ring,
+                            lineWidth = ring * 0.10f,
+                            showsLabel = recovery != null,
+                        )
+                        if (recovery == null) RingEmptyOverlay(recoveryCalibration, lastScoredCharge, diameter = ring)
+                        // A1: the "tap me" chevron cue, pinned to the ring's bottom edge INSIDE the ring box
+                        // (BottomCenter + a downward offset) so it never adds to the column's stacked height.
+                        if (onChargeTap != null) RingTapCue(modifier = Modifier.align(Alignment.BottomCenter))
                     }
                 }
                 // EFFORT, strain on the gauge, on the user's selected scale, as a liquid vessel.
@@ -2286,11 +2248,6 @@ private fun HeroRingColumn(
     domain: DomainTheme,
     onInfo: () -> Unit,
     provenance: String? = null,
-    // iOS parity: a static source pill under the ring (iOS `HeroScoreCell(pill: "WHOOP")` on Charge + Rest,
-    // nil on Effort). Shown ONLY when [provenance] didn't resolve a real per-metric winner, so a real
-    // multi-source badge ("Apple Health" / "On-device") still wins when present; otherwise the same "WHOOP"
-    // pill iOS always shows appears (the maintainer's "android doesn't show the pill" gap). null = no pill.
-    sourcePill: String? = null,
     // A1: when non-null (Charge), the ring is tappable and opens the breakdown sheet. The chevron cue is
     // overlaid by the caller INSIDE the ring box so it adds no stacked height (#762 self-sizing parity).
     onRingTap: (() -> Unit)? = null,
@@ -2301,16 +2258,10 @@ private fun HeroRingColumn(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (onRingTap != null) {
-            // liquidPress on the tappable Charge vessel so it settles inward on press (the vessel itself
-            // also splashes via LiquidVessel's own tap). Same interactionSource on the clickable + press.
-            val ringInteraction = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
-                    .liquidPress(ringInteraction)
                     .clip(CircleShape)
                     .clickable(
-                        interactionSource = ringInteraction,
-                        indication = null,
                         onClickLabel = "See what shaped your ${domain.label}",
                         onClick = onRingTap,
                     ),
@@ -2366,78 +2317,35 @@ private fun HeroRingColumn(
 }
 
 /**
- * The static under-ring source pill (iOS `HeroScoreCell`'s "WHOOP" pill). A subtle translucent-white
- * capsule — white@0.05 fill, white@0.18 hairline, secondary text, overline ~8.5sp / +1.2 tracking — so it
- * reads on the dark hero card without pulling focus. Matches the iOS pill exactly; shown under Charge + Rest
- * (never Effort) whenever no dynamic per-metric provenance badge resolved.
+ * A1: the small "tap me" chevron cue overlaid on the tappable Charge ring. A near-black circular chip with
+ * a down-chevron tinted to the Charge world, sat at the ring's bottom edge INSIDE the ring box (so it adds
+ * no stacked height, the #762 self-sizing parity). Decorative: the ring's own click label carries the
+ * action, so this is hidden from accessibility. Mirrors the iOS ringTapCue.
  */
 @Composable
-private fun HeroSourcePill(text: String) {
-    val shape = RoundedCornerShape(50)
-    Text(
-        text = text.uppercase(),
-        style = NoopType.overline.copy(fontSize = 8.5.sp, letterSpacing = 1.2.sp),
-        color = Palette.textSecondary,
-        modifier = Modifier
-            .clip(shape)
-            .background(Color.White.copy(alpha = 0.05f))
-            .border(1.dp, Color.White.copy(alpha = 0.18f), shape)
-            .padding(horizontal = 8.dp, vertical = 2.5.dp)
-            .semantics { contentDescription = "Source: $text" },
-    )
-}
-
-/**
- * One hero score as a liquid VESSEL with the value counting up over it — the signature liquid Today hero
- * element. A [LiquidVessel] (Compose primitive, LiquidPrimitives.kt) fills to [fraction] (0..1) in the
- * domain [tint], sized to [diameter]; over it a [CountUpText] rolls the number up to [value] (white,
- * tabular, a soft shadow so it reads on the vessel), matching the iOS `HeroScoreCell` (a count-up number
- * over a filling vessel). The number is hit-transparent (clearAndSetSemantics + no clickable) so a tap
- * falls THROUGH to the vessel — LiquidVessel owns its own tap→splash+haptic; the enclosing HeroRingColumn
- * adds the Charge breakdown tap. When [showsValue] is false (no score yet) the vessel draws empty and the
- * caller overlays the calibrating / No-Data text, so the number is simply omitted here.
- *
- * The number size tracks the diameter (≈ 0.27×, capped) so the three equal vessels stay balanced; it
- * mirrors the iOS 96dp-vessel → 26pt-number ratio. Values/bindings are UNCHANGED from the GlowRing this
- * replaced — same fraction, same value, same value-sampled tint.
- */
-@Composable
-private fun HeroScoreVessel(
-    fraction: Double,
-    value: Double,
-    tint: Color,
-    diameter: Dp,
-    modifier: Modifier = Modifier,
-    animated: Boolean = true,
-    showsValue: Boolean = true,
-    format: (Double) -> String = { it.roundToInt().toString() },
-) {
-    Box(modifier = modifier.size(diameter), contentAlignment = Alignment.Center) {
-        LiquidVessel(
-            value = fraction.coerceIn(0.0, 1.0),
-            tint = tint,
-            animated = animated,
-            modifier = Modifier.size(diameter),
+private fun RingTapCue(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .offset(y = 9.dp)
+            .size(18.dp)
+            .clip(CircleShape)
+            .background(Palette.surfaceBase)
+            .border(1.dp, DomainTheme.Charge.color.copy(alpha = 0.35f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        // Decorative: the ring's own click label carries the action, so the cue itself describes nothing.
+        Icon(
+            Icons.Filled.KeyboardArrowDown,
+            contentDescription = null,
+            tint = DomainTheme.Charge.color,
+            modifier = Modifier.size(12.dp),
         )
-        if (showsValue) {
-            // Count-up number over the vessel — white, tabular, a soft shadow for legibility, hit-transparent
-            // so the tap reaches the vessel (splash). Size ≈ diameter × 0.27 (iOS 96→26 ratio), capped.
-            val numberSp = (diameter.value * 0.27f).coerceIn(20f, 30f)
-            CountUpText(
-                value = value,
-                format = format,
-                style = NoopType.number(numberSp, weight = FontWeight.Bold)
-                    .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                color = Color.White,
-                modifier = Modifier.clearAndSetSemantics {},
-            )
-        }
     }
 }
 
 /**
- * The plain-English Synthesis card, the Charge-tinted [InsightCard] read-out under the ring hero, with a
- * WHITE headline (the key iOS Design-Reset change, `statusColor: textPrimary`, not the recovery/charge
+ * The plain-English Synthesis card — the Charge-tinted [InsightCard] read-out under the ring hero, with a
+ * WHITE headline (the key iOS Design-Reset change — `statusColor: textPrimary`, not the recovery/charge
  * colour), carrying the greeting + the SOLID / CALIBRATING data-confidence pill in its top-right. Mirrors
  * the iOS Synthesis InsightCard (which moved here when the big RecoveryRing hero that owned the pill went).
  */
@@ -2500,32 +2408,83 @@ private fun SynthesisHeroCard(
                 tone = if (todayRecovery != null) StrandTone.Accent else StrandTone.Neutral,
             )
         }
-        InsightCard(
-            modifier = Modifier.fillMaxWidth(),
-            category = "Synthesis",
-            status = if (recoveryCalibration != null) "Calibrating" else synthesisWord(recovery),
-            detail = if (recoveryCalibration != null) {
-                // Comma (not the old em-dash) to match the Swift canonical synthesis copy VERBATIM
-                // (TodayView "Learning your baseline, N of M nights.") and the no-em-dash standing rule.
-                "Learning your baseline, $recoveryCalibration of ${Baselines.minNightsSeed} nights."
-            } else if (carriedDay != null) {
-                // Carried prior-day read — summarise that day + stamp it so it isn't passed off as today's.
-                synthesisDetail(carriedDay) + " ${carriedCaption(carriedDay.day)}."
-            } else {
-                synthesisDetail(day)
-            },
-            // The SYNTHESIS headline reads WHITE (textPrimary), not the recovery/charge colour — the key
-            // iOS Design-Reset change (TodayView.synthesisSection passes `statusColor: textPrimary`).
-            statusColor = Palette.textPrimary,
-            // FLAT card to match iOS: the iOS FrostedCardSurface was design-reset so even a tinted card is a
-            // plain `surfaceRaised` fill with NO navy-bevel gradient and NO border (StrandCard.swift) — so
-            // the Synthesis InsightCard reads identical to every other card on the page. Android's tinted
-            // path still draws the old navy-bevel + hue-biased border, which is exactly why the Synthesis
-            // card looked different here. Passing tint = null routes it to the neutral FLAT surfaceRaised +
-            // plain hairline path (Components.kt frostedCardSurface), removing the green gradient wash and
-            // the border. Identity now comes from the white headline alone, matching iOS.
-            tint = null,
-        )
+        // S4: the Synthesis card collapses to a one-liner that expands on tap. The headline (the status) is
+        // the SAME in both states, only the detail body and chrome fold, never the read (#506).
+        val status = if (recoveryCalibration != null) "Calibrating" else synthesisWord(recovery)
+        val detail = if (recoveryCalibration != null) {
+            // Comma (not the old em-dash) to match the Swift canonical synthesis copy VERBATIM
+            // (TodayView "Learning your baseline, N of M nights.") and the no-em-dash standing rule.
+            "Learning your baseline, $recoveryCalibration of ${Baselines.minNightsSeed} nights."
+        } else if (carriedDay != null) {
+            // Carried prior-day read, summarise that day + stamp it so it isn't passed off as today's.
+            synthesisDetail(carriedDay) + " ${carriedCaption(carriedDay.day)}."
+        } else {
+            synthesisDetail(day)
+        }
+        if (synthesisExpanded) {
+            Box(modifier = Modifier.clickable(onClickLabel = "Collapse", onClick = onToggleSynthesis)) {
+                InsightCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    category = "Synthesis",
+                    status = status,
+                    detail = detail,
+                    // The SYNTHESIS headline reads WHITE (textPrimary), not the recovery/charge colour, the
+                    // key iOS Design-Reset change (TodayView.synthesisSection passes statusColor textPrimary).
+                    statusColor = Palette.textPrimary,
+                    // FLAT card to match iOS (no navy-bevel gradient / border): identity comes from the white
+                    // headline alone. tint = null routes to the neutral FLAT surfaceRaised + hairline path.
+                    tint = null,
+                )
+            }
+        } else {
+            // Collapsed: a one-liner with the SYNTHESIS overline, the status headline and a down-chevron.
+            NoopCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClickLabel = "Expand for the full read", onClick = onToggleSynthesis),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("SYNTHESIS", style = NoopType.overline, color = Palette.textTertiary)
+                        Text(
+                            status,
+                            style = NoopType.headline,
+                            color = Palette.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Icon(
+                        Icons.Filled.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = Palette.textTertiary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * S4 (#205): the one-word readiness pill on the hero (Push / Maintain / Rest). A small tinted capsule
+ * matching the score-pill chrome, coloured by the readiness level; tapping opens the Charge breakdown sheet
+ * where the full Readiness card lives. Mirrors the iOS readinessHeroPill.
+ */
+@Composable
+private fun ReadinessHeroPill(word: String, level: ReadinessEngine.Level, onTap: () -> Unit) {
+    val tone = readinessColor(level)
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(tone.copy(alpha = 0.12f))
+            .border(1.dp, tone.copy(alpha = 0.32f), RoundedCornerShape(50))
+            .clickable(onClickLabel = "See your full readiness", onClick = onTap)
+            .padding(horizontal = 10.dp, vertical = 5.dp)
+            .semantics { contentDescription = "Readiness: $word" },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(word.uppercase(), style = NoopType.overline, color = tone)
     }
 }
 
@@ -3222,6 +3181,59 @@ private fun DashboardCardsEditorDialog(
 
 /** One row's working state in the dashboard editor: the card + whether it's currently enabled. */
 private data class EditableDashboardCard(val card: DashboardCard, val enabled: Boolean)
+
+/**
+ * A1/S4: the Charge breakdown sheet opened by tapping the hero Charge ring. A full-screen surface with a
+ * titled top bar (Close) and a scrollable body hosting the existing What-shaped-it breakdown, the
+ * Contributors bars and (S4) the folded Readiness card. Built only when shown (the caller gates on
+ * showChargeBreakdown), so the heavy rows materialise on tap (#819). Nothing is recomputed here, it reuses
+ * the existing sections, which read the SAME carried/today row the ring shows. Mirrors iOS chargeBreakdownSheet.
+ */
+@Composable
+private fun ChargeBreakdownSheet(
+    days: List<DailyMetric>,
+    displayDay: DailyMetric?,
+    carriedDay: DailyMetric?,
+    showReadiness: Boolean,
+    onClose: () -> Unit,
+) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Palette.surfaceBase) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Metrics.screenPadding, vertical = Metrics.gap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "What shaped your Charge",
+                    style = NoopType.headline,
+                    color = Palette.textPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Filled.Close, contentDescription = "Close", tint = Palette.textSecondary)
+                }
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = Metrics.screenPadding)
+                    .padding(bottom = Metrics.sectionGap),
+                verticalArrangement = Arrangement.spacedBy(Metrics.sectionGap),
+            ) {
+                // The breakdown self-gates: a calibrating night (empty drivers) renders nothing here, the
+                // Contributors + Readiness below still give an honest read, never a blank sheet.
+                RecoveryDriversSection(days = days, displayDay = displayDay, carriedDay = carriedDay)
+                RecoveryContributorsSection(day = displayDay, carriedDay = carriedDay)
+                // S4: the SEPARATE Readiness block now lives here behind the Charge-ring tap (today-only,
+                // matching the old inline gate). A one-word read (Push / Maintain / Rest) stays on the hero.
+                if (showReadiness) ReadinessSection(days, carriedDay = carriedDay)
+            }
+        }
+    }
+}
 
 // MARK: - "What shaped it" the engine-computed Charge driver breakdown
 //
@@ -4142,8 +4154,8 @@ private fun MetricGrid(
         ),
     )
 
-    // Resolve the enabled tiles to their descriptors, dropping any unknown key defensively.
-    val allTiles = enabledMetrics.mapNotNull { descriptors[it] }
+    // Resolve the enabled tiles to their builders, dropping any unknown key defensively.
+    val allTiles = enabledMetrics.mapNotNull { builders[it] }
     // S5: slice from the FRONT of the saved order so a pinned/selected tile is never dropped or reordered
     // (#251); only the tail folds behind the expander. Mirrors the iOS visibleKeyMetrics prefix(cap).
     val hasOverflow = allTiles.size > METRICS_COLLAPSED_CAP
@@ -4158,8 +4170,8 @@ private fun MetricGrid(
                 repeat(3 - rowTiles.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        // S5: the "Show all metrics" / "Show fewer" expander — a centered link like iOS. Toggles visibility
-        // only, never WHICH tiles are enabled or their order (that stays the #251 editor's job).
+        // S5: the "Show all metrics" / "Show fewer" expander. Toggles visibility only, never WHICH tiles
+        // are enabled or their order (that stays the #251 editor's job). Mirrors iOS metricsExpander.
         if (hasOverflow) {
             val hidden = allTiles.size - METRICS_COLLAPSED_CAP
             TextButton(
@@ -4169,7 +4181,7 @@ private fun MetricGrid(
             ) {
                 Text(
                     if (metricsExpanded) "Show fewer" else "Show all metrics ($hidden)",
-                    style = NoopType.subhead,
+                    style = NoopType.footnote,
                 )
                 Spacer(Modifier.width(4.dp))
                 Icon(
@@ -4179,65 +4191,6 @@ private fun MetricGrid(
                 )
             }
         }
-    }
-}
-
-/** One compact Key-Metrics tile's data: iOS `ktile`(label, value, unit, tint, frac). */
-private data class KeyTileData(
-    val label: String,
-    val value: String,
-    val unit: String,
-    val tint: Color,
-    val frac: Double?,
-)
-
-/**
- * One iOS `ktile`: a compact 3-column tile — a 9sp / +1.2 overline label, the value (number 17) + small
- * unit (caption), and a thin 8dp [LiquidTube] fill bar tinted [KeyTileData.tint] to [KeyTileData.frac].
- * Flat surfaceRaised fill + a 16dp-corner hairline (iOS ktile background), padding 12h / 11v. Replaces the
- * old tall 2-column SparkStatTile. A No-Data value dims and the tube reads empty.
- */
-@Composable
-private fun LiquidKeyTile(data: KeyTileData, modifier: Modifier = Modifier) {
-    val hasValue = data.value != NO_DATA
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .frostedCardSurface(cornerRadius = 16.dp)
-            .padding(horizontal = 12.dp, vertical = 11.dp)
-            .semantics { contentDescription = "${data.label} ${data.value} ${data.unit}".trim() },
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(
-            data.label.uppercase(),
-            style = NoopType.overline.copy(fontSize = 9.sp, letterSpacing = 1.2.sp),
-            color = Palette.textTertiary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-                data.value,
-                style = NoopType.number(17f),
-                color = if (hasValue) Palette.textPrimary else Palette.textTertiary,
-                maxLines = 1,
-            )
-            if (data.unit.isNotEmpty() && hasValue) {
-                Text(
-                    " ${data.unit}",
-                    style = NoopType.caption,
-                    color = Palette.textPrimary,
-                    maxLines = 1,
-                )
-            }
-        }
-        LiquidTube(
-            frac = data.frac ?: 0.0,
-            tint = data.tint,
-            height = 8.dp,
-            animated = false,
-            modifier = Modifier.fillMaxWidth(),
-        )
     }
 }
 
@@ -4965,6 +4918,10 @@ private fun TodaySourcesSection(
     footer: TodayFooterState,
     strapBatteryPct: Int? = null,
     strapBatteryEstimate: String? = null,
+    // S5: collapse to a single "Synced from: ..." summary line by default; tapping expands the full
+    // per-source rows + strap battery inline. Nothing is removed, only folded behind a tap.
+    expanded: Boolean = true,
+    onToggle: () -> Unit = {},
 ) {
     SectionHeader("Data Sources", overline = "Provenance")
     val whoopPresent = (footer.whoopDays ?: 0) > 0 || strapBatteryPct != null
@@ -4974,17 +4931,10 @@ private fun TodaySourcesSection(
         // Collapsed: one tappable "Synced from: ..." line. Health Connect folds under the "Apple Watch"
         // bucket in the summary (both are the phone's health store to the audience); the expanded card
         // still lists every source by name, so no provenance detail is lost.
-        val collapsedInteraction = remember { MutableInteractionSource() }
         NoopCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .liquidPress(collapsedInteraction)
-                .clickable(
-                    interactionSource = collapsedInteraction,
-                    indication = null,
-                    onClickLabel = "Show what NOOP is synced from",
-                    onClick = onToggle,
-                ),
+                .clickable(onClickLabel = "Show what NOOP is synced from", onClick = onToggle),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
