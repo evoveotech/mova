@@ -1401,7 +1401,7 @@ private fun SessionEffortCard(strain: Double, effortScale: EffortScale) {
                         color = Palette.effortBright,
                     )
                     Text(
-                        if (effortScale == EffortScale.WHOOP) "strain (0-21)" else "Effort (0-100)",
+                        if (effortScale == EffortScale.WHOOP) "strain (0–21)" else "Effort (0–100)",
                         style = NoopType.footnote,
                         color = Palette.textTertiary,
                     )
