@@ -49,8 +49,30 @@ enum CsvExport {
             }
             let impSleep = try await store.sleepSessions(deviceId: deviceId, from: 0, to: hi, limit: 100_000)
             let compSleep = try await store.sleepSessions(deviceId: computedId, from: 0, to: hi, limit: 100_000)
-            let impWorkouts = try await store.workouts(deviceId: deviceId, from: 0, to: hi, limit: 100_000)
-            let compWorkouts = try await store.workouts(deviceId: computedId, from: 0, to: hi, limit: 100_000)
+            var sleepSource: [Int: String] = [:]   // keyed by startTs (the session's natural key)
+            func endDay(_ s: CachedSleepSession) -> String {
+                Repository.localDayKey(Date(timeIntervalSince1970: TimeInterval(s.endTs)))
+            }
+            // #715 — keep EVERY session: naps and main nights each export as their own sleeps.csv row.
+            // Imported still wins per end-day. Shared, unit-tested grouping (WhoopStore.SleepMerge) replaces
+            // the per-day dict that silently dropped a second same-day session.
+            for s in compSleep { sleepSource[s.startTs] = "noop (APPROXIMATE)" }
+            for s in impSleep { sleepSource[s.startTs] = "import" }
+            let sleeps = SleepMerge.merge(imported: impSleep, computed: compSleep, endDay: endDay)
+
+            // Workouts: imported WHOOP ∪ on-device detected. Apple-Health workouts are intentionally
+            // omitted (read only the two NOOP sources), matching the cycles/sleep exclusion.
+            // Dedup by (startTs, sport), imported (deviceId) first so it wins — the same session can
+            // exist under both ids (e.g. a reimported export + BLE re-detection), which double-counted
+            // it in the CSV and inflated totals on reimport. (PR #97 review, tigercraft4.)
+            var seenWorkouts = Set<String>()
+            let workouts = ((try await store.workouts(deviceId: deviceId, from: 0, to: hi, limit: 100_000))
+                + (try await store.workouts(deviceId: computedId, from: 0, to: hi, limit: 100_000)))
+                .filter { seenWorkouts.insert("\($0.startTs)|\($0.sport)").inserted }
+
+            // Journal lives under the imported deviceId (WhoopImporter writes it there). Native
+            // in-app journal logging is an Android/PR-#97 feature not present in this Mac build, so
+            // the imported read is the complete on-Mac journal today.
             let journal = try await store.journalEntries(deviceId: deviceId, from: fromDay, to: toDay)
             var sidecar: [String: [MetricPoint]] = [:]
             for id in [deviceId, computedId] {
