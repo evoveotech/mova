@@ -100,6 +100,75 @@ struct HydrationView: View {
         .accessibilityLabel("Log \(title)")
     }
 
+    // MARK: - Today's logged drinks (#798) - swipe to delete, tap to edit
+
+    @ViewBuilder private var entriesSection: some View {
+        if !entries.isEmpty {
+            NoopCard(padding: 18) {
+                VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+                    Text("Today's drinks").strandOverline()
+                    // #842 — render rows in a plain VStack inside the page ScrollView. The previous nested,
+                    // scroll-disabled List with a hardcoded `count * 44 + 8` height clipped every row past
+                    // the third (real rows are taller than 44pt) and couldn't be scrolled to. Tap a row to
+                    // edit; the trailing trash deletes (a VStack row can't host native swipe-to-delete).
+                    VStack(spacing: 0) {
+                        ForEach(Array(entries.enumerated()), id: \.element.id) { idx, entry in
+                            entryRow(entry)
+                                .padding(.vertical, 6)
+                            if idx < entries.count - 1 {
+                                Divider().opacity(0.4)
+                            }
+                        }
+                    }
+                    Text("Tap a drink to edit it, or use the trash to delete.")
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                }
+            }
+        }
+    }
+
+    /// One logged-drink row: the time it was logged + its amount (tap to edit) with a trailing trash.
+    private func entryRow(_ entry: HydrationEntry) -> some View {
+        HStack(spacing: 10) {
+            Button { editingEntry = entry } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "drop.fill")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(StrandPalette.accent)
+                        .accessibilityHidden(true)
+                    Text(Self.entryTimeFmt.string(from: entry.loggedAt))
+                        .font(StrandFont.subhead)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                    Spacer(minLength: 8)
+                    Text("\(entry.amountMl) ml")
+                        .font(StrandFont.subhead.weight(.semibold))
+                        .foregroundStyle(StrandPalette.textPrimary)
+                        .monospacedDigit()
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Logged \(entry.amountMl) millilitres at \(Self.entryTimeFmt.string(from: entry.loggedAt))")
+            .accessibilityHint("Tap to edit the amount")
+            Button(role: .destructive) {
+                Task { await deleteEntry(entry) }
+            } label: {
+                Image(systemName: "trash")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .frame(width: 36, height: 36)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Delete the \(entry.amountMl) millilitre drink logged at \(Self.entryTimeFmt.string(from: entry.loggedAt))")
+        }
+    }
+
+    private static let entryTimeFmt: DateFormatter = {
+        let f = DateFormatter(); f.timeStyle = .short; f.dateStyle = .none; return f
+    }()
+
     // MARK: - 7-day mini history (flat bars, today on the right)
 
     private var historySection: some View {

@@ -226,13 +226,30 @@ final class IntelligenceEngine: ObservableObject {
     /// Compute on-device scores for each of the last `maxDays` that actually has raw HR data.
     /// Personal baselines (HRV / resting HR) are folded from the imported history, so even the first
     /// live night can be scored against your norm.
-    func analyzeRecent(maxDays: Int = 21) async {
+    func analyzeRecent(maxDays: Int = 21, force: Bool = true) async {
         guard !computing else { return }
         guard let store = await repo.storeHandle() else { note = "No on-device store yet."; return }
         guard let hrvCfg = Baselines.metricCfg["hrv"],
               let rhrCfg = Baselines.metricCfg["resting_hr"],
               let respCfg = Baselines.metricCfg["resp"],
               let skinCfg = Baselines.metricCfg["skin_temp"] else { return }
+
+        // #836 (idle-tick gate): re-scoring a 21-day window re-reads ~21×54 h of raw HR and re-runs
+        // analyzeDay over it. After a big Apple Health import (a reporter's: 2.1 M rows, ~190 k HR/day) that
+        // is multi-second, memory-heavy work, and the 15-minute steady-state tick (AppModel) repeats it
+        // every tick even when NOTHING new landed — the ongoing lag/crash in #836. A cheap whole-history HR
+        // fingerprint (count+maxTs, indexed, no rows materialized) lets a NON-forced caller short-circuit
+        // when the raw stream is byte-for-byte unchanged since the last successful run. All-or-nothing: it
+        // never produces a PARTIAL pass, so the window-wide reconciliation (stale-day eviction, detected-
+        // workout delete) is untouched and no computed history is dropped. Every real update path (sync
+        // backfill, import, sleep/workout edit, baseline recalibrate, timestamp heal) calls with the default
+        // `force: true` and always rescores, so a skipped tick can never hide new data.
+        let wmKey: String = (try? await store.hrFingerprint(deviceId: deviceId, from: 0, to: 9_999_999_999))
+            .map { "\($0.count):\($0.maxTs)" } ?? ""
+        if !force, !wmKey.isEmpty,
+           UserDefaults.standard.string(forKey: Self.analyzeWatermarkKey) == wmKey {
+            return
+        }
 
         computing = true
         defer { computing = false }
@@ -418,7 +435,23 @@ final class IntelligenceEngine: ObservableObject {
                                                      bandSleepState: bandSleepState,
                                                      // #690: thread the V2 toggle into the NORMAL staging path so
                                                      // it affects detected nights, not just the self-heal restage.
-                                                     useSleepStagerV2: useSleepStagerV2)
+                                                     useSleepStagerV2: useSleepStagerV2,
+                                                     traceSink: traceSink)
+                // ── Steps test mode: 5/MG raw-counter trace ──────────────────────────────────────────────
+                // Only built when the Steps mode is on (the gate was read once before the loop). Recomputes
+                // the SAME wrap-aware @57 sum analyzeDay just ran, over the SAME `daySteps` calendar-day
+                // stream, so the reported scaledSteps equals the day's steps_est, so the trace cannot diverge.
+                // Pure inputs, carried out so the main actor replays it tagged `.steps` in per-day order.
+                var stepsTrace: [String] = []
+                // #807 — only a counter strap (WHOOP 5/MG) banks step samples; a WHOOP 4.0 has none, so
+                // without the daySteps guard the trace spams "counterSamples=0 (need >=2 for a delta)" every
+                // day and buries the motion-volume calibration trace that actually explains a 4.0's steps.
+                // Mirrors the Android IntelligenceEngine guard (stepsTraceSink != null && daySteps.isNotEmpty()).
+                if stepsTraceActive && !daySteps.isEmpty {
+                    stepsTrace = StepsEstimateEngine.rawCounterTrace(
+                        daySteps: daySteps, dayKey: day, tzOffsetSeconds: tzOffset,
+                        ticksPerStep: up.stepTicksPerStep)
+                }
                 // ── RHR floor-vs-mean diagnostic (#691) ────────────────────────────────────────────────
                 // Make the recurring "NOOP's resting HR reads LOWER than my sleeping-HR app" reports
                 // explainable from the strap log instead of a guess. The two numbers measure different
@@ -865,6 +898,34 @@ final class IntelligenceEngine: ObservableObject {
 
         // Reload the dashboard caches so the freshly computed scores show up immediately.
         if !dailies.isEmpty { await repo.refresh() }
+
+        // #836: record the raw-HR fingerprint this run scored against, so a later NON-forced tick can
+        // short-circuit while it's unchanged. Written ONLY here at the end of a completed run (never on an
+        // early guard-return), so an interrupted/failed run can't advance the watermark past unscored data.
+        if !wmKey.isEmpty { UserDefaults.standard.set(wmKey, forKey: Self.analyzeWatermarkKey) }
+    }
+
+    /// UserDefaults key for the #836 idle-tick gate: the `(count:maxTs)` HR fingerprint the last completed
+    /// `analyzeRecent` scored against. A non-forced tick whose current fingerprint equals this skips the
+    /// 21-day rescore; cleared implicitly by any HR insert/delete (the fingerprint moves), so it self-heals.
+    private static let analyzeWatermarkKey = "noop.analyzeWatermark"
+
+    /// CAPTURE-B (#814/#799): build the universal `dayOwner …` self-diagnostic line VERBATIM (the Test
+    /// Centre export parser depends on this exact shape). `readId` is the owner this day was read+scored
+    /// from; `writeActiveId` is the registry's active id the Collector writes raw under; a DIVERGENCE on a
+    /// day with HR rows is the #814 read/write split. `provenance` is `imported:whoop` / `imported:apple`
+    /// when an export covers the day, else `measured` when the owner returned HR rows, else `none`. Pure +
+    /// nonisolated so it's unit-tested directly and so the format can never silently drift. No PII (the ids
+    /// are local "my-whoop" / "whoop-…" / import tokens; LiveState.append also scrubs).
+    nonisolated static func dayOwnerLine(day: String, readId: String, writeActiveId: String,
+                                         hrRows: Int, importedWhoop: Bool, importedApple: Bool) -> String {
+        let provenance: String
+        if importedWhoop { provenance = "imported:whoop" }
+        else if importedApple { provenance = "imported:apple" }
+        else if hrRows > 0 { provenance = "measured" }
+        else { provenance = "none" }
+        return "dayOwner day=\(day) readId=\(readId) writeActiveId=\(writeActiveId) "
+            + "hrRows=\(hrRows) provenance=\(provenance)"
     }
 
     /// Resolve the SINGLE device that owns `day` (invariant I2), so the day is scored from exactly one
