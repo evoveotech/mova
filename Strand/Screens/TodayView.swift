@@ -908,7 +908,7 @@ struct TodayView: View {
                 DatePicker("", selection: dayPickerBinding, in: ...Repository.logicalDay(Date()),
                            displayedComponents: [.date])
                     .datePickerStyle(.graphical).labelsHidden().padding(12)
-                    // #840, give the graphical picker an explicit size so the iPad popover bubble doesn't
+                    // #840 — give the graphical picker an explicit size so the iPad popover bubble doesn't
                     // clip the calendar grid (anchored to a 13pt label it otherwise sizes too small).
                     .frame(minWidth: 320, minHeight: 360)
             }
@@ -1990,7 +1990,7 @@ struct TodayView: View {
         case .sleep:
             return sleepValue(d)
         case .steps:
-            // #843/#813, same-day real count only (strap @57 or same-day phone import); never the latest
+            // #843/#813 — same-day real count only (strap @57 or same-day phone import); never the latest
             // imported row or the sparkline tail (both went stale). Else fall through to the estimate.
             let appleStepsForDay = appleDays.last(where: { $0.day == selectedDayKey })?.steps
             let real = (d?.steps).map { intString(Double($0)) }
@@ -3086,7 +3086,7 @@ struct TodayView: View {
             // sparkline tail as a last-resort recent value. Only when a day has NONE of those real sources
             // do we fall back to the on-device ESTIMATE (steps_est) a WHOOP 4.0 user gets, flagged "est."
             // so it's never mistaken for a measured count. Mirrors Android (#276/#150).
-            // #843/#813, a day shows a REAL count only from the strap (@57) or a SAME-DAY phone import.
+            // #843/#813 — a day shows a REAL count only from the strap (@57) or a SAME-DAY phone import.
             // Never the latest imported Apple-Health row (it can be days stale) or the sparkline tail (that
             // is the most-recent value, not this day's): both froze the tile on an old import. Otherwise
             // fall through to the on-device estimate ("est."). Mirrors Android stepsForDay (#276/#150).

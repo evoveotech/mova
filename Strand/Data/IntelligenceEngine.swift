@@ -276,11 +276,7 @@ final class IntelligenceEngine: ObservableObject {
     /// Personal baselines (HRV / resting HR) are folded from the imported history, so even the first
     /// live night can be scored against your norm.
     func analyzeRecent(maxDays: Int = 21, force: Bool = true) async {
-        // #899-A: a concurrent pass already holds the lock. A NON-forced idle tick is safe to drop (the
-        // in-flight pass already covers the same window). But a FORCED call is a real update path (a
-        // post-backfill rescore after a sync) , dropping it would leave a freshly-synced night unscored
-        // until the next cycle. Re-arm instead: flag it so the running pass's `defer` re-invokes once.
-        guard !computing else { if force { pendingForcedRescore = true }; return }
+        guard !computing else { return }
         guard let store = await repo.storeHandle() else { note = "No on-device store yet."; return }
         guard let hrvCfg = Baselines.metricCfg["hrv"],
               let rhrCfg = Baselines.metricCfg["resting_hr"],
@@ -522,7 +518,11 @@ final class IntelligenceEngine: ObservableObject {
                 // stream, so the reported scaledSteps equals the day's steps_est, so the trace cannot diverge.
                 // Pure inputs, carried out so the main actor replays it tagged `.steps` in per-day order.
                 var stepsTrace: [String] = []
-                if stepsTraceActive {
+                // #807 — only a counter strap (WHOOP 5/MG) banks step samples; a WHOOP 4.0 has none, so
+                // without the daySteps guard the trace spams "counterSamples=0 (need >=2 for a delta)" every
+                // day and buries the motion-volume calibration trace that actually explains a 4.0's steps.
+                // Mirrors the Android IntelligenceEngine guard (stepsTraceSink != null && daySteps.isNotEmpty()).
+                if stepsTraceActive && !daySteps.isEmpty {
                     stepsTrace = StepsEstimateEngine.rawCounterTrace(
                         daySteps: daySteps, dayKey: day, tzOffsetSeconds: tzOffset,
                         ticksPerStep: up.stepTicksPerStep)
@@ -1162,24 +1162,6 @@ final class IntelligenceEngine: ObservableObject {
     /// `analyzeRecent` scored against. A non-forced tick whose current fingerprint equals this skips the
     /// 21-day rescore; cleared implicitly by any HR insert/delete (the fingerprint moves), so it self-heals.
     private static let analyzeWatermarkKey = "noop.analyzeWatermark"
-
-    /// CAPTURE-B (#814/#799): build the universal `dayOwner …` self-diagnostic line VERBATIM (the Test
-    /// Centre export parser depends on this exact shape). `readId` is the owner this day was read+scored
-    /// from; `writeActiveId` is the registry's active id the Collector writes raw under; a DIVERGENCE on a
-    /// day with HR rows is the #814 read/write split. `provenance` is `imported:whoop` / `imported:apple`
-    /// when an export covers the day, else `measured` when the owner returned HR rows, else `none`. Pure +
-    /// nonisolated so it's unit-tested directly and so the format can never silently drift. No PII (the ids
-    /// are local "my-whoop" / "whoop-…" / import tokens; LiveState.append also scrubs).
-    nonisolated static func dayOwnerLine(day: String, readId: String, writeActiveId: String,
-                                         hrRows: Int, importedWhoop: Bool, importedApple: Bool) -> String {
-        let provenance: String
-        if importedWhoop { provenance = "imported:whoop" }
-        else if importedApple { provenance = "imported:apple" }
-        else if hrRows > 0 { provenance = "measured" }
-        else { provenance = "none" }
-        return "dayOwner day=\(day) readId=\(readId) writeActiveId=\(writeActiveId) "
-            + "hrRows=\(hrRows) provenance=\(provenance)"
-    }
 
     /// CAPTURE-B (#814/#799): build the universal `dayOwner …` self-diagnostic line VERBATIM (the Test
     /// Centre export parser depends on this exact shape). `readId` is the owner this day was read+scored
