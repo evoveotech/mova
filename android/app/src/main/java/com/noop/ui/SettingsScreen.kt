@@ -1695,7 +1695,7 @@ fun SettingsScreen(vm: AppViewModel, onOpenTestCentre: () -> Unit = {}) {
                 if (cycleTracking || cycleOptInApplies(profile.sex)) {
                     ToggleRow(
                         title = "Cycle awareness",
-                        detail = "Reads a coarse menstrual-cycle phase from your nightly skin-temperature shift, on this device only. Awareness only: not contraception, not a fertility predictor, not a medical service.",
+                        detail = "Reads a coarse menstrual-cycle phase from your nightly skin-temperature shift, on this device only. Awareness only — not contraception, not a fertility predictor, not a medical service.",
                         checked = cycleTracking,
                         onCheckedChange = {
                             cycleTracking = it
