@@ -432,11 +432,6 @@ fun AddDeviceWizard(
             }
         },
         text = {
-            // Make the wizard body scrollable so no step is ever cut off under large font scaling or on
-            // large/short displays (#897: the device-type list was taller than the dialog and the lower rows,
-            // e.g. Oura, were unreachable). The AlertDialog text slot does not scroll its content on its own,
-            // so we own the scroll here. Every step renders unchanged inside this scroll container.
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             // The Oura type runs the factory-reset-and-adopt sub-flow (section 2 of the onboarding UX
             // spec), NOT the generic Prep/Pick/Confirm. Everything else keeps the generic 4-step shape.
             if (type == DeviceType.Oura) {
@@ -552,7 +547,6 @@ fun AddDeviceWizard(
                         onAdd = { askMakeActive = true },
                     )
                 }
-            }
             }
         },
         confirmButton = {},
@@ -673,7 +667,7 @@ private fun ouraHeaderSubtitle(step: OuraStep, advanced: Boolean): String? = whe
     OuraStep.Failed -> null
 }
 
-// MARK: - Step 1 - type picker
+// MARK: - Step 1 — type picker
 
 @Composable
 private fun TypeStep(onPick: (DeviceType) -> Unit) {
@@ -706,6 +700,9 @@ private fun TypeStep(onPick: (DeviceType) -> Unit) {
         }
         TypeRow(Icons.Filled.Watch, DeviceType.Garmin.title, "Uses the watch's Broadcast Heart Rate. We'll show you how.") {
             onPick(DeviceType.Garmin)
+        }
+        TypeRow(Icons.Filled.Circle, DeviceType.Oura.title, "Take over your ring locally. Beta. This replaces the Oura app.") {
+            onPick(DeviceType.Oura)
         }
 
         WhoopFirstNote()
@@ -945,7 +942,7 @@ private val ouraPrepInstructions: List<String> = listOf(
     "When the ring is reset and waking, tap Scan below.",
 )
 
-// MARK: - Step 3 - pick from the live scan
+// MARK: - Step 3 — pick from the live scan
 
 @Composable
 private fun WhoopPickStep(
