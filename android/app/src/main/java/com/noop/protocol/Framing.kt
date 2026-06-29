@@ -325,12 +325,12 @@ object Framing {
         if (CommandNumber.fromRaw(cmd) == CommandNumber.GET_BATTERY_LEVEL) {
             frame.u8(13)?.let { pct -> if (pct <= 100) parsed["battery_pct"] = pct.toDouble() }
         }
-        // GET_HELLO (145): device name + firmware version. Mirrors the Swift Interpreter decode of the
-        // same 50.38.1.0 capture: payload base is frame[11]; the name is printable ASCII at pay[16],
-        // the firmware is 4 bytes at pay[93] gated on pay[93]==50 (the "5.x" generation). The session
-        // token in the same block is deliberately never read. Surfaced on the Devices card.
+        // GET_HELLO (145): WHOOP 5/MG device name + firmware version. Mirrors the Swift Interpreter
+        // decodeWhoop5CommandResponse — pay base = frame[11]; the name is printable ASCII at pay[16], the
+        // firmware is 4 bytes at pay[93] guarded by pay[93]==50 (the "5.x" generation), the session token is
+        // deliberately never read. Surfaced on the Devices card. (Raw 145 == CommandNumber.GET_HELLO.)
         if (cmd == 145) {
-            val payEnd = frame.size - 4 // drop the trailing CRC32
+            val payEnd = frame.size - 4 // strip the trailing CRC32
             if (payEnd > 11) {
                 val pay = frame.copyOfRange(11, payEnd)
                 val name = StringBuilder()
@@ -467,9 +467,8 @@ object Framing {
                 }
             }
             CommandNumber.REPORT_VERSION_INFO -> {
-                // WHOOP 4.0 firmware version (the main "Harvard" MCU): four little-endian u32 at
-                // pay[3,7,11,15]. Same base/offsets as the Swift PostHooks fw_harvard decode (pay also
-                // starts at frame[7] there). Surfaced on the Devices card.
+                // WHOOP 4.0 firmware version (the main "Harvard" MCU): 4 little-endian u32 at pay[3,7,11,15].
+                // Mirrors the Swift PostHooks command_response `fw_harvard` decode. Surfaced on the Devices card.
                 if (pay.size >= 19) {
                     fun le32(at: Int): Long = (pay[at].toLong() and 0xFFL) or
                         ((pay[at + 1].toLong() and 0xFFL) shl 8) or

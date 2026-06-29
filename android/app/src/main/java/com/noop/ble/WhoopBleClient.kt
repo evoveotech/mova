@@ -115,10 +115,10 @@ data class LiveState(
      *  [withRRIntervals]; emptied by [clearedBiometrics]. Twin of macOS LiveState.rrRecent (PR#191). */
     val rrRecent: List<Int> = emptyList(),
     val batteryPct: Double? = null,
-    /** Strap firmware version captured during the connect handshake: WHOOP 4.0 reports `fw_harvard`
-     *  (a.b.c.d) via REPORT_VERSION_INFO, WHOOP 5/MG reports `fw_version` via GET_HELLO. Shown on the
-     *  Devices card. Null until the handshake response decodes. The Swift WhoopProtocol decodes the
-     *  same fields; this is the Android send → state → UI wiring. */
+    /** Strap firmware version from the connect handshake (4.0 `fw_harvard` a.b.c.d via REPORT_VERSION_INFO /
+     *  5·MG `fw_version` e.g. 50.38.1.0 via GET_HELLO), surfaced on the Devices card. null until the
+     *  response decodes. The Swift WhoopProtocol decodes the same fields (PostHooks/Interpreter); this
+     *  wires send → state → UI on Android. */
     val strapFirmware: String? = null,
     /** Charging flag from BATTERY_LEVEL events — wire observation: u8 bit0 (4.0 @26 / 5.0 @30,
      *  ~every 8 min on captured links). Flag only; battery % keeps its family source (#77).
@@ -3425,12 +3425,11 @@ class WhoopBleClient(
 
             "COMMAND_RESPONSE" -> {
                 doubleValue(parsed.parsed["battery_pct"])?.let { setBattery(it) }
-                // Firmware version from the handshake: 4.0 reports fw_harvard (REPORT_VERSION_INFO),
-                // 5/MG reports fw_version (GET_HELLO). Keyed on whichever field decoded rather than
-                // resp_cmd, so a single branch covers both families. Stable for the connection, so we
-                // only republish state when it actually changes.
+                // Firmware version from the connect handshake (4.0 fw_harvard via REPORT_VERSION_INFO /
+                // 5·MG fw_version via GET_HELLO) → surface it on the Devices card. Keyed on the parsed
+                // field's presence (not resp_cmd), so it works for either family. Stable per connection.
                 (parsed.parsed["fw_version"] as? String ?: parsed.parsed["fw_harvard"] as? String)?.let { fw ->
-                    if (_state.value.strapFirmware != fw) _state.update { it.copy(strapFirmware = fw) }
+                    if (_state.value.strapFirmware != fw) _state.value = _state.value.copy(strapFirmware = fw)
                 }
                 val respCmd = parsed.parsed["resp_cmd"] as? String
                 val result = parsed.parsed["result"] as? String
@@ -3655,10 +3654,9 @@ class WhoopBleClient(
      */
     private fun runConnectHandshake() {
         send(CommandNumber.GET_HELLO_HARVARD)
-        // One-shot firmware-version read for the Devices card. These are documented READ commands, not
-        // firmware-load opcodes. Pick the family-appropriate one; a strap silently ignores the command
-        // meant for the other generation. The response decodes to fw_harvard (4.0) / fw_version (5/MG)
-        // in Framing.
+        // One-shot firmware-version read, surfaced on the Devices card. Documented-safe READ command
+        // (not a firmware-load opcode); the family-appropriate one is sent and its response decoded in
+        // Framing (`fw_harvard` 4.0 / `fw_version` 5·MG). Each family ignores the other's command.
         when (connectedFamily) {
             DeviceFamily.WHOOP4 -> send(CommandNumber.REPORT_VERSION_INFO)
             DeviceFamily.WHOOP5 -> send(CommandNumber.GET_HELLO)
