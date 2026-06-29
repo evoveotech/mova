@@ -53,7 +53,7 @@ extension WhoopStore {
 
     /// Cheap change-detector for the raw HR stream: `(count, maxTs)` over `[from, to]`, computed in
     /// SQLite over the `(deviceId, ts)` index WITHOUT materializing any rows (#836). Lets a caller decide
-    /// "nothing was inserted since last time, skip the expensive re-read" for pennies, `COUNT(*)` moves on
+    /// "nothing was inserted since last time, skip the expensive re-read" for pennies — `COUNT(*)` moves on
     /// any insert (including a backfilled OLD night whose `maxTs` wouldn't change), and `maxTs` distinguishes
     /// fresh appends. COALESCE so an empty window is `(0, 0)`, never nil.
     public func hrFingerprint(deviceId: String, from: Int, to: Int) async throws -> (count: Int, maxTs: Int) {
