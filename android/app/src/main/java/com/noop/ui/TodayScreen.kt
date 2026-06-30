@@ -153,17 +153,6 @@ private const val CARD_NEW_HERE = "newHere"
 // through the multi-night calibration window. Same id on both platforms so it round-trips an export/import.
 private const val CARD_CALIBRATING = "calibratingBaseline"
 
-/** #860 item 1: process-lifetime guard for the launch snap-to-today. `selectedDayOffset` is rememberSaveable
- *  so a tab-away keeps the user's chosen day (#614/#739). The same persistence, however, rides the
- *  saved-instance-state bundle across a system-initiated process kill + restore (common after an app UPDATE),
- *  so a user who was browsing an OLD day when the process died - or a calibrating user the now-retired
- *  #605/#739 auto-land would have snapped to an old day - reopened the app pinned to that day instead of
- *  today. A top-level var = one value per LAUNCH (reset only on a genuine fresh process), so we run the pure
- *  `launchDayOffset` policy exactly once per launch (forcing today) and leave in-session tab-away/restore
- *  behaviour untouched. iOS parity: TodayView's selectedDayOffset is plain @State, which is never persisted
- *  and so already re-inits to 0 on every fresh launch, reaching the same offset through the same helper. */
-private var todayDidSnapToTodayThisLaunch = false
-
 /** Process-lifetime guard for the #605 dashboard auto-land. A top-level var = one value per LAUNCH, which
  *  survives BOTH a recomposition AND an Activity recreation / tab-away+restore. rememberSaveable only
  *  survived the save/restore, but a full screen rebuild still re-armed the one-shot and re-snapped the
@@ -375,7 +364,7 @@ fun TodayScreen(
         // long-lived ViewModel, so a tab-return / post-import re-mount restores the numbers without re-reading.
         val sig = days.hashCode()
         if (viewModel.todayCardsLoadedSig == sig) return@LaunchedEffect
-        // Read each pinned card from the SAME source its own detail screen reads, the proven path that
+        // Read each pinned card from the SAME source its own detail screen reads — the proven path that
         // already shows real numbers there (and the resolution iOS's exploreSeries uses). Stress is derived
         // from the imported strap data (StressScreen reads "my-whoop"); Fitness age + Vitality are
         // NOOP-COMPUTED weekly scores the IntelligenceEngine writes under the "-noop" source (HealthScreen
@@ -880,23 +869,6 @@ fun TodayScreen(
         )
     }
 
-    // #817 - horizontal swipe to change day, alongside the header chevrons. `detectHorizontalDragGestures`
-    // only claims HORIZONTAL drags, so the LazyColumn keeps its vertical scroll; we accumulate the drag and
-    // resolve the day ONCE on lift via the pure `dayNavSwipeTarget` (rightward = older, leftward = newer,
-    // clamped at today). The threshold is density-scaled from DAY_NAV_SWIPE_THRESHOLD_DP so a small wobble
-    // during a scroll doesn't flip the day. Mirrors the iOS day-nav swipe lane.
-    val swipeThresholdPx = with(LocalDensity.current) { DAY_NAV_SWIPE_THRESHOLD_DP.dp.toPx() }
-    val daySwipeModifier = Modifier.pointerInput(Unit) {
-        var accumulatedX = 0f
-        detectHorizontalDragGestures(
-            onDragStart = { accumulatedX = 0f },
-            onDragEnd = {
-                selectedDayOffset = dayNavSwipeTarget(selectedDayOffset, accumulatedX, swipeThresholdPx)
-            },
-            onHorizontalDrag = { _, dragAmount -> accumulatedX += dragAmount },
-        )
-    }
-
     LazyScreenScaffold(
         modifier = daySwipeModifier,
         // title = null suppresses the big scaffold header (the nullable-title path); the compact
@@ -984,10 +956,13 @@ fun TodayScreen(
             // or "Needs the strap" (no data overnight). The carried Charge now draws a dimmed filled ring on
             // the hero with NO in-ring caption, so its "Last night ..." note renders BELOW the rings here,
             // matching iOS explainedScoreNote. Today only; never a fabricated value.
+            //
+            // #827: CarriedLastNight + NeedsStrap ALWAYS show. They're either a today-blocking state or a
+            // one-off carry-over, not a recurring nag. The Calibrating note, by contrast, repeats for several
+            // consecutive nights, so it gets a × that tucks it into the Updates inbox (restorable from there),
+            // and is rendered separately just below so a returning user isn't shown it every single day.
             if (selectedDayOffset == 0 &&
-                (scoreState is ScoreState.Calibrating ||
-                    scoreState is ScoreState.CarriedLastNight ||
-                    scoreState is ScoreState.NeedsStrap)
+                (scoreState is ScoreState.CarriedLastNight || scoreState is ScoreState.NeedsStrap)
             ) {
                 ScoreStateNote(scoreState)
             }
@@ -1057,7 +1032,8 @@ fun TodayScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                // The dark hero CARD floats over the vivid day-scene so the rings + white numbers stay crisp,                 // the card does the contrast work, not a muted scene (2026-06-23). Mirrors iOS heroSection.
+                // The dark hero CARD floats over the vivid day-scene so the rings + white numbers stay crisp —
+                // the card does the contrast work, not a muted scene (2026-06-23). Mirrors iOS heroSection.
                 .background(
                     Palette.surfaceBase.copy(alpha = 0.72f),
                     RoundedCornerShape(Metrics.cardRadius),
