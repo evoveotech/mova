@@ -145,7 +145,7 @@ object WearableExportImporter {
 
     internal class DayAcc(val day: String) {
         var steps: Int? = null; var distanceM: Double? = null; var activeKcal: Double? = null; var totalKcal: Double? = null
-        var restingHr: Int? = null; var avgHrvMs: Double? = null; var skinTempDevC: Double? = null
+        var restingHr: Int? = null; var avgHrvMs: Double? = null; var respRateBpm: Double? = null; var skinTempDevC: Double? = null
         var spo2Pct: Double? = null; var avgStress: Int? = null; var vo2max: Double? = null
         var totalSleepMin: Double? = null; var deepMin: Double? = null; var lightMin: Double? = null
         var remMin: Double? = null; var awakeMin: Double? = null; var efficiencyPct: Double? = null
@@ -348,6 +348,9 @@ object WearableExportImporter {
                     ?: cells.double("lowest_resting_heart_rate", "lowest_heart_rate")
                 if (rhr != null && rhr > 0 && d.restingHr == null) d.restingHr = rhr.toInt()
                 cells.double("average_hrv", "hrv")?.takeIf { it > 0 }?.let { d.avgHrvMs = d.avgHrvMs ?: it }
+                // Oura's CSV resp column (`respiratory_rate` / `average_breath`) → the day rollup (#17).
+                val resp = cells.double("respiratory_rate", "average_breath")?.takeIf { it > 0 }
+                resp?.let { d.respRateBpm = d.respRateBpm ?: it }
                 cells.double("temperature_deviation", "skin_temperature_deviation")?.let { d.skinTempDevC = d.skinTempDevC ?: it }
                 // SpO2: the real `dailyspo2` CSV column is `spo2_percentage` (the average %); keep the older
                 // flat aliases too for a combined-summary CSV (#862).
@@ -388,7 +391,7 @@ object WearableExportImporter {
                             totalSleepMin = total, efficiencyPct = d.efficiencyPct,
                             avgHr = null,
                             lowestHr = rhr?.takeIf { it > 0 }?.toInt(),
-                            avgHrvMs = d.avgHrvMs,
+                            avgHrvMs = d.avgHrvMs, respRateBpm = resp,
                             sleepScore = null, stagesJson = null,
                         ),
                     )
