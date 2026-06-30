@@ -1620,6 +1620,16 @@ private fun ManualWorkoutDialog(
                         style = NoopType.footnote, color = Palette.statusWarning,
                     )
                 }
+                // #18: editing the Avg HR on a row that carries CAPTURED strain/zones saves the typed
+                // average while the HR graph, zones and Effort stay from the recorded session
+                // (preservingCaptured keeps them verbatim). That mismatch is silent, so say so plainly.
+                // We do NOT re-score from one number. Parity with macOS ManualWorkoutSheet.avgHrEditedNote.
+                if (built != null && WorkoutEditing.avgHrEdited(built, editing)) {
+                    Text(
+                        "Avg HR is shown as typed. The HR graph, zones and Effort stay from the recorded session.",
+                        style = NoopType.footnote, color = Palette.statusWarning,
+                    )
+                }
             }
         },
         confirmButton = {
