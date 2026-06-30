@@ -256,7 +256,7 @@ class WhoopRepository(private val dao: WhoopDao) {
             newStartTs, newEndTs, System.currentTimeMillis() / 1000L,
         ) ?: return
         val reclipped = com.noop.analytics.SleepWindowReclip.reclip(
-            session.stagesJSON, session.effectiveStartTs, session.endTs, safeStartTs, safeEndTs,
+            session.stagesJSON, session.effectiveStartTs, session.endTs, newStartTs, newEndTs,
         )
         dao.upsertSleepSessions(
             listOf(session.copy(
