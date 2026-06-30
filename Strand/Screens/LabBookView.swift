@@ -129,7 +129,7 @@ struct LabBookView: View {
         let keys = Set(markers.map(\.markerKey)).count
         let markerWord = keys == 1 ? "marker" : "markers"
         let readingWord = markers.count == 1 ? "reading" : "readings"
-        return "\(keys) \(markerWord) tracked · \(markers.count) \(readingWord)"
+        return String(localized: "\(keys) \(markerWord) tracked · \(markers.count) \(readingWord)")
     }
 
     // MARK: - Import entry (reuses the Data Sources import-card idiom)
@@ -292,8 +292,8 @@ struct LabBookView: View {
     }
 
     private func lastTakenCaption(_ row: LabMarkerRow?) -> String {
-        guard let row else { return "no readings yet" }
-        return "last taken \(LabBookFormat.day(row.takenAt))"
+        guard let row else { return String(localized: "no readings yet") }
+        return String(localized: "last taken \(LabBookFormat.day(row.takenAt))")
     }
 
     private var detailBinding: Binding<MarkerKeyID?> {
@@ -471,19 +471,19 @@ private struct MarkerDetailView: View {
     private var trendSentence: String {
         let nums = numericReadings
         guard let last = nums.last?.value else {
-            return readings.last?.valueText.map { "Latest entry: \($0)." } ?? "No numeric readings yet."
+            return readings.last?.valueText.map { String(localized: "Latest entry: \($0).") } ?? String(localized: "No numeric readings yet.")
         }
         guard nums.count >= 2 else {
-            return "One reading so far: \(LabBookFormat.value(last, key: markerKey)) \(unit). Log a few more to see a trend."
+            return String(localized: "One reading so far: \(LabBookFormat.value(last, key: markerKey)) \(unit). Log a few more to see a trend.")
         }
         let shown = nums.suffix(3).compactMap { $0.value }
         let arrowed = shown.map { LabBookFormat.value($0, key: markerKey) }.joined(separator: " → ")
         let first = shown.first ?? last
         let direction: String
-        if last > first { direction = "trending up" }
-        else if last < first { direction = "trending down" }
-        else { direction = "holding steady" }
-        return "Your last \(shown.count) readings: \(arrowed) \(unit), \(direction)."
+        if last > first { direction = String(localized: "trending up") }
+        else if last < first { direction = String(localized: "trending down") }
+        else { direction = String(localized: "holding steady") }
+        return String(localized: "Your last \(shown.count) readings: \(arrowed) \(unit), \(direction).")
     }
 
     private var latestReferenceText: String? {
@@ -544,7 +544,7 @@ private struct MarkerDetailView: View {
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "plus.circle.fill")
-                Text(signal?.title ?? "Choose a signal")
+                Text(signal?.title ?? String(localized: "Choose a signal"))
                     .font(StrandFont.subhead)
             }
             .foregroundStyle(StrandPalette.accent)
@@ -562,8 +562,8 @@ private struct MarkerDetailView: View {
         } else if n < LabBookSignals.floor {
             // Below the floor: show the points exist, withhold the conclusion sentence.
             Text(n == 0
-                 ? "No overlap yet between this marker and \(signal?.title.lowercased() ?? "that signal"). Log a few more readings (and keep wearing your strap)."
-                 : "\(n) reading\(n == 1 ? "" : "s") line up so far — not enough to read a trend yet (NOOP waits for \(LabBookSignals.floor)).")
+                 ? String(localized: "No overlap yet between this marker and \(signal?.title.lowercased() ?? String(localized: "that signal")). Log a few more readings (and keep wearing your strap).")
+                 : String(localized: "\(n) reading\(n == 1 ? "" : "s") line up so far — not enough to read a trend yet (NOOP waits for \(LabBookSignals.floor))."))
                 .font(StrandFont.subhead)
                 .foregroundStyle(StrandPalette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -703,9 +703,9 @@ enum LabWindow: String, CaseIterable, Identifiable {
     }
     var phrase: String {
         switch self {
-        case .week:      return "7 days"
-        case .fortnight: return "14 days"
-        case .month:     return "30 days"
+        case .week:      return String(localized: "7 days")
+        case .fortnight: return String(localized: "14 days")
+        case .month:     return String(localized: "30 days")
         }
     }
 }
@@ -744,26 +744,26 @@ enum LabBookSignals {
 
     static func strengthWord(_ r: Double) -> String {
         switch abs(r) {
-        case ..<0.1:  return "negligible"
-        case ..<0.3:  return "weak"
-        case ..<0.5:  return "moderate"
-        case ..<0.7:  return "strong"
-        default:      return "very strong"
+        case ..<0.1:  return String(localized: "negligible")
+        case ..<0.3:  return String(localized: "weak")
+        case ..<0.5:  return String(localized: "moderate")
+        case ..<0.7:  return String(localized: "strong")
+        default:      return String(localized: "very strong")
         }
     }
 
     static func directionWord(_ r: Double) -> String {
         if abs(r) < 0.1 { return "" }
-        return r >= 0 ? "positive" : "negative"
+        return r >= 0 ? String(localized: "positive") : String(localized: "negative")
     }
 
     /// "When LDL is higher, HRV tends to be lower." — descriptive, no causal language.
     static func insightSentence(markerName: String, signalName: String, r: Double) -> String {
         guard abs(r) >= 0.3 else {
-            return "Over your readings, \(markerName) and \(signalName.lowercased()) move largely independently — no clear relationship."
+            return String(localized: "Over your readings, \(markerName) and \(signalName.lowercased()) move largely independently — no clear relationship.")
         }
-        let verb = r < 0 ? "tends to be lower" : "tends to be higher"
-        return "When \(markerName) is higher, \(signalName.lowercased()) \(verb)."
+        let verb = r < 0 ? String(localized: "tends to be lower") : String(localized: "tends to be higher")
+        return String(localized: "When \(markerName) is higher, \(signalName.lowercased()) \(verb).")
     }
 
     static func correlationColor(_ r: Double) -> Color {

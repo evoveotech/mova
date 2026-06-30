@@ -72,9 +72,7 @@ struct InsightsHubView: View {
 
             if model.ranked.isEmpty {
                 NoopCard {
-                    Text("Not enough overlap between your journal answers and "
-                        + "\(outcome.outcomeName.lowercased()) yet. Keep logging — each behaviour "
-                        + "needs days both with and without it before NOOP can read its effect.")
+                    Text(String(localized: "Not enough overlap between your journal answers and \(outcome.outcomeName.lowercased()) yet. Keep logging — each behaviour needs days both with and without it before NOOP can read its effect."))
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -174,9 +172,7 @@ struct InsightsHubView: View {
             SectionHeader("Dose-response", overline: "Personal curve · prior-shrunk")
             if model.doseCards.isEmpty {
                 NoopCard {
-                    Text("Log alcohol or late caffeine with an amount and NOOP fits a personal "
-                        + "dose curve — how much each extra unit tends to move your numbers. "
-                        + "Until then it shows typical patterns, clearly labelled as not yet yours.")
+                    Text(String(localized: "Log alcohol or late caffeine with an amount and NOOP fits a personal dose curve — how much each extra unit tends to move your numbers. Until then it shows typical patterns, clearly labelled as not yet yours."))
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -197,11 +193,7 @@ struct InsightsHubView: View {
         NoopCard {
             VStack(alignment: .leading, spacing: 6) {
                 Text("How to read this").strandOverline()
-                Text("Everything here is a pattern in your own logged days — an association with "
-                    + "an effect size and confidence, never a cause or a diagnosis. Population "
-                    + "patterns are shown as \u{201C}typical\u{201D} and are always overridden by your own "
-                    + "data once you have enough of it. Approximations, not WHOOP\u{2019}s scores; not a "
-                    + "medical device.")
+                Text(String(localized: "Everything here is a pattern in your own logged days — an association with an effect size and confidence, never a cause or a diagnosis. Population patterns are shown as \u{201C}typical\u{201D} and are always overridden by your own data once you have enough of it. Approximations, not WHOOP\u{2019}s scores; not a medical device."))
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -245,9 +237,9 @@ private extension ScoreState {
     /// VoiceOver-only certainty phrase for a mover row.
     var accessibilityWord: String {
         switch self {
-        case .solid:       return "Solid signal."
-        case .building:    return "Building — keep logging."
-        case .calibrating: return "Calibrating — too thin to read yet."
+        case .solid:       return String(localized: "Solid signal.")
+        case .building:    return String(localized: "Building — keep logging.")
+        case .calibrating: return String(localized: "Calibrating — too thin to read yet.")
         case .live:        return ""
         }
     }
@@ -289,12 +281,10 @@ private struct DoseResponseCardView: View {
                     .accessibilityLabel(curveAccessibilityLabel(r))
 
                 if r.priorDominated {
-                    honestyBanner("Based mostly on typical patterns — not yet yours. "
-                        + "Log a few more \(card.unitLabel.lowercased()) days and this becomes yours.",
+                    honestyBanner(String(localized: "Based mostly on typical patterns — not yet yours. Log a few more \(card.unitLabel.lowercased()) days and this becomes yours."),
                         tone: .neutral)
                 } else if r.contradictsPrior {
-                    honestyBanner("In your data so far, this doesn\u{2019}t move your "
-                        + "\(card.outcomeName) the way it typically does.", tone: .positive)
+                    honestyBanner(String(localized: "In your data so far, this doesn\u{2019}t move your \(card.outcomeName) the way it typically does."), tone: .positive)
                 }
 
                 if card.timingProxy {
@@ -338,7 +328,7 @@ private struct DoseResponseCardView: View {
         let fromDose = 1
         let delta = r.delta(fromDose: fromDose, toDose: previewDose)
         let projected = card.latestOutcome.map { max(0, min(card.outcomeCeiling, $0 + delta)) }
-        let stepLabel = previewDose <= 1 ? "no extra" : "\(previewDose)\(card.dosePlusSuffix(previewDose))"
+        let stepLabel = previewDose <= 1 ? String(localized: "no extra") : "\(previewDose)\(card.dosePlusSuffix(previewDose))"
 
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             // Overline and the dose stepper each get their own row — sharing one HStack
@@ -358,11 +348,11 @@ private struct DoseResponseCardView: View {
                       alignment: .leading, spacing: NoopMetrics.gap) {
                 StatTile(label: "Per extra \(card.unitNoun)",
                          value: signed(r.perUnit, suffix: card.outcomeSuffix),
-                         caption: r.priorDominated ? "typical" : "your data",
+                         caption: r.priorDominated ? String(localized: "typical") : String(localized: "your data"),
                          accent: r.perUnit < 0 ? StrandPalette.statusCritical : StrandPalette.statusPositive)
                 StatTile(label: "Tomorrow\u{2019}s \(card.outcomeName)",
                          value: projected.map { "\(Int($0.rounded()))\(card.outcomeSuffix)" } ?? "—",
-                         caption: projected != nil ? "projected · \(stepLabel)" : "needs a recent day",
+                         caption: projected != nil ? String(localized: "projected · \(stepLabel)") : String(localized: "needs a recent day"),
                          accent: domain.color)
             }
         }
@@ -370,15 +360,14 @@ private struct DoseResponseCardView: View {
 
     private func forecastSentence(delta: Double, projected: Double?, stepLabel: String) -> String {
         if previewDose <= 1 {
-            return "No extra tonight — your \(card.outcomeName.lowercased()) forecast stays where it is."
+            return String(localized: "No extra tonight — your \(card.outcomeName.lowercased()) forecast stays where it is.")
         }
         let mag = Int(abs(delta).rounded())
-        let dir = delta <= 0 ? "lower" : "higher"
+        let dir = delta <= 0 ? String(localized: "lower") : String(localized: "higher")
         let basis = card.response.priorDominated
-            ? "based on typical patterns"
-            : "based on \(card.response.nUser) of your \(card.unitLabel.lowercased()) days"
-        return "A \(stepLabel) tonight tends to line up with about \(mag)\(card.outcomeSuffix) "
-            + "\(dir) on tomorrow\u{2019}s \(card.outcomeName.lowercased()) for you — \(basis)."
+            ? String(localized: "based on typical patterns")
+            : String(localized: "based on \(card.response.nUser) of your \(card.unitLabel.lowercased()) days")
+        return String(localized: "A \(stepLabel) tonight tends to line up with about \(mag)\(card.outcomeSuffix) \(dir) on tomorrow\u{2019}s \(card.outcomeName.lowercased()) for you — \(basis).")
     }
 
     // MARK: Bits
@@ -408,9 +397,8 @@ private struct DoseResponseCardView: View {
     }
 
     private func curveAccessibilityLabel(_ r: DoseResponse) -> String {
-        "Dose-response curve. Each extra \(card.unitNoun) lines up with about "
-            + "\(signed(r.perUnit, suffix: card.outcomeSuffix)) on \(card.outcomeName), "
-            + (r.priorDominated ? "typical patterns." : "your own data.")
+        String(localized: "Dose-response curve. Each extra \(card.unitNoun) lines up with about \(signed(r.perUnit, suffix: card.outcomeSuffix)) on \(card.outcomeName), ")
+            + (r.priorDominated ? String(localized: "typical patterns.") : String(localized: "your own data."))
     }
 }
 
@@ -501,9 +489,9 @@ final class InsightsHubViewModel: ObservableObject {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .recovery: return "Charge"
+            case .recovery: return String(localized: "Charge")
             case .hrv:      return "HRV"
-            case .sleep:    return "Rest"
+            case .sleep:    return String(localized: "Rest")
             case .rhr:      return "RHR"
             }
         }
@@ -680,8 +668,8 @@ final class InsightsHubViewModel: ObservableObject {
 
         var title: String {
             switch behavior {
-            case .alcohol:  return "Alcohol"
-            case .caffeine: return "Caffeine"
+            case .alcohol:  return String(localized: "Alcohol")
+            case .caffeine: return String(localized: "Caffeine")
             }
         }
         var symbol: String {
@@ -693,15 +681,15 @@ final class InsightsHubViewModel: ObservableObject {
         /// The unit shown in copy ("drink" / "later step").
         var unitNoun: String {
             switch behavior {
-            case .alcohol:  return "drink"
-            case .caffeine: return "later step"
+            case .alcohol:  return String(localized: "drink")
+            case .caffeine: return String(localized: "later step")
             }
         }
         /// The plural-ish label used in "N of your X days".
         var unitLabel: String {
             switch behavior {
-            case .alcohol:  return "drink"
-            case .caffeine: return "late-caffeine"
+            case .alcohol:  return String(localized: "drink")
+            case .caffeine: return String(localized: "late-caffeine")
             }
         }
         var timingProxy: Bool { behavior == .caffeine }
@@ -713,8 +701,8 @@ final class InsightsHubViewModel: ObservableObject {
 
         var forecastOverline: String {
             switch behavior {
-            case .alcohol:  return "Tonight\u{2019}s forecast"
-            case .caffeine: return "Timing forecast"
+            case .alcohol:  return String(localized: "Tonight\u{2019}s forecast")
+            case .caffeine: return String(localized: "Timing forecast")
             }
         }
 
@@ -735,7 +723,7 @@ final class InsightsHubViewModel: ObservableObject {
         }
         /// "+" suffix for the top bucket in forecast copy (alcohol only).
         func dosePlusSuffix(_ d: Int) -> String {
-            behavior == .alcohol ? (d >= DoseResponseEngine.maxCurveDose ? "+ drinks" : " drinks") : ""
+            behavior == .alcohol ? (d >= DoseResponseEngine.maxCurveDose ? String(localized: "+ drinks") : String(localized: " drinks")) : ""
         }
     }
 }

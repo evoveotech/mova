@@ -31,7 +31,7 @@ import StrandAnalytics
 /// The standing privacy promise repeated on every sensitive skin-temp surface (the single
 /// biggest competitive wedge vs cloud cycle trackers, and the ethical stance).
 private let skinTempPrivacyLine =
-    "This stays on your device. It is never uploaded, never synced, never shared."
+    String(localized: "This stays on your device. It is never uploaded, never synced, never shared.")
 
 /// A small, footnote-styled privacy row with a lock glyph — dropped at the foot of each
 /// sensitive card so the promise is impossible to miss without shouting.
@@ -191,18 +191,18 @@ struct CycleAwarenessCard: View {
 
     private var phaseTitle: String {
         switch result.phase {
-        case .follicular:   return "Follicular"
-        case .periOvulatory: return "Mid-cycle shift"
-        case .luteal:       return "Luteal"
-        case .unknown:      return "No clear pattern"
-        case .learning:     return "Learning your pattern"
+        case .follicular:   return String(localized: "Follicular")
+        case .periOvulatory: return String(localized: "Mid-cycle shift")
+        case .luteal:       return String(localized: "Luteal")
+        case .unknown:      return String(localized: "No clear pattern")
+        case .learning:     return String(localized: "Learning your pattern")
         }
     }
 
     /// "~day 18–22" — always a RANGE, never a single point.
     private var cycleDayText: String? {
         guard let lo = result.cycleDayLow, let hi = result.cycleDayHigh else { return nil }
-        return lo == hi ? "· ~day \(lo)" : "· ~day \(lo)–\(hi)"
+        return lo == hi ? String(localized: "· ~day \(lo)") : String(localized: "· ~day \(lo)–\(hi)")
     }
 
     private var statusLine: String { result.note }
@@ -224,9 +224,9 @@ struct CycleAwarenessCard: View {
     }
 
     private var accessibilityHeadline: String {
-        var s = "Cycle phase: \(phaseTitle)."
+        var s = String(localized: "Cycle phase: \(phaseTitle).")
         if let lo = result.cycleDayLow, let hi = result.cycleDayHigh {
-            s += lo == hi ? " About day \(lo)." : " About day \(lo) to \(hi)."
+            s += lo == hi ? String(localized: " About day \(lo).") : String(localized: " About day \(lo) to \(hi).")
         }
         return s
     }
@@ -367,13 +367,13 @@ struct BodyClockCard: View {
     private var offsetTitle: String {
         let mins = Int(abs(estimate.offsetVsScheduleMinutes).rounded())
         if estimate.confidence == .unreadable {
-            return "Hard to read right now"
+            return String(localized: "Hard to read right now")
         }
         if mins <= 20 {
-            return "About in sync with your schedule"
+            return String(localized: "About in sync with your schedule")
         }
-        let dir = estimate.offsetVsScheduleMinutes > 0 ? "later" : "earlier"
-        return "About \(mins) min \(dir) than your schedule"
+        let dir = estimate.offsetVsScheduleMinutes > 0 ? String(localized: "later") : String(localized: "earlier")
+        return String(localized: "About \(mins) min \(dir) than your schedule")
     }
 
     private var confidenceLabel: LocalizedStringKey {
@@ -494,11 +494,11 @@ struct HeadsUpCard: View {
 
     private var title: String {
         switch result.level {
-        case .raised:        return "Heads-up"
-        case .alreadyUnwell: return "Rest up"
-        case .suppressed:    return "Probably not illness"
-        case .mild:          return "A few signals are up"
-        case .quiet:         return "Nothing notable"
+        case .raised:        return String(localized: "Heads-up")
+        case .alreadyUnwell: return String(localized: "Rest up")
+        case .suppressed:    return String(localized: "Probably not illness")
+        case .mild:          return String(localized: "A few signals are up")
+        case .quiet:         return String(localized: "Nothing notable")
         }
     }
 
@@ -510,7 +510,7 @@ struct HeadsUpCard: View {
     private var confidenceLine: String? {
         guard result.level == .raised,
               let d = distance else { return nil }
-        return "Confidence: \(IllnessConfidence.band(d.distance)) (distance \(IllnessConfidence.formatted(d.distance)))"
+        return String(localized: "Confidence: \(IllnessConfidence.band(d.distance)) (distance \(IllnessConfidence.formatted(d.distance)))")
     }
 }
 

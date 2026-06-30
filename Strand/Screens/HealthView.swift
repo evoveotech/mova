@@ -137,7 +137,7 @@ private struct SyncStatusSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("Sync", overline: "Strap history",
-                          trailing: live.connected ? (live.bonded ? "Connected" : "Pairing…") : "Offline")
+                          trailing: live.connected ? (live.bonded ? String(localized: "Connected") : String(localized: "Pairing…")) : String(localized: "Offline"))
 
             NoopCard(tint: StrandPalette.chargeColor) {
                 VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
@@ -154,10 +154,10 @@ private struct SyncStatusSection: View {
                         model.ble.syncNow()
                     }
                     .disabled(!canSync)
-                    .accessibilityLabel("Sync now")
+                    .accessibilityLabel(String(localized: "Sync now"))
                     .accessibilityHint(canSync
-                        ? "Pulls your strap's stored history immediately, without waiting for the next automatic sync."
-                        : (live.backfilling ? "A sync is already in progress." : "Connect your strap first."))
+                        ? String(localized: "Pulls your strap's stored history immediately, without waiting for the next automatic sync.")
+                        : (live.backfilling ? String(localized: "A sync is already in progress.") : String(localized: "Connect your strap first.")))
 
                     Text(helperText)
                         .font(StrandFont.footnote)
@@ -191,15 +191,15 @@ private struct SyncStatusSection: View {
 
     private var helperText: String {
         if live.backfilling {
-            return "Pulling your strap's stored history. This drains oldest-first; a deep backlog now continues automatically across passes instead of waiting between syncs."
+            return String(localized: "Pulling your strap's stored history. This drains oldest-first; a deep backlog now continues automatically across passes instead of waiting between syncs.")
         }
         if !live.connected {
-            return "Connect your strap to sync its stored history. Until then, only imported data shows here."
+            return String(localized: "Connect your strap to sync its stored history. Until then, only imported data shows here.")
         }
         if !live.bonded {
-            return "Finishing the pairing handshake — Sync now becomes available once the strap is paired."
+            return String(localized: "Finishing the pairing handshake — Sync now becomes available once the strap is paired.")
         }
-        return "Syncs your strap's stored history right away, instead of waiting for the next automatic sync."
+        return String(localized: "Syncs your strap's stored history right away, instead of waiting for the next automatic sync.")
     }
 }
 
@@ -284,14 +284,14 @@ private struct HeartRateSection: View {
         let series = hrSeries(displayHR)
 
         return VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            SectionHeader("Heart Rate", overline: "Live", trailing: hrIsDerived ? "from R-R" : nil)
+            SectionHeader("Heart Rate", overline: "Live", trailing: hrIsDerived ? String(localized: "from R-R") : nil)
 
             // The live HR hero is a flat WHOOP card tinted rose — heart-rate's metric accent.
             // No scenic starfield / bloom: fill contrast carries the edge (Apple-flat).
             ChartCard(
                 title: "Heart Rate",
-                subtitle: hrIsDerived ? "Estimated from R-R interval"
-                    : (hasLiveHR ? "Streaming live" : "Awaiting strap"),
+                subtitle: hrIsDerived ? String(localized: "Estimated from R-R interval")
+                    : (hasLiveHR ? String(localized: "Streaming live") : String(localized: "Awaiting strap")),
                 trailing: hasLiveHR ? "\(displayHR!) bpm" : "—",
                 tint: StrandPalette.metricRose
             ) {
@@ -302,7 +302,7 @@ private struct HeartRateSection: View {
                     ("Zone", hasLiveHR ? "Z\(zone)" : "—"),
                     ("% Max", hasLiveHR ? "\(Int((fraction * 100).rounded()))%" : "—"),
                     ("Max HR", "\(profile.hrMax)"),
-                    ("State", hasLiveHR ? "STREAMING" : "IDLE"),
+                    ("State", hasLiveHR ? String(localized: "STREAMING") : String(localized: "IDLE")),
                 ])
             }
         }
@@ -329,8 +329,8 @@ private struct HeartRateSection: View {
                     ])
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .accessibilityLabel("Live heart rate over time")
-                .accessibilityValue(hasLiveHR ? "\(displayHR ?? 0) beats per minute, zone \(zone)" : "no data")
+                .accessibilityLabel(String(localized: "Live heart rate over time"))
+                .accessibilityValue(hasLiveHR ? "\(displayHR ?? 0) beats per minute, zone \(zone)" : String(localized: "no data"))
             } else {
                 VStack(spacing: NoopMetrics.space2) {
                     // The big fallback numeral ticks up to the live value (the hero number) — under
@@ -359,8 +359,8 @@ private struct HeartRateSection: View {
     }
 
     private func zoneLabel(hasLiveHR: Bool, zone: Int, fraction: Double) -> String {
-        guard hasLiveHR else { return "Idle" }
-        return "Zone \(zone) · \(Int((fraction * 100).rounded()))%"
+        guard hasLiveHR else { return String(localized: "Idle") }
+        return String(localized: "Zone \(zone) · \(Int((fraction * 100).rounded()))%")
     }
 }
 
@@ -566,10 +566,10 @@ private struct RecoveryContributorsSection: View {
     private func word(_ strength: Double?) -> String {
         guard let s = strength else { return "—" }
         switch s {
-        case ..<40:  return "Low"
-        case ..<60:  return "Fair"
-        case ..<78:  return "Good"
-        default:     return "Strong"
+        case ..<40:  return String(localized: "Low")
+        case ..<60:  return String(localized: "Fair")
+        case ..<78:  return String(localized: "Good")
+        default:     return String(localized: "Strong")
         }
     }
 
@@ -674,7 +674,7 @@ private struct FitnessAgeSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("Fitness Age", overline: "Weekly",
-                          trailing: fitnessAge != nil ? "vs age \(profile.age)" : nil)
+                          trailing: fitnessAge != nil ? String(localized: "vs age \(profile.age)") : nil)
             content
         }
         .sheet(item: $fitnessSheet) { which in
@@ -933,9 +933,9 @@ private struct ReadinessChecklistCard: View {
     }
     private func statusWord(_ s: FitnessReadinessStatus) -> String {
         switch s {
-        case .satisfied: return "ready"
-        case .partial:   return "partial"
-        case .missing:   return "missing"
+        case .satisfied: return String(localized: "ready")
+        case .partial:   return String(localized: "partial")
+        case .missing:   return String(localized: "missing")
         }
     }
 }
@@ -978,7 +978,7 @@ private struct VitalitySection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("Vitality", overline: "Weekly",
-                          trailing: bodyAge != nil ? "Body Age \(Int((bodyAge ?? 0).rounded()))" : nil)
+                          trailing: bodyAge != nil ? String(localized: "Body Age \(Int((bodyAge ?? 0).rounded()))") : nil)
             if let v = vitality, let ba = bodyAge {
                 hero(vitality: v, bodyAge: ba)
             } else if loaded {
@@ -1185,11 +1185,11 @@ private struct HealthHubLinksSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("Records & sources", overline: "On \(Platform.deviceNounPhrase)")
-            linkRow(title: "Lab Book",
-                    subtitle: "Keep your bloods, BP and body numbers — private, on \(Platform.deviceNounPhrase).",
+            linkRow(title: String(localized: "Lab Book"),
+                    subtitle: String(localized: "Keep your bloods, BP and body numbers — private, on \(Platform.deviceNounPhrase)."),
                     symbol: "books.vertical.fill", tint: StrandPalette.metricCyan) { router.openLabBook() }
-            linkRow(title: "Your Data, Fused",
-                    subtitle: "The best-sourced number per metric across every band you use.",
+            linkRow(title: String(localized: "Your Data, Fused"),
+                    subtitle: String(localized: "The best-sourced number per metric across every band you use."),
                     symbol: "square.stack.3d.up.fill", tint: StrandPalette.accent) { router.openFusedRecord() }
         }
     }

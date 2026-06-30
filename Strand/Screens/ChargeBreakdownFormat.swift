@@ -43,8 +43,8 @@ enum ChargeBreakdownFormat {
     /// Built from the engine row verbatim (no recompute). Pure.
     static func driverAccessibilityLabel(_ d: ChargeDriver) -> String {
         let pts = d.deltaPoints == 0
-            ? "no change"
-            : "\(d.deltaPoints > 0 ? "up" : "down") \(abs(d.deltaPoints)) \(abs(d.deltaPoints) == 1 ? "point" : "points")"
+            ? String(localized: "no change")
+            : "\(d.deltaPoints > 0 ? String(localized: "up") : String(localized: "down")) \(abs(d.deltaPoints)) \(abs(d.deltaPoints) == 1 ? String(localized: "point") : String(localized: "points"))"
         var s = "\(d.label): \(pts). \(d.valueText)"
         if !d.baselineText.isEmpty { s += ", \(d.baselineText)" }
         s += ". \(d.verdict)."
@@ -58,9 +58,9 @@ enum ChargeBreakdownFormat {
     /// solid -> REL. (reliable). Unit-tested.
     static func tierTag(_ confidence: ScoreConfidence) -> String {
         switch confidence {
-        case .calibrating: return "CALIBRATING"
-        case .building:    return "EST."
-        case .solid:       return "REL."
+        case .calibrating: return String(localized: "CALIBRATING")
+        case .building:    return String(localized: "EST.")
+        case .solid:       return String(localized: "REL.")
         }
     }
 
@@ -88,20 +88,20 @@ enum ChargeBreakdownFormat {
     /// unit-tested.
     static func calibrationCountdown(nightsRemaining: Int) -> String {
         let n = max(0, nightsRemaining)
-        return "\(n) \(n == 1 ? "night" : "nights") to go"
+        return String(localized: "\(n) \(n == 1 ? "night" : "nights") to go")
     }
 
     /// The supporting line under the countdown, naming the score whose baseline is unlocking. Pure.
     /// `scoreName` is the user-facing score word (e.g. "Charge"); kept a parameter so the same copy
     /// serves any baseline-building score honestly without hard-coding one.
     static func calibrationUnlockCopy(scoreName: String) -> String {
-        "more overnight wear to unlock your \(scoreName) baseline"
+        String(localized: "more overnight wear to unlock your \(scoreName) baseline")
     }
 
     /// "Calibrating, 1 of 4 nights" progress label for the countdown card header. `banked` is the
     /// nights gathered so far, `seed` the gate (`Baselines.minNightsSeed`). Pure + unit-tested.
     static func calibrationProgress(banked: Int, seed: Int) -> String {
-        "Calibrating, \(max(0, banked)) of \(seed) nights"
+        String(localized: "Calibrating, \(max(0, banked)) of \(seed) nights")
     }
 
     // MARK: - Relative skin-temp label (A5)
@@ -111,15 +111,15 @@ enum ChargeBreakdownFormat {
     /// Pure + unit-tested.
     static func skinTempDeviationLabel(_ rel: SkinTempRelative) -> String {
         let sign = rel.deviationC >= 0 ? "+" : ""
-        return "\(sign)\(String(format: "%.1f", rel.deviationC)) C vs your normal"
+        return String(localized: "\(sign)\(String(format: "%.1f", rel.deviationC)) C vs your normal")
     }
 
     /// The plain-English tier word for the relative skin-temp marker. Pure.
     static func skinTempTierWord(_ tier: SkinTempRelative.Tier) -> String {
         switch tier {
-        case .cooler:  return "Cooler than your baseline"
-        case .typical: return "Typical for you"
-        case .warmer:  return "Warmer than your baseline"
+        case .cooler:  return String(localized: "Cooler than your baseline")
+        case .typical: return String(localized: "Typical for you")
+        case .warmer:  return String(localized: "Warmer than your baseline")
         }
     }
 }
@@ -158,9 +158,9 @@ struct ConfidenceTierChip: View {
 
     private var accessibility: String {
         switch confidence {
-        case .calibrating: return "Confidence: calibrating"
-        case .building:    return "Confidence: estimate"
-        case .solid:       return "Confidence: reliable"
+        case .calibrating: return String(localized: "Confidence: calibrating")
+        case .building:    return String(localized: "Confidence: estimate")
+        case .solid:       return String(localized: "Confidence: reliable")
         }
     }
 }

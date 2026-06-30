@@ -21,8 +21,8 @@ struct MetricDescriptor: Identifiable, Hashable {
         switch source {
         case "apple-health": return "Apple Health"
         case "xiaomi-band":  return "Mi Band"
-        case "nutrition-csv": return "Nutrition"
-        case "noop-mood":    return "Mood"
+        case "nutrition-csv": return String(localized: "Nutrition")
+        case "noop-mood":    return String(localized: "Mood")
         default:             return "Whoop"   // "my-whoop" + on-device computed sources
         }
     }

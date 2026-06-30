@@ -46,11 +46,11 @@ enum ReportRange: Int, CaseIterable, Identifiable {
     /// Long human label for the report title / picker description.
     var longName: String {
         switch self {
-        case .days30:  return "Last 30 days"
-        case .days90:  return "Last 90 days"
-        case .days180: return "Last 6 months"
-        case .days365: return "Last year"
-        case .all:     return "All history"
+        case .days30:  return String(localized: "Last 30 days")
+        case .days90:  return String(localized: "Last 90 days")
+        case .days180: return String(localized: "Last 6 months")
+        case .days365: return String(localized: "Last year")
+        case .all:     return String(localized: "All history")
         }
     }
 
@@ -240,7 +240,7 @@ struct TrendsReportPage: View {
 
     private var rangeLabel: String {
         let span = report.totalDays
-        let dayWord = span == 1 ? "day" : "days"
+        let dayWord = span == 1 ? String(localized: "day") : String(localized: "days")
         return "\(prettyDate(report.start)) – \(prettyDate(report.end))  ·  \(span) \(dayWord)"
     }
 
@@ -320,7 +320,7 @@ struct TrendsReportPage: View {
     private func trendChip(_ stat: MetricRangeStat) -> some View {
         let d = stat.halfDelta
         if stat.trend == .flat || abs(d) < 0.05 {
-            TrendChip(text: "steady", color: StrandPalette.textTertiary)
+            TrendChip(text: String(localized: "steady"), color: StrandPalette.textTertiary)
         } else {
             let up = d > 0
             // Signed-deviation metric (skin-temp Δ): show the move, no good/bad verdict.
@@ -361,12 +361,7 @@ struct TrendsReportPage: View {
             // Provenance legend (#457): a clinician (or anyone) reading this needs to know which numbers
             // are directly measured vs. NOOP's own derived scores. HRV / Resting HR come off the strap;
             // Recovery and Strain are computed on-device and are NOT clinical measures.
-            Text("How to read this: HRV, Resting HR, Sleep duration, Respiratory rate and Skin temperature "
-                + "are measured from the strap (skin temp is shown as the deviation from your own baseline). "
-                + "Workouts is the count of activities you logged or that were detected. Recovery, Strain and "
-                + "Stress are NOOP's own on-device scores, not clinical measures — Recovery is a daily readiness "
-                + "composite (HRV, resting HR, sleep and skin-temp trend), Strain is cardiovascular load derived "
-                + "from heart rate, and Stress is a 0–3 autonomic-load index from resting HR and HRV.")
+            Text(String(localized: "How to read this: HRV, Resting HR, Sleep duration, Respiratory rate and Skin temperature are measured from the strap (skin temp is shown as the deviation from your own baseline). Workouts is the count of activities you logged or that were detected. Recovery, Strain and Stress are NOOP's own on-device scores, not clinical measures — Recovery is a daily readiness composite (HRV, resting HR, sleep and skin-temp trend), Strain is cardiovascular load derived from heart rate, and Stress is a 0–3 autonomic-load index from resting HR and HRV."))
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)

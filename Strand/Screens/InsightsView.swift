@@ -68,9 +68,9 @@ struct InsightsView: View {
         /// Short segment label.
         var label: String {
             switch self {
-            case .recovery: return "Charge"
+            case .recovery: return String(localized: "Charge")
             case .hrv:      return "HRV"
-            case .sleep:    return "Rest"
+            case .sleep:    return String(localized: "Rest")
             case .rhr:      return "RHR"
             }
         }
@@ -580,11 +580,11 @@ struct InsightsView: View {
             ) {
                 experimentMeasure("Baseline",
                                   value: snapshot.baselineMean.map { formatOutcome($0, as: snapshot.outcome) } ?? "—",
-                                  caption: "\(snapshot.baselineCount) days without it",
+                                  caption: String(localized: "\(snapshot.baselineCount) days without it"),
                                   tint: StrandPalette.textSecondary)
                 experimentMeasure("Intervention",
                                   value: snapshot.interventionMean.map { formatOutcome($0, as: snapshot.outcome) } ?? "—",
-                                  caption: "\(snapshot.interventionCount) logged days",
+                                  caption: String(localized: "\(snapshot.interventionCount) logged days"),
                                   tint: StrandPalette.accent)
                 experimentMeasure("Change",
                                   value: formatExperimentDelta(snapshot.delta, outcome: snapshot.outcome),
@@ -592,7 +592,7 @@ struct InsightsView: View {
                                   tint: experimentDeltaColor(snapshot))
                 experimentMeasure("Compliance",
                                   value: "\(Int(snapshot.compliance.rounded()))%",
-                                  caption: snapshot.loggedToday ? "logged today" : "not logged today",
+                                  caption: snapshot.loggedToday ? String(localized: "logged today") : String(localized: "not logged today"),
                                   tint: snapshot.loggedToday ? StrandPalette.statusPositive : StrandPalette.statusWarning)
             }
 
@@ -816,14 +816,14 @@ struct InsightsView: View {
 
     private func experimentReading(_ snapshot: ExperimentSnapshot) -> String {
         guard let delta = snapshot.delta else {
-            return "Collect a few logged intervention days before reading the effect. Baseline and imported metrics stay in place."
+            return String(localized: "Collect a few logged intervention days before reading the effect. Baseline and imported metrics stay in place.")
         }
         let absDelta = formatExperimentDelta(abs(delta), outcome: snapshot.outcome, includeSign: false)
         if abs(delta) < 0.05 {
-            return "\(snapshot.outcome.outcomeName) is flat against baseline on logged intervention days."
+            return String(localized: "\(snapshot.outcome.outcomeName) is flat against baseline on logged intervention days.")
         }
         let movedGood = snapshot.outcome.higherIsBetter ? delta > 0 : delta < 0
-        return "\(snapshot.outcome.outcomeName) is \(absDelta) \(movedGood ? "better" : "worse") than baseline on days you logged this behaviour."
+        return String(localized: "\(snapshot.outcome.outcomeName) is \(absDelta) \(movedGood ? String(localized: "better") : String(localized: "worse")) than baseline on days you logged this behaviour.")
     }
 
     private func experimentDeltaColor(_ snapshot: ExperimentSnapshot) -> Color {
@@ -902,8 +902,8 @@ struct InsightsView: View {
             return interventionMean - baselineMean
         }
         var deltaCaption: String {
-            guard delta != nil else { return "needs baseline + logged days" }
-            return "vs behaviour-free baseline"
+            guard delta != nil else { return String(localized: "needs baseline + logged days") }
+            return String(localized: "vs behaviour-free baseline")
         }
     }
 
@@ -940,8 +940,7 @@ struct InsightsView: View {
 
     private var noEffects: some View {
         NoopCard {
-            Text("Not enough overlap between your journal answers and \(outcome.outcomeName.lowercased()) "
-                + "to measure an effect yet. Keep logging — effects need days both with and without each behaviour.")
+            Text(String(localized: "Not enough overlap between your journal answers and \(outcome.outcomeName.lowercased()) to measure an effect yet. Keep logging — effects need days both with and without each behaviour."))
                 .font(StrandFont.subhead)
                 .foregroundStyle(StrandPalette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1102,19 +1101,19 @@ struct InsightsView: View {
                           alignment: .leading, spacing: NoopMetrics.gap) {
                     StatTile(label: "Next morning",
                              value: "\(Int(cost.meanNextMorning.rounded()))",
-                             caption: "Charge · \(pointsLabel) pts",
+                             caption: String(localized: "Charge · \(pointsLabel) pts"),
                              accent: accent)
                     StatTile(label: "Rest baseline",
                              value: "\(Int(cost.baselineMean.rounded()))",
-                             caption: "untouched days",
+                             caption: String(localized: "untouched days"),
                              accent: StrandPalette.textPrimary)
                     StatTile(label: "Bounce back",
                              value: cost.daysToBaseline.map { "\($0)d" } ?? "—",
-                             caption: cost.daysToBaseline != nil ? "to baseline" : "not within 7d",
+                             caption: cost.daysToBaseline != nil ? String(localized: "to baseline") : String(localized: "not within 7d"),
                              accent: StrandPalette.chargeColor)
                     StatTile(label: "Sessions",
                              value: "\(cost.n)",
-                             caption: cost.confidence == .solid ? "solid" : "building",
+                             caption: cost.confidence == .solid ? String(localized: "solid") : String(localized: "building"),
                              accent: StrandPalette.textPrimary)
                 }
             }
@@ -1168,24 +1167,24 @@ struct InsightsView: View {
         if let c = CorrelationEngine.pearson(
             CorrelationEngine.alignByDay(series("sleep_performance"), series("recovery"))) {
             out.append(.init(id: "sleep-rec",
-                             title: "Rest ↔ Charge",
-                             blurb: "How closely a good night tracks next-morning charge.",
+                             title: String(localized: "Rest ↔ Charge"),
+                             blurb: String(localized: "How closely a good night tracks next-morning charge."),
                              corr: c))
         }
         // HRV ↔ recovery (same day).
         if let c = CorrelationEngine.pearson(
             CorrelationEngine.alignByDay(series("hrv"), series("recovery"))) {
             out.append(.init(id: "hrv-rec",
-                             title: "HRV ↔ Charge",
-                             blurb: "Heart-rate variability as the engine behind your charge score.",
+                             title: String(localized: "HRV ↔ Charge"),
+                             blurb: String(localized: "Heart-rate variability as the engine behind your charge score."),
                              corr: c))
         }
         // Resting HR ↔ recovery (same day) — expected to be negative.
         if let c = CorrelationEngine.pearson(
             CorrelationEngine.alignByDay(series("rhr"), series("recovery"))) {
             out.append(.init(id: "rhr-rec",
-                             title: "Resting HR ↔ Charge",
-                             blurb: "A lower resting heart rate usually means a higher charge.",
+                             title: String(localized: "Resting HR ↔ Charge"),
+                             blurb: String(localized: "A lower resting heart rate usually means a higher charge."),
                              corr: c))
         }
         // Today's recovery ↔ NEXT-day recovery (1-day lag) as a strain/carry-over proxy.
@@ -1193,8 +1192,8 @@ struct InsightsView: View {
         //  how much yesterday carries into today.)
         if let c = CorrelationEngine.lagged(x: series("recovery"), y: series("recovery"), lagDays: 1) {
             out.append(.init(id: "rec-lag",
-                             title: "Charge → Next-day charge",
-                             blurb: "How much one day's charge carries into the next.",
+                             title: String(localized: "Charge → Next-day charge"),
+                             blurb: String(localized: "How much one day's charge carries into the next."),
                              corr: c))
         }
 
@@ -1277,21 +1276,21 @@ struct InsightsView: View {
     /// Cohen's d → conventional magnitude word.
     private func effectMagnitudeWord(_ d: Double) -> String {
         switch abs(d) {
-        case ..<0.2:  return "negligible"
-        case ..<0.5:  return "small"
-        case ..<0.8:  return "moderate"
-        default:      return "large"
+        case ..<0.2:  return String(localized: "negligible")
+        case ..<0.5:  return String(localized: "small")
+        case ..<0.8:  return String(localized: "moderate")
+        default:      return String(localized: "large")
         }
     }
 
     /// |r| → strength word.
     private func strengthWord(_ r: Double) -> String {
         switch abs(r) {
-        case ..<0.1:  return "no"
-        case ..<0.3:  return "a weak"
-        case ..<0.5:  return "a moderate"
-        case ..<0.7:  return "a strong"
-        default:      return "a very strong"
+        case ..<0.1:  return String(localized: "no")
+        case ..<0.3:  return String(localized: "a weak")
+        case ..<0.5:  return String(localized: "a moderate")
+        case ..<0.7:  return String(localized: "a strong")
+        default:      return String(localized: "a very strong")
         }
     }
 
@@ -1304,9 +1303,9 @@ struct InsightsView: View {
 
     private func relationshipSentence(_ rel: Relationship) -> String {
         let r = rel.corr.r
-        let dir = r > 0 ? "positive" : (r < 0 ? "negative" : "flat")
+        let dir = r > 0 ? String(localized: "positive") : (r < 0 ? String(localized: "negative") : String(localized: "flat"))
         let strength = strengthWord(r)
-        return "\(strength.capitalizedFirst) \(dir) relationship "
+        return String(localized: "\(strength.capitalizedFirst) \(dir) relationship ")
             + "(r = \(String(format: "%.2f", r)), n = \(rel.corr.n))."
     }
 }

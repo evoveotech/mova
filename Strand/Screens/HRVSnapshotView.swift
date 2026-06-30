@@ -219,24 +219,24 @@ struct HRVSnapshotView: View {
         switch phase {
         case .idle:
             return bonded
-                ? "Sit still and breathe normally. Tap below to take a 60-second reading."
-                : "Connect your strap on the Live screen to take a reading."
+                ? String(localized: "Sit still and breathe normally. Tap below to take a 60-second reading.")
+                : String(localized: "Connect your strap on the Live screen to take a reading.")
         case .capturing:
-            return "Sit still, breathe normally. Keep your wrist relaxed and steady."
+            return String(localized: "Sit still, breathe normally. Keep your wrist relaxed and steady.")
         case .done:
             if let r = result, r.rmssd == nil {
-                return "Not enough clean beats — sit still and try again."
+                return String(localized: "Not enough clean beats — sit still and try again.")
             }
-            return "Done. Save this reading to keep it in your trends."
+            return String(localized: "Done. Save this reading to keep it in your trends.")
         }
     }
 
     private var dialAccessibilityLabel: String {
         switch phase {
-        case .idle:      return "HRV reading not started"
-        case .capturing: return "Capturing. \(secondsRemaining) seconds remaining, \(captureBuffer.count) beats collected."
+        case .idle:      return String(localized: "HRV reading not started")
+        case .capturing: return String(localized: "Capturing. \(secondsRemaining) seconds remaining, \(captureBuffer.count) beats collected.")
         case .done:
-            return result?.rmssd.map { "RMSSD \(Int($0.rounded())) milliseconds" } ?? "Reading incomplete"
+            return result?.rmssd.map { String(localized: "RMSSD \(Int($0.rounded())) milliseconds") } ?? String(localized: "Reading incomplete")
         }
     }
 
@@ -277,9 +277,9 @@ struct HRVSnapshotView: View {
 
     private var primaryLabel: String {
         switch phase {
-        case .idle:      return "Take an HRV reading"
-        case .capturing: return "Cancel"
-        case .done:      return "Take another reading"
+        case .idle:      return String(localized: "Take an HRV reading")
+        case .capturing: return String(localized: "Cancel")
+        case .done:      return String(localized: "Take another reading")
         }
     }
 
@@ -308,8 +308,8 @@ struct HRVSnapshotView: View {
                     HStack(spacing: NoopMetrics.gap) {
                         metricTile("RMSSD", Self.format(result.rmssd, "%.0f"), "ms", StrandPalette.metricPurple)
                         metricTile("SDNN", Self.format(result.sdnn, "%.0f"), "ms", StrandPalette.restBright)
-                        metricTile("Mean HR", Self.format(Self.meanHR(meanNN: result.meanNN), "%.0f"), "bpm", StrandPalette.metricRose)
-                        metricTile("Beats", "\(result.nClean)", "used", StrandPalette.metricCyan)
+                        metricTile(String(localized: "Mean HR"), Self.format(Self.meanHR(meanNN: result.meanNN), "%.0f"), "bpm", StrandPalette.metricRose)
+                        metricTile(String(localized: "Beats"), "\(result.nClean)", String(localized: "used"), StrandPalette.metricCyan)
                     }
                 }
             }

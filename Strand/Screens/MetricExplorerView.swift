@@ -119,8 +119,8 @@ enum ExploreRange: Int, CaseIterable, Identifiable, Hashable {
     }
     var name: String {
         switch self {
-        case .week: return "week"; case .month: return "month"; case .quarter: return "quarter"
-        case .half: return "6 months"; case .year: return "year"; case .all: return "all time"
+        case .week: return String(localized: "week"); case .month: return String(localized: "month"); case .quarter: return String(localized: "quarter")
+        case .half: return String(localized: "6 months"); case .year: return String(localized: "year"); case .all: return String(localized: "all time")
         }
     }
     /// Trailing days the window spans (nil = everything).
@@ -535,7 +535,7 @@ struct MetricDetailView: View {
         let heroValue = latest.map { fmt($0.value) } ?? "—"
         let asOf: String = {
             guard let day = latest?.day, let d = parseDay(day) else { return "—" }
-            return "as of \(longDate(d))"
+            return String(localized: "as of \(longDate(d))")
         }()
         let fraction = value.flatMap { metricGaugeFraction(metric, value: $0) }
 
@@ -642,11 +642,11 @@ struct MetricDetailView: View {
                               windowFellBack: Bool) -> String {
         guard loaded, !series.isEmpty else { return "—" }
         let n = windowed.count
-        let unit = n == 1 ? "reading" : "readings"
+        let unit = n == 1 ? String(localized: "reading") : String(localized: "readings")
         if windowFellBack {
-            return "\(n) \(unit) · sparse — widened to \(effectiveRange.name)"
+            return String(localized: "\(n) \(unit) · sparse — widened to \(effectiveRange.name)")
         }
-        return "\(n) \(unit) · \(range.name)"
+        return String(localized: "\(n) \(unit) · \(range.name)")
     }
 
     // MARK: Hero chart
@@ -656,12 +656,12 @@ struct MetricDetailView: View {
                            windowFellBack: Bool) -> some View {
         let asOf: String = {
             guard let day = latest?.day, let d = parseDay(day) else { return "—" }
-            return "as of \(longDate(d))"
+            return String(localized: "as of \(longDate(d))")
         }()
         let heroValue = latest.map { fmt($0.value) } ?? "—"
         let subtitle = windowFellBack
-            ? "Sparse — widened to \(effectiveRange.name) · \(windowed.count) readings"
-            : "\(windowed.count) readings · \(range.name)"
+            ? String(localized: "Sparse — widened to \(effectiveRange.name) · \(windowed.count) readings")
+            : String(localized: "\(windowed.count) readings · \(range.name)")
         return ChartCard(
             title: "\(metric.title)",
             subtitle: subtitle,
@@ -706,8 +706,8 @@ struct MetricDetailView: View {
             return ((cmp.direction > 0) == better)
                 ? StrandPalette.statusPositive : StrandPalette.statusCritical
         }()
-        let deltaCaption = hasDelta ? "vs prev \(effectiveRange.name)"
-            : (effectiveRange == .all ? "all history" : "no prior \(effectiveRange.name)")
+        let deltaCaption = hasDelta ? String(localized: "vs prev \(effectiveRange.name)")
+            : (effectiveRange == .all ? String(localized: "all history") : String(localized: "no prior \(effectiveRange.name)"))
 
         return LazyVGrid(
             columns: [GridItem(.adaptive(minimum: 168), spacing: NoopMetrics.gap)],
@@ -715,7 +715,7 @@ struct MetricDetailView: View {
             spacing: NoopMetrics.gap
         ) {
             StatTile(label: "Average", value: fmt(s.mean),
-                     caption: "\(s.n) days", accent: accent,
+                     caption: String(localized: "\(s.n) days"), accent: accent,
                      sparkline: windowValues.count > 1 ? windowValues : nil,
                      sparkColor: accent)
             StatTile(label: "Min", value: fmt(s.min),

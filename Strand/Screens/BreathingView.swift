@@ -54,9 +54,9 @@ private struct BreathingContent: View {
         case breathe, resonance, calm
         var label: String {
             switch self {
-            case .breathe:   return "Breathe"
-            case .resonance: return "Resonance"
-            case .calm:      return "Calm me"
+            case .breathe:   return String(localized: "Breathe")
+            case .resonance: return String(localized: "Resonance")
+            case .calm:      return String(localized: "Calm me")
             }
         }
     }
@@ -72,10 +72,10 @@ private struct BreathingContent: View {
 
         var label: String {
             switch self {
-            case .relax:      return "Relax 4-6"
-            case .coherence:  return "Coherence 5.5"
-            case .box:        return "Box 4-4"
-            case .resonance:  return "Resonance"
+            case .relax:      return String(localized: "Relax 4-6")
+            case .coherence:  return String(localized: "Coherence 5.5")
+            case .box:        return String(localized: "Box 4-4")
+            case .resonance:  return String(localized: "Resonance")
             }
         }
 
@@ -107,11 +107,11 @@ private struct BreathingContent: View {
 
         func tagline(lockedBpm: Double?) -> String {
             switch self {
-            case .relax:     return "Long exhale · downshift to rest"
-            case .coherence: return "Equal breath · ~5.5 br/min coherence"
-            case .box:       return "Square breath · steady focus"
+            case .relax:     return String(localized: "Long exhale · downshift to rest")
+            case .coherence: return String(localized: "Equal breath · ~5.5 br/min coherence")
+            case .box:       return String(localized: "Square breath · steady focus")
             case .resonance:
-                return String(format: "Your locked pace · %.1f br/min", lockedBpm ?? ResonanceEngine.fallbackBpm)
+                return String(format: String(localized: "Your locked pace · %.1f br/min"), lockedBpm ?? ResonanceEngine.fallbackBpm)
             }
         }
     }
@@ -335,8 +335,8 @@ private struct BreathingContent: View {
 
     private var phaseWord: String {
         switch phase {
-        case .inhale: return "Breathe in…"
-        case .exhale: return "Breathe out…"
+        case .inhale: return String(localized: "Breathe in…")
+        case .exhale: return String(localized: "Breathe out…")
         }
     }
 
@@ -429,9 +429,9 @@ private struct BreathingContent: View {
     private var outcomeLine: String? {
         if running { return nil }
         if let endedOutcome {
-            return endedOutcome == "—" ? "RMSSD — · not enough R-R data" : "RMSSD \(endedOutcome)"
+            return endedOutcome == "—" ? String(localized: "RMSSD — · not enough R-R data") : String(localized: "RMSSD \(endedOutcome)")
         }
-        if !lastStoredOutcome.isEmpty { return "Last session: \(lastStoredOutcome)" }
+        if !lastStoredOutcome.isEmpty { return String(localized: "Last session: \(lastStoredOutcome)") }
         return nil
     }
 
@@ -476,19 +476,19 @@ private struct BreathingContent: View {
 
     private var readoutRow: some View {
         HStack(spacing: NoopMetrics.gap) {
-            readoutTile(label: "Heart rate",
+            readoutTile(label: String(localized: "Heart rate"),
                         value: model.bpm.map { "\($0)" } ?? "—",
                         unit: "bpm",
                         accent: StrandPalette.metricRose,
-                        caption: live.worn ? "Live" : "Strap not worn")
+                        caption: live.worn ? String(localized: "Live") : String(localized: "Strap not worn"))
 
             readoutTile(label: "HRV (RMSSD)",
                         value: rmssd.map { String(format: "%.0f", $0) } ?? "—",
                         unit: "ms",
                         accent: StrandPalette.metricPurple,
-                        caption: rrBuffer.isEmpty ? "Waiting for R-R" : "Last \(rrBuffer.count) beats")
+                        caption: rrBuffer.isEmpty ? String(localized: "Waiting for R-R") : String(localized: "Last \(rrBuffer.count) beats"))
 
-            readoutTile(label: "Pace",
+            readoutTile(label: String(localized: "Pace"),
                         value: String(format: "%.1f", pace.bpm(lockedBpm: lockedBpm)),
                         unit: "br/min",
                         accent: StrandPalette.restBright,
@@ -566,12 +566,12 @@ private struct BreathingContent: View {
     }
 
     private var coherenceLabel: String {
-        guard let r = rmssd else { return "No data" }
+        guard let r = rmssd else { return String(localized: "No data") }
         switch r {
-        case ..<20:  return "Building"
-        case ..<45:  return "Settling"
-        case ..<80:  return "Coherent"
-        default:     return "Deep calm"
+        case ..<20:  return String(localized: "Building")
+        case ..<45:  return String(localized: "Settling")
+        case ..<80:  return String(localized: "Coherent")
+        default:     return String(localized: "Deep calm")
         }
     }
 
@@ -935,7 +935,7 @@ private struct ResonanceModeView: View {
         StrandCard(tint: StrandPalette.restColor) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Text(controller.sweepLabel ?? "Sweeping…")
+                    Text(controller.sweepLabel ?? String(localized: "Sweeping…"))
                         .font(StrandFont.headline)
                         .foregroundStyle(StrandPalette.textPrimary)
                     Spacer()
@@ -1056,8 +1056,8 @@ private struct ResonanceModeView: View {
 
     private func rsaTextSummary(_ scores: [ResonanceEngine.PaceScore]) -> String {
         scores.map { s in
-            let v = s.rsaAmplitude.map { String(format: "%.1f", $0) } ?? "unscored"
-            return String(format: "%.1f breaths per minute: %@", s.bpm, v)
+            let v = s.rsaAmplitude.map { String(format: "%.1f", $0) } ?? String(localized: "unscored")
+            return String(format: String(localized: "%.1f breaths per minute: %@"), s.bpm, v)
         }.joined(separator: ", ")
     }
 

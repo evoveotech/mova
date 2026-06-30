@@ -335,8 +335,10 @@ struct SmartAlarmView: View {
 
     /// Full weekday name for a Calendar weekday number (1=Sun…7=Sat).
     private static func weekdayName(_ dow: Int) -> String {
-        let names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-        return (1...7).contains(dow) ? names[dow - 1] : "Day \(dow)"
+        let names = [String(localized: "Sunday"), String(localized: "Monday"), String(localized: "Tuesday"),
+                     String(localized: "Wednesday"), String(localized: "Thursday"), String(localized: "Friday"),
+                     String(localized: "Saturday")]
+        return (1...7).contains(dow) ? names[dow - 1] : String(localized: "Day \(dow)")
     }
 
     // Bridges the minutes-since-midnight store to a DatePicker's Date, persisting + rescheduling.
@@ -429,9 +431,9 @@ struct SmartAlarmView: View {
 
     /// Human-readable summary of the selection.
     nonisolated static func alarmWeekdaySummary(_ days: Set<Int>) -> String {
-        if days.isEmpty || days.count == 7 { return "Every day" }
-        if days == Set(2...6) { return "Weekdays" }
-        if days == Set([1, 7]) { return "Weekends" }
+        if days.isEmpty || days.count == 7 { return String(localized: "Every day") }
+        if days == Set(2...6) { return String(localized: "Weekdays") }
+        if days == Set([1, 7]) { return String(localized: "Weekends") }
         return weekdayOrder.filter { days.contains($0) }.map { alarmWeekdayShort($0) }.joined(separator: ", ")
     }
 
@@ -450,13 +452,13 @@ struct SmartAlarmView: View {
 
     nonisolated private static func alarmWeekdayShort(_ dow: Int) -> String {
         switch dow {
-        case 1: return "Sun"
-        case 2: return "Mon"
-        case 3: return "Tue"
-        case 4: return "Wed"
-        case 5: return "Thu"
-        case 6: return "Fri"
-        case 7: return "Sat"
+        case 1: return String(localized: "Sun")
+        case 2: return String(localized: "Mon")
+        case 3: return String(localized: "Tue")
+        case 4: return String(localized: "Wed")
+        case 5: return String(localized: "Thu")
+        case 6: return String(localized: "Fri")
+        case 7: return String(localized: "Sat")
         default: return "?"
         }
     }

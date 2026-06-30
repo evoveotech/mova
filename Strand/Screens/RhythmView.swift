@@ -48,15 +48,15 @@ public enum RhythmConsent {
     /// "consider a clinician" verdict — this is a visualization, not a screen.
     public static let points: [(String, String)] = [
         ("Experimental, and not a medical device",
-         "This is an experimental wellness visualization of your beat-to-beat timing. It is NOT an ECG, and it cannot diagnose, detect, or rule out any heart condition."),
+         String(localized: "This is an experimental wellness visualization of your beat-to-beat timing. It is NOT an ECG, and it cannot diagnose, detect, or rule out any heart condition.")),
         ("It is a picture, not a verdict",
-         "It shows the shape of your heartbeat timing and a plain-language description of how steady it looked. It does not tell you whether anything is right or wrong."),
+         String(localized: "It shows the shape of your heartbeat timing and a plain-language description of how steady it looked. It does not tell you whether anything is right or wrong.")),
         ("Variation is normal and often benign",
-         "Beat-to-beat timing varies for many ordinary reasons — breathing, movement, an imperfect optical reading, or the occasional extra or skipped beat that most healthy people have."),
+         String(localized: "Beat-to-beat timing varies for many ordinary reasons — breathing, movement, an imperfect optical reading, or the occasional extra or skipped beat that most healthy people have.")),
         ("It is not a substitute for a professional",
-         "If you feel unwell or are worried about your heart, contact a qualified professional; in an emergency, your local emergency service. Do not rely on NOOP."),
+         String(localized: "If you feel unwell or are worried about your heart, contact a qualified professional; in an emergency, your local emergency service. Do not rely on NOOP.")),
         ("Everything stays on your device",
-         "All of this is computed on your own device from data you already have. No heartbeat data leaves it."),
+         String(localized: "All of this is computed on your own device from data you already have. No heartbeat data leaves it.")),
     ]
 }
 
@@ -399,21 +399,21 @@ struct RhythmView: View {
             HStack(spacing: NoopMetrics.gap) {
                 StatTile(label: "CLOUD SHAPE",
                          value: fmt(headlineWindow?.sd1sd2, "%.2f"),
-                         caption: "SD1:SD2 ratio",
+                         caption: String(localized: "SD1:SD2 ratio"),
                          accent: StrandPalette.metricCyan)
                 StatTile(label: "BEAT-TO-BEAT",
                          value: percent(headlineWindow?.normRmssd),
-                         caption: "variation index",
+                         caption: String(localized: "variation index"),
                          accent: StrandPalette.metricPurple)
             }
             HStack(spacing: NoopMetrics.gap) {
                 StatTile(label: "EXTRA / SKIPPED",
                          value: percent(headlineWindow?.ectopicFraction),
-                         caption: "of beats",
+                         caption: String(localized: "of beats"),
                          accent: StrandPalette.restColor)
                 StatTile(label: "BEATS READ",
                          value: headlineWindow.map { "\($0.nBeats)" } ?? "—",
-                         caption: "clean intervals",
+                         caption: String(localized: "clean intervals"),
                          accent: StrandPalette.textSecondary)
             }
         }
@@ -449,23 +449,23 @@ struct RhythmView: View {
     /// descriptive and benign; no "consider a clinician", no condition, no alarm.
     private var headlineLabel: String {
         switch night?.overall ?? headlineWindow?.label ?? .unreadable {
-        case .steady:           return "Your rhythm looked steady"
-        case .occasionalEctopy: return "Some occasional extra or skipped beats"
-        case .varied:           return "Your rhythm varied more than usual"
-        case .unreadable:       return "Couldn't read clearly"
+        case .steady:           return String(localized: "Your rhythm looked steady")
+        case .occasionalEctopy: return String(localized: "Some occasional extra or skipped beats")
+        case .varied:           return String(localized: "Your rhythm varied more than usual")
+        case .unreadable:       return String(localized: "Couldn't read clearly")
         }
     }
 
     private var headlineDetail: String {
         switch night?.overall ?? headlineWindow?.label ?? .unreadable {
         case .steady:
-            return "Across the quiet windows we could read, your beat-to-beat timing held a tight, even shape."
+            return String(localized: "Across the quiet windows we could read, your beat-to-beat timing held a tight, even shape.")
         case .occasionalEctopy:
-            return "Mostly steady, with a few isolated extra or skipped beats — very common and usually nothing."
+            return String(localized: "Mostly steady, with a few isolated extra or skipped beats — very common and usually nothing.")
         case .varied:
-            return "The scatter looked rounder and more spread out than a tight, steady beat. This has many ordinary causes and is not a diagnosis."
+            return String(localized: "The scatter looked rounder and more spread out than a tight, steady beat. This has many ordinary causes and is not a diagnosis.")
         case .unreadable:
-            return "There wasn't a calm, still window clean enough to describe. Try again after a settled night."
+            return String(localized: "There wasn't a calm, still window clean enough to describe. Try again after a settled night.")
         }
     }
 

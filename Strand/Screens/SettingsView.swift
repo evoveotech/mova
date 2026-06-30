@@ -239,11 +239,11 @@ struct SettingsView: View {
         ) {
             HStack(spacing: 16) {
                 ProfileAvatarView(imageData: profile.avatarImageData, size: 64)
-                    .accessibilityLabel(profile.hasAvatar ? "Your profile photo" : "No profile photo set")
+                    .accessibilityLabel(profile.hasAvatar ? String(localized: "Your profile photo") : String(localized: "No profile photo set"))
 
                 VStack(alignment: .leading, spacing: NoopMetrics.space2) {
                     PhotosPicker(selection: $avatarPickerItem, matching: .images) {
-                        Text(profile.hasAvatar ? "Change photo" : "Choose photo")
+                        Text(profile.hasAvatar ? String(localized: "Change photo") : String(localized: "Choose photo"))
                     }
                     .buttonStyle(NoopButtonStyle(.secondary, fullWidth: true))
 
@@ -310,7 +310,7 @@ struct SettingsView: View {
                     } else {
                         measureField(value: $profile.weightKg, unit: "kg",
                                      range: 30...250, step: 0.5, format: "%.1f",
-                                     accessibility: "Weight in kilograms")
+                                     accessibility: String(localized: "Weight in kilograms"))
                     }
                 }
                 rowDivider
@@ -321,7 +321,7 @@ struct SettingsView: View {
                     } else {
                         measureField(value: $profile.heightCm, unit: "cm",
                                      range: 120...230, step: 1, format: "%.0f",
-                                     accessibility: "Height in centimetres")
+                                     accessibility: String(localized: "Height in centimetres"))
                     }
                 }
                 rowDivider
@@ -351,8 +351,8 @@ struct SettingsView: View {
                                 .foregroundStyle(StrandPalette.textTertiary)
                         }
                         Text(profile.hrMaxOverride > 0
-                             ? "Manual override"
-                             : "Auto · \(profile.hrMax) bpm (Tanaka)")
+                             ? String(localized: "Manual override")
+                             : String(localized: "Auto · \(profile.hrMax) bpm (Tanaka)"))
                             .font(StrandFont.footnote)
                             .foregroundStyle(profile.hrMaxOverride > 0
                                              ? StrandPalette.accent
@@ -417,11 +417,11 @@ struct SettingsView: View {
     /// One-line state for the "Steps estimate" tap-through row: manual, the auto-fit confidence, or a
     /// not-yet-calibrated prompt — so the row reflects the current calibration without opening the sheet.
     private var stepsCalibrationSummary: String {
-        if profile.stepsManualCoefficient > 0 { return "Manual" }
+        if profile.stepsManualCoefficient > 0 { return String(localized: "Manual") }
         if profile.stepsCalibrationCoefficient > 0 {
-            return "Auto · \(StepsCalibrationFormat.confidenceLabel(profile.stepsCalibrationConfidence)) confidence"
+            return String(localized: "Auto · \(StepsCalibrationFormat.confidenceLabel(profile.stepsCalibrationConfidence)) confidence")
         }
-        return "Not calibrated"
+        return String(localized: "Not calibrated")
     }
 
     /// Numeric weight/height field: tabular value + small +/- stepper.
@@ -493,7 +493,7 @@ struct SettingsView: View {
         let set = waistCm.wrappedValue > 0
         return HStack(spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(set ? String(format: "%.0f", waistCm.wrappedValue) : "Not set")
+                Text(set ? String(format: "%.0f", waistCm.wrappedValue) : String(localized: "Not set"))
                     .font(StrandFont.bodyNumber)
                     .foregroundStyle(set ? StrandPalette.textPrimary : StrandPalette.textTertiary)
                     .frame(minWidth: 48, alignment: .trailing)
@@ -511,7 +511,7 @@ struct SettingsView: View {
                 waistCm.wrappedValue = next < 60 ? 0 : next
             }
                 .labelsHidden()
-                .accessibilityLabel(set ? "Waist, \(Int(waistCm.wrappedValue.rounded())) centimetres" : "Waist not set")
+                .accessibilityLabel(set ? String(localized: "Waist, \(Int(waistCm.wrappedValue.rounded())) centimetres") : String(localized: "Waist not set"))
         }
     }
 
@@ -523,7 +523,7 @@ struct SettingsView: View {
         let inches = set ? UnitFormatter.cmToInches(waistCm.wrappedValue).rounded() : 0
         return HStack(spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(set ? "\(Int(inches))" : "Not set")
+                Text(set ? "\(Int(inches))" : String(localized: "Not set"))
                     .font(StrandFont.bodyNumber)
                     .foregroundStyle(set ? StrandPalette.textPrimary : StrandPalette.textTertiary)
                     .frame(minWidth: 48, alignment: .trailing)
@@ -542,14 +542,14 @@ struct SettingsView: View {
                 waistCm.wrappedValue = nextIn < 24 ? 0 : nextIn * UnitFormatter.centimetersPerInch
             }
                 .labelsHidden()
-                .accessibilityLabel(set ? "Waist, \(Int(inches)) inches" : "Waist not set")
+                .accessibilityLabel(set ? String(localized: "Waist, \(Int(inches)) inches") : String(localized: "Waist not set"))
         }
     }
 
     /// HR-max override: 0 = auto. Shown as a compact tabular value with a stepper.
     private var hrMaxField: some View {
         HStack(spacing: 10) {
-            Text(profile.hrMaxOverride > 0 ? "\(profile.hrMaxOverride)" : "Auto")
+            Text(profile.hrMaxOverride > 0 ? "\(profile.hrMaxOverride)" : String(localized: "Auto"))
                 .font(StrandFont.bodyNumber)
                 .foregroundStyle(profile.hrMaxOverride > 0
                                  ? StrandPalette.textPrimary
@@ -697,7 +697,7 @@ struct SettingsView: View {
                 try await UIApplication.shared.setAlternateIconName(target)
             } catch {
                 useNavyIcon = !useNavy
-                backupAlertTitle = "Couldn't change the app icon"
+                backupAlertTitle = String(localized: "Couldn't change the app icon")
                 backupAlertMessage = error.localizedDescription
                 showBackupAlert = true
             }
@@ -848,12 +848,12 @@ struct SettingsView: View {
 
     private var strapStatusDetail: String {
         if live.bonded && live.connected {
-            return "Your strap is paired and sending data. Open Live for a real-time heart rate."
+            return String(localized: "Your strap is paired and sending data. Open Live for a real-time heart rate.")
         }
         if live.connected, let hint = live.pairingHint { return hint }
-        if live.connected { return "Connected. Finishing the secure pairing handshake…" }
-        if live.bonded { return "Previously paired but not currently connected. Re-scan to reconnect." }
-        return "No strap connected. Put your WHOOP nearby and tap Re-scan to pair."
+        if live.connected { return String(localized: "Connected. Finishing the secure pairing handshake…") }
+        if live.bonded { return String(localized: "Previously paired but not currently connected. Re-scan to reconnect.") }
+        return String(localized: "No strap connected. Put your WHOOP nearby and tap Re-scan to pair.")
     }
 
     private func batteryTone(_ pct: Double) -> StrandTone {
@@ -900,8 +900,8 @@ struct SettingsView: View {
             await model.intelligence.analyzeRecent()
             await model.repo.refresh()
         }
-        backupAlertTitle = "Charge baseline recalibrating"
-        backupAlertMessage = "NOOP will re-learn your baseline from tonight's data onward. Your history is kept, and it takes a few nights to settle."
+        backupAlertTitle = String(localized: "Charge baseline recalibrating")
+        backupAlertMessage = String(localized: "NOOP will re-learn your baseline from tonight's data onward. Your history is kept, and it takes a few nights to settle.")
         showBackupAlert = true
     }
 
@@ -1046,14 +1046,14 @@ struct SettingsView: View {
     /// rather than the misleading "needs the full encrypted bond" one (a Mac can never get that bond).
     private var deepDataButtonReason: String {
         #if os(macOS)
-        return "Deep data (R22) needs an iPhone or Android — a Mac can't form the encrypted bond a 5/MG requires."
+        return String(localized: "Deep data (R22) needs an iPhone or Android — a Mac can't form the encrypted bond a 5/MG requires.")
         #else
         if !live.encryptedBond {
-            return "Needs the full encrypted bond — close the official WHOOP app and pair the strap to NOOP first (a live-HR-only link can't carry the unlock)."
+            return String(localized: "Needs the full encrypted bond — close the official WHOOP app and pair the strap to NOOP first (a live-HR-only link can't carry the unlock).")
         }
         return live.worn
-            ? "Wear the strap, tap once, then let it sync and share your strap log."
-            : "Put the strap on first — the deep stream is on-wrist only."
+            ? String(localized: "Wear the strap, tap once, then let it sync and share your strap log.")
+            : String(localized: "Put the strap on first — the deep stream is on-wrist only.")
         #endif
     }
 
@@ -1286,9 +1286,9 @@ struct SettingsView: View {
     /// Honest caption — the drop location plus the platform-specific timing reality.
     private var debugExportCaption: String {
         #if os(iOS)
-        return "Writes a timestamped copy of your strap log to NOOP's folder in the Files app, once a day — handy for a bug report without remembering to grab it. On iPhone it fires when iOS next wakes NOOP near your chosen time, not guaranteed to the minute (keep NOOP open overnight for the best chance). Everything stays on \(Platform.deviceNounPhrase); nothing is uploaded."
+        return String(localized: "Writes a timestamped copy of your strap log to NOOP's folder in the Files app, once a day — handy for a bug report without remembering to grab it. On iPhone it fires when iOS next wakes NOOP near your chosen time, not guaranteed to the minute (keep NOOP open overnight for the best chance). Everything stays on \(Platform.deviceNounPhrase); nothing is uploaded.")
         #else
-        return "Writes a timestamped copy of your strap log to your Documents folder, once a day — handy for a bug report without remembering to grab it. On Mac it runs while NOOP is open (and catches up on launch if the time passed while it was closed). Everything stays on \(Platform.deviceNounPhrase); nothing is uploaded."
+        return String(localized: "Writes a timestamped copy of your strap log to your Documents folder, once a day — handy for a bug report without remembering to grab it. On Mac it runs while NOOP is open (and catches up on launch if the time passed while it was closed). Everything stays on \(Platform.deviceNounPhrase); nothing is uploaded.")
         #endif
     }
 
@@ -1317,15 +1317,15 @@ struct SettingsView: View {
         model.ble.flushPuffinCaptures()
         let url = ScheduledDebugExport.runNow(captureURL: live.puffinCaptureURL)
         if let url {
-            backupAlertTitle = "Strap log exported"
+            backupAlertTitle = String(localized: "Strap log exported")
             #if os(iOS)
-            backupAlertMessage = "Saved \(url.lastPathComponent) to NOOP's folder in the Files app."
+            backupAlertMessage = String(localized: "Saved \(url.lastPathComponent) to NOOP's folder in the Files app.")
             #else
-            backupAlertMessage = "Saved \(url.lastPathComponent) to your Documents folder."
+            backupAlertMessage = String(localized: "Saved \(url.lastPathComponent) to your Documents folder.")
             #endif
         } else {
-            backupAlertTitle = "Export failed"
-            backupAlertMessage = "Couldn't write the strap log right now."
+            backupAlertTitle = String(localized: "Export failed")
+            backupAlertMessage = String(localized: "Couldn't write the strap log right now.")
         }
         showBackupAlert = true
     }
@@ -1340,8 +1340,8 @@ struct SettingsView: View {
             guard let store = await model.repo.storeHandle() else {
                 await MainActor.run {
                     rawCsvBusy = false
-                    backupAlertTitle = "Export failed"
-                    backupAlertMessage = "Couldn't open the local store."
+                    backupAlertTitle = String(localized: "Export failed")
+                    backupAlertMessage = String(localized: "Couldn't open the local store.")
                     showBackupAlert = true
                 }
                 return
@@ -1362,7 +1362,7 @@ struct SettingsView: View {
                         if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
                         try fm.copyItem(at: url, to: dest)
                     } catch {
-                        backupAlertTitle = "Export failed"
+                        backupAlertTitle = String(localized: "Export failed")
                         backupAlertMessage = error.localizedDescription
                         showBackupAlert = true
                     }
@@ -1373,7 +1373,7 @@ struct SettingsView: View {
             } catch {
                 await MainActor.run {
                     rawCsvBusy = false
-                    backupAlertTitle = "Export failed"
+                    backupAlertTitle = String(localized: "Export failed")
                     backupAlertMessage = error.localizedDescription
                     showBackupAlert = true
                 }
@@ -1400,7 +1400,7 @@ struct SettingsView: View {
             if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
             try fm.copyItem(at: src, to: dest)
         } catch {
-            backupAlertTitle = "Export failed"
+            backupAlertTitle = String(localized: "Export failed")
             backupAlertMessage = error.localizedDescription
             showBackupAlert = true
         }
@@ -1416,8 +1416,8 @@ struct SettingsView: View {
     private func exportRawAndLog() {
         model.ble.flushPuffinCaptures()
         guard let capture = live.puffinCaptureURL else {
-            backupAlertTitle = "Nothing to export"
-            backupAlertMessage = "No raw capture has been recorded yet this session."
+            backupAlertTitle = String(localized: "Nothing to export")
+            backupAlertMessage = String(localized: "No raw capture has been recorded yet this session.")
             showBackupAlert = true
             return
         }
@@ -1559,11 +1559,11 @@ struct SettingsView: View {
             case .cancelled:
                 return
             case .exported(let url):
-                backupAlertTitle = "CSV exported"
-                backupAlertMessage = "Saved to \(url.lastPathComponent). The zip re-imports into NOOP (Data Sources → WHOOP Export) on any Mac, iPhone, or Android device."
+                backupAlertTitle = String(localized: "CSV exported")
+                backupAlertMessage = String(localized: "Saved to \(url.lastPathComponent). The zip re-imports into NOOP (Data Sources → WHOOP Export) on any Mac, iPhone, or Android device.")
                 showBackupAlert = true
             case .failure(let message):
-                backupAlertTitle = "Export problem"
+                backupAlertTitle = String(localized: "Export problem")
                 backupAlertMessage = message
                 showBackupAlert = true
             }
@@ -1577,15 +1577,15 @@ struct SettingsView: View {
         case .cancelled:
             return
         case .exported(let url):
-            backupAlertTitle = "Backup exported"
-            backupAlertMessage = "Saved to \(url.lastPathComponent). Copy this file to your other \(Platform.deviceNoun) and use Import there to restore everything."
+            backupAlertTitle = String(localized: "Backup exported")
+            backupAlertMessage = String(localized: "Saved to \(url.lastPathComponent). Copy this file to your other \(Platform.deviceNoun) and use Import there to restore everything.")
             showBackupAlert = true
         case .imported:
-            backupAlertTitle = "Backup imported"
-            backupAlertMessage = "Your data has been restored. Quit and reopen NOOP for it to take effect."
+            backupAlertTitle = String(localized: "Backup imported")
+            backupAlertMessage = String(localized: "Your data has been restored. Quit and reopen NOOP for it to take effect.")
             showBackupAlert = true
         case .failure(let message):
-            backupAlertTitle = "Backup problem"
+            backupAlertTitle = String(localized: "Backup problem")
             backupAlertMessage = message
             showBackupAlert = true
         }
@@ -2008,9 +2008,9 @@ struct SettingsView: View {
 
     private func expiryMessage(_ days: Int) -> String {
         if days < 0 {
-            return "This sideloaded build expired \(-days) day\(abs(days) == 1 ? "" : "s") ago — re-sign it to keep it running."
+            return String(localized: "This sideloaded build expired \(-days) day\(abs(days) == 1 ? "" : "s") ago — re-sign it to keep it running.")
         }
-        return "This sideloaded build expires in \(days) day\(days == 1 ? "" : "s") — re-sign to keep it running."
+        return String(localized: "This sideloaded build expires in \(days) day\(days == 1 ? "" : "s") — re-sign to keep it running.")
     }
 
     private func iphoneExpectationLine(_ text: String) -> some View {
@@ -2220,9 +2220,9 @@ enum StepsCalibrationFormat {
     /// Thirds: < 0.34 Low, < 0.67 Medium, else High. A manual coefficient is confidence 1.0 → "High".
     static func confidenceLabel(_ confidence: Double) -> String {
         switch confidence {
-        case ..<0.34: return "Low"
-        case ..<0.67: return "Medium"
-        default:      return "High"
+        case ..<0.34: return String(localized: "Low")
+        case ..<0.67: return String(localized: "Medium")
+        default:      return String(localized: "High")
         }
     }
 }
@@ -2388,10 +2388,10 @@ struct StepsCalibrationSheet: View {
                             .foregroundStyle(StrandPalette.textTertiary)
                     }
                     if profile.stepsManualCoefficient > 0 {
-                        statLine("Source", "Manual — you set this by hand")
+                        statLine(String(localized: "Source"), String(localized: "Manual — you set this by hand"))
                     } else {
-                        statLine("Fitted from", "\(profile.stepsCalibrationSampleDays) day\(profile.stepsCalibrationSampleDays == 1 ? "" : "s") your phone also counted")
-                        statLine("Confidence", "\(StepsCalibrationFormat.confidenceLabel(profile.stepsCalibrationConfidence)) · \(Int((profile.stepsCalibrationConfidence * 100).rounded()))%")
+                        statLine(String(localized: "Fitted from"), String(localized: "\(profile.stepsCalibrationSampleDays) day\(profile.stepsCalibrationSampleDays == 1 ? "" : "s") your phone also counted"))
+                        statLine(String(localized: "Confidence"), "\(StepsCalibrationFormat.confidenceLabel(profile.stepsCalibrationConfidence)) · \(Int((profile.stepsCalibrationConfidence * 100).rounded()))%")
                     }
                 } else {
                     Text("Not calibrated yet")
@@ -2484,10 +2484,10 @@ struct StepsCalibrationSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(draftManual > 0 ? String(format: "%.1f", draftManual) : "Auto")
+                    Text(draftManual > 0 ? String(format: "%.1f", draftManual) : String(localized: "Auto"))
                         .font(StrandFont.number(24))
                         .foregroundStyle(draftManual > 0 ? StrandPalette.accent : StrandPalette.textSecondary)
-                    Text(draftManual > 0 ? "steps / motion unit" : "fit from your phone")
+                    Text(draftManual > 0 ? String(localized: "steps / motion unit") : String(localized: "fit from your phone"))
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textTertiary)
                     Spacer()
@@ -2505,16 +2505,16 @@ struct StepsCalibrationSheet: View {
                 }
                 .tint(StrandPalette.accent)
                 .accessibilityValue(draftManual > 0
-                                    ? "\(String(format: "%.1f", draftManual)) steps per motion unit"
-                                    : "Automatic")
+                                    ? String(localized: "\(String(format: "%.1f", draftManual)) steps per motion unit")
+                                    : String(localized: "Automatic"))
 
                 // Live preview: a typical recent day re-estimated at the draft coefficient.
                 if let motion = sampleMotion {
                     let effective = draftManual > 0 ? draftManual : profile.stepsCalibrationCoefficient
                     if effective > 0 {
                         let preview = Int((motion * effective).rounded())
-                        statLine("A typical recent day",
-                                 "≈ \(Self.grouped(preview)) steps\(draftManual > 0 ? " at this setting" : " (auto)")")
+                        statLine(String(localized: "A typical recent day"),
+                                 String(localized: "≈ \(Self.grouped(preview)) steps\(draftManual > 0 ? " at this setting" : " (auto)")"))
                     }
                 }
                 if draftManual > 0 {

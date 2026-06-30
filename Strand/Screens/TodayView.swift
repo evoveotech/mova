@@ -557,7 +557,7 @@ struct TodayView: View {
     /// reads "Latest sleep · <date>" so a weeks-old import is never surfaced as "Last night". Shared by every
     /// carried recovery read-out so the prior-day provenance reads identically. Mirror EXACTLY in Kotlin.
     static func carriedCaption(priorDayKey: String, todayKey: String) -> String {
-        let prefix = isCarryStale(priorDayKey: priorDayKey, todayKey: todayKey) ? "Latest sleep" : "Last night"
+        let prefix = isCarryStale(priorDayKey: priorDayKey, todayKey: todayKey) ? String(localized: "Latest sleep") : String(localized: "Last night")
         return "\(prefix) · \(lastChargeDateFmt(priorDayKey))"
     }
 
@@ -626,10 +626,10 @@ struct TodayView: View {
     /// shows no readiness word, matching the old card hiding itself). Mirror EXACTLY in Kotlin.
     static func readinessWord(_ level: ReadinessEngine.Level) -> String? {
         switch level {
-        case .primed:       return "Push"
-        case .balanced:     return "Maintain"
-        case .strained:     return "Rest"
-        case .rundown:      return "Rest"
+        case .primed:       return String(localized: "Push")
+        case .balanced:     return String(localized: "Maintain")
+        case .strained:     return String(localized: "advice.rest", defaultValue: "Rest")
+        case .rundown:      return String(localized: "advice.rest", defaultValue: "Rest")
         case .insufficient: return nil
         }
     }
@@ -890,8 +890,8 @@ struct TodayView: View {
     /// The day-nav label: relative for today/yesterday, else a short date.
     private var dayNavLabel: String {
         switch selectedDayOffset {
-        case 0:  return "Today"
-        case 1:  return "Yesterday"
+        case 0:  return String(localized: "Today")
+        case 1:  return String(localized: "Yesterday")
         default:
             // Anchor to the LOGICAL day, not raw Date(), so the a11y date label agrees with the visible
             // date and the picker highlight in the 00:00-04:00 window (a raw Date() reads a calendar day
@@ -922,7 +922,7 @@ struct TodayView: View {
     /// Periodic one-word hint shown in place of the date for ~1.5s every ~10s (nil = show the date). With the
     /// arrows gone the day-nav affordances are otherwise invisible, so this teaches them in the accent colour.
     @State private var dayNavHint: String? = nil
-    private static let dayNavHints = ["Swipe", "Tap"]
+    private static let dayNavHints = [String(localized: "Swipe"), String(localized: "Tap")]
 
     /// #817 - the day-nav swipe. A horizontal drag flips the day: swipe right (toward today) to the newer
     /// day, swipe left to the older one. Gated so it only fires on a clearly-horizontal drag past a small
@@ -1565,20 +1565,20 @@ struct TodayView: View {
     // alone, read by VoiceOver and visible to colour-blind users.
     private func levelWord(_ l: ReadinessEngine.Level) -> String {
         switch l {
-        case .primed:       return "Primed"
-        case .balanced:     return "Balanced"
-        case .strained:     return "Strained"
-        case .rundown:      return "Run down"
-        case .insufficient: return "Not enough data"
+        case .primed:       return String(localized: "Primed")
+        case .balanced:     return String(localized: "Balanced")
+        case .strained:     return String(localized: "Strained")
+        case .rundown:      return String(localized: "Run down")
+        case .insufficient: return String(localized: "Not enough data")
         }
     }
 
     private func flagWord(_ f: ReadinessEngine.Flag) -> String {
         switch f {
-        case .good:    return "Good"
-        case .neutral: return "Neutral"
-        case .watch:   return "Watch"
-        case .bad:     return "Alert"
+        case .good:    return String(localized: "Good")
+        case .neutral: return String(localized: "Neutral")
+        case .watch:   return String(localized: "Watch")
+        case .bad:     return String(localized: "Alert")
         }
     }
 
@@ -2356,8 +2356,8 @@ struct TodayView: View {
     /// bindings (no new computation beyond the baseline mean already available on `repo.days`).
     private func hrvInsightStatus(_ d: DailyMetric?, score: Double?) -> String {
         guard let pct = hrvBaselineDeltaPct(d) else { return synthesisWord(score) }
-        let sign = pct >= 0 ? "over" : "under"
-        return "HRV \(abs(pct))% \(sign) baseline"
+        let sign = pct >= 0 ? String(localized: "over") : String(localized: "under")
+        return String(localized: "HRV \(abs(pct))% \(sign) baseline")
     }
 
     /// The supporting line for the screen-4 insight: the primed/steady read tied to the HRV delta,
@@ -2365,9 +2365,9 @@ struct TodayView: View {
     private func hrvInsightDetail(_ d: DailyMetric?, score: Double?) -> String {
         guard let pct = hrvBaselineDeltaPct(d) else { return synthesisDetail(d) }
         let lead: String
-        if pct >= 8 { lead = "Your nervous system is well-recovered — you're primed to push" }
-        else if pct >= -8 { lead = "You're in balance with your baseline — moderate strain is well-judged" }
-        else { lead = "HRV is below your baseline — ease into the day" }
+        if pct >= 8 { lead = String(localized: "Your nervous system is well-recovered — you're primed to push") }
+        else if pct >= -8 { lead = String(localized: "You're in balance with your baseline — moderate strain is well-judged") }
+        else { lead = String(localized: "HRV is below your baseline — ease into the day") }
         return lead + ". " + synthesisDetail(d)
     }
 
@@ -2688,7 +2688,7 @@ struct TodayView: View {
     /// own overlay, a past day isn't annotated).
     private var effortZeroNote: String? {
         guard selectedDayOffset == 0, let s = effortStrain(displayDay), s < 1.0 else { return nil }
-        return "No cardio load yet — Effort builds once your heart rate climbs into your effort zone (around 50% of your heart-rate reserve). A calm day honestly reads near zero."
+        return String(localized: "No cardio load yet — Effort builds once your heart rate climbs into your effort zone (around 50% of your heart-rate reserve). A calm day honestly reads near zero.")
     }
 
     /// Strain value to feed the Effort gauge, on the SELECTED display scale (#313). The effective
@@ -2747,7 +2747,7 @@ struct TodayView: View {
                 SectionHeader("Heart Rate", overline: "\(selectedDayOverline)")
                 ChartCard(
                     title: "Beats per minute",
-                    subtitle: selectedDayOffset == 0 ? "5-minute average · since midnight" : "5-minute average · selected day",
+                    subtitle: selectedDayOffset == 0 ? String(localized: "5-minute average · since midnight") : String(localized: "5-minute average · selected day"),
                     trailing: v.last.map { "\(Int($0.rounded())) bpm" },
                     tint: StrandPalette.metricRose
                 ) {
@@ -2936,7 +2936,7 @@ struct TodayView: View {
             // The section header keeps its "14-day trend" trailing label; an Edit control sits beside it
             // to open the local layout editor (#251). No new nav destination, a sheet over Today.
             HStack(alignment: .firstTextBaseline) {
-                SectionHeader("Key Metrics", overline: "\(selectedDayOverline)", trailing: "14-day trend")
+                SectionHeader("Key Metrics", overline: "\(selectedDayOverline)", trailing: String(localized: "14-day trend"))
                 Button {
                     showingMetricsEditor = true
                 } label: {
@@ -3071,8 +3071,8 @@ struct TodayView: View {
             StatTile(
                 label: "Effort",
                 value: d?.strain.map { UnitFormatter.effortDisplay($0, scale: effortScale) } ?? "—",
-                caption: d?.strain != nil ? "of \(UnitFormatter.effortScaleMax(effortScale))"
-                                          : (buildingHint(.effort) ?? "of \(UnitFormatter.effortScaleMax(effortScale))"),
+                caption: d?.strain != nil ? String(localized: "of \(UnitFormatter.effortScaleMax(effortScale))")
+                                          : (buildingHint(.effort) ?? String(localized: "of \(UnitFormatter.effortScaleMax(effortScale))")),
                 accent: d?.strain.map { StrandPalette.effortTint(fraction: $0 / StrainScorer.maxStrain) } ?? StrandPalette.textPrimary,
                 sparkline: sparks["strain"],
                 sparkColor: StrandPalette.strain066,
@@ -3178,9 +3178,9 @@ struct TodayView: View {
                 // An estimated day reads "est." plus the calibration STATUS (k / days / confidence) so a
                 // frozen-looking estimate self-explains (#760/#792); a not-yet-calibrated day says how many
                 // more phone-counted days are needed (so a blank tile is never silently unexplained, #589).
-                caption: realSteps != nil ? "today"
+                caption: realSteps != nil ? String(localized: "today")
                     : (estSteps != nil ? stepsEstimateCaption
-                       : (needsCalibration ? stepsCalibrationCaption : "today")),
+                       : (needsCalibration ? stepsCalibrationCaption : String(localized: "today"))),
                 accent: (realSteps != nil || estSteps != nil) ? StrandPalette.metricCyan : StrandPalette.textPrimary,
                 sparkline: sparks["steps"],
                 sparkColor: StrandPalette.metricCyan,
@@ -3212,7 +3212,7 @@ struct TodayView: View {
             StatTile(
                 label: "Calories",
                 value: caloriesValue(aLatest),
-                caption: "active",
+                caption: String(localized: "active"),
                 accent: StrandPalette.metricAmber,
                 sparkline: sparks["active_kcal"],
                 sparkColor: StrandPalette.metricAmber
@@ -3227,7 +3227,7 @@ struct TodayView: View {
         if !workouts.isEmpty {
             VStack(alignment: .leading, spacing: NoopMetrics.gap) {
                 SectionHeader("Last Workouts", overline: "Activity",
-                              trailing: "\(workouts.count) total")
+                              trailing: String(localized: "\(workouts.count) total"))
                 LazyVGrid(columns: grid, alignment: .leading, spacing: NoopMetrics.gap) {
                     ForEach(Array(workouts.prefix(6).enumerated()), id: \.offset) { _, w in
                         StatTile(
@@ -3275,14 +3275,14 @@ struct TodayView: View {
                             badge: "Whoop",
                             tint: StrandPalette.accent,
                             present: !repo.days.isEmpty,
-                            detail: "\(repo.days.count) days · \(repo.sleeps.count) sleeps"
+                            detail: String(localized: "\(repo.days.count) days · \(repo.sleeps.count) sleeps")
                         )
                         Divider().overlay(StrandPalette.hairline)
                         sourceRow(
                             badge: "Apple Health",
                             tint: StrandPalette.metricCyan,
                             present: !appleDays.isEmpty,
-                            detail: "\(appleDays.count) days · \(workouts.filter { WorkoutSource.isAppleHealth($0.source) }.count) workouts"
+                            detail: String(localized: "\(appleDays.count) days · \(workouts.filter { WorkoutSource.isAppleHealth($0.source) }.count) workouts")
                         )
                         if xiaomiDays > 0 {
                             Divider().overlay(StrandPalette.hairline)
@@ -3290,7 +3290,7 @@ struct TodayView: View {
                                 badge: "Mi Band",
                                 tint: StrandPalette.metricAmber,
                                 present: true,
-                                detail: "\(xiaomiDays) days · \(xiaomiSleeps) sleeps"
+                                detail: String(localized: "\(xiaomiDays) days · \(xiaomiSleeps) sleeps")
                             )
                         }
                         strapBatteryRow
@@ -3344,8 +3344,8 @@ struct TodayView: View {
         if hasWhoop { names.append("WHOOP") }
         if hasApple { names.append("Apple Watch") }
         if hasXiaomi { names.append("Mi Band") }
-        guard !names.isEmpty else { return "No sources yet" }
-        return "Synced from: " + names.joined(separator: ", ")
+        guard !names.isEmpty else { return String(localized: "No sources yet") }
+        return String(localized: "Synced from: ") + names.joined(separator: ", ")
     }
 
     @ViewBuilder
@@ -3353,7 +3353,7 @@ struct TodayView: View {
         HStack(spacing: 10) {
             SourceBadge("\(badge)", tint: present ? tint : StrandPalette.textTertiary)
             Spacer()
-            Text(present ? detail : "Not connected")
+            Text(present ? detail : String(localized: "Not connected"))
                 .font(StrandFont.captionNumber)
                 .foregroundStyle(present ? StrandPalette.textSecondary : StrandPalette.textTertiary)
         }
@@ -3458,8 +3458,8 @@ struct TodayView: View {
             : .calibrated(coefficient: profile.stepsCalibrationCoefficient,
                           sampleDays: profile.stepsCalibrationSampleDays,
                           confidence: profile.stepsCalibrationConfidence)
-        guard profile.stepsCalibrationCoefficient > 0 else { return "est." }
-        return "est. · \(status.detail)"
+        guard profile.stepsCalibrationCoefficient > 0 else { return String(localized: "est.") }
+        return String(localized: "est. · \(status.detail)")
     }
 
     // MARK: - Loading
@@ -3843,9 +3843,9 @@ struct TodayView: View {
     /// `UnitFormatter` so the Imperial/Metric toggle reaches this tile. Mirrors Android's `weightTile`.
     private func weightTile(_ appleWeightKg: Double?) -> (value: String, caption: String) {
         if let kg = appleWeightKg ?? sparks["weight"]?.last {
-            return (UnitFormatter.massFromKilograms(kg, system: unitSystem), "latest")
+            return (UnitFormatter.massFromKilograms(kg, system: unitSystem), String(localized: "latest"))
         }
-        return (UnitFormatter.massFromKilograms(profile.weightKg, system: unitSystem), "from profile")
+        return (UnitFormatter.massFromKilograms(profile.weightKg, system: unitSystem), String(localized: "from profile"))
     }
 
     // MARK: - Derived text
@@ -3858,9 +3858,9 @@ struct TodayView: View {
         #endif
         let h = Calendar.current.component(.hour, from: Date())
         switch h {
-        case ..<12:   return "Good morning"
-        case 12..<17: return "Good afternoon"
-        default:      return "Good evening"
+        case ..<12:   return String(localized: "Good morning")
+        case 12..<17: return String(localized: "Good afternoon")
+        default:      return String(localized: "Good evening")
         }
     }
 
@@ -3887,8 +3887,8 @@ struct TodayView: View {
     /// Section overline naming the selected day, "Today"/"Yesterday"/"EEE d MMM".
     private var selectedDayOverline: String {
         switch selectedDayOffset {
-        case 0:  return "Today"
-        case 1:  return "Yesterday"
+        case 0:  return String(localized: "Today")
+        case 1:  return String(localized: "Yesterday")
         default:
             let f = DateFormatter()
             f.locale = Locale(identifier: "en_US_POSIX")
@@ -3899,31 +3899,31 @@ struct TodayView: View {
 
     /// A short recovery state word for the synthesis hero.
     private func synthesisWord(_ score: Double?) -> String {
-        guard let s = score else { return "No Data" }
+        guard let s = score else { return String(localized: "No Data") }
         switch s {
-        case ..<25:  return "Depleted"
-        case ..<50:  return "Low"
-        case ..<70:  return "Steady"
-        case ..<88:  return "Primed"
-        default:     return "Peak"
+        case ..<25:  return String(localized: "Depleted")
+        case ..<50:  return String(localized: "Low")
+        case ..<70:  return String(localized: "Steady")
+        case ..<88:  return String(localized: "recovery.primed", defaultValue: "Primed")
+        default:     return String(localized: "recovery.peak", defaultValue: "Peak")
         }
     }
 
     /// Plain-English synthesis of recovery + sleep.
     private func synthesisDetail(_ d: DailyMetric?) -> String {
         guard let d, let rec = d.recovery else {
-            return "No metrics yet. Import your Whoop export or wear the strap to begin."
+            return String(localized: "No metrics yet. Import your Whoop export or wear the strap to begin.")
         }
         let recPart: String
         switch rec {
-        case ..<50:  recPart = "Charge is low"
-        case ..<70:  recPart = "Charge is steady"
-        default:     recPart = "Charge is strong"
+        case ..<50:  recPart = String(localized: "Charge is low")
+        case ..<70:  recPart = String(localized: "Charge is steady")
+        default:     recPart = String(localized: "Charge is strong")
         }
         let sleepPart: String
         if let mins = d.totalSleepMin {
             let h = mins / 60.0
-            sleepPart = h >= 7 ? " and sleep was consistent" : " but sleep ran short"
+            sleepPart = h >= 7 ? String(localized: " and sleep was consistent") : String(localized: " but sleep ran short")
         } else {
             sleepPart = ""
         }
@@ -4118,7 +4118,7 @@ private struct RecordingStatusLight: View {
         }
         .buttonStyle(.plain)
         .disabled(state == nil)
-        .accessibilityLabel(state?.accessibilityText ?? "Recording status, not shown for a past day")
+        .accessibilityLabel(state?.accessibilityText ?? String(localized: "Recording status, not shown for a past day"))
     }
 }
 
@@ -4220,10 +4220,10 @@ private struct StrapBatteryRow: View {
         let hours = est.hoursRemaining
         guard hours.isFinite, hours > 0 else { return nil }
         if hours < 48 {
-            return "~\(Int(hours.rounded()))h left"
+            return String(localized: "~\(Int(hours.rounded()))h left")
         }
         let days = Int((hours / 24).rounded())
-        return "~\(days) day\(days == 1 ? "" : "s") left"
+        return String(localized: "~\(days) day\(days == 1 ? "" : "s") left")
     }
 
     var body: some View {
@@ -4319,13 +4319,13 @@ enum MetricTileState: Equatable {
         case .scored:
             return nil
         case .calibrating(let n):
-            return "Calibrating. Building your baseline. About \(n) more \(n == 1 ? "night" : "nights") until your scores are personal."
+            return String(localized: "Calibrating. Building your baseline. About \(n) more \(n == 1 ? "night" : "nights") until your scores are personal.")
         case .carriedLastNight(let date, let stale):
             return stale
-                ? "Latest sleep, \(date). This is your last scored session. Wear the strap overnight for a fresh score."
-                : "Last night, \(date). Tonight's lands after you sleep with the strap on."
+                ? String(localized: "Latest sleep, \(date). This is your last scored session. Wear the strap overnight for a fresh score.")
+                : String(localized: "Last night, \(date). Tonight's lands after you sleep with the strap on.")
         case .needsStrap:
-            return "Needs the strap. No data for today. Was your strap worn and connected overnight?"
+            return String(localized: "Needs the strap. No data for today. Was your strap worn and connected overnight?")
         }
     }
 
@@ -4396,13 +4396,13 @@ enum RecordingState: Equatable {
     var accessibilityText: String {
         switch self {
         case .recording:
-            return "Recording. Your strap is connected and saving data."
+            return String(localized: "Recording. Your strap is connected and saving data.")
         case .lastSynced(let mins):
-            return "Last synced \(mins) minutes ago. Reconnect to pull the latest."
+            return String(localized: "Last synced \(mins) minutes ago. Reconnect to pull the latest.")
         case .notRecording:
-            return "Not recording. Strap not connected. Tap to connect."
+            return String(localized: "Not recording. Strap not connected. Tap to connect.")
         case .historyExperimental:
-            return "Connected. History sync is experimental on 5.0."
+            return String(localized: "Connected. History sync is experimental on 5.0.")
         }
     }
 

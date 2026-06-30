@@ -122,12 +122,12 @@ struct AppleHealthView: View {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .week:    return "W"
-            case .month:   return "M"
-            case .quarter: return "3M"
-            case .half:    return "6M"
-            case .year:    return "1Y"
-            case .all:     return "ALL"
+            case .week:    return String(localized: "W")
+            case .month:   return String(localized: "M")
+            case .quarter: return String(localized: "3M")
+            case .half:    return String(localized: "6M")
+            case .year:    return String(localized: "1Y")
+            case .all:     return String(localized: "ALL")
             }
         }
         /// Number of trailing days; nil = everything.
@@ -143,22 +143,22 @@ struct AppleHealthView: View {
         }
         var caption: String {
             switch self {
-            case .week:    return "7 DAYS"
-            case .month:   return "30 DAYS"
-            case .quarter: return "90 DAYS"
-            case .half:    return "180 DAYS"
-            case .year:    return "365 DAYS"
-            case .all:     return "ALL TIME"
+            case .week:    return String(localized: "7 DAYS")
+            case .month:   return String(localized: "30 DAYS")
+            case .quarter: return String(localized: "90 DAYS")
+            case .half:    return String(localized: "180 DAYS")
+            case .year:    return String(localized: "365 DAYS")
+            case .all:     return String(localized: "ALL TIME")
             }
         }
         var name: String {
             switch self {
-            case .week:    return "week"
-            case .month:   return "month"
-            case .quarter: return "3 months"
-            case .half:    return "6 months"
-            case .year:    return "year"
-            case .all:     return "all history"
+            case .week:    return String(localized: "week")
+            case .month:   return String(localized: "month")
+            case .quarter: return String(localized: "3 months")
+            case .half:    return String(localized: "6 months")
+            case .year:    return String(localized: "year")
+            case .all:     return String(localized: "all history")
             }
         }
         /// This range plus every LARGER range, ascending — the auto-expand search
@@ -289,10 +289,10 @@ struct AppleHealthView: View {
     /// the selected range, plus a flag if any tracked series had to auto-widen.
     private var rangeSummaryCaption: String {
         let n = windowedRows.count
-        let unit = n == 1 ? "day" : "days"
+        let unit = n == 1 ? String(localized: "day") : String(localized: "days")
         let anyWidened = Self.seriesKeys.contains { !raw($0).isEmpty && effectiveRange($0) != range }
-        let base = "\(n) \(unit) · \(range.name)"
-        return anyWidened ? base + " · some sparse series widened" : base
+        let base = String(localized: "\(n) \(unit) · \(range.name)")
+        return anyWidened ? base + String(localized: " · some sparse series widened") : base
     }
 
     /// Header subtitle reflects the windowed (visible) per-day span.
@@ -300,12 +300,12 @@ struct AppleHealthView: View {
         let rows = loaded ? windowedRows : appleRows
         guard let first = rows.first?.day, let last = rows.last?.day,
               let lo = date(first), let hi = date(last) else {
-            return "Steps, heart, sleep, body composition and VO₂ max — read locally on \(Platform.deviceNounPhrase)."
+            return String(localized: "Steps, heart, sleep, body composition and VO₂ max — read locally on \(Platform.deviceNounPhrase).")
         }
         let loS = Self.spanFormatter.string(from: lo)
         let hiS = Self.spanFormatter.string(from: hi)
         let span = loS == hiS ? loS : "\(loS) → \(hiS)"
-        return "\(rows.count) days · \(span)"
+        return String(localized: "\(rows.count) days · \(span)")
     }
 
     /// AppleDaily rows trimmed to the active window (for the span readout), taken
@@ -502,11 +502,11 @@ struct AppleHealthView: View {
             case .latest:
                 let v = values.last ?? 0
                 value = unit.isEmpty ? fmt(v) : "\(fmt(v)) \(unit)"
-                caption = rows.last.flatMap { date($0.day) }.map { "as of \(Self.asOfFormatter.string(from: $0))" }
+                caption = rows.last.flatMap { date($0.day) }.map { String(localized: "as of \(Self.asOfFormatter.string(from: $0))") }
             case .mean:
                 let m = mean(values) ?? 0
                 value = unit.isEmpty ? fmt(m) : "\(fmt(m)) \(unit)"
-                caption = "avg · \(values.count)d"
+                caption = String(localized: "avg · \(values.count)d")
             }
         }
         return StatTile(
@@ -524,7 +524,7 @@ struct AppleHealthView: View {
         StatTile(
             label: "Workouts",
             value: "\(workoutCount)",
-            caption: workoutCount > 0 ? "Apple-logged" : nil,
+            caption: workoutCount > 0 ? String(localized: "Apple-logged") : nil,
             accent: workoutCount > 0 ? StrandPalette.strainColor(57) : StrandPalette.textTertiary
         )
     }
@@ -723,11 +723,11 @@ struct AppleHealthView: View {
         let rows = resolvedWindow(key)
         let eff = effectiveRange(key)
         let n = rows.count
-        let unit = n == 1 ? "reading" : "readings"
+        let unit = n == 1 ? String(localized: "reading") : String(localized: "readings")
         if eff != range {
-            return "\(n) \(unit) · sparse — widened to \(eff.name)"
+            return String(localized: "\(n) \(unit) · sparse — widened to \(eff.name)")
         }
-        return "\(n) \(unit) · \(range.name)"
+        return String(localized: "\(n) \(unit) · \(range.name)")
     }
 
     private func trendPoints(_ rows: [(day: String, value: Double)]) -> [TrendPoint] {

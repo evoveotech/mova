@@ -387,11 +387,11 @@ struct WorkoutsView: View {
     private func rangeCaption(rows: [WorkoutRow], effectiveRange: Range, fellBack: Bool) -> String {
         guard loaded, !allRows.isEmpty else { return "—" }
         let n = rows.count
-        let unit = n == 1 ? "session" : "sessions"
+        let unit = n == 1 ? String(localized: "session") : String(localized: "sessions")
         if fellBack {
-            return "\(n) \(unit) · sparse — widened to \(effectiveRange.caption)"
+            return String(localized: "\(n) \(unit) · sparse — widened to \(effectiveRange.caption)")
         }
-        return "\(n) \(unit) · \(effectiveRange.caption)"
+        return String(localized: "\(n) \(unit) · \(effectiveRange.caption)")
     }
 
     /// Pick the tightest range that still holds ≥2 sessions; otherwise show All.
@@ -479,10 +479,10 @@ struct WorkoutsView: View {
                 .font(StrandFont.headline)
                 .foregroundStyle(StrandPalette.textPrimary)
             HStack(spacing: NoopMetrics.gap) {
-                heroCountStat("Sessions", value: Double(rows.count),
+                heroCountStat(String(localized: "Sessions"), value: Double(rows.count),
                               format: { "\(Int($0.rounded()))" }, tint: StrandPalette.effortColor)
-                heroStat("Active", oneDecimal(totalTimeH) + "h", tint: StrandPalette.textPrimary)
-                heroStat("Top sport", modal.count > 0 ? "\(modal.count)×" : "—",
+                heroStat(String(localized: "Active"), oneDecimal(totalTimeH) + "h", tint: StrandPalette.textPrimary)
+                heroStat(String(localized: "Top sport"), modal.count > 0 ? "\(modal.count)×" : "—",
                          tint: StrandPalette.effortBright)
             }
             Text(modal.count > 0
@@ -535,7 +535,7 @@ struct WorkoutsView: View {
                      accent: StrandPalette.effortColor)
             StatTile(label: "Total Time",
                      value: oneDecimal(totalTimeH) + "h",
-                     caption: "active",
+                     caption: String(localized: "active"),
                      accent: StrandPalette.textPrimary)
             StatTile(label: "Total Calories",
                      value: grouped(totalKcal),
@@ -543,7 +543,7 @@ struct WorkoutsView: View {
                      accent: StrandPalette.metricAmber)
             StatTile(label: "Total Distance",
                      value: UnitFormatter.distanceFromKilometers(totalKmRaw, system: unitSystem),
-                     caption: "covered",
+                     caption: String(localized: "covered"),
                      accent: StrandPalette.metricCyan)
             StatTile(label: "Most Active",
                      value: modal.sport,
@@ -708,7 +708,7 @@ struct WorkoutsView: View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("All Sessions",
                           overline: "Log",
-                          trailing: "\(rows.count) total")
+                          trailing: String(localized: "\(rows.count) total"))
             NoopCard(padding: 0) {
                 // The fixed-width columns total well over an iPhone's width (more so since #796 added the
                 // EFFORT column) so on iOS the table scrolls horizontally instead of clipping the SPORT /
@@ -752,18 +752,18 @@ struct WorkoutsView: View {
 
     private var sessionHeaderRow: some View {
         HStack(spacing: 0) {
-            colHeader("DATE", width: ColWidth.date, align: .leading)
-            colHeader("SPORT", width: ColWidth.sport, align: .leading)
-            colHeader("DUR", width: ColWidth.duration, align: .trailing)
-            colHeader("AVG HR", width: ColWidth.hr, align: .trailing)
+            colHeader(String(localized: "DATE"), width: ColWidth.date, align: .leading)
+            colHeader(String(localized: "SPORT"), width: ColWidth.sport, align: .leading)
+            colHeader(String(localized: "DUR"), width: ColWidth.duration, align: .trailing)
+            colHeader(String(localized: "AVG HR"), width: ColWidth.hr, align: .trailing)
             colHeader("KCAL", width: ColWidth.kcal, align: .trailing)
-            colHeader("DIST", width: ColWidth.dist, align: .trailing)
+            colHeader(String(localized: "DIST"), width: ColWidth.dist, align: .trailing)
             // #796 - per-session Effort (the stored 0-100 strain this workout contributed to the day),
             // shown on the user's selected Effort scale. Same value the Effort ring and the detail's
             // Effort card read, surfaced per row so each session's effort is visible without opening it.
-            colHeader("EFFORT", width: ColWidth.effort, align: .trailing)
+            colHeader(String(localized: "EFFORT"), width: ColWidth.effort, align: .trailing)
             Spacer(minLength: 0)
-            colHeader("SOURCE", width: ColWidth.source, align: .trailing)
+            colHeader(String(localized: "SOURCE"), width: ColWidth.source, align: .trailing)
             // Empty header over the per-row "•••" actions menu column (keeps SOURCE aligned).
             Color.clear.frame(width: ColWidth.action)
         }
@@ -908,12 +908,12 @@ struct WorkoutsView: View {
     private func sourceBadge(_ source: String) -> some View {
         let (label, tint, a11y): (String, Color, String) = {
             switch WorkoutSource.classify(source) {
-            case .whoop:    return ("Whoop", StrandPalette.accent, "Source Whoop")
-            case .apple:    return ("Apple", StrandPalette.metricCyan, "Source Apple Health")
-            case .detected: return ("Detected", StrandPalette.metricPurple, "Source on-device detected")
-            case .manual:   return ("Manual", StrandPalette.statusWarning, "Source manual entry")
-            case .lifting:  return ("Lifting", StrandPalette.zone2, "Source imported lifting log")
-            case .activityFile: return ("File", StrandPalette.metricAmber, "Source imported activity file")
+            case .whoop:    return ("Whoop", StrandPalette.accent, String(localized: "Source Whoop"))
+            case .apple:    return ("Apple", StrandPalette.metricCyan, String(localized: "Source Apple Health"))
+            case .detected: return (String(localized: "Detected"), StrandPalette.metricPurple, String(localized: "Source on-device detected"))
+            case .manual:   return (String(localized: "Manual"), StrandPalette.statusWarning, String(localized: "Source manual entry"))
+            case .lifting:  return (String(localized: "Lifting"), StrandPalette.zone2, String(localized: "Source imported lifting log"))
+            case .activityFile: return (String(localized: "File"), StrandPalette.metricAmber, String(localized: "Source imported activity file"))
             }
         }()
         // String interpolation lifts the computed label into a LocalizedStringKey (SourceBadge's type).
@@ -970,30 +970,30 @@ struct WorkoutsView: View {
         case week, month, quarter, year, all
         var label: String {
             switch self {
-            case .week:    return "7D"
-            case .month:   return "30D"
-            case .quarter: return "90D"
-            case .year:    return "1Y"
-            case .all:     return "All"
+            case .week:    return String(localized: "7D")
+            case .month:   return String(localized: "30D")
+            case .quarter: return String(localized: "90D")
+            case .year:    return String(localized: "1Y")
+            case .all:     return String(localized: "All")
             }
         }
         var caption: String {
             switch self {
-            case .week:    return "last 7 days"
-            case .month:   return "last 30 days"
-            case .quarter: return "last 90 days"
-            case .year:    return "last year"
-            case .all:     return "all time"
+            case .week:    return String(localized: "last 7 days")
+            case .month:   return String(localized: "last 30 days")
+            case .quarter: return String(localized: "last 90 days")
+            case .year:    return String(localized: "last year")
+            case .all:     return String(localized: "all time")
             }
         }
         /// A short noun for the effort hero's "Effort this …" headline.
         var heroWord: String {
             switch self {
-            case .week:    return "week"
-            case .month:   return "month"
-            case .quarter: return "quarter"
-            case .year:    return "year"
-            case .all:     return "log"
+            case .week:    return String(localized: "week")
+            case .month:   return String(localized: "month")
+            case .quarter: return String(localized: "quarter")
+            case .year:    return String(localized: "year")
+            case .all:     return String(localized: "log")
             }
         }
         /// Trailing-window length in days, or nil for "all".
