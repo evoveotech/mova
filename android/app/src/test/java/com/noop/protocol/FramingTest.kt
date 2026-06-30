@@ -354,18 +354,18 @@ class FramingTest {
     }
 
     @Test
-    fun reassembler_reassemblesWhenFedOneByteAtATime() {
-        // Two back-to-back frames, fed a single byte per fragment. This is the worst case for the old
-        // removeAt(0) drain (O(n^2)) and exercises the offset/compact window hard: head advances byte by
-        // byte, compact() slides the tail every feed(). Output must still be the two exact frames, in order.
-        val first = Framing.buildCommand(CommandNumber.GET_BATTERY_LEVEL, byteArrayOf(0), seq = 0)
-        val second = Framing.buildCommand(CommandNumber.GET_CLOCK, byteArrayOf(0), seq = 1)
+    fun reassembler_reconstructsFromOneBytePerFragment() {
+        // Feed two back-to-back frames ONE BYTE per fragment: hammers the offset/compact buffer the way
+        // the historical offload does (the worst case for the old O(n^2) drain). Output must still be the
+        // two exact frames, in order.
+        val a = Framing.buildCommand(CommandNumber.GET_BATTERY_LEVEL, byteArrayOf(0), seq = 0)
+        val b = Framing.buildCommand(CommandNumber.GET_CLOCK, byteArrayOf(0), seq = 1)
         val r = Reassembler()
         val out = ArrayList<ByteArray>()
-        for (b in first + second) out += r.feed(byteArrayOf(b))
+        for (byte in a + b) out += r.feed(byteArrayOf(byte))
         assertEquals(2, out.size)
-        assertArrayEquals(first, out[0])
-        assertArrayEquals(second, out[1])
+        assertArrayEquals(a, out[0])
+        assertArrayEquals(b, out[1])
     }
 
     @Test

@@ -42,16 +42,17 @@ private fun ByteArray.u32(off: Int): Long? {
  * the 0xAA SOF are discarded. Mirrors framing.py / Swift `Reassembler`.
  */
 class Reassembler(private val family: DeviceFamily = DeviceFamily.WHOOP4) {
-    // The backing store is a plain ByteArray plus a read cursor, not an ArrayList<Byte>. The old form
-    // boxed each incoming byte and drained a completed frame with repeated removeAt(0) calls, every one
-    // of which shifts the whole tail down by one slot. Draining a single frame was therefore O(n^2), and
-    // the historical offload pushes thousands of ~1.9 KB records across a multi-night sync, so that cost
-    // dominated. Here fragments are appended into [data], [head] simply advances past consumed bytes,
-    // and the leftover tail is slid back to the front once per feed(). The emitted frames are identical
-    // in bytes and order; FramingTest's reassembler vectors hold that contract.
-    private var data = ByteArray(0)
-    private var head = 0   // index of the first byte not yet consumed
-    private var tail = 0   // index one past the last valid byte
+    // Byte-array window with a read offset, NOT an ArrayList<Byte> (#perf): the old buffer boxed every
+    // incoming byte (buf.add(b)) and drained each completed frame with repeat(total){ removeAt(0) } — an
+    // O(n) array shift PER BYTE, i.e. O(n^2) to drain one frame, on the per-notification path the
+    // historical offload hammers (thousands of ~1.9 KB records over a multi-night sync). Here bytes append
+    // into a plain ByteArray, `start` advances past consumed bytes, and the unconsumed tail is compacted to
+    // the front once per feed(). Same frames, same order, byte-identical output (FramingTest reassembler
+    // vectors guard it). `compact()` runs at the end of every feed(), so `start` is always 0 when the next
+    // append() lands — append() can therefore size off `end` alone with no dead space.
+    private var buf = ByteArray(0)
+    private var start = 0   // first unconsumed byte
+    private var end = 0     // one past the last valid byte
 
     /**
      * Drop any partial-frame remnant. Called on (re)connect so a stalled or garbage frame from one
@@ -59,8 +60,8 @@ class Reassembler(private val family: DeviceFamily = DeviceFamily.WHOOP4) {
      * reassigning a fresh `Reassembler` on every connect (BLEManager.swift:183).
      */
     fun reset() {
-        head = 0
-        tail = 0
+        start = 0
+        end = 0
     }
 
     /** Feed one fragment; return zero or more complete frames now available, in order. */
@@ -69,74 +70,69 @@ class Reassembler(private val family: DeviceFamily = DeviceFamily.WHOOP4) {
         val out = ArrayList<ByteArray>()
         while (true) {
             val sof = indexOfSof()
-            if (sof < 0) {
-                // No SOF left in the window: nothing here is salvageable, so drop it all.
-                head = 0
-                tail = 0
+            if (sof < 0) {                 // no SOF anywhere → nothing salvageable, drop it all
+                start = 0
+                end = 0
                 break
             }
-            // Skip any leading bytes ahead of the SOF instead of physically removing them.
-            if (sof > head) head = sof
-            val avail = tail - head
+            if (sof > start) start = sof   // discard the leading bytes before the SOF
+            val avail = end - start
             if (avail < 4) break
             // Frame length is encoded differently per family: WHOOP4 = u16 @[1..3], total = length + 4;
             // WHOOP5/MG ("puffin") = declaredLength u16 @[2..4], total = declaredLength + 8 (it counts
             // the payload + the 4-byte CRC32 trailer, and has 2 extra header bytes). Using the WHOOP4
             // formula on a 5/MG frame decodes a bogus 6 KB length and the live stream never emits.
             val total: Int = if (family == DeviceFamily.WHOOP5) {
-                ((data[head + 2].toInt() and 0xFF) or ((data[head + 3].toInt() and 0xFF) shl 8)) + 8
+                ((buf[start + 2].toInt() and 0xFF) or ((buf[start + 3].toInt() and 0xFF) shl 8)) + 8
             } else {
-                ((data[head + 1].toInt() and 0xFF) or ((data[head + 2].toInt() and 0xFF) shl 8)) + 4
+                ((buf[start + 1].toInt() and 0xFF) or ((buf[start + 2].toInt() and 0xFF) shl 8)) + 4
             }
             if (total > MAX_FRAME_BYTES) {
                 // A corrupt or misaligned SOF decodes an impossibly large length and we'd wait forever
                 // for bytes that can never arrive over BLE — the live stream would freeze until a
                 // reconnect. The largest real WHOOP frame is ~1920 B, so anything past the 8 KB ceiling
                 // is garbage: drop this 0xAA and resync to the next one.
-                head += 1
+                start += 1
                 continue
             }
             if (avail < total) break
-            out.add(data.copyOfRange(head, head + total))
-            head += total
+            out.add(buf.copyOfRange(start, start + total))
+            start += total
         }
         compact()
         return out
     }
 
-    /** Index of the first 0xAA at or after [head] in the live window, or -1 if none remain. */
+    /** First 0xAA at or after [start], or -1 if none remain in the live window. */
     private fun indexOfSof(): Int {
-        var i = head
-        while (i < tail) {
-            if (data[i] == 0xAA.toByte()) return i
+        var i = start
+        while (i < end) {
+            if (buf[i] == 0xAA.toByte()) return i
             i++
         }
         return -1
     }
 
-    /** Append a fragment, doubling the backing array when it would otherwise overflow. */
+    /** Append a fragment to the live window, growing the backing array (powers of two) when needed. */
     private fun append(fragment: ByteArray) {
         if (fragment.isEmpty()) return
-        if (tail + fragment.size > data.size) {
-            var cap = if (data.isEmpty()) 256 else data.size
-            while (cap < tail + fragment.size) cap = cap shl 1
-            data = data.copyOf(cap)
+        if (end + fragment.size > buf.size) {
+            var cap = if (buf.isEmpty()) 256 else buf.size
+            while (cap < end + fragment.size) cap = cap shl 1
+            buf = buf.copyOf(cap)
         }
-        System.arraycopy(fragment, 0, data, tail, fragment.size)
-        tail += fragment.size
+        System.arraycopy(fragment, 0, buf, end, fragment.size)
+        end += fragment.size
     }
 
-    /**
-     * Slide the unconsumed tail back to offset 0 so [head] can't drift forever and the array stays
-     * small. compact() runs at the end of every feed(), so [head] is always 0 when the next append()
-     * lands. The leftover is at most one in-progress frame (< MAX_FRAME_BYTES), so the move is bounded.
-     */
+    /** Slide the unconsumed tail back to offset 0 so `start` can't run away and the array stays small.
+     *  Bounded: the tail is at most one in-progress frame (< MAX_FRAME_BYTES). */
     private fun compact() {
-        if (head == 0) return
-        val remaining = tail - head
-        if (remaining > 0) System.arraycopy(data, head, data, 0, remaining)
-        head = 0
-        tail = remaining
+        if (start == 0) return
+        val remaining = end - start
+        if (remaining > 0) System.arraycopy(buf, start, buf, 0, remaining)
+        start = 0
+        end = remaining
     }
 
     private companion object {
