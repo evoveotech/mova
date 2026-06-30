@@ -1604,7 +1604,7 @@ class WhoopBleClient(
         bondGiveUp.reset()
         autoReconnectPausedForBondLoop = false
         // #711: a user-initiated teardown resolves the re-pair guide (no longer looping).
-        _state.value = _state.value.copy(scanning = false, statusNote = null, reconnectGuide = null)
+        _state.update { it.copy(scanning = false, statusNote = null, reconnectGuide = null) }
         // disconnect() can throw on a dead binder (radio off, #314). If it does, the OS won't deliver
         // onConnectionStateChange(DISCONNECTED), so tear down directly instead of crashing.
         try {
@@ -1705,27 +1705,6 @@ class WhoopBleClient(
         lastDevice = null   // don't auto-reconnect to the old strap; the next connect scans for the new model
         _state.update { it.copy(connected = false, bonded = false, encryptedBond = false,
                                 r22FlagsAccepted = 0, deepPacketsThisSession = 0) }   // #174 reset per session
-    }
-
-    /**
-     * Idle the engine before presenting an Add-a-WHOOP scan - but ONLY when we're not already connected
-     * to a strap of this same model. Opening the scan must NOT tear down a live, bonded same-model
-     * connection (#74, the Android half of the v5.2.3 iOS fix): [prepareForModelSwitch] dropped the live
-     * strap mid-session (killing live HR/haptics/offload), set [intentionalDisconnect] AND nulled
-     * [lastDevice], so a wizard dismissed without picking left the strap disconnected FOR GOOD - and a
-     * 5/MG re-bond after the teardown refuses with insufficient-auth and loops on "connecting". The
-     * keep-path touches NOTHING (not [gatt], not [lastDevice], not [intentionalDisconnect]):
-     * [scanForWhoops] only borrows the LE scanner and never disturbs the connection. A genuine model
-     * switch (live 4.0 while scanning 5/MG, or nothing connected) still idles via [prepareForModelSwitch]
-     * so the scan starts clean. Decision extracted as the pure [shouldKeepLiveConnectionForPresentScan].
-     * Kotlin twin of macOS `BLEManager.prepareForPresentScan`.
-     */
-    fun prepareForPresentScan(model: WhoopModel) {
-        if (shouldKeepLiveConnectionForPresentScan(_state.value.connected, selectedModel, model)) {
-            log("Add-a-WHOOP scan: keeping the live ${selectedModel.displayName} connection (#74) - presenting nearby straps without dropping it")
-            return
-        }
-        prepareForModelSwitch()
     }
 
     /**
@@ -2199,7 +2178,7 @@ class WhoopBleClient(
         send(CommandNumber.SET_ADVERTISING_NAME, payload, withResponse = true)
         log("Strap rename: wrote advertising name=$clamped")
         _state.update { it.copy(
-            renameStatus = "Sent - your strap will reboot to apply, then reconnect with the new name.",
+            renameStatus = "Sent — your strap will reboot to apply, then reconnect with the new name.",
         ) }
     }
 
@@ -2617,24 +2596,9 @@ class WhoopBleClient(
         // the honest paused hint. A genuine bond or a manual reconnect re-arms it.
         if (bondGiveUp.recordRefusal()) {
             autoReconnectPausedForBondLoop = true
-            bondLoopPausedAtMs = System.currentTimeMillis()   // starts the #78 hole-4 salvage-probe floor
             val opaque = BondRefusalGiveUp.opaqueId(failedAddress ?: "device")
             log(BondRefusalGiveUp.epitaphLine(bondGiveUp.refusals, opaque))
             _state.update { it.copy(pairingHint = BondRefusalGiveUp.pausedHint()) }
-            if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
-                log("bond gaveUp refusals=${bondGiveUp.refusals} id=$opaque (auto-reconnect paused)",
-                    com.noop.testcentre.TestDomain.CONNECTION)
-            }
-        }
-        // #747 / #750: feed the same refusal into the give-up tracker. Once it crosses the higher threshold
-        // (the pairing hint has had several cycles to be acted on), pause auto-reconnect so we stop hammering
-        // a strap that can't bond, write the one-line epitaph (opaque hashed id only, no PII), and surface
-        // the honest paused hint. A genuine bond or a manual reconnect re-arms it.
-        if (bondGiveUp.recordRefusal()) {
-            autoReconnectPausedForBondLoop = true
-            val opaque = BondRefusalGiveUp.opaqueId(failedAddress ?: "device")
-            log(BondRefusalGiveUp.epitaphLine(bondGiveUp.refusals, opaque))
-            _state.value = _state.value.copy(pairingHint = BondRefusalGiveUp.pausedHint())
             if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
                 log("bond gaveUp refusals=${bondGiveUp.refusals} id=$opaque (auto-reconnect paused)",
                     com.noop.testcentre.TestDomain.CONNECTION)
@@ -2750,11 +2714,11 @@ class WhoopBleClient(
                     // clear it once THIS connection proves healthy (survives the loop's quick-timeout window,
                     // below) or on a clean teardown. Twin of macOS BLEManager.didConnect.
                     val keepGuide = postBondLoop.tripped
-                    _state.value = _state.value.copy(
+                    _state.update { it.copy(
                         connected = true, advertisingName = g.device.name, scanning = false,
                         statusNote = null, encryptedBond = false,
-                        reconnectGuide = if (keepGuide) _state.value.reconnectGuide else null,
-                    )
+                        reconnectGuide = if (keepGuide) it.reconnectGuide else null,
+                    ) }
                     connectGeneration += 1
                     if (keepGuide) {
                         val gen = connectGeneration
@@ -2765,7 +2729,7 @@ class WhoopBleClient(
                             // could fire during a later cycle's brief connect and wrongly wipe the guide.
                             if (_state.value.connected && connectGeneration == gen) {
                                 postBondLoop.reset()        // survived the window → the bond-loop is resolved
-                                _state.value = _state.value.copy(reconnectGuide = null)
+                                _state.update { it.copy(reconnectGuide = null) }
                             }
                         }, postBondLoop.quickTimeoutWindowMs + 1_000L)
                     }
@@ -3286,7 +3250,7 @@ class WhoopBleClient(
                 // resp_cmd, so a single branch covers both families. Stable for the connection, so we
                 // only republish state when it actually changes.
                 (parsed.parsed["fw_version"] as? String ?: parsed.parsed["fw_harvard"] as? String)?.let { fw ->
-                    if (_state.value.strapFirmware != fw) _state.value = _state.value.copy(strapFirmware = fw)
+                    if (_state.value.strapFirmware != fw) _state.update { it.copy(strapFirmware = fw) }
                 }
                 val respCmd = parsed.parsed["resp_cmd"] as? String
                 val result = parsed.parsed["result"] as? String
@@ -3483,7 +3447,7 @@ class WhoopBleClient(
 
     /** Single funnel for battery readings (port of LiveState.setBattery). */
     private fun setBattery(pct: Double) {
-        _state.value = _state.value.copy(batteryPct = pct)
+        _state.update { it.copy(batteryPct = pct) }
         // Battery test mode: one tagged (t, soc) line per reading, gated zero-cost when off (the gate is a
         // single SharedPreferences bool read; the formatter below only runs when the mode is on). Rides the
         // redacting log() sink; the Room battery series is the readout + trace source (#713, Test Centre).
@@ -4703,7 +4667,7 @@ class WhoopBleClient(
             backfilling = false, syncChunksThisSession = 0,
             charging = null,        // a stale charging flag must not outlive the link
             strapFirmware = null,   // nor a stale firmware version
-        )
+        ) }
         // Multi-WHOOP: the link is down — clear the published connected address so SourceCoordinator's
         // adoption sink can't re-fire on a stale strap id (twin of macOS clearing connectedPeripheralUUID).
         _connectedPeripheralAddress.value = null
