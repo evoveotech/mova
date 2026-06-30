@@ -1046,8 +1046,8 @@ final class AppModel: ObservableObject {
         center.getNotificationSettings { settings in
             guard settings.authorizationStatus == .authorized else { return }
             let content = UNMutableNotificationContent()
-            content.title = String(localized: "Smart alarm")
-            content.body = String(localized: "Backup wake: your smart alarm time is here.")
+            content.title = "Smart alarm"
+            content.body = "Backup wake , your smart alarm time is here."
             content.sound = .default
             let hour = minutes / 60
             let minute = minutes % 60
