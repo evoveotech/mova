@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.noop.analytics.HrvAnalyzer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.Calendar
@@ -311,7 +312,7 @@ private suspend fun readTimeline(
             // applies the SAME Malik/range artifact filter the nightly RMSSD uses, then slides a 5-min
             // window. The result is already (ts, value); skip the in-process downsample below (the
             // windowing IS the smoothing) by returning here.
-            return runCatching { repo.rrIntervals(deviceId, from, to, 200_000) }.getOrDefault(emptyList())
+            return@withContext runCatching { repo.rrIntervals(deviceId, from, to, 200_000) }.getOrDefault(emptyList())
                 .let { HrvAnalyzer.rollingRmssd(it) }
                 .map { (ts, v) -> TimelinePoint(ts, v) }
         TimelineMetric.Spo2 ->
