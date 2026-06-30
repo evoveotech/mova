@@ -181,7 +181,7 @@ private data class TodayLiveSnapshot(
     val syncChunksThisSession: Int,
     val historySyncExperimental: Boolean,
     val batteryPct: Double?,
-    /** True once a WHOOP 5/MG strap has been seen this session — picks the 5/MG rated-life fallback for the
+    /** True once a WHOOP 5/MG strap has been seen this session, picks the 5/MG rated-life fallback for the
      *  battery runtime estimate (#713). Changes at most once per connection, so it doesn't reintroduce the
      *  per-tick churn the snapshot exists to avoid. */
     val whoop5: Boolean,
@@ -348,7 +348,7 @@ fun TodayScreen(
         // long-lived ViewModel, so a tab-return / post-import re-mount restores the numbers without re-reading.
         val sig = days.hashCode()
         if (viewModel.todayCardsLoadedSig == sig) return@LaunchedEffect
-        // Read each pinned card from the SAME source its own detail screen reads — the proven path that
+        // Read each pinned card from the SAME source its own detail screen reads, the proven path that
         // already shows real numbers there (and the resolution iOS's exploreSeries uses). Stress is derived
         // from the imported strap data (StressScreen reads "my-whoop"); Fitness age + Vitality are
         // NOOP-COMPUTED weekly scores the IntelligenceEngine writes under the "-noop" source (HealthScreen
@@ -382,7 +382,7 @@ fun TodayScreen(
         viewModel.todayCardsLoadedSig = sig
     }
 
-    // #713 — strap battery runtime estimate ("~X left") for the Data-sources battery row. The battery lane
+    // #713, strap battery runtime estimate ("~X left") for the Data-sources battery row. The battery lane
     // banks a SoC time series; here we read it and run the SHARED BatteryEstimator (the iOS twin computes the
     // same value off LiveState.batteryEstimate). Rated-life fallback is chosen by strap generation: WHOOP 5/MG
     // gets the ~12-day figure, WHOOP 4.0 the ~4.5-day one. Recomputed when the banked series grows (a new
@@ -428,7 +428,7 @@ fun TodayScreen(
         }
     }
 
-    // The latest active-energy figure (kcal) for the Calories card — the newest non-null activeKcal across
+    // The latest active-energy figure (kcal) for the Calories card, the newest non-null activeKcal across
     // the Apple-side daily aggregates, mirroring the Today Calories tile. Null hides the card's value.
     var latestActiveKcal by remember { mutableStateOf<Double?>(null) }
     LaunchedEffect(days) {
@@ -624,12 +624,9 @@ fun TodayScreen(
         val nextStart = selectedDay.plusDays(1).atStartOfDay(zone).toEpochSecond()
         val now = System.currentTimeMillis() / 1000
         val end = if (selectedDayOffset == 0) now else (nextStart - 1)
-        // #908 family: read the active strap ∪ canonical "my-whoop" union, NOT a hardcoded "my-whoop". A strap
-        // re-added through the device manager banks its live step samples (which carry the @63 class) under its
-        // own fresh id, so a pinned "my-whoop" read dropped the tile icon for a re-added strap. Single-WHOOP ⇒
-        // one id ⇒ byte-identical read. Mirrors the iOS Repository.stepActivityClassLatest union.
         stepActivityClassForDay = runCatching {
-            viewModel.repo.stepActivityClassLatestUnion(viewModel.activeStrapId, start, end)
+            viewModel.repo.stepSamples("my-whoop", start, end)
+                .lastOrNull { it.activityClass != null }?.activityClass
         }.getOrNull()
     }
 
@@ -1024,8 +1021,7 @@ fun TodayScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                // The dark hero CARD floats over the vivid day-scene so the rings + white numbers stay crisp —
-                // the card does the contrast work, not a muted scene (2026-06-23). Mirrors iOS heroSection.
+                // The dark hero CARD floats over the vivid day-scene so the rings + white numbers stay crisp,                 // the card does the contrast work, not a muted scene (2026-06-23). Mirrors iOS heroSection.
                 .background(
                     Palette.surfaceBase.copy(alpha = 0.72f),
                     RoundedCornerShape(Metrics.cardRadius),
@@ -1158,7 +1154,7 @@ fun TodayScreen(
         // NOT deleted, only moved behind a tap; a one-word readiness read (Push / Maintain / Rest, #205)
         // stays on the hero via SynthesisHeroCard. Mirrors the iOS chargeBreakdownSheet + readiness fold.
 
-        // METRICS — uniform tile grid (two columns), each tile with a 14-day sparkline.
+        // METRICS, uniform tile grid (two columns), each tile with a 14-day sparkline.
         // #765: no ad-hoc Spacer row before this header. The lone `selectorTopUp` spacer here (a device the
         // Health/Sleep screens use to tug a SEGMENTED SELECTOR up toward the section above) had no selector
         // to tug on Today; it just injected an extra gap that, on top of the scaffold's per-row spacing on
@@ -1202,6 +1198,7 @@ fun TodayScreen(
                 profileWeightKg = profileWeightKg,
                 importedStepsForDay = importedStepsForDay,
                 estimatedStepsForDay = stepsEstForDay,
+                stepActivityClassForDay = stepActivityClassForDay,
                 stepsEstimateCaption = stepsEstimateCaption(profileStore),
                 restScore = restScoreForDay,
                 restSpark = restCompositeSpark,
@@ -1290,7 +1287,7 @@ fun TodayScreen(
         }
     }
 
-    // Key-Metrics layout editor (#251) — a Today-local dialog (no new nav destination). Saves the layout
+    // Key-Metrics layout editor (#251), a Today-local dialog (no new nav destination). Saves the layout
     // and re-reads it into local state so the grid updates immediately and survives relaunch.
     if (showMetricsEditor) {
         KeyMetricsEditorDialog(
@@ -1789,13 +1786,13 @@ private fun TodayTopBar(
             }
         }
 
-        // RIGHT — the UNIFORM 36dp circular icon set: recording-status light · bell · + · avatar. All
+        // RIGHT, the UNIFORM 36dp circular icon set: recording-status light · bell · + · avatar. All
         // share Metrics.iconButton (36dp), matching iOS's uniform-size top-bar icons.
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // Recording-status light — a colour-coded dot inside a 36dp inset disc (green recording /
+            // Recording-status light, a colour-coded dot inside a 36dp inset disc (green recording /
             // amber synced / red not-recording / accent experimental). The chip ALWAYS renders so the icon
             // row never jumps when you scrub to a past day; a past day (null state) shows a muted,
             // non-interactive dot, recording status only means something for today. Mirrors iOS.
@@ -2153,8 +2150,8 @@ private fun HeroRingColumn(
 }
 
 /**
- * The plain-English Synthesis card — the Charge-tinted [InsightCard] read-out under the ring hero, with a
- * WHITE headline (the key iOS Design-Reset change — `statusColor: textPrimary`, not the recovery/charge
+ * The plain-English Synthesis card, the Charge-tinted [InsightCard] read-out under the ring hero, with a
+ * WHITE headline (the key iOS Design-Reset change, `statusColor: textPrimary`, not the recovery/charge
  * colour), carrying the greeting + the SOLID / CALIBRATING data-confidence pill in its top-right. Mirrors
  * the iOS Synthesis InsightCard (which moved here when the big RecoveryRing hero that owned the pill went).
  */
@@ -2342,7 +2339,7 @@ private fun RingNeedsTrackedNight() {
     }
 }
 
-// MARK: - Hero vitals metric rows — HRV / Resting HR / Respiratory, re-homed below the ring hero
+// MARK: - Hero vitals metric rows, HRV / Resting HR / Respiratory, re-homed below the ring hero
 //
 // The WHOOP-style redesign (#23) dropped the big gold RecoveryRing hero that used to carry these; the
 // three vitals now read directly below the three-ring hero + Synthesis card. [HeroMetricRows] is the
@@ -2643,7 +2640,7 @@ private fun dashboardCardValue(
 
 /**
  * One WHOOP "My Dashboard" metric row: a thin-line tinted icon tile, an UPPERCASE tracked label over a grey
- * baseline caption, the big white value + small unit, and a chevron — on the flat frosted card surface (no
+ * baseline caption, the big white value + small unit, and a chevron, on the flat frosted card surface (no
  * glow), tokens only. Mirrors iOS pinnedCardRow. The whole row is the tap target: when [onClick] is set it
  * pushes that card's detail (the chevron is the hint), matching iOS (#706/#684).
  */
@@ -2982,116 +2979,6 @@ private fun ChargeBreakdownSheet(
 }
 
 // MARK: - "What shaped it" the engine-computed Charge driver breakdown
-//
-// The SHARED-CONTRACT driver rows under the Charge ring: one row per REAL term the recovery scorer used,
-// each carrying its signed point contribution (deltaPoints), the night's value, the personal baseline it
-// was scored against, and a short plain-English verdict. Computed by RecoveryDrivers.chargeDrivers from
-// the SAME inputs the Charge ring reads, so a row can never describe a term the score did not use; a
-// missing input yields NO row (never a faked zero). The confidence dot + tier tag SURFACE the existing
-// ScoreConfidence.forCharge: they are read, not recomputed. Hidden entirely when the day can't score
-// (cold-start / no drivers). Byte-aligned with the iOS "What shaped it" section. No em-dashes.
-
-@Composable
-private fun RecoveryDriversSection(
-    days: List<DailyMetric>,
-    displayDay: DailyMetric?,
-    carriedDay: DailyMetric? = null,
-) {
-    // Read the row the Charge ring itself reads: today's own when scored, else the carried last-scored
-    // day (#543) so the breakdown matches the carried ring instead of vanishing at the rollover.
-    val readDay = carriedDay ?: displayDay
-    val drivers = remember(days, readDay) { recoveryChargeDrivers(days, readDay) }
-    if (drivers.isEmpty()) return
-
-    val tier = remember(days, readDay) { chargeConfidenceTier(days, readDay) }
-    val overline = carriedDay?.let { "Charge · ${carriedCaption(it.day)}" } ?: "Charge"
-
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        // Header row: section title + the SURFACED confidence pill (dot + tier tag) on the right.
-        Row(verticalAlignment = Alignment.Top) {
-            Box(modifier = Modifier.weight(1f)) {
-                SectionHeader("What shaped it", overline = overline, trailing = "vs your baseline")
-            }
-            ChargeConfidencePill(tier)
-        }
-        NoopCard {
-            Column(verticalArrangement = Arrangement.spacedBy(Metrics.space16)) {
-                drivers.forEach { DriverRow(it) }
-                Text(
-                    "Each line is how many points that signal moved Charge versus sitting at your " +
-                        "on-device baseline. Approximate, not medical advice.",
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                )
-            }
-        }
-    }
-}
-
-/** The SURFACED Charge confidence pill (dot + tier tag). Reads the existing ScoreConfidence, never
- *  recomputes it. SOLID = gold/accent, BUILDING = the blue warning tone, CALIBRATING = neutral slate. */
-@Composable
-private fun ChargeConfidencePill(tier: ScoreConfidence) {
-    val (label, tone) = when (tier) {
-        ScoreConfidence.SOLID -> "SOLID" to StrandTone.Accent
-        ScoreConfidence.BUILDING -> "BUILDING" to StrandTone.Warning
-        ScoreConfidence.CALIBRATING -> "CALIBRATING" to StrandTone.Neutral
-    }
-    StatePill(title = label, tone = tone)
-}
-
-/** One "What shaped it" driver row: an up/down delta chip (signed points, green up / red down),
- *  the label + verdict, and the value over its baseline. Mirrors the iOS driver row layout. */
-@Composable
-private fun DriverRow(driver: ChargeDriver) {
-    val positive = driver.deltaPoints >= 0
-    // A zero delta reads neutral (no green/red), not a misleading "good".
-    val tone = when {
-        driver.deltaPoints > 0 -> Palette.statusPositive
-        driver.deltaPoints < 0 -> Palette.statusCritical
-        else -> Palette.textTertiary
-    }
-    val signed = if (driver.deltaPoints > 0) "+${driver.deltaPoints}" else "${driver.deltaPoints}"
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.semantics {
-            contentDescription =
-                "${driver.label}, ${driver.valueText}, ${driver.baselineText}, " +
-                    "$signed points, ${driver.verdict}"
-        },
-    ) {
-        // Signed-point delta chip with a direction glyph.
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier
-                .clip(RoundedCornerShape(Metrics.cornerPill))
-                .background(tone.copy(alpha = 0.12f))
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-        ) {
-            if (driver.deltaPoints != 0) {
-                Icon(
-                    if (positive) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                    contentDescription = null,
-                    tint = tone,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
-            Text("$signed pts", style = NoopType.captionNumber, color = tone)
-        }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(driver.label, style = NoopType.headline, color = Palette.textPrimary)
-            Text(driver.verdict, style = NoopType.footnote, color = Palette.textSecondary)
-        }
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(driver.valueText, style = NoopType.captionNumber, color = Palette.textPrimary)
-            Text(driver.baselineText, style = NoopType.footnote, color = Palette.textTertiary)
-        }
-    }
-}
-
-// MARK: - Recovery contributors (README screen #5) — labelled progress bars
 //
 // The SHARED-CONTRACT driver rows under the Charge ring: one row per REAL term the recovery scorer used,
 // each carrying its signed point contribution (deltaPoints), the night's value, the personal baseline it
@@ -3767,6 +3654,9 @@ private fun MetricGrid(
     profileWeightKg: Double = 75.0,
     importedStepsForDay: Int? = null,
     estimatedStepsForDay: Int? = null,
+    // #316 / @63, the selected day's representative activity class (0=still, 1=walk, 2=run), shown as a small
+    // still/walk/run glyph on a REAL (measured) Steps tile. null hides the icon (no classed sample for the day).
+    stepActivityClassForDay: Int? = null,
     // #760/#792: the caption under an ESTIMATED Steps tile: the engine's STATUS line (manual k, or
     // k=… from N days + confidence tier) so a frozen-looking estimate self-explains. Built from the SAME
     // persisted calibration the estimate used; defaults to a bare "est." for callers that don't supply it.
@@ -4070,10 +3960,7 @@ private fun HeartRateTrendCard(
         val nextStart = selectedDay.plusDays(1).atStartOfDay(zone).toEpochSecond()
         val now = System.currentTimeMillis() / 1000
         val end = if (selectedDay == today) now else (nextStart - 1)
-        // #908: the Today HR curve reads the active strap ∪ canonical "my-whoop" union, NOT a hardcoded
-        // "my-whoop". A strap re-added via the device manager banks live HR under its own fresh id, so a
-        // pinned read showed the "no heart rate banked yet today" empty state. Single-WHOOP ⇒ one id ⇒ same.
-        buckets = viewModel.repo.hrBucketsUnion(viewModel.activeStrapId, start, end, 300L)
+        buckets = viewModel.repo.hrBuckets("my-whoop", start, end, 300L)
         // The sleep that ended within the chart window (the night before / this morning), anchors
         // the band + the Charge-at-wake marker. A wide lower bound catches an onset before midnight.
         sleepToday = runCatching {
@@ -5337,8 +5224,7 @@ private fun intString(v: Double): String {
 
 private const val NO_DATA = "No Data"
 
-/** The dashboard-card placeholder for a baseline-relative metric (Stress) that is still seeding its window —
- *  an honest "building your baseline" state rather than a bare dash (#706/#684). Rendered dimmed like NO_DATA. */
+/** The dashboard-card placeholder for a baseline-relative metric (Stress) that is still seeding its window,  *  an honest "building your baseline" state rather than a bare dash (#706/#684). Rendered dimmed like NO_DATA. */
 private const val STRESS_CALIBRATING = "Calibrating"
 
 private val workoutDateFmt: DateTimeFormatter =
