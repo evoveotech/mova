@@ -68,6 +68,11 @@ object IntelligenceEngine {
 
     private const val SECONDS_PER_DAY: Long = 86_400L
 
+    /** Imported wearable-export source ids whose DAILY aggregates can be scored for a NOOP Charge/Rest on
+     *  an import-only day (#823). Matches WearableExportImporter.Brand.deviceId. Mirrors the Swift
+     *  Repository.wearableImportSources. */
+    private val WEARABLE_IMPORT_SOURCES = listOf("oura-import", "fitbit-import", "garmin-import")
+
     /** CAPTURE-B: a day's resolved read owner + the HR-row count read for it, captured in pass 1 and
      *  consumed by pass 2's universal dayOwner emit. */
     private data class OwnerRead(val owner: String, val hrRows: Int)
@@ -1154,40 +1159,6 @@ object IntelligenceEngine {
             out.add(WatchScoredDay(row.day, res.recovery, res.confidence))
         }
         return out
-    }
-
-    /**
-     * The Charge term-breakdown trace lines for one day (Recovery test mode, Group G). Pure: it feeds the
-     * SAME inputs [recomputeRecovery] does (the SAME [restQuality] derivation) into the side-effect-free
-     * [RecoveryScorerTrace.recoveryTrace], whose returned score IS [RecoveryScorer.recovery] verbatim, so
-     * the trace can never diverge from the Charge number written for the day. Empty when a hard input
-     * (HRV / RHR / HRV-baseline) is missing, mirroring [recomputeRecovery]'s own early-null. Only CALLED
-     * when the Recovery test mode is on, so it costs nothing when the mode is off. Mirrors the Swift
-     * recoveryTraceLines.
-     */
-    private fun recoveryTraceLines(daily: DailyMetric, baselines: ProfileBaselines): List<String> {
-        val hrvVal = daily.avgHrv
-        val rhrVal = daily.restingHr
-        val hrvBase = baselines.hrv
-        if (hrvVal == null || rhrVal == null || hrvBase == null) {
-            return listOf(
-                "charge day=${daily.day} nilScore reason=missingInput (hrv/rhr/hrvBaseline required)",
-            )
-        }
-        val restQuality = RestScorer.restFromDaily(daily)?.let { it / 100.0 } ?: daily.efficiency
-        val (_, trace) = RecoveryScorerTrace.recoveryTrace(
-            hrv = hrvVal,
-            rhr = rhrVal.toDouble(),
-            resp = daily.respRateBpm,
-            hrvBaseline = hrvBase,
-            rhrBaseline = baselines.restingHR,
-            respBaseline = baselines.resp,
-            sleepPerf = restQuality,
-            skinTempDev = daily.skinTempDevC,
-        )
-        // Prefix each line with the day key so a multi-night export stays parseable, matching the sleep
-        // trace's per-day shape.
-        return trace.map { "charge day=${daily.day} " + it.removePrefix("charge ") }
     }
 
     /**
