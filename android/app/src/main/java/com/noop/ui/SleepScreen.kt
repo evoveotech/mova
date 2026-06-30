@@ -415,29 +415,20 @@ fun SleepScreen(
                 onNavigate = { nightOffset = it },
                 session = night?.session,
                 onUpdateTimes = { s, start, end ->
-                    // #940 belt-and-braces: never apply (optimistically OR durably) a future-ending
-                    // or inverted window, whatever the pickers produced. The editor's own guards
-                    // (cross-midnight auto-correct + the disjoint confirm) should make this
-                    // unreachable; sharing ONE safe window here keeps the in-memory copy and the DB
-                    // write in lockstep. Same rule as WhoopRepository.updateSleepSessionTimes.
-                    val safe = SleepEditGuard.clampedEditWindow(start, end, System.currentTimeMillis() / 1000L)
-                    if (safe != null) {
-                        val (safeStart, safeEnd) = safe
-                        // Optimistic: rewrite this session in `sleeps` so every metric recomputes
-                        // immediately, then persist DURABLY off the UI thread. Mirror the persist path —
-                        // keep the IMMUTABLE detected startTs and store the corrected onset in
-                        // startTsAdjusted with userEdited=true, so display (via effectiveStartTs) tracks the
-                        // edit while the (deviceId,startTs) key never moves. (PR #260 + #395)
-                        // Reclip stagesJSON in-memory so the hypnogram strip updates instantly (same
-                        // reclip logic runs again in WhoopRepository for the durable DB copy).
-                        sleeps = sleeps.map {
-                            if (it.deviceId == s.deviceId && it.startTs == s.startTs) {
-                                val reclipped = SleepWindowReclip.reclip(it.stagesJSON, it.effectiveStartTs, it.endTs, safeStart, safeEnd)
-                                it.copy(startTsAdjusted = safeStart, endTs = safeEnd, userEdited = true,
-                                        stagesJSON = reclipped ?: it.stagesJSON)
-                            } else {
-                                it
-                            }
+                    // Optimistic: rewrite this session in `sleeps` so every metric recomputes
+                    // immediately, then persist DURABLY off the UI thread. Mirror the persist path —
+                    // keep the IMMUTABLE detected startTs and store the corrected onset in
+                    // startTsAdjusted with userEdited=true, so display (via effectiveStartTs) tracks the
+                    // edit while the (deviceId,startTs) key never moves. (PR #260 + #395)
+                    // Reclip stagesJSON in-memory so the hypnogram strip updates instantly (same
+                    // reclip logic runs again in WhoopRepository for the durable DB copy).
+                    sleeps = sleeps.map {
+                        if (it.deviceId == s.deviceId && it.startTs == s.startTs) {
+                            val reclipped = SleepWindowReclip.reclip(it.stagesJSON, it.effectiveStartTs, it.endTs, start, end)
+                            it.copy(startTsAdjusted = start, endTs = end, userEdited = true,
+                                    stagesJSON = reclipped ?: it.stagesJSON)
+                        } else {
+                            it
                         }
                         scope.launch { vm.updateSleepSessionTimes(s, safeStart, safeEnd) }
                     } else {
