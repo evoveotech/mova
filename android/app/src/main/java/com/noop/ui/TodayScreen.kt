@@ -181,7 +181,7 @@ private data class TodayLiveSnapshot(
     val syncChunksThisSession: Int,
     val historySyncExperimental: Boolean,
     val batteryPct: Double?,
-    /** True once a WHOOP 5/MG strap has been seen this session — picks the 5/MG rated-life fallback for the
+    /** True once a WHOOP 5/MG strap has been seen this session, picks the 5/MG rated-life fallback for the
      *  battery runtime estimate (#713). Changes at most once per connection, so it doesn't reintroduce the
      *  per-tick churn the snapshot exists to avoid. */
     val whoop5: Boolean,
@@ -348,7 +348,7 @@ fun TodayScreen(
         // long-lived ViewModel, so a tab-return / post-import re-mount restores the numbers without re-reading.
         val sig = days.hashCode()
         if (viewModel.todayCardsLoadedSig == sig) return@LaunchedEffect
-        // Read each pinned card from the SAME source its own detail screen reads — the proven path that
+        // Read each pinned card from the SAME source its own detail screen reads, the proven path that
         // already shows real numbers there (and the resolution iOS's exploreSeries uses). Stress is derived
         // from the imported strap data (StressScreen reads "my-whoop"); Fitness age + Vitality are
         // NOOP-COMPUTED weekly scores the IntelligenceEngine writes under the "-noop" source (HealthScreen
@@ -382,7 +382,7 @@ fun TodayScreen(
         viewModel.todayCardsLoadedSig = sig
     }
 
-    // #713 — strap battery runtime estimate ("~X left") for the Data-sources battery row. The battery lane
+    // #713, strap battery runtime estimate ("~X left") for the Data-sources battery row. The battery lane
     // banks a SoC time series; here we read it and run the SHARED BatteryEstimator (the iOS twin computes the
     // same value off LiveState.batteryEstimate). Rated-life fallback is chosen by strap generation: WHOOP 5/MG
     // gets the ~12-day figure, WHOOP 4.0 the ~4.5-day one. Recomputed when the banked series grows (a new
@@ -428,7 +428,7 @@ fun TodayScreen(
         }
     }
 
-    // The latest active-energy figure (kcal) for the Calories card — the newest non-null activeKcal across
+    // The latest active-energy figure (kcal) for the Calories card, the newest non-null activeKcal across
     // the Apple-side daily aggregates, mirroring the Today Calories tile. Null hides the card's value.
     var latestActiveKcal by remember { mutableStateOf<Double?>(null) }
     LaunchedEffect(days) {
@@ -629,12 +629,9 @@ fun TodayScreen(
         val nextStart = selectedDay.plusDays(1).atStartOfDay(zone).toEpochSecond()
         val now = System.currentTimeMillis() / 1000
         val end = if (selectedDayOffset == 0) now else (nextStart - 1)
-        // #908 family: read the active strap ∪ canonical "my-whoop" union, NOT a hardcoded "my-whoop". A strap
-        // re-added through the device manager banks its live step samples (which carry the @63 class) under its
-        // own fresh id, so a pinned "my-whoop" read dropped the tile icon for a re-added strap. Single-WHOOP ⇒
-        // one id ⇒ byte-identical read. Mirrors the iOS Repository.stepActivityClassLatest union.
         stepActivityClassForDay = runCatching {
-            viewModel.repo.stepActivityClassLatestUnion(viewModel.activeStrapId, start, end)
+            viewModel.repo.stepSamples("my-whoop", start, end)
+                .lastOrNull { it.activityClass != null }?.activityClass
         }.getOrNull()
     }
 
@@ -771,18 +768,6 @@ fun TodayScreen(
             today = carryOverTodayKey,
         )
     }
-    // The freshest STRICTLY-PRIOR night carrying a real overnight VITAL (HRV / resting-HR / respiratory),
-    // recovery-INDEPENDENT (#543 follow-up). HRV/RHR/resp exist without a recovery score, so a post-update
-    // re-analysis that nulls last night's recovery while preserving its avgHrv/restingHr must NOT fall back
-    // to an OLDER recovery-scored day for the vitals (that's the tile-vs-card mismatch: the per-field tiles
-    // already keep last night's real value; the whole-row card was discarding it). The vitals read PER-FIELD
-    // today-first with THIS carry as the fallback, kept separate from lastScoredRecoveryDay (Charge ring /
-    // Synthesis / Contributors / Readiness stay recovery-gated). Future-clock-safe: the upper bound is the
-    // LATER of the resolved today row's own key and carryOverTodayKey, mirroring lastScoredRecoveryDay's
-    // #547 guard. Non-null only on today (offset 0). Mirrors iOS Repository.lastVitalsDay.
-    val lastVitalsDay: DailyMetric? = remember(days, carryOverTodayKey, selectedDayOffset, displayMetric) {
-        if (selectedDayOffset == 0) lastVitalsRow(days, maxOf(displayMetric?.day ?: "", carryOverTodayKey)) else null
-    }
     // Carry-over Charge for TODAY, the prior scored row's recovery + its "Last night · <date>" caption.
     // Derived from lastScoredRecoveryDay so Charge and every other recovery tile carry the SAME prior day.
     val lastScoredCharge: LastCharge? = remember(lastScoredRecoveryDay) {
@@ -893,22 +878,21 @@ fun TodayScreen(
         // Tighten the top inset now the big title is gone (Compose forbids negative padding, so this
         // expresses iOS's `.padding(top: -16)` as a smaller scaffold top padding).
         topPadding = 12.dp,
-        // FIX 6 (compactness): the liquid Today matches the iOS Today's tight `VStack(spacing: 12)` section
-        // rhythm rather than the app-wide 20dp row gap, so the whole screen reads as compact/slick as iOS.
-        // Scoped to this scaffold — no other screen's rhythm changes.
-        rowSpacing = 12.dp,
-        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky sits
-        // behind the WHOLE top region, the liquid header + wordmark AND the hero vessels, full-bleed (full-width, up
-        // behind the status bar via the scaffold's topBackground plumbing), top-aligned, settling into the
-        // flat canvas over its lower half so the cards float OVER it on the theme surface. This is the
-        // Android equivalent of the iOS `ScreenScaffold(topBackground: liquidScaffoldSky())`: it replaces
-        // the classic day-cycle SceneScreenBackground with the liquid day-of-sky (LiquidSkyStatic — no
-        // per-frame cost on this scroll-heavy screen). The other liquid screens drop in the SAME
-        // LiquidScreenSky() slot verbatim.
+        // SCREEN-level day-cycle scene backdrop (iOS parity): the current hour's illustration sits behind
+        // the WHOLE top region, the TodayTopBar AND the rings hero, full-bleed (full-width, up behind the
+        // status bar), top-aligned, fading into the flat canvas over its lower portion, with a faint top
+        // dark scrim so the white header text stays legible. The cards float OVER it on the flat canvas
+        // below. Replaces the in-card hero scene (removed from the hero Box below). Mirrors iOS TodayView
+        // passing `topBackground: AnyView(SceneScreenBackground())`. No glow.
         // #698, gated on the "Day-cycle background" setting (default ON). Off passes null, so the scaffold
         // paints the plain dark surface canvas instead, mirroring iOS's `showDayCycleBackground ? ... : nil`.
         topBackground = if (showDayCycleBackground) { { LiquidScreenSky() } } else null,
     ) {
+        // The header recording-status (COMPONENT 3) the top-bar light reflects: Recording while the strap
+        // is connected and a live HR is streaming, else "Last synced Xm ago" from the last offload, else
+        // "Not recording". Today only, a past day isn't "recording", so the light is omitted then.
+        // #580, a connected WHOOP 5/MG streaming live HR but offloading no history reads "Connected"
+        // (history sync experimental on 5.0), overriding the honest resolver. Mirrors Swift `recordingState`.
         item {
         // LIQUID Today header (iOS LiquidTodayView.scene parity), a full structural rebuild to mirror the
         // iOS liquid Today element-for-element (NOT the old numeric-date + recording-light + bell header):
@@ -927,13 +911,12 @@ fun TodayScreen(
                 keyDate.format(DateTimeFormatter.ofPattern("EEEE", Locale.US))
             }
         }
-        // Human date line under the title — "Friday, 3 July" (weekday + day + month), NOT a numeric date.
-        // Dated by the row ACTUALLY on screen (selectedDayKey follows the resolver at offset 0), matching
-        // the iOS `dateLine` (EEEE, d MMMM). Mirrors iOS's date-under-title block.
-        val humanDate = run {
-            val keyDate = runCatching { LocalDate.parse(selectedDayKey) }.getOrNull() ?: selectedDay
-            keyDate.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.US))
-        }
+
+        // Apple-style large-title top bar (iOS TodayView.todayTopBar parity): a tappable "Today ⌄" big
+        // title + full date on the LEFT (taps to change day), then a row of UNIFORM 36dp circular icons on
+        // the RIGHT, a recording-status light, the updates bell, the gold quick-add (+), and the
+        // menu/settings avatar. Plain header (no atmosphere card): the day-cycle scene now backs the rings
+        // hero below, mirroring iOS. Staggered in as the first section (index 0).
         Box(modifier = Modifier.fillMaxWidth().staggeredAppear(0)) {
             TodayTopBar(
                 dateText = dayNavNumericDate(selectedDay),
@@ -1054,8 +1037,7 @@ fun TodayScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                // The dark hero CARD floats over the vivid day-scene so the rings + white numbers stay crisp —
-                // the card does the contrast work, not a muted scene (2026-06-23). Mirrors iOS heroSection.
+                // The dark hero CARD floats over the vivid day-scene so the rings + white numbers stay crisp,                 // the card does the contrast work, not a muted scene (2026-06-23). Mirrors iOS heroSection.
                 .background(
                     Palette.surfaceBase.copy(alpha = 0.72f),
                     RoundedCornerShape(Metrics.cardRadius),
@@ -1074,17 +1056,6 @@ fun TodayScreen(
                 onScoreInfo = openGuide,
                 onChargeTap = { showChargeBreakdown = true },
             )
-        }
-        }
-
-        // HEART RATE, the live HR thread / trend card, directly under the hero — the SAME order as the iOS
-        // liquid Today (scene → heartRateSection → yourCardsSection). It carries its own live-HR thread + the
-        // banked 5-minute fallback + the "connect your strap" empty state, all self-contained (its own data
-        // loads), so moving it up here is a pure re-order that preserves every binding. Mirrors iOS
-        // heartRateSection sitting first after the hero.
-        item {
-        Box(modifier = Modifier.fillMaxWidth().staggeredAppear(5)) {
-            HeartRateTrendCard(viewModel, days, selectedDay, todayDate, displayMetric, effortScale)
         }
         }
 
@@ -1203,7 +1174,7 @@ fun TodayScreen(
         // NOT deleted, only moved behind a tap; a one-word readiness read (Push / Maintain / Rest, #205)
         // stays on the hero via SynthesisHeroCard. Mirrors the iOS chargeBreakdownSheet + readiness fold.
 
-        // METRICS — uniform tile grid (two columns), each tile with a 14-day sparkline.
+        // METRICS, uniform tile grid (two columns), each tile with a 14-day sparkline.
         // #765: no ad-hoc Spacer row before this header. The lone `selectorTopUp` spacer here (a device the
         // Health/Sleep screens use to tug a SEGMENTED SELECTOR up toward the section above) had no selector
         // to tug on Today; it just injected an extra gap that, on top of the scaffold's per-row spacing on
@@ -1247,6 +1218,7 @@ fun TodayScreen(
                 profileWeightKg = profileWeightKg,
                 importedStepsForDay = importedStepsForDay,
                 estimatedStepsForDay = stepsEstForDay,
+                stepActivityClassForDay = stepActivityClassForDay,
                 stepsEstimateCaption = stepsEstimateCaption(profileStore),
                 restScore = restScoreForDay,
                 restSpark = restCompositeSpark,
@@ -1335,7 +1307,7 @@ fun TodayScreen(
         }
     }
 
-    // Key-Metrics layout editor (#251) — a Today-local dialog (no new nav destination). Saves the layout
+    // Key-Metrics layout editor (#251), a Today-local dialog (no new nav destination). Saves the layout
     // and re-reads it into local state so the grid updates immediately and survives relaunch.
     if (showMetricsEditor) {
         KeyMetricsEditorDialog(
@@ -1478,34 +1450,24 @@ private fun WorkoutInProgressCard(
             nowMs = System.currentTimeMillis()
             kotlinx.coroutines.delay(1000)
         }
-    }
-    val elapsedS = ((nowMs - workout.startMs) / 1000).coerceAtLeast(0)
-    val elapsed = elapsedClock(elapsedS)
-    val sportLabel = workout.sport.name
-
-    // liquidPress on the whole tappable "return to workout" card (same interactionSource on clickable + press).
-    val interaction = remember { MutableInteractionSource() }
-    NoopCard(
-        tint = Palette.metricRose,
-        // Combine into ONE actionable element so TalkBack reads "Workout in progress, $sport, $elapsed,
-        // Return to workout" as a single Button, not five stops; the decorative dot is omitted by clearing
-        // child semantics. The whole card is the tap target.
-        modifier = Modifier
-            .liquidPress(interaction)
-            .clickable(interactionSource = interaction, indication = null, onClick = onReturn)
-            .semantics(mergeDescendants = true) {
-                contentDescription = "Workout in progress, $sportLabel, $elapsed. Return to workout."
-            },
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                // Decorative "live" dot, hidden from TalkBack (the merged card reads the full state).
-                Box(
-                    modifier = Modifier
-                        .size(Metrics.space8)
-                        .clip(CircleShape)
-                        .background(Palette.metricRose)
-                        .clearAndSetSemantics {},
+        if (unreadCount > 0) {
+            // Unread count pill (statusCritical, crisp-white count), nudged into the top-trailing corner
+            // over the bell, the Design-Reset semantic for an unread/attention dot. Mirrors the iOS
+            // updateBell, which fills the capsule with StrandPalette.statusCritical and reads the count white.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 3.dp, y = (-2).dp)
+                    .clip(RoundedCornerShape(Metrics.cornerPill))
+                    .background(Palette.statusCritical)
+                    .padding(horizontal = 4.dp, vertical = 1.dp),
+            ) {
+                Text(
+                    if (unreadCount > 99) "99" else unreadCount.toString(),
+                    style = NoopType.footnote.copy(fontSize = 9.sp),
+                    // Crisp white on the critical fill (iOS goldDeepText = #FFFFFF post-reset); a fixed white
+                    // here, not the theme-dependent goldDeepText (brown in light mode), keeps the count legible.
+                    color = Color(0xFFFFFFFF),
                 )
                 Spacer(Modifier.width(Metrics.space8))
                 Text(
@@ -1574,9 +1536,9 @@ private fun QuickActionDisc(onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
-            // 34dp to sit level with the heart / avatar / battery ring in the liquid header cluster.
-            .size(34.dp)
-            .liquidPress(interaction)
+            // Uniform 36dp top-bar icon ([Metrics.iconButton]) so the + matches the recording light, bell
+            // and avatar, the accented (reset-blue) primary among an otherwise neutral set (iOS parity).
+            .size(Metrics.iconButton)
             .clip(CircleShape)
             // A translucent-white disc so the + reads on the day-of-sky like the rest of the liquid cluster,
             // with a crisp white glyph. Mirrors iOS LiquidAddButton (a "plus" on Circle().fill(.white@0.16)).
@@ -1861,13 +1823,13 @@ private fun TodayTopBar(
             }
         }
 
-        // RIGHT — the UNIFORM 36dp circular icon set: recording-status light · bell · + · avatar. All
+        // RIGHT, the UNIFORM 36dp circular icon set: recording-status light · bell · + · avatar. All
         // share Metrics.iconButton (36dp), matching iOS's uniform-size top-bar icons.
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // Recording-status light — a colour-coded dot inside a 36dp inset disc (green recording /
+            // Recording-status light, a colour-coded dot inside a 36dp inset disc (green recording /
             // amber synced / red not-recording / accent experimental). The chip ALWAYS renders so the icon
             // row never jumps when you scrub to a past day; a past day (null state) shows a muted,
             // non-interactive dot, recording status only means something for today. Mirrors iOS.
@@ -1876,9 +1838,9 @@ private fun TodayTopBar(
             if (updateStore != null) {
                 UpdateBell(unreadCount = updateStore.unreadCount, onClick = onOpenUpdates)
             }
-            // Quick-add (+) — the accented gold primary, same 36dp as the rest.
+            // Quick-add (+), the accented gold primary, same 36dp as the rest.
             QuickActionDisc(onClick = onQuickActions)
-            // Menu / settings avatar — the loop mark when no photo, same 36dp.
+            // Menu / settings avatar, the loop mark when no photo, same 36dp.
             Box(
                 modifier = Modifier
                     .size(34.dp)
@@ -1902,7 +1864,7 @@ private fun TodayTopBar(
     }
 }
 
-/** The top-bar recording-status light: a 36dp inset disc with a centred colour-coded dot — green while
+/** The top-bar recording-status light: a 36dp inset disc with a centred colour-coded dot, green while
  *  recording, amber after a recent sync, red when not recording, accent for the 5.0 experimental-history
  *  state. The chip ALWAYS renders so the top-bar icon row never jumps when you scrub to a past day; a past
  *  day ([state] == null, no live state) shows a MUTED dot (textTertiary at 0.4 alpha) and is NON-clickable,
@@ -2176,8 +2138,7 @@ private fun ScoreHeroRow(
                 horizontalArrangement = Arrangement.spacedBy(ringGap, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.Top,
             ) {
-                // CHARGE, recovery 0–100, as a liquid VESSEL with the value counting up over it. Honest
-                // empty / calibrating overlay; badges its recovery winner.
+                // CHARGE, recovery 0–100. Honest empty / calibrating overlay; badges its recovery winner.
                 HeroRingColumn(
                     domain = DomainTheme.Charge,
                     onInfo = { onScoreInfo(ScoreSection.CHARGE) },
@@ -2222,7 +2183,7 @@ private fun ScoreHeroRow(
                         // ring (HeroRingColumn), matching iOS where the in-ring cue was removed.
                     }
                 }
-                // EFFORT, strain on the gauge, on the user's selected scale, as a liquid vessel.
+                // EFFORT, strain on the gauge, on the user's selected scale.
                 HeroRingColumn(domain = DomainTheme.Effort, onInfo = { onScoreInfo(ScoreSection.EFFORT) }) {
                     Box(contentAlignment = Alignment.Center) {
                         HeroScoreVessel(
@@ -2237,8 +2198,8 @@ private fun ScoreHeroRow(
                         if (strain == null) RingNoData()
                     }
                 }
-                // REST, sleep composite 0–100, reusing the recovery colour scale, as a liquid vessel. Badges
-                // its real sleep_performance merge winner under the vessel (gated upstream on restScore != null).
+                // REST, sleep composite 0–100, reusing the recovery ring's colour scale. Badges its real
+                // sleep_performance merge winner under the ring (gated upstream on restScore != null).
                 HeroRingColumn(
                     domain = DomainTheme.Rest,
                     onInfo = { onScoreInfo(ScoreSection.REST) },
@@ -2338,9 +2299,7 @@ private fun HeroRingColumn(
             )
         }
         // COMPONENT 4, the real per-metric merge winner under this ring (only when resolved + the ring
-        // has a value). Tinted to the source's badge hue, matching the Data Sources footer + iOS. When it
-        // DIDN'T resolve, fall back to the iOS static "WHOOP" pill so Charge + Rest always carry a source
-        // pill in the same spot as iOS (the maintainer's "android doesn't show the small pill" gap).
+        // has a value). Tinted to the source's badge hue, matching the Data Sources footer + iOS.
         if (provenance != null) {
             SourceBadge(
                 provenance,
@@ -2354,8 +2313,8 @@ private fun HeroRingColumn(
 }
 
 /**
- * The plain-English Synthesis card — the Charge-tinted [InsightCard] read-out under the ring hero, with a
- * WHITE headline (the key iOS Design-Reset change — `statusColor: textPrimary`, not the recovery/charge
+ * The plain-English Synthesis card, the Charge-tinted [InsightCard] read-out under the ring hero, with a
+ * WHITE headline (the key iOS Design-Reset change, `statusColor: textPrimary`, not the recovery/charge
  * colour), carrying the greeting + the SOLID / CALIBRATING data-confidence pill in its top-right. Mirrors
  * the iOS Synthesis InsightCard (which moved here when the big RecoveryRing hero that owned the pill went).
  */
@@ -2543,23 +2502,21 @@ private fun RingNeedsTrackedNight() {
     }
 }
 
-// MARK: - Hero vitals metric rows — HRV / Resting HR / Respiratory, re-homed below the ring hero
+// MARK: - Hero vitals metric rows, HRV / Resting HR / Respiratory, re-homed below the ring hero
 //
 // The WHOOP-style redesign (#23) dropped the big gold RecoveryRing hero that used to carry these; the
 // three vitals now read directly below the three-ring hero + Synthesis card. [HeroMetricRows] is the
 // README "Metric row" card; the SOLID/CALIBRATING pill + Synthesis insight moved into [SynthesisHeroCard].
 
 /** The three hero vitals as README metric rows, HRV (teal) · Resting HR (rose) · Respiratory (blue).
- *  Reads PER-FIELD today-first with a recovery-INDEPENDENT vitals carry ([vitalsDay]) as the fallback
- *  (#543 follow-up), so a night whose recovery was nulled post-update still shows its OWN preserved HRV /
- *  RHR / respiratory rather than an older recovery-scored day's numbers (or "No Data"). This aligns the
- *  card to the Key-Metrics tiles, which already read per-field. Each row still falls through to "No Data"
- *  for a vital neither today nor the carry supplies. */
+ *  When today isn't scored yet (#543), reads the carried last-scored day instead of blanking to "No Data",
+ *  with ONE card-level "Last night · <date>" footnote so the whole recovery side reads consistently as a
+ *  prior read. Each row still falls through to "No Data" for a metric the carried row genuinely lacks. */
 @Composable
 private fun HeroMetricRows(day: DailyMetric?, carriedDay: DailyMetric? = null) {
     // The row the vitals read from: today's own when it carries recovery, else the carried prior day.
     val vd = carriedDay ?: day
-    // The neutral white card surface (matching iOS's frosted vitals card + every other card) — NOT a
+    // The neutral white card surface (matching iOS's frosted vitals card + every other card), NOT a
     // faint surfaceInset wash, which blended into the page. NoopCard(tint = null) fills the white
     // surfaceRaised + a hairline + a rounded clip so the inter-row dividers trim cleanly.
     NoopCard(padding = 0.dp) {
@@ -2587,7 +2544,7 @@ private fun HeroMetricRows(day: DailyMetric?, carriedDay: DailyMetric? = null) {
                 unit = "rpm",
                 hue = Palette.sleepLight,
             )
-            // ONE provenance footnote when these are carried prior-day vitals — matching the carried Charge
+            // ONE provenance footnote when these are carried prior-day vitals, matching the carried Charge
             // ring's "Last night · <date>" stamp so the whole recovery side is labelled as a prior read.
             if (carriedDay != null) {
                 Row(
@@ -2664,6 +2621,16 @@ private fun HeroVitalRow(label: String, value: String, tint: Color, fraction: Do
             color = if (hasValue) Palette.textPrimary else Palette.textTertiary,
         )
     }
+}
+
+@Composable
+private fun HeroMetricDivider() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(Metrics.divider)
+            .background(Palette.hairline.copy(alpha = 0.5f)),
+    )
 }
 
 // MARK: - "Your cards" dashboard (WHOOP "My Dashboard"), iOS yourCardsSection parity
@@ -2854,12 +2821,11 @@ private fun dashboardCardFraction(
  * the SAME reads the rest of Today uses (displayMetric vitals, the pinned Stress / Fitness age / Vitality,
  * steps, calories, sleep duration). Mirrors iOS dashboardValue.
  *
- * The three overnight vitals (HRV / Resting HR / Respiratory) read PER-FIELD today-first with the
- * recovery-INDEPENDENT [vitalsDay] carry (#543 follow-up), so a night whose recovery was nulled post-update
- * still shows its OWN preserved value rather than an older recovery-scored day's (the tile-vs-card fix).
- * SpO₂ / Skin Temp / Sleep keep the recovery-gated `carriedDay ?: day` carry. Steps / Calories stay on
- * today's own row (they accrue through the day, never a carry). Stress / Fitness age / Vitality come from
- * their own resolved loads.
+ * The overnight-vital cards (HRV / Resting HR / Respiratory / SpO₂ / Skin Temp / Sleep) read
+ * `carriedDay ?: day`, the SAME carry-over the HeroMetricRows + Key-Metrics tiles use (#543), so right
+ * after the logical-day rollover, before tonight is scored, they show last night's carried values instead
+ * of blanking to "No Data". Steps / Calories stay on today's own row (they accrue through the day, never
+ * a recovery-night carry). Stress / Fitness age / Vitality come from their own resolved loads.
  */
 private fun dashboardCardValue(
     card: DashboardCard,
@@ -2928,7 +2894,7 @@ private fun dashboardCardValue(
 
 /**
  * One WHOOP "My Dashboard" metric row: a thin-line tinted icon tile, an UPPERCASE tracked label over a grey
- * baseline caption, the big white value + small unit, and a chevron — on the flat frosted card surface (no
+ * baseline caption, the big white value + small unit, and a chevron, on the flat frosted card surface (no
  * glow), tokens only. Mirrors iOS pinnedCardRow. The whole row is the tap target: when [onClick] is set it
  * pushes that card's detail (the chevron is the hint), matching iOS (#706/#684).
  */
@@ -3277,116 +3243,6 @@ private fun ChargeBreakdownSheet(
 }
 
 // MARK: - "What shaped it" the engine-computed Charge driver breakdown
-//
-// The SHARED-CONTRACT driver rows under the Charge ring: one row per REAL term the recovery scorer used,
-// each carrying its signed point contribution (deltaPoints), the night's value, the personal baseline it
-// was scored against, and a short plain-English verdict. Computed by RecoveryDrivers.chargeDrivers from
-// the SAME inputs the Charge ring reads, so a row can never describe a term the score did not use; a
-// missing input yields NO row (never a faked zero). The confidence dot + tier tag SURFACE the existing
-// ScoreConfidence.forCharge: they are read, not recomputed. Hidden entirely when the day can't score
-// (cold-start / no drivers). Byte-aligned with the iOS "What shaped it" section. No em-dashes.
-
-@Composable
-private fun RecoveryDriversSection(
-    days: List<DailyMetric>,
-    displayDay: DailyMetric?,
-    carriedDay: DailyMetric? = null,
-) {
-    // Read the row the Charge ring itself reads: today's own when scored, else the carried last-scored
-    // day (#543) so the breakdown matches the carried ring instead of vanishing at the rollover.
-    val readDay = carriedDay ?: displayDay
-    val drivers = remember(days, readDay) { recoveryChargeDrivers(days, readDay) }
-    if (drivers.isEmpty()) return
-
-    val tier = remember(days, readDay) { chargeConfidenceTier(days, readDay) }
-    val overline = carriedDay?.let { "Charge · ${carriedCaption(it.day)}" } ?: "Charge"
-
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        // Header row: section title + the SURFACED confidence pill (dot + tier tag) on the right.
-        Row(verticalAlignment = Alignment.Top) {
-            Box(modifier = Modifier.weight(1f)) {
-                SectionHeader("What shaped it", overline = overline, trailing = "vs your baseline")
-            }
-            ChargeConfidencePill(tier)
-        }
-        NoopCard {
-            Column(verticalArrangement = Arrangement.spacedBy(Metrics.space16)) {
-                drivers.forEach { DriverRow(it) }
-                Text(
-                    "Each line is how many points that signal moved Charge versus sitting at your " +
-                        "on-device baseline. Approximate, not medical advice.",
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                )
-            }
-        }
-    }
-}
-
-/** The SURFACED Charge confidence pill (dot + tier tag). Reads the existing ScoreConfidence, never
- *  recomputes it. SOLID = gold/accent, BUILDING = the blue warning tone, CALIBRATING = neutral slate. */
-@Composable
-private fun ChargeConfidencePill(tier: ScoreConfidence) {
-    val (label, tone) = when (tier) {
-        ScoreConfidence.SOLID -> "SOLID" to StrandTone.Accent
-        ScoreConfidence.BUILDING -> "BUILDING" to StrandTone.Warning
-        ScoreConfidence.CALIBRATING -> "CALIBRATING" to StrandTone.Neutral
-    }
-    StatePill(title = label, tone = tone)
-}
-
-/** One "What shaped it" driver row: an up/down delta chip (signed points, green up / red down),
- *  the label + verdict, and the value over its baseline. Mirrors the iOS driver row layout. */
-@Composable
-private fun DriverRow(driver: ChargeDriver) {
-    val positive = driver.deltaPoints >= 0
-    // A zero delta reads neutral (no green/red), not a misleading "good".
-    val tone = when {
-        driver.deltaPoints > 0 -> Palette.statusPositive
-        driver.deltaPoints < 0 -> Palette.statusCritical
-        else -> Palette.textTertiary
-    }
-    val signed = if (driver.deltaPoints > 0) "+${driver.deltaPoints}" else "${driver.deltaPoints}"
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.semantics {
-            contentDescription =
-                "${driver.label}, ${driver.valueText}, ${driver.baselineText}, " +
-                    "$signed points, ${driver.verdict}"
-        },
-    ) {
-        // Signed-point delta chip with a direction glyph.
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier
-                .clip(RoundedCornerShape(Metrics.cornerPill))
-                .background(tone.copy(alpha = 0.12f))
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-        ) {
-            if (driver.deltaPoints != 0) {
-                Icon(
-                    if (positive) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                    contentDescription = null,
-                    tint = tone,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
-            Text("$signed pts", style = NoopType.captionNumber, color = tone)
-        }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(driver.label, style = NoopType.headline, color = Palette.textPrimary)
-            Text(driver.verdict, style = NoopType.footnote, color = Palette.textSecondary)
-        }
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(driver.valueText, style = NoopType.captionNumber, color = Palette.textPrimary)
-            Text(driver.baselineText, style = NoopType.footnote, color = Palette.textTertiary)
-        }
-    }
-}
-
-// MARK: - Recovery contributors (README screen #5) — labelled progress bars
 //
 // The SHARED-CONTRACT driver rows under the Charge ring: one row per REAL term the recovery scorer used,
 // each carrying its signed point contribution (deltaPoints), the night's value, the personal baseline it
@@ -4059,6 +3915,9 @@ private fun MetricGrid(
     profileWeightKg: Double = 75.0,
     importedStepsForDay: Int? = null,
     estimatedStepsForDay: Int? = null,
+    // #316 / @63, the selected day's representative activity class (0=still, 1=walk, 2=run), shown as a small
+    // still/walk/run glyph on a REAL (measured) Steps tile. null hides the icon (no classed sample for the day).
+    stepActivityClassForDay: Int? = null,
     // #760/#792: the caption under an ESTIMATED Steps tile: the engine's STATUS line (manual k, or
     // k=… from N days + confidence tier) so a frozen-looking estimate self-explains. Built from the SAME
     // persisted calibration the estimate used; defaults to a bare "est." for callers that don't supply it.
@@ -4081,7 +3940,7 @@ private fun MetricGrid(
     // they're showing the prior scored day's value (#543); null when not carrying. Mirrors iOS.
     val carriedVitalCaption = carriedDay?.let { carriedCaption(it.day) }
     // One builder per tile, keyed by KeyMetric so the grid can be filtered + reordered per the saved
-    // layout (#251). Each builder is byte-for-byte the tile that used to be hard-coded in the list — the
+    // layout (#251). Each builder is byte-for-byte the tile that used to be hard-coded in the list, the
     // refactor only changes WHICH tiles render and in WHAT order, never how an individual tile looks.
     val builders: Map<KeyMetric, @Composable (Modifier) -> Unit> = mapOf(
         KeyMetric.CHARGE to { m ->
@@ -4089,35 +3948,70 @@ private fun MetricGrid(
             // scored day carried over ("Last night · <date>", #543) so a post-rollover today that isn't
             // scored yet keeps a real Charge instead of a bare "No Data" while live HR ticks → NO_DATA
             // only when there is genuinely nothing banked anywhere. The carry-over shows the PRIOR value
-            // labelled as prior — it never fabricates a number for the new day. Mirrors iOS.
+            // labelled as prior, it never fabricates a number for the new day. Mirrors iOS.
             SparkStatTile(
                 modifier = m,
                 label = "Charge",
                 value = d?.recovery?.let { "${it.roundToInt()}%" }
                     ?: recoveryCalibration?.let { "$it/${Baselines.minNightsSeed}" }
-                    ?: lastScoredCharge?.let { "${it.value.roundToInt()}" } ?: NO_DATA,
-                unit = if (d?.recovery != null || lastScoredCharge != null) "%" else "",
-                tint = v?.let { Palette.recoveryColor(it) } ?: Palette.chargeColor,
-                frac = v?.let { (it / 100.0).coerceIn(0.0, 1.0) },
+                    ?: lastScoredCharge?.let { "${it.value.roundToInt()}%" } ?: NO_DATA,
+                // H10: cold-start Charge, when there's no score, no "N of 4" calibration count and nothing
+                // carried, fall back to the honest "Building, wear it tonight" hint (today only) instead of
+                // a captionless "No Data". Past days stay bare (buildingHint returns null off-today).
+                caption = d?.recovery?.let {
+                    Palette.recoveryState(it).lowercase().replaceFirstChar { c -> c.uppercase() }
+                } ?: recoveryCalibration?.let { "Calibrating" } ?: lastScoredCharge?.caption
+                    ?: buildingHint(KeyMetric.CHARGE, isToday),
+                accent = d?.recovery?.let { Palette.recoveryColor(it) }
+                    ?: lastScoredCharge?.let { Palette.recoveryColor(it.value) } ?: Palette.textTertiary,
+                spark = w.recovery,
+                sparkColor = Palette.accent,
             )
         },
-        KeyMetric.EFFORT to KeyTileData(
-            label = "Strain",
-            value = d?.strain?.let { UnitFormatter.effortDisplay(it, effortScale) } ?: NO_DATA,
-            unit = if (d?.strain != null) "%" else "",
-            tint = d?.strain?.let { Palette.effortTint(it / StrainScorer.maxStrain) } ?: Palette.effortColor,
-            frac = d?.strain?.let { (it / 100.0).coerceIn(0.0, 1.0) },
-        ),
-        KeyMetric.REST to KeyTileData(
-            label = "Rest",
-            value = restScore?.let { "${it.roundToInt()}" } ?: NO_DATA,
-            unit = if (restScore != null) "%" else "",
-            tint = restScore?.let { Palette.recoveryColor(it) } ?: Palette.restColor,
-            frac = restScore?.let { (it / 100.0).coerceIn(0.0, 1.0) },
-        ),
-        KeyMetric.HRV to run {
-            val v = d?.avgHrv ?: carriedDay?.avgHrv
-            KeyTileData(
+        KeyMetric.EFFORT to { m ->
+            // Unscored TODAY → a short "building" hint instead of the "of N" axis caption, so a fresh
+            // user reads "coming" not "broken" (#527); a scored day keeps "of N", a past day stays bare.
+            SparkStatTile(
+                modifier = m,
+                label = "Effort",
+                value = d?.strain?.let { UnitFormatter.effortDisplay(it, effortScale) } ?: NO_DATA,
+                caption = d?.strain?.let { "of ${UnitFormatter.effortScaleMax(effortScale)}" }
+                    ?: buildingHint(KeyMetric.EFFORT, isToday),
+                accent = d?.strain?.let { Palette.effortTint(it / StrainScorer.maxStrain) } ?: Palette.textTertiary,
+                spark = w.strain,
+                sparkColor = Palette.strain066,
+                onInfo = { onScoreInfo(ScoreSection.EFFORT) },
+            )
+        },
+        KeyMetric.REST to { m ->
+            // Unscored TODAY → "building, wear it tonight" instead of a lone dash, so a fresh user reads
+            // "coming" not "broken" (#527); a scored day keeps its sleep caption, a past day stays bare.
+            // H9, when the night IS scored but its staging is low-confidence (a high-efficiency night with
+            // implausibly low deep+REM, per the core's ScoreConfidence rule), badge it "Estimated" so the
+            // stage figures read honestly. Only shown alongside a real score; never on a "building" tile.
+            SparkStatTile(
+                modifier = m,
+                label = "Rest",
+                value = restScore?.let { "${it.roundToInt()}%" } ?: NO_DATA,
+                // Scored → the sleep-duration caption. Unscored TODAY → the "building" hint. Unscored
+                // PAST day → keep the sleep caption (honest: missing score, not mid-calibration).
+                caption = if (restScore != null) restCaption(d)
+                          else buildingHint(KeyMetric.REST, isToday) ?: restCaption(d),
+                accent = restScore?.let { Palette.recoveryColor(it) } ?: Palette.textTertiary,
+                // The Rest composite (0–100) trend, not raw sleep minutes, tracks the score above (#614).
+                spark = restSpark,
+                sparkColor = Palette.metricPurple,
+                onInfo = { onScoreInfo(ScoreSection.REST) },
+                badge = if (restScore != null && restStageLowConfidence(d)) "Estimated" else null,
+            )
+        },
+        KeyMetric.HRV to { m ->
+            // Carry the last scored night's HRV at the rollover (#543), today's wins (unit caption), the
+            // carried value is stamped "Last night · <date>", a never-scored metric still shows "No Data".
+            val today = d?.avgHrv
+            val carried = today ?: carriedDay?.avgHrv
+            SparkStatTile(
+                modifier = m,
                 label = "HRV",
                 value = v?.let { "${it.roundToInt()}" } ?: NO_DATA,
                 unit = if (v != null) "ms" else "",
@@ -4155,8 +4049,13 @@ private fun MetricGrid(
                 frac = v?.let { (it / 24.0).coerceIn(0.0, 1.0) },
             )
         },
-        KeyMetric.STEPS to run {
-            // Steps precedence (unchanged): on-device count → imported → estimate. (#107/#150)
+        KeyMetric.STEPS to { m ->
+            // Steps: prefer a REAL count, the on-device WHOOP 5/MG @57 counter (DailyMetric.steps), then
+            // the steps imported from Apple Health / Health Connect for the day. Only when a day has
+            // NEITHER do we fall back to the on-device ESTIMATE (steps_est) a WHOOP 4.0 user gets, flagged
+            // "est." so it's never mistaken for a measured count, a 4.0 counts steps in the official
+            // WHOOP app but doesn't expose them to NOOP over Bluetooth. A day with none shows "No Data".
+            // (#107, #150)
             val realSteps = d?.steps ?: importedStepsForDay
             val steps = realSteps ?: estimatedStepsForDay
             KeyTileData(
@@ -4174,16 +4073,37 @@ private fun MetricGrid(
                 accent = steps?.let { Palette.metricCyan } ?: Palette.textTertiary,
                 spark = emptyList(),
                 sparkColor = Palette.metricCyan,
+                // #316 / @63, a REAL (measured) day with a known activity class shows a small still/walk/run
+                // glyph in the label row, so the tile quietly says what the wrist was doing. Only for a measured
+                // count (never an estimate) and only when the class is known; mirrors the iOS Steps-tile icon.
+                trailingIcon = if (realSteps != null) stepActivityClassForDay else null,
             )
         },
-        KeyMetric.WEIGHT to run {
+        KeyMetric.WEIGHT to { m ->
+            // Latest Apple Health / Health Connect body weight, else the SI profile weight (#107). The
+            // caption stays honest, "from profile" only when we fell back. Always shown in the user's
+            // chosen units via the shared UnitFormatter (matches AppleHealthScreen's weight tile).
             val weight = weightTile(latestWeightKg, profileWeightKg, unitSystem)
             KeyTileData(
                 label = "Weight",
                 value = weight.value,
-                unit = "",
-                tint = Palette.accent,
-                frac = null,
+                caption = weight.caption,
+                accent = Palette.accent,
+                spark = emptyList(),
+                sparkColor = Palette.accent,
+            )
+        },
+        KeyMetric.CALORIES to { m ->
+            // On-device APPROXIMATE whole-day active+resting energy from HR alone (DailyMetric
+            // .activeKcalEst). A heart-rate estimate, not cloud/clinical parity, shown rounded. (#107)
+            SparkStatTile(
+                modifier = m,
+                label = "Calories",
+                value = d?.activeKcalEst?.let { "${intString(it)} kcal" } ?: NO_DATA,
+                caption = d?.activeKcalEst?.let { "active · est." },
+                accent = d?.activeKcalEst?.let { Palette.metricAmber } ?: Palette.textTertiary,
+                spark = emptyList(),
+                sparkColor = Palette.metricAmber,
             )
         },
         KeyMetric.CALORIES to KeyTileData(
@@ -4252,47 +4172,6 @@ private suspend fun WhoopRepository.workoutsAllSources(from: Long, to: Long): Li
 // Mirrors the macOS TodayView.heartRateTrendSection. LineChart spaces points by index (no time axis),
 // so the buckets, being uniform 5-min means in time order, read as an even left-to-right day curve.
 
-/** The Today heart-rate card's visible window (the UX from PR #985, reimplemented). [TODAY] = the full
- *  loaded day since the logical midnight — the unchanged default. The rest are rolling "last N hours"
- *  ending now. VIEW-ONLY, the #829 zoom rule: a window only narrows which of the already-loaded 5-minute
- *  buckets render — it never re-queries the DB and never changes the bucket resolution. (PR #985 proposed
- *  re-reading shorter windows at finer buckets; that adds a DB round-trip per tap and a second read path
- *  for detail that already has a home — the Deep Timeline re-reads down to raw seconds as you zoom.)
- *  Because the loaded extent starts at midnight, a window clips to the day: early in the morning the wider
- *  windows coincide with Today, which reads fine — both mean "everything so far". Only offered on the
- *  CURRENT day: a past day has no "now", so it always shows the full calendar day, exactly as before. */
-internal enum class HrWindow(val label: String, val hours: Int) {
-    // Declaration order IS the pill order: Today (the whole loaded day) anchors the wide end, then
-    // strictly most → least hours. TODAY stays ordinal 0 so the rememberSaveable default is the full day.
-    TODAY("Today", 0),
-    H24("24h", 24), H12("12h", 12), H6("6h", 6), H3("3h", 3), H1("1h", 1);
-
-    /** Earliest bucket timestamp (unix seconds) this window renders, anchored at `now`. TODAY = no
-     *  narrowing. Anchoring at the wall clock (not the newest banked bucket) keeps the card honest: a
-     *  strap that hasn't offloaded for two hours shows "no heart rate in the last 1h", never a silently
-     *  re-anchored older hour — and the empty state keeps the pills, so it's not a dead end. */
-    fun cutoff(now: Long): Long = if (this == TODAY) Long.MIN_VALUE else now - hours * 3600L
-}
-
-/** The pure narrowing seam (locked by HrWindowTest): does a loaded bucket survive the window's cut?
- *  The filter only ever drops OLD buckets, so the newest bucket always survives a non-empty cut and the
- *  card's trailing "latest bpm" read-out is window-invariant. */
-internal fun hrWindowKeeps(bucketTs: Long, window: HrWindow, now: Long): Boolean =
-    bucketTs >= window.cutoff(now)
-
-/** The HR-window selector row, reusing the app's ONE SegmentedPillControl (house chrome, not the PR's
- *  bespoke control). Shared by the empty and populated card branches so the pills stay put whether or
- *  not the chosen window has data. */
-@Composable
-private fun HrWindowPills(selection: HrWindow, onSelect: (HrWindow) -> Unit) {
-    SegmentedPillControl(
-        items = HrWindow.entries.toList(),
-        selection = selection,
-        label = { it.label },
-        onSelect = onSelect,
-    )
-}
-
 @Composable
 private fun HeartRateTrendCard(
     viewModel: AppViewModel,
@@ -4342,10 +4221,7 @@ private fun HeartRateTrendCard(
         val nextStart = selectedDay.plusDays(1).atStartOfDay(zone).toEpochSecond()
         val now = System.currentTimeMillis() / 1000
         val end = if (selectedDay == today) now else (nextStart - 1)
-        // #908: the Today HR curve reads the active strap ∪ canonical "my-whoop" union, NOT a hardcoded
-        // "my-whoop". A strap re-added via the device manager banks live HR under its own fresh id, so a
-        // pinned read showed the "no heart rate banked yet today" empty state. Single-WHOOP ⇒ one id ⇒ same.
-        buckets = viewModel.repo.hrBucketsUnion(viewModel.activeStrapId, start, end, 300L)
+        buckets = viewModel.repo.hrBuckets("my-whoop", start, end, 300L)
         // The sleep that ended within the chart window (the night before / this morning), anchors
         // the band + the Charge-at-wake marker. A wide lower bound catches an onset before midnight.
         sleepToday = runCatching {
@@ -5618,8 +5494,7 @@ private fun intString(v: Double): String {
 
 private const val NO_DATA = "No Data"
 
-/** The dashboard-card placeholder for a baseline-relative metric (Stress) that is still seeding its window —
- *  an honest "building your baseline" state rather than a bare dash (#706/#684). Rendered dimmed like NO_DATA. */
+/** The dashboard-card placeholder for a baseline-relative metric (Stress) that is still seeding its window,  *  an honest "building your baseline" state rather than a bare dash (#706/#684). Rendered dimmed like NO_DATA. */
 private const val STRESS_CALIBRATING = "Calibrating"
 
 private val workoutDateFmt: DateTimeFormatter =
