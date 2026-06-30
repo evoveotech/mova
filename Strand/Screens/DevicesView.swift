@@ -345,6 +345,14 @@ private struct DeviceCard: View {
                             .foregroundStyle(StrandPalette.textSecondary)
                             .accessibilityLabel("Firmware version \(fw)")
                     }
+                    // Firmware version for the active+connected strap, read on connect.
+                    if let fw = liveFirmware {
+                        Text("·").font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+                        Text("FW \(fw)")
+                            .font(StrandFont.footnote)
+                            .foregroundStyle(StrandPalette.textSecondary)
+                            .accessibilityLabel("Firmware version \(fw)")
+                    }
                     Spacer()
                     actionsMenu
                 }
