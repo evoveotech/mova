@@ -252,8 +252,8 @@ struct WorkoutDetailView: View {
             VStack(alignment: .leading, spacing: NoopMetrics.gap) {
                 ChartCard(
                     title: "HEART RATE",
-                    subtitle: String(localized: "Beats per minute across the session"),
-                    trailing: row.avgHr.map { String(localized: "avg \($0)") },
+                    subtitle: "Beats per minute across the session",
+                    trailing: row.avgHr.map { "avg \($0)" },
                     tint: StrandPalette.effortColor
                 ) {
                     TrendChart(
@@ -261,15 +261,15 @@ struct WorkoutDetailView: View {
                         gradient: StrandPalette.effortGradient,
                         valueRange: lo...hi,
                         showsArea: true,
-                        valueFormat: { String(localized: "\(Int($0.rounded())) bpm") },
+                        valueFormat: { "\(Int($0.rounded())) bpm" },
                         dateFormat: { Self.tooltipTime.string(from: $0) },
-                        accessibilityLabel: String(localized: "Heart rate during \(WorkoutSource.displaySport(row.sport))")
+                        accessibilityLabel: "Heart rate during \(WorkoutSource.displaySport(row.sport))"
                     )
                 } footer: {
                     ChartFooter([
-                        ("Avg", row.avgHr.map { String(localized: "\($0) bpm") } ?? "–"),
-                        ("Peak", row.maxHr.map { String(localized: "\($0) bpm") } ?? String(localized: "\(Int((values.max() ?? 0).rounded())) bpm")),
-                        ("Low", String(localized: "\(Int((values.min() ?? 0).rounded())) bpm")),
+                        ("Avg", row.avgHr.map { "\($0) bpm" } ?? "–"),
+                        ("Peak", row.maxHr.map { "\($0) bpm" } ?? "\(Int((values.max() ?? 0).rounded())) bpm"),
+                        ("Low", "\(Int((values.min() ?? 0).rounded())) bpm"),
                     ])
                 }
                 // #18: the row's Avg HR can be EDITED on the manual sheet while the graph, zones and Effort
