@@ -62,17 +62,10 @@ object WearableExportImporter {
 
     // Oura CSV detection (#857). Header keys are already HeaderNorm-normalized.
     private val OURA_CSV_DATE_KEYS = setOf("date", "day", "summary_date", "calendar_date")
-    // Columns that mark a CSV as an Oura wellness export. Covers BOTH a combined daily-summary CSV and
-    // Oura's REAL per-category CSVs, each carrying only its own category's columns (#862): readiness →
-    // `temperature_deviation`, activity → `steps`/`active_calories`, vo2max → `vo2_max`, spo2 →
-    // `spo2_percentage`, sleep period → `total_sleep_duration`.
     private val OURA_CSV_SIGNAL_COLUMNS = setOf(
         "total_sleep_duration", "rem_sleep_duration", "deep_sleep_duration", "light_sleep_duration",
-        "sleep_efficiency", "efficiency", "average_hrv", "average_breath",
-        "average_resting_heart_rate", "lowest_resting_heart_rate", "lowest_heart_rate",
+        "sleep_efficiency", "average_hrv", "average_resting_heart_rate", "lowest_resting_heart_rate",
         "readiness_score", "sleep_score", "respiratory_rate", "temperature_deviation",
-        "active_calories", "total_calories", "equivalent_walking_distance",
-        "vo2_max", "spo2_percentage", "breathing_disturbance_index", "contributors",
     )
     // Filename fragments that mark an Oura per-category CSV export (lowercased, substring match).
     private val OURA_CSV_FILENAMES = listOf("heartrate", "heart_rate", "readiness", "sleep_periods")
@@ -322,9 +315,6 @@ object WearableExportImporter {
             for (cells in table.rows) {
                 val rawDay = cells.cell("date", "day", "summary_date", "calendar_date") ?: continue
                 val key = normalizeDayKey(rawDay)
-                // A `deleted` sleep-period row (Oura's `type` enum) is a night the user removed, so skip it
-                // entirely so it neither folds onto the day nor becomes a session (#862).
-                if (cells.cell("type")?.lowercase() == "deleted") continue
                 val d = byDay.getOrPut(key) { DayAcc(key) }
 
                 fun minutes(vararg keys: String): Double? {
@@ -348,37 +338,14 @@ object WearableExportImporter {
                     ?: cells.double("lowest_resting_heart_rate", "lowest_heart_rate")
                 if (rhr != null && rhr > 0 && d.restingHr == null) d.restingHr = rhr.toInt()
                 cells.double("average_hrv", "hrv")?.takeIf { it > 0 }?.let { d.avgHrvMs = d.avgHrvMs ?: it }
-                // Oura's CSV resp column (`respiratory_rate` / `average_breath`) → the day rollup (#17).
-                val resp = cells.double("respiratory_rate", "average_breath")?.takeIf { it > 0 }
-                resp?.let { d.respRateBpm = d.respRateBpm ?: it }
                 cells.double("temperature_deviation", "skin_temperature_deviation")?.let { d.skinTempDevC = d.skinTempDevC ?: it }
-                // SpO2: the real `dailyspo2` CSV column is `spo2_percentage` (the average %); keep the older
-                // flat aliases too for a combined-summary CSV (#862).
-                cells.double("spo2_percentage", "spo2", "blood_oxygen", "average_spo2")?.takeIf { it > 0 }?.let { d.spo2Pct = d.spo2Pct ?: it }
-                // VO2max: the real `vo2max` CSV column is `vo2_max` (mL/kg/min) → feeds Fitness Age.
-                cells.double("vo2_max", "vo2max")?.takeIf { it > 0 }?.let { d.vo2max = d.vo2max ?: it }
+                cells.double("spo2", "blood_oxygen", "average_spo2")?.takeIf { it > 0 }?.let { d.spo2Pct = d.spo2Pct ?: it }
                 cells.double("steps")?.takeIf { it >= 0 }?.let { d.steps = d.steps ?: it.toInt() }
-                cells.double("active_calories", "activity_burn", "active_burn")?.takeIf { it > 0 }?.let { d.activeKcal = d.activeKcal ?: it }
-                cells.double("total_calories", "total_burn")?.takeIf { it > 0 }?.let { d.totalKcal = d.totalKcal ?: it }
-                // Oura's walking-equivalent distance (metres); no GPS path distance in the export.
-                cells.double("equivalent_walking_distance", "distance_m")?.takeIf { it > 0 }?.let { d.distanceM = d.distanceM ?: it }
-                // Oura's OWN scores -> REFERENCE only. The combined-summary CSV labels them `readiness_score`
-                // / `sleep_score`; the REAL per-category CSVs use a bare `score`. Both `dailyreadiness` and
-                // `dailysleep` carry a `contributors` column, so that alone can't tell them apart; only
-                // `dailyreadiness` carries `temperature_deviation`. So: temperature_deviation present ->
-                // readiness; else contributors present with no sleep durations / steps -> sleep score; an
-                // activity-score row (bare `score` with `steps`) is left out rather than mislabelled (#862).
+                cells.double("activity_burn", "active_calories", "active_burn")?.takeIf { it > 0 }?.let { d.activeKcal = d.activeKcal ?: it }
+                cells.double("total_burn", "total_calories")?.takeIf { it > 0 }?.let { d.totalKcal = d.totalKcal ?: it }
+                // Oura's OWN scores -> REFERENCE only.
                 cells.double("readiness_score", "readiness")?.takeIf { it > 0 }?.let { d.readinessScore = d.readinessScore ?: it.toInt() }
                 cells.double("sleep_score")?.takeIf { it > 0 }?.let { d.sleepScore = d.sleepScore ?: it.toInt() }
-                cells.double("score")?.takeIf { it > 0 }?.let { bare ->
-                    val isReadiness = cells.cell("temperature_deviation") != null
-                    val isSleepScore = !isReadiness && total == null &&
-                        cells.cell("steps") == null && cells.cell("contributors") != null
-                    when {
-                        isReadiness -> d.readinessScore = d.readinessScore ?: bare.toInt()
-                        isSleepScore -> d.sleepScore = d.sleepScore ?: bare.toInt()
-                    }
-                }
 
                 // A bedtime window (when the CSV carries one) lands the night on the Sleep tab too.
                 val start = WhoopTime.parseIsoWithOffsetEpochSeconds(cells.cell("bedtime_start", "sleep_start"))
@@ -391,7 +358,7 @@ object WearableExportImporter {
                             totalSleepMin = total, efficiencyPct = d.efficiencyPct,
                             avgHr = null,
                             lowestHr = rhr?.takeIf { it > 0 }?.toInt(),
-                            avgHrvMs = d.avgHrvMs, respRateBpm = resp,
+                            avgHrvMs = d.avgHrvMs,
                             sleepScore = null, stagesJson = null,
                         ),
                     )
