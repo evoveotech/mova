@@ -344,15 +344,13 @@ private fun CoachInstructions(vm: CoachViewModel) {
     val hasCustom by vm.hasCustomPrompt.collectAsStateWithLifecycle()
     var expanded by remember { mutableStateOf(false) }
 
-    val headerInteraction = remember { MutableInteractionSource() }
     NoopCard(padding = 14.dp, tint = Palette.chargeColor) {
         Column(verticalArrangement = Arrangement.spacedBy(if (expanded) 10.dp else 0.dp)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
-                    .liquidPress(headerInteraction)
-                    .clickable(interactionSource = headerInteraction, indication = null) { expanded = !expanded }
+                    .clickable { expanded = !expanded }
                     .semantics {
                         contentDescription = if (expanded) "Collapse coach instructions" else "Edit coach instructions"
                     },
