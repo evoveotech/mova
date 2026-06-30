@@ -2579,7 +2579,7 @@ private fun RingNeedsTrackedNight() {
     }
 }
 
-// MARK: - Hero vitals metric rows, HRV / Resting HR / Respiratory, re-homed below the ring hero
+// MARK: - Hero vitals metric rows — HRV / Resting HR / Respiratory, re-homed below the ring hero
 //
 // The WHOOP-style redesign (#23) dropped the big gold RecoveryRing hero that used to carry these; the
 // three vitals now read directly below the three-ring hero + Synthesis card. [HeroMetricRows] is the
@@ -4472,25 +4472,6 @@ private fun HeartRateTrendCard(
     val min = bpm.min().roundToInt()
     val max = bpm.max().roundToInt()
     val avg = bpm.average().roundToInt()
-
-    // #829 - the RENDERED subset: the zoom window narrows which of the loaded buckets draw (the gesture
-    // handler only commits windows keeping >= 2 buckets, and the full-buckets fallback covers a same-day
-    // reload reshaping the data underneath an open window, so the curve always stays drawable). Bounds =
-    // the SELECTED window's bucket extent (#985) — the same full view the un-zoomed chart renders — so a
-    // pinch-zoom pans within the chosen window, not out into buckets the window has hidden.
-    val zoomBounds = winBuckets.first().bucket..winBuckets.last().bucket
-    val visBuckets = remember(winBuckets, hrZoom) {
-        val sub = hrZoom?.let { w -> winBuckets.filter { it.bucket in w } } ?: winBuckets
-        if (sub.size >= 2) sub else winBuckets
-    }
-    val visBpm = remember(visBuckets) { visBuckets.map { it.avgBpm } }
-    // The left y-rail tracks the RENDERED window (LineChart normalises to what it draws, the Deep
-    // Timeline idiom), so a zoomed curve keeps honest max/avg/min beside it; the footer Min/Avg/Max row
-    // below reads the whole SELECTED window (#985) — the full day for Today, or the rolling last-N-hours
-    // span — so it matches the subtitle and stays stable while you pinch around within that window.
-    val visMax = visBpm.max().roundToInt()
-    val visAvg = visBpm.average().roundToInt()
-    val visMin = visBpm.min().roundToInt()
 
     SectionHeader("Heart Rate", overline = selectedLabel)
     NoopCard {
