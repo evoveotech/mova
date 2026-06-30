@@ -101,8 +101,7 @@ public struct MenuBarContent: View {
     }
 
     private var connectionTitle: String {
-        isStreaming ? String(localized: "STREAMING")
-            : live.connected ? String(localized: "CONNECTED") : String(localized: "OFFLINE")
+        isStreaming ? "STREAMING" : live.connected ? "CONNECTED" : "OFFLINE"
     }
 
     private var batteryTone: StrandTone {
