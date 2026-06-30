@@ -1106,13 +1106,17 @@ final class Repository: ObservableObject {
             // Both HR paths COALESCE measured + ppgHrSample (#156) , preserved by delegating to the
             // store reads rather than re-querying. Day scale → SQL-aggregated buckets; zoomed-in → raw.
             if isRaw {
-                var byTs: [Int: HRSample] = [:]
+                // Read each source's raw seconds (off the WhoopStore actor), then hand the union to the
+                // pure helper on a utility task so the dedup + sort + map (up to 200k 1 Hz rows) runs OFF
+                // the main actor and can't beach-ball a dense day. Mirrors `restageFromRaw`.
+                var perId: [[HRSample]] = []
                 for id in unionIds {
-                    for s in (try? await store.hrSamples(deviceId: id, from: from, to: to, limit: 200_000)) ?? [] where byTs[s.ts] == nil { byTs[s.ts] = s }
+                    perId.append((try? await store.hrSamples(deviceId: id, from: from, to: to, limit: 200_000)) ?? [])
                 }
-                return TimelineSeries(points: byTs.values.sorted { $0.ts < $1.ts }.map {
-                    TrendPoint(date: Date(timeIntervalSince1970: TimeInterval($0.ts)), value: Double($0.bpm))
-                }, isRaw: true, bucketSeconds: 1)
+                let points = await Task.detached(priority: .utility) {
+                    Self.dedupSortRawHr(perId)
+                }.value
+                return TimelineSeries(points: points, isRaw: true, bucketSeconds: 1)
             }
             var byStart: [Int: HRBucket] = [:]
             for id in unionIds {
@@ -1124,20 +1128,19 @@ final class Repository: ObservableObject {
         }
 
         // Non-HR streams: read raw rows (these tables are far sparser than 1 Hz HR, so a day's worth is
-        // safe to load) and, when zoomed out, downsample to the bucket grid in-process for a clean line.
-        var raw: [TrendPoint] = []
-        var seenTs = Set<Int>()
+        // safe to load) and, when zoomed out, downsample to the bucket grid for a clean line. The reads
+        // run here (each `timelineRawMetric` awaits the store actor); the dedup + sort + downsample over
+        // the union is handed to a utility task so it runs OFF the main actor on a dense window. Mirrors
+        // `restageFromRaw`.
+        var perId: [[TrendPoint]] = []
         for id in unionIds {
-            for p in await timelineRawMetric(metric: metric, store: store, source: id, from: from, to: to) {
-                let ts = Int(p.date.timeIntervalSince1970)
-                if seenTs.insert(ts).inserted { raw.append(p) }
-            }
+            perId.append(await timelineRawMetric(metric: metric, store: store, source: id, from: from, to: to))
         }
-        raw.sort { $0.date < $1.date }
-        guard !raw.isEmpty else { return TimelineSeries(points: [], isRaw: isRaw, bucketSeconds: bucket) }
-        if isRaw { return TimelineSeries(points: raw, isRaw: true, bucketSeconds: 1) }
-        return TimelineSeries(points: Self.downsampleToBuckets(raw, bucketSeconds: bucket),
-                              isRaw: false, bucketSeconds: bucket)
+        let points = await Task.detached(priority: .utility) {
+            Self.dedupSortDownsampleRaw(perId, isRaw: isRaw, bucketSeconds: bucket)
+        }.value
+        guard !points.isEmpty else { return TimelineSeries(points: [], isRaw: isRaw, bucketSeconds: bucket) }
+        return TimelineSeries(points: points, isRaw: isRaw, bucketSeconds: isRaw ? 1 : bucket)
     }
 
     /// Raw points for a non-HR timeline metric, mapped to display units (skin temp → °C via raw/100,

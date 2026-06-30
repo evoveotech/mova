@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.noop.analytics.HrvAnalyzer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.Calendar
@@ -291,11 +292,8 @@ private suspend fun readTimeline(
     // CPU work moves off the UI thread. Output is unchanged.
     val repo = vm.repo
     if (metric == TimelineMetric.Hr) {
-        // #908: HR rides the active strap ∪ canonical "my-whoop" union so a re-added strap's live curve and
-        // the canonical import history both render (matches Swift Repository.timelineSeries). [deviceId] is
-        // already the active strap id; a single-WHOOP install resolves to "my-whoop" ⇒ one id ⇒ same read.
         return@withContext if (bucket <= 1L) {
-            runCatching { repo.hrSamplesUnion(deviceId, from, to, limit = 200_000) }.getOrDefault(emptyList())
+            runCatching { repo.hrSamples(deviceId, from, to, limit = 200_000) }.getOrDefault(emptyList())
                 .map { TimelinePoint(it.ts, it.bpm.toDouble()) }
         } else {
             runCatching { repo.hrBucketsUnion(deviceId, from, to, bucket) }.getOrDefault(emptyList())
@@ -310,7 +308,7 @@ private suspend fun readTimeline(
             // applies the SAME Malik/range artifact filter the nightly RMSSD uses, then slides a 5-min
             // window. The result is already (ts, value); skip the in-process downsample below (the
             // windowing IS the smoothing) by returning here.
-            return runCatching { repo.rrIntervals(deviceId, from, to, 200_000) }.getOrDefault(emptyList())
+            return@withContext runCatching { repo.rrIntervals(deviceId, from, to, 200_000) }.getOrDefault(emptyList())
                 .let { HrvAnalyzer.rollingRmssd(it) }
                 .map { (ts, v) -> TimelinePoint(ts, v) }
         TimelineMetric.Spo2 ->
