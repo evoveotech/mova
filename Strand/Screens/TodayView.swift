@@ -158,17 +158,17 @@ struct TodayView: View {
     // dots/rows, never the rest of the dashboard. The memoized derivations below already absorbed the
     // EXPENSIVE recomputes; this removes the cheap-but-constant view-tree re-evaluation flood on top.
     //
-    // #755 FIX-3 (DEFERRED — note only, not done): a `repo.refreshSeq` bump still re-evaluates the WHOLE
+    // #755 FIX-3 (DEFERRED, note only, not done): a `repo.refreshSeq` bump still re-evaluates the WHOLE
     // Today `body` (TodayView observes `repo` via @EnvironmentObject, and every section reads it). #755's
     // fixes 1+2 cut the bump FREQUENCY hard (a multi-chunk backfill now coalesces to a handful of refreshes,
     // and the Repository diff-guard already drops no-op bumps), so the per-bump full-body re-eval is no
-    // longer a STORM — that was the scroll-stutter root cause and it is addressed. A true fix-3 (stop a
-    // single bump re-evaluating the full body) would mean extracting each section — heroSection,
-    // heartRateTrendSection, the Key-Metrics grid, yourCardsSection, workoutsSection, sourcesSection — into
+    // longer a STORM, that was the scroll-stutter root cause and it is addressed. A true fix-3 (stop a
+    // single bump re-evaluating the full body) would mean extracting each section, heroSection,
+    // heartRateTrendSection, the Key-Metrics grid, yourCardsSection, workoutsSection, sourcesSection, into
     // its own leaf view that reads ONLY the @State snapshot loadAll commits (sparks / restScore / hrPoints /
     // workouts / provenanceByMetric / the your-cards values) plus the specific `repo`-derived values it
     // needs (displayDay, selectedDayKey, repo.today) passed in as plain values, so the parent no longer
-    // re-renders them on every `repo` change — exactly the leaf-isolation pattern used for LiveState above,
+    // re-renders them on every `repo` change, exactly the leaf-isolation pattern used for LiveState above,
     // but for `repo`. That touches 10+ sections and dozens of `repo.*` references; doing it minimally is not
     // possible without risking the reactivity regressions #755 warns about (a 7.0.3-class subtle break that
     // passes clean tests), so it is left as a follow-up rather than rushed in alongside the load-path fix.
@@ -215,7 +215,7 @@ struct TodayView: View {
     }
 
     // #755: a mirror of `LiveState.backfilling` (strap mid history-offload). TodayView must NOT observe
-    // LiveState directly (the 1 Hz flood — see the top-of-type note), so a tiny leaf `BackfillFlagBridge`
+    // LiveState directly (the 1 Hz flood, see the top-of-type note), so a tiny leaf `BackfillFlagBridge`
     // owns the observation and pushes only the boolean EDGE into this @State. loadAll reads it to DEFER the
     // heavy history-wide reads while the offload's bulk writes are in flight, and the off→false edge re-runs
     // the deferred set immediately (belt-and-braces alongside the coalesced refreshSeq bump). A bare boolean
@@ -295,7 +295,7 @@ struct TodayView: View {
     /// Reduce Motion gates the Today HR reset animation (the pinch/pan frames are never animated).
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    // Day navigation — 0 = today (the logical day), 1 = yesterday, … The DayNavBar chevrons and date
+    // Day navigation, 0 = today (the logical day), 1 = yesterday, … The DayNavBar chevrons and date
     // jump drive this, and every day-scoped read-out (hero synthesis, the Key-Metrics tiles, the HR
     // trend and Rest score) resolves to the selected day instead of always showing today. Mirrors the
     // Android TodayScreen.selectedDayOffset. Loads re-run when this changes (see .task(id:)).
@@ -375,13 +375,13 @@ struct TodayView: View {
         return 0
     }
 
-    /// Dashboard-card placeholder for a baseline-relative metric (Stress) still seeding its window — an
+    /// Dashboard-card placeholder for a baseline-relative metric (Stress) still seeding its window, an
     /// honest "building your baseline" state rather than a bare dash (#706/#684). Rendered dimmed.
     /// Localized: it shows in the card value slot, and the dimming check compares against this same
     /// constant, so localizing both sides keeps the placeholder/real-value distinction intact.
     static let calibratingPlaceholder = String(localized: "Calibrating")
 
-    // H6 — the steps-calibration sheet, opened from the Steps tile when it's showing an ESTIMATE (a WHOOP
+    // H6, the steps-calibration sheet, opened from the Steps tile when it's showing an ESTIMATE (a WHOOP
     // 4.0 user, whose strap doesn't transmit steps). Presents the SAME StepsCalibrationSheet Settings uses,
     // so a 4.0 user can reach calibration from where they actually notice the "est." caption.
     @State private var showStepsCalibration = false
@@ -410,7 +410,7 @@ struct TodayView: View {
     // tight; nothing is removed, only folded behind a tap. @State (not persisted) so it reopens collapsed.
     @State private var sourcesExpanded = false
 
-    // THE single grid definition — every tile group reuses it so margins line up. minimum 150 (not
+    // THE single grid definition, every tile group reuses it so margins line up. minimum 150 (not
     // 168) so two tiles reliably fit a phone's ~345pt content width; at 168 the grid sat on the
     // single-vs-two-column boundary and could collapse to one full-width column on a narrow phone.
     private let grid = [GridItem(.adaptive(minimum: 150), spacing: NoopMetrics.gap)]
@@ -480,16 +480,6 @@ struct TodayView: View {
             isToday: selectedDayOffset == 0,
             todayScored: displayDay?.recovery != nil,
             isCalibrating: recoveryCalibration != nil)
-    }
-
-    /// The recovery-INDEPENDENT prior-day vitals carry for the recovery-VITALS card only (HRV / RHR /
-    /// respiratory). Unlike `lastScoredRecoveryDay` (gated on the prior night's recovery), this carries the
-    /// last night that recorded any vital, so a night with real HRV/RHR but a null recovery still feeds the
-    /// vitals — it is read PER-FIELD, today-first, so today's own value always wins. Only on today (a
-    /// navigated past day shows its own row verbatim); today's own key bounds it so it can't echo today.
-    private var lastVitalsDay: DailyMetric? {
-        guard selectedDayOffset == 0 else { return nil }
-        return Repository.lastVitalsDay(days: repo.days, todayKey: displayDay?.day ?? selectedDayKey)
     }
 
     /// Pure carry-over selector behind `lastScoredRecoveryDay`, extracted so the gate + selection can be
@@ -577,80 +567,6 @@ struct TodayView: View {
         Self.carriedCaption(priorDayKey: prior.day, todayKey: selectedDayKey)
     }
 
-    /// #16 - whole days-back offset for a date chosen in the day-nav picker, measured from the LOGICAL day
-    /// (not raw Date()). Pure + unit-testable so the 00:00-04:00 rollover case is locked: in that window the
-    /// logical day is the PREVIOUS calendar day, so anchoring the offset here (rather than on raw Date())
-    /// keeps the picked day in step with the visible date and the a11y label. Clamped at 0 so a future-
-    /// relative pick collapses to today. Both dates are reduced to their start-of-day before counting.
-    static func pickedDayOffset(pickedDate: Date, anchorLogicalDay: Date) -> Int {
-        let cal = Calendar.current
-        let days = cal.dateComponents([.day],
-                                      from: cal.startOfDay(for: pickedDate),
-                                      to: cal.startOfDay(for: anchorLogicalDay)).day ?? 0
-        return max(0, days)
-    }
-
-    /// Whole days from today's logical day back to `earliestDayKey` (the oldest banked day across all
-    /// sources). nil/unparseable earliest, or a key on/after today, both yield 0 - today is then the only
-    /// navigable day. Both keys are "yyyy-MM-dd". Pure + unit-testable.
-    static func maxDayOffset(earliestDayKey: String?, todayKey: String) -> Int {
-        guard let earliestKey = earliestDayKey,
-              let earliest = dayKeyParser.date(from: earliestKey),
-              let today = dayKeyParser.date(from: todayKey) else { return 0 }
-        let gap = Calendar.current.dateComponents([.day],
-                                                  from: Calendar.current.startOfDay(for: earliest),
-                                                  to: Calendar.current.startOfDay(for: today)).day ?? 0
-        return max(0, gap)
-    }
-
-    /// Carry-over recency cap (#779): the "Last night" framing only holds when the carried scored day is
-    /// within this many days of today. A weeks-old import is still carried so the recovery side isn't a bare
-    /// blank, but it is relabelled "Latest sleep · <date>" so a stale number is NEVER passed off as today's.
-    static let carryFreshnessDays = 2
-
-    /// True when the carried scored day is OLDER than the freshness cap (#779), which drives the "Latest
-    /// sleep" relabel. Pure + unit-testable. Both keys are "yyyy-MM-dd"; an unparseable key (or non-positive gap)
-    /// reads as fresh so we never over-claim staleness. `todayKey` is today's logical-day key (carry-over is
-    /// today-only). Mirror EXACTLY in Kotlin.
-    static func isCarryStale(priorDayKey: String, todayKey: String) -> Bool {
-        guard let prior = dayKeyParser.date(from: priorDayKey),
-              let today = dayKeyParser.date(from: todayKey) else { return false }
-        let days = Calendar.current.dateComponents([.day], from: prior, to: today).day ?? 0
-        return days > carryFreshnessDays
-    }
-
-    /// #977 — HONEST Rest resolution for the selected day. Today's own scored Rest wins; otherwise, ONLY on
-    /// today, tail-fall-back to the last scored night — but ONLY when that night is within the carry-freshness
-    /// window (`isCarryStale == false`). A live 5.0 whose sleep never scores (no overnight gravity ⇒ no
-    /// `sleep_performance` point ever written) used to pin Rest to a weeks-old scored night while Charge kept
-    /// advancing; gating the tail-fallback lets the Rest hero fall through to its No-Data/calibrating state
-    /// instead of freezing on a stale number. The legitimate morning carry of last night's Rest (before today
-    /// scores) is preserved unchanged. Pure + unit-testable. Mirror EXACTLY in Kotlin.
-    static func freshRestScore(todayValue: Double?, lastDay: String?, lastValue: Double?,
-                               isTodaySelected: Bool, todayKey: String) -> Double? {
-        if let v = todayValue { return v }
-        guard isTodaySelected, let lastDay, let lastValue,
-              !isCarryStale(priorDayKey: lastDay, todayKey: todayKey) else { return nil }
-        return lastValue
-    }
-
-    /// The carried recovery caption stamp, keyed on that scored day's own date and its recency. Within the
-    /// freshness cap it reads "Last night · <date>"; once the carried day is older than the cap (#779) it
-    /// reads "Latest sleep · <date>" so a weeks-old import is never surfaced as "Last night". Shared by every
-    /// carried recovery read-out so the prior-day provenance reads identically. Mirror EXACTLY in Kotlin.
-    static func carriedCaption(priorDayKey: String, todayKey: String) -> String {
-        let date = lastChargeDateFmt(priorDayKey)
-        return isCarryStale(priorDayKey: priorDayKey, todayKey: todayKey)
-            ? String(localized: "Latest sleep · \(date)")
-            : String(localized: "Last night · \(date)")
-    }
-
-    /// Instance convenience over the pure `carriedCaption`. `selectedDayKey` is today's logical-day key in
-    /// every carry-over context (the selector gates `isToday`), so it supplies the recency anchor.
-    private func carriedCaption(_ prior: DailyMetric) -> String {
-        Self.carriedCaption(priorDayKey: prior.day, todayKey: selectedDayKey)
-    }
-
     /// The most recent SCORED Charge to carry over on TODAY (#543), the prior row's recovery value plus
     /// its "Last night · <date>" caption. Derived from `lastScoredRecoveryDay` so Charge and every other
     /// recovery tile carry the SAME prior day; recovery is always present on that row by construction.
@@ -718,7 +634,7 @@ struct TodayView: View {
         }
     }
 
-    // MARK: Component 2 — explained score states (calibrating / carriedLastNight / needsStrap)
+    // MARK: Component 2, explained score states (calibrating / carriedLastNight / needsStrap)
 
     /// The Charge (recovery) score's explained state for the selected day. Built ENTIRELY from the
     /// bindings the rings/tiles already drive, today's recovery, the running calibration count, the
@@ -802,14 +718,14 @@ struct TodayView: View {
         Self.isWatchSource(provenanceByMetric[metricKey], appleHealthSource: Repository.appleHealthSource)
     }
 
-    /// PURE (unit-testable) — whether a resolved raw source id is the Apple-Health/watch source. Kept
+    /// PURE (unit-testable), whether a resolved raw source id is the Apple-Health/watch source. Kept
     /// separate from the cross-lane `provenanceDisplayLabel` so the Today-only "Apple Watch" relabel never
     /// leaks into the Kotlin-mirrored footer mapping.
     static func isWatchSource(_ rawSource: String?, appleHealthSource: String) -> Bool {
         rawSource == appleHealthSource
     }
 
-    /// PURE (unit-testable) — the Today chip label for a resolved source, relabelling the Apple-Health
+    /// PURE (unit-testable), the Today chip label for a resolved source, relabelling the Apple-Health
     /// source as "Apple Watch" (the device the audience knows) and otherwise deferring to the shared
     /// provenance label so Whoop / on-device read identically to the footer.
     static func todayProvenanceChipLabel(rawSource: String, deviceId: String, appleHealthSource: String) -> String {
@@ -819,7 +735,7 @@ struct TodayView: View {
 
     /// True for a watch-context user with no strap supplying scores (Apple-Health days present and no WHOOP
     /// recovery banked anywhere). Used for the calibrating case, where there's no value yet so the resolver
-    /// returns no winning source for `provenanceByMetric` — `isWatchSourced` can only fire once a number
+    /// returns no winning source for `provenanceByMetric`, `isWatchSourced` can only fire once a number
     /// lands. Robust watch-only detection is the onboarding lane's job; this is the minimal Today-side gate
     /// so the "Needs more data" affordance shows for the obvious watch-only case without claiming a strap.
     private var isWatchOnlyContext: Bool {
@@ -837,8 +753,7 @@ struct TodayView: View {
 
     /// The watch chip's confidence tier for the selected day, bound to the SAME `ScoreState` affordance the
     /// rest of the app uses (`ScoreStatePill`'s dot+label). Charge rides the HRV baseline exactly like the
-    /// strap path — `.calibrating` until ~a week of nights, then `.building`, then `.solid` once trusted —
-    /// so an honest watch week reads differently from a thin one, never a blind number. Rest follows whether
+    /// strap path, `.calibrating` until ~a week of nights, then `.building`, then `.solid` once trusted,     /// so an honest watch week reads differently from a thin one, never a blind number. Rest follows whether
     /// the night actually has a score; any other key falls back to `.building`.
     private func watchScoreState(_ metricKey: String) -> ScoreState {
         let conf: ScoreConfidence
@@ -1073,7 +988,7 @@ struct TodayView: View {
                 DatePicker("", selection: dayPickerBinding, in: ...Repository.logicalDay(Date()),
                            displayedComponents: [.date])
                     .datePickerStyle(.graphical).labelsHidden().padding(12)
-                    // #840 — give the graphical picker an explicit size so the iPad popover bubble doesn't
+                    // #840, give the graphical picker an explicit size so the iPad popover bubble doesn't
                     // clip the calendar grid (anchored to a 13pt label it otherwise sizes too small).
                     .frame(minWidth: 320, minHeight: 360)
             }
@@ -1217,7 +1132,7 @@ struct TodayView: View {
                        lazy: true,
                        // PERF (scroll stutter): the day-cycle scene is a static masked Image. CoreAnimation
                        // already caches it as a stable image layer, so it does NOT re-rasterize on body
-                       // re-evals or scroll. NO .drawingGroup() — wrapping this 600pt masked image in a
+                       // re-evals or scroll. NO .drawingGroup(), wrapping this 600pt masked image in a
                        // second offscreen pass DOUBLED its cost and re-rasterised it on every TodayView
                        // body re-eval (the masked image is itself one offscreen pass). That was a v7.0.2
                        // lag regression; removing the flatten restores native layer caching.
@@ -1333,7 +1248,7 @@ struct TodayView: View {
             .gesture(daySwipeGesture)
             #endif
             // #755: mirror `LiveState.backfilling` into `liveBackfillingFlag` WITHOUT TodayView observing
-            // LiveState (which would re-flood `body` ~1 Hz — see the top-of-type note). The bridge is a
+            // LiveState (which would re-flood `body` ~1 Hz, see the top-of-type note). The bridge is a
             // zero-size leaf in `.background` (no layout impact) that owns the observation and pushes only
             // the boolean EDGE up. loadAll reads the flag to defer the heavy history-wide reads during an
             // active offload; the off→false edge below re-runs them as a safety net to the coalesced refresh.
@@ -2168,7 +2083,7 @@ struct TodayView: View {
         case .sleep:
             return sleepValue(d)
         case .steps:
-            // #843/#813 — same-day real count only (strap @57 or same-day phone import); never the latest
+            // #843/#813, same-day real count only (strap @57 or same-day phone import); never the latest
             // imported row or the sparkline tail (both went stale). Else fall through to the estimate.
             let appleStepsForDay = appleDays.last(where: { $0.day == selectedDayKey })?.steps
             let real = (d?.steps).map { intString(Double($0)) }
@@ -2182,8 +2097,8 @@ struct TodayView: View {
             // DEBUG promo harness: pin the Stress card (0–3) to the active frame's value. No-op otherwise.
             if let f = DemoDayHarness.active { return "\(f.stress0to3)" }
             #endif
-            // #706/#684: Stress is baseline-relative — until the strap has banked enough worn nights to seed
-            // the 30-day RHR/HRV baseline StressView reads, there's no number to show. A bare "—" read like a
+            // #706/#684: Stress is baseline-relative, until the strap has banked enough worn nights to seed
+            // the 30-day RHR/HRV baseline StressView reads, there's no number to show. A bare ", " read like a
             // broken card; show the honest calibrating state instead, matching StressView's empty/calibrating
             // copy and the owner's reply on #706.
             return stressToday.map { "\(Int($0.rounded()))" } ?? Self.calibratingPlaceholder
@@ -2229,7 +2144,7 @@ struct TodayView: View {
                         .lineLimit(1)
                 }
                 Spacer(minLength: 8)
-                // A real number reads white; a placeholder (— / Calibrating) reads dimmed so it doesn't
+                // A real number reads white; a placeholder (, / Calibrating) reads dimmed so it doesn't
                 // masquerade as a value.
                 let isPlaceholder = (value == "—" || value == Self.calibratingPlaceholder)
                 Text(value).font(StrandFont.rounded(18, weight: .semibold))
@@ -2332,20 +2247,10 @@ struct TodayView: View {
     /// (e.g. a BLE-only night with no SpO₂), and today's own value always wins the instant it lands.
     @ViewBuilder
     private func recoveryVitalsCard(_ d: DailyMetric?) -> some View {
-        // PER-FIELD, today-first carry (not a whole-row swap): each vital reads today's own value, else
-        // falls back to the last night that recorded THAT vital (`lastVitalsDay`, recovery-INDEPENDENT — a
-        // night with real HRV/RHR but a null recovery is a valid source, which the old `lastScoredRecoveryDay`
-        // row-swap skipped). Today's own value always wins the instant it lands.
-        let vd = lastVitalsDay
-        let hrv = d?.avgHrv ?? vd?.avgHrv
-        let rhr = d?.restingHr ?? vd?.restingHr
-        let resp = d?.respRateBpm ?? vd?.respRateBpm
-        // The provenance row a shown vital fell back to (nil when every shown vital is today's own): stamps
-        // that row's own date, so the footnote can't claim "Last night" for a value that IS today's.
-        let carriedFromHrv = d?.avgHrv == nil && vd?.avgHrv != nil
-        let carriedFromRhr = d?.restingHr == nil && vd?.restingHr != nil
-        let carriedFromResp = d?.respRateBpm == nil && vd?.respRateBpm != nil
-        let provenance: DailyMetric? = (carriedFromHrv || carriedFromRhr || carriedFromResp) ? vd : nil
+        // The row the vitals read from: today's own row when it carries recovery, else the carried-over
+        // prior scored day (only when we're carrying, `lastScoredRecoveryDay` is gated to that case).
+        let carried = lastScoredRecoveryDay
+        let vd = carried ?? d
         NoopCard(tint: StrandPalette.chargeColor) {
             VStack(spacing: 0) {
                 // DEBUG promo harness: pin HRV / Resting HR to the active frame's values. No-op otherwise.
@@ -2371,10 +2276,10 @@ struct TodayView: View {
                               ?? (vd == nil ? latestString("resp_rate", decimals: 1) : "—"),
                           unit: "rpm",
                           tint: StrandPalette.accent)
-                // ONE provenance footnote when a shown vital is a carried prior-day read (not today's),
-                // stamped with THAT row's date via the shared caption (which relabels a weeks-old carry to
-                // "Latest sleep", #779), so a prior read is never silently passed off as today.
-                if let prior = provenance {
+                // ONE provenance footnote when these are carried prior-day vitals (not today's), matching
+                // the carried Charge ring's "Last night · <date>" stamp, so the whole recovery side is
+                // consistently labelled as a prior read rather than silently passing yesterday off as today.
+                if let prior = carried {
                     HStack(spacing: 4) {
                         Image(systemName: "clock.arrow.circlepath")
                             .font(.system(size: 10, weight: .semibold))
@@ -2651,11 +2556,11 @@ struct TodayView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(onRingTap == nil ? Self.domainGuideAccessibilityLabel(domain)
                                                   : "See what shaped your Charge")
-            // Component 4 — the real per-day source under the ring (only when this score has a value for
+            // Component 4, the real per-day source under the ring (only when this score has a value for
             // the day AND we resolved its winner; a calibrating / empty ring shows no provenance badge).
             // Apple Watch (M1): a watch-sourced score reads "Apple Watch" with its confidence bound to the
             // shared ScoreStatePill dot/label, and a calibrating watch score shows "Needs more data" rather
-            // than a bare ring — the honest "the watch can't support this yet" state, never a fake number.
+            // than a bare ring, the honest "the watch can't support this yet" state, never a fake number.
             if let key = provenanceKey {
                 if ringHasValue(key), isWatchSourced(key) {
                     VStack(spacing: 4) {
@@ -2675,7 +2580,7 @@ struct TodayView: View {
         }
     }
 
-    /// Whether the score behind a provenance key has a real value for the selected day — gates the ring's
+    /// Whether the score behind a provenance key has a real value for the selected day, gates the ring's
     /// provenance badge so it only appears alongside an actual number (Charge = recovery, Rest = restScore).
     private func ringHasValue(_ metricKey: String) -> Bool {
         switch metricKey {
@@ -3274,7 +3179,7 @@ struct TodayView: View {
             // sparkline tail as a last-resort recent value. Only when a day has NONE of those real sources
             // do we fall back to the on-device ESTIMATE (steps_est) a WHOOP 4.0 user gets, flagged "est."
             // so it's never mistaken for a measured count. Mirrors Android (#276/#150).
-            // #843/#813 — a day shows a REAL count only from the strap (@57) or a SAME-DAY phone import.
+            // #843/#813, a day shows a REAL count only from the strap (@57) or a SAME-DAY phone import.
             // Never the latest imported Apple-Health row (it can be days stale) or the sparkline tail (that
             // is the most-recent value, not this day's): both froze the tile on an old import. Otherwise
             // fall through to the on-device estimate ("est."). Mirrors Android stepsForDay (#276/#150).
@@ -3531,9 +3436,9 @@ struct TodayView: View {
         let symbol: String
         let label: String
         switch activityClass {
-        case 1:  symbol = "figure.walk"; label = String(localized: "Walking")
-        case 2:  symbol = "figure.run";  label = String(localized: "Running")
-        default: symbol = "figure.stand"; label = String(localized: "Still")   // 0 = still
+        case 1:  symbol = "figure.walk"; label = "Walking"
+        case 2:  symbol = "figure.run";  label = "Running"
+        default: symbol = "figure.stand"; label = "Still"   // 0 = still
         }
         return Image(systemName: symbol)
             .font(.system(size: 12, weight: .regular))
@@ -3582,9 +3487,9 @@ struct TodayView: View {
     // MARK: - Loading
 
     /// #755: the dashboard load is split into a DAY-SCOPED set (the selected day's HR window, Rest score,
-    /// sleep band, live Effort, provenance, axis — everything that must re-resolve when the user chevrons
+    /// sleep band, live Effort, provenance, axis, everything that must re-resolve when the user chevrons
     /// to another day) and a HISTORY-WIDE set (the 10 sparklines, workouts, the cross-source bundles, the
-    /// "your cards" series — all independent of which day is selected). The day-scoped reads are a handful
+    /// "your cards" series, all independent of which day is selected). The day-scoped reads are a handful
     /// of queries and ALWAYS run, so a day-switch or a tab-return repaints the screen immediately. The
     /// history-wide reads are the bulk (~40 reads) and are DEFERRED while a multi-chunk backfill is actively
     /// writing to the single-connection store (`live.backfilling`), because running them then both stutters
@@ -3634,20 +3539,19 @@ struct TodayView: View {
         announceNewDaysIfNeeded()
     }
 
-    /// True while the strap is mid history-offload — the SAME signal the "Syncing strap history…" note
+    /// True while the strap is mid history-offload, the SAME signal the "Syncing strap history…" note
     /// reads (`LiveState.backfilling`, set across BLEManager.startBackfilling/exitBackfilling). Used to
     /// defer the bulk history-wide reads so they don't contend with the offload's bulk writes (#755).
     private var backfillActivelyWriting: Bool { liveBackfillingFlag }
 
-    /// 14-day sparklines + the cross-source bundles + the "your cards" series + workouts — everything that
+    /// 14-day sparklines + the cross-source bundles + the "your cards" series + workouts, everything that
     /// does NOT depend on `selectedDayOffset`. The bulk of the dashboard's reads; deferred during an active
     /// backfill (see `loadAll`). Same reads, same derivations, same assignment order as before.
     private func loadHistoryWide() async {
-        // 14-day sparklines — Whoop + Apple Health. These reads are mutually independent (distinct
+        // 14-day sparklines, Whoop + Apple Health. These reads are mutually independent (distinct
         // metric keys/sources), so kick them all off concurrently with `async let` and await the
         // results below. Each hits the @MainActor Repository, fires its `await store.*` on the
-        // WhoopStore actor and suspends — releasing the main actor so the next read can start —
-        // instead of fully round-tripping one at a time. The assignments below stay on the main
+        // WhoopStore actor and suspends, releasing the main actor so the next read can start,         // instead of fully round-tripping one at a time. The assignments below stay on the main
         // actor and the final values are byte-identical to the sequential version.
         async let recoverySpark      = sparkValues("recovery", source: "my-whoop", window: 14)
         async let strainSpark        = sparkValues("strain", source: "my-whoop", window: 14)
@@ -3668,7 +3572,7 @@ struct TodayView: View {
         sparks["spo2"]            = await spo2Spark
         sparks["resp_rate"]   = await respRateSpark
         sparks["steps"]       = await stepsAppleSpark
-        // Steps prefer the strap's own @57 daily total (no metricSeries — it lives on the daily row),
+        // Steps prefer the strap's own @57 daily total (no metricSeries, it lives on the daily row),
         // so a strap-only WHOOP 5/MG user gets a steps trend without Apple Health. Falls back to the
         // Apple Health series above when the strap supplied no steps (#276). This synchronous overwrite
         // must run AFTER sparks["steps"] is assigned from the Apple-Health read above (unchanged order).
@@ -3678,9 +3582,9 @@ struct TodayView: View {
         sparks["active_kcal"] = await activeKcalSpark
 
         // Steps ESTIMATE per day (WHOOP 4.0 motion → calibrated steps), the Mi-Band series, workout +
-        // Apple-daily rows, and the three "your cards" series — all history-wide (none depends on the
+        // Apple-daily rows, and the three "your cards" series, all history-wide (none depends on the
         // selected day) and mutually independent (distinct keys/sources). Fire them concurrently with
-        // `async let`, then await each where its result is first used — same data, same derivations, same
+        // `async let`, then await each where its result is first used, same data, same derivations, same
         // assignment order as before. (The Rest score + provenance resolves moved to loadDayScoped, #755.)
         async let stepsEstSeriesA    = repo.exploreSeries(key: "steps_est", source: "my-whoop")
         async let workoutsA          = repo.workoutRows()
@@ -3704,14 +3608,14 @@ struct TodayView: View {
         // Steps ESTIMATE per day (WHOOP 4.0 motion → calibrated steps). exploreSeries reads the computed
         // "-noop" metricSeries the IntelligenceEngine writes, exactly like the Explore "steps_est" metric.
         // Only consulted when a day has no REAL step count (see the .steps tile), so it never overrides a
-        // measured value — it just fills the gap a 4.0 user would otherwise see as "—".
+        // measured value, it just fills the gap a 4.0 user would otherwise see as ", ".
         let stepsEstSeries = await stepsEstSeriesA
         stepsEstByDay = Dictionary(stepsEstSeries.map { ($0.day, Int($0.value.rounded())) },
                                    uniquingKeysWith: { _, last in last })
 
         workouts = await workoutsA
         appleDays = await appleDaysA
-        // Mi Band (Mi Fitness import) — distinct days across its representative metric keys.
+        // Mi Band (Mi Fitness import), distinct days across its representative metric keys.
         let xSteps = await xStepsA
         let xSleep = await xSleepA
         xiaomiDays = Set(xSteps.map(\.day) + xSleep.map(\.day)).count
@@ -3781,93 +3685,6 @@ struct TodayView: View {
 
     /// The reads that follow `selectedDayOffset`: the selected day's Rest score + provenance, its HR
     /// window + axis, the overlapping sleep band, today's in-progress Effort, and the one-shot auto-land.
-    /// A handful of queries, so this ALWAYS runs on a refresh / day-switch / tab-return — the screen stays
-    /// responsive even while the heavy history-wide set is deferred during a backfill (#755). The Rest tile
-    /// sparkline (`sparks["sleep_performance"]`) is derived from the SAME `restSeries` read here so the
-    /// tile's number and its mini-graph stay consistent and day-fresh. Byte-identical to the old inline
-    /// values; only the read's location moved.
-    ///
-    /// #860 item 1: the launch "land on the most recent data day" (#605/#739) is RETIRED. A fresh launch now
-    /// always shows today (offset 0, decided by `launchDayOffset` on the plain `@State selectedDayOffset`),
-    /// so a calibrating user whose newest data is days back is no longer stranded on that old day after an
-    /// app update. This pass therefore no longer mutates `selectedDayOffset`, so it has nothing to signal to
-    /// the caller and returns void.
-    private func loadDayScoped() async {
-        // Rest series + the two provenance resolves — all day-keyed outputs, none consumes another's
-        // result, so fire them concurrently and await where first used.
-        async let restSeriesA       = repo.exploreSeries(key: "sleep_performance", source: "my-whoop")
-        async let recoveryResolvedA = repo.resolvedSeries(key: "recovery", source: Repository.whoopSource)
-        async let restResolvedA     = repo.resolvedSeries(key: "sleep_performance", source: Repository.whoopSource)
-
-        // Rest SCORE for the logical day. `exploreSeries` already merges imported + computed
-        // `sleep_performance` (imported-wins), so a Bluetooth-only user sees the on-device Rest
-        // composite and an importer sees the export's figure — exactly like the Rest detail screen.
-        let restSeries = await restSeriesA
-        let restByDay = Dictionary(restSeries.map { ($0.day, $0.value) }, uniquingKeysWith: { _, last in last })
-        // The Rest TILE's sparkline (#614 follow-up). The tile's number is `restScore` (the Rest composite,
-        // 0–100) but its mini-graph used to plot raw sleep MINUTES (`sparks["sleep_total_min"]`), so the
-        // trend didn't track the score it sat under. Plot the SAME merged `sleep_performance` 0–100 series
-        // the score reads instead, windowed to the trailing 14 calendar days like every other spark.
-        sparks["sleep_performance"] = trailingWindow(restSeries, days: 14).map { $0.value }
-        // The selected day's Rest, falling back to the series tail only when today itself is selected —
-        // a navigated past day with no Rest row shows "—" rather than borrowing the newest value.
-        restScore = restByDay[selectedDayKey] ?? (selectedDayOffset == 0 ? restSeries.last?.value : nil)
-
-        // Component 4 — resolve the REAL per-day merge winner for the selected day's derived scores. The
-        // cross-source resolver applies the SAME imported-WHOOP > NOOP-computed > Apple-Health precedence
-        // the dashboard merge uses, returning the source that actually supplied each day's value — so the
-        // provenance badge reflects the truth (computed vs imported), never a blanket "on-device". Keyed by
-        // metric so the Charge ring and Rest tile each badge their own winner.
-        var provenance: [String: String] = [:]
-        let recoveryResolved = await recoveryResolvedA
-        if let win = recoveryResolved.points.last(where: { $0.day == selectedDayKey })?.source {
-            provenance["recovery"] = win
-        }
-        let restResolved = await restResolvedA
-        if let win = restResolved.points.last(where: { $0.day == selectedDayKey })?.source {
-            provenance["sleep_performance"] = win
-        }
-        provenanceByMetric = provenance
-
-    /// #849: restore the history-wide outputs from a same-seq cache on a re-mount, so the dashboard repaints
-    /// from memory without re-running the heavy reload (which is the lag returning to Today after an import).
-    /// `sparks` is MERGED, not replaced: loadDayScoped writes `sparks["sleep_performance"]` (the Rest-tile
-    /// spark) and runs before this in the same pass, so overwriting the whole dict would drop that day-scoped
-    /// entry. Every other history-wide spark key is restored.
-    private func restoreHistoryWide(_ c: TodayHistoryWideCache) {
-        sparks.merge(c.sparks) { _, cached in cached }
-        stepsEstByDay = c.stepsEstByDay
-        workouts = c.workouts
-        appleDays = c.appleDays
-        xiaomiDays = c.xiaomiDays
-        xiaomiSleeps = c.xiaomiSleeps
-        stressToday = c.stressToday
-        fitnessAgeToday = c.fitnessAgeToday
-        vitalityToday = c.vitalityToday
-        hydrationTotalML = c.hydrationTotalML
-        hydrationGoalML = c.hydrationGoalML
-    }
-
-    /// #932: restore the day-scoped outputs from a same-(seq, day) cache on a re-mount, so the selected day
-    /// repaints from memory without re-running the heavy HR reads. The Rest-tile spark is restored here
-    /// (this pass owns `sparks["sleep_performance"]`, see loadDayScoped) BEFORE any history-wide restore
-    /// merges the other keys around it, same ordering as a genuine load. The zoom is NOT cached (it is the
-    /// user's transient gesture state): it is re-clamped against the restored axis exactly like a genuine
-    /// load, which on the fresh-mount hit path is the nil → nil no-op (a re-mount resets `@State`).
-    private func restoreDayScoped(_ c: TodayDayScopedCache) {
-        sparks["sleep_performance"] = c.restSpark
-        restScore = c.restScore
-        provenanceByMetric = c.provenanceByMetric
-        hrPoints = c.hrPoints
-        stepActivityClassToday = c.stepActivityClassToday
-        liveTodayStrain = c.liveTodayStrain
-        hrZoomDomain = Self.reclampHrZoom(hrZoomDomain, oldAxis: hrAxis, newAxis: c.hrAxis)
-        hrAxis = c.hrAxis
-        sleepToday = c.sleepToday
-    }
-
-    /// The reads that follow `selectedDayOffset`: the selected day's Rest score + provenance, its HR
-    /// window + axis, the overlapping sleep band, today's in-progress Effort, and the one-shot auto-land.
     /// A handful of queries, so this ALWAYS runs on a refresh / day-switch / tab-return, the screen stays
     /// responsive even while the heavy history-wide set is deferred during a backfill (#755). The Rest tile
     /// sparkline (`sparks["sleep_performance"]`) is derived from the SAME `restSeries` read here so the
@@ -3879,54 +3696,7 @@ struct TodayView: View {
     /// so a calibrating user whose newest data is days back is no longer stranded on that old day after an
     /// app update. This pass therefore no longer mutates `selectedDayOffset`, so it has nothing to signal to
     /// the caller and returns void.
-    ///
-    /// #932: how long a TODAY snapshot may be served before a re-mount pays a genuine reload. Live banking
-    /// does not bump `refreshSeq` (see the fast-path comment below), so this bounds the staleness of the
-    /// restored HR curve / live Effort against the 1Hz stream. Rapid sidebar switching (the measured #932
-    /// hitch) sits comfortably inside it, and even a genuine load runs up to ~30s behind live anyway (the
-    /// Collector flush cadence), so two minutes of cache is the same order of freshness the screen had.
-    private static let todayCacheMaxAge: TimeInterval = 120
-
     private func loadDayScoped() async {
-        // #932: same-state re-mount → restore the prior day-scoped snapshot (no store queries). The exact
-        // twin of the #849 history-wide short-circuit in loadAll, for the reads that follow the SELECTED
-        // day: on a big library the day's hrBuckets + hrSamples reads cover 170k+ HR rows, and macOS
-        // cold-mounts this screen on every sidebar switch, so re-running them for byte-identical data is
-        // the measured #849/#932 frame degradation. The key pairs the seq with the VIEWED day's key, so
-        // swiping to another day misses (another day's snapshot is never served) and a day rollover misses
-        // even at an unchanged seq. FRESHNESS, stated honestly: continuous live banking does NOT bump
-        // `refreshSeq` (Collector flushes insert hrSample rows without a refresh(), and refresh() diffs
-        // only the day-level merged caches, never raw rows), so a TODAY snapshot goes quietly stale against
-        // the live stream. Today hits are therefore AGE-GATED (`todayCacheMaxAge`): rapid sidebar switching,
-        // the measured #932 pain, stays cached, while an older re-mount pays one genuine reload. A navigated
-        // PAST day is immutable at a given seq, so past-day hits carry no age limit. On a today hit the
-        // restored axis end is also re-extended to the current now (the cached end is the PREVIOUS load's
-        // now), the reclamp's designed same-day end-extension, so the in-progress framing stays honest
-        // without a query. Both key halves are captured HERE, before any await, so the snapshot at the tail
-        // is keyed by the state this pass actually loaded for.
-        let loadSeq = repo.refreshSeq
-        let loadDayKey = selectedDayKey
-        if repo.todayDayScopedLoadedSeq == loadSeq,
-           repo.todayDayScopedLoadedDayKey == loadDayKey,
-           let cached = repo.todayDayScopedCache,
-           selectedDayOffset != 0 || Date().timeIntervalSince(cached.bankedAt) < Self.todayCacheMaxAge {
-            restoreDayScoped(cached)
-            if selectedDayOffset == 0, let axis = hrAxis {
-                let nowEnd = Date()
-                if nowEnd > axis.upperBound {
-                    let extended = axis.lowerBound ... nowEnd
-                    hrZoomDomain = Self.reclampHrZoom(hrZoomDomain, oldAxis: axis, newAxis: extended)
-                    hrAxis = extended
-                }
-            }
-            return
-        }
-        #if DEBUG
-        // v7.7.2 regression guard: count only genuine day-scoped loads (the cache restore above returned
-        // BEFORE this and must not increment it), so a test can assert one fire per (seq, day).
-        repo.loadFireCounts["todayDayScoped", default: 0] += 1
-        #endif
-
         // Rest series + the two provenance resolves, all day-keyed outputs, none consumes another's
         // result, so fire them concurrently and await where first used.
         async let restSeriesA       = repo.exploreSeries(key: "sleep_performance", source: "my-whoop")
@@ -3942,18 +3712,9 @@ struct TodayView: View {
         // 0–100) but its mini-graph used to plot raw sleep MINUTES (`sparks["sleep_total_min"]`), so the
         // trend didn't track the score it sat under. Plot the SAME merged `sleep_performance` 0–100 series
         // the score reads instead, windowed to the trailing 14 calendar days like every other spark.
-        let restSparkLocal = trailingWindow(restSeries, days: 14).map { $0.value }
-        sparks["sleep_performance"] = restSparkLocal
-        // The selected day's Rest, falling back to the series tail only when today itself is selected (a
-        // navigated past day with no Rest row shows ", " rather than borrowing the newest value) AND that
-        // tail night is still fresh. #977: a live 5.0 whose sleep never scores used to pin Rest to the
-        // weeks-old series tail forever; gate the tail-fallback on freshness so a stale tail falls through
-        // to the No-Data state instead of freezing.
-        let restScoreLocal = Self.freshRestScore(
-            todayValue: restByDay[selectedDayKey], lastDay: restSeries.last?.day,
-            lastValue: restSeries.last?.value, isTodaySelected: selectedDayOffset == 0,
-            todayKey: selectedDayKey)
-        restScore = restScoreLocal
+        sparks["sleep_performance"] = trailingWindow(restSeries, days: 14).map { $0.value }
+        // The selected day's Rest, falling back to the series tail only when today itself is selected,         // a navigated past day with no Rest row shows ", " rather than borrowing the newest value.
+        restScore = restByDay[selectedDayKey] ?? (selectedDayOffset == 0 ? restSeries.last?.value : nil)
 
         // Component 4, resolve the REAL per-day merge winner for the selected day's derived scores. The
         // cross-source resolver applies the SAME imported-WHOOP > NOOP-computed > Apple-Health precedence
@@ -3985,6 +3746,19 @@ struct TodayView: View {
             .map { TrendPoint(date: Date(timeIntervalSince1970: TimeInterval($0.ts)), value: $0.bpm) }
         hrPoints = hrPointsLocal
 
+        // #316 / @63, the selected day's representative activity class for the Steps tile icon. Reads the
+        // day's step samples (now carrying `activityClass` after the v19 column) and takes the LAST non-nil
+        // class in the window as "what the wrist was doing most recently today". Only the owning device's
+        // strap samples are consulted; nil (no classed sample) hides the icon. Wrapped in try? so a read
+        // hiccup just drops the optional icon, never the whole day-scoped load.
+        if let store = await repo.storeHandle() {
+            let owner = Repository.whoopSource
+            let daySteps = (try? await store.stepSamples(deviceId: owner, from: windowStart, to: windowEnd, limit: 200_000)) ?? []
+            stepActivityClassToday = daySteps.last(where: { $0.activityClass != nil })?.activityClass
+        } else {
+            stepActivityClassToday = nil
+        }
+
         // #860 item 1: the launch auto-land (#605/#739 "snap to the most recent data day when today is
         // empty") is RETIRED here. A fresh launch lands on today via `launchDayOffset` against the plain
         // `@State selectedDayOffset` (which re-inits to 0 every process), so a calibrating user whose newest
@@ -4006,7 +3780,6 @@ struct TodayView: View {
         } else {
             liveStrainLocal = nil
         }
-        liveTodayStrain = liveStrainLocal
         // Pin the chart axis to the loaded window, today midnight→now, a past day the full 24h, so
         // a gap (e.g. a morning the strap wasn't banking) shows as empty space, not a late start.
         let newAxis = Date(timeIntervalSince1970: TimeInterval(windowStart))
@@ -4221,7 +3994,7 @@ struct TodayView: View {
     /// The Component-2 "needs the strap" tile caption, the honest no-data state word a Charge/Rest tile
     /// shows instead of a bare blank when there's no value, no calibration count and nothing to carry.
     /// Matches `MetricTileState.needsStrap.title` verbatim so the tile and the explained note say the same
-    /// words — both resolve from the SAME catalog key, so they stay in lockstep in every locale.
+    /// words, both resolve from the SAME catalog key, so they stay in lockstep in every locale.
     static let needsStrapCaption = String(localized: "Needs the strap")
 
     /// H10, the honest empty-state caption for a recovery-vital tile (HRV / Resting HR / SpO₂ / Respiratory)
@@ -4393,7 +4166,7 @@ private struct SyncingHistoryNoteIfBackfilling: View {
 
 /// #755: a zero-size leaf that mirrors `LiveState.backfilling` into a parent `@Binding` so TodayView can
 /// read the offload state to defer its heavy reads WITHOUT itself observing LiveState (which would re-flood
-/// the whole dashboard `body` on every ~1 Hz live tick — the scroll-stutter the rest of this file avoids).
+/// the whole dashboard `body` on every ~1 Hz live tick, the scroll-stutter the rest of this file avoids).
 /// This leaf owns the observation but renders nothing and re-renders only itself; it pushes only the
 /// boolean EDGE up (not the per-tick chunk count), and writes the binding from `.onAppear`/`.onChange`
 /// (never during its own body evaluation). The parent's @State therefore flips ~twice per offload, not 1 Hz.
@@ -4537,7 +4310,7 @@ enum MetricTileState: Equatable {
     /// recovery side isn't a bare blank, but it's relabelled "Latest sleep" so a weeks-old import is never
     /// passed off as "Last night".
     case carriedLastNight(date: String, stale: Bool)
-    /// No data for the period — strap not worn / not connected / not synced. No number.
+    /// No data for the period, strap not worn / not connected / not synced. No number.
     case needsStrap
 
     /// The state's short title. `scored` has no title (the value is the headline) so it returns nil.
