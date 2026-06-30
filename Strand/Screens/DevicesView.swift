@@ -97,9 +97,6 @@ private struct DevicesContent: View {
                     // Firmware version belongs to the active + connected strap only; nil otherwise (and
                     // for a non-WHOOP source that never reports one).
                     liveFirmware: (device.status == .active && live.connected) ? live.strapFirmware : nil,
-                    // #987: clock latch + frame freshness + the 1970/71 RTC warning, active card only.
-                    liveClockLine: device.status == .active ? strapClockState?.line : nil,
-                    liveClockWarning: device.status == .active ? strapClockState?.warning : nil,
                     onMakeActive: { switchTarget = device },
                     onRename: { renameDraft = device.nickname ?? device.displayName; renameTarget = device },
                     onRemove: { removeTarget = device })
@@ -281,13 +278,6 @@ private struct DeviceCard: View {
     /// The active+connected strap's firmware version (from the connect handshake). nil when not the
     /// active/connected device, or for a source that reports no firmware (e.g. a non-WHOOP strap).
     var liveFirmware: String? = nil
-    /// #987: the active+connected strap's clock-state line ("Clock latched: yes · last frame 12s ago"),
-    /// nil for every other card. Built by the parent off the same pure ConnectionReadout parsers the
-    /// Test Centre Connection panel binds, so the two readouts can never disagree.
-    var liveClockLine: String? = nil
-    /// #987: the plain-words warning when the strap RTC reads ~1970/71 (never set, so it banks no
-    /// history) - the single most common "no history" root cause, surfaced where the user looks first.
-    var liveClockWarning: String? = nil
     var dimmed: Bool = false
     var onMakeActive: () -> Void
     var onRename: () -> Void
@@ -382,19 +372,16 @@ private struct DeviceCard: View {
                             .foregroundStyle(StrandPalette.textSecondary)
                             .accessibilityLabel("Firmware version \(fw)")
                     }
-                    // The whole-card tap hint sits on the left; the ⋮ menu is a bottom-trailing overlay above
-                    // the press button (so its own taps win). No hint on the active card (no make-active),
-                    // nor on a removed card whose re-add is menu-only.
-                    if let hint = primaryActionHint {
+                    // Firmware version for the active+connected strap, read on connect.
+                    if let fw = liveFirmware {
                         Text("·").font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
-                        Text(hint)
-                            .font(StrandFont.overlineScaled(10)).tracking(1.0)
-                            .foregroundStyle(StrandPalette.accent)
-                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(StrandPalette.accent)
-                            .accessibilityHidden(true)
+                        Text("FW \(fw)")
+                            .font(StrandFont.footnote)
+                            .foregroundStyle(StrandPalette.textSecondary)
+                            .accessibilityLabel("Firmware version \(fw)")
                     }
-                    Spacer(minLength: 44)   // leave room for the ⋮ menu overlay at the bottom-trailing
+                    Spacer()
+                    actionsMenu
                 }
             }
         }
