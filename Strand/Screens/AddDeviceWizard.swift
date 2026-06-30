@@ -326,8 +326,8 @@ struct AddDeviceWizard: View {
             Text("Experimental").strandOverline().padding(.top, 8)
             experimentalTierNote
             typeRow(.oura, icon: "circle.circle",
-                    title: String(localized: "Oura ring"),
-                    subtitle: String(localized: "Take over your ring locally. Beta. This replaces the Oura app."))
+                    title: "Oura ring",
+                    subtitle: "Take over your ring locally. Beta. This replaces the Oura app.")
             typeRow(.amazfit, icon: "waveform.path.ecg.rectangle",
                     title: "Amazfit / Zepp",
                     subtitle: String(localized: "Incl. Helio. Live heart rate where the band exposes it. Help us test."))
@@ -337,9 +337,6 @@ struct AddDeviceWizard: View {
             typeRow(.garmin, icon: "applewatch",
                     title: "Garmin watch",
                     subtitle: "Uses the watch's Broadcast Heart Rate. We'll show you how.")
-            typeRow(.oura, icon: "circle.circle",
-                    title: "Oura ring",
-                    subtitle: "Take over your ring locally. Beta. This replaces the Oura app.")
 
             whoopFirstNote
         }
