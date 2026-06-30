@@ -503,10 +503,16 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
 @Composable
 private fun MoreScreen(onNavigate: (String) -> Unit) {
     // S2 parity: each group's open/closed state, seeded from `defaultExpanded` (Insights + Body open,
-    // Data + App collapsed) so the page reads shorter at rest without dropping a single row.
+    // Data + App collapsed). PERSISTED (#860 item 2): the user's open/closed choice must survive leaving
+    // and re-entering the More page (and relaunch), not reset to the seed every visit. Backed by
+    // [MoreSectionPrefs] (a CSV of expanded headers in SharedPreferences), mirroring the iOS
+    // @AppStorage("more.expandedSections"). Seeded ONCE from the stored value so first run still shows the
+    // Insights+Body default; every toggle writes through so the next visit reflects the saved state.
+    val context = androidx.compose.ui.platform.LocalContext.current
     val expanded = remember {
+        val stored = MoreSectionPrefs.read(NoopPrefs.of(context), defaultExpandedHeaders())
         androidx.compose.runtime.mutableStateMapOf<String, Boolean>().apply {
-            drawerGroups.forEach { put(it.header, it.defaultExpanded) }
+            drawerGroups.forEach { put(it.header, stored.contains(it.header)) }
         }
     }
     ScreenScaffold(
@@ -522,7 +528,13 @@ private fun MoreScreen(onNavigate: (String) -> Unit) {
                 MoreGroupHeader(
                     title = group.header,
                     expanded = isOpen,
-                    onToggle = { expanded[group.header] = !isOpen },
+                    onToggle = {
+                        expanded[group.header] = !isOpen
+                        // Persist the new open set so the choice survives leaving + re-entering the page
+                        // and relaunch (#860 item 2), mirroring the iOS @AppStorage write.
+                        val open = drawerGroups.map { it.header }.filter { expanded[it] == true }.toSet()
+                        MoreSectionPrefs.write(NoopPrefs.of(context), open)
+                    },
                 )
                 if (isOpen) {
                     NoopCard(padding = 0.dp) {
