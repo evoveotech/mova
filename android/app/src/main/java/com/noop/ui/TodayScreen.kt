@@ -88,7 +88,6 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -206,6 +205,9 @@ fun TodayScreen(
     onOpenStress: () -> Unit = {},
     onOpenHealth: () -> Unit = {},
     onOpenSleep: () -> Unit = {},
+    // The "workout in progress" indicator card routes to Live and re-opens the in-exercise overlay. Defaulted
+    // to a no-op so the call site stays compiling; AppRoot binds it to openActiveWorkout() + nav.navigate(Live).
+    onOpenActiveWorkout: () -> Unit = {},
 ) {
     val today by viewModel.today.collectAsStateWithLifecycle()
     val alert by viewModel.healthAlert.collectAsStateWithLifecycle()
@@ -946,15 +948,6 @@ fun TodayScreen(
         }
         }
 
-        // WORDMARK, a subtle centred "N O O P" on the sky between the header and the hero (iOS LiquidWordmark
-        // parity). White @ ~50% opacity, letter-spaced, perfectly centred; a tap plays a small random wiggle
-        // easter egg. The old Android Today had NO wordmark; this adds it. Staggered in just after the header.
-        item {
-            Box(modifier = Modifier.fillMaxWidth().staggeredAppear(0)) {
-                LiquidWordmark()
-            }
-        }
-
         // A "workout in progress" indicator whenever a manual workout is active (iOS parity: the Today
         // ActiveWorkoutIndicator). A tap routes to Live and re-opens the in-exercise overlay. Gated purely on
         // `activeWorkout`, so it auto-appears/clears with no extra lifecycle wiring. Its per-second clock
@@ -1385,6 +1378,92 @@ fun TodayScreen(
  * "Return to workout" button. The whole card is tappable; [onReturn] routes to Live and re-opens the
  * in-exercise overlay. The clock ticks in this card's OWN LaunchedEffect (reading [ActiveWorkout.startMs]),
  * so the per-second update recomposes only this card, never the Today body. Design tokens only, no glow.
+ */
+@Composable
+private fun WorkoutInProgressCard(
+    workout: AppViewModel.ActiveWorkout,
+    onReturn: () -> Unit,
+) {
+    // Live clock: re-read wall-clock every second and recompute elapsed off the workout's start. Keyed on
+    // startMs so a fresh session restarts the loop. Mirrors the iOS TimelineView(.periodic(by: 1)).
+    var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(workout.startMs) {
+        while (true) {
+            nowMs = System.currentTimeMillis()
+            kotlinx.coroutines.delay(1000)
+        }
+    }
+    val elapsedS = ((nowMs - workout.startMs) / 1000).coerceAtLeast(0)
+    val elapsed = elapsedClock(elapsedS)
+    val sportLabel = workout.sport.name
+
+    NoopCard(
+        tint = Palette.metricRose,
+        // Combine into ONE actionable element so TalkBack reads "Workout in progress, $sport, $elapsed,
+        // Return to workout" as a single Button, not five stops; the decorative dot is omitted by clearing
+        // child semantics. The whole card is the tap target.
+        modifier = Modifier
+            .clickable(onClick = onReturn)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Workout in progress, $sportLabel, $elapsed. Return to workout."
+            },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                // Decorative "live" dot, hidden from TalkBack (the merged card reads the full state).
+                Box(
+                    modifier = Modifier
+                        .size(Metrics.space8)
+                        .clip(CircleShape)
+                        .background(Palette.metricRose)
+                        .clearAndSetSemantics {},
+                )
+                Spacer(Modifier.width(Metrics.space8))
+                Text(
+                    "WORKOUT IN PROGRESS",
+                    style = NoopType.overline,
+                    color = Palette.metricRose,
+                )
+                Spacer(Modifier.weight(1f))
+                Text(elapsed, style = NoopType.number(15f), color = Palette.textPrimary)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    sportLabel,
+                    style = NoopType.headline,
+                    color = Palette.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    // Take the free space (and ellipsize a long sport name) so the button stays its intrinsic
+                    // width on the trailing edge, mirroring the iOS ViewThatFits label + trailing button.
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(Metrics.space8))
+                Button(
+                    onClick = onReturn,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Palette.accent, contentColor = Palette.surfaceBase,
+                    ),
+                ) {
+                    Text("Return to workout", style = NoopType.captionNumber)
+                    Spacer(Modifier.width(Metrics.space6))
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        modifier = Modifier.size(Metrics.iconSmall),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The Updates "ringer": a bell glyph on a 36dp inset disc (textSecondary tint) with a small unread-count
+ * badge overlaid top-trailing when [unreadCount] > 0. Sized to the uniform 36dp top-bar icon
+ * ([Metrics.iconButton]) so it matches the recording light, the + and the avatar. Tapping opens the inbox
+ * sheet. Mirrors the iOS `updateBell` (bell.badge + a statusCritical capsule on a 36pt circle). No glow.
  */
 @Composable
 private fun WorkoutInProgressCard(
