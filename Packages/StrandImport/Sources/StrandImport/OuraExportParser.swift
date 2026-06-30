@@ -142,7 +142,9 @@ enum OuraExportParser {
             row.avgHrvMs = row.avgHrvMs ?? d.avgHrvMs
             row.skinTempDevC = row.skinTempDevC ?? d.skinTempDevC
             row.spo2Pct = row.spo2Pct ?? d.spo2Pct
+            row.vo2max = row.vo2max ?? d.vo2max
             row.steps = row.steps ?? d.steps
+            row.distanceM = row.distanceM ?? d.distanceM
             row.activeKcal = row.activeKcal ?? d.activeKcal
             row.totalKcal = row.totalKcal ?? d.totalKcal
             row.readinessScore = row.readinessScore ?? d.readinessScore
@@ -186,11 +188,20 @@ enum OuraExportParser {
     /// Header keys (already HeaderNorm-normalized) that name the day column in an Oura CSV.
     private static let dateKeys: Set<String> = ["date", "day", "summary_date", "calendar_date"]
 
-    /// Normalized columns that mark a CSV as an Oura DAILY summary (vs a raw `heartrate.csv` sample file).
+    /// Normalized columns that mark a CSV as an Oura wellness export (vs a raw `heartrate.csv`/temperature
+    /// sample file). Covers BOTH a combined daily-summary CSV and Oura's REAL per-category CSVs, each of
+    /// which carries only its own category's columns (#862): a `dailyreadiness` CSV's signal is
+    /// `temperature_deviation`, a `dailyactivity` CSV's is `steps`/`active_calories`, a `vo2max` CSV's is
+    /// `vo2_max`, a `dailyspo2` CSV's is `spo2_percentage`, a `sleepmodel` CSV's is `total_sleep_duration`.
     private static let ouraCSVSignalColumns: Set<String> = [
+        // sleep period / combined-summary durations
         "total_sleep_duration", "rem_sleep_duration", "deep_sleep_duration", "light_sleep_duration",
-        "sleep_efficiency", "average_hrv", "average_resting_heart_rate", "lowest_resting_heart_rate",
+        "sleep_efficiency", "efficiency", "average_hrv", "average_breath",
+        "average_resting_heart_rate", "lowest_resting_heart_rate", "lowest_heart_rate",
+        // per-category signals (real export, one file per type)
         "readiness_score", "sleep_score", "respiratory_rate", "temperature_deviation",
+        "active_calories", "total_calories", "equivalent_walking_distance",
+        "vo2_max", "spo2_percentage", "breathing_disturbance_index", "contributors",
     ]
 
     /// Parse Oura CSV files (daily summaries) into the same day/sleep model the JSON path produces. A CSV
@@ -205,6 +216,10 @@ enum OuraExportParser {
             for cells in table.rows {
                 guard let key = cells.cell("date", "day", "summary_date", "calendar_date")
                     .map(normalizeDayKey) else { continue }
+
+                // A `deleted` sleep-period row (Oura's `type` enum) is a night the user removed, so skip it
+                // entirely so it neither folds onto the day nor becomes a session (#862).
+                if cells.cell("type")?.lowercased() == "deleted" { continue }
 
                 var row = byDay[key] ?? WearableDailyRow(day: key)
 
@@ -234,21 +249,46 @@ enum OuraExportParser {
                 if let temp = cells.double("temperature_deviation", "skin_temperature_deviation") {
                     row.skinTempDevC = row.skinTempDevC ?? temp
                 }
-                if let spo2 = cells.double("spo2", "blood_oxygen", "average_spo2"), spo2 > 0 {
+                // SpO2: the real `dailyspo2` CSV column is `spo2_percentage` (the average %). The nested
+                // JSON object flattens to that one numeric cell in the CSV, so reading it as a number works;
+                // the older flat aliases are kept for a combined-summary CSV (#862).
+                if let spo2 = cells.double("spo2_percentage", "spo2", "blood_oxygen", "average_spo2"), spo2 > 0 {
                     row.spo2Pct = row.spo2Pct ?? spo2
                 }
+                // VO2max: the real `vo2max` CSV column is `vo2_max` (mL/kg/min) → feeds Fitness Age.
+                if let v = cells.double("vo2_max", "vo2max"), v > 0 { row.vo2max = row.vo2max ?? v }
                 if let steps = cells.double("steps"), steps >= 0 { row.steps = row.steps ?? Int(steps) }
-                if let kcal = cells.double("activity_burn", "active_calories", "active_burn"), kcal > 0 {
+                if let kcal = cells.double("active_calories", "activity_burn", "active_burn"), kcal > 0 {
                     row.activeKcal = row.activeKcal ?? kcal
                 }
-                if let total = cells.double("total_burn", "total_calories"), total > 0 {
+                if let total = cells.double("total_calories", "total_burn"), total > 0 {
                     row.totalKcal = row.totalKcal ?? total
                 }
-                // Oura's OWN scores → REFERENCE only.
+                // Oura's walking-equivalent distance (metres); no GPS path distance in the export.
+                if let dist = cells.double("equivalent_walking_distance", "distance_m"), dist > 0 {
+                    row.distanceM = row.distanceM ?? dist
+                }
+                // Oura's OWN scores -> REFERENCE only. The combined-summary CSV labels them `readiness_score`
+                // / `sleep_score`; the REAL per-category CSVs use a bare `score`, so disambiguate by which
+                // category this row is. Both `dailyreadiness` and `dailysleep` carry a `contributors`
+                // column, so that alone can't tell them apart; only `dailyreadiness` carries
+                // `temperature_deviation`. So: temperature_deviation present -> readiness; else
+                // contributors present with no sleep durations / steps -> sleep score; an activity-score row
+                // (bare `score` with `steps`) is left out rather than mislabelled (#862).
                 if let r = cells.double("readiness_score", "readiness"), r > 0 {
                     row.readinessScore = row.readinessScore ?? Int(r)
                 }
                 if let s = cells.double("sleep_score"), s > 0 { row.sleepScore = row.sleepScore ?? Int(s) }
+                if let bare = cells.double("score"), bare > 0 {
+                    let isReadiness = cells.cell("temperature_deviation") != nil
+                    let isSleepScore = !isReadiness && total == nil
+                        && cells.cell("steps") == nil && cells.cell("contributors") != nil
+                    if isReadiness {
+                        row.readinessScore = row.readinessScore ?? Int(bare)
+                    } else if isSleepScore {
+                        row.sleepScore = row.sleepScore ?? Int(bare)
+                    }
+                }
 
                 byDay[key] = row
 
