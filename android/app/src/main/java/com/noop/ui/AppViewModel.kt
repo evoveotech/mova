@@ -2174,3 +2174,21 @@ internal fun earliestStrapAlarmEpochSec(smartEpoch: Long?, buzzEpoch: Long?): Lo
         buzzEpoch == null -> smartEpoch
         else -> minOf(smartEpoch, buzzEpoch)
     }
+
+/**
+ * Elapsed-workout clock from a whole-second count: M:SS up to an hour, H:MM:SS once an hour has passed (so a
+ * 90-minute session reads "1:30:00", not "90:00"). Negative inputs clamp to zero ("0:00"). Pure so the
+ * Today "workout in progress" indicator and the Live card share ONE format, and the iOS-parity H:MM:SS
+ * roll-over is unit-testable without composing any UI. Mirrors iOS ActiveWorkoutIndicatorModel.elapsed.
+ */
+internal fun elapsedClock(elapsedS: Long): String {
+    val total = elapsedS.coerceAtLeast(0)
+    val h = total / 3600
+    val m = (total % 3600) / 60
+    val s = total % 60
+    return if (h > 0) {
+        java.lang.String.format(java.util.Locale.US, "%d:%02d:%02d", h, m, s)
+    } else {
+        java.lang.String.format(java.util.Locale.US, "%d:%02d", m, s)
+    }
+}
