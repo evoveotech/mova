@@ -34,10 +34,6 @@ final class IntelligenceEngine: ObservableObject {
     /// `defer` re-invokes `analyzeRecent(force: true)` ONCE when it clears. A single re-arm (the flag is
     /// cleared BEFORE the re-invoke) bounds it to one extra pass , no recompute storm.
     private var pendingForcedRescore = false
-    /// #899 heal bound: true while the last heal already re-armed a rescore, so a heal firing again on
-    /// the very next pass cannot re-arm a second time (the Android twin is hard-bounded to exactly one
-    /// re-pass; this mirrors it). Reset by any pass whose heal finds nothing, restoring the budget.
-    private var healRearmedThisCycle = false
 
     /// Who supplies the dashboard headline for a By-Day row. The By-Day card always shows NOOP's OWN
     /// on-device numbers, but the WHOLE-DASHBOARD value for the same day can come from an IMPORTED row
@@ -280,7 +276,11 @@ final class IntelligenceEngine: ObservableObject {
     /// Personal baselines (HRV / resting HR) are folded from the imported history, so even the first
     /// live night can be scored against your norm.
     func analyzeRecent(maxDays: Int = 21, force: Bool = true) async {
-        guard !computing else { return }
+        // #899-A: a concurrent pass already holds the lock. A NON-forced idle tick is safe to drop (the
+        // in-flight pass already covers the same window). But a FORCED call is a real update path (a
+        // post-backfill rescore after a sync) , dropping it would leave a freshly-synced night unscored
+        // until the next cycle. Re-arm instead: flag it so the running pass's `defer` re-invokes once.
+        guard !computing else { if force { pendingForcedRescore = true }; return }
         guard let store = await repo.storeHandle() else { note = "No on-device store yet."; return }
         guard let hrvCfg = Baselines.metricCfg["hrv"],
               let rhrCfg = Baselines.metricCfg["resting_hr"],
@@ -314,10 +314,7 @@ final class IntelligenceEngine: ObservableObject {
             computing = false
             if pendingForcedRescore {
                 pendingForcedRescore = false
-                // Carry THIS pass's window into the re-pass: a heal firing during a wide one-shot pass
-                // must re-score the same width, not the default 21 days (Kotlin re-passes with the same
-                // maxDays; keep the platforms in lockstep).
-                Task { await self.analyzeRecent(maxDays: maxDays, force: true) }
+                Task { await self.analyzeRecent(force: true) }
             }
         }
 
