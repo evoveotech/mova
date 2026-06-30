@@ -504,6 +504,21 @@ final class Repository: ObservableObject {
     /// instead of re-running the heavy reload. Paired with `todayHistoryWideLoadedSeq`. Not @Published.
     var todayHistoryWideCache: TodayHistoryWideCache?
 
+    /// #833 (Insights freeze): macOS destroys + cold-mounts the NavigationSplitView detail on every sidebar
+    /// switch (RootView keys it with `.id`), so InsightsView's `@State` is torn down each time and its
+    /// `load()` re-read full history off the @MainActor on every visit. Mirroring Today's #849 marker, this
+    /// is the `refreshSeq` value at which Insights last ran its heavy load. Lives HERE on the long-lived
+    /// Repository so it SURVIVES the re-mount; `-1` = never loaded this launch, so the first load always runs.
+    /// Not @Published (pure load-bookkeeping, never drives the UI).
+    var insightsLoadedSeq = -1
+    /// #833: the dayKey Insights last loaded for, paired with `insightsLoadedSeq`. A day rollover (the journal
+    /// chips re-key on it) must still re-load even at an unchanged `refreshSeq`, so the cache only short-
+    /// circuits when BOTH the seq AND this dayKey match the current load. Not @Published.
+    var insightsLoadedDayKey = ""
+    /// #833: the computed dictionaries + activity costs InsightsView.load() last built, so a same-seq re-mount
+    /// RESTORES them in-memory (no store queries) instead of re-running the heavy load. Not @Published.
+    var insightsCache: InsightsLoadCache?
+
     func refresh(days nDays: Int = 4000) async {
         guard let store = await ensureStore() else { return }
         refreshGen &+= 1
