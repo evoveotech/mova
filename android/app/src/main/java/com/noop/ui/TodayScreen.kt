@@ -2430,7 +2430,7 @@ private fun RingNeedsTrackedNight() {
     }
 }
 
-// MARK: - Hero vitals metric rows, HRV / Resting HR / Respiratory, re-homed below the ring hero
+// MARK: - Hero vitals metric rows — HRV / Resting HR / Respiratory, re-homed below the ring hero
 //
 // The WHOOP-style redesign (#23) dropped the big gold RecoveryRing hero that used to carry these; the
 // three vitals now read directly below the three-ring hero + Synthesis card. [HeroMetricRows] is the
@@ -4229,23 +4229,6 @@ private fun HeartRateTrendCard(
     val min = bpm.min().roundToInt()
     val max = bpm.max().roundToInt()
     val avg = bpm.average().roundToInt()
-
-    // #829 - the RENDERED subset: the zoom window narrows which of the loaded buckets draw (the gesture
-    // handler only commits windows keeping >= 2 buckets, and the full-buckets fallback covers a same-day
-    // reload reshaping the data underneath an open window, so the curve always stays drawable). Bounds =
-    // the loaded day's bucket extent, the same full view the un-zoomed chart renders.
-    val zoomBounds = buckets.first().bucket..buckets.last().bucket
-    val visBuckets = remember(buckets, hrZoom) {
-        val sub = hrZoom?.let { w -> buckets.filter { it.bucket in w } } ?: buckets
-        if (sub.size >= 2) sub else buckets
-    }
-    val visBpm = remember(visBuckets) { visBuckets.map { it.avgBpm } }
-    // The left y-rail tracks the RENDERED window (LineChart normalises to what it draws, the Deep
-    // Timeline idiom), so a zoomed curve keeps honest max/avg/min beside it; the footer Min/Avg/Max row
-    // below stays the full-day read, mirroring the iOS footer.
-    val visMax = visBpm.max().roundToInt()
-    val visAvg = visBpm.average().roundToInt()
-    val visMin = visBpm.min().roundToInt()
 
     SectionHeader("Heart Rate", overline = selectedLabel)
     NoopCard {
