@@ -276,7 +276,11 @@ final class IntelligenceEngine: ObservableObject {
     /// Personal baselines (HRV / resting HR) are folded from the imported history, so even the first
     /// live night can be scored against your norm.
     func analyzeRecent(maxDays: Int = 21, force: Bool = true) async {
-        guard !computing else { return }
+        // #899-A: a concurrent pass already holds the lock. A NON-forced idle tick is safe to drop (the
+        // in-flight pass already covers the same window). But a FORCED call is a real update path (a
+        // post-backfill rescore after a sync) , dropping it would leave a freshly-synced night unscored
+        // until the next cycle. Re-arm instead: flag it so the running pass's `defer` re-invokes once.
+        guard !computing else { if force { pendingForcedRescore = true }; return }
         guard let store = await repo.storeHandle() else { note = "No on-device store yet."; return }
         guard let hrvCfg = Baselines.metricCfg["hrv"],
               let rhrCfg = Baselines.metricCfg["resting_hr"],
