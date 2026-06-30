@@ -2569,7 +2569,7 @@ private fun RingNeedsTrackedNight() {
     }
 }
 
-// MARK: - Hero vitals metric rows, HRV / Resting HR / Respiratory, re-homed below the ring hero
+// MARK: - Hero vitals metric rows — HRV / Resting HR / Respiratory, re-homed below the ring hero
 //
 // The WHOOP-style redesign (#23) dropped the big gold RecoveryRing hero that used to carry these; the
 // three vitals now read directly below the three-ring hero + Synthesis card. [HeroMetricRows] is the
@@ -4398,38 +4398,21 @@ private fun HeartRateTrendCard(
         else -> selectedDay.format(DateTimeFormatter.ofPattern("d MMM", Locale.US))
     }
 
-    // #985 view-only narrowing (the #829 rule): the selected window filters the loaded 5-minute buckets,
-    // anchored at the wall clock when the inputs change. A live reload refreshes `buckets`, so the anchor
-    // tracks the sync cadence — plenty for a card whose buckets are 5 minutes wide.
-    val winBuckets = remember(buckets, hrWindow) {
-        val now = System.currentTimeMillis() / 1000
-        if (hrWindow == HrWindow.TODAY) buckets else buckets.filter { hrWindowKeeps(it.bucket, hrWindow, now) }
-    }
-
     // #863: a sparse/empty selected day used to `return` here and render NOTHING, which read as "the graph
     // froze". Show an explicit calibrating/empty card instead so the user knows the curve is still filling in
     // (a calibrating 4.0 banks HR slowly) rather than that the screen broke. We intentionally do NOT silently
     // swap in a different day's curve here (that day-swap reload behaviour was rejected in #605, see above);
     // the honest empty state is the parity-matched fix. Mirrors the iOS Today HR card's empty branch.
-    // #985: the check reads the WINDOWED subset, and the pills stay visible in the empty state, so a
-    // too-narrow rolling window (say 1h with no recent offload) is never a dead end — the user widens it
-    // or steps back to Today, and the message says which window came up empty.
-    if (winBuckets.size < 2) {
+    if (buckets.size < 2) {
         SectionHeader("Heart Rate", overline = selectedLabel)
         NoopCard {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Overline("Beats per minute")
-                if (selectedDay == today) {
-                    HrWindowPills(hrWindow) { hrWindowOrdinal = it.ordinal }
-                }
                 Text(
-                    when {
-                        selectedDay != today ->
-                            "No heart rate for this day. Step back to a day the strap was worn."
-                        hrWindow != HrWindow.TODAY && buckets.size >= 2 ->
-                            "No heart rate in the last ${hrWindow.label}. Try a wider window or Today."
-                        else ->
-                            "Calibrating , no heart rate banked yet today. Your curve fills in as the strap offloads."
+                    if (selectedDay == today) {
+                        "Calibrating , no heart rate banked yet today. Your curve fills in as the strap offloads."
+                    } else {
+                        "No heart rate for this day. Step back to a day the strap was worn."
                     },
                     style = NoopType.footnote,
                     color = Palette.textTertiary,
@@ -4439,32 +4422,11 @@ private fun HeartRateTrendCard(
         return
     }
 
-    // #985: everything below (read-outs, zoom bounds, chart, footer) renders the WINDOWED subset — for
-    // TODAY that is the identical full-buckets list, so the default path is byte-for-byte the old one.
-    val bpm = remember(winBuckets) { winBuckets.map { it.avgBpm } }
+    val bpm = remember(buckets) { buckets.map { it.avgBpm } }
     val latest = bpm.last().roundToInt()
     val min = bpm.min().roundToInt()
     val max = bpm.max().roundToInt()
     val avg = bpm.average().roundToInt()
-
-    // #829 - the RENDERED subset: the zoom window narrows which of the loaded buckets draw (the gesture
-    // handler only commits windows keeping >= 2 buckets, and the full-buckets fallback covers a same-day
-    // reload reshaping the data underneath an open window, so the curve always stays drawable). Bounds =
-    // the SELECTED window's bucket extent (#985) — the same full view the un-zoomed chart renders — so a
-    // pinch-zoom pans within the chosen window, not out into buckets the window has hidden.
-    val zoomBounds = winBuckets.first().bucket..winBuckets.last().bucket
-    val visBuckets = remember(winBuckets, hrZoom) {
-        val sub = hrZoom?.let { w -> winBuckets.filter { it.bucket in w } } ?: winBuckets
-        if (sub.size >= 2) sub else winBuckets
-    }
-    val visBpm = remember(visBuckets) { visBuckets.map { it.avgBpm } }
-    // The left y-rail tracks the RENDERED window (LineChart normalises to what it draws, the Deep
-    // Timeline idiom), so a zoomed curve keeps honest max/avg/min beside it; the footer Min/Avg/Max row
-    // below reads the whole SELECTED window (#985) — the full day for Today, or the rolling last-N-hours
-    // span — so it matches the subtitle and stays stable while you pinch around within that window.
-    val visMax = visBpm.max().roundToInt()
-    val visAvg = visBpm.average().roundToInt()
-    val visMin = visBpm.min().roundToInt()
 
     SectionHeader("Heart Rate", overline = selectedLabel)
     NoopCard {
