@@ -33,6 +33,24 @@ private struct InsightsLoadKey: Equatable {
     let dayKey: String
 }
 
+/// #833 (Insights freeze): the snapshot InsightsView.load() builds, parked on the long-lived Repository so a
+/// re-mount (macOS keys the NavigationSplitView detail with `.id`, so every sidebar switch cold-mounts the
+/// screen) can RESTORE it in-memory instead of re-running the full history read on the @MainActor. The exact
+/// twin of Today's `TodayHistoryWideCache` for #849; holds load()'s six computed outputs. Consumed only when
+/// the seq AND the dayKey still match (see `Repository.insightsLoadedSeq` / `insightsLoadedDayKey`).
+struct InsightsLoadCache {
+    let behaviours: [String: Set<String>]
+    let importedQuestions: [String]
+    let dayAnswers: [String: Bool]
+    /// The journal day offset the `dayAnswers` were read for (0 = today, 1 = yesterday, -1 = tomorrow). The
+    /// restore guards on it so a re-mount, which resets `journalDayOffset` to 0, only reuses the cache when
+    /// the cached answers match that reset day , otherwise it falls through to a fresh read (#833).
+    let journalDayOffset: Int
+    let outcomeByKey: [String: [String: Double]]
+    let seriesByKey: [String: [(day: String, value: Double)]]
+    let activityCosts: [ActivityCost]
+}
+
 struct InsightsView: View {
     @EnvironmentObject var repo: Repository
     /// Deep-link into the v5 "What moves you" hub (the n-of-1 ranked-effect + dose-response surface).
@@ -230,7 +248,7 @@ struct InsightsView: View {
         // #860 item 4: key on the data-refresh seq AND today's day-key, so the journal re-loads both on a
         // data change and the moment the calendar day rolls over (driven by the foreground/appear refresh
         // of `currentDayKey` below), so yesterday's answers leave "Today" and the new day starts fresh.
-        .task(id: InsightsLoadKey(seq: repo.refreshSeq, dayKey: currentDayKey)) { await load() }
+        .task(id: InsightsLoadKey(seq: repo.refreshSeq, dayKey: currentDayKey)) { await load(allowCache: true) }
         // Recompute the cached ranking only when the outcome selection changes.
         // (behaviours / outcomeByKey change only at load, which calls
         //  recomputeRanked() directly, so keying on `outcome` is sufficient.)
@@ -392,7 +410,7 @@ struct InsightsView: View {
             // #833: snapshot what we just read onto the long-lived `repo`, keyed by the seq + dayKey we
             // loaded for, so a later same-state re-mount restores it in-memory instead of re-querying. This
             // ALSO runs on the direct (non-cached) write-then-reload sites, so the cache always reflects the
-            // freshest read, a subsequent re-mount never restores stale data behind a journal toggle.
+            // freshest read , a subsequent re-mount never restores stale data behind a journal toggle.
             self.repo.insightsCache = InsightsLoadCache(
                 behaviours: byBehaviour,
                 importedQuestions: importedQs,
@@ -400,8 +418,7 @@ struct InsightsView: View {
                 journalDayOffset: self.journalDayOffset,
                 outcomeByKey: byKey,
                 seriesByKey: seriesMap,
-                activityCosts: costs,
-                numericJournalByKey: numericByBehaviour)
+                activityCosts: costs)
             self.repo.insightsLoadedSeq = self.repo.refreshSeq
             self.repo.insightsLoadedDayKey = self.currentDayKey
         }
@@ -409,20 +426,14 @@ struct InsightsView: View {
 
     /// #833: restore the loaded snapshot from a same-state `repo` cache on a re-mount, so the screen repaints
     /// from memory without re-running the heavy load. Sets the same `@State` and re-seeds the same memoized
-    /// derived state as the first-load `MainActor.run` block above, byte-identical screen, no store queries.
+    /// derived state as the first-load `MainActor.run` block above , byte-identical screen, no store queries.
     @MainActor
     private func restoreFromCache(_ c: InsightsLoadCache) {
         behaviours = c.behaviours
         importedQuestions = c.importedQuestions
         dayAnswers = c.dayAnswers
-        // Numeric journal rows are native-only (imported WHOOP rows never carry a numericValue), so the
-        // selected day's numeric fields can be derived from the cached per-question series (#322).
-        let selectedDayKey = Repository.localDayKey(
-            Calendar.current.date(byAdding: .day, value: -c.journalDayOffset, to: Date()) ?? Date())
-        dayNumeric = c.numericJournalByKey.compactMapValues { $0[selectedDayKey] }
         outcomeByKey = c.outcomeByKey
         seriesByKey = c.seriesByKey
-        numericJournalByKey = c.numericJournalByKey
         activityCosts = c.activityCosts
         loaded = true
         recomputeRanked()
