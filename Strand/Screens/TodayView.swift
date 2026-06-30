@@ -404,6 +404,19 @@ struct TodayView: View {
         return min(upper, max(0, current + delta))
     }
 
+    /// #16 - whole days-back offset for a date chosen in the day-nav picker, measured from the LOGICAL day
+    /// (not raw Date()). Pure + unit-testable so the 00:00-04:00 rollover case is locked: in that window the
+    /// logical day is the PREVIOUS calendar day, so anchoring the offset here (rather than on raw Date())
+    /// keeps the picked day in step with the visible date and the a11y label. Clamped at 0 so a future-
+    /// relative pick collapses to today. Both dates are reduced to their start-of-day before counting.
+    static func pickedDayOffset(pickedDate: Date, anchorLogicalDay: Date) -> Int {
+        let cal = Calendar.current
+        let days = cal.dateComponents([.day],
+                                      from: cal.startOfDay(for: pickedDate),
+                                      to: cal.startOfDay(for: anchorLogicalDay)).day ?? 0
+        return max(0, days)
+    }
+
     /// Whole days from today's logical day back to `earliestDayKey` (the oldest banked day across all
     /// sources). nil/unparseable earliest, or a key on/after today, both yield 0 - today is then the only
     /// navigable day. Both keys are "yyyy-MM-dd". Pure + unit-testable.
@@ -849,7 +862,15 @@ struct TodayView: View {
     /// top bar shows just this now, no "Today" / "Yesterday" word and no prev/next arrows. Day-change is by
     /// horizontal swipe or by tapping to open the picker, and the rotating hint below teaches both.
     private var dayNavDateText: String {
-        selectedLogicalDay.formatted(date: .numeric, time: .omitted)
+        // At offset 0 date off the row the resolver actually surfaces (`repo.today?.day`, same as
+        // `selectedDayKey`) so the top-bar date matches Android (which dates off `today?.day`) and the
+        // data on screen, including the pre-04:00 case where `repo.today` is still the logical day's row
+        // but raw `selectedLogicalDay` formatting could read a calendar day ahead (#15). Past offsets, and
+        // a not-yet-banked today, fall back to the logical day.
+        if selectedDayOffset == 0, let day = repo.today?.day, let date = Self.dayParser.date(from: day) {
+            return date.formatted(date: .numeric, time: .omitted)
+        }
+        return selectedLogicalDay.formatted(date: .numeric, time: .omitted)
     }
 
     /// Periodic one-word hint shown in place of the date for ~1.5s every ~10s (nil = show the date). With the
