@@ -205,6 +205,9 @@ fun TodayScreen(
     onOpenStress: () -> Unit = {},
     onOpenHealth: () -> Unit = {},
     onOpenSleep: () -> Unit = {},
+    // The "workout in progress" indicator card routes to Live and re-opens the in-exercise overlay. Defaulted
+    // to a no-op so the call site stays compiling; AppRoot binds it to openActiveWorkout() + nav.navigate(Live).
+    onOpenActiveWorkout: () -> Unit = {},
 ) {
     val today by viewModel.today.collectAsStateWithLifecycle()
     val alert by viewModel.healthAlert.collectAsStateWithLifecycle()
