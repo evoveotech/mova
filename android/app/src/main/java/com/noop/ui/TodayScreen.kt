@@ -154,35 +154,6 @@ private const val CARD_NEW_HERE = "newHere"
 // the other Today info-cards, so a returning user who has read it once isn't nagged with it every day
 // through the multi-night calibration window. Same id on both platforms so it round-trips an export/import.
 private const val CARD_CALIBRATING = "calibratingBaseline"
-// The "Latest sleep · <date>" / "Last night · <date>" carry-over note (ScoreState.CarriedLastNight). iOS
-// has nothing in this slot, so on Android it's dismissible-into-the-inbox like the other Today info-cards:
-// a small × tucks it into Updates (restorable), so it never sits permanently between the header and the
-// hero throwing off the compact liquid look. Local-only id (iOS has no twin), matching the dismiss plumbing.
-private const val CARD_CARRIED_SLEEP = "carriedSleep"
-
-/** #860 item 1: process-lifetime guard for the launch snap-to-today. `selectedDayOffset` is rememberSaveable
- *  so a tab-away keeps the user's chosen day (#614/#739). The same persistence, however, rides the
- *  saved-instance-state bundle across a system-initiated process kill + restore (common after an app UPDATE),
- *  so a user who was browsing an OLD day when the process died - or a calibrating user the now-retired
- *  #605/#739 auto-land would have snapped to an old day - reopened the app pinned to that day instead of
- *  today. A top-level var = one value per LAUNCH (reset only on a genuine fresh process), so we run the pure
- *  `launchDayOffset` policy exactly once per launch (forcing today) and leave in-session tab-away/restore
- *  behaviour untouched. iOS parity: TodayView's selectedDayOffset is plain @State, which is never persisted
- *  and so already re-inits to 0 on every fresh launch, reaching the same offset through the same helper. */
-private var todayDidSnapToTodayThisLaunch = false
-
-// MARK: - Liquid hero tokens (the liquid Today restyle)
-//
-// The hero card the score vessels float on, ported from the iOS LiquidTodayView. `heroFill` is a
-// translucent near-black (mock rgba(13,14,20,.80)) so it floats over the day-of-sky; the vessels + white
-// count-up numbers read crisp on it. Radius 26 + a white@0.11 hairline give the frosted-glass edge.
-private val LIQUID_HERO_FILL: Color = Color(red = 13f / 255f, green = 14f / 255f, blue = 20f / 255f, alpha = 0.80f)
-private val LIQUID_HERO_RADIUS: Dp = 26.dp
-
-// The Vitality vessel purple (#9b7bff) — no exact Palette token in this theme, so a fixed brand literal
-// matching the iOS liquid Today's `liquidPurple` (Color(.sRGB, red:0x9b, green:0x7b, blue:0xff)). Used by
-// the mini "Your cards" vessel so Vitality reads the same purple as iOS.
-private val LIQUID_PURPLE: Color = Color(red = 0x9b / 255f, green = 0x7b / 255f, blue = 0xff / 255f, alpha = 1f)
 
 /** Process-lifetime guard for the #605 dashboard auto-land. A top-level var = one value per LAUNCH, which
  *  survives BOTH a recomposition AND an Activity recreation / tab-away+restore. rememberSaveable only
@@ -395,7 +366,7 @@ fun TodayScreen(
         // long-lived ViewModel, so a tab-return / post-import re-mount restores the numbers without re-reading.
         val sig = days.hashCode()
         if (viewModel.todayCardsLoadedSig == sig) return@LaunchedEffect
-        // Read each pinned card from the SAME source its own detail screen reads, the proven path that
+        // Read each pinned card from the SAME source its own detail screen reads — the proven path that
         // already shows real numbers there (and the resolution iOS's exploreSeries uses). Stress is derived
         // from the imported strap data (StressScreen reads "my-whoop"); Fitness age + Vitality are
         // NOOP-COMPUTED weekly scores the IntelligenceEngine writes under the "-noop" source (HealthScreen
@@ -551,11 +522,6 @@ fun TodayScreen(
     var calibratingDismissed by remember {
         mutableStateOf(TodayCardDismissal.isDismissed(context, CARD_CALIBRATING))
     }
-    // The carried "Latest sleep · <date>" note's dismissed flag (iOS has no such card; on Android it's
-    // dismissible so it doesn't sit permanently above the hero and break the compact look). Read once.
-    var carriedSleepDismissed by remember {
-        mutableStateOf(TodayCardDismissal.isDismissed(context, CARD_CARRIED_SLEEP))
-    }
     // Dismiss a Today info-card INTO the inbox: persist its flag, hide it, and post a restorable
     // `.dismissedCard` update carrying the card id. Mirrors the iOS `dismissTodayCard`.
     val dismissTodayCard: (String, String, String) -> Unit = { id, title, message ->
@@ -564,7 +530,6 @@ fun TodayScreen(
             CARD_SCORES_BUILDING -> scoresBuildingDismissed = true
             CARD_NEW_HERE -> newHereDismissed = true
             CARD_CALIBRATING -> calibratingDismissed = true
-            CARD_CARRIED_SLEEP -> carriedSleepDismissed = true
         }
         updateStore?.post(
             UpdateItem(
@@ -585,7 +550,6 @@ fun TodayScreen(
                 CARD_SCORES_BUILDING -> scoresBuildingDismissed = false
                 CARD_NEW_HERE -> newHereDismissed = false
                 CARD_CALIBRATING -> calibratingDismissed = false
-                CARD_CARRIED_SLEEP -> carriedSleepDismissed = false
             }
             updateStore.restoreRequest = null
         }
@@ -934,23 +898,6 @@ fun TodayScreen(
         )
     }
 
-    // #817 - horizontal swipe to change day, alongside the header chevrons. `detectHorizontalDragGestures`
-    // only claims HORIZONTAL drags, so the LazyColumn keeps its vertical scroll; we accumulate the drag and
-    // resolve the day ONCE on lift via the pure `dayNavSwipeTarget` (rightward = older, leftward = newer,
-    // clamped at today). The threshold is density-scaled from DAY_NAV_SWIPE_THRESHOLD_DP so a small wobble
-    // during a scroll doesn't flip the day. Mirrors the iOS day-nav swipe lane.
-    val swipeThresholdPx = with(LocalDensity.current) { DAY_NAV_SWIPE_THRESHOLD_DP.dp.toPx() }
-    val daySwipeModifier = Modifier.pointerInput(Unit) {
-        var accumulatedX = 0f
-        detectHorizontalDragGestures(
-            onDragStart = { accumulatedX = 0f },
-            onDragEnd = {
-                selectedDayOffset = dayNavSwipeTarget(selectedDayOffset, accumulatedX, swipeThresholdPx)
-            },
-            onHorizontalDrag = { _, dragAmount -> accumulatedX += dragAmount },
-        )
-    }
-
     LazyScreenScaffold(
         modifier = daySwipeModifier,
         // title = null suppresses the big scaffold header (the nullable-title path); the compact
@@ -1049,33 +996,15 @@ fun TodayScreen(
             // or "Needs the strap" (no data overnight). The carried Charge now draws a dimmed filled ring on
             // the hero with NO in-ring caption, so its "Last night ..." note renders BELOW the rings here,
             // matching iOS explainedScoreNote. Today only; never a fabricated value.
+            //
+            // #827: CarriedLastNight + NeedsStrap ALWAYS show. They're either a today-blocking state or a
+            // one-off carry-over, not a recurring nag. The Calibrating note, by contrast, repeats for several
+            // consecutive nights, so it gets a × that tucks it into the Updates inbox (restorable from there),
+            // and is rendered separately just below so a returning user isn't shown it every single day.
             if (selectedDayOffset == 0 &&
-                (scoreState is ScoreState.Calibrating ||
-                    scoreState is ScoreState.CarriedLastNight ||
-                    scoreState is ScoreState.NeedsStrap)
+                (scoreState is ScoreState.CarriedLastNight || scoreState is ScoreState.NeedsStrap)
             ) {
                 ScoreStateNote(scoreState)
-            }
-            // The carried "Latest sleep · <date>" / "Last night · <date>" note. iOS has NOTHING in this slot,
-            // and the maintainer flagged it as breaking the compact liquid look sitting permanently above the
-            // hero. So on Android it's dismissible-into-the-inbox (restorable) like the calibrating note: a
-            // small × tucks it into Updates so it isn't a fixed fixture between the header and the hero.
-            if (selectedDayOffset == 0 && scoreState is ScoreState.CarriedLastNight && !carriedSleepDismissed) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    ScoreStateNote(scoreState)
-                    if (updateStore != null) {
-                        TodayCardDismissButton(
-                            modifier = Modifier.align(Alignment.TopEnd),
-                            onClick = {
-                                dismissTodayCard(
-                                    CARD_CARRIED_SLEEP,
-                                    scoreState.title,
-                                    scoreState.detail,
-                                )
-                            },
-                        )
-                    }
-                }
             }
             // #827: the dismissible calibrating note. Hidden once dismissed into the inbox; a "Restore to
             // Today" tap there flips calibratingDismissed back via the shared restore path above.
@@ -1147,9 +1076,12 @@ fun TodayScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(LIQUID_HERO_RADIUS))
-                .background(LIQUID_HERO_FILL)
-                .border(1.dp, Color.White.copy(alpha = 0.11f), RoundedCornerShape(LIQUID_HERO_RADIUS))
+                // The dark hero CARD floats over the vivid day-scene so the rings + white numbers stay crisp —
+                // the card does the contrast work, not a muted scene (2026-06-23). Mirrors iOS heroSection.
+                .background(
+                    Palette.surfaceBase.copy(alpha = 0.72f),
+                    RoundedCornerShape(Metrics.cardRadius),
+                )
                 .staggeredAppear(1),
         ) {
             ScoreHeroRow(
