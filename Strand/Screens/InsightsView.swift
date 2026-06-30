@@ -33,24 +33,6 @@ private struct InsightsLoadKey: Equatable {
     let dayKey: String
 }
 
-/// #833 (Insights freeze): the snapshot InsightsView.load() builds, parked on the long-lived Repository so a
-/// re-mount (macOS keys the NavigationSplitView detail with `.id`, so every sidebar switch cold-mounts the
-/// screen) can RESTORE it in-memory instead of re-running the full history read on the @MainActor. The exact
-/// twin of Today's `TodayHistoryWideCache` for #849; holds load()'s six computed outputs. Consumed only when
-/// the seq AND the dayKey still match (see `Repository.insightsLoadedSeq` / `insightsLoadedDayKey`).
-struct InsightsLoadCache {
-    let behaviours: [String: Set<String>]
-    let importedQuestions: [String]
-    let dayAnswers: [String: Bool]
-    /// The journal day offset the `dayAnswers` were read for (0 = today, 1 = yesterday, -1 = tomorrow). The
-    /// restore guards on it so a re-mount, which resets `journalDayOffset` to 0, only reuses the cache when
-    /// the cached answers match that reset day , otherwise it falls through to a fresh read (#833).
-    let journalDayOffset: Int
-    let outcomeByKey: [String: [String: Double]]
-    let seriesByKey: [String: [(day: String, value: Double)]]
-    let activityCosts: [ActivityCost]
-}
-
 struct InsightsView: View {
     @EnvironmentObject var repo: Repository
     /// Deep-link into the v5 "What moves you" hub (the n-of-1 ranked-effect + dose-response surface).
@@ -240,7 +222,7 @@ struct InsightsView: View {
         // #860 item 4: key on the data-refresh seq AND today's day-key, so the journal re-loads both on a
         // data change and the moment the calendar day rolls over (driven by the foreground/appear refresh
         // of `currentDayKey` below), so yesterday's answers leave "Today" and the new day starts fresh.
-        .task(id: InsightsLoadKey(seq: repo.refreshSeq, dayKey: currentDayKey)) { await load(allowCache: true) }
+        .task(id: InsightsLoadKey(seq: repo.refreshSeq, dayKey: currentDayKey)) { await load() }
         // Recompute the cached ranking only when the outcome selection changes.
         // (behaviours / outcomeByKey change only at load, which calls
         //  recomputeRanked() directly, so keying on `outcome` is sufficient.)
