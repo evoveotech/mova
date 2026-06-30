@@ -295,7 +295,7 @@ struct TodayView: View {
     /// Reduce Motion gates the Today HR reset animation (the pinch/pan frames are never animated).
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    // Day navigation, 0 = today (the logical day), 1 = yesterday, … The DayNavBar chevrons and date
+    // Day navigation — 0 = today (the logical day), 1 = yesterday, … The DayNavBar chevrons and date
     // jump drive this, and every day-scoped read-out (hero synthesis, the Key-Metrics tiles, the HR
     // trend and Rest score) resolves to the selected day instead of always showing today. Mirrors the
     // Android TodayScreen.selectedDayOffset. Loads re-run when this changes (see .task(id:)).
@@ -2825,30 +2825,6 @@ struct TodayView: View {
                 // to chartHeight, so an in-card hint would be squashed; the Deep Timeline places its hint
                 // outside the card for the same reason).
                 hrZoomHint
-            }
-        } else {
-            // #863: an empty / single-bucket day. A calibrating 4.0 banks HR slowly, so an empty curve early
-            // on isn't a fault , say so explicitly instead of leaving a blank where the chart was (which read
-            // as the graph freezing). We don't silently swap in another day's curve here; the honest empty
-            // state is the parity-matched fix. Mirrors the Android HeartRateTrendCard empty branch.
-            VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-                SectionHeader("Heart Rate", overline: "\(selectedDayOverline)")
-                ChartCard(
-                    title: "Beats per minute",
-                    subtitle: selectedDayOffset == 0
-                        ? "Calibrating , no heart rate banked yet today"
-                        : "No heart rate for this day",
-                    trailing: nil,
-                    tint: StrandPalette.metricRose
-                ) {
-                    Text(selectedDayOffset == 0
-                        ? "Your curve fills in as the strap offloads its history."
-                        : "Step back to a day the strap was worn.")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .multilineTextAlignment(.center)
-                }
             }
         } else {
             // #863: an empty / single-bucket day. A calibrating 4.0 banks HR slowly, so an empty curve early
