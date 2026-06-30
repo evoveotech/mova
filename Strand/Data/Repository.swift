@@ -533,6 +533,21 @@ final class Repository: ObservableObject {
     /// instead of re-running the heavy reload. Paired with `todayHistoryWideLoadedSeq`. Not @Published.
     var todayHistoryWideCache: TodayHistoryWideCache?
 
+    /// #833 (Insights freeze): macOS destroys + cold-mounts the NavigationSplitView detail on every sidebar
+    /// switch (RootView keys it with `.id`), so InsightsView's `@State` is torn down each time and its
+    /// `load()` re-read full history off the @MainActor on every visit. Mirroring Today's #849 marker, this
+    /// is the `refreshSeq` value at which Insights last ran its heavy load. Lives HERE on the long-lived
+    /// Repository so it SURVIVES the re-mount; `-1` = never loaded this launch, so the first load always runs.
+    /// Not @Published (pure load-bookkeeping, never drives the UI).
+    var insightsLoadedSeq = -1
+    /// #833: the dayKey Insights last loaded for, paired with `insightsLoadedSeq`. A day rollover (the journal
+    /// chips re-key on it) must still re-load even at an unchanged `refreshSeq`, so the cache only short-
+    /// circuits when BOTH the seq AND this dayKey match the current load. Not @Published.
+    var insightsLoadedDayKey = ""
+    /// #833: the computed dictionaries + activity costs InsightsView.load() last built, so a same-seq re-mount
+    /// RESTORES them in-memory (no store queries) instead of re-running the heavy load. Not @Published.
+    var insightsCache: InsightsLoadCache?
+
     func refresh(days nDays: Int = 4000) async {
         guard let store = await ensureStore() else { return }
         refreshGen &+= 1
@@ -1747,13 +1762,7 @@ final class Repository: ObservableObject {
         for (i, row) in rows.enumerated() {
             let cls = WorkoutSource.classify(row.source)
             let strapNative = cls == .manual || cls == .detected
-            // #961: a strap-native row whose Effort (strain) is nil is ALSO eligible even when its avgHr is
-            // already present, so a session that ended with an HR but no strain (sparse live HR at save)
-            // still gets its Effort backfilled once the strap trace covers the window. Needs the injected
-            // profile; without it the strain fill is skipped and eligibility is unchanged from before.
-            let needsStrainFill = strapNative && row.strain == nil && strainProfile != nil
-            guard row.endTs > row.startTs, budget > 0,
-                  strapNative || row.avgHr == nil || needsStrainFill else { continue }
+            guard row.endTs > row.startTs, budget > 0, strapNative || row.avgHr == nil else { continue }
             budget -= 1
             eligibleIndices.append(i)
         }
@@ -1763,22 +1772,13 @@ final class Repository: ObservableObject {
         // `WorkoutRow` build out of the group means only Sendable scalars cross the task boundary; the row is
         // rebuilt on the main actor in Phase 3. The samples are the very ones the graph + zones + effort use
         // (strap deviceId, COALESCEd PPG fallback). Keyed by row index so reassembly stays in original order.
-        // #961: capture the injected profile ONCE (a Sendable scalar pair) so each child task can compute a
-        // backfill strain off the main actor. nil ⇒ no fill, and the strain slot always comes back nil.
-        let strainProfile = self.strainProfile
-        var reduced: [Int: (avg: Int, peak: Int, strain: Double?)] = [:]
+        var reduced: [Int: (avg: Int, peak: Int)] = [:]
         for chunkStart in stride(from: 0, to: eligibleIndices.count, by: readChunk) {
             let chunk = eligibleIndices[chunkStart..<min(chunkStart + readChunk, eligibleIndices.count)]
-            await withTaskGroup(of: (index: Int, avg: Int, peak: Int, strain: Double?)?.self) { group in
+            await withTaskGroup(of: (index: Int, avg: Int, peak: Int)?.self) { group in
                 for idx in chunk {
                     let startTs = rows[idx].startTs
                     let endTs = rows[idx].endTs
-                    // Only strap-native rows still missing a strain get one computed (the fill target); an
-                    // imported row, or one that already has a strain, returns nil for the slot and keeps its
-                    // own. Resolve this on the main actor (WorkoutSource.classify) and capture the plain Bool,
-                    // so the child task crosses only Sendable scalars.
-                    let cls = WorkoutSource.classify(rows[idx].source)
-                    let wantStrain = (cls == .manual || cls == .detected) && rows[idx].strain == nil
                     group.addTask { [deviceId] in
                         let samples = (try? await store.hrSamples(deviceId: deviceId,
                                                                   from: startTs, to: endTs,
@@ -1786,20 +1786,11 @@ final class Repository: ObservableObject {
                         guard samples.count >= minSamples else { return nil }
                         // Sum + max over up to 8000 ints , off the @MainActor (the freeze fix).
                         let (avg, peak) = Repository.reduceWorkoutHr(samples)
-                        // #961: recompute Effort from the SAME samples the graph/zones use, off-main. Uses the
-                        // app's StrainScorer with the injected HRmax + sex so it matches endWorkout's own score;
-                        // StrainScorer returns nil on a still-too-thin window (never a fabricated number).
-                        let strain: Double?
-                        if wantStrain, let p = strainProfile {
-                            strain = StrainScorer.strain(samples, maxHR: p.hrMax, sex: p.sex)
-                        } else {
-                            strain = nil
-                        }
-                        return (index: idx, avg: avg, peak: peak, strain: strain)
+                        return (index: idx, avg: avg, peak: peak)
                     }
                 }
                 for await result in group {
-                    if let r = result { reduced[r.index] = (avg: r.avg, peak: r.peak, strain: r.strain) }
+                    if let r = result { reduced[r.index] = (avg: r.avg, peak: r.peak) }
                 }
             }
         }
@@ -1812,13 +1803,9 @@ final class Repository: ObservableObject {
             let cls = WorkoutSource.classify(row.source)
             let strapNative = cls == .manual || cls == .detected
             let newMax = strapNative ? r.peak : (row.maxHr ?? r.peak)
-            // #961: FILL a nil Effort from the recomputed strain (never override a stored one). Display-only,
-            // like the avg/max reconcile , the workout-PK upsert would wipe it, and the backend rescore
-            // persists the durable value on the next analyze tick.
-            let newStrain = row.strain ?? r.strain
             return WorkoutRow(startTs: row.startTs, endTs: row.endTs, sport: row.sport,
                               source: row.source, durationS: row.durationS, energyKcal: row.energyKcal,
-                              avgHr: r.avg, maxHr: newMax, strain: newStrain, distanceM: row.distanceM,
+                              avgHr: r.avg, maxHr: newMax, strain: row.strain, distanceM: row.distanceM,
                               zonesJSON: row.zonesJSON, notes: row.notes)
         }
     }
