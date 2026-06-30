@@ -237,21 +237,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.StressContent(
 
 // MARK: - Liquid hero tokens (the liquid restyle)
 //
-// The hero card the stress vessel floats on, ported from the iOS liquid heroCard. `LIQUID_HERO_FILL` is a
-// translucent near-black (mock rgba(13,14,20,.80)) so it floats over the day-of-sky; the vessel + white
-// count-up number read crisp on it. Radius 26 + a white@0.11 hairline give the frosted-glass edge. Same
-// numbers as the Today pilot's hero card.
-private val LIQUID_HERO_FILL: Color = Color(red = 13f / 255f, green = 14f / 255f, blue = 20f / 255f, alpha = 0.80f)
-private val LIQUID_HERO_RADIUS = 26.dp
-
-// MARK: - 1 · Hero — the liquid stress VESSEL (the flat PipBar is gone)
-//
-// The liquid restyle: the headline 0–3 read is now a band-tinted [LiquidVessel] filling to score/3, with
-// the count-up value rolled up over it in white (the same HeroScoreVessel idiom as the liquid Today). The
-// band word + StatePill + the one plain-English line ride beside / under it. The score, band, tints
-// (StressRamp: calm blue → steady green → tense amber) and the explanation are UNCHANGED — only the
-// presentation moved from the flat PipBar to the sloshing vessel. The card wrapper is the liquid frosted
-// translucent-black hero surface so the vessel + white number stay crisp over the day-of-sky.
+// Design call mirrored from iOS: "remove the needle, it's not needed" + "straight
+// horizontal bars that almost count up separated by pips". So the hero reads as one clean
+// WHOOP-style block — a big WHITE CountUpText value with "of 3" + the band word beside it,
+// over a PipBar on the 0…3 scale tinted by the live stress band (calm blue → steady green →
+// tense amber). The SYNTHESIS number stays textPrimary (white), never the band colour.
 
 @Composable
 private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
