@@ -337,9 +337,6 @@ struct AddDeviceWizard: View {
             typeRow(.garmin, icon: "applewatch",
                     title: "Garmin watch",
                     subtitle: "Uses the watch's Broadcast Heart Rate. We'll show you how.")
-            typeRow(.oura, icon: "circle.circle",
-                    title: "Oura ring",
-                    subtitle: "Take over your ring locally. Beta. This replaces the Oura app.")
 
             whoopFirstNote
         }
