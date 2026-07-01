@@ -84,7 +84,15 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -4019,6 +4027,23 @@ private fun HeartRateTrendCard(
     val min = bpm.min().roundToInt()
     val max = bpm.max().roundToInt()
     val avg = bpm.average().roundToInt()
+
+    // #829 - the RENDERED subset: the zoom window narrows which of the loaded buckets draw (the gesture
+    // handler only commits windows keeping >= 2 buckets, and the full-buckets fallback covers a same-day
+    // reload reshaping the data underneath an open window, so the curve always stays drawable). Bounds =
+    // the loaded day's bucket extent, the same full view the un-zoomed chart renders.
+    val zoomBounds = buckets.first().bucket..buckets.last().bucket
+    val visBuckets = remember(buckets, hrZoom) {
+        val sub = hrZoom?.let { w -> buckets.filter { it.bucket in w } } ?: buckets
+        if (sub.size >= 2) sub else buckets
+    }
+    val visBpm = remember(visBuckets) { visBuckets.map { it.avgBpm } }
+    // The left y-rail tracks the RENDERED window (LineChart normalises to what it draws, the Deep
+    // Timeline idiom), so a zoomed curve keeps honest max/avg/min beside it; the footer Min/Avg/Max row
+    // below stays the full-day read, mirroring the iOS footer.
+    val visMax = visBpm.max().roundToInt()
+    val visAvg = visBpm.average().roundToInt()
+    val visMin = visBpm.min().roundToInt()
 
     SectionHeader("Heart Rate", overline = selectedLabel)
     NoopCard {
