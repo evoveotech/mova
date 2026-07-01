@@ -189,16 +189,16 @@ enum DataBackup {
     static func writeBackup(checkpoint: @escaping () async -> Bool, to dest: URL) async -> BackupResult {
         let dbPath: String
         do { dbPath = try StorePaths.defaultDatabasePath() }
-        catch { return .failure("Couldn't locate the NOOP database. \(error.localizedDescription)") }
+        catch { return .failure(String(localized: "Couldn't locate the NOOP database. \(error.localizedDescription)")) }
 
         let dbURL = URL(fileURLWithPath: dbPath)
         guard FileManager.default.fileExists(atPath: dbPath) else {
-            return .failure("There's no NOOP data to export yet.")
+            return .failure(String(localized: "There's no NOOP data to export yet."))
         }
         // Flush the WAL into the single file (same requirement as the interactive export: a single-file
         // ZIP has no sidecar fallback, so committed pages still in the WAL would otherwise be absent).
         guard await checkpoint() else {
-            return .failure("Couldn't safely back up right now. Recent changes are still in the write-ahead log.")
+            return .failure(String(localized: "Couldn't safely back up right now. Recent changes are still in the write-ahead log."))
         }
         do {
             let fm = FileManager.default
@@ -206,7 +206,7 @@ enum DataBackup {
             try writeBackupZip(dbURL: dbURL, to: dest)
             return .exported(dest)
         } catch {
-            return .failure("Backup failed: \(error.localizedDescription)")
+            return .failure(String(localized: "Backup failed: \(error.localizedDescription)"))
         }
     }
 
@@ -273,7 +273,7 @@ enum DataBackup {
     static func restore(from pickedSource: URL) -> BackupResult {
         let dbPath: String
         do { dbPath = try StorePaths.defaultDatabasePath() }
-        catch { return .failure("Couldn't locate the NOOP database. \(error.localizedDescription)") }
+        catch { return .failure(String(localized: "Couldn't locate the NOOP database. \(error.localizedDescription)")) }
         return restore(from: pickedSource, toDatabaseAt: dbPath)
     }
 
@@ -367,19 +367,6 @@ enum DataBackup {
                     try? fm.copyItem(at: sidecar, to: dbURL)
                 }
                 return .failure(String(localized: "Import failed. Your existing data was kept. \(error.localizedDescription)"))
-            }
-
-            // #1000: re-apply the backup's whitelisted profile/display settings (weight, height, age,
-            // sex, HR-max override, unit prefs) — but only NOW, after the DB swap landed. A failed or
-            // rolled-back restore returns above and never touches settings. Legacy single-entry ZIPs
-            // and plain-SQLite backups have no `settings.json` (extractedDir nil / entry absent) and
-            // restore exactly as before — no settings, no error. A malformed settings entry degrades
-            // to "fewer keys applied" inside BackupSettings.decode; it can never fail the restore.
-            if let extractedDir {
-                let settingsURL = extractedDir.appendingPathComponent(BackupSettings.entryName)
-                if let data = try? Data(contentsOf: settingsURL) {
-                    BackupSettings.apply(BackupSettings.decode(data), to: settingsDefaults)
-                }
             }
             return .imported(sidecar: sidecar)
         } catch {
