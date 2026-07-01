@@ -558,15 +558,14 @@ struct WorkoutsView: View {
     private func rangeCaption(rows: [WorkoutRow], effectiveRange: Range, fellBack: Bool) -> String {
         guard loaded, !allRows.isEmpty else { return "—" }
         let n = rows.count
-        let suffix = filter.isActive ? String(localized: " · filtered") : ""
         if fellBack {
-            return (n == 1
+            return n == 1
                 ? String(localized: "1 session · sparse, widened to \(effectiveRange.caption)")
-                : String(localized: "\(n) sessions · sparse, widened to \(effectiveRange.caption)")) + suffix
+                : String(localized: "\(n) sessions · sparse, widened to \(effectiveRange.caption)")
         }
-        return (n == 1
+        return n == 1
             ? String(localized: "1 session · \(effectiveRange.caption)")
-            : String(localized: "\(n) sessions · \(effectiveRange.caption)")) + suffix
+            : String(localized: "\(n) sessions · \(effectiveRange.caption)")
     }
 
     /// Pick the tightest range that still holds ≥2 sessions; otherwise show All.
@@ -897,13 +896,9 @@ struct WorkoutsView: View {
 
     private func sessionsSection(rows: [WorkoutRow]) -> some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            HStack(alignment: .firstTextBaseline) {
-                SectionHeader("All Sessions",
-                              overline: "Log",
-                              trailing: String(localized: "\(rows.count) total"))
-                selectPill(rows: rows)
-            }
-            if selectionMode { selectionToolbar(rows: rows) }
+            SectionHeader("All Sessions",
+                          overline: "Log",
+                          trailing: String(localized: "\(rows.count) total"))
             NoopCard(padding: 0) {
                 // The fixed-width columns total well over an iPhone's width (more so since #796 added the
                 // EFFORT column) so on iOS the table scrolls horizontally instead of clipping the SPORT /
@@ -1053,16 +1048,16 @@ struct WorkoutsView: View {
 
     private var sessionHeaderRow: some View {
         HStack(spacing: 0) {
-            colHeader("DATE", width: ColWidth.date, align: .leading)
-            colHeader("SPORT", width: ColWidth.sport, align: .leading)
-            colHeader("DUR", width: ColWidth.duration, align: .trailing)
-            colHeader("AVG HR", width: ColWidth.hr, align: .trailing)
-            colHeader("KCAL", width: ColWidth.kcal, align: .trailing)
-            colHeader("DIST", width: ColWidth.dist, align: .trailing)
+            colHeader(String(localized: "DATE"), width: ColWidth.date, align: .leading)
+            colHeader(String(localized: "SPORT"), width: ColWidth.sport, align: .leading)
+            colHeader(String(localized: "DUR"), width: ColWidth.duration, align: .trailing)
+            colHeader(String(localized: "AVG HR"), width: ColWidth.hr, align: .trailing)
+            colHeader(String(localized: "KCAL"), width: ColWidth.kcal, align: .trailing)
+            colHeader(String(localized: "DIST"), width: ColWidth.dist, align: .trailing)
             // #796 - per-session Effort (the stored 0-100 strain this workout contributed to the day),
             // shown on the user's selected Effort scale. Same value the Effort ring and the detail's
             // Effort card read, surfaced per row so each session's effort is visible without opening it.
-            colHeader("EFFORT", width: ColWidth.effort, align: .trailing)
+            colHeader(String(localized: "EFFORT"), width: ColWidth.effort, align: .trailing)
             Spacer(minLength: 0)
             colHeader(String(localized: "SOURCE"), width: ColWidth.source, align: .trailing)
             // Empty header over the per-row "•••" actions menu column (keeps SOURCE aligned).
@@ -1477,13 +1472,6 @@ struct WorkoutsView: View {
         let m = (total % 3600) / 60
         if h > 0 { return String(localized: "\(h)h \(m)m") }
         return String(localized: "\(m)m")
-    }
-
-    /// #64: the duration label, or nil when there's no duration to show — so the compact row's summary
-    /// line can omit the field entirely rather than printing a bare "–".
-    private func durationLabelOrNil(_ s: Double?) -> String? {
-        guard let s, s > 0 else { return nil }
-        return durationLabel(s)
     }
 
     private func distanceLabel(_ m: Double?) -> String {
