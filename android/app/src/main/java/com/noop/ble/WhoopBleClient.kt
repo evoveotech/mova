@@ -831,21 +831,6 @@ class WhoopBleClient(
         const val AUTO_CONTINUE_FUTURE_SKEW_SECONDS = 48L * 3600L
 
         /**
-         * #1012: is the strap-reported "newest banked record" FUTURE-dated beyond the skew allowance —
-         * more than [futureSkewSeconds] past the wall clock? The strap's clock is then almost certainly
-         * set in the future (#928), so its range answer AND its freshly-persisted rows are untrustworthy
-         * as backlog evidence. Pure, and shared between [shouldAutoContinue] (it gates 2a AND 2b) and the
-         * call site's honest stop log so the two can never disagree on the reason. null ⇒ false: an
-         * unanswered range is UNKNOWN, not future-dated, and 2b's stale-epoch rescue (#451) still applies
-         * to it. Mirrors the Swift `BackfillContinuation.isFutureDatedNewest`.
-         */
-        fun isFutureDatedNewest(
-            strapNewestTs: Long?,
-            wallNowUnix: Long,
-            futureSkewSeconds: Long = AUTO_CONTINUE_FUTURE_SKEW_SECONDS,
-        ): Boolean = strapNewestTs != null && strapNewestTs > wallNowUnix + futureSkewSeconds
-
-        /**
          * Decides whether a backfill session that ended on the 60s IDLE cap (NOT a true HISTORY_COMPLETE)
          * should immediately re-kick another offload instead of tearing down to wait the 900s periodic
          * floor (#364). The strap offloads OLDEST-first at ~60s/session with no auto-continue, so on a
@@ -891,9 +876,9 @@ class WhoopBleClient(
             // #928: a strap clock set in the FUTURE makes "newest" read ahead of ANY real frontier, so 2a
             // would report backlog forever and drive up to the full cap in EMPTY offloads on every
             // connect. A newest more than [futureSkewSeconds] past [wallNowUnix] (the REAL wall clock,
-            // passed in so the predicate stays pure) is implausible: exclude it from 2a.
-            val futureDated = isFutureDatedNewest(strapNewestTs, wallNowUnix, futureSkewSeconds)
-            val newest = strapNewestTs?.takeIf { !futureDated }
+            // passed in so the predicate stays pure) is implausible: exclude it (treat the range as
+            // unknown) so only demonstrated progress (2b, real rows) can continue the drain.
+            val newest = strapNewestTs?.takeIf { it <= wallNowUnix + futureSkewSeconds }
             val frontier = ourFrontierTs
             // 2a: strap reports newer data than we hold — reliable WHEN its clock epoch is sane.
             if (newest != null && frontier != null && (newest - frontier) > behindGapSeconds) return true
@@ -3818,19 +3803,6 @@ class WhoopBleClient(
      * the want is remembered and the post-bond branch arms it. Port of `BLEManager.reconcileRealtime`.
      */
     private fun reconcileRealtime() {
-        // Confine to the GATT looper (main), exactly like [drainWriteQueue]/[drainCccdQueue]. This does an
-        // order-sensitive check-then-set on [realtimeArmed] and is reachable from ViewModel callers
-        // (startRealtime / stopRealtime / setKeepStreamForData) as well as the main-looper keep-alive tick
-        // and post-bond arm. Every caller runs on Main today, so this is a no-op pass-through — but it makes
-        // the battery-critical stream toggle self-enforcing: a future off-main caller is deferred onto the
-        // looper instead of silently racing the keep-alive tick on [realtimeArmed]. iOS gets this for free
-        // via @MainActor isolation on BLEManager; Kotlin has no compile-time actor, so the confinement is
-        // enforced at runtime here. The deferred re-run re-derives `want` from the fresh flags, so it
-        // reconciles against the latest state.
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            handler.post { reconcileRealtime() }
-            return
-        }
         val want = screenWantsRealtime || continuousCaptureWantsNow()
         wantsRealtime = want   // the keep-alive + post-bond arm-on-connect read this derived value
         if (want == realtimeArmed) return                          // no edge — nothing to send
@@ -4620,7 +4592,7 @@ class WhoopBleClient(
                     stillConnected = stillConnected,
                     strapNewestTs = newest,
                     ourFrontierTs = frontier,
-                    wallNowUnix = wallNow,
+                    wallNowUnix = System.currentTimeMillis() / 1000L,   // #928: real wall clock, at decision time
                     lastTrimAdvanced = trimAdvanced,
                     consecutiveCount = count,
                     rowsPersistedThisSession = rowsPersisted,
