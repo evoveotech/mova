@@ -1207,6 +1207,52 @@ class WhoopRepository(private val dao: WhoopDao) {
         }
 
         /**
+         * Merge HR sample lists (the active-id ∪ canonical "my-whoop" union) into one time-ordered
+         * stream, deduped by ts with the FIRST list (the active strap) winning on a tie. Kotlin twin of
+         * the Swift Repository.hrSamples(from:to:) union body. A single-id read (single-WHOOP install)
+         * returns that list untouched, so the union is byte-identical there. (#908 / SPINE #814.)
+         */
+        internal fun mergeHrByTs(lists: List<List<HrSample>>): List<HrSample> {
+            if (lists.size == 1) return lists[0]
+            val byTs = LinkedHashMap<Long, HrSample>()
+            for (list in lists) for (s in list) byTs.putIfAbsent(s.ts, s)
+            return byTs.values.sortedBy { it.ts }
+        }
+
+        /**
+         * Merge HR bucket lists (the active-id ∪ canonical union) into one time-ordered stream, deduped
+         * by bucket start with the FIRST list (the active strap) winning on a tie. Kotlin twin of the
+         * Swift Repository.hrBuckets(from:to:) union body. Single-id ⇒ byte-identical. (#908 / SPINE #814.)
+         */
+        internal fun mergeHrBucketsByStart(lists: List<List<HrBucket>>): List<HrBucket> {
+            if (lists.size == 1) return lists[0]
+            val byStart = LinkedHashMap<Long, HrBucket>()
+            for (list in lists) for (b in list) byStart.putIfAbsent(b.bucket, b)
+            return byStart.values.sortedBy { it.bucket }
+        }
+
+        /**
+         * Pure pick of the latest classed @63 activity across the union's per-id step-sample lists: the
+         * non-null [com.noop.data.StepSample.activityClass] on the greatest-ts sample, resolving a ts tie in
+         * favour of the FIRST list (the active strap, mirroring the union's active-wins rule). Kotlin twin of
+         * the Swift Repository.latestActivityClass. A single non-empty list reduces to "last non-null class in
+         * that list"; an empty union returns null (no icon). (#908 family / #316.)
+         */
+        internal fun latestActivityClass(lists: List<List<StepSample>>): Int? {
+            var bestTs = Long.MIN_VALUE
+            var bestClass: Int? = null
+            for (list in lists) for (s in list) {
+                // Strict > keeps the FIRST list's sample on an exact ts tie: earlier lists are scanned first,
+                // so a later list's equal-ts sample never overwrites the active strap's.
+                if (s.activityClass != null && s.ts > bestTs) {
+                    bestTs = s.ts
+                    bestClass = s.activityClass
+                }
+            }
+            return bestClass
+        }
+
+        /**
          * Imported daily rows win per day; computed rows fill the days the import doesn't
          * cover. Returns oldest→newest by day string (lexicographic = chronological for
          * YYYY-MM-DD). Port of macOS Repository.mergeDaily.
