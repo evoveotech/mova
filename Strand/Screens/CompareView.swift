@@ -399,8 +399,8 @@ struct CompareView: View {
             ChartCard(
                 title: "Normalized overlay",
                 subtitle: anyWidened
-                    ? String(localized: "Min-max normalized · sparse series widened past \(range.phrase) · \(inspectHint)")
-                    : String(localized: "Each line min-max normalized within \(range.phrase) · \(inspectHint)"),
+                    ? String(localized: "Min–max normalized · sparse series widened past \(range.phrase) · \(inspectHint)")
+                    : String(localized: "Each line min–max normalized within \(range.phrase) · \(inspectHint)"),
                 trailing: String(localized: "\(nonEmpty.count) series"),
                 // Anchor the overlay card to the brand-green chrome world; each line keeps its own
                 // categorical series colour so the lines stay distinguishable against the wash.
