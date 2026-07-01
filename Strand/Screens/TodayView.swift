@@ -580,8 +580,10 @@ struct TodayView: View {
     /// reads "Latest sleep · <date>" so a weeks-old import is never surfaced as "Last night". Shared by every
     /// carried recovery read-out so the prior-day provenance reads identically. Mirror EXACTLY in Kotlin.
     static func carriedCaption(priorDayKey: String, todayKey: String) -> String {
-        let prefix = isCarryStale(priorDayKey: priorDayKey, todayKey: todayKey) ? "Latest sleep" : "Last night"
-        return "\(prefix) · \(lastChargeDateFmt(priorDayKey))"
+        let date = lastChargeDateFmt(priorDayKey)
+        return isCarryStale(priorDayKey: priorDayKey, todayKey: todayKey)
+            ? String(localized: "Latest sleep · \(date)")
+            : String(localized: "Last night · \(date)")
     }
 
     /// Instance convenience over the pure `carriedCaption`. `selectedDayKey` is today's logical-day key in
@@ -649,10 +651,10 @@ struct TodayView: View {
     /// shows no readiness word, matching the old card hiding itself). Mirror EXACTLY in Kotlin.
     static func readinessWord(_ level: ReadinessEngine.Level) -> String? {
         switch level {
-        case .primed:       return "Push"
-        case .balanced:     return "Maintain"
-        case .strained:     return "Rest"
-        case .rundown:      return "Rest"
+        case .primed:       return String(localized: "Push")
+        case .balanced:     return String(localized: "Maintain")
+        case .strained:     return String(localized: "Rest")
+        case .rundown:      return String(localized: "Rest")
         case .insufficient: return nil
         }
     }
@@ -1688,8 +1690,8 @@ struct TodayView: View {
                         todayCardDismissButton {
                             dismissTodayCard(
                                 id: "calibratingBaseline",
-                                title: "Building your baseline",
-                                message: "Charge, Effort and Rest become personal after a few nights of wear."
+                                title: String(localized: "Building your baseline"),
+                                message: String(localized: "Charge, Effort and Rest become personal after a few nights of wear.")
                             )
                         }
                     }
@@ -1706,7 +1708,7 @@ struct TodayView: View {
     private func chargeCalibrationCountdown(banked: Int) -> some View {
         let remaining = max(1, Baselines.minNightsSeed - banked)
         let countdown = ChargeBreakdownFormat.calibrationCountdown(nightsRemaining: remaining)
-        let unlock = ChargeBreakdownFormat.calibrationUnlockCopy(scoreName: "Charge")
+        let unlock = ChargeBreakdownFormat.calibrationUnlockCopy(scoreName: String(localized: "Charge"))
         let progress = ChargeBreakdownFormat.calibrationProgress(banked: banked, seed: Baselines.minNightsSeed)
         NoopCard(padding: 14, tint: StrandPalette.chargeColor) {
             HStack(alignment: .top, spacing: 12) {
@@ -2828,7 +2830,7 @@ struct TodayView: View {
                         // points at full resolution while zoomed.
                         zoomDomain: $hrZoomDomain,
                         zoomBounds: hrAxis,
-                        valueFormat: { "\(Int($0.rounded())) bpm" },
+                        valueFormat: { String(localized: "\(Int($0.rounded())) bpm") },
                         dateFormat: { Self.hrTimeFmt.string(from: $0) }
                     )
                     // #829 follow-up: publish the chart's frame (in the shared day-swipe space) so the
@@ -2864,8 +2866,8 @@ struct TodayView: View {
                 ChartCard(
                     title: "Beats per minute",
                     subtitle: selectedDayOffset == 0
-                        ? "Calibrating , no heart rate banked yet today"
-                        : "No heart rate for this day",
+                        ? String(localized: "Calibrating, no heart rate banked yet today")
+                        : String(localized: "No heart rate for this day"),
                     trailing: nil,
                     tint: StrandPalette.metricRose
                 ) {
@@ -3254,9 +3256,9 @@ struct TodayView: View {
                 // An estimated day reads "est." plus the calibration STATUS (k / days / confidence) so a
                 // frozen-looking estimate self-explains (#760/#792); a not-yet-calibrated day says how many
                 // more phone-counted days are needed (so a blank tile is never silently unexplained, #589).
-                caption: realSteps != nil ? "today"
+                caption: realSteps != nil ? String(localized: "today")
                     : (estSteps != nil ? stepsEstimateCaption
-                       : (needsCalibration ? stepsCalibrationCaption : "today")),
+                       : (needsCalibration ? stepsCalibrationCaption : String(localized: "today"))),
                 accent: (realSteps != nil || estSteps != nil) ? StrandPalette.metricCyan : StrandPalette.textPrimary,
                 sparkline: sparks["steps"],
                 sparkColor: StrandPalette.metricCyan,
@@ -3351,14 +3353,14 @@ struct TodayView: View {
                             badge: "Whoop",
                             tint: StrandPalette.accent,
                             present: !repo.days.isEmpty,
-                            detail: "\(repo.days.count) days · \(repo.sleeps.count) sleeps"
+                            detail: String(localized: "\(repo.days.count) days · \(repo.sleeps.count) sleeps")
                         )
                         Divider().overlay(StrandPalette.hairline)
                         sourceRow(
                             badge: "Apple Health",
                             tint: StrandPalette.metricCyan,
                             present: !appleDays.isEmpty,
-                            detail: "\(appleDays.count) days · \(workouts.filter { WorkoutSource.isAppleHealth($0.source) }.count) workouts"
+                            detail: String(localized: "\(appleDays.count) days · \(workouts.filter { WorkoutSource.isAppleHealth($0.source) }.count) workouts")
                         )
                         if xiaomiDays > 0 {
                             Divider().overlay(StrandPalette.hairline)
@@ -3366,7 +3368,7 @@ struct TodayView: View {
                                 badge: "Mi Band",
                                 tint: StrandPalette.metricAmber,
                                 present: true,
-                                detail: "\(xiaomiDays) days · \(xiaomiSleeps) sleeps"
+                                detail: String(localized: "\(xiaomiDays) days · \(xiaomiSleeps) sleeps")
                             )
                         }
                         strapBatteryRow
@@ -3420,8 +3422,8 @@ struct TodayView: View {
         if hasWhoop { names.append("WHOOP") }
         if hasApple { names.append("Apple Watch") }
         if hasXiaomi { names.append("Mi Band") }
-        guard !names.isEmpty else { return "No sources yet" }
-        return "Synced from: " + names.joined(separator: ", ")
+        guard !names.isEmpty else { return String(localized: "No sources yet") }
+        return String(localized: "Synced from: \(names.joined(separator: ", "))")
     }
 
     @ViewBuilder
@@ -3490,9 +3492,9 @@ struct TodayView: View {
         let symbol: String
         let label: String
         switch activityClass {
-        case 1:  symbol = "figure.walk"; label = "Walking"
-        case 2:  symbol = "figure.run";  label = "Running"
-        default: symbol = "figure.stand"; label = "Still"   // 0 = still
+        case 1:  symbol = "figure.walk"; label = String(localized: "Walking")
+        case 2:  symbol = "figure.run";  label = String(localized: "Running")
+        default: symbol = "figure.stand"; label = String(localized: "Still")   // 0 = still
         }
         return Image(systemName: symbol)
             .font(.system(size: 12, weight: .regular))
@@ -3534,8 +3536,8 @@ struct TodayView: View {
             : .calibrated(coefficient: profile.stepsCalibrationCoefficient,
                           sampleDays: profile.stepsCalibrationSampleDays,
                           confidence: profile.stepsCalibrationConfidence)
-        guard profile.stepsCalibrationCoefficient > 0 else { return "est." }
-        return "est. · \(status.detail)"
+        guard profile.stepsCalibrationCoefficient > 0 else { return String(localized: "est.") }
+        return String(localized: "est. · \(status.detail)")
     }
 
     // MARK: - Loading
@@ -4106,7 +4108,7 @@ struct TodayView: View {
     }
 
     private func ringSupporting(_ d: DailyMetric?) -> String {
-        let hrv = d?.avgHrv.map { String(localized: "\(Int($0.rounded())) ms") } ?? " - ms"
+        let hrv = d?.avgHrv.map { String(localized: "\(Int($0.rounded())) ms") } ?? "— ms"
         let rhr = d?.restingHr.map { "\($0)" } ?? "—"
         return String(localized: "HRV \(hrv) · RHR \(rhr)")
     }
@@ -4317,7 +4319,7 @@ private struct RecordingStatusLight: View {
         }
         .buttonStyle(.plain)
         .disabled(state == nil)
-        .accessibilityLabel(state?.accessibilityText ?? "Recording status, not shown for a past day")
+        .accessibilityLabel(state?.accessibilityText ?? String(localized: "Recording status, not shown for a past day"))
     }
 }
 
@@ -4419,10 +4421,12 @@ private struct StrapBatteryRow: View {
         let hours = est.hoursRemaining
         guard hours.isFinite, hours > 0 else { return nil }
         if hours < 48 {
-            return "~\(Int(hours.rounded()))h left"
+            return String(localized: "~\(Int(hours.rounded()))h left")
         }
         let days = Int((hours / 24).rounded())
-        return "~\(days) day\(days == 1 ? "" : "s") left"
+        return days == 1
+            ? String(localized: "~1 day left")
+            : String(localized: "~\(days) days left")
     }
 
     var body: some View {
@@ -4486,9 +4490,9 @@ enum MetricTileState: Equatable {
         case .scored:                       return nil
         case .calibrating:                  return "Calibrating"
         case .carriedLastNight(let date, let stale):
-            // stringLiteral keeps this a stable, fully-formed key (the date is already substituted) rather
-            // than a "... %@" format key, so the caption is testable + renders the exact same string.
-            return LocalizedStringKey(stringLiteral: stale ? "Latest sleep · \(date)" : "Last night · \(date)")
+            // A LocalizedStringKey literal so the extractor catalogues the "Latest sleep · %@" /
+            // "Last night · %@" format keys; the rendered English string is unchanged.
+            return stale ? "Latest sleep · \(date)" : "Last night · \(date)"
         case .needsStrap:                   return "Needs the strap"
         }
     }
@@ -4499,8 +4503,11 @@ enum MetricTileState: Equatable {
         case .scored:
             return nil
         case .calibrating(let n):
-            // "night(s)" pluralises honestly so a single remaining night doesn't read "1 nights".
-            return "Building your baseline. About \(n) more \(n == 1 ? "night" : "nights") until your scores are personal."
+            // Whole-phrase singular/plural variants, never a stitched "night(s)" fragment, so each
+            // reads as one clean catalog key and still pluralises honestly.
+            return n == 1
+                ? "Building your baseline. About 1 more night until your scores are personal."
+                : "Building your baseline. About \(n) more nights until your scores are personal."
         case .carriedLastNight(_, let stale):
             // A fresh post-rollover carry tells you tonight's score is on its way; a stale carry (an older
             // import, #779) instead explains the number is from that earlier session, not today.
@@ -4518,11 +4525,14 @@ enum MetricTileState: Equatable {
         case .scored:
             return nil
         case .calibrating(let n):
-            return "Calibrating. Building your baseline. About \(n) more \(n == 1 ? "night" : "nights") until your scores are personal."
+            // Whole-string singular/plural variants, one key each, never a stitched tail fragment.
+            return n == 1
+                ? String(localized: "Calibrating. Building your baseline. About 1 more night until your scores are personal.")
+                : String(localized: "Calibrating. Building your baseline. About \(n) more nights until your scores are personal.")
         case .carriedLastNight(let date, let stale):
             return stale
-                ? "Latest sleep, \(date). This is your last scored session. Wear the strap overnight for a fresh score."
-                : "Last night, \(date). Tonight's lands after you sleep with the strap on."
+                ? String(localized: "Latest sleep, \(date). This is your last scored session. Wear the strap overnight for a fresh score.")
+                : String(localized: "Last night, \(date). Tonight's lands after you sleep with the strap on.")
         case .needsStrap:
             return String(localized: "Needs the strap. No data for today. Was your strap worn and connected overnight?")
         }
