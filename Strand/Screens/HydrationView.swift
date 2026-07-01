@@ -92,11 +92,10 @@ struct HydrationView: View {
                     LiquidVessel(value: heroFraction, tint: StrandPalette.accent, animated: true)
                         .frame(width: 184, height: 184)
                     VStack(spacing: 2) {
-                        CountUpText(value: HydrationGoal.litres(fromML: totalML),
-                                    format: { String(format: "%.1f", $0) },
-                                    font: StrandFont.rounded(40, weight: .bold),
-                                    color: StrandPalette.textPrimary)
-                            .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
+                        Text(String(format: "%.1f", HydrationGoal.litres(fromML: totalML)))
+                            .font(StrandFont.rounded(40, weight: .bold))
+                            .foregroundStyle(StrandPalette.textPrimary)
+                            .monospacedDigit()
                         Text(String(localized: "of \(String(format: "%.1f", HydrationGoal.litres(fromML: Double(goalML)))) L"))
                             .font(StrandFont.subhead)
                             .foregroundStyle(StrandPalette.textSecondary)
