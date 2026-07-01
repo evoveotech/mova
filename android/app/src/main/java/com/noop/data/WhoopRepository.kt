@@ -601,15 +601,6 @@ class WhoopRepository(private val dao: WhoopDao) {
         dao.stepSamples(deviceId, from, to, limit)
 
     /**
-     * The strap's OWN band sleep_state samples (#175) in [from, to] as (ts, state) pairs, ascending. Feeds
-     * the Deep Timeline band-state track and the per-session grid the H7 re-onset confirm guard reads. Empty
-     * when the strap never reported it (a WHOOP 4.0, or a not-yet-offloaded window). Swift `sleepStateSamples`.
-     */
-    suspend fun sleepStateSamples(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT):
-        List<SleepStateRow> =
-        dao.sleepStateSamples(deviceId, from, to, limit).map { SleepStateRow(it.ts, it.state) }
-
-    /**
      * The latest (greatest-ts) non-null @63 activity class over [from, to], read across the active strap ∪
      * canonical "my-whoop" union ([importedSourceIds]), for the Steps tile icon (#316 / @63). Kotlin twin of
      * the Swift Repository.stepActivityClassLatest(from:to:). #908 family: a re-added strap banks its LIVE step
@@ -1436,6 +1427,52 @@ class WhoopRepository(private val dao: WhoopDao) {
             // First list wins: only fill a day a later (lower-precedence) list covers and an earlier one didn't.
             for (list in lists) for (d in list) byDay.putIfAbsent(d.day, d)
             return byDay.values.toList()
+        }
+
+        /**
+         * Merge HR sample lists (the active-id ∪ canonical "my-whoop" union) into one time-ordered
+         * stream, deduped by ts with the FIRST list (the active strap) winning on a tie. Kotlin twin of
+         * the Swift Repository.hrSamples(from:to:) union body. A single-id read (single-WHOOP install)
+         * returns that list untouched, so the union is byte-identical there. (#908 / SPINE #814.)
+         */
+        internal fun mergeHrByTs(lists: List<List<HrSample>>): List<HrSample> {
+            if (lists.size == 1) return lists[0]
+            val byTs = LinkedHashMap<Long, HrSample>()
+            for (list in lists) for (s in list) byTs.putIfAbsent(s.ts, s)
+            return byTs.values.sortedBy { it.ts }
+        }
+
+        /**
+         * Merge HR bucket lists (the active-id ∪ canonical union) into one time-ordered stream, deduped
+         * by bucket start with the FIRST list (the active strap) winning on a tie. Kotlin twin of the
+         * Swift Repository.hrBuckets(from:to:) union body. Single-id ⇒ byte-identical. (#908 / SPINE #814.)
+         */
+        internal fun mergeHrBucketsByStart(lists: List<List<HrBucket>>): List<HrBucket> {
+            if (lists.size == 1) return lists[0]
+            val byStart = LinkedHashMap<Long, HrBucket>()
+            for (list in lists) for (b in list) byStart.putIfAbsent(b.bucket, b)
+            return byStart.values.sortedBy { it.bucket }
+        }
+
+        /**
+         * Pure pick of the latest classed @63 activity across the union's per-id step-sample lists: the
+         * non-null [com.noop.data.StepSample.activityClass] on the greatest-ts sample, resolving a ts tie in
+         * favour of the FIRST list (the active strap, mirroring the union's active-wins rule). Kotlin twin of
+         * the Swift Repository.latestActivityClass. A single non-empty list reduces to "last non-null class in
+         * that list"; an empty union returns null (no icon). (#908 family / #316.)
+         */
+        internal fun latestActivityClass(lists: List<List<StepSample>>): Int? {
+            var bestTs = Long.MIN_VALUE
+            var bestClass: Int? = null
+            for (list in lists) for (s in list) {
+                // Strict > keeps the FIRST list's sample on an exact ts tie: earlier lists are scanned first,
+                // so a later list's equal-ts sample never overwrites the active strap's.
+                if (s.activityClass != null && s.ts > bestTs) {
+                    bestTs = s.ts
+                    bestClass = s.activityClass
+                }
+            }
+            return bestClass
         }
 
         /**
