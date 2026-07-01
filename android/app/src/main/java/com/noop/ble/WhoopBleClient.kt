@@ -1957,6 +1957,30 @@ class WhoopBleClient(
     }
 
     /**
+     * One-shot user buzz (#921): the on-device-confirmed "vibrate the strap now" sequence, the twin
+     * of Swift `BLEManager.buzzStrapOnce()`. RUN_HAPTICS_PATTERN(79) with `[patternId=2, loops=3,
+     * 0, 0, 0]` followed by RUN_ALARM(68) `[0x01]` as a belt-and-suspenders; a bare pattern write is
+     * exactly what a WHOOP 4.0 was reported ignoring on the iOS shortcut path, and the Live-screen
+     * Buzz button used the same bare write here.
+     *
+     * Both writes are ACKNOWLEDGED (withResponse = true): a busy link can silently drop a
+     * without-response write, which logs the command with no vibration.
+     *
+     * 5/MG: [send] remaps cmd 79 to the maverick 0x13 notify buzz (hardware-confirmed), but the
+     * Android 5/MG allow-list does NOT include RUN_ALARM, so the follow-up is WHOOP 4.0 only here.
+     * That gate is intentional and unchanged; the maverick buzz alone is the confirmed 5/MG one-shot.
+     */
+    fun buzzStrapOnce() {
+        send(CommandNumber.RUN_HAPTICS_PATTERN, byteArrayOf(2, 3, 0, 0, 0), withResponse = true)
+        if (connectedFamily == DeviceFamily.WHOOP5) {
+            log("Buzz: one-shot fired (5/MG maverick buzz, acked)")
+            return
+        }
+        send(CommandNumber.RUN_ALARM, byteArrayOf(0x01), withResponse = true)
+        log("Buzz: one-shot fired (patternId=2 loops=3 + RUN_ALARM, acked)")
+    }
+
+    /**
      * Tell the strap to STOP an in-progress haptic pattern (#769). The Breathe biofeedback loop schedules
      * a stream of buzzes; ending the session stops scheduling NEW pulses but cannot recall a pattern the
      * strap is already mid-way through. If the link then drops mid-pattern, the strap's haptic/UI manager
