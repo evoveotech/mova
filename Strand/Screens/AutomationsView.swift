@@ -194,7 +194,7 @@ struct AutomationsView: View {
                               isOn: $behavior.stressAutoNudge)
                     rowDivider
                     ToggleRow(label: String(localized: "Respect quiet hours"),
-                              help: String(localized: "Suppress auto-nudges overnight (10pm-7am)."),
+                              help: String(localized: "Suppress auto-nudges overnight (10pm–7am)."),
                               isOn: $behavior.stressQuietHours)
                     rowDivider
                     ToggleRow(label: String(localized: "Use my resonance pace"),
@@ -327,8 +327,8 @@ struct AutomationsView: View {
                 // not shown for male profiles). Keeps the two surfaces consistent: a profile that can't
                 // see the Health card can't enable the feature from here either.
                 if cycleOptInApplies {
-                    ToggleRow(label: "Cycle awareness",
-                              help: "Reads a coarse menstrual-cycle phase from your nightly skin temperature, entirely on \(Platform.deviceNounPhrase). Awareness only: not contraception, not a fertility predictor, not a medical service. The card appears in Health.",
+                    ToggleRow(label: String(localized: "Cycle awareness"),
+                              help: String(localized: "Reads a coarse menstrual-cycle phase from your nightly skin temperature, entirely on \(Platform.deviceNounPhrase). Awareness only: not contraception, not a fertility predictor, not a medical service. The card appears in Health."),
                               isOn: $cycleAwareness)
                         .onChangeCompat(of: cycleAwareness) { on in
                             model.cycleAwarenessEnabled = on
@@ -336,8 +336,8 @@ struct AutomationsView: View {
                         }
                     rowDivider
                 }
-                ToggleRow(label: "Rhythm visualization (experimental)",
-                          help: "An experimental picture of your beat-to-beat heart timing. Not an ECG and not a diagnosis. You'll read and accept an experimental note before it shows anything.",
+                ToggleRow(label: String(localized: "Rhythm visualization (experimental)"),
+                          help: String(localized: "An experimental picture of your beat-to-beat heart timing. Not an ECG and not a diagnosis. You'll read and accept an experimental note before it shows anything."),
                           isOn: $rhythmEnabled)
                 if rhythmEnabled {
                     rowDivider
