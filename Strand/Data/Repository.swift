@@ -1255,20 +1255,15 @@ final class Repository: ObservableObject {
         /// User-facing pill label.
         var title: String {
             switch self {
-            case .hr: return "Heart Rate"
+            case .hr: return String(localized: "Heart Rate")
             // #803: the .hrv series is a TRAILING-WINDOW rMSSD moving across the session (HRVAnalyzer
             // .rollingRmssd), not one opaque "HRV" figure and not raw R-R ms. Label it honestly so the
             // pill names what the chart actually plots.
-            case .hrv: return "Windowed rMSSD"
+            case .hrv: return String(localized: "Windowed rMSSD")
             case .spo2: return "SpO₂"
             case .skinTemp: return String(localized: "Skin Temp")
             case .respiration: return String(localized: "Respiration")
             case .motion: return String(localized: "Motion")
-            // #175: the strap's OWN band sleep_state track (0 wake/1 still/2 asleep/3 up), shown as a
-            // distinct stepped track alongside the derived hypnogram. This is the band's reported state,
-            // NOT a stage NOOP trusts as truth — the pill names it "Band Sleep State" so it can't be
-            // mistaken for the derived stages.
-            case .bandSleepState: return String(localized: "Band Sleep State")
             }
         }
     }
