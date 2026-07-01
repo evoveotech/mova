@@ -48,12 +48,6 @@ enum WorkoutSource: Equatable {
     /// renders "Traditional Strength Training". Already-spaced labels (manual/edited) pass through. (#175)
     static func displaySport(_ sport: String) -> String {
         if sport == "detected" { return String(localized: "Activity") }
-        return splitCamelCase(sport)
-    }
-
-    /// The camelCase splitter shared by the display and KEY paths. Deliberately NOT localized: the
-    /// key path below must be locale-stable.
-    private static func splitCamelCase(_ sport: String) -> String {
         if sport.isEmpty || sport.contains(" ") { return sport }
         var out = ""
         var prev: Character?
