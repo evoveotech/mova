@@ -929,8 +929,9 @@ final class AppModel: ObservableObject {
     func getBattery() { ble.refreshBattery() }
 
     /// Fire a haptic buzz on the strap. patternId=2 is the graduated buzz confirmed on-device;
-    /// `loops` sets the length. Used by the in-app test button and (later) notification alerts.
+    /// `loops` sets the length. Used by scheduled cues (coach zones, moment marks, biofeedback).
     /// Requires a bonded connection , no-op otherwise (the command characteristic is gated on bond).
+    /// For a user-facing "buzz the strap now" action use `buzzStrapOnce()` instead (#921).
     func buzz(loops: UInt8 = 2) {
         ble.send(.runHapticsPattern, payload: [2, loops, 0, 0, 0])
     }
