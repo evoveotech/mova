@@ -352,32 +352,17 @@ struct SleepView: View {
             // card. Replaces the now-flat ScenicHeroBackground here.
             VStack(spacing: NoopMetrics.space4) {
                 if let score {
-                    // The signature liquid gauge: a filling vessel tinted Rest, with the 0–100 score
-                    // counting up over it and a short state word beneath. The vessel fills to the SAME
-                    // animated `heroFraction` the screen already drives on appear / on score change, so
-                    // the arc draw-in and the number roll-up land together (Today's HeroScoreCell idiom).
-                    VStack(spacing: NoopMetrics.space3) {
-                        ZStack {
-                            LiquidVessel(value: heroFraction, tint: StrandPalette.restColor, animated: true)
-                                .frame(width: 184, height: 184)
-                            VStack(spacing: 0) {
-                                CountUpText(
-                                    value: score,
-                                    format: { "\(Int($0.rounded()))" },
-                                    font: StrandFont.rounded(52),
-                                    color: StrandPalette.textPrimary
-                                )
-                                .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
-                                Text("of 100")
-                                    .font(StrandFont.caption)
-                                    .foregroundStyle(StrandPalette.textSecondary)
-                            }
-                            .allowsHitTesting(false)   // taps fall through to the vessel → splash
-                        }
-                        Text(sleepScoreWord(score))
-                            .font(StrandFont.subhead.weight(.semibold))
-                            .foregroundStyle(StrandPalette.restColor)
-                    }
+                    BevelGauge(
+                        fraction: frac,
+                        stops: StrandPalette.restGradient.stops,
+                        tipColor: StrandPalette.restColor,
+                        numberText: "\(Int(score.rounded()))",
+                        captionText: String(localized: "of 100"),
+                        stateText: sleepScoreWord(score),
+                        diameter: 184,
+                        lineWidth: 15,
+                        animatedFraction: heroFraction
+                    )
                     .padding(.top, NoopMetrics.space1)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Sleep performance \(Int(score.rounded())) of 100")
@@ -2263,7 +2248,7 @@ struct SleepView: View {
 
     /// "+12% vs typical" / "−0.4 rpm vs typical" — the latest-vs-mean caption every tile carries.
     private func vsTypical(_ latest: Double?, _ typical: Double?, suffix: String, decimals: Int = 0) -> String {
-        guard let latest, let typical, typical != 0 else { return String(localized: "vs typical - ") }
+        guard let latest, let typical, typical != 0 else { return String(localized: "vs typical —") }
         let diff = latest - typical
         let sign = diff >= 0 ? "+" : "−"
         let mag = abs(diff)
