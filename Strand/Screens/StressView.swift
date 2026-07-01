@@ -432,7 +432,7 @@ struct StressView: View {
                         StatTile(
                             label: "Baevsky Stress Index",
                             value: "\(Int(si.si.rounded()))",
-                            caption: "Autonomic rigidity from your heart-rate rhythm. Higher means a more rigid, stressed rhythm.",
+                            caption: String(localized: "Autonomic rigidity from your heart-rate rhythm. Higher means a more rigid, stressed rhythm."),
                             accent: StressRamp.tense
                         )
                     }
@@ -444,14 +444,14 @@ struct StressView: View {
                             StatTile(
                                 label: "Autonomic balance (LF/HF)",
                                 value: String(format: "%.1f", ratio),
-                                caption: "Sympathetic vs parasympathetic tone from frequency-domain HRV. Higher leans sympathetic (stress-ward).",
+                                caption: String(localized: "Sympathetic vs parasympathetic tone from frequency-domain HRV. Higher leans sympathetic (stress-ward)."),
                                 accent: StressRamp.steady
                             )
                         } else if f.hf > 0 {
                             StatTile(
                                 label: "HF power",
                                 value: "\(Int(f.hf.rounded()))",
-                                caption: "Parasympathetic (rest) band of your HRV.",
+                                caption: String(localized: "Parasympathetic (rest) band of your HRV."),
                                 accent: StressRamp.steady
                             )
                         }
@@ -550,7 +550,7 @@ struct StressView: View {
                 let yTop = max(1, peak + 0.3)
                 ChartCard(
                     title: "Stress · \(range.label)",
-                    subtitle: String(localized: "Daily 0-3 proxy"),
+                    subtitle: String(localized: "Daily 0–3 proxy"),
                     trailing: String(localized: "avg \(String(format: "%.1f", avg))"),
                     tint: StressRamp.calm
                 ) {
@@ -561,8 +561,7 @@ struct StressView: View {
                         showsArea: true,
                         height: NoopMetrics.chartHeight,
                         valueFormat: { String(format: "%.1f", $0) },
-                        accessibilityLabel: String(localized: "Stress trend"),
-                        yDomain: 0...yTop
+                        accessibilityLabel: String(localized: "Stress trend")
                     )
                 } footer: {
                     ChartFooter([
@@ -609,15 +608,15 @@ struct StressView: View {
                      : "Stress is derived from two autonomic signals.")
                     .font(StrandFont.body)
                     .foregroundStyle(StrandPalette.textPrimary)
-                Text("We compare today's resting heart rate and HRV to your own 30-day baseline. A higher-than-usual resting HR and a lower-than-usual HRV both push the score up, classic signs the body is activated. The combined shift is mapped onto a 0-3 scale: 0 is calm, 1.5 sits at your baseline, 3 is highly activated.")
+                Text("We compare today's resting heart rate and HRV to your own 30-day baseline. A higher-than-usual resting HR and a lower-than-usual HRV both push the score up, classic signs the body is activated. The combined shift is mapped onto a 0–3 scale: 0 is calm, 1.5 sits at your baseline, 3 is highly activated.")
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Divider().overlay(StrandPalette.hairline)
                 HStack(spacing: 0) {
-                    bandLegend("0-1", String(localized: "LOW"), StressRamp.calm)
-                    bandLegend("1-2", String(localized: "MEDIUM"), StressRamp.steady)
-                    bandLegend("2-3", String(localized: "HIGH"), StressRamp.tense)
+                    bandLegend("0–1", String(localized: "LOW"), StressRamp.calm)
+                    bandLegend("1–2", String(localized: "MEDIUM"), StressRamp.steady)
+                    bandLegend("2–3", String(localized: "HIGH"), StressRamp.tense)
                 }
             }
         }
