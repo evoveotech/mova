@@ -337,11 +337,11 @@ public enum StrandPalette {
     /// DEPLETED · LOW · MODERATE · PRIMED · PEAK
     public static func recoveryState(_ score: Double) -> String {
         switch score {
-        case ..<25:  return String(localized: "DEPLETED", bundle: .module)
-        case ..<50:  return String(localized: "LOW", bundle: .module)
-        case ..<70:  return String(localized: "MODERATE", bundle: .module)
-        case ..<88:  return String(localized: "PRIMED", bundle: .module)
-        default:     return String(localized: "PEAK", bundle: .module)
+        case ..<25:  return String(localized: "DEPLETED")
+        case ..<50:  return String(localized: "LOW")
+        case ..<70:  return String(localized: "MODERATE")
+        case ..<88:  return String(localized: "PRIMED")
+        default:     return String(localized: "PEAK")
         }
     }
 
@@ -470,9 +470,9 @@ public enum SleepStage: String, CaseIterable, Sendable {
     /// Display label.
     public var label: String {
         switch self {
-        case .awake: return String(localized: "Awake", bundle: .module)
-        case .light: return String(localized: "Light", bundle: .module)
-        case .deep:  return String(localized: "Deep", bundle: .module)
+        case .awake: return String(localized: "Awake")
+        case .light: return String(localized: "Light")
+        case .deep:  return String(localized: "Deep")
         case .rem:   return "REM"
         }
     }
