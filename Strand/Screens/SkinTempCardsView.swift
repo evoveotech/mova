@@ -202,7 +202,7 @@ struct CycleAwarenessCard: View {
     /// "~day 18–22" — always a RANGE, never a single point.
     private var cycleDayText: String? {
         guard let lo = result.cycleDayLow, let hi = result.cycleDayHigh else { return nil }
-        return lo == hi ? String(localized: "· ~day \(lo)") : String(localized: "· ~day \(lo)-\(hi)")
+        return lo == hi ? String(localized: "· ~day \(lo)") : String(localized: "· ~day \(lo)–\(hi)")
     }
 
     private var statusLine: String { result.note }
@@ -350,7 +350,7 @@ struct BodyClockCard: View {
             Text("Plan · \(plan.estimatedDays)-day shift")
                 .strandOverline()
             // Day 1's concrete light + lights-out cue — light + sleep timing only.
-            Text("Day 1: bright light \(clockString(firstDay.brightLightStartHour))-\(clockString(firstDay.brightLightEndHour)), lights-out around \(clockString(firstDay.targetSleepHour)).")
+            Text("Day 1: bright light \(clockString(firstDay.brightLightStartHour))–\(clockString(firstDay.brightLightEndHour)), lights-out around \(clockString(firstDay.targetSleepHour)).")
                 .font(StrandFont.subhead)
                 .foregroundStyle(StrandPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -512,7 +512,7 @@ struct HeadsUpCard: View {
     private var confidenceLine: String? {
         guard result.level == .raised,
               let d = distance else { return nil }
-        return "Confidence: \(IllnessConfidence.band(d.distance)) (distance \(IllnessConfidence.formatted(d.distance)))"
+        return String(localized: "Confidence: \(IllnessConfidence.band(d.distance)) (distance \(IllnessConfidence.formatted(d.distance)))")
     }
 }
 
@@ -523,9 +523,9 @@ struct HeadsUpCard: View {
 /// already did). Bands: >= 3.5 strong, >= 2.5 moderate, else slight. Identical to the Kotlin twin.
 enum IllnessConfidence {
     static func band(_ distance: Double) -> String {
-        if distance >= 3.5 { return "strong" }
-        if distance >= 2.5 { return "moderate" }
-        return "slight"
+        if distance >= 3.5 { return String(localized: "strong") }
+        if distance >= 2.5 { return String(localized: "moderate") }
+        return String(localized: "slight")
     }
     static func formatted(_ distance: Double) -> String {
         String(format: "%.1f", distance)
