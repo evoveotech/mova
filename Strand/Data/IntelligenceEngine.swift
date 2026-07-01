@@ -1094,15 +1094,8 @@ final class IntelligenceEngine: ObservableObject {
             // Re-score against the cleaned store via the existing #899-A re-arm: the days scored THIS
             // pass consumed the read-side deduped view, but that view had no bank-recency witness (the
             // fresh detections weren't banked yet), so its survivor can differ from the heal's. One
-            // forced re-pass reconciles them. HARD-BOUNDED: if the re-pass's own heal drops rows
-            // again (detection oscillating under its own feedback), it does NOT re-arm a second time,
-            // matching the Android one-re-pass bound; the budget restores once a pass heals nothing.
-            if !healRearmedThisCycle {
-                healRearmedThisCycle = true
-                pendingForcedRescore = true
-            }
-        } else {
-            healRearmedThisCycle = false
+            // forced re-pass reconciles them; its own heal then finds nothing, so it cannot loop.
+            pendingForcedRescore = true
         }
         // Make re-detection idempotent across runs: clear the prior computed detected workouts in the
         // scored window (a bout's startTs can drift as more HR arrives, which would otherwise orphan
@@ -1121,8 +1114,10 @@ final class IntelligenceEngine: ObservableObject {
             ? "No scored nights yet. Wear the strap with NOOP connected overnight and the engine will score your charge, effort and rest itself, no WHOOP cloud required."
             : nil
 
-        // Reload the dashboard caches so the freshly computed scores show up immediately.
-        if !dailies.isEmpty { await repo.refresh() }
+        // Reload the dashboard caches so the freshly computed scores show up immediately. A heal-only
+        // pass (#899 dedup deleted stale session rows but no daily changed) must refresh too, so the
+        // Sleep tab stops showing the removed duplicates right away.
+        if !dailies.isEmpty || !healDropped.isEmpty { await repo.refresh() }
 
         // #836: record the raw-HR fingerprint this run scored against, so a later NON-forced tick can
         // short-circuit while it's unchanged. Written ONLY here at the end of a completed run (never on an

@@ -173,9 +173,20 @@ object IntelligenceEngine {
         // non-null sink ONLY when any test mode is on, routing each line to the .universal-tagged strap log.
         universalSink: ((String) -> Unit)? = null,
     ): List<Computed> = withContext(Dispatchers.Default) {
-        analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride, nowSeconds,
-            ownerSource, manualStepCoefficient, persistStepsCalibration, baselineEpoch, recoveryEpoch, diag,
-            useExperimentalSleepV2, sleepTraceSink, recoveryTraceSink, stepsTraceSink, universalSink)
+        val (out, healed) = analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride,
+            nowSeconds, ownerSource, manualStepCoefficient, persistStepsCalibration, baselineEpoch,
+            recoveryEpoch, diag, useExperimentalSleepV2, sleepTraceSink, recoveryTraceSink, stepsTraceSink,
+            universalSink)
+        if (healed == 0) return@withContext out
+        // #899 heal re-pass: the pass above deleted overlapping duplicate sleep sessions AFTER its days
+        // were scored, and the read-side dedup those days consumed had no bank-recency witness (the fresh
+        // detections weren't banked yet), so its survivor can differ from the heal's. ONE bounded re-pass
+        // re-scores the window against the cleaned store; its own heal then finds nothing (the duplicates
+        // are gone), so this can never loop. Mirrors the Swift pendingForcedRescore re-arm.
+        analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride,
+            nowSeconds, ownerSource, manualStepCoefficient, persistStepsCalibration, baselineEpoch,
+            recoveryEpoch, diag, useExperimentalSleepV2, sleepTraceSink, recoveryTraceSink, stepsTraceSink,
+            universalSink).first
     }
 
     /** History span for the one-shot Effort rescore , large enough to cover any real wear history,
@@ -251,11 +262,14 @@ object IntelligenceEngine {
         // CAPTURE-B universal diagnostic sink. null = byte-identical default (no lines); when non-null each
         // scored day emits the verbatim `dayOwner …` line. See the public overload's doc.
         universalSink: ((String) -> Unit)? = null,
-    ): List<Computed> {
-        val hrvCfg = Baselines.metricCfg["hrv"] ?: return emptyList()
-        val rhrCfg = Baselines.metricCfg["resting_hr"] ?: return emptyList()
-        val skinCfg = Baselines.metricCfg["skin_temp"] ?: return emptyList()
-        val respCfg = Baselines.metricCfg["resp"] ?: return emptyList()
+        // #899 heal re-pass: the second component of the return is how many overlapping duplicate sleep
+        // sessions the heal below deleted this pass. The public wrapper re-runs ONCE when it is non-zero
+        // so the affected days re-score against the cleaned store.
+    ): Pair<List<Computed>, Int> {
+        val hrvCfg = Baselines.metricCfg["hrv"] ?: return emptyList<Computed>() to 0
+        val rhrCfg = Baselines.metricCfg["resting_hr"] ?: return emptyList<Computed>() to 0
+        val skinCfg = Baselines.metricCfg["skin_temp"] ?: return emptyList<Computed>() to 0
+        val respCfg = Baselines.metricCfg["resp"] ?: return emptyList<Computed>() to 0
 
         val computedId = importedDeviceId + "-noop"
 
