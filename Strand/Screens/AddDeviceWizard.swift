@@ -326,8 +326,8 @@ struct AddDeviceWizard: View {
             Text("Experimental").strandOverline().padding(.top, 8)
             experimentalTierNote
             typeRow(.oura, icon: "circle.circle",
-                    title: "Oura ring",
-                    subtitle: "Take over your ring locally. Beta. This replaces the Oura app.")
+                    title: String(localized: "Oura ring"),
+                    subtitle: String(localized: "Take over your ring locally. Beta. This replaces the Oura app."))
             typeRow(.amazfit, icon: "waveform.path.ecg.rectangle",
                     title: "Amazfit / Zepp",
                     subtitle: String(localized: "Incl. Helio. Live heart rate where the band exposes it. Help us test."))
@@ -335,8 +335,8 @@ struct AddDeviceWizard: View {
                     title: "Xiaomi Mi Band",
                     subtitle: String(localized: "Live heart rate on bands that don't need pairing. Help us test."))
             typeRow(.garmin, icon: "applewatch",
-                    title: "Garmin watch",
-                    subtitle: "Uses the watch's Broadcast Heart Rate. We'll show you how.")
+                    title: String(localized: "Garmin watch"),
+                    subtitle: String(localized: "Uses the watch's Broadcast Heart Rate. We'll show you how."))
 
             whoopFirstNote
         }
@@ -495,10 +495,10 @@ struct AddDeviceWizard: View {
             // installs its own key on a reset ring and becomes its sole owner (clean-room facts, see
             // docs/OURA_PROTOCOL.md s3 on the install-key + reset-clears-owner model).
             return [
-                "Open the official Oura app and remove this ring (Oura calls it \"factory reset\" or \"unpair and reset\"). This wipes the ring's owner so NOOP can take it over.",
-                "Keep the ring on the charger or on your finger so it stays awake.",
-                "Make sure the Oura app is fully closed. A ring answers one owner at a time.",
-                "When the ring is reset and waking, tap Scan below.",
+                String(localized: "Open the official Oura app and remove this ring (Oura calls it \"factory reset\" or \"unpair and reset\"). This wipes the ring's owner so NOOP can take it over."),
+                String(localized: "Keep the ring on the charger or on your finger so it stays awake."),
+                String(localized: "Make sure the Oura app is fully closed. A ring answers one owner at a time."),
+                String(localized: "When the ring is reset and waking, tap Scan below."),
             ]
         }
     }
@@ -551,18 +551,18 @@ struct AddDeviceWizard: View {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("What you get").strandOverline()
-                    ouraBullet("Your ring talks to NOOP only, fully offline, no Oura account.")
-                    ouraBullet("Live heart rate, and HRV when the ring can measure it.")
-                    ouraBullet("Overnight sleep staging, resting heart rate, skin-temperature trend, motion and battery, read straight off the ring.")
-                    ouraBullet("NOOP's own Charge, Effort and Rest, computed on your device from published methods.")
+                    ouraBullet(String(localized: "Your ring talks to NOOP only, fully offline, no Oura account."))
+                    ouraBullet(String(localized: "Live heart rate, and HRV when the ring can measure it."))
+                    ouraBullet(String(localized: "Overnight sleep staging, resting heart rate, skin-temperature trend, motion and battery, read straight off the ring."))
+                    ouraBullet(String(localized: "NOOP's own Charge, Effort and Rest, computed on your device from published methods."))
                 }
                 Divider().overlay(StrandPalette.hairline)
                 VStack(alignment: .leading, spacing: 6) {
                     Text("What you lose").strandOverline()
-                    ouraBullet("The Oura app and your Oura account stop working with this ring. This is the point. You are replacing Oura.")
-                    ouraBullet("Oura's own Readiness and Sleep scores. NOOP does not copy them. It computes its own.")
-                    ouraBullet("Anything that needs Oura's cloud (web dashboard, Oura's coaching, shared circles).")
-                    ouraBullet("Likely your Oura warranty and support, because the ring is no longer paired to Oura. Treat this as permanent.")
+                    ouraBullet(String(localized: "The Oura app and your Oura account stop working with this ring. This is the point. You are replacing Oura."))
+                    ouraBullet(String(localized: "Oura's own Readiness and Sleep scores. NOOP does not copy them. It computes its own."))
+                    ouraBullet(String(localized: "Anything that needs Oura's cloud (web dashboard, Oura's coaching, shared circles)."))
+                    ouraBullet(String(localized: "Likely your Oura warranty and support, because the ring is no longer paired to Oura. Treat this as permanent."))
                 }
             }
         }
@@ -764,7 +764,7 @@ struct AddDeviceWizard: View {
                          let gen = ring.detectedGen ?? .gen3
                          pickedOura = (ring: ring, gen: gen)
                          clearOtherPicks(except: .oura)
-                         nameDraft = "Oura ring"
+                         nameDraft = String(localized: "Oura ring")
                          ouraScanner.stopScan()
                          ouraStep = .confirm
                      },
@@ -946,15 +946,15 @@ struct AddDeviceWizard: View {
         let live = (gen == .gen5) ? "*" : "✓"   // newer rings: live HR is best-effort
         let firm = (gen == .gen5) ? "*" : "✓"   // resting HR / sleep / battery
         return [
-            (live, "Live heart rate"),
+            (live, String(localized: "Live heart rate")),
             ("*", "HRV (rMSSD)"),
-            (firm, "Resting heart rate"),
-            (firm, "Sleep staging"),
-            ("*", "Skin-temperature trend"),
-            ("*", "Steps / motion"),
-            (firm, "Battery"),
-            ("-", "Blood oxygen (SpO2 %)"),
-            ("-", "Oura Readiness / Sleep score"),
+            (firm, String(localized: "Resting heart rate")),
+            (firm, String(localized: "Sleep staging")),
+            ("*", String(localized: "Skin-temperature trend")),
+            ("*", String(localized: "Steps / motion")),
+            (firm, String(localized: "Battery")),
+            ("-", String(localized: "Blood oxygen (SpO2 %)")),
+            ("-", String(localized: "Oura Readiness / Sleep score")),
         ]
     }
 
@@ -1141,7 +1141,7 @@ struct AddDeviceWizard: View {
         if let pickedMachine { return pickedMachine.name }
         if let pickedHuami { return pickedHuami.name }
         if let pickedOura { return pickedOura.ring.name }
-        return type.map(typeTitle) ?? "Device"
+        return type.map(typeTitle) ?? String(localized: "Device")
     }
     private var confirmBrand: String {
         if type?.isWhoop == true { return "WHOOP" }
@@ -1151,7 +1151,7 @@ struct AddDeviceWizard: View {
         if type == .garmin { return "Garmin" }
         // Oura confirms with the detected generation name + a Beta marker so the user sees what NOOP
         // identified before adopting (the gen is best-effort from the scan, fixed by this pick).
-        if let pickedOura { return "\(pickedOura.gen.displayName) · Beta" }
+        if let pickedOura { return String(localized: "\(pickedOura.gen.displayName) · Beta") }
         if let pickedStrap { return brandGuess(from: pickedStrap.name) }
         return String(localized: "Heart-rate strap")
     }
@@ -1317,7 +1317,7 @@ struct AddDeviceWizard: View {
             id: "oura-\(uuid)",
             brand: "Oura",
             model: gen.displayName,
-            nickname: name == "Oura ring" ? nil : name,
+            nickname: name == String(localized: "Oura ring") ? nil : name,
             peripheralId: uuid,
             sourceKind: .oura,
             capabilities: ouraCapabilities(for: gen),
@@ -1636,7 +1636,7 @@ private struct OuraPickList: View {
             } else {
                 ForEach(scanner.discovered.sorted { $0.rssi > $1.rssi }) { ring in
                     DiscoveredRow(name: ring.name,
-                                  subtitle: (ring.detectedGen?.displayName ?? "Oura ring") + " · Beta",
+                                  subtitle: String(localized: "\(ring.detectedGen?.displayName ?? String(localized: "Oura ring")) · Beta"),
                                   rssi: ring.rssi) {
                         onSelect(ring)
                     }

@@ -385,8 +385,8 @@ private struct MetricRow: View {
         .accessibilityElement(children: .combine)
         // Whole-string key per variant (never a concatenated localized tail on an a11y label).
         .accessibilityLabel(isEmpty
-            ? "\(metric.title), \(unitLabel.isEmpty ? MetricCatalog.categoryDisplayName(metric.category) : unitLabel), no data"
-            : "\(metric.title), \(unitLabel.isEmpty ? MetricCatalog.categoryDisplayName(metric.category) : unitLabel)")
+            ? "\(metric.title), \(unitLabel.isEmpty ? metric.category : unitLabel), no data"
+            : "\(metric.title), \(unitLabel.isEmpty ? metric.category : unitLabel)")
         .accessibilityAddTraits(.isButton)
     }
 }
