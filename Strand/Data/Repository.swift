@@ -1358,27 +1358,11 @@ final class Repository: ObservableObject {
         return TimelineSeries(points: points, isRaw: isRaw, bucketSeconds: isRaw ? 1 : bucket)
     }
 
-    /// Map each device id to the strap family that wrote its rows (#938), for the family-aware skin-temp
-    /// raw→°C conversion. Reads the registry ONCE; a device whose model is "WHOOP 4.0" maps to `.whoop4`,
-    /// and every other id — a 5/MG, a non-WHOOP import, or an id absent from the registry — maps to
-    /// `.whoop5` (the prior /100 behaviour), so only a KNOWN 4.0 changes scale. Best-effort: an unreadable
-    /// registry yields an empty map, so every caller falls back to `.whoop5`.
-    private static func skinTempFamilies(store: WhoopStore, ids: [String]) -> [String: DeviceFamily] {
-        let devices = (try? DeviceRegistryStore(dbQueue: store.registryWriter).all()) ?? []
-        var out: [String: DeviceFamily] = [:]
-        for id in ids {
-            let isW4 = devices.first(where: { $0.id == id }).map { WhoopModel(rawValue: $0.model) == .whoop4 } ?? false
-            out[id] = isW4 ? .whoop4 : .whoop5
-        }
-        return out
-    }
-
-    /// Raw points for a non-HR timeline metric, mapped to display units (skin temp → °C DEVICE-FAMILY-AWARE
-    /// via `skinTempCelsius`: 5/MG centidegrees (#156), WHOOP 4.0 v24 raw ADC (#938); HRV → per-RR
-    /// instantaneous from RR ms; respiration/SpO₂/motion as the stored signal). Empty when the strap
-    /// offloaded nothing for the window. `family` is the strap that wrote `source`'s rows.
+    /// Raw points for a non-HR timeline metric, mapped to display units (skin temp → °C via raw/100,
+    /// matching #156 centidegrees; HRV → per-RR instantaneous from RR ms; respiration/SpO₂/motion as the
+    /// stored signal). Empty when the strap offloaded nothing for the window.
     private func timelineRawMetric(metric: TimelineMetric, store: WhoopStore, source: String,
-                                   family: DeviceFamily, from: Int, to: Int) async -> [TrendPoint] {
+                                   from: Int, to: Int) async -> [TrendPoint] {
         switch metric {
         case .hr:
             return []   // handled by the caller's HR path
@@ -1392,8 +1376,12 @@ final class Repository: ObservableObject {
             // stride keeps a 1 Hz R-R stream from emitting a point per beat.
             let rr = (try? await store.rrIntervals(deviceId: source, from: from, to: to, limit: 200_000)) ?? []
             let window = Self.hrvRollingWindowSec(spanSeconds: to - from)
-            return HRVAnalyzer.rollingRmssd(rr: rr, windowSec: window, stepSec: max(1, window / 8))
-                .map { pt($0.ts, $0.rmssd) }
+            // rollingRmssd + the map over its output run OFF the main actor (mirrors the HR branch's
+            // Task.detached in `timelineSeries`): only the already-read Sendable `rr` rows cross in.
+            return await Task.detached(priority: .utility) {
+                HRVAnalyzer.rollingRmssd(rr: rr, windowSec: window, stepSec: max(1, window / 8))
+                    .map { Self.timelinePoint($0.ts, $0.rmssd) }
+            }.value
         case .spo2:
             // The honest raw red/IR ratio proxy (#166: no calibrated %), shown as a unitless trend.
             let s = (try? await store.spo2Samples(deviceId: source, from: from, to: to, limit: 200_000)) ?? []
@@ -1404,8 +1392,7 @@ final class Repository: ObservableObject {
         case .skinTemp:
             let s = (try? await store.skinTempSamples(deviceId: source, from: from, to: to, limit: 200_000)) ?? []
             return await Task.detached(priority: .utility) {
-                // #938: family-aware raw→°C — 5/MG centidegrees (raw/100, #156), 4.0 v24 raw ADC map.
-                s.map { Self.timelinePoint($0.ts, skinTempCelsius(raw: $0.raw, family: family)) }
+                s.map { Self.timelinePoint($0.ts, Double($0.raw) / 100.0) }   // centidegrees → °C (#156)
             }.value
         case .respiration:
             let s = (try? await store.respSamples(deviceId: source, from: from, to: to, limit: 200_000)) ?? []
@@ -1418,15 +1405,6 @@ final class Repository: ObservableObject {
             // The sqrt-per-row magnitude over up to 200k gravity rows runs OFF the main actor.
             return await Task.detached(priority: .utility) {
                 s.map { Self.timelinePoint($0.ts, ($0.x * $0.x + $0.y * $0.y + $0.z * $0.z).squareRoot()) }
-            }.value
-        case .bandSleepState:
-            // #175: the strap's OWN band sleep_state (0 wake/1 still/2 asleep/3 up) as a stepped track. Read
-            // the raw per-record stream (far sparser than 1 Hz HR, safe to load a day) and plot the 0-3 code
-            // VERBATIM. Empty when the strap never reported it (a WHOOP 4.0, or a not-yet-offloaded window),
-            // which the view renders as its honest "nothing here" state — never a fabricated flat line.
-            let s = (try? await store.sleepStateSamples(deviceId: source, from: from, to: to)) ?? []
-            return await Task.detached(priority: .utility) {
-                s.map { Self.timelinePoint($0.ts, Double($0.state)) }
             }.value
         }
     }
