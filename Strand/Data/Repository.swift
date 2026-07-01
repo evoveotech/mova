@@ -1279,8 +1279,12 @@ final class Repository: ObservableObject {
             // stride keeps a 1 Hz R-R stream from emitting a point per beat.
             let rr = (try? await store.rrIntervals(deviceId: source, from: from, to: to, limit: 200_000)) ?? []
             let window = Self.hrvRollingWindowSec(spanSeconds: to - from)
-            return HRVAnalyzer.rollingRmssd(rr: rr, windowSec: window, stepSec: max(1, window / 8))
-                .map { pt($0.ts, $0.rmssd) }
+            // rollingRmssd + the map over its output run OFF the main actor (mirrors the HR branch's
+            // Task.detached in `timelineSeries`): only the already-read Sendable `rr` rows cross in.
+            return await Task.detached(priority: .utility) {
+                HRVAnalyzer.rollingRmssd(rr: rr, windowSec: window, stepSec: max(1, window / 8))
+                    .map { Self.timelinePoint($0.ts, $0.rmssd) }
+            }.value
         case .spo2:
             // The honest raw red/IR ratio proxy (#166: no calibrated %), shown as a unitless trend.
             let s = (try? await store.spo2Samples(deviceId: source, from: from, to: to, limit: 200_000)) ?? []
