@@ -83,7 +83,15 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -4306,20 +4314,12 @@ private fun HeartRateTrendCard(
     // thread alongside the buckets; each marker self-hides when its data is absent. (PR #285)
     var sleepToday by remember { mutableStateOf<SleepSession?>(null) }
     var workoutsToday by remember { mutableStateOf<List<WorkoutRow>>(emptyList()) }
-    // #985: the selected HR window. rememberSaveable ordinal so the choice survives rotation / process
-    // death and feels sticky like a preference; 0 = TODAY, the unchanged full-day default. Forced to
-    // TODAY on a past day (no "now" to anchor a rolling window — the pills don't render there either).
-    // VIEW-ONLY (see HrWindow): it narrows the rendered buckets below; the LaunchedEffect read is untouched.
-    var hrWindowOrdinal by rememberSaveable { mutableIntStateOf(0) }
-    val hrWindow = if (selectedDay == today) HrWindow.entries[hrWindowOrdinal] else HrWindow.TODAY
     // #829 Android parity - the Today HR pinch/drag zoom window (unix seconds), null = the full loaded
     // day. Mirrors iOS TodayView.hrZoomDomain: VIEW-ONLY (it narrows which of the already-loaded buckets
     // render, never re-queries the DB), keyed on the selected day so stepping days always opens at full
     // scale, while a same-day live reload keeps the window (fresh buckets only ever extend the loaded
     // extent, so an existing window stays valid). Reset by double-tap on the chart or the Reset link.
-    // Also keyed on the #985 window: changing the window re-frames the chart, so a pinch-zoom made
-    // inside the old frame resets with it rather than surviving as a stale sub-range.
-    var hrZoom by remember(selectedDay, hrWindowOrdinal) { mutableStateOf<LongRange?>(null) }
+    var hrZoom by remember(selectedDay) { mutableStateOf<LongRange?>(null) }
     // #605: a WHOOP-4.0 offload banks raw HR samples straight into the hr-sample store WITHOUT touching
     // any DailyMetric row, so a sync that only adds today's HR curve never changes `days`, and keying the
     // reload on `days` alone left this chart frozen on the pre-sync window until something unrelated
@@ -4394,6 +4394,23 @@ private fun HeartRateTrendCard(
     val max = bpm.max().roundToInt()
     val avg = bpm.average().roundToInt()
 
+    // #829 - the RENDERED subset: the zoom window narrows which of the loaded buckets draw (the gesture
+    // handler only commits windows keeping >= 2 buckets, and the full-buckets fallback covers a same-day
+    // reload reshaping the data underneath an open window, so the curve always stays drawable). Bounds =
+    // the loaded day's bucket extent, the same full view the un-zoomed chart renders.
+    val zoomBounds = buckets.first().bucket..buckets.last().bucket
+    val visBuckets = remember(buckets, hrZoom) {
+        val sub = hrZoom?.let { w -> buckets.filter { it.bucket in w } } ?: buckets
+        if (sub.size >= 2) sub else buckets
+    }
+    val visBpm = remember(visBuckets) { visBuckets.map { it.avgBpm } }
+    // The left y-rail tracks the RENDERED window (LineChart normalises to what it draws, the Deep
+    // Timeline idiom), so a zoomed curve keeps honest max/avg/min beside it; the footer Min/Avg/Max row
+    // below stays the full-day read, mirroring the iOS footer.
+    val visMax = visBpm.max().roundToInt()
+    val visAvg = visBpm.average().roundToInt()
+    val visMin = visBpm.min().roundToInt()
+
     SectionHeader("Heart Rate", overline = selectedLabel)
     NoopCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -4441,8 +4458,7 @@ private fun HeartRateTrendCard(
                 // glyphs) overlaid on top, markers are positioned by mapping each event's wall-clock
                 // time onto the line's index spacing, so they sit on the same curve. (PR #285)
                 // #829 - renders the zoom window's subset, with the pinch/pan/double-tap transform
-                // detector attached (keyed on the #985-windowed buckets so its captured bounds track
-                // both a reload and a window change — the pinch operates INSIDE the selected window).
+                // detector attached (keyed on `buckets` so its captured bounds track a reload).
                 OverviewHRChart(
                     buckets = visBuckets,
                     bpm = visBpm,
@@ -4454,9 +4470,9 @@ private fun HeartRateTrendCard(
                     modifier = Modifier
                         .weight(1f)
                         .height(Metrics.chartHeight)
-                        .pointerInput(winBuckets) {
+                        .pointerInput(buckets) {
                             hrChartTransformGestures(
-                                buckets = winBuckets,
+                                buckets = buckets,
                                 bounds = zoomBounds,
                                 window = { hrZoom },
                                 onWindow = { hrZoom = it },
