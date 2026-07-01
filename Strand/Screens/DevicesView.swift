@@ -547,23 +547,6 @@ private struct DeviceCard: View {
         }
     }
 
-    /// Honest paired-but-not-connected note for a locally-adopted Oura ring. Amber heads-up, no fabricated
-    /// reading: re-states the single-owner reality so the user understands why a re-reset / Oura re-claim
-    /// would break NOOP's ownership.
-    private var ouraLocalStateNote: some View {
-        HStack(alignment: .top, spacing: 6) {
-            Image(systemName: "info.circle")
-                .font(StrandFont.caption)
-                .foregroundStyle(StrandPalette.statusWarning)
-                .frame(width: 14)
-                .accessibilityHidden(true)
-            Text("Paired locally. NOOP owns this ring while it holds the key. If you reset it again or set it up in the Oura app, NOOP no longer owns it and you would re-add it to take it over.")
-                .font(StrandFont.caption)
-                .foregroundStyle(StrandPalette.statusWarning)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
     /// A battery SF Symbol matching the charge band (mirrors the menu-bar battery glyph buckets).
     private func batterySymbol(_ pct: Int) -> String {
         switch pct {
@@ -650,45 +633,6 @@ struct DeviceCapabilityProfile {
                 captures: captures.isEmpty ? String(localized: "Calibrating, no data yet") : captures,
                 powers: String(localized: "Powers Rest, Effort, Fitness Age and steps, plus Charge once recovery calibrates"),
                 footnote: String(localized: "Computed live from your Apple Watch via Health. Recovery needs about a week of nights to calibrate, and every watch-derived score is labelled with its confidence. Only the metrics your watch actually records are listed above."))
-        }
-        // EXPERIMENTAL locally-adopted Oura ring (gen 3/4/5). The gen is carried on `model` ("Oura Ring
-        // 3/4/5") and recovered with OuraRingGen.from(model:). NOOP reads the ring's OWN raw signals + open
-        // HRV/sleep-phase tags and computes its own Charge/Effort/Rest; it NEVER reads Oura's encrypted
-        // Readiness/Sleep scores, and claims NO absolute SpO₂ %. Estimates carry "*"; a signal it can't read
-        // stays "-". Per-gen copy and the canonical Beta caveat (spec
-        // docs/superpowers/specs/2026-06-29-oura-onboarding-ux.md s3/s4).
-        if d.sourceKind == .oura {
-            let gen = OuraRingGen.from(model: d.model)
-            // gen3/4 are verified-shape; gen5 ("newer") carries the least-proven caveat.
-            let newer = (gen == .gen5)
-            let captures = newer
-                ? "Heart rate* · HRV* · Sleep* · Resting HR* · Skin temp* · Battery*"
-                : "Heart rate · HRV* · Sleep · Resting HR · Skin temp* · Battery"
-            let powers = newer
-                ? "Powers Effort now; Charge and Rest once enough nights and decode are confirmed"
-                : "Powers Charge, Effort, Rest and Sleep"
-            return DeviceCapabilityProfile(
-                displayModel: "\(gen.displayName) (Beta)",
-                captures: captures,
-                powers: powers,
-                footnote: "Beta. * is an on-device estimate. Skin temp is a trend versus your own baseline, and HRV needs you to be still. No Oura Readiness or SpO₂ percentage comes off the ring (import an Oura file for those).")
-        }
-        // Apple Watch (live HealthKit source). UNLIKE the WHOOP/strap branches, the watch's stored
-        // capability `Set` is already the honest per-model trim (AppleWatchDevice only adds a metric
-        // once real data for it arrives), so we read the labels straight off it. An older watch with
-        // no SpO₂/wrist-temp samples simply won't list them. Recovery is the calibrating-by-design
-        // score (~a week of nights), so the footnote sets that expectation rather than over-promising.
-        if d.sourceKind == .liveAppleWatch {
-            let labels: [(Metric, String)] = [
-                (.hr, "Heart rate"), (.hrv, "HRV"), (.sleep, "Sleep"),
-                (.steps, "Steps"), (.spo2, "Blood oxygen"), (.skinTemp, "Wrist temp"),
-            ]
-            let captures = labels.filter { d.capabilities.contains($0.0) }.map { $0.1 }.joined(separator: " · ")
-            return DeviceCapabilityProfile(
-                displayModel: "Apple Watch",
-                captures: captures.isEmpty ? "Calibrating, no data yet" : captures,
-                powers: "Powers Rest, Effort, Fitness Age and steps, plus Charge once recovery calibrates",
-                footnote: "Computed live from your Apple Watch via Health. Recovery needs about a week of nights to calibrate, and every watch-derived score is labelled with its confidence. Only the metrics your watch actually records are listed above.")
         }
         // Generic heart-rate strap: live HR + R-R only; drives the live console + Effort, nothing nightly.
         // (Same WHOOP test as SourceCoordinator.isWhoop, inlined so this stays nonisolated.)
@@ -792,8 +736,7 @@ struct DeviceCardCatalog: View {
 
     var body: some View {
         ScreenScaffold(title: "Devices",
-                       subtitle: "What each band captures (and what NOOP uses it for).",
-                       topBackground: liquidScaffoldSky()) {
+                       subtitle: "What each band captures (and what NOOP uses it for).") {
             VStack(spacing: NoopMetrics.gap) {
                 DeviceCard(device: Self.dev("whoop-4d", "WHOOP", "4.0", Self.whoopCaps),
                            isActive: true, isLiveConnected: true,
