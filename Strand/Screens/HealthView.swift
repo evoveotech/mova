@@ -733,14 +733,6 @@ private struct FitnessAgeSection: View {
         }
     }
 
-    /// The hero vessel's fill (0…1): younger reads FULLER. Maps a fitness age across a 20…70-year span
-    /// onto a full→empty gauge, so a 30-year fitness age fills high and a 65 fills low. Purely a visual
-    /// anchor for the gauge — the number and the ± band carry the real read-out.
-    private func fitnessAgeFraction(_ age: Double) -> Double {
-        let lo = 20.0, hi = 70.0
-        return max(0.05, min(1, (hi - age) / (hi - lo)))
-    }
-
     /// The younger/older-than-your-age subtitle as whole-phrase variants per count and direction, so
     /// translators see complete sentences (never a stitched plural or direction fragment).
     private func ageDeltaLine(years: Int, younger: Bool) -> String {
@@ -778,6 +770,12 @@ private struct FitnessAgeSection: View {
                     }
                     VStack(alignment: .leading, spacing: NoopMetrics.space1) {
                         Text("Fitness Age").strandOverline()
+                        // The hero age ticks up on appear / weekly refresh (snaps under Reduce Motion).
+                        CountUpText(value: Double(shown),
+                                    format: { "\(Int($0.rounded()))" },
+                                    font: StrandFont.display(64),
+                                    color: StrandPalette.textPrimary)
+                            .tracking(StrandFont.displayTracking(64))
                         Text(ageDeltaLine(years: years, younger: younger))
                             .font(StrandFont.subhead)
                             .foregroundStyle(younger ? StrandPalette.statusPositive : StrandPalette.statusWarning)
@@ -830,7 +828,7 @@ private struct FitnessAgeSection: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(LiquidPressStyle())
+            .buttonStyle(.plain)
             // Whole-string key per variant (never a stitched Hide/Show fragment).
             .accessibilityLabel(showReadiness
                 ? "How accurate is this? Hide the data behind your Fitness Age"

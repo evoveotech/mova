@@ -88,7 +88,7 @@ struct ManualWorkoutSheet: View {
                 }
             }
             if let validationNote { noteRow(validationNote) }
-            if avgHrEditedNote { noteRow("Avg HR is shown as typed. The HR graph, zones and Effort stay from the recorded session.") }
+            if avgHrEditedNote { noteRow(String(localized: "Avg HR is shown as typed. The HR graph, zones and Effort stay from the recorded session.")) }
             footer
         }
         .padding(NoopMetrics.space6)
@@ -289,10 +289,10 @@ struct ManualWorkoutSheet: View {
         if sport.trimmingCharacters(in: .whitespaces).isEmpty { return String(localized: "Enter a sport.") }
         if start > Date() { return String(localized: "Start can't be in the future.") }
         if !avgHrText.trimmingCharacters(in: .whitespaces).isEmpty, avgHr == nil || !(25...250).contains(avgHr ?? -1) {
-            return String(localized: "Average HR must be 25-250 bpm.")
+            return String(localized: "Average HR must be 25–250 bpm.")
         }
         if !kcalText.trimmingCharacters(in: .whitespaces).isEmpty, kcal == nil || (kcal ?? -1) < 0 || (kcal ?? 0) > 20_000 {
-            return String(localized: "Calories must be 0-20,000.")
+            return String(localized: "Calories must be 0–20,000.")
         }
         return String(localized: "Check the values and try again.")
     }
@@ -356,7 +356,7 @@ struct StartWorkoutSheet: View {
                     Text(heading)
                         .font(StrandFont.title2)
                         .foregroundStyle(StrandPalette.textPrimary)
-                    Text(explainer)
+                    Text("Pick a sport. NOOP records HR, peak, average and effort from the live feed.")
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
