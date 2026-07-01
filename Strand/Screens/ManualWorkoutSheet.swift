@@ -88,7 +88,7 @@ struct ManualWorkoutSheet: View {
                 }
             }
             if let validationNote { noteRow(validationNote) }
-            if avgHrEditedNote { noteRow("Avg HR is shown as typed. The HR graph, zones and Effort stay from the recorded session.") }
+            if avgHrEditedNote { noteRow(String(localized: "Avg HR is shown as typed. The HR graph, zones and Effort stay from the recorded session.")) }
             footer
         }
         .padding(NoopMetrics.space6)
@@ -356,7 +356,7 @@ struct StartWorkoutSheet: View {
                     Text(heading)
                         .font(StrandFont.title2)
                         .foregroundStyle(StrandPalette.textPrimary)
-                    Text(explainer)
+                    Text("Pick a sport. NOOP records HR, peak, average and effort from the live feed.")
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
