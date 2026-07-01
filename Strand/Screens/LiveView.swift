@@ -188,6 +188,28 @@ struct LiveView: View {
         }
     }
 
+    private var headerStats: some View {
+        HStack(spacing: 16) {
+            headerStat(String(localized: "Device"), activeDeviceName)
+            headerStat(String(localized: "Battery"), live.batteryPct.map { "\(Int($0))%" } ?? "—")
+            headerStat(String(localized: "Worn"), activeConnection ? (live.worn ? String(localized: "Yes") : String(localized: "No")) : "—")
+            headerStat(String(localized: "Last sync"), lastSyncLabel)
+        }
+    }
+
+    private func headerStat(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .trailing, spacing: 1) {
+            Text(title.uppercased())
+                .font(StrandFont.footnote)
+                .foregroundStyle(StrandPalette.textTertiary)
+            Text(value)
+                .font(StrandFont.captionNumber)
+                .foregroundStyle(StrandPalette.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+    }
+
     private var connectionModeBadge: LocalizedStringKey {
         if activeConnection && live.encryptedBond { return "FULL BOND" }
         if activeConnection { return "LIVE HR ONLY" }
@@ -253,6 +275,196 @@ struct LiveView: View {
                 }
             }
         }
+        .background {
+            ScenicHeroBackground(domain: .effort)
+                .clipShape(RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous))
+        }
+    }
+
+    private var heartReadout: some View {
+        let tint = hrTint
+        return VStack(alignment: .center, spacing: NoopMetrics.space2) {
+            Text("HEART RATE")
+                .font(StrandFont.overline)
+                .tracking(StrandFont.overlineTracking)
+                .foregroundStyle(StrandPalette.textSecondary)
+            ZStack {
+                // Crisp, flat zone ring that "beats" by a subtle scale + opacity step — NO glow/bloom
+                // (the prior blurred halo is removed per the design reset). The outer ring is the live
+                // pulse, the inner hairline is a static frame; both stay sharp and high-contrast.
+                Circle()
+                    .stroke((displayHR == nil ? StrandPalette.hairline : tint)
+                        .opacity(heartPulse ? 0.55 : 0.28), lineWidth: 2.5)
+                    .scaleEffect(heartPulse ? 1.05 : 0.97)
+                Circle()
+                    .stroke(StrandPalette.hairline, lineWidth: 1)
+                    .padding(10)
+                VStack(spacing: 0) {
+                    // The big focal HR numeral ticks up to the live value (the hero number); a crisp
+                    // em-dash while there's no HR yet. Reduce Motion snaps it (CountUpText handles that).
+                    if let bpm = displayHR {
+                        CountUpText(value: Double(bpm),
+                                    format: { "\(Int($0.rounded()))" },
+                                    font: StrandFont.rounded(96, weight: .semibold),
+                                    color: tint)
+                    } else {
+                        Text("—")
+                            .font(StrandFont.rounded(96, weight: .semibold))
+                            .foregroundStyle(StrandPalette.textTertiary)
+                    }
+                    Text("bpm")
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                    if liveZone >= 1 {
+                        Text("ZONE \(liveZone)")
+                            .font(StrandFont.overline)
+                            .tracking(StrandFont.overlineTracking)
+                            .foregroundStyle(tint)
+                            .padding(.top, NoopMetrics.space1)
+                    }
+                }
+            }
+            .frame(width: 210, height: 210)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(displayHR.map { "Heart rate \($0) beats per minute" } ?? "Heart rate not available")
+            Text(signalTrustSummary)
+                .font(StrandFont.footnote)
+                .foregroundStyle(StrandPalette.textTertiary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var physiologyStack: some View {
+        VStack(alignment: .leading, spacing: NoopMetrics.space4) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("LIVE PHYSIOLOGY")
+                        .font(StrandFont.overline)
+                        .tracking(StrandFont.overlineTracking)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                    Text(connectionModeDetail)
+                        .font(StrandFont.headline)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                }
+                Spacer()
+                if let rmssd = rollingRMSSD {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text("RMSSD")
+                            .font(StrandFont.footnote)
+                            .foregroundStyle(StrandPalette.textTertiary)
+                        Text("\(Int(rmssd.rounded())) ms")
+                            .font(StrandFont.number(24))
+                            .foregroundStyle(StrandPalette.metricCyan)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("Rolling RMSSD \(Int(rmssd.rounded())) milliseconds")
+                }
+            }
+            rrStrip
+            HStack(spacing: NoopMetrics.gap) {
+                // Offline: show a muted "Offline" word (dimmed to textTertiary) instead of three bare
+                // accent-coloured em-dashes that read as broken live readouts. Once there's an active
+                // stream the real values (and their cyan/green/amber accents) return.
+                liveProofMetric("R-R", activeConnection ? rrSummary : String(localized: "Offline"),
+                                StrandPalette.metricCyan, offline: !activeConnection)
+                liveProofMetric(String(localized: "Frame"), activeConnection ? (live.lastFrameType ?? "—") : String(localized: "Offline"),
+                                StrandPalette.accent, offline: !activeConnection)
+                liveProofMetric(String(localized: "Event"), activeConnection ? (live.lastEvent ?? "—") : String(localized: "Offline"),
+                                StrandPalette.statusWarning, offline: !activeConnection)
+            }
+        }
+    }
+
+    /// A compact bar strip of the recent R-R buffer — the proof the console is genuinely live (a
+    /// single HR number can look frozen; a moving R-R strip can't). Empty state shows muted ticks.
+    private var rrStrip: some View {
+        let values = Array(live.rrRecent.suffix(18))
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .bottom, spacing: 5) {
+                if values.isEmpty {
+                    ForEach(0..<18, id: \.self) { _ in
+                        Capsule().fill(StrandPalette.hairline).frame(width: 6, height: 18)
+                    }
+                } else {
+                    ForEach(Array(values.enumerated()), id: \.offset) { _, rr in
+                        Capsule()
+                            .fill(StrandPalette.metricCyan.opacity(0.35 + min(0.45, Double(rr % 180) / 400.0)))
+                            .frame(width: 6, height: rrBarHeight(rr))
+                    }
+                }
+            }
+            .accessibilityHidden(true)
+            Text(values.isEmpty
+                 ? String(localized: "Waiting for R-R intervals.")
+                 : String(localized: "Recent intervals: \(values.suffix(5).map(String.init).joined(separator: " · ")) ms"))
+                .font(StrandFont.footnote)
+                .foregroundStyle(StrandPalette.textTertiary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+    }
+
+    /// One R-R / Frame / Event proof tile. When `offline` is true the value is dimmed to textTertiary
+    /// (regardless of the passed accent) so an idle tile reads as a muted empty state rather than a
+    /// broken live readout in cyan/green/amber — matching the rrStrip's "Waiting for R-R intervals."
+    /// treatment just above. The callers pass a word ("Offline") instead of a bare em-dash in that case.
+    private func liveProofMetric(_ label: String, _ value: String, _ tint: Color,
+                                 offline: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label.uppercased())
+                .font(StrandFont.footnote)
+                .foregroundStyle(StrandPalette.textTertiary)
+            Text(value)
+                .font(StrandFont.captionNumber)
+                .foregroundStyle(offline ? StrandPalette.textTertiary : tint)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(NoopMetrics.rowSpacing)
+        .background(StrandPalette.surfaceInset, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .strokeBorder(StrandPalette.hairline, lineWidth: 1))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(label): \(value)")
+    }
+
+    private func rrBarHeight(_ rr: Int) -> CGFloat {
+        let clamped = min(max(rr, 420), 1_180)
+        return 16 + CGFloat(clamped - 420) / 760 * 42
+    }
+
+    /// A "feel" RMSSD over the recent R-R buffer — time-gap-unaware on purpose (a live indicator, not a
+    /// clinical figure; it's blanked on disconnect by clearBiometrics). nil until ≥3 intervals land.
+    private var rollingRMSSD: Double? {
+        let values = Array(live.rrRecent.suffix(12)).map(Double.init)
+        guard values.count >= 3 else { return nil }
+        let diffs = zip(values.dropFirst(), values).map { $0 - $1 }
+        let meanSquare = diffs.map { $0 * $0 }.reduce(0, +) / Double(diffs.count)
+        return sqrt(meanSquare)
+    }
+
+    private var rrSummary: String {
+        guard let last = live.rr.last else { return "—" }
+        return "\(last) ms"
+    }
+
+    private var signalTrustSummary: String {
+        if activeConnection && live.encryptedBond { return String(localized: "Encrypted stream: deep controls and history sync available.") }
+        if activeConnection { return String(localized: "Live heart rate is flowing; full strap controls need an encrypted bond.") }
+        if live.connected { return String(localized: "Connected, waiting for a streaming state.") }
+        // The actionable "Scan and connect…" CTA now lives in `offlineConnectCallout` above the fold, so
+        // this ring caption stays a calm empty-state descriptor rather than a second, competing CTA.
+        return String(localized: "Live heart rate appears here once a strap is connected.")
+    }
+
+    private var connectionModeDetail: String {
+        if activeConnection && live.encryptedBond { return String(localized: "Full strap stream is active.") }
+        if activeConnection { return String(localized: "Heart rate stream is active.") }
+        if live.connected { return String(localized: "Radio connected, stream not yet trusted.") }
+        return String(localized: "No live stream.")
     }
 
     // MARK: - Signal trust
@@ -265,6 +477,65 @@ struct LiveView: View {
             SectionHeader("Signal Trust", overline: "Proof that the console is current")
             LiveSignalTrustRail(activeConnection: activeConnection)
         }
+    }
+
+    private var signalTiles: [SignalTrustTile.Model] {
+        [
+            .init(title: String(localized: "Heart rate"),
+                  value: displayHR.map { "\($0) bpm" } ?? String(localized: "Missing"),
+                  detail: activeConnection ? String(localized: "Streaming now") : String(localized: "No active stream"),
+                  icon: "waveform.path.ecg",
+                  tint: displayHR == nil ? StrandPalette.textTertiary : StrandPalette.accent),
+            .init(title: String(localized: "R-R intervals"),
+                  value: live.rrRecent.isEmpty ? String(localized: "Missing") : String(localized: "\(live.rrRecent.count) recent"),
+                  detail: rollingRMSSD.map { String(localized: "RMSSD \(Int($0.rounded())) ms") } ?? String(localized: "Needs interval frames"),
+                  icon: "point.3.connected.trianglepath.dotted",
+                  tint: live.rrRecent.isEmpty ? StrandPalette.textTertiary : StrandPalette.metricCyan),
+            .init(title: String(localized: "Connection"),
+                  value: activeConnection && live.encryptedBond ? String(localized: "Encrypted") : activeConnection ? String(localized: "Partial") : live.connected ? String(localized: "Connected") : String(localized: "Offline"),
+                  detail: activeConnection && live.encryptedBond ? String(localized: "Controls unlocked") : String(localized: "Standard HR is not a full bond"),
+                  icon: "lock.shield",
+                  tint: connectionModeColor),
+            .init(title: String(localized: "History sync"),
+                  value: live.backfilling ? String(localized: "\(live.syncChunksThisSession) chunks") : lastSyncLabel,
+                  detail: syncDetail,
+                  icon: "clock.arrow.circlepath",
+                  tint: live.backfilling ? StrandPalette.metricCyan : StrandPalette.textSecondary),
+            .init(title: String(localized: "Battery"),
+                  value: live.batteryPct.map { "\(Int($0))%" } ?? String(localized: "Unknown"),
+                  detail: live.charging == true ? String(localized: "Charging") : String(localized: "Last reported by strap"),
+                  icon: "battery.75percent",
+                  tint: batteryTint),
+            // Wear is only trustworthy on a live link: `worn` defaults true (LiveState) and is only
+            // updated by WRIST_ON/OFF events, so while OFFLINE it would otherwise read a false-green
+            // "On wrist". Gate the value AND tint on activeConnection (triage fix for PR#191).
+            .init(title: String(localized: "Wear state"),
+                  value: activeConnection ? (live.worn ? String(localized: "On wrist") : String(localized: "Off wrist")) : String(localized: "Unknown"),
+                  detail: activeConnection ? (live.worn ? String(localized: "Eligible for live physiology") : String(localized: "Wear the strap for scoring")) : String(localized: "Connect to read wear state"),
+                  icon: "sensor.tag.radiowaves.forward",
+                  tint: !activeConnection ? StrandPalette.textTertiary : live.worn ? StrandPalette.accent : StrandPalette.statusWarning)
+        ]
+    }
+
+    private var batteryTint: Color {
+        guard let pct = live.batteryPct else { return StrandPalette.textTertiary }
+        if pct <= 15 { return StrandPalette.metricRose }
+        if pct <= 30 { return StrandPalette.statusWarning }
+        return StrandPalette.accent
+    }
+
+    private var lastSyncLabel: String {
+        guard let ts = live.lastSyncedAt else { return String(localized: "Never") }
+        let date = Date(timeIntervalSince1970: ts)
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .short
+        return formatter.localizedString(for: date, relativeTo: Date())
+    }
+
+    private var syncDetail: String {
+        if let err = live.lastSyncError { return err }
+        if live.backfilling { return String(localized: "\(live.decodedChunksThisSession) decoded, \(live.consoleChunksThisSession) console") }
+        return live.lastSyncedAt == nil ? String(localized: "No completed offload yet") : String(localized: "Last offload completed")
     }
 
     // MARK: - Session console (record / inspect the current stream)
@@ -351,9 +622,14 @@ struct LiveView: View {
                             .foregroundStyle(StrandPalette.textPrimary)
                     }
                 }
-                // Live HR / avg / peak / effort — the leaf owns LiveState + the active workout so the
-                // 1 Hz stat refresh re-renders only these tiles, plus a liquid effort tube under them.
-                ActiveWorkoutLive(workout: w, effortScale: effortScale)
+                HStack(spacing: NoopMetrics.gap) {
+                    workoutStat("HR", model.bpm.map { "\($0)" } ?? "—",
+                                tint: model.bpm == nil ? StrandPalette.textPrimary : StrandPalette.metricRose)
+                    workoutStat(String(localized: "Avg"), w.avgHr > 0 ? "\(w.avgHr)" : "—")
+                    workoutStat(String(localized: "Peak"), w.peakHr > 0 ? "\(w.peakHr)" : "—")
+                    workoutStat(String(localized: "Effort"), UnitFormatter.effortDisplay(w.liveStrain, scale: effortScale),
+                                tint: StrandPalette.strainColor(w.liveStrain))
+                }
                 HStack(spacing: NoopMetrics.rowSpacing) {
                     // Re-open the full live workout screen (#238) after it's been dismissed.
                     NoopButton("Open live view", systemImage: "rectangle.expand.vertical",
