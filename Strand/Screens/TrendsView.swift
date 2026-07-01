@@ -367,7 +367,7 @@ struct TrendsView: View {
 
             Spacer()
             VStack(spacing: 2) {
-                Text(weekOffset == 0 ? "This week" : weekOffsetLabel)
+                Text(weekOffset == 0 ? String(localized: "This week") : weekOffsetLabel)
                     .font(StrandFont.headline)
                     .foregroundStyle(StrandPalette.textPrimary)
                 Text("Week in review")
@@ -390,8 +390,8 @@ struct TrendsView: View {
     /// "Last week" for -1, else the count of weeks back ("3 weeks ago") for the stepper's centre label.
     private var weekOffsetLabel: String {
         let n = -weekOffset
-        if n == 1 { return "Last week" }
-        return "\(n) weeks ago"
+        if n == 1 { return String(localized: "Last week") }
+        return String(localized: "\(n) weeks ago")
     }
 
     // MARK: Week in Review — the Charge / Effort / Rest trio in pip language
@@ -601,7 +601,6 @@ struct TrendsView: View {
                 metricChart(
                     title: "Heart rate variability", unit: "ms",
                     accessibilityTitle: String(localized: "Heart rate variability"),
-                    metricKey: "hrv",
                     points: hrvPts,
                     gradient: gradient(StrandPalette.metricPurple),
                     tip: StrandPalette.metricPurple,
@@ -613,7 +612,6 @@ struct TrendsView: View {
                 metricChart(
                     title: "Resting heart rate", unit: "bpm",
                     accessibilityTitle: String(localized: "Resting heart rate"),
-                    metricKey: "rhr",
                     points: rhrPts,
                     gradient: gradient(StrandPalette.metricRose),
                     tip: StrandPalette.metricRose,
@@ -627,7 +625,6 @@ struct TrendsView: View {
                     // displayed numbers + unit follow the Effort-scale toggle, converted inside `fmt`. (#268)
                     title: "Effort", unit: "/ \(UnitFormatter.effortScaleMax(effortScale))",
                     accessibilityTitle: String(localized: "Effort"),
-                    metricKey: "strain",
                     points: strainPts,
                     // WHOOP: Effort/Strain is always BLUE — a deep→bright blue line, not the amber ramp.
                     gradient: gradient(StrandPalette.effortColor),
