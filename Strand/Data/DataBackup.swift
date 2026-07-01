@@ -314,7 +314,14 @@ enum DataBackup {
 
         // Hand the chosen file to the same hardened restore core the folder (Backup & Sync) path uses,
         // so the unzip / magic-byte / GRDB-origin / sidecar-snapshot / rollback logic lives in one place.
-        return restore(from: pickedSource, toDatabaseAt: dbPath)
+        // The restore does heavy synchronous file work (unzip, copy the whole DB, scan sqlite_master,
+        // snapshot + rollback), which can run tens of seconds on a big library. Push it off the main
+        // actor so the picker's UI thread stays live; the security-scoped access opened above (macOS)
+        // stays valid because the surrounding function is still awaiting here. Only Sendable value
+        // types (URL, String) cross the hop; the result hops back to main for handleBackup.
+        return await Task.detached(priority: .utility) {
+            restore(from: pickedSource, toDatabaseAt: dbPath)
+        }.value
     }
 
     /// Restore a chosen backup file directly, with NO picker. The Backup & Sync folder flow calls this
