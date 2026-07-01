@@ -301,8 +301,11 @@ private suspend fun readTimeline(
     // CPU work moves off the UI thread. Output is unchanged.
     val repo = vm.repo
     if (metric == TimelineMetric.Hr) {
+        // #908: HR rides the active strap ∪ canonical "my-whoop" union so a re-added strap's live curve and
+        // the canonical import history both render (matches Swift Repository.timelineSeries). [deviceId] is
+        // already the active strap id; a single-WHOOP install resolves to "my-whoop" ⇒ one id ⇒ same read.
         return@withContext if (bucket <= 1L) {
-            runCatching { repo.hrSamples(deviceId, from, to, limit = 200_000) }.getOrDefault(emptyList())
+            runCatching { repo.hrSamplesUnion(deviceId, from, to, limit = 200_000) }.getOrDefault(emptyList())
                 .map { TimelinePoint(it.ts, it.bpm.toDouble()) }
         } else {
             runCatching { repo.hrBucketsUnion(deviceId, from, to, bucket) }.getOrDefault(emptyList())
