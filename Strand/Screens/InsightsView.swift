@@ -44,11 +44,15 @@ struct InsightsLoadCache {
     let dayAnswers: [String: Bool]
     /// The journal day offset the `dayAnswers` were read for (0 = today, 1 = yesterday, -1 = tomorrow). The
     /// restore guards on it so a re-mount, which resets `journalDayOffset` to 0, only reuses the cache when
-    /// the cached answers match that reset day , otherwise it falls through to a fresh read (#833).
+    /// the cached answers match that reset day, otherwise it falls through to a fresh read (#833).
     let journalDayOffset: Int
     let outcomeByKey: [String: [String: Double]]
     let seriesByKey: [String: [(day: String, value: Double)]]
     let activityCosts: [ActivityCost]
+    /// #322: per-question numeric journal series (question → [day: value]) for numeric journal items
+    /// (e.g. "caffeine mg", "alcohol units"). A numeric series feeds the same effect ranker the metric
+    /// outcomes do, so a numeric behaviour can rank in Insights. Empty for a yes/no-only journal.
+    let numericJournalByKey: [String: [String: Double]]
 }
 
 struct InsightsView: View {
@@ -410,7 +414,7 @@ struct InsightsView: View {
             // #833: snapshot what we just read onto the long-lived `repo`, keyed by the seq + dayKey we
             // loaded for, so a later same-state re-mount restores it in-memory instead of re-querying. This
             // ALSO runs on the direct (non-cached) write-then-reload sites, so the cache always reflects the
-            // freshest read , a subsequent re-mount never restores stale data behind a journal toggle.
+            // freshest read, a subsequent re-mount never restores stale data behind a journal toggle.
             self.repo.insightsCache = InsightsLoadCache(
                 behaviours: byBehaviour,
                 importedQuestions: importedQs,
@@ -418,7 +422,8 @@ struct InsightsView: View {
                 journalDayOffset: self.journalDayOffset,
                 outcomeByKey: byKey,
                 seriesByKey: seriesMap,
-                activityCosts: costs)
+                activityCosts: costs,
+                numericJournalByKey: numericByBehaviour)
             self.repo.insightsLoadedSeq = self.repo.refreshSeq
             self.repo.insightsLoadedDayKey = self.currentDayKey
         }
@@ -426,14 +431,20 @@ struct InsightsView: View {
 
     /// #833: restore the loaded snapshot from a same-state `repo` cache on a re-mount, so the screen repaints
     /// from memory without re-running the heavy load. Sets the same `@State` and re-seeds the same memoized
-    /// derived state as the first-load `MainActor.run` block above , byte-identical screen, no store queries.
+    /// derived state as the first-load `MainActor.run` block above, byte-identical screen, no store queries.
     @MainActor
     private func restoreFromCache(_ c: InsightsLoadCache) {
         behaviours = c.behaviours
         importedQuestions = c.importedQuestions
         dayAnswers = c.dayAnswers
+        // Numeric journal rows are native-only (imported WHOOP rows never carry a numericValue), so the
+        // selected day's numeric fields can be derived from the cached per-question series (#322).
+        let selectedDayKey = Repository.localDayKey(
+            Calendar.current.date(byAdding: .day, value: -c.journalDayOffset, to: Date()) ?? Date())
+        dayNumeric = c.numericJournalByKey.compactMapValues { $0[selectedDayKey] }
         outcomeByKey = c.outcomeByKey
         seriesByKey = c.seriesByKey
+        numericJournalByKey = c.numericJournalByKey
         activityCosts = c.activityCosts
         loaded = true
         recomputeRanked()
@@ -611,11 +622,11 @@ struct InsightsView: View {
                 spacing: NoopMetrics.gap
             ) {
                 experimentMeasure("Baseline",
-                                  value: snapshot.baselineMean.map { formatOutcome($0, as: snapshot.outcome) } ?? "—",
+                                  value: snapshot.baselineMean.map { formatOutcome($0, as: snapshot.outcome) } ?? ", ",
                                   caption: String(localized: "\(snapshot.baselineCount) days without it"),
                                   tint: StrandPalette.textSecondary)
                 experimentMeasure("Intervention",
-                                  value: snapshot.interventionMean.map { formatOutcome($0, as: snapshot.outcome) } ?? "—",
+                                  value: snapshot.interventionMean.map { formatOutcome($0, as: snapshot.outcome) } ?? ", ",
                                   caption: String(localized: "\(snapshot.interventionCount) logged days"),
                                   tint: StrandPalette.accent)
                 experimentMeasure("Change",
@@ -872,7 +883,7 @@ struct InsightsView: View {
     private func formatExperimentDelta(_ delta: Double?,
                                        outcome: Outcome,
                                        includeSign: Bool = true) -> String {
-        guard let delta else { return "—" }
+        guard let delta else { return ", " }
         let prefix: String
         if includeSign {
             prefix = delta > 0 ? "+" : (delta < 0 ? "−" : "")
@@ -1149,7 +1160,7 @@ struct InsightsView: View {
                              caption: String(localized: "untouched days"),
                              accent: StrandPalette.textPrimary)
                     StatTile(label: "Bounce back",
-                             value: cost.daysToBaseline.map { "\($0)d" } ?? "—",
+                             value: cost.daysToBaseline.map { "\($0)d" } ?? ", ",
                              caption: cost.daysToBaseline != nil ? String(localized: "to baseline") : String(localized: "not within 7d"),
                              accent: StrandPalette.chargeColor)
                     StatTile(label: "Sessions",
