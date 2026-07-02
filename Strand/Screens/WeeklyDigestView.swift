@@ -389,6 +389,8 @@ struct WeeklyDigestContent: View {
         } else {
             base = String(localized: "\(s.metric.label): \(mean) this week, unchanged \(delta) week over week")
         }
+        // A rough comparison drops the verdict framing too, so VoiceOver matches the neutral chip.
+        if WeeklyDigestChipStyle.dropsVerdictFrame(s) { return String(localized: "\(base).") }
         switch s.wowGoodness {
         case 1:  return String(localized: "\(base), a good sign.")
         case -1: return String(localized: "\(base), worth a look.")
