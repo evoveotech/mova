@@ -455,7 +455,9 @@ struct MetricDetailView: View {
     /// user to the everything view. When the stored range is itself unlocked it is used verbatim, so
     /// once history grows the selection un-coerces on its own with no snap-back.
     private var coercedSelection: ExploreRange {
-        ExploreRangeGating.coerced(selection: range, isUnlocked: isUnlocked)
+        if isUnlocked(range) { return range }
+        return [ExploreRange.year, .half, .quarter, .month, .week]
+            .first { $0.days != nil && $0.rawValue <= range.rawValue && isUnlocked($0) } ?? .week
     }
 
     /// The pill's selection binding: it HIGHLIGHTS the coerced selection (so a locked default shows the
@@ -586,15 +588,10 @@ struct MetricDetailView: View {
         }
         others = loadedOthers
         loaded = true
-        // #943 selection seam: the selection defaults to .month, so with under a week of
-        // history the caption would read "· month" while the month chip below sits locked.
-        // Coerce a locked selection down to the longest unlocked range so the caption, chart,
-        // stats and correlations all describe a window the chips actually offer. Re-runs on
-        // every reload (refreshSeq), so a shrinking history re-coerces too.
-        if !isUnlocked(range) {
-            range = [ExploreRange.year, .half, .quarter, .month, .week]
-                .first { $0.rawValue <= range.rawValue && isUnlocked($0) } ?? .week
-        }
+        // #943 selection seam: a locked default (.month with under a week of history) no longer
+        // OVERWRITES @State range - it renders through `coercedSelection` instead (non-destructive,
+        // recomputed every body eval), so a shrinking history re-coerces and a growing one un-coerces
+        // with no snap-back. See `coercedSelection`.
         // First correlation build, now that `series`/`others` exist.
         recomputeCorrelations()
     }
@@ -632,7 +629,7 @@ struct MetricDetailView: View {
                             .foregroundStyle(StrandPalette.textPrimary)
                     }
                     Spacer()
-                    SegmentedPillControl(ExploreRange.allCases, selection: $range,
+                    SegmentedPillControl(ExploreRange.allCases, selection: selectionBinding,
                                          isEnabled: isUnlocked) { $0.label }
                 }
 
@@ -714,7 +711,7 @@ struct MetricDetailView: View {
                         .foregroundStyle(StrandPalette.textPrimary)
                 }
                 Spacer()
-                SegmentedPillControl(ExploreRange.allCases, selection: $range,
+                SegmentedPillControl(ExploreRange.allCases, selection: selectionBinding,
                                      isEnabled: isUnlocked) { $0.label }
             }
             Text(caption)
