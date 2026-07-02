@@ -361,6 +361,27 @@ fun SleepScreen(
     }
 
     LazyScreenScaffold(title = "Sleep", subtitle = "Last night, read in two seconds.") {
+        // #65: the transient UNDO banner after a suppressing delete. Restores the deleted row into its
+        // ORIGINAL namespace + lifts the tombstone. Mirrors the macOS SleepView sleepUndoBanner.
+        sleepUndo?.let { deleted ->
+            item {
+                SleepUndoBanner(
+                    session = deleted,
+                    onUndo = {
+                        sleepUndo = null
+                        scope.launch {
+                            vm.undoDeleteSleepSession(deleted)
+                            // Re-read so the restored night reappears in the ◀/▶ browse.
+                            sleeps = runCatching {
+                                val now = System.currentTimeMillis() / 1000L
+                                vm.repo.sleepSessions("my-whoop", 0L, now) +
+                                    vm.repo.sleepSessions(vm.repo.computedDeviceId("my-whoop"), 0L, now)
+                            }.getOrDefault(sleeps)
+                        }
+                    },
+                )
+            }
+        }
         // #940: the empty state is ONLY for a truly empty history. A newest day that merely fails
         // to merge (the phantom-edit shape) keeps the hero (night != null) and the full-history
         // tiles (tilesModel != null), so intact older nights are never hidden behind "no nights".
@@ -581,14 +602,7 @@ private fun SleepUndoBanner(session: SleepSession, onUndo: () -> Unit) {
     // effectiveStartTs is the displayed onset (a userEdited night's corrected bed time), matching iOS.
     val startText = timeFmt.format(java.util.Date(session.effectiveStartTs * 1000L))
     val endText = timeFmt.format(java.util.Date(session.endTs * 1000L))
-    // Branch the copy on userEdited: a hand-edited/added (nap) night writes NO tombstone (it is never
-    // re-detected), so the suppression promise would be false for it. Only a DETECTED delete tombstones,
-    // so only it gets the "won't detect ... again" wording. Mirrors the macOS branch. (#65 banner honesty.)
-    val message = if (session.userEdited) {
-        "Sleep deleted."
-    } else {
-        "Sleep deleted. NOOP won't detect sleep between $startText and $endText again."
-    }
+    val message = "Sleep deleted. NOOP won't detect sleep between $startText and $endText again."
     NoopCard(tint = Palette.restColor) {
         Row(
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = message },
@@ -611,7 +625,7 @@ private fun SleepUndoBanner(session: SleepSession, onUndo: () -> Unit) {
     }
 }
 
-// MARK: - Liquid hero tokens (the liquid Sleep restyle)
+// MARK: - 0. REST HERO — scenic backdrop + sleep-performance gauge (Bevel)
 //
 // The hero card the sleep-performance vessel floats on, ported from the liquid Today (TodayScreen.kt). The
 // fill is a translucent near-black (mock rgba(13,14,20,.80)) so the card floats OVER the day-of-sky and the
@@ -1836,11 +1850,7 @@ private fun NightNavHeader(
                 // A detected night is tombstoned so it won't re-detect; a userEdited/nap row writes no
                 // tombstone, so its copy drops that (false) promise. Mirrors the undo banner. (#65)
                 Text(
-                    if (session.userEdited) {
-                        "Removes this sleep and recomputes the day without it. You can undo for a few seconds after."
-                    } else {
-                        "Removes this recorded sleep and recomputes the day without it. NOOP won't re-detect sleep in this window. You can undo for a few seconds after."
-                    },
+                    "Removes this recorded sleep and recomputes the day without it. NOOP won't re-detect sleep in this window. You can undo for a few seconds after.",
                     style = NoopType.subhead,
                 )
             },
