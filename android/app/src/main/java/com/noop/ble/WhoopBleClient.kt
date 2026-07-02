@@ -1647,6 +1647,7 @@ class WhoopBleClient(
         // #747/#750: a clean teardown clears the bond-refusal give-up + un-pauses auto-reconnect.
         bondGiveUp.reset()
         autoReconnectPausedForBondLoop = false
+        bondLoopPausedAtMs = null
         // #711: a user-initiated teardown resolves the re-pair guide (no longer looping).
         _state.update { it.copy(scanning = false, statusNote = null, reconnectGuide = null) }
         // disconnect() can throw on a dead binder (radio off, #314). If it does, the OS won't deliver
@@ -1749,6 +1750,27 @@ class WhoopBleClient(
         lastDevice = null   // don't auto-reconnect to the old strap; the next connect scans for the new model
         _state.update { it.copy(connected = false, bonded = false, encryptedBond = false,
                                 r22FlagsAccepted = 0, deepPacketsThisSession = 0) }   // #174 reset per session
+    }
+
+    /**
+     * Idle the engine before presenting an Add-a-WHOOP scan - but ONLY when we're not already connected
+     * to a strap of this same model. Opening the scan must NOT tear down a live, bonded same-model
+     * connection (#74, the Android half of the v5.2.3 iOS fix): [prepareForModelSwitch] dropped the live
+     * strap mid-session (killing live HR/haptics/offload), set [intentionalDisconnect] AND nulled
+     * [lastDevice], so a wizard dismissed without picking left the strap disconnected FOR GOOD - and a
+     * 5/MG re-bond after the teardown refuses with insufficient-auth and loops on "connecting". The
+     * keep-path touches NOTHING (not [gatt], not [lastDevice], not [intentionalDisconnect]):
+     * [scanForWhoops] only borrows the LE scanner and never disturbs the connection. A genuine model
+     * switch (live 4.0 while scanning 5/MG, or nothing connected) still idles via [prepareForModelSwitch]
+     * so the scan starts clean. Decision extracted as the pure [shouldKeepLiveConnectionForPresentScan].
+     * Kotlin twin of macOS `BLEManager.prepareForPresentScan`.
+     */
+    fun prepareForPresentScan(model: WhoopModel) {
+        if (shouldKeepLiveConnectionForPresentScan(_state.value.connected, selectedModel, model)) {
+            log("Add-a-WHOOP scan: keeping the live ${selectedModel.displayName} connection (#74) - presenting nearby straps without dropping it")
+            return
+        }
+        prepareForModelSwitch()
     }
 
     /**
@@ -2574,6 +2596,16 @@ class WhoopBleClient(
     @Volatile
     private var autoReconnectPausedForBondLoop = false
 
+    /** When the bond-loop pause last tripped (or last salvage-probed), epoch ms. Drives the #78 hole-4
+     *  salvage probe's floor ([BOND_LOOP_SALVAGE_FLOOR_MS] via [shouldSalvageProbe]): a paused strap the
+     *  user has since FREED self-heals on the next app-foreground instead of staying disconnected until a
+     *  manual Connect, while a still-held strap gets at most one bounded attempt per foreground per floor
+     *  window. Set wherever the pause trips (#747 give-up + the #617 bond-then-quick-timeout detector,
+     *  deliberately both: probing a #617-paused link costs one bounded cycle and self-heals the same
+     *  way); null whenever the pause clears. Never persisted. Twin of iOS `bondLoopPausedAt`. */
+    @Volatile
+    private var bondLoopPausedAtMs: Long? = null
+
     /** A genuine bond this run: [address] is a live working strap (re-adopt target), and a bond proves no
      *  stale pin is wedging us — so clear the refusal streak. Twin of iOS `noteGenuineBond`. */
     private fun noteGenuineBond(address: String?) {
@@ -2664,6 +2696,7 @@ class WhoopBleClient(
         // the honest paused hint. A genuine bond or a manual reconnect re-arms it.
         if (bondGiveUp.recordRefusal()) {
             autoReconnectPausedForBondLoop = true
+            bondLoopPausedAtMs = System.currentTimeMillis()   // starts the #78 hole-4 salvage-probe floor
             val opaque = BondRefusalGiveUp.opaqueId(failedAddress ?: "device")
             log(BondRefusalGiveUp.epitaphLine(bondGiveUp.refusals, opaque))
             _state.update { it.copy(pairingHint = BondRefusalGiveUp.pausedHint()) }
@@ -2681,6 +2714,7 @@ class WhoopBleClient(
         // #747/#750: a genuine bond or a fresh user connect re-arms auto-reconnect and clears the give-up.
         bondGiveUp.reset()
         autoReconnectPausedForBondLoop = false
+        bondLoopPausedAtMs = null
         if (_state.value.pairingHint != null) {
             _state.update {
                 val clearedNote = if (it.statusNote == PAIRING_HINT_TEXT) null else it.statusNote
@@ -4711,6 +4745,7 @@ class WhoopBleClient(
             // touch the bond/parse path — the bond is real; the stale OS pairing is the problem. Mirrors the
             // Swift BLEManager #844 fix.
             autoReconnectPausedForBondLoop = true
+            bondLoopPausedAtMs = System.currentTimeMillis()   // the #78 hole-4 salvage probe covers this pause too (one bounded cycle)
             if (_state.value.reconnectGuide == null) {
                 _state.update { it.copy(
                     reconnectGuide = """
