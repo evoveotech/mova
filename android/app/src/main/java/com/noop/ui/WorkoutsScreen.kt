@@ -403,7 +403,7 @@ private fun RangeBar(
         // #64: append "· filtered" when a sport/source/search filter narrows the list.
         val suffix = if (filterActive) " · filtered" else ""
         val caption = if (fellBack) {
-            "$rowCount $unit · sparse, widened to ${effectiveRange.caption}$suffix"
+            "$rowCount $unit · sparse, widened to ${effectiveRange.caption}"
         } else {
             "$rowCount $unit · ${effectiveRange.caption}$suffix"
         }
@@ -665,6 +665,12 @@ private fun EffortHero(
                             modifier = Modifier.clearAndSetSemantics {},
                         )
                     }
+                    Text(
+                        if (modal != null) "Mostly ${WorkoutEditing.displaySport(modal.sport)} (${effectiveRange.caption})."
+                        else "Logged sessions across ${effectiveRange.caption}.",
+                        style = NoopType.footnote,
+                        color = Palette.textTertiary,
+                    )
                 }
             }
             Spacer(Modifier.width(20.dp))
