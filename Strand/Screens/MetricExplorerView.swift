@@ -385,8 +385,8 @@ private struct MetricRow: View {
         .accessibilityElement(children: .combine)
         // Whole-string key per variant (never a concatenated localized tail on an a11y label).
         .accessibilityLabel(isEmpty
-            ? "\(metric.title), \(unitLabel.isEmpty ? metric.category : unitLabel), no data"
-            : "\(metric.title), \(unitLabel.isEmpty ? metric.category : unitLabel)")
+            ? "\(metric.title), \(unitLabel.isEmpty ? MetricCatalog.categoryDisplayName(metric.category) : unitLabel), no data"
+            : "\(metric.title), \(unitLabel.isEmpty ? MetricCatalog.categoryDisplayName(metric.category) : unitLabel)")
         .accessibilityAddTraits(.isButton)
     }
 }
@@ -591,10 +591,15 @@ struct MetricDetailView: View {
         }
         others = loadedOthers
         loaded = true
-        // #943 selection seam: a locked default (.month with under a week of history) no longer
-        // OVERWRITES @State range - it renders through `coercedSelection` instead (non-destructive,
-        // recomputed every body eval), so a shrinking history re-coerces and a growing one un-coerces
-        // with no snap-back. See `coercedSelection`.
+        // #943 selection seam: the selection defaults to .month, so with under a week of
+        // history the caption would read "· month" while the month chip below sits locked.
+        // Coerce a locked selection down to the longest unlocked range so the caption, chart,
+        // stats and correlations all describe a window the chips actually offer. Re-runs on
+        // every reload (refreshSeq), so a shrinking history re-coerces too.
+        if !isUnlocked(range) {
+            range = [ExploreRange.year, .half, .quarter, .month, .week]
+                .first { $0.rawValue <= range.rawValue && isUnlocked($0) } ?? .week
+        }
         // First correlation build, now that `series`/`others` exist.
         recomputeCorrelations()
     }
@@ -619,19 +624,22 @@ struct MetricDetailView: View {
         }()
         let fraction = value.flatMap { metricGaugeFraction(metric, value: $0) }
 
-        // Gap fix (2026-07-02): draw the starfield as the content's BACKGROUND, not as a
-        // stretching ZStack sibling — an unconstrained ScenicHeroBackground inside a ScrollView filled
-        // the whole viewport and left a huge blank band above the chart. As a .background it sizes to
-        // the hero content, so the number/ring sits directly under the range pill.
-        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-                // Category + title on their OWN full-width row so a long title ("Heart Rate Variability")
-                // is never crushed into a letter-per-line column by the range pill (2026-07-02).
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(MetricCatalog.categoryDisplayName(metric.category).uppercased()).strandOverline()
-                    Text(metric.title)
-                        .font(StrandFont.title2)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
+        ZStack(alignment: .top) {
+            ScenicHeroBackground(domain: domain)
+                .clipShape(RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous))
+
+            VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+                // Title + range control over the starfield.
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(MetricCatalog.categoryDisplayName(metric.category).uppercased()).strandOverline()
+                        Text(metric.title)
+                            .font(StrandFont.title2)
+                            .foregroundStyle(StrandPalette.textPrimary)
+                    }
+                    Spacer()
+                    SegmentedPillControl(ExploreRange.allCases, selection: $range,
+                                         isEnabled: isUnlocked) { $0.label }
                 }
                 // Range control on its own row beneath the title.
                 SegmentedPillControl(ExploreRange.allCases, selection: selectionBinding,
@@ -746,7 +754,7 @@ struct MetricDetailView: View {
                         .foregroundStyle(StrandPalette.textPrimary)
                 }
                 Spacer()
-                SegmentedPillControl(ExploreRange.allCases, selection: selectionBinding,
+                SegmentedPillControl(ExploreRange.allCases, selection: $range,
                                      isEnabled: isUnlocked) { $0.label }
             }
             Text(caption)

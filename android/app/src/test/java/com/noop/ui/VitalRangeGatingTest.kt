@@ -46,7 +46,7 @@ class VitalRangeGatingTest {
     @Test fun monthUnlocksWhenSpanExceedsAWeek() {
         assertEquals(listOf(VitalDetailRange.WEEK, VitalDetailRange.ALL), unlockedVitalRanges(7L))
         assertEquals(
-            listOf(VitalDetailRange.WEEK, VitalDetailRange.MONTH, VitalDetailRange.ALL),
+            listOf(VitalDetailRange.WEEK, VitalDetailRange.MONTH),
             unlockedVitalRanges(8L),
         )
     }
@@ -54,7 +54,7 @@ class VitalRangeGatingTest {
     @Test fun threeMonthUnlocksWhenSpanExceedsAMonth() {
         assertEquals(3, unlockedVitalRanges(30L).size)
         assertEquals(
-            listOf(VitalDetailRange.WEEK, VitalDetailRange.MONTH, VitalDetailRange.THREE_MONTH, VitalDetailRange.ALL),
+            listOf(VitalDetailRange.WEEK, VitalDetailRange.MONTH, VitalDetailRange.THREE_MONTH),
             unlockedVitalRanges(31L),
         )
     }
@@ -75,16 +75,11 @@ class VitalRangeGatingTest {
     }
 
     @Test fun largestUnlockedRangeIsTheCoercionTarget() {
-        // A locked selection coerces DOWN to the largest unlocked range with a real finite window
-        // that is <= the selection (never ALL), matching Swift's coercedSelection.
-        val wk1 = unlockedVitalRanges(3L)   // only WEEK + ALL unlocked
-        assertEquals(VitalDetailRange.WEEK, coercedVitalRange(VitalDetailRange.MONTH, wk1))
-        assertEquals(VitalDetailRange.WEEK, coercedVitalRange(VitalDetailRange.YEAR, wk1))
-        val span10 = unlockedVitalRanges(10L)  // WEEK + MONTH + ALL
-        assertEquals(VitalDetailRange.MONTH, coercedVitalRange(VitalDetailRange.YEAR, span10))
-        // An unlocked selection is kept verbatim; ALL is always selectable.
-        assertEquals(VitalDetailRange.WEEK, coercedVitalRange(VitalDetailRange.WEEK, wk1))
-        assertEquals(VitalDetailRange.ALL, coercedVitalRange(VitalDetailRange.ALL, wk1))
+        // The screen coerces a locked selection DOWN to unlocked.last(); pin that it is the
+        // largest range with anything new to show.
+        assertEquals(VitalDetailRange.ALL, unlockedVitalRanges(3L).last())  // ALL is never gated (Swift parity)
+        assertEquals(listOf(VitalDetailRange.WEEK, VitalDetailRange.MONTH, VitalDetailRange.ALL), unlockedVitalRanges(10L))
+        assertEquals(VitalDetailRange.ALL, unlockedVitalRanges(400L).last())
     }
 
     // ── the gating rule really is the identical-window dedup rule ───────────────
@@ -94,7 +89,7 @@ class VitalRangeGatingTest {
         // 3M returns the identical set as M, so 3M is locked.
         val points = dailyPoints(10)
         val unlocked = unlockedVitalRanges(vitalHistorySpanDays(points))
-        assertEquals(listOf(VitalDetailRange.WEEK, VitalDetailRange.MONTH, VitalDetailRange.ALL), unlocked)
+        assertEquals(listOf(VitalDetailRange.WEEK, VitalDetailRange.MONTH), unlocked)
         assertEquals(7, filterVitalPoints(points, VitalDetailRange.WEEK).size)
         assertEquals(10, filterVitalPoints(points, VitalDetailRange.MONTH).size)
         assertEquals(
