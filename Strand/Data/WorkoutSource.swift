@@ -48,6 +48,12 @@ enum WorkoutSource: Equatable {
     /// renders "Traditional Strength Training". Already-spaced labels (manual/edited) pass through. (#175)
     static func displaySport(_ sport: String) -> String {
         if sport == "detected" { return String(localized: "Activity") }
+        return splitCamelCase(sport)
+    }
+
+    /// The camelCase splitter shared by the display and KEY paths. Deliberately NOT localized: the
+    /// key path below must be locale-stable.
+    private static func splitCamelCase(_ sport: String) -> String {
         if sport.isEmpty || sport.contains(" ") { return sport }
         var out = ""
         var prev: Character?
@@ -117,42 +123,6 @@ enum WorkoutSource: Equatable {
     /// localized word here would vary the dedup key and the trace allowlist per user language).
     static func sportKey(_ sport: String) -> String {
         editableSport(sport).lowercased().filter { !$0.isWhitespace }
-    }
-
-    /// The set of `sportKey`s for the named catalogue (Running, Cycling, … Padel, Other), computed once.
-    /// Used ONLY by the TRACE path to decide whether a key is a known, non-PII catalogue sport.
-    private static let catalogSportKeys: Set<String> =
-        Set(WorkoutCatalog.all.map { sportKey($0.name) })
-
-    /// PRIVACY (TRACE PATH ONLY): a redaction-safe sport key for the Workouts test-mode trace. `sportKey`
-    /// returns a free-typed name verbatim (folded), so a user-named sport like "Johns Birthday 5k" would
-    /// otherwise surface as `sport=johnsbirthday5k` in the export, which `redactPii` cannot catch. Here we
-    /// emit the key ONLY when it matches the known named catalogue; any off-catalogue / free-text sport
-    /// folds to the generic "custom" so genuine user text can never enter a shared bundle. The user-facing
-    /// `displaySport` is unchanged - this is purely the diagnostic-line token. "detected"/"Activity" fold to
-    /// "activity" via `sportKey` and that IS a catalogue-independent known token, so it is allowed through.
-    static func traceSportKey(_ sport: String) -> String {
-        let key = sportKey(sport)
-        if key == "activity" { return key }   // the detector's neutral token, never user text
-        return catalogSportKeys.contains(key) ? key : "custom"
-    }
-
-    /// The set of `sportKey`s for the named catalogue (Running, Cycling, … Padel, Other), computed once.
-    /// Used ONLY by the TRACE path to decide whether a key is a known, non-PII catalogue sport.
-    private static let catalogSportKeys: Set<String> =
-        Set(WorkoutCatalog.all.map { sportKey($0.name) })
-
-    /// PRIVACY (TRACE PATH ONLY): a redaction-safe sport key for the Workouts test-mode trace. `sportKey`
-    /// returns a free-typed name verbatim (folded), so a user-named sport like "Johns Birthday 5k" would
-    /// otherwise surface as `sport=johnsbirthday5k` in the export, which `redactPii` cannot catch. Here we
-    /// emit the key ONLY when it matches the known named catalogue; any off-catalogue / free-text sport
-    /// folds to the generic "custom" so genuine user text can never enter a shared bundle. The user-facing
-    /// `displaySport` is unchanged - this is purely the diagnostic-line token. "detected"/"Activity" fold to
-    /// "activity" via `sportKey` and that IS a catalogue-independent known token, so it is allowed through.
-    static func traceSportKey(_ sport: String) -> String {
-        let key = sportKey(sport)
-        if key == "activity" { return key }   // the detector's neutral token, never user text
-        return catalogSportKeys.contains(key) ? key : "custom"
     }
 
     /// The set of `sportKey`s for the named catalogue (Running, Cycling, … Padel, Other), computed once.
