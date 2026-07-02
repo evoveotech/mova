@@ -116,11 +116,11 @@ private enum class Destination(
     val icon: ImageVector,
 ) {
     // Group: Today
-    Today("today", R.string.nav_today, Icons.Filled.Home),
-    Intelligence("intelligence", R.string.nav_intelligence, Icons.Filled.Psychology),
+    Today("today", "Today", Icons.Filled.Home),
+    Intelligence("intelligence", "Intelligence", Icons.Filled.Psychology),
     // Optional, default-OFF (task #43): the Coupled view (WHOOP-style day read). Reached ONLY via the
     // Today dashboard "Coupled view" card tap-through, so it is deliberately NOT in any [DrawerGroup].
-    CoupledView("coupled_view", R.string.nav_coupled_view, Icons.Filled.Hexagon),
+    CoupledView("coupled_view", "Coupled view", Icons.Filled.Hexagon),
 
     // Group: Live
     Live("live", R.string.nav_live, Icons.Filled.FavoriteBorder),
@@ -319,6 +319,8 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         onOpenStress = { nav.navigate(Destination.Stress.route) },
                         onOpenHealth = { nav.navigate(Destination.Health.route) },
                         onOpenSleep = { nav.navigateTopLevel(Destination.Sleep.route) },
+                        // Optional Coupled view card (task #43): a normal push so back returns to Today.
+                        onOpenCoupled = { nav.navigate(Destination.CoupledView.route) },
                         // The "workout in progress" indicator: raise the one-shot the Live screen consumes to
                         // re-open the in-exercise overlay, then route to Live. One tap from Today (iOS parity).
                         onOpenActiveWorkout = {
