@@ -460,9 +460,7 @@ struct MetricDetailView: View {
     /// user to the everything view. When the stored range is itself unlocked it is used verbatim, so
     /// once history grows the selection un-coerces on its own with no snap-back.
     private var coercedSelection: ExploreRange {
-        if isUnlocked(range) { return range }
-        return [ExploreRange.year, .half, .quarter, .month, .week]
-            .first { $0.days != nil && $0.rawValue <= range.rawValue && isUnlocked($0) } ?? .week
+        ExploreRangeGating.coerced(selection: range, isUnlocked: isUnlocked)
     }
 
     /// The pill's selection binding: it HIGHLIGHTS the coerced selection (so a locked default shows the
