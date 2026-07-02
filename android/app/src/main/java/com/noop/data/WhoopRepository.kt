@@ -186,6 +186,13 @@ class WhoopRepository(private val dao: WhoopDao) {
         // it.activityClass is null when the @63 byte was 0xFF/invalid/absent → stored as SQL NULL.
         val stepIds = if (streams.steps.isEmpty()) emptyList() else
             dao.insertSteps(streams.steps.map { StepSample(deviceId, it.ts, it.counter, it.activityClass) })
+        // Band sleep_state (#175). Persist-only, same as steps — the strap's OWN @81 high-nibble state
+        // (0 wake/1 still/2 asleep/3 up), decoded and streamed but dropped at storage until now. Idempotent
+        // by (deviceId, ts); not counted into InsertCounts (no consumer reads a count). The raw 0-3 code is
+        // stored verbatim — a strap that never reports it inserts nothing.
+        if (streams.sleepState.isNotEmpty()) {
+            dao.insertSleepState(streams.sleepState.map { SleepStateSampleEntity(deviceId, it.ts, it.state) })
+        }
         val respIds = if (streams.resp.isEmpty()) emptyList() else
             dao.insertResp(streams.resp.map { RespSample(deviceId, it.ts, it.raw) })
         val gravIds = if (streams.gravity.isEmpty()) emptyList() else
@@ -657,6 +664,15 @@ class WhoopRepository(private val dao: WhoopDao) {
 
     suspend fun stepSamples(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT) =
         dao.stepSamples(deviceId, from, to, limit)
+
+    /**
+     * The strap's OWN band sleep_state samples (#175) in [from, to] as (ts, state) pairs, ascending. Feeds
+     * the Deep Timeline band-state track and the per-session grid the H7 re-onset confirm guard reads. Empty
+     * when the strap never reported it (a WHOOP 4.0, or a not-yet-offloaded window). Swift `sleepStateSamples`.
+     */
+    suspend fun sleepStateSamples(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT):
+        List<SleepStateRow> =
+        dao.sleepStateSamples(deviceId, from, to, limit).map { SleepStateRow(it.ts, it.state) }
 
     /**
      * The latest (greatest-ts) non-null @63 activity class over [from, to], read across the active strap ∪
