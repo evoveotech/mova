@@ -278,14 +278,7 @@ class WhoopRepository(private val dao: WhoopDao) {
      *  night or a manually-added nap) is deleted WITHOUT a tombstone: it is never re-detected, so
      *  suppressing its window would needlessly block a real future night overlapping it. The tombstone is
      *  written under the row's OWN [SleepSession.deviceId] and the engine reads the union of both id
-     *  namespaces (see [dismissedSleeps], #65 3A).
-     *
-     *  ORDER MATTERS (#1008 fail-safe nit): tombstone FIRST, row-delete second, matching Swift
-     *  Repository.deleteSleepSession. The old row-first order left a crash window where the row was gone
-     *  but no tombstone existed, so the next analyzeRecent silently re-detected + resurrected the night
-     *  the user just deleted. Tombstone-first fails safe: a crash between the two writes leaves the row
-     *  in place with its tombstone , the night still displays, a re-delete completes the pair, and the
-     *  undo/"allow re-detection" paths already lift a tombstone by the same (deviceId, startTs) key. */
+     *  namespaces (see [dismissedSleeps], #65 3A). */
     suspend fun deleteSleepSession(session: SleepSession) {
         if (com.noop.analytics.DismissedSleepGuard.writesTombstoneOnDelete(session.userEdited)) {
             dao.insertDismissedSleep(listOf(DismissedSleep(session.deviceId, session.startTs, session.endTs)))
@@ -316,7 +309,26 @@ class WhoopRepository(private val dao: WhoopDao) {
      *  the Swift heal, which calls the tombstone-free store-level delete directly. */
     suspend fun deleteSleepSessionRowOnly(session: SleepSession) {
         dao.deleteSleepSession(session.deviceId, session.startTs)
+        if (com.noop.analytics.DismissedSleepGuard.writesTombstoneOnDelete(session.userEdited)) {
+            dao.insertDismissedSleep(listOf(DismissedSleep(session.deviceId, session.startTs, session.endTs)))
+        }
     }
+
+    /** Undo a [deleteSleepSession] (#65): lift the tombstone and restore the deleted row into its ORIGINAL
+     *  namespace (the row still carries its owning `deviceId`), preserving `userEdited` so the next analyze
+     *  pass does NOT treat a hand-corrected night as a fresh detected twin (HAZARD 2). Single-level +
+     *  transient: the Sleep screen's undo snackbar calls this within a few seconds. The tombstone lift is
+     *  a no-op for a `userEdited` delete (which wrote none). Mirrors Swift Repository.undoDeleteSleepSession. */
+    suspend fun undoDeleteSleepSession(session: SleepSession) {
+        dao.deleteDismissedSleep(session.deviceId, session.startTs)
+        dao.upsertSleepSessions(listOf(session))
+    }
+
+    /** Lift a deleted-sleep tombstone by (deviceId, startTs) (#65 "Allow re-detection" escape hatch): the
+     *  night regenerates from raw on the next analyze pass for a computed night. An imported night can't be
+     *  re-created (no raw to re-derive); the caller shows that honest caption. */
+    suspend fun allowSleepReDetection(deviceId: String, startTs: Long) =
+        dao.deleteDismissedSleep(deviceId, startTs)
 
     /** #899 dedup heal: remove ONE sleep-session row WITHOUT the #33 dismissal tombstone. The heal
      *  deletes stale timebase-shifted duplicates of a night whose canonical copy is STAYING; a tombstone

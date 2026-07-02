@@ -97,14 +97,6 @@ struct SleepView: View {
     /// the nap's own `startTs` so one popover shows at a time even with several nap rows. (C1)
     @State private var napWhyStartTs: Int?
 
-    /// WHOOP-style stage highlight: tapping a stage row under the timeline lights that stage up on the
-    /// chart and recedes the rest (tap again to clear). Display-only selection state. (ryanAtriumAi #988)
-    @State private var selectedStage: SleepStage? = nil
-
-    /// Sleeping heart-rate for the displayed night (1-min buckets), for the WHOOP-style HR chart above
-    /// the stage rows. Loaded once per night via `.task(id:)` on the stage card. (ryanAtriumAi #988)
-    @State private var nightHR: [HRBucket] = []
-
     /// The transient UNDO banner shown after a suppressing delete (#65). Non-nil for ~7 seconds: carries
     /// the snapshot needed to restore the deleted night into its ORIGINAL namespace and the window text
     /// for the message. A user-created/edited delete writes no tombstone but still offers undo (restore).
@@ -292,12 +284,7 @@ struct SleepView: View {
     /// Button. role-alert-ish for VoiceOver; the Undo button carries its own explicit label.
     @ViewBuilder
     private func sleepUndoBanner(_ banner: SleepUndoBanner) -> some View {
-        // Branch the copy on userEdited: a hand-edited/added night writes NO tombstone (it is never
-        // re-detected), so the suppression promise would be false for it. Only a DETECTED delete writes a
-        // tombstone, so only it gets the "won't detect ... again" wording. (#65 banner honesty.)
-        let message = banner.snapshot.session.userEdited
-            ? String(localized: "Sleep deleted.")
-            : String(localized: "Sleep deleted. NOOP won't detect sleep between \(clockTime(banner.displayStart)) and \(clockTime(banner.windowEnd)) again.")
+        let message = String(localized: "Sleep deleted. NOOP won't detect sleep between \(clockTime(banner.displayStart)) and \(clockTime(banner.windowEnd)) again.")
         HStack(alignment: .center, spacing: 10) {
             Image(systemName: "moon.zzz")
                 .font(.system(size: 14, weight: .semibold))
@@ -313,7 +300,7 @@ struct SleepView: View {
             } label: {
                 Text("Undo").font(StrandFont.footnote.weight(.semibold))
             }
-            .buttonStyle(LiquidPressStyle())
+            .buttonStyle(.plain)
             .foregroundStyle(StrandPalette.restColor)
             .accessibilityLabel("Undo sleep deletion")
         }
@@ -2928,11 +2915,7 @@ private struct SleepTimeEditor: View {
                 }
             }
         } message: {
-            // A detected night is tombstoned so it won't re-detect; a userEdited/nap row writes no
-            // tombstone, so its copy drops that (false) promise. Mirrors the undo banner. (#65)
-            Text(suppressesReDetection
-                 ? "Removes this recorded sleep and recomputes the day without it. NOOP won't re-detect sleep in this window. You can undo for a few seconds after."
-                 : "Removes this sleep and recomputes the day without it. You can undo for a few seconds after.")
+            Text("Removes this recorded sleep and recomputes the day without it. NOOP won't re-detect sleep in this window. You can undo for a few seconds after.")
         }
     }
 }
