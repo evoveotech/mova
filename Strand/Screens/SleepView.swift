@@ -198,7 +198,6 @@ struct SleepView: View {
                 let coverageLo = min(edit.detectedStartTs, edit.bedTs)
                 SleepTimeEditor(bedTs: edit.bedTs, wakeTs: edit.wakeTs,
                                 coverage: coverageLo...max(edit.wakeTs, coverageLo + 1),
-                                suppressesReDetection: !edit.userEdited,
                                 onSave: { newBedTs, newWakeTs in
                     await repo.editSleepTimes(detectedStartTs: edit.detectedStartTs, oldEndTs: edit.wakeTs,
                                               storedStagesJSON: edit.stagesJSON,
@@ -2756,10 +2755,6 @@ private struct SleepTimeEditor: View {
     /// "Add a nap" sheet, whose window deliberately sits outside the night (only the future-bed
     /// guard applies there).
     private let coverage: ClosedRange<Int>?
-    /// True when deleting THIS session writes a re-detection tombstone (a DETECTED night). false for a
-    /// userEdited/nap row, which is never re-detected, so the delete-confirm copy drops the suppression
-    /// promise for it, matching the undo banner. (#65 confirm honesty.)
-    private let suppressesReDetection: Bool
 
     @Environment(\.dismiss) private var dismiss
     @State private var bed: Date
@@ -2783,7 +2778,6 @@ private struct SleepTimeEditor: View {
          wakeLabel: LocalizedStringKey = "Woke",
          deleteLabel: LocalizedStringKey = "Delete this sleep",
          coverage: ClosedRange<Int>? = nil,
-         suppressesReDetection: Bool = true,
          onSave: @escaping (Int, Int) async -> Void,
          onDelete: (() async -> Void)? = nil) {
         self.onSave = onSave
@@ -2792,7 +2786,6 @@ private struct SleepTimeEditor: View {
         self.bedLabel = bedLabel; self.wakeLabel = wakeLabel
         self.deleteLabel = deleteLabel
         self.coverage = coverage
-        self.suppressesReDetection = suppressesReDetection
         // A bed can never be seeded in the future (#940): the "Add a nap" anchor is wake+1h, which is
         // ahead of the clock right after a morning sync; clamp so the picker opens inside its bound.
         let seedBed = min(bedTs, Int(Date().timeIntervalSince1970))
