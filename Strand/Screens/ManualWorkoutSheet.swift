@@ -356,7 +356,7 @@ struct StartWorkoutSheet: View {
                     Text(heading)
                         .font(StrandFont.title2)
                         .foregroundStyle(StrandPalette.textPrimary)
-                    Text("Pick a sport. NOOP records HR, peak, average and effort from the live feed.")
+                    Text(explainer)
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
