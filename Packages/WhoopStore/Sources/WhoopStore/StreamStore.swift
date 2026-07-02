@@ -140,6 +140,19 @@ extension WhoopStore {
                     try stmt.execute(arguments: [deviceId, s.ts, s.counter, s.activityClass])
                 }
             }
+            // Band sleep_state (#175). Persist-only, same as steps — the strap's OWN @81 high-nibble state
+            // (0 wake/1 still/2 asleep/3 up), decoded and streamed but dropped at storage until now. Keyed by
+            // (deviceId, ts); ON CONFLICT DO NOTHING keeps the first-seen state for a second so a re-sync is
+            // idempotent. The raw 0-3 code is stored verbatim — a strap that never reports it inserts nothing.
+            if !streams.sleepState.isEmpty {
+                let stmt = try db.cachedStatement(sql: """
+                    INSERT INTO sleepStateSample (deviceId, ts, state) VALUES (?, ?, ?)
+                    ON CONFLICT(deviceId, ts) DO NOTHING
+                    """)
+                for s in streams.sleepState {
+                    try stmt.execute(arguments: [deviceId, s.ts, s.state])
+                }
+            }
             // PPG-derived HR from the v26 optical buffer (#156). Persist-only, same as steps, the count
             // is not added to the 8-field return tuple (the Backfiller call site reads that tuple by name;
             // extending it would ripple), so it is inserted without being counted. ON CONFLICT DO NOTHING
@@ -164,8 +177,8 @@ extension WhoopStore {
         "unix_s,iso_utc,stream,hr_bpm,rr_ms,grav_x,grav_y,grav_z,step_counter," +
         "ppg_bpm,ppg_conf,spo2_red,spo2_ir,skintemp_raw,resp_raw,band_sleep_state,event_kind,event_payload"
 
-    /// One assembled CSV line: the 15 columns AFTER the `unix_s,iso_utc` prefix, joined with commas.
-    /// `cols[0]` is the `stream` name; `cols[1...14]` are the per-stream value slots, only the ones
+    /// One assembled CSV line: the 16 columns AFTER the `unix_s,iso_utc` prefix, joined with commas.
+    /// `cols[0]` is the `stream` name; `cols[1...15]` are the per-stream value slots, only the ones
     /// that belong to this row's stream are non-empty.
     private struct RawCSVRow {
         let ts: Int
