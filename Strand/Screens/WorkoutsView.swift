@@ -561,14 +561,15 @@ struct WorkoutsView: View {
     private func rangeCaption(rows: [WorkoutRow], effectiveRange: Range, fellBack: Bool) -> String {
         guard loaded, !allRows.isEmpty else { return "—" }
         let n = rows.count
+        let suffix = filter.isActive ? String(localized: " · filtered") : ""
         if fellBack {
-            return n == 1
+            return (n == 1
                 ? String(localized: "1 session · sparse, widened to \(effectiveRange.caption)")
-                : String(localized: "\(n) sessions · sparse, widened to \(effectiveRange.caption)")
+                : String(localized: "\(n) sessions · sparse, widened to \(effectiveRange.caption)")) + suffix
         }
-        return n == 1
+        return (n == 1
             ? String(localized: "1 session · \(effectiveRange.caption)")
-            : String(localized: "\(n) sessions · \(effectiveRange.caption)")
+            : String(localized: "\(n) sessions · \(effectiveRange.caption)")) + suffix
     }
 
     /// Pick the tightest range that still holds ≥2 sessions; otherwise show All.
@@ -921,16 +922,23 @@ struct WorkoutsView: View {
 
     private func sessionsSection(rows: [WorkoutRow]) -> some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            SectionHeader("All Sessions",
-                          overline: "Log",
-                          trailing: String(localized: "\(rows.count) total"))
+            HStack(alignment: .firstTextBaseline) {
+                SectionHeader("All Sessions",
+                              overline: "Log",
+                              trailing: String(localized: "\(rows.count) total"))
+                selectPill(rows: rows)
+            }
+            if selectionMode { selectionToolbar(rows: rows) }
             NoopCard(padding: 0) {
-                // The fixed-width columns total well over an iPhone's width (more so since #796 added the
-                // EFFORT column) so on iOS the table scrolls horizontally instead of clipping the SPORT /
-                // DIST / EFFORT / SOURCE columns (#183).
-                // macOS windows are wide enough to show it all, so they keep the full-width layout.
-                #if os(iOS)
-                ScrollView(.horizontal, showsIndicators: true) {
+                if usesCompactSessions {
+                    // #64: full-width native rows, no horizontal scroll — the iPhone list reads like the
+                    // rest of the app (Apple-Fitness x WHOOP), and the Android weight-column list. The
+                    // ••• menu is visible per row + the tap-to-detail is natural, so the old hint caption
+                    // (that taught the horizontal-scroll table) is gone here.
+                    compactSessionsList(rows: rows)
+                } else {
+                    // macOS / iPad regular: the fixed-width columns total well over an iPhone's width, but
+                    // these windows are wide enough to show it all, so they keep the full-width table.
                     sessionsTable(rows: rows)
                 }
             }
@@ -1099,18 +1107,7 @@ struct WorkoutsView: View {
     private func sessionRow(_ row: WorkoutRow) -> some View {
         let selectable = WorkoutMerge.isMergeable(row)
         let isSelected = selected.contains(selectionKey(row))
-        // Same liquid press treatment as the compact row: the PRIMARY tap runs through a Button so the row
-        // settles inward on press, and the inline ••• Menu still captures its own taps. The fixed-width
-        // columns + uniform row height are unchanged (they live inside the Button's label).
-        return Button {
-            if selectionMode {
-                guard selectable else { return }
-                withAnimation(.easeOut(duration: 0.12)) { toggleSelection(row) }
-            } else {
-                openDetail(row)
-            }
-        } label: {
-          HStack(spacing: 0) {
+        return HStack(spacing: 0) {
             // #64: leading selection glyph — only rendered in selection mode, so the default table row is
             // byte-identical. A lock replaces the checkmark on imported (read-only) rows.
             if selectionMode {
@@ -1160,24 +1157,27 @@ struct WorkoutsView: View {
             }
             .frame(width: ColWidth.source, alignment: .trailing)
 
-            // The ••• column keeps its reserved width for alignment inside the button label, but the actual
-            // interactive Menu is layered as a trailing overlay OUTSIDE the button (below) so it captures
-            // its own taps rather than being swallowed by the row button (the DevicesView #318 idiom).
-            Color.clear.frame(width: ColWidth.action)
-          }
-          .padding(.horizontal, NoopMetrics.cardPadding)
-          .frame(height: RowMetrics.rowHeight)
-          .contentShape(Rectangle())
-        }
-        .buttonStyle(LiquidPressStyle())
-        // Visible per-row actions affordance (#1/#318): the ••• menu sits on top of the row at the trailing
-        // edge (over its reserved column) so relabel/edit/dismiss stay discoverable and tappable. Hidden in
-        // selection mode (the toolbar owns the actions there).
-        .overlay(alignment: .trailing) {
-            if !selectionMode {
+            // Visible per-row actions affordance (#1). Mirrors the right-click contextMenu so the
+            // relabel/edit/dismiss actions are discoverable without knowing to Control-click. Hidden in
+            // selection mode (the toolbar owns the actions there); the column keeps its width for alignment.
+            if selectionMode {
+                Color.clear.frame(width: ColWidth.action)
+            } else {
                 rowActionsMenu(row)
                     .frame(width: ColWidth.action, alignment: .trailing)
-                    .padding(.trailing, NoopMetrics.cardPadding)
+            }
+        }
+        .padding(.horizontal, NoopMetrics.cardPadding)
+        .frame(height: RowMetrics.rowHeight)
+        .contentShape(Rectangle())
+        // PRIMARY tap → the read-only detail (#410), or toggle selection when in select mode. The trailing
+        // ••• Menu button consumes its own tap, so tapping the actions glyph still opens the menu.
+        .onTapGesture {
+            if selectionMode {
+                guard selectable else { return }
+                withAnimation(.easeOut(duration: 0.12)) { toggleSelection(row) }
+            } else {
+                openDetail(row)
             }
         }
         .contextMenu { if !selectionMode { rowMenu(row) } }
@@ -1194,62 +1194,44 @@ struct WorkoutsView: View {
     private func compactSessionRow(_ row: WorkoutRow) -> some View {
         let selectable = WorkoutMerge.isMergeable(row)
         let isSelected = selected.contains(selectionKey(row))
-        // The row's PRIMARY tap runs through a Button so it earns the liquid settle-inward press
-        // (LiquidPressStyle) like every other tappable liquid surface. The trailing ••• Menu is layered as
-        // a trailing overlay OUTSIDE the button (below) so it captures its own taps rather than being
-        // swallowed by the row button (#318). Selection-mode taps toggle instead of opening the detail.
-        return Button {
+        return HStack(spacing: 12) {
+            if selectionMode {
+                compactSelectionGlyph(selectable: selectable, isSelected: isSelected)
+            }
+            Image(systemName: sportIcon(row.sport))
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(StrandPalette.textSecondary)
+                .frame(width: 22)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 8) {
+                    Text(WorkoutSource.displaySport(row.sport))
+                        .font(StrandFont.subhead)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    Text(Self.effortCellLabel(strain: row.strain, scale: effortScale))
+                        .font(StrandFont.number(15))
+                        .foregroundStyle(row.strain != nil ? StrandPalette.effortColor : StrandPalette.textTertiary)
+                }
+                Text(compactRowSubtitle(row))
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            sourceBadge(row.source)
+            if !selectionMode { rowActionsMenu(row) }
+        }
+        .padding(.horizontal, NoopMetrics.cardPadding)
+        .frame(minHeight: 56)
+        .contentShape(Rectangle())
+        .onTapGesture {
             if selectionMode {
                 guard selectable else { return }
                 withAnimation(.easeOut(duration: 0.12)) { toggleSelection(row) }
             } else {
                 openDetail(row)
-            }
-        } label: {
-            HStack(spacing: 12) {
-                if selectionMode {
-                    compactSelectionGlyph(selectable: selectable, isSelected: isSelected)
-                }
-                Image(systemName: sportIcon(row.sport))
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .frame(width: 22)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 8) {
-                        Text(WorkoutSource.displaySport(row.sport))
-                            .font(StrandFont.subhead)
-                            .foregroundStyle(StrandPalette.textPrimary)
-                            .lineLimit(1)
-                        Spacer(minLength: 0)
-                        Text(Self.effortCellLabel(strain: row.strain, scale: effortScale))
-                            .font(StrandFont.number(15))
-                            .foregroundStyle(row.strain != nil ? StrandPalette.effortColor : StrandPalette.textTertiary)
-                    }
-                    Text(compactRowSubtitle(row))
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                }
-                sourceBadge(row.source)
-                // Reserve the ••• column width inside the label; the interactive Menu is overlaid on top
-                // (below) so it captures its own taps instead of being swallowed by the row button (#318).
-                if !selectionMode {
-                    Color.clear.frame(width: ColWidth.action)
-                }
-            }
-            .padding(.horizontal, NoopMetrics.cardPadding)
-            .frame(minHeight: 56)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(LiquidPressStyle())
-        // Visible per-row ••• actions (#1/#318), layered at the trailing edge over its reserved column.
-        .overlay(alignment: .trailing) {
-            if !selectionMode {
-                rowActionsMenu(row)
-                    .frame(width: ColWidth.action, alignment: .trailing)
-                    .padding(.trailing, NoopMetrics.cardPadding)
             }
         }
         .contextMenu { if !selectionMode { rowMenu(row) } }
@@ -1523,6 +1505,13 @@ struct WorkoutsView: View {
         let m = (total % 3600) / 60
         if h > 0 { return String(localized: "\(h)h \(m)m") }
         return String(localized: "\(m)m")
+    }
+
+    /// #64: the duration label, or nil when there's no duration to show — so the compact row's summary
+    /// line can omit the field entirely rather than printing a bare "–".
+    private func durationLabelOrNil(_ s: Double?) -> String? {
+        guard let s, s > 0 else { return nil }
+        return durationLabel(s)
     }
 
     private func distanceLabel(_ m: Double?) -> String {
