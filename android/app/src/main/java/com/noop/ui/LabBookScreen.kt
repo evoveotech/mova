@@ -226,10 +226,9 @@ fun LabBookScreen(vm: AppViewModel) {
                     Text("Import readings", style = NoopType.headline, color = Palette.textPrimary, modifier = Modifier.weight(1f))
                 }
                 Text(
-                    "Bring in a markers CSV (date, marker, value, unit). Names that match the catalog " +
-                        "fold onto your existing markers; anything else comes in as a custom marker. " +
-                        "Rows that can't be read are skipped and counted, never guessed. Everything " +
-                        "you import stays on this phone.",
+                    "A bulk markers CSV import (date, marker, value, unit) lands with the file importers in " +
+                        "Data Sources, same as nutrition and lifting. For now, add readings one at a time " +
+                        "above. Everything you import stays on this phone.",
                     style = NoopType.subhead,
                     color = Palette.textSecondary,
                 )
