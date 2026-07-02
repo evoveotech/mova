@@ -212,6 +212,9 @@ fun TodayScreen(
     onOpenStress: () -> Unit = {},
     onOpenHealth: () -> Unit = {},
     onOpenSleep: () -> Unit = {},
+    // Optional Coupled view card (task #43): a tap-through to the WHOOP-style day screen. Defaulted to a
+    // no-op so the call site stays compiling; AppRoot binds it to nav.navigate(CoupledView).
+    onOpenCoupled: () -> Unit = {},
     // The "workout in progress" indicator card routes to Live and re-opens the in-exercise overlay. Defaulted
     // to a no-op so the call site stays compiling; AppRoot binds it to openActiveWorkout() + nav.navigate(Live).
     onOpenActiveWorkout: () -> Unit = {},
@@ -1102,6 +1105,7 @@ fun TodayScreen(
                 onOpenStress = onOpenStress,
                 onOpenHealth = onOpenHealth,
                 onOpenSleep = onOpenSleep,
+                onOpenCoupled = onOpenCoupled,
                 onCustomise = { showDashboardEditor = true },
             )
         }
@@ -2659,6 +2663,7 @@ private fun YourCardsSection(
     onOpenStress: () -> Unit,
     onOpenHealth: () -> Unit,
     onOpenSleep: () -> Unit,
+    onOpenCoupled: () -> Unit,
     onCustomise: () -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxWidth().staggeredAppear(2)) {
@@ -2724,6 +2729,7 @@ private fun YourCardsSection(
                         onOpenHealth = onOpenHealth,
                         onOpenSleep = onOpenSleep,
                         onOpenHydration = onOpenHydration,
+                        onOpenCoupled = onOpenCoupled,
                     ),
                 )
             }
@@ -2741,10 +2747,13 @@ private fun dashboardCardDestination(
     onOpenHealth: () -> Unit,
     onOpenSleep: () -> Unit,
     onOpenHydration: () -> Unit,
+    onOpenCoupled: () -> Unit,
 ): () -> Unit = when (card) {
     DashboardCard.STRESS -> onOpenStress
     DashboardCard.SLEEP -> onOpenSleep
     DashboardCard.HYDRATION -> onOpenHydration
+    // The Coupled view card (#43) taps through to the full WHOOP-style day screen.
+    DashboardCard.COUPLED -> onOpenCoupled
     // Fitness age / Vitality + every overnight vital + steps/calories share the Health detail surface.
     DashboardCard.FITNESS_AGE, DashboardCard.VITALITY, DashboardCard.HRV, DashboardCard.RESTING_HR,
     DashboardCard.RESPIRATORY, DashboardCard.BLOOD_OXYGEN, DashboardCard.SKIN_TEMP,
@@ -2773,49 +2782,6 @@ private fun dashboardCardTint(card: DashboardCard): Color = when (card) {
     DashboardCard.CALORIES -> Palette.metricAmber
     DashboardCard.HYDRATION -> Palette.metricCyan
     DashboardCard.COUPLED -> Palette.chargeColor
-}
-
-/**
- * A dashboard card's mini-vessel fill fraction (0..1), or null for an empty (no-reading) vessel. Mirrors the
- * iOS `liquidCard` `frac:` argument exactly, per card:
- *   Stress = stress/3 · Fitness age = 0.5 (fixed) · Vitality = vitality/100 · HRV = avgHrv/120 ·
- *   Resting HR = restingHr/100 · Respiratory = respRate/24 · Steps = steps/10000 · Sleep = totalSleepMin/480 ·
- *   Coupled = 0.6 (fixed) · Blood oxygen / Skin temp / Calories / Hydration = null (empty, not half-full).
- * The three overnight vitals (HRV / Resting HR / Respiratory) read PER-FIELD today-first with the
- * recovery-INDEPENDENT [vitalsDay] carry, matching the row VALUE, so the vessel fill and the number agree
- * (and a recovery-nulled night keeps its OWN preserved vitals). Sleep keeps the recovery-gated
- * `carriedDay ?: day` carry.
- */
-private fun dashboardCardFraction(
-    card: DashboardCard,
-    day: DailyMetric?,
-    carriedDay: DailyMetric?,
-    vitalsDay: DailyMetric?,
-    stress: Double?,
-    fitnessAge: Double?,
-    vitality: Double?,
-    importedStepsForDay: Int?,
-    estimatedStepsForDay: Int?,
-): Double? {
-    fun over(v: Double?, ceiling: Double): Double? = v?.let { (it / ceiling).coerceIn(0.0, 1.0) }
-    val vd = carriedDay ?: day
-    return when (card) {
-        DashboardCard.STRESS -> over(stress, 3.0)
-        DashboardCard.FITNESS_AGE -> if (fitnessAge != null) 0.5 else null
-        DashboardCard.VITALITY -> over(vitality, 100.0)
-        DashboardCard.HRV -> over(day?.avgHrv ?: vitalsDay?.avgHrv, 120.0)
-        DashboardCard.RESTING_HR -> over((day?.restingHr ?: vitalsDay?.restingHr)?.toDouble(), 100.0)
-        DashboardCard.RESPIRATORY -> over(day?.respRateBpm ?: vitalsDay?.respRateBpm, 24.0)
-        DashboardCard.STEPS -> {
-            val steps = (day?.steps ?: importedStepsForDay ?: estimatedStepsForDay)?.toDouble()
-            over(steps, 10000.0)
-        }
-        DashboardCard.SLEEP -> over(vd?.totalSleepMin, 480.0)
-        DashboardCard.COUPLED -> 0.6
-        // Not wired to a real read yet — an EMPTY vessel (not half-full) so it doesn't imply a reading.
-        DashboardCard.BLOOD_OXYGEN, DashboardCard.SKIN_TEMP, DashboardCard.CALORIES,
-        DashboardCard.HYDRATION -> null
-    }
 }
 
 /**
@@ -3149,9 +3115,11 @@ private data class EditableDashboardCard(val card: DashboardCard, val enabled: B
  * Contributors bars and (S4) the folded Readiness card. Built only when shown (the caller gates on
  * showChargeBreakdown), so the heavy rows materialise on tap (#819). Nothing is recomputed here, it reuses
  * the existing sections, which read the SAME carried/today row the ring shows. Mirrors iOS chargeBreakdownSheet.
+ * `internal` (not private) so the Coupled view's hero ring (task #43) opens THIS same sheet, one breakdown,
+ * never a duplicate.
  */
 @Composable
-private fun ChargeBreakdownSheet(
+internal fun ChargeBreakdownSheet(
     days: List<DailyMetric>,
     displayDay: DailyMetric?,
     carriedDay: DailyMetric?,
