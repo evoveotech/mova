@@ -487,7 +487,7 @@ private fun StressDaytimeSection(
 
                 Text(
                     "The line traces your autonomic load across the waking day, scored " +
-                        "against your own calm hours today (the same 0-3 proxy as the score " +
+                        "against your own calm hours today (the same 0–3 proxy as the score " +
                         "above, read hour by hour). Hours without enough data are skipped.",
                     style = NoopType.footnote,
                     color = Palette.textTertiary,
@@ -1037,7 +1037,7 @@ private fun StressMethodologyCard(model: StressModel, modifier: Modifier = Modif
                 "We compare today's resting heart rate and HRV to your own 30-day " +
                     "baseline. A higher-than-usual resting HR and a lower-than-usual HRV " +
                     "both push the score up, classic signs the body is activated. The " +
-                    "combined shift is mapped onto a 0-3 scale: 0 is calm, 1.5 sits at " +
+                    "combined shift is mapped onto a 0–3 scale: 0 is calm, 1.5 sits at " +
                     "your baseline, 3 is highly activated.",
                 style = NoopType.subhead,
                 color = Palette.textSecondary,
