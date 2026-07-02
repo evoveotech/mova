@@ -96,7 +96,7 @@ public final class FrameRouter {
                     }
                 } else if cmd.hasPrefix("SET_ADVERTISING_NAME_HARVARD") {
                     state.renameStatus = Self.renameAck(for: Self.commandResultByte(in: frame))
-                } else if cmd == "GET_ALARM_TIME" {
+                } else if cmd.hasPrefix("GET_ALARM_TIME") {
                     // Arm-readback diagnostic (#401 close-out): armStrapAlarm follows every WHOOP 4.0 arm
                     // with GET_ALARM_TIME (67) so the log proves what the STRAP believes is armed, not
                     // just what we sent. LOG-ONLY, never gates behaviour: the 4.0 response layout is
