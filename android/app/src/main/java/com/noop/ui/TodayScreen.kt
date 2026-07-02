@@ -4582,6 +4582,15 @@ private fun OverviewHRChart(
         val f = if (t1 > t0) (ts - t0).toFloat() / (t1 - t0).toFloat() else 0f
         return lo + f
     }
+    // Strict variant for POINT markers (charge pill, peak, effort-now rule): null when the time
+    // falls outside the RENDERED buckets, so a zoomed window hides out-of-window marks exactly like
+    // iOS clips them, instead of pinning them to the window edge. The sleep BAND keeps the clamping
+    // xFor: clamping a range to the visible window is the correct behaviour for a span.
+    fun xForStrict(ts: Long): Float? {
+        if (n < 2) return null
+        if (ts < buckets.first().bucket || ts > buckets.last().bucket) return null
+        return xFor(ts)
+    }
     fun xFor(ts: Long): Float? {
         val fi = fracIndexFor(ts) ?: return null
         return if (n > 1) plotW * fi / (n - 1) else null
