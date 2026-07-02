@@ -673,6 +673,16 @@ public final class BLEManager: NSObject, ObservableObject {
     /// disconnect() clears it via `bondGiveUp.reset()`. Distinct from `intentionalDisconnect` so a paused
     /// link still reports its state honestly rather than looking like a user teardown.
     private var autoReconnectPausedForBondLoop = false
+    /// When the bond-loop pause last tripped (or last salvage-probed). Drives the #78 hole-4 salvage
+    /// probe's 10-minute floor (`shouldSalvageProbe`): a paused strap the user has since FREED self-heals
+    /// on the next app-foreground instead of staying disconnected until a manual Connect, while a strap
+    /// that's still held gets at most one bounded attempt per foreground per floor window. Set wherever
+    /// the pause trips (#747 give-up + the #617 bond-then-quick-timeout detector, deliberately both:
+    /// probing a #617-paused link costs one bounded cycle and self-heals the same way); nil whenever the
+    /// pause clears. Never persisted.
+    private var bondLoopPausedAt: Date?
+    /// NotificationCenter token for the app-foreground salvage probe (installForegroundSalvageProbe).
+    private var foregroundSalvageObserver: NSObjectProtocol?
     /// Multi-WHOOP stale-pin recovery (#52). Consecutive "Encryption/Authentication is insufficient" bond
     /// refusals on the CURRENTLY PINNED peripheral. A stale registry pin (pointing at a strap that bonds to
     /// the official app / isn't really here) makes `connect()` drop the strap that DOES bond and loop
@@ -903,13 +913,6 @@ public final class BLEManager: NSObject, ObservableObject {
 
     private func connectCore(model: WhoopModel) {
         intentionalDisconnect = false
-        // #747/#750: a connect() that fires while the bond-loop pause is active can only be USER-initiated
-        // (the pause suppresses the auto-reconnect schedulers), so re-arm: clear the give-up streak + pause
-        // so this fresh attempt isn't immediately re-paused and the auto-reconnect works again if it bonds.
-        if autoReconnectPausedForBondLoop {
-            bondGiveUp.reset()
-            autoReconnectPausedForBondLoop = false
-        }
         // Connection test mode: stamp when this connect attempt began so didConnect can report the connect
         // latency. A plain Date() assignment, no behaviour change; only read behind the .connection gate.
         connectAttemptStartedAt = Date()
@@ -995,6 +998,7 @@ public final class BLEManager: NSObject, ObservableObject {
         postBondLoop.reset()   // #617: a clean teardown clears the bond-loop streak so a manual reconnect starts fresh
         bondGiveUp.reset()     // #747/#750: a clean teardown clears the bond-refusal give-up + un-pauses auto-reconnect
         autoReconnectPausedForBondLoop = false
+        bondLoopPausedAt = nil
         state.reconnectGuide = nil   // #711: a user-initiated teardown resolves the re-pair guide (no longer looping)
         readoptingTo = nil   // #52: a clean teardown abandons any in-flight pin handoff
         standardHRFallback = false
@@ -2685,6 +2689,7 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
             // Connect (connect()) or a genuine bond re-arms it. We do NOT touch the bond/parse path — the bond
             // is real; the stale OS pairing is the problem, which the guide tells the user how to clear.
             autoReconnectPausedForBondLoop = true
+            bondLoopPausedAt = Date()   // the #78 hole-4 salvage probe covers this pause too (one bounded cycle)
             if TestCentre.active(.connection) {
                 state.append(log: "reconnect paused=bondLoop (#617: \(postBondLoop.consecutiveBondTimeouts) bond-then-timeout cycles)", domain: .connection)
             }
@@ -2994,8 +2999,10 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                            error: Error?) {
         if let error = error {
             log("Confirmed write failed: \(error.localizedDescription)")
-            let insufficient = error.localizedDescription.lowercased().contains("encryption")
-                || error.localizedDescription.lowercased().contains("authentication")
+            // #78 hole-1: classify by ATT code first (locale-proof), English string fallback second.
+            // This one change repairs the pairing hint (streak>=2), the #747 give-up (5) AND the #52
+            // stale-pin handoff below for non-English devices, which all key off this same flag.
+            let insufficient = BLEManager.isInsufficientAuthError(error)
             // Connection test mode: surface the failed-encrypt / "held by another central" hint as an
             // upfront tagged line (the strap is still bonded to the official WHOOP app or a stale OS
             // pairing, so the just-works bond is refused). Gated zero-cost; diagnostic only.
@@ -3023,7 +3030,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                     // counting silently; recordRefusal() below stays false (latched), so no epitaph spam.
                     log("WHOOP 5/MG: bond still refused during a paused-state probe (streak \(bondRefusalStreak)) - the give-up stays latched")
                 } else if bondRefusalStreak >= 2 {
-                    state.pairingHint = "NOOP can see your strap but it's refusing to pair - it's likely still bonded to the official WHOOP app, or your phone is holding an old pairing. To fix it: (1) fully close the WHOOP app, (2) on a 5.0/MG, tap the band repeatedly until the LEDs flash blue (pairing mode), (3) if your strap is listed under iPhone Settings → Bluetooth, tap it and choose Forget This Device, then reconnect in NOOP."
+                    state.pairingHint = "NOOP can see your strap but it's refusing to pair — it's likely still bonded to the official WHOOP app, or your phone is holding an old pairing. To fix it: (1) fully close the WHOOP app, (2) on a 5.0/MG, tap the band repeatedly until the LEDs flash blue (pairing mode), (3) if your strap is listed under iPhone Settings → Bluetooth, tap it and choose Forget This Device, then reconnect in NOOP."
                     log("WHOOP 5/MG: bond refused \(bondRefusalStreak)× with no successful bond — the strap is refusing the encrypted link (WHOOP app holds it, or a stale iOS pairing). Surfacing pairing-mode + forget-device guidance (#78).")
                 } else {
                     log("WHOOP 5/MG: bond write refused (insufficient) — retrying once; will surface pairing-mode guidance if it persists (#78).")
@@ -3034,6 +3041,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                 // PII), and surface the honest paused hint. A genuine bond or a manual reconnect re-arms it.
                 if bondGiveUp.recordRefusal() {
                     autoReconnectPausedForBondLoop = true
+                    bondLoopPausedAt = Date()   // starts the #78 hole-4 salvage-probe floor
                     let opaque = BondRefusalGiveUp.opaqueId(fromLocalUUID: peripheral.identifier.uuidString)
                     log(BondRefusalGiveUp.epitaphLine(refusals: bondGiveUp.refusals, opaqueId: opaque))
                     state.pairingHint = BondRefusalGiveUp.pausedHint()
@@ -3076,6 +3084,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                 bondRefusalStreak = 0         // #78: a genuine bond resets the refusal streak
                 bondGiveUp.reset()            // #747/#750: a genuine bond clears the give-up + re-arms auto-reconnect
                 autoReconnectPausedForBondLoop = false
+                bondLoopPausedAt = nil
                 noteGenuineBond(of: peripheral)   // #52: this strap bonds fine; clears any pin-refusal streak
                 emitConnectionBondState("encryptedBond family=whoop5 (CLIENT_HELLO acked)")
                 log("WHOOP 5/MG: CLIENT_HELLO acked — link established; subscribing notify chars (experimental).")
