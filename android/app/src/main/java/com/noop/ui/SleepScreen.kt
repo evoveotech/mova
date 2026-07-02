@@ -419,6 +419,14 @@ fun SleepScreen(
                             }
                         }
                         scope.launch { vm.updateSleepSessionTimes(s, safeStart, safeEnd) }
+                    } else {
+                        // The clamp refused a future/inverted window. Never drop an edit silently (the nap
+                        // pickers used to do exactly that): tell the user why nothing changed. (#940)
+                        Toast.makeText(
+                            context,
+                            "That time can't be saved (it lands in the future or ends before it starts).",
+                            Toast.LENGTH_SHORT,
+                        ).show()
                     }
                 },
                 onDeleteSession = { s ->
