@@ -403,7 +403,7 @@ private fun RangeBar(
         // #64: append "· filtered" when a sport/source/search filter narrows the list.
         val suffix = if (filterActive) " · filtered" else ""
         val caption = if (fellBack) {
-            "$rowCount $unit · sparse, widened to ${effectiveRange.caption}"
+            "$rowCount $unit · sparse, widened to ${effectiveRange.caption}$suffix"
         } else {
             "$rowCount $unit · ${effectiveRange.caption}$suffix"
         }
@@ -590,7 +590,7 @@ private fun MergeSportDialog(onDismiss: () -> Unit, onPick: (String) -> Unit) {
 /** #64: the selection key for a row (its natural key), stable across a reload so checkmarks persist. */
 private fun sessionSelectionKey(row: WorkoutRow): String = "${row.startTs}|${row.sport}"
 
-// MARK: - Liquid hero tokens (the liquid Workouts restyle)
+// MARK: - Effort hero (weekly effort over a scenic Effort backdrop)
 //
 // The frosted card the Effort vessel floats on, mirroring the iOS/Today LiquidTodayView heroCard. `fill`
 // is a translucent near-black (mock rgba(13,14,20,.80)) so it floats over the day-of-sky; the vessel + the
@@ -947,6 +947,10 @@ private fun SessionsSection(
     val visible = if (rows.size <= shownCount) rows else rows.take(shownCount)
     val remaining = rows.size - visible.size
 
+    // #64: only MANUAL / DETECTED rows are selectable — a pure-imported list has nothing to merge/delete.
+    val anySelectable = rows.any { WorkoutMerge.isMergeable(it) }
+    val chosen = rows.filter { sessionSelectionKey(it) in selectedKeys }
+
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(modifier = Modifier.weight(1f)) {
@@ -1002,10 +1006,7 @@ private fun SessionsSection(
     }
 }
 
-/** #797: the All-Sessions list renders in pages of this size and grows on "Show more", so a years-deep
- *  workout history doesn't compose every row in one pass inside the single enclosing card. */
-private const val SESSIONS_PAGE_SIZE = 50
-
+/** #64: the "Select" pill in the All-Sessions header — toggles multi-select mode. */
 @Composable
 private fun SelectPill(selectionMode: Boolean, onToggle: () -> Unit) {
     Row(
@@ -1146,19 +1147,12 @@ private fun SessionRow(
                 else -> ". Not selected."
             }
         } else ""
-    // liquidPress on the whole tappable row — it settles inward on press (the iOS LiquidPressStyle feel).
-    // The SAME interactionSource drives the clickable + the press. The edit/delete overflow menu and the
-    // selection glyph stay their own hit targets on top.
-    val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .liquidPress(interaction)
             .background(background)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-            ) {
+            .clickable {
                 if (selectionMode) { if (selectable) onToggleRow(row) } else onClick(row)
             }
             .height(56.dp)
