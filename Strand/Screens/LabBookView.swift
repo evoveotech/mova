@@ -537,11 +537,25 @@ enum LabBookFormat {
     }()
     static func dayKey(_ date: Date) -> String { keyFormatter.string(from: date) }
 
-    /// Epoch seconds of LOCAL noon on a `yyyy-MM-dd` day — the deterministic `takenAt`
-    /// for CSV-imported readings, so re-importing the same file upserts in place
-    /// (natural key deviceId+markerKey+takenAt+source). 0 for an unparseable day.
+    /// A `yyyy-MM-dd` parser PINNED to UTC, so a day string always maps to the same instant regardless
+    /// of the device zone. The local-zone `keyFormatter` above returns nil for a day whose LOCAL midnight
+    /// is skipped by a DST transition (e.g. Chile/Cuba, 06 Sep) - which used to collapse `noonEpoch` to
+    /// epoch 0 and collide different days on the natural key. UTC never skips midnight.
+    private static let utcKeyFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "UTC")
+        f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
+
+    /// Epoch seconds of UTC noon on a `yyyy-MM-dd` day — the deterministic, LOCATION-INDEPENDENT `takenAt`
+    /// for CSV-imported readings, so re-importing the same file (even after travel to another zone) upserts
+    /// in place instead of minting a duplicate (natural key deviceId+markerKey+takenAt+source). Pinned to
+    /// UTC so a DST-skipped local midnight can never collapse the key to epoch 0. 0 only for a genuinely
+    /// unparseable day string. History dates render from the stored `day` string, not this takenAt.
     static func noonEpoch(_ day: String) -> Int {
-        guard let midnight = keyFormatter.date(from: day) else { return 0 }
+        guard let midnight = utcKeyFormatter.date(from: day) else { return 0 }
         return Int(midnight.timeIntervalSince1970) + 12 * 3600
     }
 }
