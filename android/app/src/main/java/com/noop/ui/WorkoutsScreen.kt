@@ -388,7 +388,7 @@ private fun RangeBar(
         // #64: append "· filtered" when a sport/source/search filter narrows the list.
         val suffix = if (filterActive) " · filtered" else ""
         val caption = if (fellBack) {
-            "$rowCount $unit · sparse, widened to ${effectiveRange.caption}"
+            "$rowCount $unit · sparse, widened to ${effectiveRange.caption}$suffix"
         } else {
             "$rowCount $unit · ${effectiveRange.caption}$suffix"
         }
@@ -891,6 +891,10 @@ private fun SessionsSection(
     val visible = if (rows.size <= shownCount) rows else rows.take(shownCount)
     val remaining = rows.size - visible.size
 
+    // #64: only MANUAL / DETECTED rows are selectable — a pure-imported list has nothing to merge/delete.
+    val anySelectable = rows.any { WorkoutMerge.isMergeable(it) }
+    val chosen = rows.filter { sessionSelectionKey(it) in selectedKeys }
+
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(modifier = Modifier.weight(1f)) {
@@ -946,10 +950,7 @@ private fun SessionsSection(
     }
 }
 
-/** #797: the All-Sessions list renders in pages of this size and grows on "Show more", so a years-deep
- *  workout history doesn't compose every row in one pass inside the single enclosing card. */
-private const val SESSIONS_PAGE_SIZE = 50
-
+/** #64: the "Select" pill in the All-Sessions header — toggles multi-select mode. */
 @Composable
 private fun SelectPill(selectionMode: Boolean, onToggle: () -> Unit) {
     Row(

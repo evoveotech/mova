@@ -558,14 +558,15 @@ struct WorkoutsView: View {
     private func rangeCaption(rows: [WorkoutRow], effectiveRange: Range, fellBack: Bool) -> String {
         guard loaded, !allRows.isEmpty else { return "—" }
         let n = rows.count
+        let suffix = filter.isActive ? String(localized: " · filtered") : ""
         if fellBack {
-            return n == 1
+            return (n == 1
                 ? String(localized: "1 session · sparse, widened to \(effectiveRange.caption)")
-                : String(localized: "\(n) sessions · sparse, widened to \(effectiveRange.caption)")
+                : String(localized: "\(n) sessions · sparse, widened to \(effectiveRange.caption)")) + suffix
         }
-        return n == 1
+        return (n == 1
             ? String(localized: "1 session · \(effectiveRange.caption)")
-            : String(localized: "\(n) sessions · \(effectiveRange.caption)")
+            : String(localized: "\(n) sessions · \(effectiveRange.caption)")) + suffix
     }
 
     /// Pick the tightest range that still holds ≥2 sessions; otherwise show All.
@@ -896,16 +897,23 @@ struct WorkoutsView: View {
 
     private func sessionsSection(rows: [WorkoutRow]) -> some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            SectionHeader("All Sessions",
-                          overline: "Log",
-                          trailing: String(localized: "\(rows.count) total"))
+            HStack(alignment: .firstTextBaseline) {
+                SectionHeader("All Sessions",
+                              overline: "Log",
+                              trailing: String(localized: "\(rows.count) total"))
+                selectPill(rows: rows)
+            }
+            if selectionMode { selectionToolbar(rows: rows) }
             NoopCard(padding: 0) {
-                // The fixed-width columns total well over an iPhone's width (more so since #796 added the
-                // EFFORT column) so on iOS the table scrolls horizontally instead of clipping the SPORT /
-                // DIST / EFFORT / SOURCE columns (#183).
-                // macOS windows are wide enough to show it all, so they keep the full-width layout.
-                #if os(iOS)
-                ScrollView(.horizontal, showsIndicators: true) {
+                if usesCompactSessions {
+                    // #64: full-width native rows, no horizontal scroll — the iPhone list reads like the
+                    // rest of the app (Apple-Fitness x WHOOP), and the Android weight-column list. The
+                    // ••• menu is visible per row + the tap-to-detail is natural, so the old hint caption
+                    // (that taught the horizontal-scroll table) is gone here.
+                    compactSessionsList(rows: rows)
+                } else {
+                    // macOS / iPad regular: the fixed-width columns total well over an iPhone's width, but
+                    // these windows are wide enough to show it all, so they keep the full-width table.
                     sessionsTable(rows: rows)
                 }
             }
@@ -1472,6 +1480,13 @@ struct WorkoutsView: View {
         let m = (total % 3600) / 60
         if h > 0 { return String(localized: "\(h)h \(m)m") }
         return String(localized: "\(m)m")
+    }
+
+    /// #64: the duration label, or nil when there's no duration to show — so the compact row's summary
+    /// line can omit the field entirely rather than printing a bare "–".
+    private func durationLabelOrNil(_ s: Double?) -> String? {
+        guard let s, s > 0 else { return nil }
+        return durationLabel(s)
     }
 
     private func distanceLabel(_ m: Double?) -> String {
