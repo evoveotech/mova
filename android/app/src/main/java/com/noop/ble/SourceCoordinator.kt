@@ -160,12 +160,6 @@ class SourceCoordinator(
      *  reconnect through the scan path. Cleared on disconnect (null address). */
     private var connectedWhoopAddress: String? = null
 
-    /** Serializes [reconcile] so two device switches — or [start] racing [onActiveDeviceChanged] — can't
-     *  interleave on the multi-threaded [scope] (Dispatchers.IO is a pool) and leak a half-torn-down live
-     *  source. The Swift twin gets this free from `@MainActor`; on Android we serialize the state machine
-     *  explicitly. The persist launches stay OUTSIDE this lock (they touch no coordinator state). (ryanbr, #1031) */
-    private val reconcileLock = Mutex()
-
     /**
      * Reconcile once against the CURRENT active id (launch). For a single-WHOOP install this resolves to
      * the WHOOP and is a pure no-op, so the existing WHOOP startup is untouched.
