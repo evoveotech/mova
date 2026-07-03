@@ -411,7 +411,7 @@ public struct SegmentedPillControl<T: Hashable>: View {
                         .contentShape(Capsule(style: .continuous))
                 }
                 .buttonStyle(.plain)
-                .frame(height: 36)   // segment height; the pill fills it for an even inset
+                .frame(height: 32)   // segment height; the pill fills it for an even inset
                 .disabled(!enabled)
                 // Announce the active range to VoiceOver and give a non-colour cue.
                 .accessibilityAddTraits(sel ? .isSelected : [])
