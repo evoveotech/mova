@@ -1970,13 +1970,18 @@ fun SettingsScreen(vm: AppViewModel, onOpenTestCentre: () -> Unit = {}) {
 
                 // Mirror — noop.fans carries every release alongside GitHub, so users have a
                 // fallback if GitHub is ever unreachable (#606). Same downloads, release for release.
+                val mirrorInteraction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .liquidPress(mirrorInteraction)
                         .clip(RoundedCornerShape(10.dp))
                         .background(Palette.accent.copy(alpha = 0.10f))
                         .border(1.dp, Palette.accent.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
-                        .clickable {
+                        .clickable(
+                            interactionSource = mirrorInteraction,
+                            indication = null,
+                        ) {
                             val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://noop.fans"))
                             try {
                                 context.startActivity(intent)
@@ -2506,12 +2511,18 @@ private fun SettingsDisclosure(
         targetValue = if (expanded) 0f else -90f,
         label = "advancedChevron",
     )
+    val headerInteraction = remember { MutableInteractionSource() }
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.screenRowSpacing)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .liquidPress(headerInteraction)
                 .clip(RoundedCornerShape(12.dp))
-                .clickable(onClick = onToggle)
+                .clickable(
+                    interactionSource = headerInteraction,
+                    indication = null,
+                    onClick = onToggle,
+                )
                 .semantics {
                     contentDescription = title
                     stateDescription = if (expanded) "Expanded" else "Collapsed"
