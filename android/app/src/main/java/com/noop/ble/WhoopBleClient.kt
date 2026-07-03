@@ -538,33 +538,6 @@ class WhoopBleClient(
          *  (GATT_CONN_TERMINATE_LOCAL_HOST). Distinct from [GATT_CONN_TIMEOUT] (0x08, the strap/link timing
          *  out): a bounce we initiated must NOT be mistaken for the #617 loop's remote timeout. */
         private const val GATT_CONN_TERMINATE_LOCAL_HOST = 0x16  // GATT_CONN_TERMINATE_LOCAL_HOST (local host ended it)
-
-        /**
-         * #982: should this involuntary disconnect feed the #971 bond-watchdog give-up counter? A WHOOP 4.0
-         * that reaches STATE_CONNECTED and subscribes but never lands a genuine bond can self-drop (status 0)
-         * at ~7s, BEFORE the escalating bond watchdog fires — so [onBondWatchdog]'s recordBounce (which only
-         * runs when OUR OWN gatt.disconnect reports GATT_CONN_TERMINATE_LOCAL_HOST) never runs, and the #617
-         * [PostBondTimeoutLoopDetector] skips it (never bonded, and status != GATT_CONN_TIMEOUT). Neither
-         * give-up counter advances while STATE_CONNECTED keeps zeroing the reconnect backoff, so the connect →
-         * subscribe → drop loop runs unbounded and drains the battery (#982). Pulled out as a pure function so
-         * the gate is unit-testable without a BLE seam (same shape as [BondWatchdogBackoff]).
-         *
-         * True ONLY for that case: the link reached STATE_CONNECTED ([wasConnected]) but never bonded
-         * ([didBond] false), the drop was involuntary (not [intentionalDisconnect]), it was not the
-         * stale-direct-bond scan-fallback ([staleDirectBond]), it was not our OWN localTerminate bounce
-         * (already counted by [onBondWatchdog]), and we are not already paused. A healthy strap that bonds on
-         * the first connect has didBond == true, so it is never counted and its behaviour is unchanged.
-         */
-        internal fun shouldCountNeverBondedSelfDrop(
-            wasConnected: Boolean,
-            didBond: Boolean,
-            intentionalDisconnect: Boolean,
-            staleDirectBond: Boolean,
-            status: Int,
-            alreadyPausedForBondLoop: Boolean,
-        ): Boolean = wasConnected && !didBond && !intentionalDisconnect && !staleDirectBond &&
-            status != GATT_CONN_TERMINATE_LOCAL_HOST && !alreadyPausedForBondLoop
-
         /** Consecutive bond refusals on the pinned strap before handing the pin off to a different,
          *  live-bonding strap (#52). 3 (not 1): a single "insufficient" can be a transient just-works
          *  race; three in a row on the pin while ANOTHER strap bonds fine is an unrecoverable stale pin.
@@ -1341,6 +1314,13 @@ class WhoopBleClient(
      *  looping silently. Reset on a user-initiated disconnect; the streak is otherwise broken naturally by
      *  any healthy (non-quick-timeout) disconnect. Twin of macOS BLEManager.postBondLoop. */
     private val postBondLoop = PostBondTimeoutLoopDetector()
+    /** #971 bond-handshake watchdog pacer: escalates the #50 watchdog window per consecutive bounce (so a
+     *  slow-but-healthy WHOOP 4.0 bond gets more time) and, after a capped number of bounces, stops
+     *  bouncing and hands off to the re-pair guide + auto-reconnect pause. Distinct from [postBondLoop]:
+     *  that one fires when a GENUINE bond drops ~1s later (status 0x08); this one fires when the handshake
+     *  never LANDS inside its window and our own bounce reports status 0x16. Reset on a genuine bond or a
+     *  user-initiated connect/disconnect. Android-only (the bond watchdog has no iOS twin). */
+    private val bondWatchdogBackoff = BondWatchdogBackoff(baseWindowMs = BOND_WATCHDOG_MS)
     /** Monotonic per-connection token, bumped on every connect. The #711 bond-loop stabilization check
      *  captures it and clears the re-pair guide only if it is UNCHANGED when the check fires, i.e. the SAME
      *  continuous connection survived (a reconnect/loop cycle bumps it, so the device address staying equal
@@ -1655,6 +1635,8 @@ class WhoopBleClient(
         postBondLoop.reset()
         // #747/#750: a clean teardown clears the bond-refusal give-up + un-pauses auto-reconnect.
         bondGiveUp.reset()
+        // #971: a clean teardown also clears the bond-watchdog bounce streak (fresh escalation next time).
+        bondWatchdogBackoff.reset()
         autoReconnectPausedForBondLoop = false
         bondLoopPausedAtMs = null
         // #711: a user-initiated teardown resolves the re-pair guide (no longer looping).
@@ -2761,6 +2743,9 @@ class WhoopBleClient(
         bondRefusalStreak = 0
         // #747/#750: a genuine bond or a fresh user connect re-arms auto-reconnect and clears the give-up.
         bondGiveUp.reset()
+        // #971: a genuine bond or a fresh user connect also clears the bond-watchdog bounce streak, so the
+        // next slow handshake starts back at the tight base window and can escalate afresh.
+        bondWatchdogBackoff.reset()
         autoReconnectPausedForBondLoop = false
         bondLoopPausedAtMs = null
         if (_state.value.pairingHint != null) {
@@ -3837,6 +3822,19 @@ class WhoopBleClient(
      * the want is remembered and the post-bond branch arms it. Port of `BLEManager.reconcileRealtime`.
      */
     private fun reconcileRealtime() {
+        // Confine to the GATT looper (main), exactly like [drainWriteQueue]/[drainCccdQueue]. This does an
+        // order-sensitive check-then-set on [realtimeArmed] and is reachable from ViewModel callers
+        // (startRealtime / stopRealtime / setKeepStreamForData) as well as the main-looper keep-alive tick
+        // and post-bond arm. Every caller runs on Main today, so this is a no-op pass-through — but it makes
+        // the battery-critical stream toggle self-enforcing: a future off-main caller is deferred onto the
+        // looper instead of silently racing the keep-alive tick on [realtimeArmed]. iOS gets this for free
+        // via @MainActor isolation on BLEManager; Kotlin has no compile-time actor, so the confinement is
+        // enforced at runtime here. The deferred re-run re-derives `want` from the fresh flags, so it
+        // reconciles against the latest state.
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            handler.post { reconcileRealtime() }
+            return
+        }
         val want = screenWantsRealtime || continuousCaptureWantsNow()
         wantsRealtime = want   // the keep-alive + post-bond arm-on-connect read this derived value
         if (want == realtimeArmed) return                          // no edge — nothing to send
@@ -4896,7 +4894,11 @@ class WhoopBleClient(
             //    so the reconnect-churn count means the same thing on both platforms.
             if (wasConnected) connReconnectCount += 1
             if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
-                val reason = if (status == GATT_CONN_TIMEOUT) "connectionTimeout" else "status$status"
+                val reason = when (status) {
+                    GATT_CONN_TIMEOUT -> "connectionTimeout"
+                    GATT_CONN_TERMINATE_LOCAL_HOST -> "localTerminate"   // our own bounce (e.g. #971 bond watchdog)
+                    else -> "status$status"
+                }
                 if (wasConnected) {
                     log("connect down (uptime ends)", com.noop.testcentre.TestDomain.CONNECTION)
                     log("reconnect n=$connReconnectCount reason=$reason", com.noop.testcentre.TestDomain.CONNECTION)
