@@ -590,7 +590,7 @@ private fun MergeSportDialog(onDismiss: () -> Unit, onPick: (String) -> Unit) {
 /** #64: the selection key for a row (its natural key), stable across a reload so checkmarks persist. */
 private fun sessionSelectionKey(row: WorkoutRow): String = "${row.startTs}|${row.sport}"
 
-// MARK: - Effort hero (weekly effort over a scenic Effort backdrop)
+// MARK: - Liquid hero tokens (the liquid Workouts restyle)
 //
 // The frosted card the Effort vessel floats on, mirroring the iOS/Today LiquidTodayView heroCard. `fill`
 // is a translucent near-black (mock rgba(13,14,20,.80)) so it floats over the day-of-sky; the vessel + the
@@ -637,21 +637,19 @@ private fun EffortHero(
             .border(1.dp, Color.White.copy(alpha = 0.11f), RoundedCornerShape(LIQUID_HERO_RADIUS))
             .padding(20.dp),
     ) {
-        ScenicHeroBackground(modifier = Modifier.matchParentSize(), domain = DomainTheme.Effort)
-        NoopCard(padding = 20.dp, tint = Palette.effortColor) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(18.dp),
-                ) {
-                    Overline("Typical effort", color = Palette.effortColor)
-                    StrainGauge(
-                        strain = UnitFormatter.effortValue(avgStrain, effortScale),
-                        outOf = if (effortScale == EffortScale.WHOOP) 21.0 else 100.0,
-                        valueText = UnitFormatter.effortDisplay(avgStrain, effortScale),
-                        diameter = 140.dp,
-                        lineWidth = 14.dp,
-                        showsLabel = strains.isNotEmpty(),
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                Overline("Typical effort", color = Palette.effortColor)
+                Box(modifier = Modifier.size(140.dp), contentAlignment = Alignment.Center) {
+                    LiquidVessel(
+                        value = fraction,
+                        tint = Palette.effortColor,
+                        // Only slosh once a real Effort value is loaded; an empty window poses static + empty.
+                        animated = hasEffort,
+                        modifier = Modifier.size(140.dp),
                     )
                     if (hasEffort) {
                         // Count-up number over the vessel — white, tabular, a soft shadow for legibility,
@@ -667,12 +665,6 @@ private fun EffortHero(
                             modifier = Modifier.clearAndSetSemantics {},
                         )
                     }
-                    Text(
-                        if (modal != null) "Mostly ${WorkoutEditing.displaySport(modal.sport)} (${effectiveRange.caption})."
-                        else "Logged sessions across ${effectiveRange.caption}.",
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
-                    )
                 }
             }
             Spacer(Modifier.width(20.dp))
@@ -1149,12 +1141,19 @@ private fun SessionRow(
                 else -> ". Not selected."
             }
         } else ""
+    // liquidPress on the whole tappable row — it settles inward on press (the iOS LiquidPressStyle feel).
+    // The SAME interactionSource drives the clickable + the press. The edit/delete overflow menu and the
+    // selection glyph stay their own hit targets on top.
+    val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .liquidPress(interaction)
             .background(background)
-            .clickable {
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+            ) {
                 if (selectionMode) { if (selectable) onToggleRow(row) } else onClick(row)
             }
             .height(56.dp)
