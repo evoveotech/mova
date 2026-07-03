@@ -3647,6 +3647,22 @@ internal fun isCarryStale(priorDayKey: String, today: String = LocalDate.now().t
         ChronoUnit.DAYS.between(LocalDate.parse(priorDayKey), LocalDate.parse(today)) > CARRY_FRESHNESS_DAYS
     }.getOrDefault(false)
 
+/** #977 — HONEST Rest resolution for the selected day. Today's own scored Rest wins; otherwise, ONLY on
+ *  today, tail-fall-back to the last scored night — but ONLY when that night is within the carry-freshness
+ *  window ([isCarryStale] == false). A live 5.0 whose sleep never scores (no overnight gravity ⇒ no
+ *  `sleep_performance` point ever written) used to pin Rest to a weeks-old scored night while Charge kept
+ *  advancing; gating the tail-fallback lets the Rest ring fall through to its needs-a-tracked-night state
+ *  instead of freezing on a stale number. The legitimate morning carry of last night's Rest (before today
+ *  scores) is preserved unchanged. Pure + unit-testable. Mirrors iOS TodayView.freshRestScore. */
+internal fun freshRestScore(
+    todayValue: Double?, lastDay: String?, lastValue: Double?,
+    isTodaySelected: Boolean, today: String = LocalDate.now().toString(),
+): Double? {
+    if (todayValue != null) return todayValue
+    if (!isTodaySelected || lastDay == null || lastValue == null) return null
+    return if (isCarryStale(lastDay, today)) null else lastValue
+}
+
 /** The carried recovery caption stamp, keyed on that scored day's own date and its recency. Within the
  *  freshness cap it reads "Last night · <date>"; once the carried day is older than the cap (#779) it reads
  *  "Latest sleep · <date>" so a weeks-old import is never surfaced as "Last night". Shared by every carried
