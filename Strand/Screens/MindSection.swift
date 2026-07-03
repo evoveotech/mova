@@ -106,7 +106,8 @@ struct MindSection: View {
                     selected ? StrandPalette.restBright : StrandPalette.hairline,
                     lineWidth: selected ? 1.5 : 1))
         }
-        .buttonStyle(.plain)
+        // Liquid tap response: the same physical settle-inward every tappable liquid control gets.
+        .buttonStyle(LiquidPressStyle())
         .accessibilityLabel("\(MoodStore.label(for: value)), mood \(value) of 5")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -249,6 +250,7 @@ struct MindSection: View {
             ? String(localized: "Days with higher \(metric) tend to be your better-mood days.")
             : String(localized: "Days with higher \(metric) tend to be your lower-mood days.")
         let caption = String(localized: "\(strength) link · r = \(String(format: "%+.2f", corr.r)) · n = \(corr.n) days")
-        return MoodLine(id: id, text: text, caption: caption)
+        // |r| capped at 1 for the leading strength vessel's fill.
+        return MoodLine(id: id, text: text, caption: caption, strength: min(1, abs(corr.r)))
     }
 }
