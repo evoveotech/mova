@@ -253,11 +253,29 @@ enum WorkoutSource: Equatable {
     /// kept list (the SAME walk, the SAME `preferred` choice) plus a trace line per collapsed pair naming the
     /// kept vs dropped source and their richness. The kept output equals `dedupCrossSource(...)` exactly, so
     /// the trace can never diverge from the list the screen shows. Only called when the mode is on.
+    /// #975: it FIRST drops any detected shadow of a real session (the SAME `dropDetectedShadows` step the
+    /// plain path runs) and emits one `detectedBout verdict=droppedShadow` line per drop, so the export shows
+    /// exactly which detected twin was suppressed to keep the live/manual session single.
     static func dedupCrossSourceTrace(_ rows: [WorkoutRow]) -> (kept: [WorkoutRow], trace: [String]) {
         var kept: [WorkoutRow] = []
-        kept.reserveCapacity(rows.count)
         var lines: [String] = []
-        outer: for row in rows {
+        // Detected-shadow drop first (byte-identical to dedupCrossSource's `dropDetectedShadows`), tracing each.
+        let reals = rows.filter { classify($0.source) != .detected }
+        var input: [WorkoutRow] = []
+        input.reserveCapacity(rows.count)
+        for row in rows {
+            if classify(row.source) == .detected,
+               let hit = reals.first(where: { detectedShadowsReal(row, $0) }) {
+                let durMin = max(0, (row.endTs - row.startTs) / 60)
+                lines.append(WorkoutsTrace.detectedBoutLine(
+                    verdict: "droppedShadow", durMin: durMin, avgBpm: row.avgHr ?? 0,
+                    overlapSource: sourceLabel(hit)))
+                continue
+            }
+            input.append(row)
+        }
+        kept.reserveCapacity(input.count)
+        outer: for row in input {
             for i in kept.indices where sameActivity(kept[i], row) {
                 // L8: identify kept-vs-dropped by the REAL keep decision, not by a (startTs, source) tuple
                 // that collides when row and kept[i] share both fields (e.g. a same-start same-source pair
