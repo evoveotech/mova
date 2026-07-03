@@ -51,8 +51,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -396,7 +398,18 @@ fun BreatheScreen(viewModel: AppViewModel) {
                         animated = running,
                         modifier = Modifier.height(280.dp),
                     )
-                    BreathingOrb(progress = orbProgress, bpm = bpm, running = running, modifier = Modifier.height(280.dp))
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.clearAndSetSemantics {},
+                    ) {
+                        Text(
+                            bpm?.toString() ?: "—",
+                            style = NoopType.number(40f, weight = FontWeight.Bold)
+                                .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
+                            color = Color.White,
+                        )
+                        Text("BPM", style = NoopType.footnote.copy(letterSpacing = 0.8.sp), color = Palette.textTertiary)
+                    }
                 }
 
                 Text(
@@ -548,47 +561,6 @@ fun BreatheScreen(viewModel: AppViewModel) {
         CoherenceCard(rmssd)
 
         if (!live.bonded) HapticHint()
-    }
-}
-
-// MARK: - Audio cue toggle
-
-@Composable
-private fun BreathingOrb(progress: Float, bpm: Int?, running: Boolean = false, modifier: Modifier = Modifier) {
-    val minScale = 0.42f
-    val scale = minScale + (1f - minScale) * progress
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .aspectRatio(1f),
-        contentAlignment = Alignment.Center,
-    ) {
-        // Static guide ring at the inhale extent.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(CircleShape)
-                .border(1.dp, Palette.restColor.copy(alpha = 0.28f), CircleShape),
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text("Audio cues", style = NoopType.footnote, color = Palette.textSecondary)
-            Text(
-                "Soft tone on each phase · honours silent mode",
-                style = NoopType.caption, color = Palette.textTertiary, maxLines = 1,
-            )
-        }
-        // Travelling guide ring — a brighter 2px stroke that rides the breath out toward the outer track
-        // and back (the sactyr suggestion: the middle ring grows to meet the outer ring on the inhale,
-        // then shrinks toward the core on the exhale). It scales with the same eased progress as the orb,
-        // so under reduced animations it simply parks at its current radius rather than pulsing.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(scale)
-                .aspectRatio(1f)
-                .clip(CircleShape)
-                .border(2.dp, Palette.restBright.copy(alpha = if (running) 0.65f else 0.35f), CircleShape),
-        )
     }
 }
 
