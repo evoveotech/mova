@@ -14,9 +14,6 @@ import SwiftUI
 #if canImport(UIKit)
 import UIKit
 #endif
-#if canImport(AppKit)
-import AppKit
-#endif
 #if canImport(CoreMotion)
 import CoreMotion
 #endif
@@ -30,12 +27,6 @@ extension Color {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         if UIColor(self).getRed(&r, green: &g, blue: &b, alpha: &a) {
             return (Double(r), Double(g), Double(b), Double(a))
-        }
-        #elseif canImport(AppKit)
-        // macOS has no UIKit; without this the sky keyframes all resolved to the white fallback below,
-        // so the whole day-of-sky rendered white on mac. NSColor in sRGB gives the same components UIKit does.
-        if let ns = NSColor(self).usingColorSpace(.sRGB) {
-            return (Double(ns.redComponent), Double(ns.greenComponent), Double(ns.blueComponent), Double(ns.alphaComponent))
         }
         #endif
         return (1, 1, 1, 1)
@@ -71,7 +62,7 @@ final class LiquidMotion {
     /// on Mac Catalyst / simulator it simply stays flat, which reads fine.
     private(set) var tilt: Double = 0
 
-    #if os(iOS)   // CMMotionManager is iOS/Catalyst only; CoreMotion imports on macOS but the class is unavailable there
+    #if canImport(CoreMotion)
     private let manager = CMMotionManager()
     /// Device-motion callbacks land here, OFF the main thread, so 60Hz sensor updates don't contend with
     /// the scroll + Canvas redraws on main. `tilt` is a single 8-byte Double (atomic read/write on ARM64),
@@ -94,7 +85,7 @@ final class LiquidMotion {
         refCount += 1
         guard !started else { return }
         started = true
-        #if os(iOS) && !targetEnvironment(macCatalyst)
+        #if canImport(CoreMotion) && !targetEnvironment(macCatalyst)
         guard manager.isDeviceMotionAvailable else { return }
         manager.deviceMotionUpdateInterval = 1.0 / 60.0
         manager.startDeviceMotionUpdates(to: motionQueue) { [weak self] motion, _ in
@@ -110,7 +101,7 @@ final class LiquidMotion {
         refCount = max(0, refCount - 1)
         guard refCount == 0, started else { return }
         started = false
-        #if os(iOS) && !targetEnvironment(macCatalyst)
+        #if canImport(CoreMotion) && !targetEnvironment(macCatalyst)
         manager.stopDeviceMotionUpdates()
         #endif
         tilt = 0
