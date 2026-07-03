@@ -632,7 +632,8 @@ struct StressView: View {
                         showsArea: true,
                         height: NoopMetrics.chartHeight,
                         valueFormat: { String(format: "%.1f", $0) },
-                        accessibilityLabel: String(localized: "Stress trend")
+                        accessibilityLabel: String(localized: "Stress trend"),
+                        yDomain: 0...yTop
                     )
                 } footer: {
                     ChartFooter([
