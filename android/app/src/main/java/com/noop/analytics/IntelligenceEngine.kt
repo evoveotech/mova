@@ -58,6 +58,12 @@ object IntelligenceEngine {
          *  active id so the universal dayOwner diagnostic can name where new data is being WRITTEN, which
          *  is the read-vs-write mismatch the #814/#799 spine bug was about. */
         suspend fun activeWriteId(): String? = null
+
+        /** The strap family that wrote [deviceId]'s rows (#938), so the nightly skin-temp funnel converts
+         *  the raw register on the right scale (5/MG centidegrees vs a WHOOP 4.0 v24 raw ADC). The default
+         *  returns WHOOP5 (the prior /100 behaviour), so legacy/test sources are byte-identical;
+         *  [RegistryDayOwnerSource] resolves a positively-identified 4.0 to WHOOP4. */
+        suspend fun skinTempFamily(deviceId: String): DeviceFamily = DeviceFamily.WHOOP5
     }
 
     /** Minimum HR samples in a day's window before it is worth scoring. */
