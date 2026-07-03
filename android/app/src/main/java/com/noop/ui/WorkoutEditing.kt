@@ -240,9 +240,29 @@ object WorkoutEditing {
      * vs dropped source and their richness. The kept output equals [dedupCrossSource] exactly. Mirrors Swift.
      */
     fun dedupCrossSourceTrace(rows: List<WorkoutRow>): Pair<List<WorkoutRow>, List<String>> {
-        val kept = ArrayList<WorkoutRow>(rows.size)
         val lines = ArrayList<String>()
-        outer@ for (row in rows) {
+        // #975: detected-shadow drop first (byte-identical to dedupCrossSource's dropDetectedShadows), tracing
+        // each drop with a `detectedBout verdict=droppedShadow` line naming the real row it collided with.
+        val reals = rows.filter { classify(it.source) != WorkoutSource.DETECTED }
+        val input = ArrayList<WorkoutRow>(rows.size)
+        for (row in rows) {
+            if (classify(row.source) == WorkoutSource.DETECTED) {
+                val hit = reals.firstOrNull { detectedShadowsReal(row, it) }
+                if (hit != null) {
+                    val durMin = maxOf(0L, (row.endTs - row.startTs) / 60L).toInt()
+                    lines.add(
+                        WorkoutsTrace.detectedBoutLine(
+                            verdict = "droppedShadow", durMin = durMin, avgBpm = row.avgHr ?: 0,
+                            overlapSource = sourceLabel(hit),
+                        ),
+                    )
+                    continue
+                }
+            }
+            input.add(row)
+        }
+        val kept = ArrayList<WorkoutRow>(input.size)
+        outer@ for (row in input) {
             for (i in kept.indices) {
                 if (sameActivity(kept[i], row)) {
                     // L8: identify kept-vs-dropped by the REAL keep decision, not by a (startTs, source)

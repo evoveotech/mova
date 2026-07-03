@@ -181,11 +181,16 @@ object IntelligenceEngine {
         // path. The Context-aware caller (AppViewModel) reads TestCentre.active(UNIVERSAL) and passes a
         // non-null sink ONLY when any test mode is on, routing each line to the .universal-tagged strap log.
         universalSink: ((String) -> Unit)? = null,
+        // Workouts & GPS test-mode trace sink (Test Centre, #975). Context-free layer, so the caller reads
+        // TestCentre.active(WORKOUTS) and passes a non-null sink ONLY when the mode is on, routing each
+        // detected-bout persist/drop decision to the .workouts-tagged strap log. null (the default) =
+        // byte-identical default path (no lines). Mirrors the Swift workoutsTraceActive wiring.
+        workoutsTraceSink: ((String) -> Unit)? = null,
     ): List<Computed> = withContext(Dispatchers.Default) {
         val (out, healed) = analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride,
             nowSeconds, ownerSource, manualStepCoefficient, persistStepsCalibration, baselineEpoch,
             recoveryEpoch, diag, useExperimentalSleepV2, sleepTraceSink, recoveryTraceSink, stepsTraceSink,
-            universalSink)
+            universalSink, workoutsTraceSink)
         if (healed == 0) return@withContext out
         // #899 heal re-pass: the pass above deleted overlapping duplicate sleep sessions AFTER its days
         // were scored, and the read-side dedup those days consumed had no bank-recency witness (the fresh
@@ -195,7 +200,7 @@ object IntelligenceEngine {
         analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride,
             nowSeconds, ownerSource, manualStepCoefficient, persistStepsCalibration, baselineEpoch,
             recoveryEpoch, diag, useExperimentalSleepV2, sleepTraceSink, recoveryTraceSink, stepsTraceSink,
-            universalSink).first
+            universalSink, workoutsTraceSink).first
     }
 
     /** History span for the one-shot Effort rescore , large enough to cover any real wear history,
@@ -271,6 +276,10 @@ object IntelligenceEngine {
         // CAPTURE-B universal diagnostic sink. null = byte-identical default (no lines); when non-null each
         // scored day emits the verbatim `dayOwner …` line. See the public overload's doc.
         universalSink: ((String) -> Unit)? = null,
+        // Workouts & GPS test-mode trace sink (#975). null = byte-identical default (no lines); when non-null
+        // each detected bout emits a `detectedBout verdict=persisted|droppedOverlap …` line to the .workouts-
+        // tagged strap log, so an "auto workout appeared then vanished" is explainable from an export. Swift twin.
+        workoutsTraceSink: ((String) -> Unit)? = null,
         // #899 heal re-pass: the second component of the return is how many overlapping duplicate sleep
         // sessions the heal below deleted this pass. The public wrapper re-runs ONCE when it is non-zero
         // so the affected days re-score against the cleaned store.
@@ -1064,6 +1073,24 @@ object IntelligenceEngine {
         rescoreManualWorkouts(repo, profile, importedDeviceId, maxHROverride, nowSeconds)
 
         return out to healDropped.size
+    }
+
+    /**
+     * The source-only label for a detected-bout overlap collider in the #975 workouts trace, computed WITHOUT
+     * reaching into the UI-layer WorkoutEditing (the analytics layer must not depend on com.noop.ui). Mirrors
+     * WorkoutEditing.sourceLabel / the Swift WorkoutSource.sourceLabel token set. No PII (a source class only).
+     */
+    private fun colliderSourceLabel(source: String): String {
+        val s = source.lowercase()
+        return when {
+            s.endsWith("-noop") -> "detected"
+            s == "manual" -> "manual"
+            s == "lifting" -> "lifting"
+            s == "activity-file" -> "activityFile"
+            s == "apple-health" || s == "apple_health" || s == "health-connect" -> "apple"
+            s.contains("whoop") -> "strap"
+            else -> "apple"
+        }
     }
 
     /**

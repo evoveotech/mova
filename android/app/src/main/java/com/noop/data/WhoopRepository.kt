@@ -577,15 +577,23 @@ class WhoopRepository(private val dao: WhoopDao) {
             if (!strapNative && row.avgHr != null && !needsStrainFill) return@map row
             budget -= 1
             val stats = dao.hrWindowStats(strapDeviceId, row.startTs, row.endTs)
-            if (stats.n >= minSamples && stats.avg != null && stats.max != null) {
-                if (strapNative) {
-                    // True mean / peak of the very samples the graph + zones + effort use.
-                    row.copy(avgHr = stats.avg.roundToInt(), maxHr = stats.max)
-                } else {
-                    // Imported row with no avg , fill from strap, preserving any imported max.
-                    row.copy(avgHr = stats.avg.roundToInt(), maxHr = row.maxHr ?: stats.max)
-                }
-            } else row
+            if (stats.n < minSamples || stats.avg == null || stats.max == null) return@map row
+            // #961: recompute Effort from the SAME samples the graph/zones use. Read the raw window ONLY when
+            // this row actually needs a strain (keeps the common no-fill path a single aggregate query), and
+            // let StrainScorer return null on a still-too-thin window (never a fabricated number).
+            val filledStrain = if (needsStrainFill && strainMaxHR != null) {
+                val samples = dao.hrSamples(strapDeviceId, row.startTs, row.endTs, 8000)
+                com.noop.analytics.StrainScorer.strain(samples, maxHR = strainMaxHR, sex = strainSex)
+            } else null
+            if (strapNative) {
+                // True mean / peak of the very samples the graph + zones + effort use; FILL a null Effort
+                // (never override a stored one) from the recompute.
+                row.copy(avgHr = stats.avg.roundToInt(), maxHr = stats.max,
+                         strain = row.strain ?: filledStrain)
+            } else {
+                // Imported row with no avg , fill from strap, preserving any imported max.
+                row.copy(avgHr = stats.avg.roundToInt(), maxHr = row.maxHr ?: stats.max)
+            }
         }
     }
 
