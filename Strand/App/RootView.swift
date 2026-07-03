@@ -450,7 +450,9 @@ struct RootView: View {
     // macOS-only and leaves iOS untouched (TodayView's `.toolbar` stays on its own view body either way).
     @ViewBuilder private var todayDetail: some View {
         #if os(macOS)
-        NavigationStack { TodayView() }
+        NavigationStack {
+            if liquidTodayEnabled { LiquidTodayView() } else { TodayView() }
+        }
         #else
         TodayView()
         #endif
