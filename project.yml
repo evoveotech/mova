@@ -73,9 +73,10 @@ targets:
         excludes:
           - "Resources/Info.plist"
           - "Resources/Strand.entitlements"
-          # The liquid Today is now cross-platform: its iOS-only chrome (topBarTrailing / navigationBarTitleDisplayMode
-          # / presentationCompactAdaptation / two-param onChange / sensoryFeedback) is guarded, so the mac split-view
-          # shell hosts LiquidTodayView too. All Liquid/* now compile into the mac target.
+          # iOS-shaped liquid Today + interactive primitives are excluded from the mac target
+          # (mac liquid is a later, mac-shaped pass); LiquidCore + LiquidSky stay for the shared sky backdrop.
+          - "Liquid/LiquidTodayView.swift"
+          - "Liquid/LiquidPrimitives.swift"
     info:
       path: Strand/Resources/Info.plist
       properties:
