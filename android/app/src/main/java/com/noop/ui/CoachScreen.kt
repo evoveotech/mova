@@ -79,6 +79,10 @@ fun CoachScreen(vm: CoachViewModel = viewModel()) {
     ScreenScaffold(
         title = "Coach",
         subtitle = "Ask about your recovery, strain, sleep and HRV, grounded in your own numbers.",
+        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the liquid sky sits behind the
+        // header and the cards float over the flat canvas below. Reuses the shared LiquidScreenSky() slot
+        // verbatim; when the day-cycle background is off, the scaffold paints the plain surface instead.
+        topBackground = if (showDayCycleBackground) { { LiquidScreenSky() } } else null,
     ) {
         if (!configured) {
             CoachSetup(vm = vm)
@@ -340,13 +344,15 @@ private fun CoachInstructions(vm: CoachViewModel) {
     val hasCustom by vm.hasCustomPrompt.collectAsStateWithLifecycle()
     var expanded by remember { mutableStateOf(false) }
 
+    val headerInteraction = remember { MutableInteractionSource() }
     NoopCard(padding = 14.dp, tint = Palette.chargeColor) {
         Column(verticalArrangement = Arrangement.spacedBy(if (expanded) 10.dp else 0.dp)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
-                    .clickable { expanded = !expanded }
+                    .liquidPress(headerInteraction)
+                    .clickable(interactionSource = headerInteraction, indication = null) { expanded = !expanded }
                     .semantics {
                         contentDescription = if (expanded) "Collapse coach instructions" else "Edit coach instructions"
                     },
