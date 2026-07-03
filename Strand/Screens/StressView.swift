@@ -287,11 +287,10 @@ struct StressView: View {
 
     // MARK: 1 · Hero — the liquid stress-level vessel.
     //
-    // Design call: "remove the needle, it's not needed" + "straight horizontal bars that
-    // almost count up separated by pips". So the hero reads as one clean WHOOP-style block —
-    // a big white CountUpText value with "of 3" + the band word beside it, over a PipBar on the
-    // 0…3 scale tinted by the live stress band (calm blue → steady green → tense amber). Flat,
-    // crisp, no needle, no gauge, no glow.
+    // The 0–3 stress score reads as the signature liquid gauge: a LiquidVessel that fills to score/3
+    // and is tinted by the live band (calm blue → steady green → tense amber), with the count-up value +
+    // "of 3" over it (the Today HeroScoreCell / Live BPM-gauge idiom). The band pill sits top-trailing and
+    // one plain-English line explains the number below. Frosted card, liquid finish.
 
     private func heroCard(_ model: StressModel) -> some View {
         NoopCard(tint: StressRamp.calm) {
@@ -320,148 +319,6 @@ struct StressView: View {
                     }
                     Spacer(minLength: 0)
                 }
-            }
-        }
-    }
-
-    // MARK: 1b · Advanced HRV readouts (additive, on-demand)
-    //
-    // Two extra, clearly-labelled lenses on the SAME day's R-R the timeline already reads, surfaced
-    // in their own card so they are visibly separate from the 0..3 monitor. Each row is shown only
-    // when its engine produced a value (the engines self-gate on clean-beat count / record span),
-    // and the whole card is gated by `hasAdvancedReadouts`. Nothing here feeds the score.
-
-    /// True when at least one advanced readout is presentable (an SI value, or an LF/HF ratio, or
-    /// at least the HF power). Drives whether the advanced card is shown at all.
-    private var hasAdvancedReadouts: Bool {
-        if stressIndex != nil { return true }
-        if let f = freqHRV, f.lfhf != nil || f.hf > 0 { return true }
-        return false
-    }
-
-    @ViewBuilder
-    private func advancedReadoutsCard() -> some View {
-        NoopCard(tint: StressRamp.calm) {
-            VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
-                HStack {
-                    Text("Advanced HRV").strandOverline()
-                    Spacer()
-                    Text("on demand · today's R-R")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                }
-
-                LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 168), spacing: NoopMetrics.gap)],
-                    alignment: .leading,
-                    spacing: NoopMetrics.gap
-                ) {
-                    // Baevsky Stress Index, a whole number; higher means a more rigid, stressed rhythm.
-                    if let si = stressIndex {
-                        StatTile(
-                            label: "Baevsky Stress Index",
-                            value: "\(Int(si.si.rounded()))",
-                            caption: String(localized: "Autonomic rigidity from your heart-rate rhythm. Higher means a more rigid, stressed rhythm."),
-                            accent: StressRamp.tense
-                        )
-                    }
-
-                    // Frequency-domain HRV: prefer the LF/HF ratio; if the span was too short for
-                    // LF (lfhf nil) fall back to the HF (rest) band power so the lens still reads.
-                    if let f = freqHRV {
-                        if let ratio = f.lfhf {
-                            StatTile(
-                                label: "Autonomic balance (LF/HF)",
-                                value: String(format: "%.1f", ratio),
-                                caption: String(localized: "Sympathetic vs parasympathetic tone from frequency-domain HRV. Higher leans sympathetic (stress-ward)."),
-                                accent: StressRamp.steady
-                            )
-                        } else if f.hf > 0 {
-                            StatTile(
-                                label: "HF power",
-                                value: "\(Int(f.hf.rounded()))",
-                                caption: String(localized: "Parasympathetic (rest) band of your HRV."),
-                                accent: StressRamp.steady
-                            )
-                        }
-                    }
-                }
-
-                Text("These are extra, on-demand HRV lenses computed from today's R-R intervals. They are informational and do not change the stress score above.")
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    // MARK: 1b · Advanced HRV readouts (additive, on-demand)
-    //
-    // Two extra, clearly-labelled lenses on the SAME day's R-R the timeline already reads, surfaced
-    // in their own card so they are visibly separate from the 0..3 monitor. Each row is shown only
-    // when its engine produced a value (the engines self-gate on clean-beat count / record span),
-    // and the whole card is gated by `hasAdvancedReadouts`. Nothing here feeds the score.
-
-    /// True when at least one advanced readout is presentable (an SI value, or an LF/HF ratio, or
-    /// at least the HF power). Drives whether the advanced card is shown at all.
-    private var hasAdvancedReadouts: Bool {
-        if stressIndex != nil { return true }
-        if let f = freqHRV, f.lfhf != nil || f.hf > 0 { return true }
-        return false
-    }
-
-    @ViewBuilder
-    private func advancedReadoutsCard() -> some View {
-        NoopCard(tint: StressRamp.calm) {
-            VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
-                HStack {
-                    Text("Advanced HRV").strandOverline()
-                    Spacer()
-                    Text("on demand · today's R-R")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                }
-
-                LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 168), spacing: NoopMetrics.gap)],
-                    alignment: .leading,
-                    spacing: NoopMetrics.gap
-                ) {
-                    // Baevsky Stress Index, a whole number; higher means a more rigid, stressed rhythm.
-                    if let si = stressIndex {
-                        StatTile(
-                            label: "Baevsky Stress Index",
-                            value: "\(Int(si.si.rounded()))",
-                            caption: "Autonomic rigidity from your heart-rate rhythm. Higher means a more rigid, stressed rhythm.",
-                            accent: StressRamp.tense
-                        )
-                    }
-
-                    // Frequency-domain HRV: prefer the LF/HF ratio; if the span was too short for
-                    // LF (lfhf nil) fall back to the HF (rest) band power so the lens still reads.
-                    if let f = freqHRV {
-                        if let ratio = f.lfhf {
-                            StatTile(
-                                label: "Autonomic balance (LF/HF)",
-                                value: String(format: "%.1f", ratio),
-                                caption: "Sympathetic vs parasympathetic tone from frequency-domain HRV. Higher leans sympathetic (stress-ward).",
-                                accent: StressRamp.steady
-                            )
-                        } else if f.hf > 0 {
-                            StatTile(
-                                label: "HF power",
-                                value: "\(Int(f.hf.rounded()))",
-                                caption: "Parasympathetic (rest) band of your HRV.",
-                                accent: StressRamp.steady
-                            )
-                        }
-                    }
-                }
-
-                Text("These are extra, on-demand HRV lenses computed from today's R-R intervals. They are informational and do not change the stress score above.")
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
