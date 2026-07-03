@@ -4131,7 +4131,7 @@ struct TodayView: View {
     }
 
     private func ringSupporting(_ d: DailyMetric?) -> String {
-        let hrv = d?.avgHrv.map { String(localized: "\(Int($0.rounded())) ms") } ?? "— ms"
+        let hrv = d?.avgHrv.map { String(localized: "\(Int($0.rounded())) ms") } ?? " - ms"
         let rhr = d?.restingHr.map { "\($0)" } ?? "—"
         return String(localized: "HRV \(hrv) · RHR \(rhr)")
     }
