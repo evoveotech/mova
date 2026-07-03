@@ -720,8 +720,8 @@ struct MetricDetailView: View {
         .padding(NoopMetrics.cardPadding)
         .background(ScenicHeroBackground(domain: domain))
         .clipShape(RoundedRectangle(cornerRadius: NoopMetrics.cardRadius, style: .continuous))
-        // The hero shows the LATEST available point (range-independent), so the gauge
-        // settles once on appear — like TodayView's rings.
+        // The hero shows the LATEST available point (range-independent), so the vessel fills once on
+        // appear (0 → its fraction) and settles — like TodayView's rings.
         .onAppear {
             withAnimation(.easeOut(duration: 0.9)) {
                 heroAnimatedFraction = fraction ?? 0
