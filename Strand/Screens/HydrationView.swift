@@ -23,6 +23,9 @@ struct HydrationView: View {
     @State private var totalML: Double = 0
     @State private var history: [(day: String, value: Double)] = []
     @State private var reloadTick = 0
+    /// The animated fill the hero vessel + tube drive to on appear and after each log, so the liquid
+    /// rises smoothly rather than snapping (the Today HeroScoreCell idiom).
+    @State private var heroFraction: Double = 0
     /// #798 - today's individual logged drinks (for swipe-to-delete + tap-to-edit), and the entry being
     /// edited in the amount sheet (nil when the sheet is closed).
     @State private var entries: [HydrationEntry] = []
@@ -92,10 +95,11 @@ struct HydrationView: View {
                     LiquidVessel(value: heroFraction, tint: StrandPalette.accent, animated: true)
                         .frame(width: 184, height: 184)
                     VStack(spacing: 2) {
-                        Text(String(format: "%.1f", HydrationGoal.litres(fromML: totalML)))
-                            .font(StrandFont.rounded(40, weight: .bold))
-                            .foregroundStyle(StrandPalette.textPrimary)
-                            .monospacedDigit()
+                        CountUpText(value: HydrationGoal.litres(fromML: totalML),
+                                    format: { String(format: "%.1f", $0) },
+                                    font: StrandFont.rounded(40, weight: .bold),
+                                    color: StrandPalette.textPrimary)
+                            .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
                         Text(String(localized: "of \(String(format: "%.1f", HydrationGoal.litres(fromML: Double(goalML)))) L"))
                             .font(StrandFont.subhead)
                             .foregroundStyle(StrandPalette.textSecondary)
@@ -174,7 +178,7 @@ struct HydrationView: View {
 
     @ViewBuilder private var entriesSection: some View {
         if !entries.isEmpty {
-            NoopCard(padding: 18) {
+            card(padding: 18) {
                 VStack(alignment: .leading, spacing: NoopMetrics.gap) {
                     Text("Today's drinks").strandOverline()
                     // #842 — render rows in a plain VStack inside the page ScrollView. The previous nested,
@@ -218,7 +222,8 @@ struct HydrationView: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            // Liquid tap response: the same physical settle-inward every tappable liquid row gets.
+            .buttonStyle(LiquidPressStyle())
             .accessibilityLabel("Logged \(entry.amountMl) millilitres at \(Self.entryTimeFmt.string(from: entry.loggedAt))")
             .accessibilityHint("Tap to edit the amount")
             Button(role: .destructive) {
