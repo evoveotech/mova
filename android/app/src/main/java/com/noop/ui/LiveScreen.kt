@@ -199,7 +199,15 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
         }
     }
 
-    LazyScreenScaffold(title = "Live Body Console", subtitle = "Current physiology, strap trust, and session controls") {
+    LazyScreenScaffold(
+        title = "Live Body Console",
+        subtitle = "Current physiology, strap trust, and session controls",
+        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
+        // behind the header + hero and the cards float over the flat canvas below. Reuses the shared
+        // LiquidScreenSky() slot verbatim; when the day-cycle background is off, the scaffold paints the
+        // plain surface instead (matching the liquid Today's showDayCycleBackground gate).
+        topBackground = if (showDayCycleBackground) { { LiquidScreenSky() } } else null,
+    ) {
 
         // Active band row (MW-6) — names the band the console is reading, with a "Manage devices"
         // affordance that opens the Devices screen. Additive; the connect/disconnect controls below are
