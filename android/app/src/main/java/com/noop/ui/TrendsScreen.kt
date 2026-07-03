@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -378,11 +379,20 @@ private fun WeekNavBar(weekOffset: Int, minWeekOffset: Int, onStep: (Int) -> Uni
         weekOffset == -1 -> "Last week"
         else -> "${-weekOffset} weeks ago"
     }
+    // liquidPress on the two week-step chevrons (the screen's tappable controls): each settles inward on
+    // press, wired to the SAME interactionSource the IconButton uses for its own ripple, matching the pilot.
+    val prevInteraction = remember { MutableInteractionSource() }
+    val nextInteraction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Metrics.space4),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = { onStep(-1) }, enabled = !atOldest) {
+        IconButton(
+            onClick = { onStep(-1) },
+            enabled = !atOldest,
+            interactionSource = prevInteraction,
+            modifier = Modifier.liquidPress(prevInteraction),
+        ) {
             Icon(
                 Icons.Filled.ChevronLeft,
                 contentDescription = "Previous week",
@@ -398,7 +408,12 @@ private fun WeekNavBar(weekOffset: Int, minWeekOffset: Int, onStep: (Int) -> Uni
             Overline("Week in review", color = Palette.textSecondary)
         }
         Spacer(Modifier.weight(1f))
-        IconButton(onClick = { onStep(1) }, enabled = !atNewest) {
+        IconButton(
+            onClick = { onStep(1) },
+            enabled = !atNewest,
+            interactionSource = nextInteraction,
+            modifier = Modifier.liquidPress(nextInteraction),
+        ) {
             Icon(
                 Icons.Filled.ChevronRight,
                 contentDescription = "Next week",
@@ -635,7 +650,12 @@ private fun ChartCard(
                         Text(subtitle, style = NoopType.footnote, color = Palette.textTertiary)
                     }
                 }
-                if (trailing != null) {
+                if (liquidHero && headlineValue != null) {
+                    // The one liquid accent on this screen: a small Charge vessel filled to the window
+                    // average, the value counting up over it (white, tabular, soft shadow, hit-transparent).
+                    // Same value + charge tint as the plain readout it replaces — the chart stays crisp.
+                    HeadlineVessel(value = headlineValue, tint = Palette.recoveryColor(headlineValue))
+                } else if (trailing != null) {
                     // Neutral 15pt readout (matches iOS TrendsView) , not the 22sp tinted figure.
                     Text(trailing, style = NoopType.bodyNumber, color = Palette.textPrimary)
                 }
@@ -681,6 +701,34 @@ private fun ChartCard(
         }
     } else {
         NoopCard(modifier = modifier, padding = Metrics.cardPadding, tint = tint) { body() }
+    }
+}
+
+/**
+ * The screen's single liquid accent: a small [LiquidVessel] filled to [value] (0..100 → 0..1) in the
+ * charge [tint], the number rolling up over it via [CountUpText] (white, tabular, a soft shadow so it reads
+ * on the vessel, hit-transparent so a tap falls through to the vessel's own splash). The Trends echo of the
+ * liquid Today `HeroScoreVessel`, sized down to a header readout so it accents the headline value without
+ * competing with the crisp chart below.
+ */
+@Composable
+private fun HeadlineVessel(value: Double, tint: Color) {
+    val diameter = 44.dp
+    Box(modifier = Modifier.size(diameter), contentAlignment = Alignment.Center) {
+        LiquidVessel(
+            value = (value / 100.0).coerceIn(0.0, 1.0),
+            tint = tint,
+            animated = true,
+            modifier = Modifier.size(diameter),
+        )
+        CountUpText(
+            value = value,
+            format = { "${it.roundToInt()}" },
+            style = NoopType.number(17f, weight = FontWeight.Bold)
+                .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
+            color = Color.White,
+            modifier = Modifier.clearAndSetSemantics {},
+        )
     }
 }
 
