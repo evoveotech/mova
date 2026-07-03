@@ -701,6 +701,21 @@ object HealthConnectImporter {
     internal fun maxSourceDouble(bySource: Map<String, Double>): Double = bySource.values.maxOrNull() ?: 0.0
 
     /**
+     * #951 — the BMI value the importer stores for a day, DERIVED from the day's weight + the user's
+     * profile height (Health Connect has no BMI record, unlike Apple Health). Returns null — so no
+     * "bmi" metricSeries point is written — when there's no weight that day or no usable profile
+     * height (heightCm <= 0), so a missing height never fabricates a value. Uses the same
+     * [FitnessAgeEngine.bmi] the calorie / fitness-age estimates use, rounded to two places like the
+     * other body-composition series. Factored out (and internal) so the derive-or-skip contract can be
+     * unit-tested without a HealthConnectClient.
+     */
+    internal fun derivedBmi(weightKg: Double?, heightCm: Double): Double? {
+        if (heightCm <= 0.0) return null
+        val w = weightKg ?: return null
+        return round2(FitnessAgeEngine.bmi(w, heightCm))
+    }
+
+    /**
      * Derive basal kcal = total - active when both are present and positive; else null.
      * Takes the already de-overlapped per-day totals (#589 max-across-sources), not the raw [DayAcc],
      * so basal is computed from the same source-deduplicated totals the row writes for active.
