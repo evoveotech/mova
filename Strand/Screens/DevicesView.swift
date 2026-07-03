@@ -355,16 +355,19 @@ private struct DeviceCard: View {
                             .foregroundStyle(StrandPalette.textSecondary)
                             .accessibilityLabel("Firmware version \(fw)")
                     }
-                    // Firmware version for the active+connected strap, read on connect.
-                    if let fw = liveFirmware {
+                    // The whole-card tap hint sits on the left; the ⋮ menu is a bottom-trailing overlay above
+                    // the press button (so its own taps win). No hint on the active card (no make-active),
+                    // nor on a removed card whose re-add is menu-only.
+                    if let hint = primaryActionHint {
                         Text("·").font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
-                        Text("FW \(fw)")
-                            .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.textSecondary)
-                            .accessibilityLabel("Firmware version \(fw)")
+                        Text(hint)
+                            .font(StrandFont.overlineScaled(10)).tracking(1.0)
+                            .foregroundStyle(StrandPalette.accent)
+                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(StrandPalette.accent)
+                            .accessibilityHidden(true)
                     }
-                    Spacer()
-                    actionsMenu
+                    Spacer(minLength: 44)   // leave room for the ⋮ menu overlay at the bottom-trailing
                 }
             }
         }
@@ -719,7 +722,8 @@ struct DeviceCardCatalog: View {
 
     var body: some View {
         ScreenScaffold(title: "Devices",
-                       subtitle: "What each band captures (and what NOOP uses it for).") {
+                       subtitle: "What each band captures (and what NOOP uses it for).",
+                       topBackground: liquidScaffoldSky()) {
             VStack(spacing: NoopMetrics.gap) {
                 DeviceCard(device: Self.dev("whoop-4d", "WHOOP", "4.0", Self.whoopCaps),
                            isActive: true, isLiveConnected: true,
@@ -752,7 +756,8 @@ struct DeviceCardCatalog: View {
 struct OuraDeviceDemoScreen: View {
     var body: some View {
         ScreenScaffold(title: "Devices",
-                       subtitle: "A locally-adopted Oura ring, in beta.") {
+                       subtitle: "A locally-adopted Oura ring, in beta.",
+                       topBackground: liquidScaffoldSky()) {
             VStack(spacing: NoopMetrics.gap) {
                 // Active + connected so the card shows "Active · Live" + a live battery readout.
                 DeviceCard(device: DeviceCardCatalog.oura("Oura Ring 3"),
