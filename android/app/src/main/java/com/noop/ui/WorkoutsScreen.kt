@@ -637,19 +637,21 @@ private fun EffortHero(
             .border(1.dp, Color.White.copy(alpha = 0.11f), RoundedCornerShape(LIQUID_HERO_RADIUS))
             .padding(20.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(18.dp),
-            ) {
-                Overline("Typical effort", color = Palette.effortColor)
-                Box(modifier = Modifier.size(140.dp), contentAlignment = Alignment.Center) {
-                    LiquidVessel(
-                        value = fraction,
-                        tint = Palette.effortColor,
-                        // Only slosh once a real Effort value is loaded; an empty window poses static + empty.
-                        animated = hasEffort,
-                        modifier = Modifier.size(140.dp),
+        ScenicHeroBackground(modifier = Modifier.matchParentSize(), domain = DomainTheme.Effort)
+        NoopCard(padding = 20.dp, tint = Palette.effortColor) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                ) {
+                    Overline("Typical effort", color = Palette.effortColor)
+                    StrainGauge(
+                        strain = UnitFormatter.effortValue(avgStrain, effortScale),
+                        outOf = if (effortScale == EffortScale.WHOOP) 21.0 else 100.0,
+                        valueText = UnitFormatter.effortDisplay(avgStrain, effortScale),
+                        diameter = 140.dp,
+                        lineWidth = 14.dp,
+                        showsLabel = strains.isNotEmpty(),
                     )
                     if (hasEffort) {
                         // Count-up number over the vessel — white, tabular, a soft shadow for legibility,
