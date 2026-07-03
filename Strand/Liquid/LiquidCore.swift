@@ -14,9 +14,6 @@ import SwiftUI
 #if canImport(UIKit)
 import UIKit
 #endif
-#if canImport(AppKit)
-import AppKit
-#endif
 #if canImport(CoreMotion)
 import CoreMotion
 #endif
@@ -30,12 +27,6 @@ extension Color {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         if UIColor(self).getRed(&r, green: &g, blue: &b, alpha: &a) {
             return (Double(r), Double(g), Double(b), Double(a))
-        }
-        #elseif canImport(AppKit)
-        // macOS has no UIKit; without this the sky keyframes all resolved to the white fallback below,
-        // so the whole day-of-sky rendered white on mac. NSColor in sRGB gives the same components UIKit does.
-        if let ns = NSColor(self).usingColorSpace(.sRGB) {
-            return (Double(ns.redComponent), Double(ns.greenComponent), Double(ns.blueComponent), Double(ns.alphaComponent))
         }
         #endif
         return (1, 1, 1, 1)
@@ -71,7 +62,7 @@ final class LiquidMotion {
     /// on Mac Catalyst / simulator it simply stays flat, which reads fine.
     private(set) var tilt: Double = 0
 
-    #if os(iOS)   // CMMotionManager is iOS/Catalyst only; CoreMotion imports on macOS but the class is unavailable there
+    #if canImport(CoreMotion)
     private let manager = CMMotionManager()
     /// Device-motion callbacks land here, OFF the main thread, so 60Hz sensor updates don't contend with
     /// the scroll + Canvas redraws on main. `tilt` is a single 8-byte Double (atomic read/write on ARM64),
@@ -94,40 +85,23 @@ final class LiquidMotion {
         refCount += 1
         guard !started else { return }
         started = true
-        #if os(iOS) && !targetEnvironment(macCatalyst)
+        #if canImport(CoreMotion) && !targetEnvironment(macCatalyst)
         guard manager.isDeviceMotionAvailable else { return }
         manager.deviceMotionUpdateInterval = 1.0 / 60.0
         manager.startDeviceMotionUpdates(to: motionQueue) { [weak self] motion, _ in
             guard let self, let m = motion else { return }
             // roll ≈ side-to-side tilt of the phone held upright
-            // #1004: scale the response by uprightness. `m.gravity` is the unit gravity vector in DEVICE
-            // coords, so -gravity.y = dot(world-up, screen-up): 1 held upright, ~0 flat on a table or lying
-            // down. Near flat, attitude roll is large-but-meaningless (the roll axis approaches the gravity
-            // axis), which used to pin the liquid sideways in bed; attenuated, it settles LEVEL instead.
-            let upright = LiquidMotion.uprightAttenuation(-m.gravity.y)
-            let raw = max(-0.62, min(0.62, m.attitude.roll)) * upright
+            let raw = max(-0.62, min(0.62, m.attitude.roll))
             self.tilt += (raw - self.tilt) * 0.18   // light smoothing
         }
         #endif
-    }
-
-    /// #1004 — pure uprightness → tilt-response attenuation, mirrored bit-for-bit on Android
-    /// (LiquidMotion.kt `liquidUprightAttenuation`; golden vectors locked in LiquidUprightTest.kt).
-    /// `uprightness` = how aligned screen-up is with world-up, in [-1, 1]: 1 upright portrait, 0 flat /
-    /// landscape / lying sideways, -1 upside down. Smoothstep ramp over 0.25→0.65 so a normal handheld
-    /// posture (phone reclined toward the face) keeps the full slosh and the response fades smoothly to
-    /// level as the device approaches flat — no hard snap at a threshold. (The explicit follow-tilt on/off
-    /// toggle stays on the roadmap; this is the always-on physical fix for near-flat use.)
-    static func uprightAttenuation(_ uprightness: Double) -> Double {
-        let t = max(0, min(1, (uprightness - 0.25) / 0.40))
-        return t * t * (3 - 2 * t)
     }
 
     func release() {
         refCount = max(0, refCount - 1)
         guard refCount == 0, started else { return }
         started = false
-        #if os(iOS) && !targetEnvironment(macCatalyst)
+        #if canImport(CoreMotion) && !targetEnvironment(macCatalyst)
         manager.stopDeviceMotionUpdates()
         #endif
         tilt = 0
