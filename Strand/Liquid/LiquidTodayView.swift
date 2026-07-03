@@ -30,7 +30,7 @@ struct LiquidTodayView: View {
     @State private var stress: Double?             // StressModel(...).score, 0–3
     @State private var fitnessAge: Double?         // exploreSeries("fitness_age").last
     @State private var vitality: Double?           // exploreSeries("vitality").last
-    @State private var stepsEst: Double?           // steps_est, day-keyed to the selected day (fallback)
+    @State private var stepsEst: Double?           // exploreSeries("steps_est").last (fallback)
     @State private var hrValues: [Double] = []     // hrBuckets since midnight → 5-min means
     @State private var workouts: [WorkoutRow] = [] // newest-first
 
@@ -50,11 +50,6 @@ struct LiquidTodayView: View {
     // Resolve both ONCE per data/day change in load() and read the cache in body (O(1)).
     @State private var cachedDisplayDay: DailyMetric?
     @State private var cachedReadiness: ReadinessEngine.Readiness?
-    /// The recovery-INDEPENDENT prior-day vitals carry (HRV / RHR / respiratory), resolved ONCE in load()
-    /// alongside cachedDisplayDay. Fixes the v8 rollover blank: after 04:00, before tonight's sleep scores,
-    /// today's row has no vitals yet, so these fall back to the last night that recorded them. Never
-    /// resolved in body — body rescans repo.days ~23× per pass, and this cache keeps that read O(1).
-    @State private var cachedVitalsDay: DailyMetric?
     /// Flips true once the first load() completes. Until then the hero gauges + sky render STATIC so the
     /// launch data-churn (refresh publish + BLE/HR notifies) isn't fighting 4 live canvases + CoreMotion.
     @State private var dataLoaded = false
@@ -89,9 +84,6 @@ struct LiquidTodayView: View {
     /// The DailyMetric shown for the selected day — read from the cache resolved in load() (was an
     /// O(days) `.last(where:)` scan referenced ~23× per body pass; now O(1)).
     private var displayDay: DailyMetric? { cachedDisplayDay }
-    /// The prior-day vitals carry (see `cachedVitalsDay`), read O(1) from the cache. Non-nil only at
-    /// offset 0 (today); a navigated past day carries nothing (its own row is the whole story).
-    private var vitalsDay: DailyMetric? { cachedVitalsDay }
 
     /// The actual O(days) resolution. Offset 0 prefers live repo.today; past offsets look up. Run ONCE
     /// per data/day change from load(), never from body.
@@ -193,12 +185,6 @@ struct LiquidTodayView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 30) // sit the title lower into the sky, not jammed under the status bar
             }
-            #if os(macOS)
-            // Keep the phone-shaped column readable + centred on the wide mac detail pane. The sky is a
-            // ScrollView background (full-bleed), so constraining the content column here doesn't touch it.
-            .frame(maxWidth: 680)
-            .frame(maxWidth: .infinity)
-            #endif
         }
         .coordinateSpace(name: Self.pullSpace)
         .onPreferenceChange(PullOffsetKey.self) { handlePull($0) }
@@ -225,10 +211,10 @@ struct LiquidTodayView: View {
         // this owns the horizontal gesture here.
         .simultaneousGesture(daySwipeGesture)
         // A light tick when the day changes (swipe or calendar pick) — the WHOOP-style day nav should
-        // feel physical ("every tiny little thing").
-        .liquidSelectionHaptic(trigger: selectedDayOffset)
+        // feel physical (Aaron: "every tiny little thing").
+        .sensoryFeedback(.selection, trigger: selectedDayOffset)
         // A firm tick when the pull passes the release threshold (the custom liquid refresh).
-        .liquidMediumHaptic(trigger: pullHaptic)
+        .sensoryFeedback(.impact(weight: .medium), trigger: pullHaptic)
         .task(id: "\(repo.refreshSeq)-\(selectedDayOffset)") { await load() }
         .sheet(item: $guideSection) { section in
             NavigationStack { ScoringGuideView(initialSection: section, onClose: { guideSection = nil }) }
@@ -240,7 +226,12 @@ struct LiquidTodayView: View {
             NavigationStack {
                 SettingsView()
                     .background(StrandPalette.surfaceBase.ignoresSafeArea())
-                    .liquidSheetDoneChrome { showSettings = false }
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Done") { showSettings = false }.foregroundStyle(StrandPalette.accent)
+                        }
+                    }
             }
         }
         // The heart → the (optional) Support sheet: NOOP is free forever, donations just help it keep moving.
@@ -248,14 +239,14 @@ struct LiquidTodayView: View {
             NavigationStack {
                 SupportView()
                     .background(StrandPalette.surfaceBase.ignoresSafeArea())
-                    .liquidSheetDoneChrome { showSupport = false }
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Done") { showSupport = false }.foregroundStyle(StrandPalette.accent)
+                        }
+                    }
             }
         }
-        #if os(macOS)
-        // Hide the mac window toolbar's vibrant material so the full-bleed day-of-sky reads dark + edge-to-edge
-        // at the top instead of the white scroll-under-titlebar wash.
-        .toolbarBackground(.hidden, for: .windowToolbar)
-        #endif
     }
 
     // MARK: - Liquid pull-to-refresh
@@ -330,7 +321,7 @@ struct LiquidTodayView: View {
                         .labelsHidden()
                         .padding(12)
                         .frame(minWidth: 320, minHeight: 360)
-                        .liquidPopoverAdaptation()
+                        .presentationCompactAdaptation(.popover)
                 }
                 Spacer(minLength: 8)
                 HStack(spacing: 8) {
@@ -388,27 +379,12 @@ struct LiquidTodayView: View {
     private var heartRateSection: some View {
         VStack(spacing: 8) {
             sectionHead("HEART RATE", trailing: "Live")
-            // #979: the whole-day HR trend (Deep Timeline, with sleep + activity bands marked) still
-            // exists but was buried behind Metrics → Show all → Deep Timeline. Make the live HR card a
-            // one-tap route into it, with a visible "Full day" affordance so it's discoverable again.
-            NavigationLink { FullDayChartView() } label: {
-                card {
-                    VStack(spacing: 10) {
-                        // Isolated leaf: it observes LiveState so the ~1 Hz HR notifies re-render ONLY
-                        // this card, never the whole Today. Shows the current bpm live with a rolling
-                        // beat-by-beat trace; falls back to today's banked 5-minute trace when idle.
-                        LiquidLiveHR(tint: liquidHeart, fallback: hrValues, animated: dataLoaded)
-                        HStack(spacing: 4) {
-                            Spacer()
-                            Text("Full day").font(StrandFont.caption).foregroundStyle(StrandPalette.accent)
-                            Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(StrandPalette.accent)
-                        }
-                    }
-                }
+            card {
+                // Isolated leaf: it observes LiveState so the ~1 Hz HR notifies re-render ONLY this card,
+                // never the whole Today. Shows the current bpm live with a rolling beat-by-beat trace;
+                // falls back to today's banked 5-minute trace when the strap isn't streaming.
+                LiquidLiveHR(tint: liquidHeart, fallback: hrValues, animated: dataLoaded)
             }
-            .buttonStyle(LiquidPressStyle())
-            .accessibilityHint("Opens the full-day heart rate timeline")
         }
     }
 
@@ -491,7 +467,7 @@ struct LiquidTodayView: View {
     }
 
     /// The per-metric detail page (its own data screen with chart + history), looked up by catalog key.
-    /// Each card opens ITS metric (2026-07-02: not the shared Health screen). Falls back to Health
+    /// Each card opens ITS metric (Aaron 2026-07-02: not the shared Health screen). Falls back to Health
     /// only if the key is somehow absent from the catalog.
     @ViewBuilder
     private func metricDetail(_ key: String) -> some View {
@@ -589,27 +565,20 @@ struct LiquidTodayView: View {
     // MARK: - Recovery vitals
 
     private var recoveryVitalsSection: some View {
-        // PER-FIELD, today-first carry: each vital reads today's own value, else falls back to the prior
-        // day that recorded it (`vitalsDay`). Coalesce ONCE so the number and its fill fraction agree.
-        let hrv = displayDay?.avgHrv ?? vitalsDay?.avgHrv
-        let rhr = (displayDay?.restingHr ?? vitalsDay?.restingHr).map(Double.init)
-        let resp = displayDay?.respRateBpm ?? vitalsDay?.respRateBpm
-        return card {
+        card {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Text("RECOVERY VITALS").font(StrandFont.overline).tracking(1.6)
                         .foregroundStyle(StrandPalette.textSecondary)
                     Spacer()
-                    if let line = vitalsProvenanceLine {
-                        Text(line).font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
-                    }
+                    Text(lastNightLine).font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
                 }
-                vitalRow("Heart-rate variability", unitText(hrv, "ms"),
-                         StrandPalette.metricCyan, fracOver(hrv, 120))
-                vitalRow("Resting heart rate", unitText(rhr, "bpm"),
-                         StrandPalette.metricRose, fracOver(rhr, 100))
-                vitalRow("Breaths per minute", unitText(resp, "rpm", decimals: 1),
-                         StrandPalette.accent, fracOver(resp, 24))
+                vitalRow("Heart-rate variability", unitText(displayDay?.avgHrv, "ms"),
+                         StrandPalette.metricCyan, fracOver(displayDay?.avgHrv, 120))
+                vitalRow("Resting heart rate", unitText(displayDay?.restingHr.map(Double.init), "bpm"),
+                         StrandPalette.metricRose, fracOver(displayDay?.restingHr.map(Double.init), 100))
+                vitalRow("Breaths per minute", unitText(displayDay?.respRateBpm, "rpm", decimals: 1),
+                         StrandPalette.accent, fracOver(displayDay?.respRateBpm, 24))
             }
         }
     }
@@ -626,18 +595,14 @@ struct LiquidTodayView: View {
     // MARK: - Key metrics grid
 
     private var keyMetricsSection: some View {
-        // HRV / Rest HR tiles share the recovery vitals' per-field today-first carry so they don't blank at
-        // the rollover while Recovery/Strain/Sleep stay strictly today's own (they are scored surfaces).
-        let hrv = displayDay?.avgHrv ?? vitalsDay?.avgHrv
-        let rhr = (displayDay?.restingHr ?? vitalsDay?.restingHr).map(Double.init)
-        return VStack(spacing: 8) {
+        VStack(spacing: 8) {
             sectionHead("KEY METRICS", trailing: "14-day trend")
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                 ktile("Recovery", intText(displayDay?.recovery), "%", StrandPalette.chargeColor, frac(displayDay?.recovery))
                 ktile("Strain", intText(displayDay?.strain), "%", StrandPalette.effortColor, frac(displayDay?.strain))
                 ktile("Sleep", sleepText, "", StrandPalette.restColor, fracOver(displayDay?.totalSleepMin, 480))
-                ktile("HRV", intText(hrv), "ms", StrandPalette.metricCyan, fracOver(hrv, 120))
-                ktile("Rest HR", intText(rhr), "bpm", StrandPalette.metricRose, fracOver(rhr, 100))
+                ktile("HRV", intText(displayDay?.avgHrv), "ms", StrandPalette.metricCyan, fracOver(displayDay?.avgHrv, 120))
+                ktile("Rest HR", intText(displayDay?.restingHr.map(Double.init)), "bpm", StrandPalette.metricRose, fracOver(displayDay?.restingHr.map(Double.init), 100))
                 ktile("Steps", stepsText, "", StrandPalette.chargeColor, fracOver(stepCount, 10000))
             }
             NavigationLink { MetricExplorerView() } label: {
@@ -765,10 +730,6 @@ struct LiquidTodayView: View {
         let day = resolveDisplayDay()
         cachedDisplayDay = day
         cachedReadiness = ReadinessEngine.evaluate(days: repo.days, today: day?.day)
-        // Prior-day vitals carry, resolved ONCE here (never in body). Bound to today's own key so it can't
-        // echo today's still-forming row; only on today (a past day's own row is the whole story).
-        let tkey = cachedDisplayDay?.day ?? selectedDayKey
-        cachedVitalsDay = (selectedDayOffset == 0) ? Repository.lastVitalsDay(days: repo.days, todayKey: tkey) : nil
 
         let cal = Calendar.current
         let dayStart = cal.startOfDay(for: selectedLogicalDay)
@@ -788,15 +749,8 @@ struct LiquidTodayView: View {
 
         let restSeries = await restA
         let restByDay = Dictionary(restSeries.map { ($0.day, $0.value) }, uniquingKeysWith: { _, last in last })
-        // Selected day's Rest; tail fallback only at offset 0 (a past day with no row shows nothing) AND
-        // only when the tail night is still fresh. #977: a live 5.0 whose sleep never scores (no overnight
-        // gravity ⇒ no sleep_performance point ever written) used to pin Rest to the weeks-old series tail
-        // forever while Charge advanced; freshness-gate the tail-fallback so a stale tail falls through to
-        // the Rest hero's No-Data/calibrating state (same empty treatment Effort uses) instead of freezing.
-        restScore = TodayView.freshRestScore(
-            todayValue: restByDay[selectedDayKey], lastDay: restSeries.last?.day,
-            lastValue: restSeries.last?.value, isTodaySelected: selectedDayOffset == 0,
-            todayKey: selectedDayKey)
+        // Selected day's Rest; tail fallback only at offset 0 (a past day with no row shows nothing).
+        restScore = restByDay[selectedDayKey] ?? (selectedDayOffset == 0 ? restSeries.last?.value : nil)
         // StressModel loops the full history to build its baseline — run it OFF the main actor so a big
         // history doesn't stutter the UI. Snapshot the inputs (value types) into the detached task.
         let storedStress = await stressA
@@ -806,12 +760,7 @@ struct LiquidTodayView: View {
         }.value
         fitnessAge = (await fitA).last?.value   // history-wide latest banked (not day-scoped)
         vitality = (await vitA).last?.value
-        // Steps is a DAILY metric, so key it to the SELECTED day (like restScore above), not the history-wide
-        // latest. Without this, swiping to a past day with no strap step count showed today's estimate (the
-        // `.last` value) instead of that day's. Mirrors the classic Today's stepsEstByDay[selectedDayKey].
-        let stepsSeries = await stepsA
-        let stepsByDay = Dictionary(stepsSeries.map { ($0.day, $0.value) }, uniquingKeysWith: { _, last in last })
-        stepsEst = stepsByDay[selectedDayKey] ?? (selectedDayOffset == 0 ? stepsSeries.last?.value : nil)
+        stepsEst = (await stepsA).last?.value
         hrValues = (await hrA).map { $0.bpm }
         workouts = await wkA
 
@@ -885,16 +834,9 @@ struct LiquidTodayView: View {
         return f.string(from: NSNumber(value: Int(s))) ?? "\(Int(s))"
     }
 
-    // The user's Effort display scale (#268), 0–100 by default or the WHOOP 0–21 axis if chosen — the SAME
-    // preference the Workouts screen + Trends read, so a workout's Effort number is identical everywhere.
-    @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.hundred.rawValue
-    private var effortScale: EffortScale { UnitPrefs.resolveEffortScale(effortScaleRaw) }
-
     private func effortText(_ s: Double?) -> String {
         guard let s else { return "–" }
-        // Route through the shared formatter instead of hardcoding *21: a default (0–100) user was shown the
-        // WHOOP-scaled number here while the hero + Workouts table showed 0–100, two numbers for one workout.
-        return UnitFormatter.effortDisplay(s, scale: effortScale)
+        return String(format: "%.1f", (s / 100) * 21) // WHOOP 0–21 axis, matching the mock
     }
 
     private func workoutSub(_ w: WorkoutRow) -> String {
@@ -913,20 +855,12 @@ struct LiquidTodayView: View {
         return f.string(from: selectedLogicalDay)
     }
 
-    /// Provenance caption for the recovery-vitals card, keyed on the row a vital actually came from — NOT a
-    /// hardcoded "yesterday". If ANY shown vital fell back to `vitalsDay` (today's own value is nil and the
-    /// carried row supplies it), it stamps that row's date via the shared `TodayView.carriedCaption`, so a
-    /// genuine post-rollover carry reads "Last night · <date>" and a weeks-old carry relabels to
-    /// "Latest sleep · <date>" (#779) instead of a false "Last night". When every shown vital is today's
-    /// own (or there's nothing to carry), it returns nil — the card must not claim "Last night" at all.
-    private var vitalsProvenanceLine: String? {
-        guard let carried = vitalsDay else { return nil }
-        let carriedHrv = displayDay?.avgHrv == nil && carried.avgHrv != nil
-        let carriedRhr = displayDay?.restingHr == nil && carried.restingHr != nil
-        let carriedResp = displayDay?.respRateBpm == nil && carried.respRateBpm != nil
-        guard carriedHrv || carriedRhr || carriedResp else { return nil }
-        return TodayView.carriedCaption(priorDayKey: carried.day,
-                                        todayKey: displayDay?.day ?? selectedDayKey)
+    private var lastNightLine: String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "d MMM"
+        let d = Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()
+        return "Last night · \(f.string(from: d))"
     }
 }
 
@@ -934,6 +868,20 @@ struct LiquidTodayView: View {
 private struct PullOffsetKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+// MARK: - Press feedback
+
+/// A subtle "the card was pressed" response for the tappable liquid cards — a small settle inward
+/// plus a touch of dimming. Cheap (a transform), so it costs nothing on the static cards and makes
+/// every tap feel physical (Aaron: "every motion, every tiny little thing").
+struct LiquidPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.975 : 1)
+            .opacity(configuration.isPressed ? 0.86 : 1)
+            .animation(.easeOut(duration: 0.16), value: configuration.isPressed)
+    }
 }
 
 // MARK: - NOOP wordmark (centred, with a tap easter egg)
@@ -965,7 +913,7 @@ private struct LiquidWordmark: View {
         .rotation3DEffect(.degrees(flip), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
         .contentShape(Rectangle())
         .onTapGesture { playRandomEgg() }
-        .liquidTapHaptic(trigger: token)
+        .sensoryFeedback(.impact(weight: .light), trigger: token)
         .frame(maxWidth: .infinity)
         .accessibilityHidden(true)
     }
@@ -1053,7 +1001,7 @@ private struct HeroScoreCell: View {
         }
         .frame(maxWidth: .infinity)
         .onAppear { rollTo(score) }
-        .onChangeCompat(of: score) { v in rollTo(v) }
+        .onChange(of: score) { _, v in rollTo(v) }
     }
 
     private func rollTo(_ v: Double?) {
@@ -1062,6 +1010,19 @@ private struct HeroScoreCell: View {
     }
 }
 
+/// A number that animates to its value: SwiftUI interpolates `animatableData`, so the shown integer rolls
+/// smoothly frame-by-frame whenever `value` changes inside a `withAnimation` block.
+private struct CountUpNumber: View, Animatable {
+    var value: Double
+    var font: Font
+    var animatableData: Double {
+        get { value }
+        set { value = newValue }
+    }
+    var body: some View {
+        Text("\(Int(value.rounded()))").font(font).monospacedDigit()
+    }
+}
 
 // MARK: - Scene controls (LiveState-isolated leaves)
 
@@ -1151,7 +1112,7 @@ private struct LiquidLiveHR: View {
             }
         }
         .onAppear { if samples.isEmpty, let hr = live.heartRate, hr > 0 { samples = [Double(hr)] } }
-        .onChangeCompat(of: live.heartRate) { hr in
+        .onChange(of: live.heartRate) { _, hr in
             guard let hr, hr > 0 else { return }
             samples.append(Double(hr))
             if samples.count > maxSamples { samples.removeFirst(samples.count - maxSamples) }
@@ -1186,14 +1147,6 @@ private struct LiquidBatteryButton: View {
                     Text("\(Int(pct.rounded()))")
                         .font(.system(size: 9, weight: .bold))
                         .foregroundStyle(.white.opacity(0.9))
-                    if live.charging == true {
-                        // #972: the default Today never surfaced charging state — only the % ring. A small
-                        // bolt over the ring gives the same signal as the "· Charging" text on Mac/Android.
-                        Image(systemName: "bolt.fill")
-                            .font(.system(size: 7, weight: .bold))
-                            .foregroundStyle(StrandPalette.chargeColor)
-                            .offset(y: -10)
-                    }
                 } else {
                     Image(systemName: "bolt.slash")
                         .font(.system(size: 11))
@@ -1203,11 +1156,7 @@ private struct LiquidBatteryButton: View {
             .frame(width: 34, height: 34)
         }
         .buttonStyle(LiquidPressStyle())
-        .accessibilityLabel(batteryAccessibility)
-    }
-    private var batteryAccessibility: String {
-        let base = live.batteryPct.map { "Strap battery \(Int($0.rounded())) percent" } ?? "Strap battery"
-        return live.charging == true ? base + ", charging" : base
+        .accessibilityLabel(live.batteryPct.map { "Strap battery \(Int($0.rounded())) percent" } ?? "Strap battery")
     }
     private func ringColor(_ p: Double) -> Color {
         p < 15 ? StrandPalette.statusCritical : p < 35 ? StrandPalette.statusWarning : StrandPalette.chargeColor
@@ -1222,45 +1171,8 @@ private struct LiquidStrapBatteryRow: View {
             HStack {
                 Text("Strap battery").font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
                 Spacer()
-                // #972: append "· Charging" here too, matching the Settings / Mac / Android battery pill.
-                Text(live.charging == true ? "\(Int(pct.rounded()))% · Charging" : "\(Int(pct.rounded()))%")
-                    .font(StrandFont.number(15)).foregroundStyle(StrandPalette.textPrimary)
+                Text("\(Int(pct.rounded()))%").font(StrandFont.number(15)).foregroundStyle(StrandPalette.textPrimary)
             }
         }
-    }
-}
-
-// MARK: - Cross-platform chrome helpers
-//
-// The liquid Today is shared with the macOS target now (the mac split-view shell hosts it too). A few of
-// its chrome modifiers are iOS-only, so they are wrapped here: `topBarTrailing` + `navigationBarTitleDisplayMode`
-// don't exist on macOS, and `presentationCompactAdaptation` is an iOS phone-width concern. These keep the
-// exact iOS behaviour while giving macOS the platform-correct equivalent.
-private extension View {
-    /// A sheet's trailing "Done" button (inline title on iOS; the confirmation-action toolbar slot on macOS).
-    @ViewBuilder func liquidSheetDoneChrome(done: @escaping () -> Void) -> some View {
-        #if os(iOS)
-        self.navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done", action: done).foregroundStyle(StrandPalette.accent)
-                }
-            }
-        #else
-        self.toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Done", action: done).foregroundStyle(StrandPalette.accent)
-            }
-        }
-        #endif
-    }
-
-    /// Keep a popover a popover in compact width (iOS 16.4+); a no-op on macOS where popovers never adapt.
-    @ViewBuilder func liquidPopoverAdaptation() -> some View {
-        #if os(iOS)
-        if #available(iOS 16.4, *) { self.presentationCompactAdaptation(.popover) } else { self }
-        #else
-        self
-        #endif
     }
 }
