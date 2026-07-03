@@ -538,6 +538,33 @@ class WhoopBleClient(
          *  (GATT_CONN_TERMINATE_LOCAL_HOST). Distinct from [GATT_CONN_TIMEOUT] (0x08, the strap/link timing
          *  out): a bounce we initiated must NOT be mistaken for the #617 loop's remote timeout. */
         private const val GATT_CONN_TERMINATE_LOCAL_HOST = 0x16  // GATT_CONN_TERMINATE_LOCAL_HOST (local host ended it)
+
+        /**
+         * #982: should this involuntary disconnect feed the #971 bond-watchdog give-up counter? A WHOOP 4.0
+         * that reaches STATE_CONNECTED and subscribes but never lands a genuine bond can self-drop (status 0)
+         * at ~7s, BEFORE the escalating bond watchdog fires — so [onBondWatchdog]'s recordBounce (which only
+         * runs when OUR OWN gatt.disconnect reports GATT_CONN_TERMINATE_LOCAL_HOST) never runs, and the #617
+         * [PostBondTimeoutLoopDetector] skips it (never bonded, and status != GATT_CONN_TIMEOUT). Neither
+         * give-up counter advances while STATE_CONNECTED keeps zeroing the reconnect backoff, so the connect →
+         * subscribe → drop loop runs unbounded and drains the battery (#982). Pulled out as a pure function so
+         * the gate is unit-testable without a BLE seam (same shape as [BondWatchdogBackoff]).
+         *
+         * True ONLY for that case: the link reached STATE_CONNECTED ([wasConnected]) but never bonded
+         * ([didBond] false), the drop was involuntary (not [intentionalDisconnect]), it was not the
+         * stale-direct-bond scan-fallback ([staleDirectBond]), it was not our OWN localTerminate bounce
+         * (already counted by [onBondWatchdog]), and we are not already paused. A healthy strap that bonds on
+         * the first connect has didBond == true, so it is never counted and its behaviour is unchanged.
+         */
+        internal fun shouldCountNeverBondedSelfDrop(
+            wasConnected: Boolean,
+            didBond: Boolean,
+            intentionalDisconnect: Boolean,
+            staleDirectBond: Boolean,
+            status: Int,
+            alreadyPausedForBondLoop: Boolean,
+        ): Boolean = wasConnected && !didBond && !intentionalDisconnect && !staleDirectBond &&
+            status != GATT_CONN_TERMINATE_LOCAL_HOST && !alreadyPausedForBondLoop
+
         /** Consecutive bond refusals on the pinned strap before handing the pin off to a different,
          *  live-bonding strap (#52). 3 (not 1): a single "insufficient" can be a transient just-works
          *  race; three in a row on the pin while ANOTHER strap bonds fine is an unrecoverable stale pin.
