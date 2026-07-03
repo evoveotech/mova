@@ -360,7 +360,15 @@ fun SleepScreen(
         if (dayIdx >= 0) nightOffset = dayIdx
     }
 
-    LazyScreenScaffold(title = "Sleep", subtitle = "Last night, read in two seconds.") {
+    LazyScreenScaffold(
+        title = "Sleep",
+        subtitle = "Last night, read in two seconds.",
+        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the static time-of-day liquid sky
+        // settles into the theme canvas behind the header + hero, bled full-width up behind the status bar
+        // via the scaffold's topBackground plumbing. Gated on the day-cycle preference exactly like Today
+        // (showDayCycleBackground ? sky : plain canvas). Replaces the classic per-hero scene backdrop.
+        topBackground = if (showDayCycleBackground) { { LiquidScreenSky() } } else null,
+    ) {
         // #65: the transient UNDO banner after a suppressing delete. Restores the deleted row into its
         // ORIGINAL namespace + lifts the tombstone. Mirrors the macOS SleepView sleepUndoBanner.
         sleepUndo?.let { deleted ->
@@ -632,7 +640,7 @@ private fun SleepUndoBanner(session: SleepSession, onUndo: () -> Unit) {
     }
 }
 
-// MARK: - 0. REST HERO — scenic backdrop + sleep-performance gauge (Bevel)
+// MARK: - Liquid hero tokens (the liquid Sleep restyle)
 //
 // The hero card the sleep-performance vessel floats on, ported from the liquid Today (TodayScreen.kt). The
 // fill is a translucent near-black (mock rgba(13,14,20,.80)) so the card floats OVER the day-of-sky and the
