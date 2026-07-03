@@ -2250,7 +2250,7 @@ class WhoopBleClient(
         send(CommandNumber.SET_ADVERTISING_NAME, payload, withResponse = true)
         log("Strap rename: wrote advertising name=$clamped")
         _state.update { it.copy(
-            renameStatus = "Sent — your strap will reboot to apply, then reconnect with the new name.",
+            renameStatus = "Sent - your strap will reboot to apply, then reconnect with the new name.",
         ) }
     }
 
