@@ -116,11 +116,11 @@ private enum class Destination(
     val icon: ImageVector,
 ) {
     // Group: Today
-    Today("today", "Today", Icons.Filled.Home),
-    Intelligence("intelligence", "Intelligence", Icons.Filled.Psychology),
+    Today("today", R.string.nav_today, Icons.Filled.Home),
+    Intelligence("intelligence", R.string.nav_intelligence, Icons.Filled.Psychology),
     // Optional, default-OFF (task #43): the Coupled view (WHOOP-style day read). Reached ONLY via the
     // Today dashboard "Coupled view" card tap-through, so it is deliberately NOT in any [DrawerGroup].
-    CoupledView("coupled_view", "Coupled view", Icons.Filled.Hexagon),
+    CoupledView("coupled_view", R.string.nav_coupled_view, Icons.Filled.Hexagon),
 
     // Group: Live
     Live("live", R.string.nav_live, Icons.Filled.FavoriteBorder),
@@ -152,20 +152,20 @@ private enum class Destination(
     AppleHealth("apple_health", R.string.nav_apple_health, Icons.Filled.HealthAndSafety),
 
     // Group: System
-    Automations("automations", "Automations", Icons.Filled.Bolt),
+    Automations("automations", R.string.nav_automations, Icons.Filled.Bolt),
     // "Alarms" is the ONE alarm surface (#766): the phone-based Wake Window (light-sleep detection with a
     // guaranteed OS backup), the strap's own firmware wake-alarm, and the wind-down reminder, all in one
     // place. Previously "Wake Window" (#730), but the strap alarm moved in from Automations so the broader
     // name fits. Route id stays "smart_alarm" (display string only).
-    SmartAlarm("smart_alarm", "Alarms", Icons.Filled.Alarm),
-    Devices("devices", "Devices", Icons.Filled.Sensors),
-    DataSources("data_sources", "Data Sources", Icons.Filled.Storage),
-    BackupSync("backup_sync", "Backup & Sync", Icons.Filled.CloudSync),
-    FusedRecord("fused_record", "Your Data, Fused", Icons.AutoMirrored.Filled.CompareArrows),
-    Notifications("notifications", "Notifications", Icons.Filled.Notifications),
-    Support("support", "Support", Icons.Filled.Tune),
-    Settings("settings", "Settings", Icons.Filled.Settings),
-    TestCentre("test_centre", "Test Centre", Icons.Filled.BugReport),
+    SmartAlarm("smart_alarm", R.string.nav_alarms, Icons.Filled.Alarm),
+    Devices("devices", R.string.nav_devices, Icons.Filled.Sensors),
+    DataSources("data_sources", R.string.nav_data_sources, Icons.Filled.Storage),
+    BackupSync("backup_sync", R.string.nav_backup_sync, Icons.Filled.CloudSync),
+    FusedRecord("fused_record", R.string.nav_fused_record, Icons.AutoMirrored.Filled.CompareArrows),
+    Notifications("notifications", R.string.nav_notifications, Icons.Filled.Notifications),
+    Support("support", R.string.nav_support, Icons.Filled.Tune),
+    Settings("settings", R.string.nav_settings, Icons.Filled.Settings),
+    TestCentre("test_centre", R.string.nav_test_centre, Icons.Filled.BugReport),
 
     // The "More" tab: its own navigated page (mirroring the iOS More tab) that hosts the full
     // grouped destination list. It is NOT itself in any [DrawerGroup] — it's the door to them.
@@ -184,7 +184,16 @@ private enum class Destination(
 
 /** More-page groups, mirroring the iOS More tab exactly: Insights · Body · Data · App. `defaultExpanded`
  *  mirrors the iOS S2 default: Insights + Body open at rest, Data + App collapsed to just their header. */
-private data class DrawerGroup(val header: String, val items: List<Destination>, val defaultExpanded: Boolean)
+// [header] is the STABLE persistence key (stored in SharedPreferences and kept byte-identical to iOS's
+// `more.expandedSections` CSV — see [MoreSectionPrefs]); it must NEVER be localized. [headerRes] is the
+// localized DISPLAY label the More page shows. Decoupling the two lets the label translate without
+// touching the persisted open/closed state or the iOS parity of the stored string.
+private data class DrawerGroup(
+    val header: String,
+    @StringRes val headerRes: Int,
+    val items: List<Destination>,
+    val defaultExpanded: Boolean,
+)
 
 // Mirrors the iOS RootTabView `moreTab` grouping + order one-for-one. Today / Trends / Sleep are NOT
 // listed (they're bottom-bar tabs, exactly as on iOS). Android-only screens (Vital Signs, Wake Window,
@@ -194,16 +203,16 @@ private val drawerGroups: List<DrawerGroup> = listOf(
         Destination.InsightsHub, Destination.Intelligence, Destination.Coach,
         Destination.Insights, Destination.Explore, Destination.Compare,
     ), defaultExpanded = true),
-    DrawerGroup("Body", listOf(
+    DrawerGroup("Body", R.string.more_group_body, listOf(
         Destination.Live, Destination.Workouts, Destination.Health, Destination.VitalSigns,
         Destination.LabBook, Destination.Stress, Destination.Breathe, Destination.Intervals,
         Destination.Rhythm,
     ), defaultExpanded = true),
-    DrawerGroup("Data", listOf(
+    DrawerGroup("Data", R.string.more_group_data, listOf(
         Destination.FusedRecord, Destination.AppleHealth, Destination.DataSources,
         Destination.BackupSync, Destination.Devices,
     ), defaultExpanded = false),
-    DrawerGroup("App", listOf(
+    DrawerGroup("App", R.string.more_group_app, listOf(
         Destination.Automations, Destination.SmartAlarm, Destination.Notifications,
         Destination.TestCentre, Destination.Settings, Destination.Support,
     ), defaultExpanded = false),
@@ -565,7 +574,7 @@ private fun MoreScreen(onNavigate: (String) -> Unit) {
             val isOpen = expanded[group.header] ?: group.defaultExpanded
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 MoreGroupHeader(
-                    title = group.header,
+                    title = stringResource(group.headerRes),
                     expanded = isOpen,
                     onToggle = {
                         expanded[group.header] = !isOpen
