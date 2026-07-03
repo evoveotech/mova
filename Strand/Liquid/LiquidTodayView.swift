@@ -30,7 +30,7 @@ struct LiquidTodayView: View {
     @State private var stress: Double?             // StressModel(...).score, 0–3
     @State private var fitnessAge: Double?         // exploreSeries("fitness_age").last
     @State private var vitality: Double?           // exploreSeries("vitality").last
-    @State private var stepsEst: Double?           // steps_est, day-keyed to the selected day (fallback)
+    @State private var stepsEst: Double?           // exploreSeries("steps_est").last (fallback)
     @State private var hrValues: [Double] = []     // hrBuckets since midnight → 5-min means
     @State private var workouts: [WorkoutRow] = [] // newest-first
 
@@ -201,12 +201,6 @@ struct LiquidTodayView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 30) // sit the title lower into the sky, not jammed under the status bar
             }
-            #if os(macOS)
-            // Keep the phone-shaped column readable + centred on the wide mac detail pane. The sky is a
-            // ScrollView background (full-bleed), so constraining the content column here doesn't touch it.
-            .frame(maxWidth: 680)
-            .frame(maxWidth: .infinity)
-            #endif
         }
         .coordinateSpace(name: Self.pullSpace)
         .onPreferenceChange(PullOffsetKey.self) { handlePull($0) }
@@ -233,10 +227,10 @@ struct LiquidTodayView: View {
         // this owns the horizontal gesture here.
         .simultaneousGesture(daySwipeGesture)
         // A light tick when the day changes (swipe or calendar pick) — the WHOOP-style day nav should
-        // feel physical ("every tiny little thing").
-        .liquidSelectionHaptic(trigger: selectedDayOffset)
+        // feel physical (Aaron: "every tiny little thing").
+        .sensoryFeedback(.selection, trigger: selectedDayOffset)
         // A firm tick when the pull passes the release threshold (the custom liquid refresh).
-        .liquidMediumHaptic(trigger: pullHaptic)
+        .sensoryFeedback(.impact(weight: .medium), trigger: pullHaptic)
         .task(id: "\(repo.refreshSeq)-\(selectedDayOffset)") { await load() }
         .sheet(item: $guideSection) { section in
             NavigationStack { ScoringGuideView(initialSection: section, onClose: { guideSection = nil }) }
@@ -248,7 +242,12 @@ struct LiquidTodayView: View {
             NavigationStack {
                 SettingsView()
                     .background(StrandPalette.surfaceBase.ignoresSafeArea())
-                    .liquidSheetDoneChrome { showSettings = false }
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Done") { showSettings = false }.foregroundStyle(StrandPalette.accent)
+                        }
+                    }
             }
         }
         // The heart → the (optional) Support sheet: NOOP is free forever, donations just help it keep moving.
@@ -256,18 +255,14 @@ struct LiquidTodayView: View {
             NavigationStack {
                 SupportView()
                     .background(StrandPalette.surfaceBase.ignoresSafeArea())
-                    .liquidSheetDoneChrome { showSupport = false }
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Done") { showSupport = false }.foregroundStyle(StrandPalette.accent)
+                        }
+                    }
             }
         }
-        // Live Session (silent guardian, beta): the in-session screen owns the whole display — full
-        // screen on iOS (nothing should compete with the ring mid-workout), a sheet on macOS where
-        // fullScreenCover doesn't exist.
-        .liveSessionCover(isPresented: $showLiveSession)
-        #if os(macOS)
-        // Hide the mac window toolbar's vibrant material so the full-bleed day-of-sky reads dark + edge-to-edge
-        // at the top instead of the white scroll-under-titlebar wash.
-        .toolbarBackground(.hidden, for: .windowToolbar)
-        #endif
     }
 
     // MARK: - Liquid pull-to-refresh
@@ -342,7 +337,7 @@ struct LiquidTodayView: View {
                         .labelsHidden()
                         .padding(12)
                         .frame(minWidth: 320, minHeight: 360)
-                        .liquidPopoverAdaptation()
+                        .presentationCompactAdaptation(.popover)
                 }
                 Spacer(minLength: 8)
                 HStack(spacing: 8) {
@@ -546,7 +541,7 @@ struct LiquidTodayView: View {
     }
 
     /// The per-metric detail page (its own data screen with chart + history), looked up by catalog key.
-    /// Each card opens ITS metric (2026-07-02: not the shared Health screen). Falls back to Health
+    /// Each card opens ITS metric (Aaron 2026-07-02: not the shared Health screen). Falls back to Health
     /// only if the key is somehow absent from the catalog.
     @ViewBuilder
     private func metricDetail(_ key: String) -> some View {
@@ -861,12 +856,7 @@ struct LiquidTodayView: View {
         }.value
         fitnessAge = (await fitA).last?.value   // history-wide latest banked (not day-scoped)
         vitality = (await vitA).last?.value
-        // Steps is a DAILY metric, so key it to the SELECTED day (like restScore above), not the history-wide
-        // latest. Without this, swiping to a past day with no strap step count showed today's estimate (the
-        // `.last` value) instead of that day's. Mirrors the classic Today's stepsEstByDay[selectedDayKey].
-        let stepsSeries = await stepsA
-        let stepsByDay = Dictionary(stepsSeries.map { ($0.day, $0.value) }, uniquingKeysWith: { _, last in last })
-        stepsEst = stepsByDay[selectedDayKey] ?? (selectedDayOffset == 0 ? stepsSeries.last?.value : nil)
+        stepsEst = (await stepsA).last?.value
         hrValues = (await hrA).map { $0.bpm }
         workouts = await wkA
 
@@ -940,16 +930,9 @@ struct LiquidTodayView: View {
         return f.string(from: NSNumber(value: Int(s))) ?? "\(Int(s))"
     }
 
-    // The user's Effort display scale (#268), 0–100 by default or the WHOOP 0–21 axis if chosen — the SAME
-    // preference the Workouts screen + Trends read, so a workout's Effort number is identical everywhere.
-    @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.hundred.rawValue
-    private var effortScale: EffortScale { UnitPrefs.resolveEffortScale(effortScaleRaw) }
-
     private func effortText(_ s: Double?) -> String {
         guard let s else { return "–" }
-        // Route through the shared formatter instead of hardcoding *21: a default (0–100) user was shown the
-        // WHOOP-scaled number here while the hero + Workouts table showed 0–100, two numbers for one workout.
-        return UnitFormatter.effortDisplay(s, scale: effortScale)
+        return String(format: "%.1f", (s / 100) * 21) // WHOOP 0–21 axis, matching the mock
     }
 
     private func workoutSub(_ w: WorkoutRow) -> String {
@@ -992,6 +975,20 @@ private struct PullOffsetKey: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
 
+// MARK: - Press feedback
+
+/// A subtle "the card was pressed" response for the tappable liquid cards — a small settle inward
+/// plus a touch of dimming. Cheap (a transform), so it costs nothing on the static cards and makes
+/// every tap feel physical (Aaron: "every motion, every tiny little thing").
+struct LiquidPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.975 : 1)
+            .opacity(configuration.isPressed ? 0.86 : 1)
+            .animation(.easeOut(duration: 0.16), value: configuration.isPressed)
+    }
+}
+
 // MARK: - NOOP wordmark (centred, with a tap easter egg)
 
 /// The subtle NOOP wordmark. Built as a row of letters (not `Text(...).tracking()`, which adds a
@@ -1021,7 +1018,7 @@ private struct LiquidWordmark: View {
         .rotation3DEffect(.degrees(flip), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
         .contentShape(Rectangle())
         .onTapGesture { playRandomEgg() }
-        .liquidTapHaptic(trigger: token)
+        .sensoryFeedback(.impact(weight: .light), trigger: token)
         .frame(maxWidth: .infinity)
         .accessibilityHidden(true)
     }
@@ -1113,7 +1110,7 @@ private struct HeroScoreCell: View {
         }
         .frame(maxWidth: .infinity)
         .onAppear { rollTo(score) }
-        .onChangeCompat(of: score) { v in rollTo(v) }
+        .onChange(of: score) { _, v in rollTo(v) }
     }
 
     private func rollTo(_ v: Double?) {
@@ -1122,6 +1119,19 @@ private struct HeroScoreCell: View {
     }
 }
 
+/// A number that animates to its value: SwiftUI interpolates `animatableData`, so the shown integer rolls
+/// smoothly frame-by-frame whenever `value` changes inside a `withAnimation` block.
+private struct CountUpNumber: View, Animatable {
+    var value: Double
+    var font: Font
+    var animatableData: Double {
+        get { value }
+        set { value = newValue }
+    }
+    var body: some View {
+        Text("\(Int(value.rounded()))").font(font).monospacedDigit()
+    }
+}
 
 // MARK: - Scene controls (LiveState-isolated leaves)
 
@@ -1211,7 +1221,7 @@ private struct LiquidLiveHR: View {
             }
         }
         .onAppear { if samples.isEmpty, let hr = live.heartRate, hr > 0 { samples = [Double(hr)] } }
-        .onChangeCompat(of: live.heartRate) { hr in
+        .onChange(of: live.heartRate) { _, hr in
             guard let hr, hr > 0 else { return }
             samples.append(Double(hr))
             if samples.count > maxSamples { samples.removeFirst(samples.count - maxSamples) }
@@ -1312,55 +1322,5 @@ private struct LiquidStrapBatteryRow: View {
         return days == 1
             ? String(localized: "~1 day left")
             : String(localized: "~\(days) days left")
-    }
-}
-
-// MARK: - Cross-platform chrome helpers
-//
-// The liquid Today is shared with the macOS target now (the mac split-view shell hosts it too). A few of
-// its chrome modifiers are iOS-only, so they are wrapped here: `topBarTrailing` + `navigationBarTitleDisplayMode`
-// don't exist on macOS, and `presentationCompactAdaptation` is an iOS phone-width concern. These keep the
-// exact iOS behaviour while giving macOS the platform-correct equivalent.
-private extension View {
-    /// A sheet's trailing "Done" button (inline title on iOS; the confirmation-action toolbar slot on macOS).
-    @ViewBuilder func liquidSheetDoneChrome(done: @escaping () -> Void) -> some View {
-        #if os(iOS)
-        self.navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done", action: done).foregroundStyle(StrandPalette.accent)
-                }
-            }
-        #else
-        self.toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Done", action: done).foregroundStyle(StrandPalette.accent)
-            }
-        }
-        #endif
-    }
-
-    /// Keep a popover a popover in compact width (iOS 16.4+); a no-op on macOS where popovers never adapt.
-    @ViewBuilder func liquidPopoverAdaptation() -> some View {
-        #if os(iOS)
-        if #available(iOS 16.4, *) { self.presentationCompactAdaptation(.popover) } else { self }
-        #else
-        self
-        #endif
-    }
-
-    /// Present the Live Session screen: fullScreenCover on iOS (the guardian owns the display mid-
-    /// workout), a plain sheet on macOS where fullScreenCover doesn't exist. The session view calls
-    /// `onClose` itself once the summary is dismissed.
-    @ViewBuilder func liveSessionCover(isPresented: Binding<Bool>) -> some View {
-        #if os(iOS)
-        self.fullScreenCover(isPresented: isPresented) {
-            LiveSessionView(onClose: { isPresented.wrappedValue = false })
-        }
-        #else
-        self.sheet(isPresented: isPresented) {
-            LiveSessionView(onClose: { isPresented.wrappedValue = false })
-        }
-        #endif
     }
 }
