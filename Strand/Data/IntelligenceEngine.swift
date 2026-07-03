@@ -719,6 +719,11 @@ final class IntelligenceEngine: ObservableObject {
         // CAPTURE-B (#814/#799): the universal dayOwner line rides every export, so its gate is "ANY mode
         // active" (TestCentre.active(.universal) == anyActive). Read once here, like the other gates.
         let universalTraceActive = TestCentre.active(.universal)
+        // Workouts & GPS test mode (#975): read the zero-cost gate ONCE before the scoring loop so the
+        // detected-bout persist/drop decision can emit ONE `.workouts` line per derived bout. Without this
+        // the auto path produced NO trace at all (the "mode was on but produced NO trace" report), so an
+        // "auto workout appeared then vanished" could not be explained from an export. Diagnostic only.
+        let workoutsTraceActive = TestCentre.active(.workouts)
         for night in scoredNights {
             let daily = sleepEditedDaily(night.daily, detected: night.cachedSleep, editsByStart: editsByStart,
                                          habitualMidsleepSec: habitualMidsleepSec)
