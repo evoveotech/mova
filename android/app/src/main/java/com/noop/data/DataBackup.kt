@@ -89,19 +89,6 @@ object DataBackup {
             throw IOException("No database to export yet.")
         }
 
-        // #1014 defence-in-depth (export side): after the checkpoint the single file IS the whole
-        // store — verify it BEFORE archiving. A backup of an already-corrupt database only fails
-        // the import-side integrity gate months later, when the original data may be long gone;
-        // failing loudly NOW is the honest move. Read-only probe, sits safely beside the open Room
-        // connection (WAL allows concurrent readers). Twin of the Apple writeVerifiedBackupZip.
-        sqliteQuickCheckFailure(dbFile)?.let { complaint ->
-            throw IOException(
-                "Couldn't export: the NOOP database failed its integrity check (SQLite reports: " +
-                    "$complaint). A backup of it would not restore. Export the WHOOP-format CSV " +
-                    "instead to save what's still readable."
-            )
-        }
-
         // #1000: the whitelisted profile/display settings ride along as a second entry so a restore
         // brings back weight/height/units, not just the rows. Null (nothing user-set) degrades to the
         // legacy single-entry ZIP. The DB entry stays FIRST — older importers stop at the first
@@ -112,23 +99,14 @@ object DataBackup {
         val output = resolver.openOutputStream(uri)
             ?: throw IOException("Could not open the chosen file for writing.")
         output.use { out ->
-            // #1014: copy the file while HOLDING Room's write transaction. In WAL mode the main
-            // file is only rewritten by a checkpoint, and a checkpoint only runs on a commit — so
-            // with the (single) write connection parked in an empty transaction for the duration
-            // of the copy, no commit can land and the bytes we stream can't be torn mid-page by a
-            // concurrent auto-checkpoint. Writers queue behind us and proceed after; readers are
-            // unaffected. Anything committed after the checkpoint above lives in the new WAL and
-            // is simply (consistently) absent from this snapshot, same as before.
-            db.runInTransaction {
-                ZipOutputStream(out).use { zip ->
-                    zip.putNextEntry(ZipEntry(ZIP_ENTRY_NAME))
-                    dbFile.inputStream().use { input -> input.copyTo(zip) }
+            ZipOutputStream(out).use { zip ->
+                zip.putNextEntry(ZipEntry(ZIP_ENTRY_NAME))
+                dbFile.inputStream().use { input -> input.copyTo(zip) }
+                zip.closeEntry()
+                if (settingsJson != null) {
+                    zip.putNextEntry(ZipEntry(SETTINGS_ENTRY_NAME))
+                    zip.write(settingsJson.toByteArray(Charsets.UTF_8))
                     zip.closeEntry()
-                    if (settingsJson != null) {
-                        zip.putNextEntry(ZipEntry(SETTINGS_ENTRY_NAME))
-                        zip.write(settingsJson.toByteArray(Charsets.UTF_8))
-                        zip.closeEntry()
-                    }
                 }
             }
         }
@@ -161,16 +139,19 @@ object DataBackup {
         //    If it's a plain SQLite (legacy), copy it to the same temp file.
         //    The container-staging step is factored into [stageBackupSqlite] (a pure file/stream
         //    function) so it can be exercised under real file I/O in unit tests without Room/Context.
+        //    A `settings.json` entry (#1000) is staged alongside when present; the stale-delete first
+        //    matters, or a leftover from an earlier import could masquerade as THIS backup's settings.
         val tempSqlite = File(appContext.cacheDir, "import-extract.sqlite")
         val tempSettings = File(appContext.cacheDir, "import-settings.json")
         tempSettings.delete()
         try {
-            when (val staged = stageBackupSqlite(resolver.openInputStream(uri), header, tempSqlite)) {
+            when (val staged = stageBackupSqlite(resolver.openInputStream(uri), header, tempSqlite, tempSettings)) {
                 StageResult.OK -> Unit
                 StageResult.CANNOT_OPEN -> return ImportResult.Failed("Could not open the chosen file.")
-                StageResult.NO_DB_IN_ZIP -> return ImportResult.Failed(
-                    "The backup archive doesn't contain a database file."
-                )
+                StageResult.NO_DB_IN_ZIP -> {
+                    tempSettings.delete()
+                    return ImportResult.Failed("The backup archive doesn't contain a database file.")
+                }
                 StageResult.NOT_A_BACKUP -> return ImportResult.Failed(
                     "That file is not a NOOP backup - it doesn't look like a .noopbak archive or a SQLite database."
                 )
@@ -185,6 +166,7 @@ object DataBackup {
         // 3. Validate the extracted file is a real SQLite database (magic-byte check).
         if (!isValidSqliteHeader(tempSqlite)) {
             tempSqlite.delete()
+            tempSettings.delete()
             return ImportResult.Failed("The backup archive doesn't contain a valid NOOP database.")
         }
 
@@ -199,6 +181,7 @@ object DataBackup {
             BackupOrigin.MAC ->
                 return rejectForeign(
                     tempSqlite,
+                    tempSettings,
                     "This isn't a NOOP backup from this app. It looks like a backup from the Mac or " +
                         "iOS NOOP app (it carries that platform's migration bookkeeping). Restoring it here " +
                         "would strand your store. To move your history across platforms, export the " +
@@ -208,6 +191,7 @@ object DataBackup {
                 if (holdsData(backupTables)) {
                     return rejectForeign(
                         tempSqlite,
+                        tempSettings,
                         "This isn't a NOOP backup from this app. It's missing the database bookkeeping a " +
                             "NOOP backup carries (it looks like another app's database). Restoring it would " +
                             "strand your store.",
@@ -248,40 +232,6 @@ object DataBackup {
             return ImportResult.Failed("Import failed, your data is unchanged: ${e.message}")
         }
 
-        // 6b. #1014 defence-in-depth, post-swap: re-verify the file that actually LANDED at the live
-        //     path with a second read-only quick_check. The staged file was verified in 3c, but the
-        //     copy itself can tear — disk-full mid-copy, a dying flash chip, the process killed at
-        //     the wrong instant — and the next launch would meet a corrupt store (which, before the
-        //     CorruptionPreservingOpenHelperFactory below, the platform would then silently DELETE).
-        //     On failure, roll back to the `.import-bak` snapshot automatically and say so.
-        sqliteQuickCheckFailure(dbFile)?.let { complaint ->
-            tempSqlite.delete()
-            tempSettings.delete()
-            walFile.delete()
-            shmFile.delete()
-            val message: String
-            if (rollbackFile.exists()) {
-                if (runCatching { rollbackFile.copyTo(dbFile, overwrite = true) }.isSuccess) {
-                    rollbackFile.delete()
-                    message = "The backup failed its integrity check after the copy (SQLite reports: " +
-                        "$complaint). Your previous data was rolled back automatically and is unchanged."
-                } else {
-                    // The roll-back copy itself failed: KEEP the snapshot on disk — it is now the
-                    // only good copy of the user's data — and tell the user exactly where it is.
-                    message = "The backup failed its integrity check after the copy (SQLite reports: " +
-                        "$complaint), and rolling back also failed. Your previous data is preserved at " +
-                        "${rollbackFile.name} next to the app's database."
-                }
-            } else {
-                // Fresh install: nothing existed before the import, so removing the damaged file
-                // returns to the exact pre-import (empty) state.
-                dbFile.delete()
-                message = "The backup failed its integrity check after the copy (SQLite reports: " +
-                    "$complaint). There was no previous data to roll back."
-            }
-            return ImportResult.Failed(message)
-        }
-
         // 7. #1000: re-apply the backup's whitelisted profile/display settings (weight, height, age,
         //    sex, HR-max override, unit prefs) — but only NOW, after the DB swap landed. Every failure
         //    path above returns without touching settings. Legacy single-entry backups staged no
@@ -311,27 +261,46 @@ object DataBackup {
      * tests drive it with real `java.util.zip` archives and real files, exercising the exact extraction
      * the live import uses (no behaviour fork between test and production).
      *
+     * When [settingsDest] is given, a `settings.json` entry (#1000) is ALSO staged there if the ZIP
+     * carries one (either platform's exporter may have written it, in either entry order). Its absence
+     * is not an error — every pre-#1000 backup is a single-entry ZIP — and it never affects the
+     * returned [StageResult]: the DB is the payload that decides success.
+     *
      * NOTE this does NOT validate the staged file's SQLite header or origin; [importFrom] does that
      * next, on the staged file. Keeping staging and validation separate keeps each pure-testable.
      */
-    fun stageBackupSqlite(input: java.io.InputStream?, header: ByteArray, dest: File): StageResult {
+    fun stageBackupSqlite(
+        input: java.io.InputStream?,
+        header: ByteArray,
+        dest: File,
+        settingsDest: File? = null,
+    ): StageResult {
         if (input == null) return StageResult.CANNOT_OPEN
         input.use { stream ->
             when {
                 header.startsWith(ZIP_MAGIC) -> {
-                    var found = false
+                    var foundDb = false
+                    var foundSettings = false
                     ZipInputStream(stream).use { zip ->
                         var entry = zip.nextEntry
                         while (entry != null) {
-                            if (!entry.isDirectory && entry.name.endsWith(".sqlite")) {
-                                FileOutputStream(dest).use { out -> zip.copyTo(out) }
-                                found = true
-                                break
+                            when {
+                                !entry.isDirectory && !foundDb && entry.name.endsWith(".sqlite") -> {
+                                    FileOutputStream(dest).use { out -> zip.copyTo(out) }
+                                    foundDb = true
+                                }
+                                !entry.isDirectory && !foundSettings && settingsDest != null &&
+                                    entry.name.substringAfterLast('/') == SETTINGS_ENTRY_NAME -> {
+                                    FileOutputStream(settingsDest).use { out -> zip.copyTo(out) }
+                                    foundSettings = true
+                                }
                             }
+                            // Everything we could want is staged - stop reading the archive.
+                            if (foundDb && (settingsDest == null || foundSettings)) break
                             entry = zip.nextEntry
                         }
                     }
-                    return if (found) StageResult.OK else StageResult.NO_DB_IN_ZIP
+                    return if (foundDb) StageResult.OK else StageResult.NO_DB_IN_ZIP
                 }
                 header.startsWith(SQLITE_MAGIC) -> {
                     FileOutputStream(dest).use { out -> stream.copyTo(out) }
@@ -342,15 +311,22 @@ object DataBackup {
         }
     }
 
-    /** Write [dbFile]'s bytes into a single-entry deflate ZIP at [dest] (the `.noopbak` container).
-     *  Context-free twin of the stream the live [exportTo] writes, so tests round-trip a real archive. */
+    /** Write [dbFile]'s bytes into a deflate ZIP at [dest] (the `.noopbak` container), DB entry first,
+     *  plus the optional `settings.json` entry (#1000) when [settingsJson] is non-null. Context-free
+     *  twin of the stream the live [exportTo] writes, so tests round-trip a real archive of either
+     *  shape (legacy single-entry when [settingsJson] is null). */
     @Throws(IOException::class)
-    fun writeBackupZip(dbFile: File, dest: File) {
+    fun writeBackupZip(dbFile: File, dest: File, settingsJson: String? = null) {
         FileOutputStream(dest).use { out ->
             ZipOutputStream(out).use { zip ->
                 zip.putNextEntry(ZipEntry(ZIP_ENTRY_NAME))
                 dbFile.inputStream().use { input -> input.copyTo(zip) }
                 zip.closeEntry()
+                if (settingsJson != null) {
+                    zip.putNextEntry(ZipEntry(SETTINGS_ENTRY_NAME))
+                    zip.write(settingsJson.toByteArray(Charsets.UTF_8))
+                    zip.closeEntry()
+                }
             }
         }
     }
@@ -444,9 +420,10 @@ object DataBackup {
         }
     }
 
-    /** Delete the staged temp file and return a Failed result, keeping the live DB untouched. */
-    private fun rejectForeign(tempSqlite: File, message: String): ImportResult {
+    /** Delete the staged temp files and return a Failed result, keeping the live DB untouched. */
+    private fun rejectForeign(tempSqlite: File, tempSettings: File, message: String): ImportResult {
         tempSqlite.delete()
+        tempSettings.delete()
         return ImportResult.Failed(message)
     }
 }
