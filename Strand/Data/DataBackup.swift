@@ -88,7 +88,9 @@ enum DataBackup {
             if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
             // Reading the whole SQLite and DEFLATE-compressing it is multi-second on a big library;
             // run it off the main actor so the UI never beach-balls. Only file paths cross the hop.
-            try await Task.detached(priority: .utility) { try writeBackupZip(dbURL: dbURL, to: dest) }.value
+            try await Task.detached(priority: .utility) {
+                try writeBackupZip(dbURL: dbURL, to: dest, settingsJSON: currentSettingsJSON())
+            }.value
             return .exported(dest)
         } catch {
             return .failure(String(localized: "Export failed: \(error.localizedDescription)"))
@@ -101,37 +103,15 @@ enum DataBackup {
         do {
             if fm.fileExists(atPath: staged.path) { try fm.removeItem(at: staged) }
             // Off the main actor: same reason as the macOS branch (heavy read + DEFLATE). Only paths hop.
-            try await Task.detached(priority: .utility) { try writeBackupZip(dbURL: dbURL, to: staged) }.value
+            try await Task.detached(priority: .utility) {
+                try writeBackupZip(dbURL: dbURL, to: staged, settingsJSON: currentSettingsJSON())
+            }.value
         } catch {
             return .failure(String(localized: "Export failed: \(error.localizedDescription)"))
         }
         guard let dest = await DocumentPicker.export(staged) else { return .cancelled }
         return .exported(dest)
         #endif
-    }
-
-    /// #1014 defence-in-depth (export side): the export's failure when the LIVE database itself is
-    /// damaged. Thrown by `writeVerifiedBackupZip`; `LocalizedError` so the existing
-    /// "Export failed: \(error.localizedDescription)" surfaces the specific, honest message.
-    private struct ExportIntegrityFailure: LocalizedError {
-        let complaint: String
-        var errorDescription: String? {
-            String(localized: "the NOOP database failed its integrity check (SQLite reports: \(complaint)). A backup of it would not restore. Export the WHOOP-format CSV (Settings → Export data) to save what's still readable.")
-        }
-    }
-
-    /// The production export path: verify, then archive. GRDB checkpoints the WAL first (the
-    /// callers' `checkpoint()` guard), so at this point the single file IS the whole store — run a
-    /// read-only `PRAGMA quick_check` over it BEFORE zipping (#1014). Archiving an already-corrupt
-    /// database writes a `.noopbak` that only fails the import-side integrity gate months later,
-    /// when the original data may be long gone; failing loudly NOW is the honest move. The read-only
-    /// probe sits safely beside the app's open GRDB pool (WAL allows concurrent readers).
-    /// `writeBackupForTesting` deliberately bypasses this so tests can build damaged containers.
-    private static func writeVerifiedBackupZip(dbURL: URL, to dest: URL, settingsJSON: Data?) throws {
-        if let complaint = DatabaseIntegrity.quickCheckFailure(atPath: dbURL.path) {
-            throw ExportIntegrityFailure(complaint: complaint)
-        }
-        try writeBackupZip(dbURL: dbURL, to: dest, settingsJSON: settingsJSON)
     }
 
     /// Write the live SQLite at `dbURL` into a fresh deflate ZIP at `dest`: the DB under the canonical
@@ -185,7 +165,7 @@ enum DataBackup {
         do {
             let fm = FileManager.default
             if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
-            try writeVerifiedBackupZip(dbURL: dbURL, to: dest, settingsJSON: currentSettingsJSON())
+            try writeBackupZip(dbURL: dbURL, to: dest, settingsJSON: currentSettingsJSON())
             return .exported(dest)
         } catch {
             return .failure(String(localized: "Backup failed: \(error.localizedDescription)"))
@@ -203,44 +183,6 @@ enum DataBackup {
         if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
         try writeBackupZip(dbURL: dbURL, to: dest,
                            settingsJSON: settings.flatMap { BackupSettings.encode($0) })
-    }
-
-    /// (Backup & Sync) Write a `.noopbak` to a SPECIFIC `dest` URL with NO save panel: the folder /
-    /// auto-backup path. Checkpoints the WAL (so the single `.sqlite` is whole) then writes the same
-    /// deflate ZIP via the same `writeBackupZip` the interactive export uses, so folder / auto backups
-    /// are byte-identical to a manual export. The CALLER owns any security-scoped access to `dest`
-    /// (start/stop around this call). Never presents UI, so it is safe off the main actor.
-    static func writeBackup(checkpoint: @escaping () async -> Bool, to dest: URL) async -> BackupResult {
-        let dbPath: String
-        do { dbPath = try StorePaths.defaultDatabasePath() }
-        catch { return .failure(String(localized: "Couldn't locate the NOOP database. \(error.localizedDescription)")) }
-
-        let dbURL = URL(fileURLWithPath: dbPath)
-        guard FileManager.default.fileExists(atPath: dbPath) else {
-            return .failure(String(localized: "There's no NOOP data to export yet."))
-        }
-        // Flush the WAL into the single file (same requirement as the interactive export: a single-file
-        // ZIP has no sidecar fallback, so committed pages still in the WAL would otherwise be absent).
-        guard await checkpoint() else {
-            return .failure(String(localized: "Couldn't safely back up right now. Recent changes are still in the write-ahead log."))
-        }
-        do {
-            let fm = FileManager.default
-            if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
-            try writeBackupZip(dbURL: dbURL, to: dest)
-            return .exported(dest)
-        } catch {
-            return .failure(String(localized: "Backup failed: \(error.localizedDescription)"))
-        }
-    }
-
-    /// Test seam: write a `.noopbak` for an EXPLICIT source database (no checkpoint, no `StorePaths`),
-    /// so a unit test can round-trip a throwaway SQLite through the exact ZIP container the app writes.
-    /// Not used by app code; production goes through `writeBackup(checkpoint:to:)`.
-    static func writeBackupForTesting(databaseAt dbURL: URL, to dest: URL) throws {
-        let fm = FileManager.default
-        if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
-        try writeBackupZip(dbURL: dbURL, to: dest)
     }
 
     // MARK: - Import
@@ -304,7 +246,10 @@ enum DataBackup {
     /// The hardened restore core, with the destination database path injected so it is unit-testable
     /// against a throwaway DB (real file I/O, never the user's live store). Behaviour is identical to
     /// the previous `runImport` body; only the picker and path-resolution moved out to the callers.
-    static func restore(from pickedSource: URL, toDatabaseAt dbPath: String) -> BackupResult {
+    /// `settingsDefaults` is where a `settings.json` entry (#1000) is re-applied — injected for the
+    /// same reason as `dbPath` (tests use a suite-scoped UserDefaults, never the runner's real domain).
+    static func restore(from pickedSource: URL, toDatabaseAt dbPath: String,
+                        settingsDefaults: UserDefaults = .standard) -> BackupResult {
         // If the picked file is a .noopbak ZIP, extract the SQLite entry to a temp dir first.
         // Legacy plain-SQLite files fall straight through. The extracted dir is cleaned up below.
         let fm = FileManager.default
@@ -385,6 +330,19 @@ enum DataBackup {
                     try? fm.copyItem(at: sidecar, to: dbURL)
                 }
                 return .failure(String(localized: "Import failed. Your existing data was kept. \(error.localizedDescription)"))
+            }
+
+            // #1000: re-apply the backup's whitelisted profile/display settings (weight, height, age,
+            // sex, HR-max override, unit prefs) — but only NOW, after the DB swap landed. A failed or
+            // rolled-back restore returns above and never touches settings. Legacy single-entry ZIPs
+            // and plain-SQLite backups have no `settings.json` (extractedDir nil / entry absent) and
+            // restore exactly as before — no settings, no error. A malformed settings entry degrades
+            // to "fewer keys applied" inside BackupSettings.decode; it can never fail the restore.
+            if let extractedDir {
+                let settingsURL = extractedDir.appendingPathComponent(BackupSettings.entryName)
+                if let data = try? Data(contentsOf: settingsURL) {
+                    BackupSettings.apply(BackupSettings.decode(data), to: settingsDefaults)
+                }
             }
             return .imported(sidecar: sidecar)
         } catch {
