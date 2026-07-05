@@ -831,6 +831,21 @@ class WhoopBleClient(
         const val AUTO_CONTINUE_FUTURE_SKEW_SECONDS = 48L * 3600L
 
         /**
+         * #1012: is the strap-reported "newest banked record" FUTURE-dated beyond the skew allowance —
+         * more than [futureSkewSeconds] past the wall clock? The strap's clock is then almost certainly
+         * set in the future (#928), so its range answer AND its freshly-persisted rows are untrustworthy
+         * as backlog evidence. Pure, and shared between [shouldAutoContinue] (it gates 2a AND 2b) and the
+         * call site's honest stop log so the two can never disagree on the reason. null ⇒ false: an
+         * unanswered range is UNKNOWN, not future-dated, and 2b's stale-epoch rescue (#451) still applies
+         * to it. Mirrors the Swift `BackfillContinuation.isFutureDatedNewest`.
+         */
+        fun isFutureDatedNewest(
+            strapNewestTs: Long?,
+            wallNowUnix: Long,
+            futureSkewSeconds: Long = AUTO_CONTINUE_FUTURE_SKEW_SECONDS,
+        ): Boolean = strapNewestTs != null && strapNewestTs > wallNowUnix + futureSkewSeconds
+
+        /**
          * Decides whether a backfill session that ended on the 60s IDLE cap (NOT a true HISTORY_COMPLETE)
          * should immediately re-kick another offload instead of tearing down to wait the 900s periodic
          * floor (#364). The strap offloads OLDEST-first at ~60s/session with no auto-continue, so on a
@@ -876,9 +891,9 @@ class WhoopBleClient(
             // #928: a strap clock set in the FUTURE makes "newest" read ahead of ANY real frontier, so 2a
             // would report backlog forever and drive up to the full cap in EMPTY offloads on every
             // connect. A newest more than [futureSkewSeconds] past [wallNowUnix] (the REAL wall clock,
-            // passed in so the predicate stays pure) is implausible: exclude it (treat the range as
-            // unknown) so only demonstrated progress (2b, real rows) can continue the drain.
-            val newest = strapNewestTs?.takeIf { it <= wallNowUnix + futureSkewSeconds }
+            // passed in so the predicate stays pure) is implausible: exclude it from 2a.
+            val futureDated = isFutureDatedNewest(strapNewestTs, wallNowUnix, futureSkewSeconds)
+            val newest = strapNewestTs?.takeIf { !futureDated }
             val frontier = ourFrontierTs
             // 2a: strap reports newer data than we hold — reliable WHEN its clock epoch is sane.
             if (newest != null && frontier != null && (newest - frontier) > behindGapSeconds) return true
@@ -4526,7 +4541,14 @@ class WhoopBleClient(
         Backfiller.sessionSummaryLine(
             backfiller.sessionRowsPersisted, backfiller.sessionMotionRows, backfiller.sessionSkinTempRows,
             backfiller.sessionNights,
-        )?.let { log(it) }
+        )?.let {
+            log(it)
+            // #990: fold this session's drained rows into the persisted ALL-TIME tally at the single
+            // summary emit point, so the Connection readout can show install-lifetime progress beside
+            // the per-session count (which resets on every reconnect). Unconditional, like the summary
+            // itself - not gated on the Connection test mode. Twin of the macOS LiveState sink hook.
+            testCentre.noteDrainedRows(backfiller.sessionRowsPersisted)
+        }
 
         // Connection test mode: the offload OUTCOME the readout's lastOffloadResult id binds. Gated
         // zero-cost (the CONNECTION bool is read before any string is built). Diagnostic only - it reads
@@ -4598,7 +4620,7 @@ class WhoopBleClient(
                     stillConnected = stillConnected,
                     strapNewestTs = newest,
                     ourFrontierTs = frontier,
-                    wallNowUnix = System.currentTimeMillis() / 1000L,   // #928: real wall clock, at decision time
+                    wallNowUnix = wallNow,
                     lastTrimAdvanced = trimAdvanced,
                     consecutiveCount = count,
                     rowsPersistedThisSession = rowsPersisted,

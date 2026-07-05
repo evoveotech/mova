@@ -1328,6 +1328,11 @@ struct TodayView: View {
         // Reload when the data refreshes OR the selected day changes, the HR trend and Rest score are
         // day-scoped, so navigating must re-fetch them for the newly selected window.
         .task(id: TodayLoadKey(seq: repo.refreshSeq, offset: selectedDayOffset)) { await loadAll() }
+        // #989: hydration writes don't bump refreshSeq, so the card needs its own triggers, a logged /
+        // edited / deleted drink (hydrationSeq) and the Settings feature toggle both re-read just the two
+        // hydration fields. Cheap (one metricSeries row), never re-runs the heavy loads.
+        .task(id: repo.hydrationSeq) { await reloadHydration() }
+        .onChangeCompat(of: hydrationEnabled) { _ in Task { await reloadHydration() } }
         // #755: NO per-edge safety net here, on purpose. A deep offload segments into many slices that each
         // flip `backfilling` false→true, so re-running the heavy history-wide reads on that edge would re-fire
         // them dozens of times mid-offload and re-create the very write-contention this fix removes. The
@@ -3615,6 +3620,9 @@ struct TodayView: View {
         // reload identical data. If the cache is somehow absent (defensive), fall through and reload.
         if repo.todayHistoryWideLoadedSeq == currentSeq, let cached = repo.todayHistoryWideCache {
             restoreHistoryWide(cached)
+            // #989: hydration is excluded from the snapshot (a drink logged since would be stale), so a
+            // restore re-reads it live, one cheap row.
+            await reloadHydration()
             loadedHistoryWideOnce = true
             announceNewDaysIfNeeded()
             return
@@ -3781,51 +3789,6 @@ struct TodayView: View {
             hydrationTotalML = nil
             hydrationGoalML = nil
         }
-        if let store = await repo.storeHandle() {
-            let farFuture = Int(Date.distantFuture.timeIntervalSince1970)
-            xiaomiSleeps = ((try? await store.sleepSessions(deviceId: "xiaomi-band", from: 0, to: farFuture, limit: 4000))?.count) ?? 0
-        }
-        // #849: snapshot everything just computed onto the long-lived `repo`, keyed by the seq we loaded for,
-        // so a later re-mount with unchanged data restores it in-memory instead of re-running this pass.
-        // Note the Rest-tile spark (`sparks["sleep_performance"]`) is written by loadDayScoped, which always
-        // runs after a restore, so it is intentionally NOT part of this history-wide snapshot.
-        // Exclude the day-scoped Rest-tile spark from the snapshot: loadDayScoped owns it and rewrites it for
-        // the selected day on every pass, so caching it here (then merging it back on a same-seq day-switch)
-        // would clobber the new day's value with a stale one. Every other spark key is history-wide.
-        var historyWideSparks = sparks
-        historyWideSparks["sleep_performance"] = nil
-        repo.todayHistoryWideCache = TodayHistoryWideCache(
-            sparks: historyWideSparks,
-            stepsEstByDay: stepsEstByDay,
-            workouts: workouts,
-            appleDays: appleDays,
-            xiaomiDays: xiaomiDays,
-            xiaomiSleeps: xiaomiSleeps,
-            stressToday: stressToday,
-            fitnessAgeToday: fitnessAgeToday,
-            vitalityToday: vitalityToday,
-            hydrationTotalML: hydrationTotalML,
-            hydrationGoalML: hydrationGoalML
-        )
-    }
-
-    /// #849: restore the history-wide outputs from a same-seq cache on a re-mount, so the dashboard repaints
-    /// from memory without re-running the heavy reload (which is the lag returning to Today after an import).
-    /// `sparks` is MERGED, not replaced: loadDayScoped writes `sparks["sleep_performance"]` (the Rest-tile
-    /// spark) and runs before this in the same pass, so overwriting the whole dict would drop that day-scoped
-    /// entry. Every other history-wide spark key is restored.
-    private func restoreHistoryWide(_ c: TodayHistoryWideCache) {
-        sparks.merge(c.sparks) { _, cached in cached }
-        stepsEstByDay = c.stepsEstByDay
-        workouts = c.workouts
-        appleDays = c.appleDays
-        xiaomiDays = c.xiaomiDays
-        xiaomiSleeps = c.xiaomiSleeps
-        stressToday = c.stressToday
-        fitnessAgeToday = c.fitnessAgeToday
-        vitalityToday = c.vitalityToday
-        hydrationTotalML = c.hydrationTotalML
-        hydrationGoalML = c.hydrationGoalML
     }
 
     /// #932: restore the day-scoped outputs from a same-(seq, day) cache on a re-mount, so the selected day
@@ -4346,8 +4309,8 @@ struct TodayHistoryWideCache {
     let stressToday: Double?
     let fitnessAgeToday: Double?
     let vitalityToday: Double?
-    let hydrationTotalML: Double?
-    let hydrationGoalML: Int?
+    // Hydration total/goal intentionally absent (#989): mutations don't bump refreshSeq, so a cached
+    // value could restore stale. TodayView re-reads hydration live on restore instead.
 }
 
 /// #849/#932: an in-memory snapshot of everything `loadDayScoped()` computes for ONE viewed day: the Rest
