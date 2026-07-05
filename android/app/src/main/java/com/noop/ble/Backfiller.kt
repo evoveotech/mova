@@ -349,6 +349,33 @@ class Backfiller(
                         }
                     }
                 }
+            // SpO2 RE dump (PR #945, reimplemented): while the Connection test mode is on, dump a few FULL
+            // historical records + their mapped raw SpO2 channels so an offline pass can tell whether the
+            // strap banks a COMPUTED SpO2 (a byte tracking the WHOOP app's nightly %) vs only the raw
+            // red/IR ADC we already decode. Log-only and bounded per session across chunks ([spo2Dumped],
+            // reset in begin); zero-cost when the mode is off (one Bool short-circuit). Only genuine
+            // historical records (decodeHistorical returns a map with `unix`) spend the sample budget -
+            // the strap's type-50 console frames carry no record bytes to correlate. Records dump whether
+            // or not they carry SpO2 channels, so "nothing banked" is provable too. Never a user-facing
+            // number (never-fabricate; the #194 lesson). Twin of the Swift Backfiller emit.
+            if (spo2Dumped < com.noop.analytics.Spo2ReTrace.MAX_SAMPLES && connectionActive()) {
+                for (f in frames) {
+                    if (spo2Dumped >= com.noop.analytics.Spo2ReTrace.MAX_SAMPLES) break
+                    val d = decodeHistorical(f, family) ?: continue
+                    val unix = d["unix"] as? Int ?: continue
+                    connectionLog(
+                        com.noop.analytics.Spo2ReTrace.recordLine(
+                            frame = f,
+                            version = d["hist_version"] as? Int,
+                            unix = unix,
+                            red = d["spo2_red"] as? Int,
+                            ir = d["spo2_ir"] as? Int,
+                            skinRaw = d["skin_temp_raw"] as? Int,
+                        ),
+                    )
+                    spo2Dumped++
+                }
+            }
             // #547: the strap is emitting records with implausible timestamps (a bad clock/flash —
             // far-past, a year-2027 spike, or future-dated `unix`). The ingest gate dropped them so they
             // can't pollute the day-windowed analytics; surface it ONCE per session so a bad-clock strap
@@ -431,25 +458,6 @@ class Backfiller(
                 log("Backfill: rejected-frame archive failed (trim=$trim) — holding ack so the strap re-sends.")
                 return
             }
-        }
-
-        // #150 / #783 / #1: trim=0xFFFFFFFF is the strap's "no valid flash cursor" sentinel. Its MEANING
-        // depends on whether this run already banked anything. On the FIRST end of a fresh offload it means
-        // "no banked history" (a clock/charge state). But the auto-continuation (#364) re-kicks
-        // SEND_HISTORICAL after a run that DID persist rows, and the very next end then carries 0xFFFFFFFF
-        // to mean "you are caught up, nothing left past the last trim", NOT "no history". Emitting the scary
-        // "fully charge it" line there was wrong and alarmed users whose strap had just synced fine (#783).
-        // We gate this AFTER the persist block (#1): a bad-clock/flash strap can emit records on the SAME
-        // 0xFFFFFFFF END, so sessionRowsPersisted must already include THIS end's own rows before the pick,
-        // otherwise a records-bearing no-cursor END false-alarms "no banked history". So gate on
-        // sessionRowsPersisted == 0 HERE: if rows landed (this run or this END) log the neutral caught-up
-        // line; a genuinely empty session (0 rows) still gets the real no-history guidance. Logs once per
-        // session (loggedNoCursor) and the ack still proceeds below.
-        if (trim == 0xFFFFFFFFL && !loggedNoCursor) {
-            loggedNoCursor = true
-            log(noCursorLine(sessionRowsPersisted))
-            // Connection test mode: the no-cursor sentinel as a compact tagged line (gated zero-cost).
-            emitConnection { com.noop.analytics.ConnectionTrace.noCursorLine() }
         }
 
         // #150 / #783 / #1: trim=0xFFFFFFFF is the strap's "no valid flash cursor" sentinel. Its MEANING

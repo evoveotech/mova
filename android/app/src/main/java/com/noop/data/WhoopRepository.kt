@@ -278,40 +278,19 @@ class WhoopRepository(private val dao: WhoopDao) {
      *  night or a manually-added nap) is deleted WITHOUT a tombstone: it is never re-detected, so
      *  suppressing its window would needlessly block a real future night overlapping it. The tombstone is
      *  written under the row's OWN [SleepSession.deviceId] and the engine reads the union of both id
-     *  namespaces (see [dismissedSleeps], #65 3A). */
+     *  namespaces (see [dismissedSleeps], #65 3A).
+     *
+     *  ORDER MATTERS (#1008 fail-safe nit): tombstone FIRST, row-delete second, matching Swift
+     *  Repository.deleteSleepSession. The old row-first order left a crash window where the row was gone
+     *  but no tombstone existed, so the next analyzeRecent silently re-detected + resurrected the night
+     *  the user just deleted. Tombstone-first fails safe: a crash between the two writes leaves the row
+     *  in place with its tombstone , the night still displays, a re-delete completes the pair, and the
+     *  undo/"allow re-detection" paths already lift a tombstone by the same (deviceId, startTs) key. */
     suspend fun deleteSleepSession(session: SleepSession) {
         if (com.noop.analytics.DismissedSleepGuard.writesTombstoneOnDelete(session.userEdited)) {
             dao.insertDismissedSleep(listOf(DismissedSleep(session.deviceId, session.startTs, session.endTs)))
         }
         dao.deleteSleepSession(session.deviceId, session.startTs)
-    }
-
-    /** Undo a [deleteSleepSession] (#65): lift the tombstone and restore the deleted row into its ORIGINAL
-     *  namespace (the row still carries its owning `deviceId`), preserving `userEdited` so the next analyze
-     *  pass does NOT treat a hand-corrected night as a fresh detected twin (HAZARD 2). Single-level +
-     *  transient: the Sleep screen's undo snackbar calls this within a few seconds. The tombstone lift is
-     *  a no-op for a `userEdited` delete (which wrote none). Mirrors Swift Repository.undoDeleteSleepSession. */
-    suspend fun undoDeleteSleepSession(session: SleepSession) {
-        dao.deleteDismissedSleep(session.deviceId, session.startTs)
-        dao.upsertSleepSessions(listOf(session))
-    }
-
-    /** Lift a deleted-sleep tombstone by (deviceId, startTs) (#65 "Allow re-detection" escape hatch): the
-     *  night regenerates from raw on the next analyze pass for a computed night. An imported night can't be
-     *  re-created (no raw to re-derive); the caller shows that honest caption. */
-    suspend fun allowSleepReDetection(deviceId: String, startTs: Long) =
-        dao.deleteDismissedSleep(deviceId, startTs)
-
-    /** #899 dedup heal: remove ONE sleep-session row WITHOUT the #33 dismissal tombstone. The heal
-     *  deletes stale timebase-shifted duplicates of a night whose canonical copy is STAYING; a tombstone
-     *  here would overlap the surviving night's window and permanently suppress its re-detection. Only
-     *  the engine's dedup heal calls this; the user-facing delete stays [deleteSleepSession]. Mirrors
-     *  the Swift heal, which calls the tombstone-free store-level delete directly. */
-    suspend fun deleteSleepSessionRowOnly(session: SleepSession) {
-        dao.deleteSleepSession(session.deviceId, session.startTs)
-        if (com.noop.analytics.DismissedSleepGuard.writesTombstoneOnDelete(session.userEdited)) {
-            dao.insertDismissedSleep(listOf(DismissedSleep(session.deviceId, session.startTs, session.endTs)))
-        }
     }
 
     /** Undo a [deleteSleepSession] (#65): lift the tombstone and restore the deleted row into its ORIGINAL
@@ -927,6 +906,22 @@ class WhoopRepository(private val dao: WhoopDao) {
     }
 
     /**
+     * #1002: per-table row counts for meta.json's storage block, read via the store (the same COUNTs
+     * [dataVolumeSnapshot] sums), so a Test Centre export shows the REAL on-device footprint instead of
+     * the Phase-1 zeros. Keys mirror the Swift probe (TestCentreReport.storageProbe) so a maintainer
+     * reads the same map from either platform. Best-effort: a read failure returns empty (the caller's
+     * zeroed fallback stays an honest "unreadable"), never a fabricated figure.
+     */
+    suspend fun storageRowCounts(): Map<String, Int> = runCatching {
+        mapOf(
+            "hr" to dao.countHr(), "rr" to dao.countRr(), "events" to dao.countEvents(),
+            "battery" to dao.countBattery(), "spo2" to dao.countSpo2(),
+            "skinTemp" to dao.countSkinTemp(), "steps" to dao.countSteps(),
+            "resp" to dao.countResp(), "gravity" to dao.countGravity(),
+        )
+    }.getOrDefault(emptyMap())
+
+    /**
      * All cached daily metrics for [deviceId], oldest first, MERGED with the on-device
      * computed scores from "<deviceId>-noop". Imported rows win per day; computed rows
      * fill the days the import doesn't cover. Port of macOS Repository.mergeDaily.
@@ -1267,6 +1262,16 @@ class WhoopRepository(private val dao: WhoopDao) {
         fun computedSourceIdsFor(activeDeviceId: String): List<String> =
             importedSourceIdsFor(activeDeviceId).map { "$it-noop" }
 
+        /** Drop sleep blocks sharing an identical (startTs, endTs) , the same physical night recorded
+         *  under two #814 union ids , keeping the FIRST seen (the callers pass active-strap-first lists,
+         *  so the active copy survives). Genuinely distinct blocks (a nap + a main night) are preserved.
+         *  Pure companion form so the JVM tests exercise it without Room ([ResolverUnionTest]). Mirrors
+         *  Swift Repository.dedupBlocks. (#1008) */
+        internal fun dedupSleepBlocks(sessions: List<SleepSession>): List<SleepSession> {
+            val seen = HashSet<Pair<Long, Long>>()
+            return sessions.filter { seen.add(it.startTs to it.endTs) }
+        }
+
         /** Build a repository backed by the process-wide singleton database. */
         fun from(context: Context): WhoopRepository = WhoopRepository(WhoopDatabase.get(context))
 
@@ -1404,6 +1409,45 @@ class WhoopRepository(private val dao: WhoopDao) {
             "steps" -> d.steps?.toDouble()
             "active_kcal", "energy_kcal" -> d.activeKcalEst
             else -> null
+        }
+
+        /**
+         * #993: whether [d]'s sleep block is a BARE aggregate , a totalSleepMin with NO efficiency and
+         * NO stage minutes beside it. That is exactly the shape HealthConnectImporter backfills under
+         * "my-whoop" (only the aggregates HC carries; sleep detail columns all null), and on a phone
+         * whose OS banks a stage-less bedtime-SCHEDULE SleepSessionRecord the total is the SCHEDULE
+         * length (the reporter's constant 450 min), a target rather than measured sleep. Session-grade
+         * rows (WHOOP CSV / Xiaomi imports, every strap-computed night) always carry efficiency and/or
+         * stages, so they never match. Shared by [mergeDaily] and the cross-source resolver so the two
+         * read paths apply ONE definition of "not real scored sleep".
+         */
+        internal fun bareSleepAggregate(d: DailyMetric): Boolean =
+            d.totalSleepMin != null && d.efficiency == null &&
+                d.deepMin == null && d.remMin == null && d.lightMin == null
+
+        /**
+         * The resolver's per-day merge, pure for JVM tests: first candidate wins per day; later
+         * candidates only fill days no earlier one covered , byte-identical to the historical loop ,
+         * EXCEPT (#993) a day held only by a WEAK sleep-total (a bare imported aggregate, e.g. the
+         * Health Connect 450-min schedule span) is REPLACED by a later candidate's real scored value
+         * (the strap-computed night). A weak value with no stronger sibling still shows (an HC-only
+         * user keeps their sleep, #983) , never fabricate, never blank.
+         */
+        internal fun resolveFirstWins(
+            perCandidate: List<Pair<MetricSourceCandidate, List<CandidateRow>>>,
+        ): List<ResolvedMetricPoint> {
+            val byDay = LinkedHashMap<String, ResolvedMetricPoint>()
+            val weakDays = HashSet<String>()
+            for ((candidate, rows) in perCandidate) {
+                for (row in rows) {
+                    val taken = byDay.containsKey(row.day)
+                    if (!taken || (row.day in weakDays && !row.weakSleepTotal)) {
+                        byDay[row.day] = ResolvedMetricPoint(row.day, row.value, candidate.source, candidate.key)
+                        if (row.weakSleepTotal) weakDays.add(row.day) else weakDays.remove(row.day)
+                    }
+                }
+            }
+            return byDay.values.sortedBy { it.day }
         }
 
         /**

@@ -442,7 +442,10 @@ object IntelligenceEngine {
             // register on the right scale (5/MG banks centidegrees, a WHOOP 4.0 v24 banks a raw ADC). The
             // owner source resolves it from the registry; unknown/non-WHOOP owners fall back to WHOOP5 (the
             // prior /100 behaviour), so only a device positively identified as a 4.0 changes scale.
-            val skinFamily = ownerSource?.skinTempFamily(owner) ?: DeviceFamily.WHOOP5
+            // Resolved once per DISTINCT owner via [skinFamilyByOwner] (#970 read efficiency, see above).
+            val skinFamily = skinFamilyByOwner.getOrPut(owner) {
+                ownerSource?.skinTempFamily(owner) ?: DeviceFamily.WHOOP5
+            }
             // Wrist-wear events in the night window, paired into off-wrist [start, end) intervals for the
             // off-wrist sleep backstop (#500). The HR-gap proxy in the stager is the always-on guard;
             // these explicit intervals sharpen it under the FRACTIONAL rule (#504) , a session is dropped
