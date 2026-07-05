@@ -48,6 +48,20 @@ object Terms {
         R.string.terms_point_medical_head to R.string.terms_point_medical_body,
         R.string.terms_point_warranty_head to R.string.terms_point_warranty_body,
     )
+
+    /**
+     * The affirmative attestations the user must EACH tick before Accept enables (clickwrap). Kept as
+     * separate, conspicuous consents rather than one blanket box so each is a distinct, knowing
+     * acknowledgment — the load-bearing ones being the non-affiliation attestation and the liability
+     * waiver. Mirrors macOS `Terms.attestations`; the English source lives in values/strings.xml.
+     * NOTE: the exact legal phrasing should be reviewed by a solicitor before this ships publicly.
+     */
+    val attestations: List<Int> = listOf(
+        R.string.terms_attest_not_affiliated,
+        R.string.terms_attest_own_device,
+        R.string.terms_attest_asis,
+        R.string.terms_attest_liability,
+    )
 }
 
 /**
@@ -84,25 +98,31 @@ fun TermsGateScreen(onAccept: () -> Unit) {
                 }
 
                 Text(
+                    stringResource(R.string.terms_attest_head),
+                    style = NoopType.subhead, color = Palette.textSecondary,
+                )
+                Terms.attestations.forEachIndexed { idx, resId ->
+                    Row(verticalAlignment = Alignment.Top) {
+                        Checkbox(
+                            checked = checks[idx],
+                            onCheckedChange = { checks[idx] = it },
+                            colors = CheckboxDefaults.colors(checkedColor = Palette.accent),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            stringResource(resId),
+                            style = NoopType.footnote, color = Palette.textPrimary,
+                            modifier = Modifier.padding(top = 12.dp),
+                        )
+                    }
+                }
+
+                Text(
                     stringResource(R.string.terms_footer),
                     style = NoopType.footnote, color = Palette.textTertiary,
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.Top) {
-                Checkbox(
-                    checked = checked,
-                    onCheckedChange = { checked = it },
-                    colors = CheckboxDefaults.colors(checkedColor = Palette.accent),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    stringResource(R.string.terms_checkbox),
-                    style = NoopType.footnote, color = Palette.textPrimary,
-                    modifier = Modifier.padding(top = 14.dp),
-                )
-            }
             Spacer(Modifier.height(12.dp))
             Button(
                 onClick = onAccept,
