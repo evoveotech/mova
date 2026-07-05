@@ -99,6 +99,25 @@ class WhoopCsvImporterTest {
         assertEquals("2024-01-02", sleeps.daily.single().day)
     }
 
+    /**
+     * REGRESSION (v8.2.1): a REALISTIC onset-to-onset physiological_cycles row — cycle_start on the
+     * prior evening, wake the next morning — keys its DailyMetric to the WAKE day, not the onset day.
+     * Keying off cycle_start put the newest night a day early, so a fresh import with no live strap had
+     * no row under "today" and the Today screen blanked. Fails on the old cycle_start keying.
+     */
+    @Test
+    fun cyclesKeyRealOnsetToOnsetRowToWakeDay() {
+        val rows = cycles(
+            """
+            Cycle start time,Cycle end time,Cycle timezone,Recovery score %,Resting heart rate (bpm),Day strain,Sleep onset,Wake onset
+            2026-06-05 22:37:00,2026-06-06 22:40:00,UTC+01:00,73,47,8.1,2026-06-05 22:37:00,2026-06-06 07:22:00
+            """
+        )
+        assertEquals(1, rows.size)
+        // The recovery you READ on the 6th, not the evening of the 5th you fell asleep.
+        assertEquals("2026-06-06", rows.single().day)
+    }
+
     // --- Localized (Brazilian Portuguese) headers, issue #692 ---------------------------------
 
     /** Diacritic-folded pt-BR headers land on the canonical English keys (parity with Swift). */
@@ -132,7 +151,8 @@ class WhoopCsvImporterTest {
         assertEquals(80.0, r.recovery!!, 1e-9)
         assertEquals(52, r.restingHr)
         assertEquals(95.0, r.avgHrv!!, 1e-9)
-        assertEquals("2024-03-01", r.day)
+        // Keyed off wake_onset (Início da vigília 2024-03-02 06:30) = the wake day, not the onset day.
+        assertEquals("2024-03-02", r.day)
         // Day Strain 12.5 is rescaled onto NOOP's 0–100 Effort axis (×100/21).
         assertEquals(12.5 * (100.0 / 21.0), r.strain!!, 1e-9)
     }
