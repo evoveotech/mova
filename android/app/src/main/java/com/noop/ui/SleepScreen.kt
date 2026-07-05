@@ -379,11 +379,13 @@ fun SleepScreen(
                         sleepUndo = null
                         scope.launch {
                             vm.undoDeleteSleepSession(deleted)
-                            // Re-read so the restored night reappears in the ◀/▶ browse.
+                            // Re-read so the restored night reappears in the ◀/▶ browse. Same
+                            // active∪canonical union as the main loader (#814/#1008), so the undo
+                            // reload can't snap the browse back to a canonical-only night set.
                             sleeps = runCatching {
                                 val now = System.currentTimeMillis() / 1000L
-                                vm.repo.sleepSessions("my-whoop", 0L, now) +
-                                    vm.repo.sleepSessions(vm.repo.computedDeviceId("my-whoop"), 0L, now)
+                                vm.repo.sleepSessionsUnion(vm.activeStrapId, 0L, now) +
+                                    vm.repo.computedSleepSessionsUnion(vm.activeStrapId, 0L, now)
                             }.getOrDefault(sleeps)
                         }
                     },

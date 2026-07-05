@@ -321,6 +321,16 @@ public enum AnalyticsEngine {
                                   // are forwarded line-by-line. Side-effect-only; never alters the DayResult.
                                   traceSink: ((String) -> Void)? = nil) -> DayResult {
 
+        // Precompute the day's UTC bounds ONCE (#996). `dayString(ts, offsetSec:)` formats the UTC
+        // calendar day of (ts + offset) with a FIXED offset, so "== day" is exactly membership in
+        // [dayStartUtc, +86400). That turns the day-bucketing filters below — otherwise a per-sample
+        // DateFormatter over the full-day dayHr/daySteps streams (~86k 1 Hz samples each) once per
+        // analyzeDay, ×maxDays every pass — into an integer range check. Byte-identical to the
+        // formatter compare (locked by AnalyticsEngineDayBoundsTests, incl. fractional offsets).
+        let dayStartUtc = dayStartUtcSeconds(day)
+        let dayEndUtc = dayStartUtc + 86_400
+        func tsInDay(_ ts: Int) -> Bool { (ts + tzOffsetSeconds) >= dayStartUtc && (ts + tzOffsetSeconds) < dayEndUtc }
+
         // ── Sleep detection + staging ─────────────────────────────────────────
         let allSessions = SleepStager.detectSleep(hr: hr, rr: rr, resp: resp, gravity: gravity,
                                                   tzOffsetSeconds: tzOffsetSeconds, wristOff: wristOff,
