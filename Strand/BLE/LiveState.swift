@@ -453,6 +453,7 @@ public final class LiveState: ObservableObject {
         recentHrSamples.removeAll()       // Sleep readout buffers must not outlive the link (Group E)
         recentGravitySamples.removeAll()
         clearStrapRange()                 // a stale clock-drift window must not outlive the link either
+        lastFrameAtUnix = nil             // #987: a stale "last frame" freshness must not outlive it either
     }
 
     /// Cap on the in-app strap-log ring buffer. Raised from the old ~1h (200 lines) to retain a rolling
@@ -478,30 +479,6 @@ public final class LiveState: ObservableObject {
         if line.contains("session persisted"), let rows = ConnectionReadout.drainedRowsFromSummary(line) {
             TestCentre.noteDrainedRows(rows)
         }
-    }
-
-    /// The in-app log lines tagged for one test domain (for the Test Centre live readout). Read-only,
-    /// no side effects; the prefix is the same one `append(log:domain:)` writes, and redaction never
-    /// strips it (the tag is prepended before the scrub, which only touches identifiers). (Group E)
-    public func taggedTail(domain: TestDomain) -> [String] {
-        let prefix = "[\(domain.id)] "
-        return log.filter { $0.hasPrefix(prefix) }
-    }
-
-    /// The in-app log lines tagged for one test domain (for the Test Centre live readout). Read-only,
-    /// no side effects; the prefix is the same one `append(log:domain:)` writes, and redaction never
-    /// strips it (the tag is prepended before the scrub, which only touches identifiers). (Group E)
-    public func taggedTail(domain: TestDomain) -> [String] {
-        let prefix = "[\(domain.id)] "
-        return log.filter { $0.hasPrefix(prefix) }
-    }
-
-    /// The in-app log lines tagged for one test domain (for the Test Centre live readout). Read-only,
-    /// no side effects; the prefix is the same one `append(log:domain:)` writes, and redaction never
-    /// strips it (the tag is prepended before the scrub, which only touches identifiers). (Group E)
-    public func taggedTail(domain: TestDomain) -> [String] {
-        let prefix = "[\(domain.id)] "
-        return log.filter { $0.hasPrefix(prefix) }
     }
 
     /// The in-app log lines tagged for one test domain (for the Test Centre live readout). Read-only,

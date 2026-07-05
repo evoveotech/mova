@@ -328,6 +328,18 @@ struct BackfillContinuation {
     /// legitimate banks records two days ahead of the phone's clock.
     static let defaultFutureSkewSeconds = 48 * 3600
 
+    /// #1012: is the strap-reported "newest banked record" FUTURE-dated beyond the skew allowance — more
+    /// than `futureSkewSeconds` past the wall clock? The strap's clock is then almost certainly set in the
+    /// future (#928), so its range answer AND its freshly-persisted rows are untrustworthy as backlog
+    /// evidence. Pure, and shared between `shouldAutoContinue` (it gates 2a AND 2b) and the call site's
+    /// honest stop log so the two can never disagree on the reason. nil ⇒ false: an unanswered range is
+    /// UNKNOWN, not future-dated, and 2b's stale-epoch rescue (#451) still applies to it.
+    static func isFutureDatedNewest(_ strapNewestTs: Int?, wallNowUnix: Int,
+                                    futureSkewSeconds: Int = defaultFutureSkewSeconds) -> Bool {
+        guard let n = strapNewestTs else { return false }
+        return n > wallNowUnix + futureSkewSeconds
+    }
+
     /// `stillConnected`: link up + command channel usable. `strapNewestTs`: newest record the strap holds
     /// (GET_DATA_RANGE). `ourFrontierTs`: newest record WE'VE persisted (max HR ts). `wallNowUnix`: the
     /// REAL wall clock at decision time (#928 future-clock plausibility check; passed in so the predicate
@@ -349,10 +361,10 @@ struct BackfillContinuation {
         guard lastTrimAdvanced else { return false }               // 3 (don't spin on a frozen cursor)
         // #928: a strap clock set in the FUTURE makes "newest" read ahead of ANY real frontier, so 2a
         // would report backlog forever and drive up to the full cap in EMPTY offloads on every connect.
-        // A newest more than futureSkewSeconds past the wall clock is implausible: exclude it (treat the
-        // range as unknown) so only demonstrated progress (2b, real rows) can continue the drain.
-        var plausibleNewest = strapNewestTs
-        if let n = plausibleNewest, n > wallNowUnix + futureSkewSeconds { plausibleNewest = nil }
+        // A newest more than futureSkewSeconds past the wall clock is implausible: exclude it from 2a.
+        let futureDated = isFutureDatedNewest(strapNewestTs, wallNowUnix: wallNowUnix,
+                                              futureSkewSeconds: futureSkewSeconds)
+        let plausibleNewest = futureDated ? nil : strapNewestTs
         // 2a: the strap reports newer data than we hold — reliable WHEN its clock epoch is sane.
         if let newest = plausibleNewest, let frontier = ourFrontierTs, (newest - frontier) > behindGapSeconds {
             return true
@@ -1768,7 +1780,7 @@ public final class BLEManager: NSObject, ObservableObject {
                 stillConnected: stillConnected,
                 strapNewestTs: newest,
                 ourFrontierTs: frontier,
-                wallNowUnix: Int(Date().timeIntervalSince1970),   // #928: real wall clock, at decision time
+                wallNowUnix: wallNow,
                 rowsPersistedThisSession: rowsPersisted,
                 lastTrimAdvanced: trimAdvanced,
                 consecutiveCount: count) else {
