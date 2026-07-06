@@ -97,6 +97,14 @@ struct SleepView: View {
     /// the nap's own `startTs` so one popover shows at a time even with several nap rows. (C1)
     @State private var napWhyStartTs: Int?
 
+    /// WHOOP-style stage highlight: tapping a stage row under the timeline lights that stage up on the
+    /// chart and recedes the rest (tap again to clear). Display-only selection state. (ryanAtriumAi #988)
+    @State private var selectedStage: SleepStage? = nil
+
+    /// Sleeping heart-rate for the displayed night (1-min buckets), for the WHOOP-style HR chart above
+    /// the stage rows. Loaded once per night via `.task(id:)` on the stage card. (ryanAtriumAi #988)
+    @State private var nightHR: [HRBucket] = []
+
     /// The transient UNDO banner shown after a suppressing delete (#65). Non-nil for ~7 seconds: carries
     /// the snapshot needed to restore the deleted night into its ORIGINAL namespace and the window text
     /// for the message. A user-created/edited delete writes no tombstone but still offers undo (restore).
@@ -631,31 +639,31 @@ struct SleepView: View {
             ? String(localized: "\(durationText(night.timeInBed)) in bed · \(efficiencyText(night)) efficiency · stages approximate (on-device)")
             : String(localized: "\(durationText(night.timeInBed)) in bed · \(efficiencyText(night)) efficiency")
         VStack(alignment: .leading, spacing: NoopMetrics.space2) {
-            ChartCard(
-                title: "Stage breakdown",
-                subtitle: isPersisted
-                    ? String(localized: "\(durationText(night.timeInBed)) in bed · \(efficiencyText(night)) efficiency · stages approximate (on-device)")
-                    : String(localized: "\(durationText(night.timeInBed)) in bed · \(efficiencyText(night)) efficiency"),
-                trailing: durationText(s.asleep),
-                height: NoopMetrics.chartHeight,
-                tint: StrandPalette.restColor,
-                chart: {
-                    if intervals.count >= 2 {
-                        Hypnogram(intervals: intervals,
-                                  height: NoopMetrics.chartHeight,
-                                  showsStageAxis: true,
-                                  nightStart: night.onsetDate,
-                                  showsTimeAxis: true)
-                    } else {
-                        stageBar(s)
-                    }
-                },
-                footer: {
-                    // WHOOP sleep-detail stage rows: swatch + UPPERCASE stage + coloured % + bar +
-                    // right-aligned duration. Same minutes/percentages the old footer grid carried.
-                    stageBreakdownRows(s)
-                }
-            )
+            if intervals.count >= 2 {
+                // WHOOP sleep-details layout (ryanAtriumAi #988): one full-width timeline ROW per
+                // stage — hatched track = the whole night, solid segments = when that stage occurred,
+                // header carries the stage %, duration right-aligned. Tap a row to highlight that
+                // stage; the others grey out. Replaces the 4-level hypnogram, whose staircase turned
+                // fragmented on-device staging into an unreadable comb. No separate footer — the
+                // rows ARE the legend.
+                ChartCard(
+                    title: "Stage breakdown",
+                    subtitle: subtitle,
+                    height: 524,
+                    tint: StrandPalette.restColor,
+                    chart: { stageTimeline(s, intervals: intervals, night: night) }
+                )
+            } else {
+                ChartCard(
+                    title: "Stage breakdown",
+                    subtitle: subtitle,
+                    trailing: durationText(s.asleep),
+                    height: NoopMetrics.chartHeight,
+                    tint: StrandPalette.restColor,
+                    chart: { stageBar(s) },
+                    footer: { stageBreakdownRows(s) }
+                )
+            }
             // #407 — subordinate movement/restlessness trace UNDER the hypnogram, on the SAME timeline, for
             // the SAME main-night GROUP blocks the hero resolved (mergeDay's group). Shown only for a real
             // (≥2-segment) hypnogram so the strip aligns with a genuine timeline; the proportional stage-bar
