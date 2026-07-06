@@ -4975,10 +4975,9 @@ class WhoopBleClient(
                         """.trimIndent()
                     ) }
                 }
-                handler.postDelayed({
-                    // #78 hole-3: a timer in flight when the give-up trips must not fire an extra attempt.
-                    if (!intentionalDisconnect && !autoReconnectPausedForBondLoop) connect(selectedModel)
-                }, RECONNECT_DELAY_MS)
+                // #1030 (ryanbr): route through scheduleReconnect so this backoff timer is cancellable
+                // and can't tear down a link that returns before it fires.
+                scheduleReconnect(RECONNECT_DELAY_MS) { connect(selectedModel) }
                 return
             }
             val dev = lastDevice
@@ -4997,17 +4996,13 @@ class WhoopBleClient(
                 // resets on the next STATE_CONNECTED and on an explicit user Connect. (#48)
                 val directDelay = nextReconnectDelayMs()
                 log("Disconnected (status=$status); reconnecting directly in ${directDelay / 1000}s (attempt $failedReconnectAttempts)")
-                handler.postDelayed({
-                    // #78 hole-3: a timer in flight when the give-up trips must not fire an extra attempt.
-                    if (!intentionalDisconnect && !autoReconnectPausedForBondLoop) connectToDevice(dev, autoConnect = true)
-                }, directDelay)
+                // #1030 (ryanbr): cancellable backoff timer (see scheduleReconnect).
+                scheduleReconnect(directDelay) { connectToDevice(dev, autoConnect = true) }
             } else {
                 val rescanDelay = nextReconnectDelayMs()
                 log("Disconnected (status=$status); rescanning in ${rescanDelay / 1000}s (attempt $failedReconnectAttempts)")
-                handler.postDelayed({
-                    // #78 hole-3: a timer in flight when the give-up trips must not fire an extra attempt.
-                    if (!intentionalDisconnect && !autoReconnectPausedForBondLoop) connect(selectedModel)
-                }, rescanDelay)
+                // #1030 (ryanbr): cancellable backoff timer (see scheduleReconnect).
+                scheduleReconnect(rescanDelay) { connect(selectedModel) }
             }
         } else {
             log("Disconnected (intentional)")
