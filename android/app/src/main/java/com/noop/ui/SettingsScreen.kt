@@ -2014,7 +2014,10 @@ fun SettingsScreen(
                         .clip(RoundedCornerShape(10.dp))
                         .background(Palette.accent.copy(alpha = 0.10f))
                         .border(1.dp, Palette.accent.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
-                        .clickable {
+                        .clickable(
+                            interactionSource = projectHomeInteraction,
+                            indication = null,
+                        ) {
                             val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ryanbr/noop"))
                             try {
                                 context.startActivity(intent)
