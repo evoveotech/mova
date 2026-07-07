@@ -191,7 +191,24 @@ jobs:
             sed -i 's/com\.noopapp\.noop/com.evoveo.noop/g' project.yml
             sed -i 's/com\.evoveo\.noops/com.evoveo.noop/g' project.yml
             sed -i '/- "Data\/AppleDemoSeeder.swift"/d' project.yml
+            # Strip .staging from iOS-family bundle IDs (PR #27 fix — AltStore requires the
+            # production bundle ID, not .staging). Leave the macOS bundle ID and APP_GROUP_ID
+            # unchanged. The iOS app target is identified by its unique following lines
+            # (ASSETCATALOG_COMPILER_APPICON_NAME right after PRODUCT_NAME); the macOS target
+            # has PRODUCT_MODULE_NAME: Strand in between, so it won't match.
+            perl -i -0pe 's/(PRODUCT_BUNDLE_IDENTIFIER: com\.evoveo\.noop)\.staging(\n        PRODUCT_NAME: "NOOP Staging"\n        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon\n        # Ship every)/$1$2/' project.yml
+            sed -i 's/com\.evoveo\.noop\.staging\.widgets/com.evoveo.noop.widgets/g' project.yml
+            sed -i 's/com\.evoveo\.noop\.staging\.watch/com.evoveo.noop.watch/g' project.yml
+            sed -i 's/WKCompanionAppBundleIdentifier: com\.evoveo\.noop\.staging/WKCompanionAppBundleIdentifier: com.evoveo.noop/' project.yml
             echo "Updated project.yml"
+            FILES_UPDATED=$((FILES_UPDATED + 1))
+          fi
+
+          # Update altstore-source.json — the manifest must declare com.evoveo.noop (not
+          # com.noopapp.noop) so AltStore accepts the ipa whose bundle ID is com.evoveo.noop.
+          if [ -f "altstore-source.json" ]; then
+            sed -i 's/"bundleIdentifier": "com\.noopapp\.noop"/"bundleIdentifier": "com.evoveo.noop"/' altstore-source.json
+            echo "Updated altstore-source.json"
             FILES_UPDATED=$((FILES_UPDATED + 1))
           fi
           
@@ -217,7 +234,7 @@ jobs:
           fi
           
           if [ $FILES_UPDATED -gt 0 ]; then
-            git add StrandiOSShared/WidgetSnapshot.swift project.yml Packages/NoopLocalAccess/Sources/NoopLocalAccessCore/LocalAccessCore.swift Strand/Collect/RawHistoryArchive.swift Strand/Collect/StorePaths.swift
+            git add StrandiOSShared/WidgetSnapshot.swift project.yml altstore-source.json Packages/NoopLocalAccess/Sources/NoopLocalAccessCore/LocalAccessCore.swift Strand/Collect/RawHistoryArchive.swift Strand/Collect/StorePaths.swift
             git commit -m "Apply evoveo identifier changes after upstream sync [skip ci]" || true
           else
             echo "No files needed updating"
