@@ -234,8 +234,23 @@ if ($source -eq "upstream-github" -or $source -eq "upstream-noopfans") {
         # Remove Data/AppleDemoSeeder.swift line separately
         $content = Get-Content "project.yml" -Raw
         $content = $content -replace '- "Data/AppleDemoSeeder\.swift".*', ''
+        # Strip .staging from iOS-family bundle IDs (PR #27 fix — AltStore requires the production
+        # bundle ID, not .staging). Leave the macOS bundle ID and APP_GROUP_ID unchanged.
+        # iOS app target: identified by the "Ship every *.appiconset" comment that only the iOS target has.
+        $content = $content -replace '(PRODUCT_BUNDLE_IDENTIFIER: com\.evoveo\.noop)\.staging(\r?\n        PRODUCT_NAME: "NOOP Staging"\r?\n        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon\r?\n        # Ship every)', '$1$2'
+        # Widgets, watch, complications, and WKCompanion — unique patterns, safe to replace globally.
+        $content = $content -replace 'com\.evoveo\.noop\.staging\.widgets', 'com.evoveo.noop.widgets'
+        $content = $content -replace 'com\.evoveo\.noop\.staging\.watch', 'com.evoveo.noop.watch'
+        $content = $content -replace 'WKCompanionAppBundleIdentifier: com\.evoveo\.noop\.staging', 'WKCompanionAppBundleIdentifier: com.evoveo.noop'
         Set-Content "project.yml" -Value $content -NoNewline
         Write-Host "Updated project.yml" -ForegroundColor Green
+        $filesUpdated++
+    }
+
+    # Update altstore-source.json — the manifest must declare com.evoveo.noop (not com.noopapp.noop)
+    # so AltStore accepts the ipa whose bundle ID is com.evoveo.noop.
+    if (Update-FileContent "altstore-source.json" @('"bundleIdentifier": "com\.noopapp\.noop"') @('"bundleIdentifier": "com.evoveo.noop"')) {
+        Write-Host "Updated altstore-source.json" -ForegroundColor Green
         $filesUpdated++
     }
     
@@ -261,6 +276,7 @@ if ($source -eq "upstream-github" -or $source -eq "upstream-noopfans") {
         $evoveoFiles = @(
             "StrandiOSShared/WidgetSnapshot.swift",
             "project.yml",
+            "altstore-source.json",
             "Packages/NoopLocalAccess/Sources/NoopLocalAccessCore/LocalAccessCore.swift",
             "Strand/Collect/RawHistoryArchive.swift",
             "Strand/Collect/StorePaths.swift"
