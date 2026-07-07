@@ -2,6 +2,7 @@
 # This script replicates the GitHub Actions workflow for syncing upstream changes
 
 $ErrorActionPreference = "Stop"
+$env:GIT_EDITOR = "true"
 
 function Invoke-GitCommand {
     param(
@@ -10,11 +11,13 @@ function Invoke-GitCommand {
         [string]$ErrorMessage = "Git command failed"
     )
     try {
-        $output = Invoke-Expression $Command 2>&1
-        if ($LASTEXITCODE -ne 0 -and $output -match "error|fatal") {
-            Write-Host "${ErrorMessage}: $output" -ForegroundColor Red
+        $output = Invoke-Expression $Command
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "${ErrorMessage}" -ForegroundColor Red
+            if ($output) { Write-Host $output -ForegroundColor Red }
             return $false
         }
+        if ($output) { Write-Host $output }
         return $true
     } catch {
         Write-Host "${ErrorMessage}: $_" -ForegroundColor Red
@@ -36,12 +39,15 @@ function Update-FileContent {
     }
     
     $content = Get-Content $FilePath -Raw
+    $originalContent = $content
     for ($i = 0; $i -lt $Patterns.Count; $i++) {
         if ($Replacements[$i] -ne $null) {
             $content = $content -replace $Patterns[$i], $Replacements[$i]
         }
     }
-    Set-Content $FilePath -Value $content -NoNewline
+    if ($content -ne $originalContent) {
+        Set-Content $FilePath -Value $content -NoNewline
+    }
     return $true
 }
 
@@ -49,21 +55,34 @@ Write-Host "=== Sync Upstream Repository ===" -ForegroundColor Cyan
 
 # Configure Git
 Write-Host "`n[1/11] Configuring Git..." -ForegroundColor Yellow
-Invoke-GitCommand "git config user.name 'github-actions[bot]'" "Failed to configure git user.name"
-Invoke-GitCommand "git config user.email 'github-actions[bot]@users.noreply.github.com'" "Failed to configure git user.email"
+$null = Invoke-GitCommand "git config user.name 'github-actions[bot]'" "Failed to configure git user.name"
+$null = Invoke-GitCommand "git config user.email 'github-actions[bot]@users.noreply.github.com'" "Failed to configure git user.email"
 
 # Add upstream remotes
 Write-Host "`n[2/11] Adding upstream remotes..." -ForegroundColor Yellow
-Invoke-GitCommand "git remote add upstream-github https://github.com/NoopApp/noop.git" "Failed to add upstream-github remote"
-Invoke-GitCommand "git remote set-url upstream-github https://github.com/NoopApp/noop.git" "Failed to set upstream-github URL"
-Invoke-GitCommand "git remote add upstream-noopfans https://noop.fans/NoopApp/noop.git" "Failed to add upstream-noopfans remote"
-Invoke-GitCommand "git remote set-url upstream-noopfans https://noop.fans/NoopApp/noop.git" "Failed to set upstream-noopfans URL"
+$existingRemotes = git remote
+if ($existingRemotes -notcontains "upstream-github") {
+    $null = Invoke-GitCommand "git remote add upstream-github https://github.com/NoopApp/noop.git" "Failed to add upstream-github remote"
+} else {
+    $null = Invoke-GitCommand "git remote set-url upstream-github https://github.com/NoopApp/noop.git" "Failed to set upstream-github URL"
+}
+if ($existingRemotes -notcontains "upstream-noopfans") {
+    $null = Invoke-GitCommand "git remote add upstream-noopfans https://noop.fans/NoopApp/noop.git" "Failed to add upstream-noopfans remote"
+} else {
+    $null = Invoke-GitCommand "git remote set-url upstream-noopfans https://noop.fans/NoopApp/noop.git" "Failed to set upstream-noopfans URL"
+}
 
 # Fetch all remotes
 Write-Host "`n[3/11] Fetching all remotes..." -ForegroundColor Yellow
-Invoke-GitCommand "git fetch upstream-github" "Failed to fetch upstream-github"
-Invoke-GitCommand "git fetch upstream-noopfans" "Failed to fetch upstream-noopfans"
-Invoke-GitCommand "git fetch origin" "Failed to fetch origin"
+if (-not (Invoke-GitCommand "git fetch upstream-github" "Failed to fetch upstream-github")) {
+    Write-Host "Warning: Failed to fetch upstream-github" -ForegroundColor Yellow
+}
+if (-not (Invoke-GitCommand "git fetch upstream-noopfans" "Failed to fetch upstream-noopfans")) {
+    Write-Host "Warning: Failed to fetch upstream-noopfans" -ForegroundColor Yellow
+}
+if (-not (Invoke-GitCommand "git fetch origin" "Failed to fetch origin")) {
+    Write-Host "Warning: Failed to fetch origin" -ForegroundColor Yellow
+}
 
 # Compare commits between all sources
 Write-Host "`n[4/11] Comparing commits between local, upstream-github, upstream-noopfans, and origin..." -ForegroundColor Yellow
@@ -145,18 +164,20 @@ $mergeBranch = switch ($source) {
     default { "origin/main" }
 }
 
-Invoke-GitCommand "git merge $mergeBranch --allow-unrelated-histories -X theirs -m '$mergeMessage'" "Failed to merge from $source"
+$null = Invoke-GitCommand "git merge $mergeBranch --allow-unrelated-histories -X theirs -m '$mergeMessage'" "Failed to merge from $source"
 
 # Resolve conflicts
 Write-Host "`n[6/11] Resolving merge conflicts..." -ForegroundColor Yellow
-$conflictFiles = git status --short | Select-String "^UD|DU"
+$conflictFiles = git diff --name-only --diff-filter=U
 if ($conflictFiles) {
-    $conflictFiles | ForEach-Object {
-        $file = $_.Line.Split()[1]
-        Invoke-GitCommand "git checkout --theirs '$file'" "Failed to checkout --theirs for $file"
+    foreach ($file in $conflictFiles) {
+        $file = $file.Trim()
+        if ($file) {
+            Invoke-GitCommand "git checkout --theirs '$file'" "Failed to checkout --theirs for $file"
+        }
     }
     git add -A
-    Invoke-GitCommand "git commit -m '$mergeMessage'" "Failed to commit after conflict resolution"
+    $null = Invoke-GitCommand "git commit -m '$mergeMessage'" "Failed to commit after conflict resolution"
 } else {
     Write-Host "No conflicts to resolve" -ForegroundColor Green
 }
@@ -164,20 +185,35 @@ if ($conflictFiles) {
 # Pull latest from origin (only after upstream merge)
 if ($source -eq "upstream-github" -or $source -eq "upstream-noopfans") {
     Write-Host "`n[7/11] Pulling latest changes from origin..." -ForegroundColor Yellow
-    Invoke-GitCommand "git pull origin main --rebase -X theirs" "Failed to pull from origin"
+    # Stash any uncommitted changes before rebase
+    $hasStash = $false
+    $dirtyFiles = git status --porcelain
+    if ($dirtyFiles) {
+        Write-Host "Stashing uncommitted changes before rebase..." -ForegroundColor Yellow
+        $null = Invoke-GitCommand "git stash" "Failed to stash changes"
+        $hasStash = $true
+    }
+    $null = Invoke-GitCommand "git pull origin main --rebase -X theirs" "Failed to pull from origin"
 
     # Resolve rebase conflicts
     Write-Host "`n[8/11] Resolving rebase conflicts..." -ForegroundColor Yellow
-    $rebaseConflicts = git status --short | Select-String "^UD|DU"
+    $rebaseConflicts = git diff --name-only --diff-filter=U
     if ($rebaseConflicts) {
-        $rebaseConflicts | ForEach-Object {
-            $file = $_.Line.Split()[1]
-            Invoke-GitCommand "git checkout --theirs '$file'" "Failed to checkout --theirs for $file during rebase"
+        foreach ($file in $rebaseConflicts) {
+            $file = $file.Trim()
+            if ($file) {
+                Invoke-GitCommand "git checkout --theirs '$file'" "Failed to checkout --theirs for $file during rebase"
+            }
         }
         git add -A
-        Invoke-GitCommand "git rebase --continue" "Failed to continue rebase"
+        $null = Invoke-GitCommand "git rebase --continue" "Failed to continue rebase"
     } else {
         Write-Host "No rebase conflicts to resolve" -ForegroundColor Green
+    }
+    # Restore stashed changes
+    if ($hasStash) {
+        Write-Host "Restoring stashed changes..." -ForegroundColor Yellow
+        $null = Invoke-GitCommand "git stash pop" "Failed to pop stash"
     }
 }
 
@@ -222,8 +258,23 @@ if ($source -eq "upstream-github" -or $source -eq "upstream-noopfans") {
     }
     
     if ($filesUpdated -gt 0) {
-        git add StrandiOSShared/WidgetSnapshot.swift project.yml Packages/NoopLocalAccess/Sources/NoopLocalAccessCore/LocalAccessCore.swift Strand/Collect/RawHistoryArchive.swift Strand/Collect/StorePaths.swift
-        Invoke-GitCommand "git commit -m 'Apply evoveo identifier changes after upstream sync [skip ci]'" "Failed to commit evoveo identifier changes"
+        $evoveoFiles = @(
+            "StrandiOSShared/WidgetSnapshot.swift",
+            "project.yml",
+            "Packages/NoopLocalAccess/Sources/NoopLocalAccessCore/LocalAccessCore.swift",
+            "Strand/Collect/RawHistoryArchive.swift",
+            "Strand/Collect/StorePaths.swift"
+        )
+        $existingFiles = $evoveoFiles | Where-Object { Test-Path $_ }
+        if ($existingFiles) {
+            git add $existingFiles
+        }
+        $stagedChanges = git diff --cached --name-only
+        if ($stagedChanges) {
+            $null = Invoke-GitCommand "git commit -m 'Apply evoveo identifier changes after upstream sync [skip ci]'" "Failed to commit evoveo identifier changes"
+        } else {
+            Write-Host "No changes to commit after evoveo identifier updates" -ForegroundColor Yellow
+        }
     } else {
         Write-Host "No files needed updating" -ForegroundColor Yellow
     }
