@@ -3429,7 +3429,11 @@ class WhoopBleClient(
                 // 5·MG fw_version via GET_HELLO) → surface it on the Devices card. Keyed on the parsed
                 // field's presence (not resp_cmd), so it works for either family. Stable per connection.
                 (parsed.parsed["fw_version"] as? String ?: parsed.parsed["fw_harvard"] as? String)?.let { fw ->
-                    if (_state.value.strapFirmware != fw) _state.value = _state.value.copy(strapFirmware = fw)
+                    if (_state.value.strapFirmware != fw) {
+                        _state.update { it.copy(strapFirmware = fw) }
+                        // Persist so the debug export can name the firmware offline (state clears on disconnect).
+                        runCatching { NoopPrefs.setLastFirmware(context, fw) }
+                    }
                 }
                 val respCmd = parsed.parsed["resp_cmd"] as? String
                 val result = parsed.parsed["result"] as? String
