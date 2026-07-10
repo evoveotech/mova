@@ -36,6 +36,7 @@ import com.noop.data.DailyMetric
 import com.noop.data.HrSample
 import com.noop.data.WhoopRepository
 import com.noop.data.WorkoutRow
+import com.noop.ingest.ActivityFileImporter
 import com.noop.ingest.HealthConnectImporter
 import com.noop.ingest.HealthConnectWriter
 import com.noop.ingest.LiftingImporter
@@ -815,6 +816,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                                     .active(com.noop.testcentre.TestDomain.WORKOUTS))
                                 { line -> ble.externalLog(line, com.noop.testcentre.TestDomain.WORKOUTS) }
                             else null,
+                        // HRV & Autonomic test mode (#141): when on, route the nightly per-window RMSSD (by
+                        // sleep stage) + the whole-night/deep-only/last-SWS summary to the .hrv-tagged strap
+                        // log, so an "HRV reads high vs WHOOP" report shows which stages lift the average.
+                        hrvTraceSink =
+                            if (com.noop.testcentre.TestCentre.from(appContext)
+                                    .active(com.noop.testcentre.TestDomain.HRV))
+                                { line -> ble.externalLog(line, com.noop.testcentre.TestDomain.HRV) }
+                            else null,
+                        // #141: nightly HRV over deep-sleep windows only when the user picked WHOOP-style.
+                        deepHrvWindow = UnitPrefs.hrvWindow(appContext) == HrvWindow.DEEP_SLEEP,
                     )
                     // analyzeRecent now hops to Dispatchers.Default; a scope cancellation surfaces as a
                     // CancellationException that runCatching would otherwise swallow, breaking the loop's
@@ -1273,21 +1284,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun loadWorkouts() {
         viewModelScope.launch {
             val now = System.currentTimeMillis() / 1000
-            val whoop = repository.workouts(deviceId, 0L, now)
+            // #28: read across the strap-id + "my-whoop" union (like HR/sleep), so a re-added/newly-paired
+            // strap whose workouts live under "my-whoop" isn't shown an empty Workouts screen.
+            val whoop = repository.workoutsUnion(deviceId, 0L, now)
             val apple = repository.workouts("apple-health", 0L, now) +
                 repository.workouts("health-connect", 0L, now)
-            val detected = repository.workouts(repository.computedDeviceId(deviceId), 0L, now)
+            val detected = repository.detectedWorkoutsUnion(deviceId, 0L, now)
             // Imported lifting sessions (Hevy / Liftosaur) carry a volume-load note but no HR — they're
             // a strength-volume estimate, not cardio. Kept OUT of the strap HR-fill below so we never
             // fabricate a heart rate the lift never measured.
             val lifting = repository.workouts(LiftingImporter.SOURCE_ID, 0L, now)
+            // #29: imported activity FILES (FIT / GPX / TCX) live under their own "activity-file" source, so
+            // without reading it a successful file import never appears in the Workouts list (Data Sources
+            // counts it, the load didn't). They're cardio (often GPS + HR), so they go through the strap
+            // HR-fill below like the imported Apple sessions — a GPX with no HR borrows the strap's, while a
+            // FIT that already carries HR is untouched (fill only fills nulls).
+            val activityFiles = repository.workouts(ActivityFileImporter.SOURCE_ID, 0L, now)
             val markers = repository.dismissedDetected(deviceId)
             // Fill imported sessions' missing HR from strap samples (#77), same as before; detected /
             // manual rows already carry their own HR so they pass through unchanged. #961: also backfill a
             // strap-native row's Effort (strain) from the strap trace when it's null, so a live/manual
             // session that ended with sparse HR can't show a blank Effort while the day total counted it.
             val filled = repository.fillWorkoutHrFromStrap(
-                (whoop + apple + detected),
+                (whoop + apple + detected + activityFiles),
                 strainMaxHR = profileStore.hrMax.toDouble(),
                 strainSex = profileStore.sex,
             )
@@ -1716,6 +1735,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * when the strap isn't ready or a session is already running. Progress is unknowable from the
      * protocol, so the UI shows an indeterminate indicator + live.syncChunksThisSession, never a percent. */
     fun syncNow() = ble.syncNow()
+
+    /** Force an immediate Fitness Age recompute from stored history , the not-ready card's refresh button.
+     *  Light (no raw-HR rescoring), so it returns fast and works even when the strap is offline. Applies the
+     *  SAME gate as the recompute pass (IntelligenceEngine.fitnessAgeRows). Calls back on the main thread
+     *  with whether a value landed, so the card can re-read + confirm. */
+    fun refreshFitnessAgeNow(onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val wrote = runCatching {
+                IntelligenceEngine.recomputeFitnessAgeOnly(repository, currentProfile(), deviceId)
+            }.getOrDefault(false)
+            onResult(wrote)
+        }
+    }
 
     // --- Smart alarm (persisted; arms the strap's firmware alarm). Port of macOS BehaviorStore +
     // AppModel.applySmartAlarm. The previous Android UI was a non-persisted mock-up (issue #51).

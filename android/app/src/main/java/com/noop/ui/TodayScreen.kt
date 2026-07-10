@@ -156,7 +156,15 @@ import kotlin.math.roundToInt
  *  iOS card ids so an export/import round-trips. */
 private const val CARD_SCORES_BUILDING = "scoresBuilding"
 private const val CARD_NEW_HERE = "newHere"
+// #827: the "Building your baseline, N more nights" calibrating note is dismissible-into-the-inbox like
+// the other Today info-cards, so a returning user who has read it once isn't nagged with it every day
+// through the multi-night calibration window. Same id on both platforms so it round-trips an export/import.
 private const val CARD_CALIBRATING = "calibratingBaseline"
+// The "Latest sleep · <date>" / "Last night · <date>" carry-over note (ScoreState.CarriedLastNight). iOS
+// has nothing in this slot, so on Android it's dismissible-into-the-inbox like the other Today info-cards:
+// a small × tucks it into Updates (restorable), so it never sits permanently between the header and the
+// hero throwing off the compact liquid look. Local-only id (iOS has no twin), matching the dismiss plumbing.
+private const val CARD_CARRIED_SLEEP = "carriedSleep"
 
 /** #860 item 1: process-lifetime guard for the launch snap-to-today. `selectedDayOffset` is rememberSaveable
  *  so a tab-away keeps the user's chosen day (#614/#739). The same persistence, however, rides the
@@ -541,8 +549,14 @@ fun TodayScreen(
     var newHereDismissed by remember {
         mutableStateOf(TodayCardDismissal.isDismissed(context, CARD_NEW_HERE))
     }
+    // #827: the calibrating note's own dismissed flag, read once from the same shared store.
     var calibratingDismissed by remember {
         mutableStateOf(TodayCardDismissal.isDismissed(context, CARD_CALIBRATING))
+    }
+    // The carried "Latest sleep · <date>" note's dismissed flag (iOS has no such card; on Android it's
+    // dismissible so it doesn't sit permanently above the hero and break the compact look). Read once.
+    var carriedSleepDismissed by remember {
+        mutableStateOf(TodayCardDismissal.isDismissed(context, CARD_CARRIED_SLEEP))
     }
     // Dismiss a Today info-card INTO the inbox: persist its flag, hide it, and post a restorable
     // `.dismissedCard` update carrying the card id. Mirrors the iOS `dismissTodayCard`.
@@ -552,6 +566,7 @@ fun TodayScreen(
             CARD_SCORES_BUILDING -> scoresBuildingDismissed = true
             CARD_NEW_HERE -> newHereDismissed = true
             CARD_CALIBRATING -> calibratingDismissed = true
+            CARD_CARRIED_SLEEP -> carriedSleepDismissed = true
         }
         updateStore?.post(
             UpdateItem(
@@ -572,6 +587,7 @@ fun TodayScreen(
                 CARD_SCORES_BUILDING -> scoresBuildingDismissed = false
                 CARD_NEW_HERE -> newHereDismissed = false
                 CARD_CALIBRATING -> calibratingDismissed = false
+                CARD_CARRIED_SLEEP -> carriedSleepDismissed = false
             }
             updateStore.restoreRequest = null
         }
@@ -1019,17 +1035,35 @@ fun TodayScreen(
             // do. "Calibrating" (N more nights, no fake number), "Last night · <date>" (#802 carry-over)
             // or "Needs the strap" (no data overnight). The carried Charge now draws a dimmed filled ring on
             // the hero with NO in-ring caption, so its "Last night ..." note renders BELOW the rings here,
-            // matching iOS explainedScoreNote. CarriedLastNight + NeedsStrap always show (one-off / today-
-            // blocking, not recurring nags); the Calibrating note is dismissible-and-remembered just below.
-            // Today only; never a fabricated value.
-            if (selectedDayOffset == 0 &&
-                (scoreState is ScoreState.CarriedLastNight || scoreState is ScoreState.NeedsStrap)
-            ) {
+            // matching iOS explainedScoreNote. Today only; never a fabricated value.
+            //
+            // #827: NeedsStrap ALWAYS shows (a today-blocking state, not a recurring nag).
+            if (selectedDayOffset == 0 && scoreState is ScoreState.NeedsStrap) {
                 ScoreStateNote(scoreState)
             }
-            // The calibrating "Building your baseline … N more nights …" note is dismissible-and-remembered
-            // (into the Updates inbox, restorable) like the neighbouring "scores are building" card, so a
-            // returning user who's read it once isn't shown it every day through the calibration window.
+            // The carried "Latest sleep · <date>" / "Last night · <date>" note. iOS has NOTHING in this slot,
+            // and the maintainer flagged it as breaking the compact liquid look sitting permanently above the
+            // hero. So on Android it's dismissible-into-the-inbox (restorable) like the calibrating note: a
+            // small × tucks it into Updates so it isn't a fixed fixture between the header and the hero.
+            if (selectedDayOffset == 0 && scoreState is ScoreState.CarriedLastNight && !carriedSleepDismissed) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    ScoreStateNote(scoreState)
+                    if (updateStore != null) {
+                        TodayCardDismissButton(
+                            modifier = Modifier.align(Alignment.TopEnd),
+                            onClick = {
+                                dismissTodayCard(
+                                    CARD_CARRIED_SLEEP,
+                                    scoreState.title,
+                                    scoreState.detail,
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+            // #827: the dismissible calibrating note. Hidden once dismissed into the inbox; a "Restore to
+            // Today" tap there flips calibratingDismissed back via the shared restore path above.
             if (selectedDayOffset == 0 && scoreState is ScoreState.Calibrating && !calibratingDismissed) {
                 Box(modifier = Modifier.fillMaxWidth()) {
                     ScoreStateNote(scoreState)
@@ -2294,7 +2328,10 @@ private fun HeroRingColumn(
                     .size(14.dp)
                     .alpha(0f),
             )
-            Text(domain.label.uppercase(), style = NoopType.overline, color = Palette.textSecondary)
+            // #74: never wrap the hero label onto a second line — at a larger font/screen-zoom (Samsung
+            // One UI defaults) "REST" could wrap, growing the whole hero card. One line, ellipsis if forced.
+            Text(domain.label.uppercase(), style = NoopType.overline, color = Palette.textSecondary,
+                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = "How ${domain.label} is calculated",
@@ -2331,6 +2368,8 @@ private fun HeroSourcePill(text: String) {
         text = text.uppercase(),
         style = NoopType.overline.copy(fontSize = 8.5.sp, letterSpacing = 1.2.sp),
         color = Palette.textSecondary,
+        maxLines = 1,                          // #74: source pill stays on one line
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier
             .clip(shape)
             .background(Color.White.copy(alpha = 0.05f))

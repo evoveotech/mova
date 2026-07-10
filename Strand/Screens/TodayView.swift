@@ -148,7 +148,12 @@ private struct ActiveWorkoutIndicatorCard: View {
 /// rewritten `activeWorkout`) re-renders ONLY this card, never the whole Today dashboard, the same
 /// leaf-isolation pattern the file documents for the live status/sync rows. Renders nothing when no workout
 /// is active, so the card auto-appears/clears purely off `AppModel.activeWorkout`.
-private struct ActiveWorkoutIndicatorSection: View {
+///
+/// Non-private so the liquid Home (`LiquidTodayView`) renders the SAME leaf — the liquid rewrite dropped this
+/// indicator (#105), and sharing one implementation keeps the two Today screens (and Android's
+/// `WorkoutInProgressCard`) from drifting. It carries its own `app`/`router` environment objects, so a caller
+/// only needs to place `ActiveWorkoutIndicatorSection()` in its body.
+struct ActiveWorkoutIndicatorSection: View {
     @EnvironmentObject var app: AppModel
     @EnvironmentObject var router: NavRouter
 
@@ -1510,7 +1515,7 @@ struct TodayView: View {
                         HStack(spacing: 10) {
                             Circle().fill(readinessColor(r.level)).frame(width: 10, height: 10)
                                 .accessibilityHidden(true)
-                            Text(r.headline).font(StrandFont.headline)
+                            Text(LocalizedStringKey(r.headline)).font(StrandFont.headline)
                                 .foregroundStyle(StrandPalette.textPrimary)
                                 .accessibilityLabel("Readiness: \(levelWord(r.level)). \(r.headline)")
                             Spacer()
@@ -1521,7 +1526,7 @@ struct TodayView: View {
                                     .help("Acute (7-day) vs chronic (28-day) training load. 0.8-1.3 is the sweet spot.")
                             }
                         }
-                        Text(r.summary).font(StrandFont.subhead)
+                        Text(LocalizedStringKey(r.summary)).font(StrandFont.subhead)
                             .foregroundStyle(StrandPalette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                         if !r.signals.isEmpty {
@@ -1537,7 +1542,7 @@ struct TodayView: View {
                                         .padding(.top, 4)
                                         .accessibilityHidden(true)
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text(s.label).font(StrandFont.caption)
+                                        Text(LocalizedStringKey(s.label)).font(StrandFont.caption)
                                             .foregroundStyle(StrandPalette.textSecondary)
                                         if let evidence = s.evidence {
                                             Text(evidence).font(StrandFont.captionNumber)
@@ -1547,13 +1552,13 @@ struct TodayView: View {
                                         }
                                     }
                                         .frame(width: 104, alignment: .leading)
-                                    Text(s.detail).font(StrandFont.caption)
+                                    Text(LocalizedStringKey(s.detail)).font(StrandFont.caption)
                                         .foregroundStyle(StrandPalette.textTertiary)
                                         .fixedSize(horizontal: false, vertical: true)
                                     Spacer(minLength: 0)
                                 }
                                 .accessibilityElement(children: .ignore)
-                                .accessibilityLabel("\(s.label), \(flagWord(s.flag)): \(s.detail)")
+                                .accessibilityLabel(Text("\(Text(LocalizedStringKey(s.label))), \(flagWord(s.flag)): \(Text(LocalizedStringKey(s.detail)))"))
                             }
                         }
                     }
@@ -4016,15 +4021,20 @@ struct TodayView: View {
         }
     }
 
-    private var dateLine: String {
+    // #perf: fixed-locale (en_US_POSIX), hoisted to static so the ~1 Hz Today body doesn't allocate a
+    // DateFormatter every render. Behaviour-identical — the format + locale are pinned.
+    private static let dateLineFmt: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "EEEE, d MMMM"
+        return f
+    }()
+    private var dateLine: String {
         // The selected day's date when navigated; today's banked-row date (or today) at offset 0.
         if selectedDayOffset == 0, let day = repo.today?.day, let date = Self.dayParser.date(from: day) {
-            return f.string(from: date)
+            return Self.dateLineFmt.string(from: date)
         }
-        return f.string(from: selectedLogicalDay)
+        return Self.dateLineFmt.string(from: selectedLogicalDay)
     }
 
     /// Hero title that names the selected day, "Today's"/"Yesterday's"/"Day's" Synthesis.
@@ -4162,12 +4172,17 @@ struct TodayView: View {
 
     /// "d MMM · HH:mm–HH:mm", start-only when the row has no real end (#157). The "· N bpm"
     /// segment was dropped: the StatTile caption is lineLimit(1) and date + range + bpm clips,     /// avg HR remains on the Workouts screen.
-    private func workoutCaption(_ w: WorkoutRow) -> String {
+    // #perf: fixed-locale (en_US_POSIX), hoisted to static so a workout list doesn't allocate a
+    // DateFormatter per row per render. Behaviour-identical — format + locale pinned. (mirrors `hrTimeFmt`)
+    private static let workoutDateFmt: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "d MMM"
+        return f
+    }()
+    private func workoutCaption(_ w: WorkoutRow) -> String {
         let start = Date(timeIntervalSince1970: TimeInterval(w.startTs))
-        let date = f.string(from: start)
+        let date = Self.workoutDateFmt.string(from: start)
         guard w.endTs > w.startTs else { return "\(date) · \(Self.hrTimeFmt.string(from: start))" }
         let end = Date(timeIntervalSince1970: TimeInterval(w.endTs))
         return "\(date) · \(Self.hrTimeFmt.string(from: start))-\(Self.hrTimeFmt.string(from: end))"

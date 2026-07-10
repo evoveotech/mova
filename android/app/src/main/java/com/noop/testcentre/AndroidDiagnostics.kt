@@ -42,6 +42,20 @@ object AndroidDiagnostics {
             add("Firmware:    ${com.noop.ui.NoopPrefs.lastFirmware(context) ?: "unknown (connect to record)"}")
             val syncSec = com.noop.ui.NoopPrefs.lastSyncAt(context)
             add("Last sync:   ${if (syncSec > 0L) relTime(System.currentTimeMillis() - syncSec * 1000L) else "never"}")
+            // #57: write-health. "Last sync" fires even on an empty/failed offload, so distinguish "rows
+            // actually landed" from "an offload STALLED on a persist failure" (history won't persist —
+            // usually a backup restored without an app restart, the closed-DB class).
+            val p = com.noop.ui.NoopPrefs.of(context)
+            val okAt = p.getLong("sync.lastWriteOkAt", 0L)
+            val stalledAt = p.getLong("sync.lastWriteStalledAt", 0L)
+            val restoreAt = p.getLong("backup.lastRestoreAt", 0L)
+            val now = System.currentTimeMillis()
+            add("Data write:  ${if (okAt > 0L) "rows last landed ${relTime(now - okAt * 1000L)}" else "no rows ever persisted"}")
+            if (stalledAt > 0L && stalledAt >= okAt) {
+                add("             ⚠ history NOT persisting — last offload STALLED ${relTime(now - stalledAt * 1000L)} " +
+                    "(if you restored a backup, fully restart the app — #57)")
+            }
+            if (restoreAt > 0L) add("Last restore: ${relTime(now - restoreAt * 1000L)}")
             add("Timezone:    ${tzLine()}")
             val repo = com.noop.data.WhoopRepository.from(context)
             val days = repo.days("my-whoop")
@@ -92,11 +106,121 @@ object AndroidDiagnostics {
         }.onFailure { add("(funnels unavailable: ${it.message})") }
     }
 
+    /** Workout & imported-activity source breakdown. The "counted but not shown" bug class (#28: strap
+     *  workouts banked under "my-whoop" while the load queried the active strap id; #29: "activity-file"
+     *  imports the load path never read) is invisible in a strap log without this. Surfaces the RESOLVED
+     *  active deviceId + a per-source STORED workout count + the most-recent workout, so a report reveals
+     *  WHERE workouts live vs what the Workouts screen loads. Best-effort. */
+    suspend fun workoutSourceLines(context: Context): List<String> = buildList {
+        add("─".repeat(40))
+        add("Workouts by source")
+        runCatching {
+            val repo = com.noop.data.WhoopRepository.from(context)
+            val now = System.currentTimeMillis() / 1000
+            val active = runCatching {
+                (context.applicationContext as com.noop.NoopApplication).activeDeviceId
+            }.getOrNull() ?: "unknown"
+            add("Active deviceId: $active" + if (active == "my-whoop") "" else "  (imports + spine under my-whoop)")
+            // Per-source STORED counts; ids de-duped so a single-WHOOP install (active == my-whoop) lists once.
+            val ids = listOf(active, "my-whoop", "$active-noop", "my-whoop-noop",
+                "activity-file", "lifting", "apple-health", "health-connect").distinct()
+            val perSource = ids.map { it to repo.workouts(it, 0L, now) }
+            add("Stored: " + perSource.joinToString("  ") { "${it.first}=${it.second.size}" })
+            val latest = perSource.flatMap { it.second }.maxByOrNull { it.startTs }
+            add(if (latest != null) "Latest: ${dayStamp(latest.startTs)} · ${latest.sport} (${latest.source})" else "Latest: none")
+        }.onFailure { add("(workout sources unavailable: ${it.message})") }
+    }
+
+    /** Daily-data source breakdown + on-device volume. The active-strap↔"my-whoop" id mismatch strands
+     *  DAYS / steps / sleep / recovery the same way it strands workouts (#28), so a "no data / no steps /
+     *  0% REM" report needs the same reconciliation: per-source day counts, which metrics are actually
+     *  populated over the recent week, and the raw-row footprint. Best-effort. */
+    suspend fun dailyDataLines(context: Context): List<String> = buildList {
+        add("─".repeat(40))
+        add("Daily data by source")
+        runCatching {
+            val repo = com.noop.data.WhoopRepository.from(context)
+            val active = runCatching {
+                (context.applicationContext as com.noop.NoopApplication).activeDeviceId
+            }.getOrNull() ?: "unknown"
+            val ids = listOf(active, "my-whoop", "$active-noop", "my-whoop-noop",
+                "apple-health", "health-connect").distinct()
+            val dayCounts = ids.map { it to repo.days(it).size }
+            add("Days: " + dayCounts.joinToString("  ") { "${it.first}=${it.second}" })
+            // Which metrics are actually populated over the recent week on the imported spine.
+            val recent = repo.days("my-whoop").takeLast(7)
+            if (recent.isNotEmpty()) {
+                val n = recent.size
+                add("Recent ${n}d (my-whoop): " +
+                    "sleep=${recent.count { (it.totalSleepMin ?: 0.0) > 0 }}/$n  " +
+                    "recovery=${recent.count { it.recovery != null }}/$n  " +
+                    "steps=${recent.count { it.steps != null }}/$n  " +
+                    "kcal=${recent.count { it.activeKcalEst != null }}/$n")
+            } else add("Recent: no day rows")
+            val dv = repo.dataVolumeSnapshot(active)
+            add("Volume: rawRows=${dv.dbRows}  importedDays=${dv.importedDays}  workouts=${dv.workouts}")
+        }.onFailure { add("(daily data unavailable: ${it.message})") }
+    }
+
+    /** Alarm state for the debug export: the configured wake + the last arm's sent-vs-strap-reports (#34), so
+     *  a "didn't buzz" report shows whether the strap accepted the time. Reads persisted prefs (written by
+     *  WhoopBleClient.armStrapAlarm + the GET_ALARM_TIME readback). Best-effort. */
+    fun alarmLines(context: Context): List<String> = buildList {
+        add("─".repeat(40))
+        add("Alarm")
+        runCatching {
+            val p = com.noop.ui.NoopPrefs.of(context)
+            val on = com.noop.ui.NoopPrefs.smartAlarmEnabled(context)
+            val mins = com.noop.ui.NoopPrefs.smartAlarmMinutes(context)
+            add("Enabled: ${if (on) "yes" else "no"} · set ${"%02d:%02d".format(mins / 60, mins % 60)}")
+            // #3: model + the 5/MG experimental gate (a 5/MG firmware alarm is NOT armed unless it's on).
+            if (com.noop.ui.NoopPrefs.lastDevice(context)?.second == com.noop.ble.WhoopModel.WHOOP5_MG) {
+                val exp = com.noop.ble.PuffinExperiment.from(context).isEnabled
+                add("Model: WHOOP 5.0/MG · experimental: ${if (exp) "on" else "off → firmware alarm NOT armed"}")
+            } else {
+                add("Model: WHOOP 4.0")
+            }
+            // #4: strap clock health — a reset/stale OR future-dated clock (the #34 / #928 causes) breaks
+            // the alarm even when armed.
+            val newest = p.getLong("strap.newestRecordTs", 0L)
+            if (newest > 0L) {
+                val behind = System.currentTimeMillis() / 1000L - newest
+                add(when {
+                    behind > 3 * 86400L -> "Strap clock: ${behind / 86400L}d behind wall (reset/stale — alarm unreliable)"
+                    behind < -3 * 86400L -> "Strap clock: ${-behind / 86400L}d AHEAD of wall (future-dated — alarm unreliable)"
+                    else -> "Strap clock: OK"
+                })
+            }
+            val sent = p.getLong("alarm.lastArmSentEpoch", 0L)
+            if (sent > 0L) {
+                val at = p.getLong("alarm.lastArmAt", 0L)
+                var line = "Last arm: sent ${alarmStamp(sent)}"
+                if (at > 0L) line += " · ${relTime(System.currentTimeMillis() - at)}"
+                if (!p.getBoolean("alarm.lastArmConnected", false)) line += " · strap NOT connected (queued)"
+                add(line)
+                val reported = p.getLong("alarm.lastReportedEpoch", 0L)
+                if (reported > 0L) {
+                    val mismatch = kotlin.math.abs(reported - sent) > 120
+                    add("Strap reports: ${alarmStamp(reported)}" +
+                        if (mismatch) "  ⚠️ MISMATCH — strap didn't accept the time" else "  ✓ matches")
+                } else add("Strap reports: (no readback)")
+            } else add("Last arm: never")
+            // #1: did the strap actually fire? (STRAP_DRIVEN_ALARM_EXECUTED)
+            val firedAt = p.getLong("alarm.lastFiredAt", 0L)
+            add(if (firedAt > 0L) "Last fired: ${relTime(System.currentTimeMillis() - firedAt)}" else "Last fired: never observed")
+        }.onFailure { add("(alarm state unavailable: ${it.message})") }
+    }
+
+    private fun alarmStamp(epochSec: Long): String = runCatching {
+        java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(epochSec * 1000L)
+    }.getOrDefault("?")
+
     /** The DB/prefs-backed diagnostic lines appended to the export header. Suspends (reads the local store);
      *  guarded per-section so it never throws into the export. */
     suspend fun dynamicLines(context: Context): List<String> =
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            strapAndDataLines(context) + funnelLines(context)
+            strapAndDataLines(context) + funnelLines(context) + workoutSourceLines(context) +
+                dailyDataLines(context) + alarmLines(context)
         }
 
     /** "3h 12m ago" style relative stamp for a positive age in ms. */

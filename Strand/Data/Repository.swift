@@ -958,13 +958,10 @@ final class Repository: ObservableObject {
     /// A start with no stored series is omitted from the result (its key is absent).
     func sessionMotions(starts: [Int]) async -> [Int: [Double]] {
         guard !starts.isEmpty, let store = await ensureStore() else { return [:] }
-        var out: [Int: [Double]] = [:]
-        for start in starts {
-            if let m = try? await store.sessionMotion(deviceId: computedDeviceId, sessionStart: start), !m.isEmpty {
-                out[start] = m
-            }
-        }
-        return out
+        // One batched read keyed by startTs, not a single-row SELECT per session start. The store's
+        // batched accessor keeps the exact contract of the old loop: starts with no (or an empty) series
+        // are omitted from the result.
+        return (try? await store.sessionMotions(deviceId: computedDeviceId, sessionStarts: starts)) ?? [:]
     }
 
     /// The user's learned habitual midsleep (local time-of-day seconds), or nil under
@@ -1931,6 +1928,10 @@ final class Repository: ObservableObject {
         rows += (try? await store.workouts(deviceId: "apple-health", from: lo, to: hi, limit: 5000)) ?? []
         // Imported lifting sessions (Hevy / Liftosaur) live under their own "lifting" source.
         rows += (try? await store.workouts(deviceId: "lifting", from: lo, to: hi, limit: 5000)) ?? []
+        // #29: imported activity FILES (FIT / GPX / TCX) live under their own "activity-file" source — read
+        // them too, or a successful file import never appears in the Workouts list (Data Sources counts it,
+        // the load didn't). HR is reconciled from the strap trace at the end like every other row.
+        rows += (try? await store.workouts(deviceId: "activity-file", from: lo, to: hi, limit: 5000)) ?? []
         rows = Self.dedupWorkoutsByNaturalKey(rows)
         let spans = WorkoutSource.parseDismissedSpans(dismissedDetectedSpans)
         // #687: collapse the SAME activity tracked live under the strap AND imported from Health Connect /
@@ -2492,7 +2493,11 @@ private extension DailyMetric {
             skinTempDevC: skinTempDevC ?? fallback.skinTempDevC,
             respRateBpm: respRateBpm ?? fallback.respRateBpm,
             steps: steps ?? fallback.steps,
-            activeKcalEst: activeKcalEst ?? fallback.activeKcalEst
+            activeKcalEst: activeKcalEst ?? fallback.activeKcalEst,
+            // Raw SpO2 is on-device only (imports never carry it), so the imported row's nil is
+            // backfilled from the computed fallback — otherwise the nightly means would be lost. (#93)
+            spo2Red: spo2Red ?? fallback.spo2Red,
+            spo2Ir: spo2Ir ?? fallback.spo2Ir
         )
     }
 
@@ -2518,7 +2523,9 @@ private extension DailyMetric {
             skinTempDevC: skinTempDevC,
             respRateBpm: respRateBpm,
             steps: steps,
-            activeKcalEst: activeKcalEst
+            activeKcalEst: activeKcalEst,
+            spo2Red: spo2Red,   // non-sleep field: preserved as-is (#93)
+            spo2Ir: spo2Ir
         )
     }
 }

@@ -115,10 +115,10 @@ data class LiveState(
      *  [withRRIntervals]; emptied by [clearedBiometrics]. Twin of macOS LiveState.rrRecent (PR#191). */
     val rrRecent: List<Int> = emptyList(),
     val batteryPct: Double? = null,
-    /** Strap firmware version from the connect handshake (4.0 `fw_harvard` a.b.c.d via REPORT_VERSION_INFO /
-     *  5·MG `fw_version` e.g. 50.38.1.0 via GET_HELLO), surfaced on the Devices card. null until the
-     *  response decodes. The Swift WhoopProtocol decodes the same fields (PostHooks/Interpreter); this
-     *  wires send → state → UI on Android. */
+    /** Strap firmware version captured during the connect handshake: WHOOP 4.0 reports `fw_harvard`
+     *  (a.b.c.d) via REPORT_VERSION_INFO, WHOOP 5/MG reports `fw_version` via GET_HELLO. Shown on the
+     *  Devices card. Null until the handshake response decodes. The Swift WhoopProtocol decodes the
+     *  same fields; this is the Android send → state → UI wiring. */
     val strapFirmware: String? = null,
     /** Charging flag from BATTERY_LEVEL events — wire observation: u8 bit0 (4.0 @26 / 5.0 @30,
      *  ~every 8 min on captured links). Flag only; battery % keeps its family source (#77).
@@ -201,7 +201,8 @@ data class LiveState(
     /** Blank all live biometric readouts (HR + R-R + the rolling buffer) so a stale heart rate or R-R
      *  strip can't outlive the link. Applied on disconnect alongside the charging/bond clears. Twin of
      *  macOS LiveState.clearBiometrics (PR#191). */
-    fun clearedBiometrics(): LiveState = copy(heartRate = null, rr = emptyList(), rrRecent = emptyList())
+    fun clearedBiometrics(): LiveState = copy(heartRate = null, rr = emptyList(), rrRecent = emptyList(),
+                                              streamingLiveHR = false)   // #56: a dropped link is no longer streaming
 }
 
 /**
@@ -1027,7 +1028,13 @@ class WhoopBleClient(
     fun publishExternalLiveHr(hr: Int, rr: List<Int>) {
         if (rr.isNotEmpty()) _state.update { it.withRRIntervals(rr) }
         if (hr in 30..220) {
-            _state.update { it.copy(heartRate = hr, connected = true) }
+            // #56: a non-WHOOP source (the Oura ring, an FTMS machine, a generic HR strap) is actively
+            // streaming live HR. Set streamingLiveHR so the Live console reads it as a trusted stream
+            // instead of "connecting / not trusted" — this seam is invoked ONLY when WHOOP's own BLE is
+            // paused, so it never sets the flag for a WHOOP. `bonded` stays false (no encrypted bond), so
+            // the buzz/alarm/HRV feature gates keep keying off the WHOOP bond. Twin of iOS OuraLiveSource
+            // → LiveState.streamingLiveHR (PR #56).
+            _state.update { it.copy(heartRate = hr, connected = true, streamingLiveHR = true) }
         }
     }
 
@@ -1437,7 +1444,9 @@ class WhoopBleClient(
     private val collectorLock = Any()
 
     /** Buffered complete custom-channel frames awaiting a batched decode+insert. */
-    private val liveBuffer = ArrayList<ByteArray>()
+    // #47: buffer the (raw frame, pre-parsed) pair. Raw bytes stay for the raw path; the parse is the one
+    // the dispatcher already did, so flushLive doesn't re-decode the batch.
+    private val liveBuffer = ArrayList<Pair<ByteArray, com.noop.protocol.ParsedFrame>>()
     private var batchStartedAtMs = System.currentTimeMillis()
 
     /** Standard 0x2A37 HR/RR buffer — the reliable, always-on stream (port of Collector.stdHR/stdRR). */
@@ -1716,7 +1725,7 @@ class WhoopBleClient(
             // teardownAfterGattFailure → handleDisconnect already publishes connected=false; make the
             // "off" reason explicit for the UI so it reads "Bluetooth is off" rather than "Reconnecting…".
             _state.update { it.copy(
-                connected = false, scanning = false,
+                connected = false, scanning = false, streamingLiveHR = false,   // #56: keep streamingLiveHR ⟹ connected
                 statusNote = "Bluetooth is off. Turn it on to reconnect.",
             ) }
         }
@@ -1784,6 +1793,7 @@ class WhoopBleClient(
         disconnect()
         lastDevice = null   // don't auto-reconnect to the old strap; the next connect scans for the new model
         _state.update { it.copy(connected = false, bonded = false, encryptedBond = false,
+                                streamingLiveHR = false,   // #56: a device switch drops any external stream too
                                 r22FlagsAccepted = 0, deepPacketsThisSession = 0) }   // #174 reset per session
     }
 
@@ -2360,12 +2370,18 @@ class WhoopBleClient(
                 return
             }
             send(CommandNumber.SET_ALARM_TIME, AlarmPayload.build(epochSec * 1000L))
-            log("Alarm: armed 5/MG rev4 EXPERIMENTAL (epoch $epochSec)")
+            recordAlarmArm(epochSec)
+            log(if (_state.value.connected) "Alarm: armed 5/MG rev4 EXPERIMENTAL (epoch $epochSec)"
+                else "Alarm: queued 5/MG rev4 EXPERIMENTAL (epoch $epochSec) — strap not connected")
             return
         }
         sendSetClockBothForms()
         send(CommandNumber.SET_ALARM_TIME, whoop4AlarmPayload(epochSec))
-        log("Alarm: armed (epoch $epochSec)")
+        recordAlarmArm(epochSec)
+        // #34: only claim "armed" when the strap is connected (the send actually went out); otherwise it's
+        // queued and re-sent on the next connect.
+        if (_state.value.connected) log("Alarm: armed (epoch $epochSec)")
+        else log("Alarm: queued (epoch $epochSec) — strap not connected; will send on next connect")
         // Arm READBACK (#401 close-out): ask the strap what it now has armed (GET_ALARM_TIME, cmd 67) so
         // the strap log carries armed + strap-reports + fired as one decidable sequence in any future
         // "didn't buzz" report. WHOOP 4.0 ONLY (this branch): the 5/MG puffin readback semantics are
@@ -2373,6 +2389,18 @@ class WhoopBleClient(
         // ([whoop4ArmedAlarmEpoch]) and NEVER gates behaviour on it (the 4.0 response layout is
         // undocumented; unparseable replies log raw hex). Twin of macOS armStrapAlarm.
         send(CommandNumber.GET_ALARM_TIME, byteArrayOf(0x01))
+    }
+
+    /** #34: persist the last alarm arm for the debug export's Alarm block (sent epoch + when + whether the
+     *  strap was connected when we sent it), so a "didn't buzz" report shows sent-vs-strap-reports. */
+    private fun recordAlarmArm(sentEpoch: Long) {
+        runCatching {
+            NoopPrefs.of(context).edit()
+                .putLong("alarm.lastArmSentEpoch", sentEpoch)
+                .putLong("alarm.lastArmAt", System.currentTimeMillis())
+                .putBoolean("alarm.lastArmConnected", _state.value.connected)
+                .apply()
+        }
     }
 
     /** Clear the strap's firmware alarm. Port of macOS `BLEManager.disableStrapAlarm`. */
@@ -3234,10 +3262,14 @@ class WhoopBleClient(
                     // every offloaded frame for nothing. (The Swift 5/MG inbound loop already hoists this.)
                     val offloadFrame = backfilling && isOffloadFrame(frame, connectedFamily)
                     noteWhoop5R22Telemetry(frame, offloadFrame)  // #174
+                    // #47: decode this frame ONCE and thread it to both consumers (the router below and the
+                    // live collector) instead of each re-parsing it — steady-state drops 2→1 parse per live
+                    // frame. Family-aware, so it's correct for WHOOP4 and 5/MG alike.
+                    val parsed = Framing.parseFrame(frame, connectedFamily)
                     // A frame replayed as part of the historical offload (type 47/48/… during a backfill)
                     // must not drive LIVE-only state (the charging pill). Mirrors iOS, where the offload
                     // path skips the live router entirely. (PR #568 reimpl)
-                    handleFrame(frame, replayedOffload = offloadFrame)
+                    handleFrame(frame, parsed, replayedOffload = offloadFrame)
 
                     // Capture the strap's newest stored record from a GET_DATA_RANGE reply, feeding
                     // the liveness watchdog. The response command byte is family-dependent: @6 on
@@ -3254,6 +3286,8 @@ class WhoopBleClient(
                         log("Get Data Range raw frame (#451 — for offset analysis): $hex")
                         dataRangeNewestUnix(frame)?.let {
                             strapNewestTs = it
+                            // #34: persist the strap's newest banked record so the debug export can flag a reset clock.
+                            runCatching { NoopPrefs.of(context).edit().putLong("strap.newestRecordTs", it).apply() }
                             // #928: flag an implausibly FUTURE "newest" (strap clock set ahead) right where
                             // it lands, so a Test Centre export shows WHY auto-continue refused the range.
                             val wallNowForSkew = System.currentTimeMillis() / 1000L
@@ -3319,8 +3353,9 @@ class WhoopBleClient(
                             routeBackfillFrame(frame)
                         }
                     } else {
-                        // Live path: buffer the frame for a batched decode+insert (port of Collector.ingest).
-                        ingestLiveFrame(frame)
+                        // Live path: buffer the frame + its parse for a batched insert (port of Collector.ingest).
+                        // #47: thread the single parse so flushLive doesn't re-decode the batch.
+                        ingestLiveFrame(frame, parsed)
                     }
                   } catch (t: Throwable) {
                     log("inbound frame handling threw ${t.javaClass.simpleName} — dropping this frame, link stays up")
@@ -3388,8 +3423,15 @@ class WhoopBleClient(
      * Pure decode→state router for one COMPLETE frame.
      * Direct port of `FrameRouter.handle(frame:)`.
      */
-    private fun handleFrame(frame: ByteArray, replayedOffload: Boolean = false) {
-        val parsed = Framing.parseFrame(frame, connectedFamily)
+    /** Parse-then-route shim (#47). Kept for any caller/test that passes raw bytes; the live dispatcher
+     *  parses ONCE and calls the overload below with the result. */
+    private fun handleFrame(frame: ByteArray, replayedOffload: Boolean = false) =
+        handleFrame(frame, Framing.parseFrame(frame, connectedFamily), replayedOffload)
+
+    /** #47: the dispatcher decodes each frame ONCE and threads it here, so a live frame is parsed once
+     *  instead of twice (this router path + the live-collector flush). `frame` is still passed for the
+     *  byte-level sub-decoders. */
+    private fun handleFrame(frame: ByteArray, parsed: com.noop.protocol.ParsedFrame, replayedOffload: Boolean = false) {
         if (!parsed.ok) return
         // Reject frames that failed their checksum — never let bad bytes drive state.
         if (parsed.crcOk == false) return
@@ -3425,9 +3467,10 @@ class WhoopBleClient(
 
             "COMMAND_RESPONSE" -> {
                 doubleValue(parsed.parsed["battery_pct"])?.let { setBattery(it) }
-                // Firmware version from the connect handshake (4.0 fw_harvard via REPORT_VERSION_INFO /
-                // 5·MG fw_version via GET_HELLO) → surface it on the Devices card. Keyed on the parsed
-                // field's presence (not resp_cmd), so it works for either family. Stable per connection.
+                // Firmware version from the handshake: 4.0 reports fw_harvard (REPORT_VERSION_INFO),
+                // 5/MG reports fw_version (GET_HELLO). Keyed on whichever field decoded rather than
+                // resp_cmd, so a single branch covers both families. Stable for the connection, so we
+                // only republish state when it actually changes.
                 (parsed.parsed["fw_version"] as? String ?: parsed.parsed["fw_harvard"] as? String)?.let { fw ->
                     if (_state.value.strapFirmware != fw) {
                         _state.update { it.copy(strapFirmware = fw) }
@@ -3466,6 +3509,13 @@ class WhoopBleClient(
                     val epoch = whoop4ArmedAlarmEpoch(frame)
                     if (epoch != null) {
                         log("Alarm: strap reports armed for ${alarmReadbackLocalTime(epoch)} (epoch $epoch)")
+                        // #34: persist what the strap reports so the debug export can show sent-vs-reported.
+                        runCatching {
+                            NoopPrefs.of(context).edit()
+                                .putLong("alarm.lastReportedEpoch", epoch)
+                                .putLong("alarm.lastReportedAt", System.currentTimeMillis())
+                                .apply()
+                        }
                     } else {
                         val raw = whoop4AlarmReadbackPayloadHex(frame) ?: "empty"
                         log("Alarm: strap answered the alarm readback with an unrecognised payload (raw $raw) - layout undocumented, log-only")
@@ -3522,6 +3572,8 @@ class WhoopBleClient(
                         // FrameRouter → LiveState.onSmartAlarmFired.
                         if (smartAlarmFiredForEvent(ev, replayedOffload)) {
                             log("Strap fired its smart alarm (event 57) — re-arming the next day's instant")
+                            // #34: persist the fire so the debug export's Alarm block shows "last fired".
+                            runCatching { NoopPrefs.of(context).edit().putLong("alarm.lastFiredAt", System.currentTimeMillis()).apply() }
                             onSmartAlarmFired?.invoke()
                         }
                     } else {
@@ -3658,9 +3710,10 @@ class WhoopBleClient(
      */
     private fun runConnectHandshake() {
         send(CommandNumber.GET_HELLO_HARVARD)
-        // One-shot firmware-version read, surfaced on the Devices card. Documented-safe READ command
-        // (not a firmware-load opcode); the family-appropriate one is sent and its response decoded in
-        // Framing (`fw_harvard` 4.0 / `fw_version` 5·MG). Each family ignores the other's command.
+        // One-shot firmware-version read for the Devices card. These are documented READ commands, not
+        // firmware-load opcodes. Pick the family-appropriate one; a strap silently ignores the command
+        // meant for the other generation. The response decodes to fw_harvard (4.0) / fw_version (5/MG)
+        // in Framing.
         when (connectedFamily) {
             DeviceFamily.WHOOP4 -> send(CommandNumber.REPORT_VERSION_INFO)
             DeviceFamily.WHOOP5 -> send(CommandNumber.GET_HELLO)
@@ -4242,9 +4295,14 @@ class WhoopBleClient(
      * serves GET_CLOCK on this firmware) and REALTIME_DATA's `timestamp` is mapped through it; the
      * historical store, which is the real metric source, carries its own unix ts and needs no clock.
      */
-    private fun ingestLiveFrame(frame: ByteArray) {
+    /** Parse-then-buffer shim (#47). Kept for callers that pass raw bytes; the live dispatcher passes the
+     *  parse it already did. */
+    private fun ingestLiveFrame(frame: ByteArray) =
+        ingestLiveFrame(frame, Framing.parseFrame(frame, connectedFamily))
+
+    private fun ingestLiveFrame(frame: ByteArray, parsed: com.noop.protocol.ParsedFrame) {
         val shouldFlush = synchronized(collectorLock) {
-            liveBuffer.add(frame)   // synchronous append preserves GATT-callback arrival order
+            liveBuffer.add(frame to parsed)   // synchronous append preserves GATT-callback arrival order
             liveBuffer.size >= FLUSH_MAX_FRAMES ||
                 (System.currentTimeMillis() - batchStartedAtMs) >= FLUSH_MAX_INTERVAL_MS
         }
@@ -4272,7 +4330,7 @@ class WhoopBleClient(
         // on today's timeline whatever the strap's clock says, and is a no-op when the clock is already
         // valid (newest frame ≈ now). The dense, authoritative source is still the type-47 history store.
         val now = (System.currentTimeMillis() / 1000L).toInt()
-        val parsed = frames.map { Framing.parseFrame(it, connectedFamily) }
+        val parsed = frames.map { it.second }   // #47: the dispatcher already decoded these — don't re-parse
         val newestRealtimeTs = parsed.asSequence()
             .filter { it.ok && it.crcOk != false && it.typeName == "REALTIME_DATA" }
             .mapNotNull { (it.parsed["timestamp"] as? Number)?.toInt() }
@@ -4335,7 +4393,10 @@ class WhoopBleClient(
             return
         }
         if (backfilling) return
-        backfiller.begin(connectedFamily)   // family drives the +4 puffin offset for 5/MG (#78)
+        // #42/#364: consecutiveAutoContinues > 0 means this offload is re-kicked after an EARLIER session
+        // in the same burst banked rows — tell the backfiller so its no-cursor END reads as "caught up",
+        // not "no banked history / charge to 100%". A fresh offload (count 0) keeps the honest guidance.
+        backfiller.begin(connectedFamily, continuedAfterRows = consecutiveAutoContinues > 0)   // family drives the +4 puffin offset for 5/MG (#78)
         backfilling = true
         ackedChunksThisSession = 0
         decodedChunksThisSession = 0
@@ -4505,11 +4566,16 @@ class WhoopBleClient(
             consoleChunks = consoleChunksThisSession,
             rowsPersisted = backfiller.sessionRowsPersisted,
         )
-        val bankedNothing = reason == "HISTORY_COMPLETE" && bankedNothingRaw
+        // #42: the empty tail of an auto-continue burst (consecutiveAutoContinues > 0) isn't a "banked
+        // nothing" sync — an EARLIER session in the same burst handed over real rows and this pass just
+        // confirms we're caught up. Don't surface the "charge to 100%" framing, and don't count it toward
+        // the sustained-empty streak (the productive session already cleared it).
+        val productiveBurstTail = consecutiveAutoContinues > 0
+        val bankedNothing = reason == "HISTORY_COMPLETE" && bankedNothingRaw && !productiveBurstTail
         // #126: only escalate to the clock-lost banner once emptiness is SUSTAINED. A banking cycle (any
         // decoded records / rows persisted) clears the streak, so a single transient empty cycle on a
         // healthy strap stays silent. Track on every completed sync so banking cycles reset it.
-        val sustainedEmpty = if (reason == "HISTORY_COMPLETE")
+        val sustainedEmpty = if (reason == "HISTORY_COMPLETE" && !productiveBurstTail)
             emptySyncTracker.recordCompletedSync(
                 bankedSensorRecords = bankedSensorRecords,
                 consoleOnly = bankedNothingRaw,
@@ -4526,6 +4592,16 @@ class WhoopBleClient(
         // PR #556 reimpl: persist the HISTORY_COMPLETE instant so "Last synced N ago" survives a BLE-client
         // recreation / process restart and stops reverting to "Never".
         if (reason == "HISTORY_COMPLETE") NoopPrefs.setLastSyncAt(context, nowSec)
+        // #57 debug: write-health signal for the export. "Last sync" fires even on an empty/failed offload,
+        // so it can't distinguish "0 rows because the strap was empty" from "0 rows because writes FAILED".
+        // Record the last time rows actually landed, and the last time an offload STALLED on a persist
+        // failure (the closed-DB-after-restore class) — so a future "sync stuck at 0" report is decidable.
+        runCatching {
+            val p = NoopPrefs.of(context).edit()
+            if (backfiller.sessionRowsPersisted > 0) p.putLong("sync.lastWriteOkAt", nowSec)
+            if (backfiller.persistStalled) p.putLong("sync.lastWriteStalledAt", nowSec)
+            p.apply()
+        }
         // #580: a WHOOP 5/MG whose firmware serves no history offload (acks SEND_HISTORICAL_DATA but emits
         // zero type-0x2F frames) times out every session — but that's NOT a failure: live HR streams fine,
         // the offload is just experimental on that firmware. "Banked" = this offload made ANY offload

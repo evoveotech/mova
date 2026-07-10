@@ -1502,7 +1502,10 @@ public final class BLEManager: NSObject, ObservableObject {
         }
         // Capture the family at begin() (not init): selectedModel is reliably set by connect() before any
         // backfill starts, whereas bootstrapStore() can build the Backfiller before the family is known.
-        backfiller.begin(family: selectedModel.deviceFamily)
+        // #42/#364: consecutiveAutoContinues > 0 means this offload is re-kicked after an EARLIER session in
+        // the same burst banked rows — tell the backfiller so its no-cursor END reads as "caught up", not
+        // "no banked history / charge to 100%". A fresh offload (count 0) keeps the honest guidance.
+        backfiller.begin(family: selectedModel.deviceFamily, continuedAfterRows: consecutiveAutoContinues > 0)
         backfilling = true
         state.backfilling = true
         state.syncChunksThisSession = 0
@@ -1622,6 +1625,34 @@ public final class BLEManager: NSObject, ObservableObject {
         if let bf = backfiller,
            let summary = Backfiller.sessionSummaryLine(rows: bf.sessionRowsPersisted, motion: bf.sessionMotionRows, skinTemp: bf.sessionSkinTempRows, nights: bf.sessionNights) {
             log(summary)
+            // #67: WHERE the rows landed + WHY (the clock ref that decoded them). A reset-RTC strap banks
+            // last night into the past; this line makes the misdating self-evident in the strap log instead
+            // of leaving "persisted N rows across 1 night(s)" looking like a clean sync.
+            if let diag = Backfiller.sessionClockDiagLine(nightKeys: bf.sessionNightKeys,
+                                                          device: bf.sessionClockDevice,
+                                                          wall: bf.sessionClockWall,
+                                                          usedIdentityRef: bf.sessionUsedIdentityRef) {
+                log(diag)
+            }
+        }
+        // Connection test mode: the offload OUTCOME the readout's lastOffloadResult id binds. Gated
+        // zero-cost (the .connection bool is read before any string is built). Diagnostic only - it reads
+        // the same per-session tallies the existing summary above does, changing no offload behaviour. A
+        // timeout/idle-cap exit is a STALL; a HISTORY_COMPLETE with rows is a clean complete; with none it
+        // is an empty (console-only) cycle.
+        if TestCentre.active(.connection), let bf = backfiller {
+            let rows = bf.sessionRowsPersisted
+            let result: String
+            if reason == "timeout" {
+                result = "stalled (idle timeout, rows=\(rows) so far)"
+            } else if reason == "HISTORY_COMPLETE" {
+                result = rows > 0
+                    ? "complete rows=\(rows) nights=\(bf.sessionNights)"
+                    : "empty (console only, no sensor records)"
+            } else {
+                result = "\(reason) rows=\(rows)"
+            }
+            state.append(log: "offload result=\(result)", domain: .connection)
         }
         // Connection test mode: the offload OUTCOME the readout's lastOffloadResult id binds. Gated
         // zero-cost (the .connection bool is read before any string is built). Diagnostic only - it reads
@@ -1674,9 +1705,20 @@ public final class BLEManager: NSObject, ObservableObject {
                 consoleChunks: state.consoleChunksThisSession,
                 rowsPersisted: backfiller?.sessionRowsPersisted ?? 0)
             let bankedSensorRecords = banking.bankedSensorRecords
-            let bankedNothing = banking.bankedNothing
-            let sustainedEmpty = emptySyncTracker.recordCompletedSync(
-                bankedSensorRecords: bankedSensorRecords, consoleOnly: bankedNothing)
+            // #42: the empty tail of an auto-continue burst (consecutiveAutoContinues > 0) isn't a "banked
+            // nothing" sync — an EARLIER session in the same burst handed over real rows and this pass just
+            // confirms we're caught up. Don't surface the "charge to 100%" framing, and don't count it toward
+            // the sustained-empty streak (the productive session already cleared it).
+            let productiveBurstTail = consecutiveAutoContinues > 0
+            let bankedNothing = banking.bankedNothing && !productiveBurstTail
+            let sustainedEmpty = productiveBurstTail ? false : emptySyncTracker.recordCompletedSync(
+                bankedSensorRecords: bankedSensorRecords, consoleOnly: banking.bankedNothing)
+            // #57 debug: write-health for the export. Distinguish "rows actually landed" from "an offload
+            // STALLED on a persist failure" — the latter (usually a restore without a restart) is otherwise
+            // invisible in a report that just shows "0 synced".
+            let du = UserDefaults.standard
+            if (backfiller?.sessionRowsPersisted ?? 0) > 0 { du.set(Date().timeIntervalSince1970, forKey: "sync.lastWriteOkAt") }
+            if backfiller?.persistStalled == true { du.set(Date().timeIntervalSince1970, forKey: "sync.lastWriteStalledAt") }
             if unarchived > 0 {
                 state.lastSyncError = "Synced, but \(archived + unarchived) record(s) couldn't be decoded (unrecognised strap firmware layout), and the on-device archive is full - the \(unarchived) newest weren't preserved. Please share a strap log so the layout can be mapped."
             } else if archived > 0 {
@@ -2402,14 +2444,26 @@ public final class BLEManager: NSObject, ObservableObject {
             // pattern, overallLoop 7, 30 s]. No SET_CLOCK preamble (see doc comment above).
             let wakeMs = Int64((date.timeIntervalSince1970 * 1000).rounded())
             send(.setAlarmTime, payload: AlarmPayload.setAlarmRev4(wakeEpochMs: wakeMs))
-            log("Alarm: armed 5/MG rev4 for \(localFmt.string(from: date)) — your local wake time")
+            recordAlarmArm(sentEpoch: Int(wakeMs / 1000))
+            // #34: don't claim "armed" when the strap isn't connected (the send was dropped) — the arm
+            // re-fires on the next connect.
+            log(connectedPeripheralUUID != nil
+                ? "Alarm: armed 5/MG rev4 for \(localFmt.string(from: date)) — your local wake time"
+                : "Alarm: queued 5/MG rev4 for \(localFmt.string(from: date)) — strap not connected; will send on next connect")
             return
         }
         // Clamp rather than trap: an out-of-range alarm date (pre-1970 / post-2106) must not crash.
         let epochSec = UInt32(clamping: Int64(date.timeIntervalSince1970))
         sendSetClockBothForms()
         send(.setAlarmTime, payload: WhoopCommand.setAlarmPayload(epochSec: epochSec))
-        log("Alarm: armed for \(localFmt.string(from: date)) — your local wake time (sent as UTC epoch \(epochSec))")
+        recordAlarmArm(sentEpoch: Int(epochSec))
+        // #34: only claim "armed" when the strap is connected (the send actually went out); otherwise it's
+        // queued and re-sent on the next connect.
+        if connectedPeripheralUUID != nil {
+            log("Alarm: armed for \(localFmt.string(from: date)) — your local wake time (sent as UTC epoch \(epochSec))")
+        } else {
+            log("Alarm: queued for \(localFmt.string(from: date)) — strap not connected; will send on next connect")
+        }
         // Arm READBACK (#401 close-out): ask the strap what it now has armed (GET_ALARM_TIME, cmd 67) so
         // the strap log carries armed + strap-reports + fired as one decidable sequence in any future
         // "didn't buzz" report. WHOOP 4.0 ONLY: cmd 67 is allowlisted for 5/MG but its puffin readback
@@ -2419,8 +2473,25 @@ public final class BLEManager: NSObject, ObservableObject {
         send(.getAlarmTime, payload: [0x01])
     }
 
+    /// #34: persist the last alarm arm for the debug export's Alarm block (sent epoch + when + whether the
+    /// strap was connected when we sent it), so a "didn't buzz" report shows sent-vs-strap-reports at a glance.
+    private func recordAlarmArm(sentEpoch: Int) {
+        let d = UserDefaults.standard
+        d.set(sentEpoch, forKey: "alarm.lastArmSentEpoch")
+        d.set(Date().timeIntervalSince1970, forKey: "alarm.lastArmAt")
+        d.set(connectedPeripheralUUID != nil, forKey: "alarm.lastArmConnected")
+        // #34: the strap-clock skew (its own RTC minus wall, seconds) AT THE MOMENT we armed. A wrong RTC
+        // is a top cause of the firmware alarm never firing, and knowing the clock state at arm — not just
+        // now — tells whether the arm even had a chance (skew ~0 but the strap still rejects ⇒ a corrupted
+        // alarm register, not a clock problem).
+        d.set(strapClockNow - Int(Date().timeIntervalSince1970), forKey: "alarm.lastArmClockSkew")
+    }
+
     /// Disarm the currently-armed firmware alarm.
     func disableStrapAlarm() {
+        // #34: clear the "strap keeps rejecting the alarm" streak/warning — it's about an ACTIVE arm being
+        // refused, and there's nothing armed to refuse once disarmed.
+        UserDefaults.standard.set(0, forKey: "alarm.rejectStreak")
         if selectedModel.deviceFamily == .whoop5 {
             // 5/MG DISABLE_ALARM is REVISION_2 [0x02, 0xFF]; the rev-1 [0x01] form below is WHOOP4.
             send(.disableAlarm, payload: AlarmPayload.disableRev2())
@@ -3372,7 +3443,15 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                     router.dispatchLiveGestureIfFresh(frame: frame, now: strapClockNow)
                     continue
                 }
-                router.handle(frame: frame)                       // live/UI path
+                // #47: decode this live WHOOP4 frame ONCE here and thread the result to every consumer
+                // (router / clock-correlation / collector) instead of each re-parsing it — steady-state
+                // drops 2→1 parse per frame, pre-clock 3→1. This is the WHOOP4 custom-notify case (5/MG has
+                // its own case), so parse with `.whoop4` explicitly — the same family this loop already uses
+                // for isOffloadFrame, and byte-identical to all three original parses (router.family /
+                // collector.family / the no-family clock parse all resolve to .whoop4 here; a DEBUG assert in
+                // the router + collector re-checks the invariant).
+                let parsed = parseFrame(frame, family: .whoop4)
+                router.handle(parsed: parsed, frame: frame)       // live/UI path
                 if frame.count > 6, frame[6] == WhoopCommand.getDataRange.rawValue {
                     // #451: the decoded "newest" can latch a stale/wrong-epoch field (claypilat saw 2024 when
                     // the real newest was 2026). To tell a genuinely-stale strap apart from a frame-alignment
@@ -3432,7 +3511,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                 // Clock correlation runs in both live and backfill modes. Once established it
                 // unblocks both the Collector (live path) and the Backfiller (chunk decoding).
                 if clockRef == nil {
-                    let parsed = parseFrame(frame)
+                    // #47: reuse the single decode above (byte-identical for WHOOP4) instead of re-parsing.
                     if let ref = ClockCorrelation.clockRef(from: parsed, wall: Int(Date().timeIntervalSince1970)) {
                         clockRef = ref
                         collector?.clockRef = ref                  // unblocks buffered persistence
@@ -3448,8 +3527,9 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                     }
                 }
                 if !backfilling {
-                    // Live path (unchanged): synchronous ingest preserves delegate arrival order.
-                    collector?.ingest(frame)
+                    // Live path: synchronous ingest preserves delegate arrival order. #47: thread the
+                    // single parse so the collector's flush doesn't re-decode the batch.
+                    collector?.ingest(frame: frame, parsed: parsed)
                 }
             }
         default:

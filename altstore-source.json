@@ -18,12 +18,75 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "8.5.2",
+          "buildVersion": "181",
+          "date": "2026-07-09",
+          "localizedDescription": "NOOP 8.5.2. See the release notes for what changed.",
+          "downloadURL": "https://github.com/ryanbr/noop/releases/download/v8.5.2/NOOP-ios-unsigned-v8.5.2.ipa",
+          "size": 14916350,
+          "minOSVersion": "17.0"
+        },
+        {
+          "version": "8.5.1",
+          "buildVersion": "180",
+          "date": "2026-07-09",
+          "localizedDescription": "NOOP 8.5.1. See the release notes for what changed.",
+          "downloadURL": "https://github.com/ryanbr/noop/releases/download/v8.5.1/NOOP-ios-unsigned-v8.5.1.ipa",
+          "size": 14910005,
+          "minOSVersion": "17.0"
+        },
+        {
+          "version": "8.5.0",
+          "buildVersion": "179",
+          "date": "2026-07-09",
+          "localizedDescription": "NOOP 8.5.0. See the release notes for what changed.",
+          "downloadURL": "https://github.com/ryanbr/noop/releases/download/v8.5.0/NOOP-ios-unsigned-v8.5.0.ipa",
+          "size": 14867278,
+          "minOSVersion": "17.0"
+        },
+        {
+          "version": "8.4.0",
+          "buildVersion": "178",
+          "date": "2026-07-08",
+          "localizedDescription": "NOOP 8.4.0. See the release notes for what changed.",
+          "downloadURL": "https://github.com/ryanbr/noop/releases/download/v8.4.0/NOOP-ios-unsigned-v8.4.0.ipa",
+          "size": 14850295,
+          "minOSVersion": "17.0"
+        },
+        {
+          "version": "8.3.4",
+          "buildVersion": "177",
+          "date": "2026-07-07",
+          "localizedDescription": "NOOP 8.3.4. See the release notes for what changed.",
+          "downloadURL": "https://github.com/ryanbr/noop/releases/download/v8.3.4/NOOP-ios-unsigned-v8.3.4.ipa",
+          "size": 22665363,
+          "minOSVersion": "17.0"
+        },
+        {
+          "version": "8.3.3",
+          "buildVersion": "176",
+          "date": "2026-07-07",
+          "localizedDescription": "NOOP 8.3.3. See the release notes for what changed.",
+          "downloadURL": "https://github.com/ryanbr/noop/releases/download/v8.3.3/NOOP-ios-unsigned-v8.3.3.ipa",
+          "size": 22664067,
+          "minOSVersion": "17.0"
+        },
+        {
+          "version": "8.3.2",
+          "buildVersion": "175",
+          "date": "2026-07-07",
+          "localizedDescription": "NOOP 8.3.2. See the release notes for what changed.",
+          "downloadURL": "https://github.com/ryanbr/noop/releases/download/v8.3.2/NOOP-ios-unsigned-v8.3.2.ipa",
+          "size": 22491317,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "8.3.1",
           "buildVersion": "174",
           "date": "2026-07-07",
           "localizedDescription": "NOOP 8.3.1. See the release notes for what changed.",
           "downloadURL": "https://github.com/ryanbr/noop/releases/download/v8.3.1/NOOP-ios-unsigned-v8.3.1.ipa",
-          "size": 22477250,
+          "size": 22477199,
           "minOSVersion": "17.0"
         },
         {
@@ -1180,12 +1243,12 @@
           "NSHealthUpdateUsageDescription": "NOOP writes the metrics it computes from your strap back into Apple Health, on-device and only when you allow it."
         }
       },
-      "version": "8.3.1",
-      "buildVersion": "174",
-      "versionDate": "2026-07-07",
-      "versionDescription": "NOOP 8.3.1. See the release notes for what changed.",
-      "downloadURL": "https://github.com/ryanbr/noop/releases/download/v8.3.1/NOOP-ios-unsigned-v8.3.1.ipa",
-      "size": 22477250,
+      "version": "8.5.2",
+      "buildVersion": "181",
+      "versionDate": "2026-07-09",
+      "versionDescription": "NOOP 8.5.2. See the release notes for what changed.",
+      "downloadURL": "https://github.com/ryanbr/noop/releases/download/v8.5.2/NOOP-ios-unsigned-v8.5.2.ipa",
+      "size": 14916350,
       "minOSVersion": "17.0"
     }
   ],
