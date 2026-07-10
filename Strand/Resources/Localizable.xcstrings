@@ -33,12 +33,6 @@
             "value": "Noite"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ночь"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
