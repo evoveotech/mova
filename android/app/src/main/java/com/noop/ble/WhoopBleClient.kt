@@ -424,6 +424,12 @@ class WhoopBleClient(
          *  stays un-backed-off. The ordinary involuntary-reconnect paths use the capped-exponential
          *  [ReconnectBackoff] instead (#48). (BLEManager: "rescanning in 3s".) */
         private const val RECONNECT_DELAY_MS = 3_000L
+        /** A connection must SURVIVE this long before it's "healthy" enough to clear the involuntary-
+         *  reconnect backoff (see the STATE_CONNECTED handler). A band whose ACL is contended by the
+         *  official WHOOP app reaches STATE_CONNECTED briefly each cycle; without this dwell the backoff
+         *  reset there would pin it at attempt 1 = active DIRECT reconnect (#173) forever, churning the
+         *  phone + strap radios. 8s matches the bond-loop quick-timeout window (a link this short is a flap). */
+        private const val RECONNECT_HEALTHY_DWELL_MS = 8_000L
         /** PR #588: after this many CONSECUTIVE involuntary reconnect attempts, drop the scan from the
          *  battery-hungry LOW_LATENCY mode to a lower-power mode. A strap that's genuinely out of range
          *  (left at home, dead battery) would otherwise hold the radio at full power indefinitely while
@@ -1526,6 +1532,11 @@ class WhoopBleClient(
      *  kicks — the Android side of the Swift `BLEManager.lastBackfillAt`. */
     @Volatile private var lastBackfillAtMs: Long? = null
 
+    /** True while the strap's own RTC reads future-dated (#928/#1012): its offloads bank real rows but the
+     *  range is un-trustworthy, so [BackfillPolicy] SKIPS the automatic periodic/strap kicks (the per-connect
+     *  pass still re-checks). Refreshed from [isFutureDatedNewest] at each completed offload's continue
+     *  decision, so a clock that self-corrects clears it. Twin of the Swift `clockUntrusted` shouldRun arg. */
+    @Volatile private var clockUntrusted: Boolean = false
     private val backfillTimeoutRunnable = Runnable { onBackfillTimeout() }
 
     /** Live-stream keep-alive (port of BLEManager.keepAliveTimer): re-arms realtime, polls battery,
@@ -2758,9 +2769,8 @@ class WhoopBleClient(
 
     /** Run [action] after [delayMs], but ONLY if the SAME continuous connection is still up when it fires.
      *  A reconnect (or bond-loop cycle) bumps [connectGeneration], so a transient cycle-connect can't
-     *  satisfy the guard even though the device address is identical across cycles. Used by the
-     *  STATE_CONNECTED re-pair-guide clear (#711) — clear the guide only once the link proves it survived
-     *  the bond-loop's quick-timeout window. */
+     *  satisfy the guard even though the device address is identical across cycles. Both STATE_CONNECTED
+     *  survived-the-dwell timers use it: the re-pair-guide clear (#711) and the reconnect-backoff reset. */
     private fun runIfConnectionSurvives(delayMs: Long, action: () -> Unit) {
         val gen = connectGeneration
         handler.postDelayed({
@@ -3101,16 +3111,12 @@ class WhoopBleClient(
                     // #1030 (ryanbr): a real link is up — cancel any pending involuntary reconnect so a
                     // stale backoff timer can't fire and reset+close this connection.
                     cancelPendingReconnect()
-                    // A successful connect clears the reconnect backoff — the next involuntary drop starts
-                    // the 3,6,12…s schedule afresh (iOS didConnect: failedConnectAttempts=0, #48). Reset
-                    // IMMEDIATELY, not behind a survival dwell: a band the OS holds bonded/ACL-connected
-                    // (co-resident with the official WHOOP app) can ONLY be recovered by the fast DIRECT
-                    // reconnect (failedReconnectAttempts < 3). The PASSIVE autoConnect a dwell-gate escalates
-                    // to STALLS on such a band — it waits for an advertisement/connection-complete the OS
-                    // never re-emits (see handleDisconnect, "passive mode stalls"). So letting the counter
-                    // climb on a flapping co-resident band froze the link, and with it the keep-alive battery
-                    // poll and every historical offload: sync + battery stopped updating (regression of #173).
-                    resetReconnectBackoff()
+                    // A successful connect clears the reconnect backoff (iOS didConnect:
+                    // failedConnectAttempts=0, #48) — but DEFERRED behind the connectGeneration guard below
+                    // (see the reset after the re-pair-guide block) so it only fires once THIS connection has
+                    // SURVIVED [RECONNECT_HEALTHY_DWELL_MS]. Resetting immediately would let a WHOOP-app-
+                    // contended band that flaps through STATE_CONNECTED every few seconds churn active DIRECT
+                    // reconnects forever (#173); deferring lets the backoff escalate to PASSIVE instead.
                     // A connect succeeded → clear the stale-bond re-pair guide UNLESS we are in a known
                     // bond-loop (#617). In that loop the strap "connects" every ~3 s before timing out
                     // again, so clearing here wiped the guide on EVERY cycle: it flashed for ~1 s and
@@ -3133,6 +3139,14 @@ class WhoopBleClient(
                             _state.update { it.copy(reconnectGuide = null) }
                         }
                     }
+                    // Clear the involuntary-reconnect backoff only once THIS connection has SURVIVED the dwell
+                    // — same connectGeneration guard as the guide-clear above. A flapping (ACL-contended) band
+                    // bumps connectGeneration on its next brief connect, so this no-ops and failedReconnect-
+                    // Attempts keeps accumulating → the involuntary reconnect escalates to low-power PASSIVE
+                    // autoConnect (>= 3) instead of hammering active DIRECT connects. A genuinely healthy link
+                    // survives the dwell and resets, keeping the snappy 3s first retry. Android hardening for
+                    // the shared-ACL flap; no iOS analogue (iOS isn't co-resident with the WHOOP app).
+                    runIfConnectionSurvives(RECONNECT_HEALTHY_DWELL_MS) { resetReconnectBackoff() }
                     // Multi-WHOOP: publish the connected strap's stable BLE address so SourceCoordinator can
                     // adopt it onto the active registry device's peripheralId on first connect. Additive twin
                     // of macOS BLEManager.connectedPeripheralUUID (set in didConnect). Decoupled from the
@@ -4712,16 +4726,10 @@ class WhoopBleClient(
      * AUTOMATIC periodic/strap kicks are floored, empty-streak-backed-off, and skipped on an untrusted
      * clock, while manual/connect/foreground run at the 90s event floor. Previously the fixed 900s timer
      * was the only coarse limit, so a not-banking strap was re-offloaded every 15 min forever.
-     *
-     * #266: clockUntrusted is recomputed HERE from the live [strapNewestTs] and wall clock on every call
-     * (never cached) — a strap that stays connected with a self-correcting RTC is re-evaluated on the very
-     * next sync attempt of any kind, not just at the next disconnect/reconnect. Twin of the Swift
-     * `BLEManager.requestSync`, which recomputes inline the same way.
      */
     private fun requestSync(trigger: BackfillTrigger) {
         val s = _state.value
         if (!canRequestSync(s.connected, s.bonded, backfilling)) return
-        val clockUntrusted = isFutureDatedNewest(strapNewestTs, System.currentTimeMillis() / 1000L)
         if (!BackfillPolicy.shouldRun(
                 trigger = trigger,
                 nowSeconds = System.currentTimeMillis() / 1000.0,
@@ -4751,17 +4759,6 @@ class WhoopBleClient(
      */
     fun syncNow() {
         handler.post { requestSync(BackfillTrigger.MANUAL) }
-    }
-
-    /**
-     * App-active entry point (#267): call when NOOP comes to the foreground so opening the app pulls a
-     * reasonably fresh sync instead of relying on the 900s periodic timer or an incidental reconnect.
-     * Forwards to the SAME gated [requestSync] every other trigger uses — floored at the 90s event floor
-     * and never empty-streak/clock-suppressed (see [BackfillPolicy.shouldRun]'s `.FOREGROUND` case) — so
-     * it's a safe, cheap no-op no matter how often the caller invokes it.
-     */
-    fun onForeground() {
-        handler.post { requestSync(BackfillTrigger.FOREGROUND) }
     }
 
     /** Periodic-timer callback: re-runs the type-47 offload (the primary metric sync). */
@@ -5070,10 +5067,9 @@ class WhoopBleClient(
         ioScope.launch {
             val frontier = runCatching { repository.latestHrSampleTs(deviceId) }.getOrNull()
             val wallNow = System.currentTimeMillis() / 1000L   // #928: real wall clock, at decision time
-            // #266: local only — NOT cached on the instance. A future-dated newest (#1012) makes the
-            // AUTOMATIC periodic/strap kicks near-useless for THIS decision; [requestSync] recomputes its
-            // own verdict fresh from [strapNewestTs] on every call, so a stale value here can't leak forward.
-            val clockUntrusted = isFutureDatedNewest(newest, wallNow)
+            // Refresh the clock-trust state for BackfillPolicy: a future-dated newest (#1012) makes the
+            // AUTOMATIC periodic/strap kicks near-useless, so the policy skips them until it self-corrects.
+            clockUntrusted = isFutureDatedNewest(newest, wallNow)
             val stillConnected = _state.value.connected && _state.value.bonded
             if (!shouldAutoContinue(
                     stillConnected = stillConnected,
@@ -5472,6 +5468,10 @@ class WhoopBleClient(
         backfillDraining = false
         backfillFrameQueue.clear()
         strapNewestTs = null
+        // clockUntrusted is DERIVED from strapNewestTs (set in maybeAutoContinueBackfill); clear it with its
+        // source so a torn-down connection can't carry a stale future-clock verdict into the next one and
+        // wrongly skip that connection's automatic periodic/strap kicks before its own offload refreshes it.
+        clockUntrusted = false
         offloadFramesThisSession = 0
         lastOffloadFrameAtMs = 0L   // #174: don't carry a stale cooldown reference into the next session
         historicalKickSent = false
