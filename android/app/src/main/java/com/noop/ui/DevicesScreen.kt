@@ -177,6 +177,7 @@ fun DevicesScreen(
                 onDisconnect = if (device.brand.equals("WHOOP", ignoreCase = true)) {
                     { Toast.makeText(context, "Disconnecting", Toast.LENGTH_SHORT).show(); viewModel.disconnect() }
                 } else null,
+                onReboot = { rebootTarget = device },
             )
         }
 
@@ -335,6 +336,7 @@ private fun DeviceCard(
     onDeleteData: (() -> Unit)? = null,
     onConnect: (() -> Unit)? = null,
     onDisconnect: (() -> Unit)? = null,
+    onReboot: (() -> Unit)? = null,
 ) {
     val profile = deviceProfile(device)
     // The per-device actions menu's open state is hoisted here so the WHOLE card is a tap target that opens
@@ -434,6 +436,7 @@ private fun DeviceCard(
                     onDeleteData = onDeleteData,
                     onConnect = onConnect,
                     onDisconnect = onDisconnect,
+                    onReboot = onReboot,
                 )
             }
         }
@@ -523,6 +526,7 @@ private fun DeviceActionsMenu(
     onDeleteData: (() -> Unit)?,
     onConnect: (() -> Unit)? = null,
     onDisconnect: (() -> Unit)? = null,
+    onReboot: (() -> Unit)? = null,
 ) {
     Box {
         IconButton(
