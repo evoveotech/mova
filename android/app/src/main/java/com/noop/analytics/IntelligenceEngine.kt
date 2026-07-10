@@ -492,12 +492,7 @@ object IntelligenceEngine {
             // or when <100 in-band samples exist → the conversion falls back to the global anchor (byte-
             // identical to today). Computed here once per owner alongside the family resolution.
             val skinAnchorRaw = if (skinFamily == DeviceFamily.WHOOP4) {
-                if (!skinAnchorResolvedOwners.contains(owner)) {
-                    val windowSkin = repo.skinTempSamples(owner, skinAnchorScanFrom, skinAnchorScanTo, STREAM_LIMIT)
-                    Whoop4SkinTemp.deviceAnchorRaw(windowSkin.map { it.raw })?.let { skinAnchorByOwner[owner] = it }
-                    skinAnchorResolvedOwners.add(owner)
-                }
-                skinAnchorByOwner[owner]
+                Whoop4SkinTemp.deviceAnchorRaw(skin.map { it.raw })
             } else {
                 null
             }
