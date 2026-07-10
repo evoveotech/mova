@@ -2379,29 +2379,6 @@ class WhoopBleClient(
      * framing, is triageable from a strap log.
      */
     fun rebootStrap() {
-        // Production Restart: opcode 29 REBOOT_STRAP, empty body per the official app's builder.
-        // Confirmed on WHOOP 5.0 (#227); ignored on 4.0 (#235 — see rebootProbe).
-        sendRebootFrame(CommandNumber.REBOOT_STRAP, byteArrayOf(), null)
-    }
-
-    /** Send one candidate reboot frame from the WHOOP 4.0 reboot probe (Test Centre → Connection).
-     *  WHOOP 4.0 only — a 5.0 already reboots on the production frame (#227), so there is nothing to
-     *  probe there. Reuses the full reboot watchdog/trail so the strap log shows whether THIS candidate
-     *  dropped the link (`reboot: link dropped …`) or was ignored (`reboot: no disconnect within 12s …`).
-     *  Confirmation-gated at the call site (DevicesScreen). Twin of macOS BLEManager.rebootProbe. */
-    fun rebootProbe(variant: RebootProbeVariant) {
-        if (connectedFamily != DeviceFamily.WHOOP4) {
-            log("reboot: probe is WHOOP 4.0 only — ignored (family=$connectedFamily)")
-            return
-        }
-        sendRebootFrame(variant.command, variant.payload, variant)
-    }
-
-    /** Shared reboot send + debug trail + watchdog, used by both the production [rebootStrap] and the
-     *  4.0 [rebootProbe]. `probe == null` is the normal restart; a non-null variant is a probe attempt
-     *  (its `logTag` is stamped first so the strap log correlates the attempt with what the strap did).
-     *  Twin of macOS BLEManager.sendRebootFrame. */
-    private fun sendRebootFrame(command: CommandNumber, payload: ByteArray, probe: RebootProbeVariant?) {
         val family = connectedFamily
         if (!_state.value.connected || !_state.value.bonded || gatt == null) {
             log("reboot: connect + bond first — ignored (connected=${_state.value.connected} bonded=${_state.value.bonded})")
@@ -2410,30 +2387,23 @@ class WhoopBleClient(
         // Supersede any still-pending reboot (cancels its timers + resets the flag) so a repeat tap can't
         // leave a stale watchdog/settle timer that fires during this new reboot's window.
         clearRebootState()
-        // The logged opcode is always the command's on-wire value — never a separate field that could
-        // disagree with the bytes actually sent.
-        val opcode = command.rawValue
-        val framing = if (family == DeviceFamily.WHOOP5) "puffin-crc16 (verified on 5.0 fw 50.40.1.0)" else "harvard-crc8 (UNVERIFIED on 4.0)"
+        val framing = if (family == DeviceFamily.WHOOP5) "puffin-crc16 (UNVERIFIED on 5/MG)" else "harvard-crc8"
         val fw = _state.value.strapFirmware ?: "unknown"
-        val payloadDesc = if (payload.isEmpty()) "empty" else payload.joinToString("") { "%02x".format(it.toInt() and 0xFF) }
-        if (probe != null) log("reboot: PROBE ${probe.logTag} — trying an unconfirmed WHOOP 4.0 reboot frame (#235)")
         log("reboot: request family=$family fw=$fw connected=true bonded=true")
-        log("reboot: sent opcode=$opcode framing=$framing payload=$payloadDesc writeType=withResponse")
-        // withResponse so the ATT write is acked before the strap drops the link.
-        send(command, payload, withResponse = true)
+        log("reboot: sent opcode=29 framing=$framing payload=empty writeType=withResponse")
+        // Empty body per the official app's builder. withResponse so the ATT write is acked before the drop.
+        send(CommandNumber.REBOOT_STRAP, byteArrayOf(), withResponse = true)
         rebootRequestedAtMs = SystemClock.elapsedRealtime()
         // Drive the Devices "Reconnecting…" pill: true until the strap reconnects (or a terminal path
         // clears it). The pill only shows it once the link actually drops (it gates on !connected).
         _state.update { it.copy(rebootInProgress = true) }
         rebootWatchdog?.let { handler.removeCallbacks(it) }
         // No-disconnect watchdog: still connected after 12s ⇒ the strap didn't act on the command (the key
-        // signal that a 5/MG puffin reboot frame was silently rejected). A real reboot drops within ~1-2s
-        // when idle; a strap mid-offload finishes the transfer first (observed ~9s on 5.0 fw 50.40.1.0), so
-        // 12s is the cutoff, not the expected latency.
+        // signal that a 5/MG puffin reboot frame was silently rejected). A real reboot drops within ~1-2s.
         val work = Runnable {
             if (rebootRequestedAtMs != null && _state.value.connected) {
                 log("reboot: no disconnect within 12s — strap may have ignored the command" +
-                    if (connectedFamily == DeviceFamily.WHOOP5) " (5/MG reboot is verified on 5.0 fw 50.40.1.0; if your firmware differs, please share this log on #166)" else " (the WHOOP 4.0 reboot frame is NOT confirmed yet — please share this log on #235)")
+                    if (connectedFamily == DeviceFamily.WHOOP5) " (5/MG puffin framing is unverified — please share this log on #166)" else "")
                 clearRebootState()
             }
         }
@@ -3661,9 +3631,7 @@ class WhoopBleClient(
                 // the accept/reject signal (the same one that exposed 5/MG haptics rejection). So a 5/MG
                 // owner's strap log confirms whether the (unverified) puffin reboot frame is accepted. The
                 // decoded result name is Android's richer twin of the macOS raw result byte. Log-only.
-                // POWER_CYCLE_STRAP is matched too: it's the 4.0 reboot probe's candidate B (#235), and its
-                // result byte is exactly what tells "opcode rejected (recognized, wrong args)" from "ignored".
-                if (respCmd?.startsWith("REBOOT_STRAP") == true || respCmd?.startsWith("POWER_CYCLE_STRAP") == true) {
+                if (respCmd?.startsWith("REBOOT_STRAP") == true) {
                     val verdict = when {
                         result == null -> "no result"
                         result.startsWith("SUCCESS") -> "accepted"
@@ -5156,15 +5124,7 @@ class WhoopBleClient(
         // the handshake can compute the round-trip. Twin of macOS didDisconnectPeripheral.
         rebootRequestedAtMs?.let { t ->
             rebootWatchdog?.let { handler.removeCallbacks(it) }; rebootWatchdog = null
-            val ms = SystemClock.elapsedRealtime() - t
-            // #275: a dropped LINK only proves a reboot on WHOOP 5.0 (verified fw). On WHOOP 4.0 the frame
-            // is unconfirmed — opcode 29/payload01 was observed to drop the BLE link WITHOUT power-cycling
-            // the strap (the sensor stayed on) — so don't claim a reboot; report the drop honestly. Twin of
-            // Swift didDisconnectPeripheral.
-            log(if (connectedFamily == DeviceFamily.WHOOP5)
-                "reboot: link dropped ${ms}ms after send — reboot took effect; awaiting reconnect"
-            else
-                "reboot: link dropped ${ms}ms after send — but a WHOOP 4.0 reboot isn't confirmed; a dropped link alone isn't proof (a real reboot also switches the sensor light off). Awaiting reconnect")
+            log("reboot: link dropped ${SystemClock.elapsedRealtime() - t}ms after send — reboot took effect; awaiting reconnect")
         }
         // Connection test mode: capture whether THIS attempt ever reached STATE_CONNECTED before the
         // state copy below clears `connected`. Android delivers BOTH a post-connect involuntary drop AND a
