@@ -65890,12 +65890,24 @@
         }
       }
     },
-    "If you feel unwell or are worried about your heart, contact a qualified professional; in an emergency, your local emergency service. Do not rely on NOOP." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wenn du dich unwohl fühlst oder dir Sorgen um dein Herz machst, wende dich an qualifiziertes Fachpersonal; im Notfall an den örtlichen Notruf. Verlass dich nicht auf NOOP."
+    "Latest Workouts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neueste Workouts"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latest Workouts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Últimos entrenamientos"
           }
         },
         "es" : {
