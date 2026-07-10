@@ -51,81 +51,165 @@ function Update-FileContent {
     return $true
 }
 
+# Resolve all conflicted files by taking "theirs", then continue the in-progress
+# merge or rebase. Used by both the merge and rebase conflict-resolution steps.
+function Resolve-GitConflicts {
+    param(
+        [string]$ContinueCommand,
+        [string]$ContextLabel
+    )
+    $conflictFiles = git diff --name-only --diff-filter=U
+    if ($conflictFiles) {
+        foreach ($file in $conflictFiles) {
+            $file = $file.Trim()
+            if ($file) {
+                Invoke-GitCommand "git checkout --theirs '$file'" "Failed to checkout --theirs for $file ($ContextLabel)"
+            }
+        }
+        git add -A
+        $null = Invoke-GitCommand $ContinueCommand "Failed to continue after conflict resolution ($ContextLabel)"
+        return $true
+    } else {
+        Write-Host "No $ContextLabel conflicts to resolve" -ForegroundColor Green
+        return $false
+    }
+}
+
 Write-Host "=== Sync Upstream Repository ===" -ForegroundColor Cyan
+
+# ── Upstream source definitions ──────────────────────────────────────────────
+# Each entry: name, URL, and a human-friendly label for commit messages / logs.
+# To add a 4th fallback source, just append another row here — the rest of the
+# script is fully data-driven and will pick it up automatically.
+$upstreamSources = @(
+    @{ Name = "upstream-github";   Url = "https://github.com/NoopApp/noop.git";  Label = "github.com/NoopApp/noop" }
+    @{ Name = "upstream-noopfans"; Url = "https://noop.fans/NoopApp/noop.git";   Label = "noop.fans/NoopApp/noop" }
+    @{ Name = "upstream-ryanbr";   Url = "https://github.com/ryanbr/noop.git";   Label = "github.com/ryanbr/noop (fallback mirror)" }
+)
 
 # Configure Git
 Write-Host "`n[1/11] Configuring Git..." -ForegroundColor Yellow
 $null = Invoke-GitCommand "git config user.name 'github-actions[bot]'" "Failed to configure git user.name"
 $null = Invoke-GitCommand "git config user.email 'github-actions[bot]@users.noreply.github.com'" "Failed to configure git user.email"
 
-# Add upstream remotes
+# Add upstream remotes (data-driven — no copy-paste per source)
 Write-Host "`n[2/11] Adding upstream remotes..." -ForegroundColor Yellow
 $existingRemotes = git remote
-if ($existingRemotes -notcontains "upstream-github") {
-    $null = Invoke-GitCommand "git remote add upstream-github https://github.com/NoopApp/noop.git" "Failed to add upstream-github remote"
-} else {
-    $null = Invoke-GitCommand "git remote set-url upstream-github https://github.com/NoopApp/noop.git" "Failed to set upstream-github URL"
-}
-if ($existingRemotes -notcontains "upstream-noopfans") {
-    $null = Invoke-GitCommand "git remote add upstream-noopfans https://noop.fans/NoopApp/noop.git" "Failed to add upstream-noopfans remote"
-} else {
-    $null = Invoke-GitCommand "git remote set-url upstream-noopfans https://noop.fans/NoopApp/noop.git" "Failed to set upstream-noopfans URL"
+foreach ($src in $upstreamSources) {
+    if ($existingRemotes -notcontains $src.Name) {
+        $null = Invoke-GitCommand "git remote add $($src.Name) $($src.Url)" "Failed to add $($src.Name) remote"
+    } else {
+        $null = Invoke-GitCommand "git remote set-url $($src.Name) $($src.Url)" "Failed to set $($src.Name) URL"
+    }
 }
 
-# Fetch all remotes
+# Fetch all remotes — track which ones succeed so we can fall back gracefully
+# if a source is taken down or unreachable.
 Write-Host "`n[3/11] Fetching all remotes..." -ForegroundColor Yellow
-if (-not (Invoke-GitCommand "git fetch upstream-github" "Failed to fetch upstream-github")) {
-    Write-Host "Warning: Failed to fetch upstream-github" -ForegroundColor Yellow
+$fetchStatus = @{}
+
+foreach ($src in $upstreamSources) {
+    if (Invoke-GitCommand "git fetch $($src.Name)" "Failed to fetch $($src.Name)") {
+        $fetchStatus[$src.Name] = $true
+        Write-Host "  $($src.Name) ($($src.Label)) : OK" -ForegroundColor Green
+    } else {
+        $fetchStatus[$src.Name] = $false
+        Write-Host "  $($src.Name) ($($src.Label)) : UNREACHABLE — will skip this source" -ForegroundColor Yellow
+    }
 }
-if (-not (Invoke-GitCommand "git fetch upstream-noopfans" "Failed to fetch upstream-noopfans")) {
-    Write-Host "Warning: Failed to fetch upstream-noopfans" -ForegroundColor Yellow
-}
-if (-not (Invoke-GitCommand "git fetch origin" "Failed to fetch origin")) {
-    Write-Host "Warning: Failed to fetch origin" -ForegroundColor Yellow
+if (Invoke-GitCommand "git fetch origin" "Failed to fetch origin") {
+    $fetchStatus["origin"] = $true
+    Write-Host "  origin : OK" -ForegroundColor Green
+} else {
+    $fetchStatus["origin"] = $false
+    Write-Host "  origin : UNREACHABLE" -ForegroundColor Yellow
 }
 
-# Compare commits between all sources
-Write-Host "`n[4/11] Comparing commits between local, upstream-github, upstream-noopfans, and origin..." -ForegroundColor Yellow
+# If every upstream is down, there is nothing to sync from — abort with a clear message.
+$availableUpstreams = $upstreamSources.Name | Where-Object { $fetchStatus[$_] }
+if ($availableUpstreams.Count -eq 0) {
+    Write-Host ""
+    Write-Host "ERROR: All $($upstreamSources.Count) upstream sources are unreachable. Cannot sync." -ForegroundColor Red
+    foreach ($src in $upstreamSources) {
+        Write-Host "  - $($src.Label)   ($($src.Name))" -ForegroundColor Red
+    }
+    Write-Host "Check your network connection, VPN, or whether all sources have been taken down." -ForegroundColor Red
+    exit 1
+}
+
+if ($availableUpstreams.Count -lt $upstreamSources.Count) {
+    Write-Host "WARNING: Only $($availableUpstreams.Count) of $($upstreamSources.Count) upstream sources are reachable. Continuing with the available ones." -ForegroundColor Yellow
+}
+
+# Compare commits between all available sources
+Write-Host "`n[4/11] Comparing commits between local, available upstreams, and origin..." -ForegroundColor Yellow
 $CURRENT_BRANCH = git rev-parse --abbrev-ref HEAD
 $LOCAL = git rev-parse HEAD
-$UPSTREAM_GITHUB = git rev-parse upstream-github/main
-$UPSTREAM_NOOPFANS = git rev-parse upstream-noopfans/main
-$ORIGIN = git rev-parse origin/main
-
-if (-not $LOCAL -or -not $UPSTREAM_GITHUB -or -not $UPSTREAM_NOOPFANS -or -not $ORIGIN) {
-    Write-Host "Failed to get commit information" -ForegroundColor Red
+if (-not $LOCAL) {
+    Write-Host "ERROR: Failed to resolve local HEAD. Are you on a valid branch?" -ForegroundColor Red
     exit 1
+}
+
+# Resolve HEAD for each available upstream, skipping any that fail to rev-parse.
+$upstreamHeads = @{}
+foreach ($remote in $availableUpstreams) {
+    $head = git rev-parse "$remote/main" 2>$null
+    if ($LASTEXITCODE -eq 0 -and $head) {
+        $upstreamHeads[$remote] = $head.Trim()
+    } else {
+        Write-Host "Warning: could not resolve $remote/main — skipping it." -ForegroundColor Yellow
+        $fetchStatus[$remote] = $false
+    }
+}
+
+if ($upstreamHeads.Count -eq 0) {
+    Write-Host "ERROR: No upstream remote had a resolvable 'main' branch." -ForegroundColor Red
+    Write-Host "The available sources may use a different default branch name." -ForegroundColor Red
+    exit 1
+}
+
+$ORIGIN = $null
+if ($fetchStatus["origin"]) {
+    $ORIGIN = git rev-parse origin/main 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $ORIGIN) {
+        Write-Host "Warning: could not resolve origin/main — origin sync will be skipped." -ForegroundColor Yellow
+        $ORIGIN = $null
+    }
 }
 
 Write-Host "Current branch: $CURRENT_BRANCH"
 Write-Host "Local HEAD: $LOCAL"
-Write-Host "Upstream GitHub HEAD: $UPSTREAM_GITHUB"
-Write-Host "Upstream NoopFans HEAD: $UPSTREAM_NOOPFANS"
-Write-Host "Origin HEAD: $ORIGIN"
+foreach ($remote in $upstreamHeads.Keys) {
+    Write-Host "$remote HEAD: $($upstreamHeads[$remote])"
+}
+if ($ORIGIN) { Write-Host "Origin HEAD: $ORIGIN" } else { Write-Host "Origin HEAD: (unavailable)" }
 
 $source = "none"
 $hasChanges = $false
 
-# Determine which upstream is newer
-$upstreamGithubDate = git log -1 --format=%ct $UPSTREAM_GITHUB
-$upstreamNoopfansDate = git log -1 --format=%ct $UPSTREAM_NOOPFANS
+# Determine which available upstream is newest by commit timestamp
+$newerUpstream = $null
+$newerUpstreamCommit = $null
+$newerUpstreamDate = 0
+foreach ($remote in $upstreamHeads.Keys) {
+    $date = git log -1 --format=%ct $upstreamHeads[$remote] 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $date) {
+        Write-Host "Warning: could not read commit timestamp for $remote — skipping it." -ForegroundColor Yellow
+        continue
+    }
+    if ([int]$date -gt [int]$newerUpstreamDate) {
+        $newerUpstreamDate = [int]$date
+        $newerUpstream = $remote
+        $newerUpstreamCommit = $upstreamHeads[$remote]
+    }
+}
 
-if (-not $upstreamGithubDate -or -not $upstreamNoopfansDate) {
-    Write-Host "Failed to get commit timestamps" -ForegroundColor Red
+if (-not $newerUpstream) {
+    Write-Host "ERROR: Could not determine the newest upstream — no commit timestamps could be read." -ForegroundColor Red
     exit 1
 }
 
-if ([int]$upstreamGithubDate -gt [int]$upstreamNoopfansDate) {
-    $newerUpstream = "upstream-github"
-    $newerUpstreamCommit = $UPSTREAM_GITHUB
-    $newerUpstreamDate = $upstreamGithubDate
-    Write-Host "GitHub upstream is newer" -ForegroundColor Cyan
-} else {
-    $newerUpstream = "upstream-noopfans"
-    $newerUpstreamCommit = $UPSTREAM_NOOPFANS
-    $newerUpstreamDate = $upstreamNoopfansDate
-    Write-Host "NoopFans upstream is newer" -ForegroundColor Cyan
-}
+Write-Host "$newerUpstream is the newest available upstream" -ForegroundColor Cyan
 
 # Simple comparison: if upstream has different commits, pull from upstream
 # If origin has different commits, pull from origin
@@ -134,10 +218,13 @@ if ($LOCAL -ne $newerUpstreamCommit) {
     $hasChanges = $true
     Write-Host "$newerUpstream has different commits than local - will sync from upstream" -ForegroundColor Green
 }
-elseif ($LOCAL -ne $ORIGIN) {
+elseif ($ORIGIN -and $LOCAL -ne $ORIGIN) {
     $source = "origin"
     $hasChanges = $true
     Write-Host "Origin has different commits than local - will sync from origin" -ForegroundColor Green
+}
+elseif (-not $ORIGIN) {
+    Write-Host "Origin is unavailable and local matches the newest upstream — nothing more to sync." -ForegroundColor Yellow
 }
 else {
     Write-Host "All sources are in sync" -ForegroundColor Green
@@ -148,42 +235,30 @@ if (-not $hasChanges) {
     exit 0
 }
 
-# Merge from the source that has changes
-$mergeMessage = switch ($source) {
-    "upstream-github" { "Merge upstream changes from github.com/NoopApp/noop [skip ci]" }
-    "upstream-noopfans" { "Merge upstream changes from noop.fans/NoopApp/noop [skip ci]" }
-    "origin" { "Merge origin changes [skip ci]" }
-    default { "Merge changes [skip ci]" }
+# Look up the merge branch and message for the chosen source from the config table.
+$sourceConfig = $upstreamSources | Where-Object { $_.Name -eq $source }
+$isUpstreamSource = $null -ne $sourceConfig
+
+if ($isUpstreamSource) {
+    $mergeBranch = "$source/main"
+    $mergeMessage = "Merge upstream changes from $($sourceConfig.Label) [skip ci]"
+} elseif ($source -eq "origin") {
+    $mergeBranch = "origin/main"
+    $mergeMessage = "Merge origin changes [skip ci]"
+} else {
+    $mergeBranch = "origin/main"
+    $mergeMessage = "Merge changes [skip ci]"
 }
 
 Write-Host "`n[5/11] Merging from $source into main..." -ForegroundColor Yellow
-$mergeBranch = switch ($source) {
-    "upstream-github" { "upstream-github/main" }
-    "upstream-noopfans" { "upstream-noopfans/main" }
-    "origin" { "origin/main" }
-    default { "origin/main" }
-}
-
 $null = Invoke-GitCommand "git merge $mergeBranch --allow-unrelated-histories -X theirs -m '$mergeMessage'" "Failed to merge from $source"
 
 # Resolve conflicts
 Write-Host "`n[6/11] Resolving merge conflicts..." -ForegroundColor Yellow
-$conflictFiles = git diff --name-only --diff-filter=U
-if ($conflictFiles) {
-    foreach ($file in $conflictFiles) {
-        $file = $file.Trim()
-        if ($file) {
-            Invoke-GitCommand "git checkout --theirs '$file'" "Failed to checkout --theirs for $file"
-        }
-    }
-    git add -A
-    $null = Invoke-GitCommand "git commit -m '$mergeMessage'" "Failed to commit after conflict resolution"
-} else {
-    Write-Host "No conflicts to resolve" -ForegroundColor Green
-}
+$null = Resolve-GitConflicts "git commit -m '$mergeMessage'" "merge"
 
 # Pull latest from origin (only after upstream merge)
-if ($source -eq "upstream-github" -or $source -eq "upstream-noopfans") {
+if ($isUpstreamSource) {
     Write-Host "`n[7/11] Pulling latest changes from origin..." -ForegroundColor Yellow
     # Stash any uncommitted changes before rebase
     $hasStash = $false
@@ -197,19 +272,8 @@ if ($source -eq "upstream-github" -or $source -eq "upstream-noopfans") {
 
     # Resolve rebase conflicts
     Write-Host "`n[8/11] Resolving rebase conflicts..." -ForegroundColor Yellow
-    $rebaseConflicts = git diff --name-only --diff-filter=U
-    if ($rebaseConflicts) {
-        foreach ($file in $rebaseConflicts) {
-            $file = $file.Trim()
-            if ($file) {
-                Invoke-GitCommand "git checkout --theirs '$file'" "Failed to checkout --theirs for $file during rebase"
-            }
-        }
-        git add -A
-        $null = Invoke-GitCommand "git rebase --continue" "Failed to continue rebase"
-    } else {
-        Write-Host "No rebase conflicts to resolve" -ForegroundColor Green
-    }
+    $null = Resolve-GitConflicts "git rebase --continue" "rebase"
+
     # Restore stashed changes
     if ($hasStash) {
         Write-Host "Restoring stashed changes..." -ForegroundColor Yellow
@@ -218,18 +282,29 @@ if ($source -eq "upstream-github" -or $source -eq "upstream-noopfans") {
 }
 
 # Apply evoveo identifier changes (only after upstream merge)
-if ($source -eq "upstream-github" -or $source -eq "upstream-noopfans") {
+if ($isUpstreamSource) {
     Write-Host "`n[9/11] Applying evoveo identifier changes..." -ForegroundColor Yellow
     
+    # Each entry: file path, regex patterns, replacement strings.
+    # Files with special post-processing (project.yml) are handled separately below.
+    $evoveoUpdates = @(
+        @{ File = "StrandiOSShared/WidgetSnapshot.swift"; Patterns = @('group\.com\.noopapp\.noop'); Replacements = @('group.com.evoveo.noop') }
+        @{ File = "altstore-source.json"; Patterns = @('"bundleIdentifier": "com\.noopapp\.noop"'); Replacements = @('"bundleIdentifier": "com.evoveo.noop"') }
+        @{ File = "Packages/NoopLocalAccess/Sources/NoopLocalAccessCore/LocalAccessCore.swift"; Patterns = @('com\.noopapp\.noop'); Replacements = @('com.evoveo.noop') }
+        @{ File = "Strand/Collect/RawHistoryArchive.swift"; Patterns = @('com\.noopapp\.noop'); Replacements = @('com.evoveo.noop') }
+        @{ File = "Strand/Collect/StorePaths.swift"; Patterns = @('com\.noopapp\.noop'); Replacements = @('com.evoveo.noop') }
+    )
+
     $filesUpdated = 0
-    
-    # Update StrandiOSShared/WidgetSnapshot.swift
-    if (Update-FileContent "StrandiOSShared/WidgetSnapshot.swift" @('group\.com\.noopapp\.noop') @('group.com.evoveo.noop')) {
-        Write-Host "Updated StrandiOSShared/WidgetSnapshot.swift" -ForegroundColor Green
-        $filesUpdated++
+
+    foreach ($upd in $evoveoUpdates) {
+        if (Update-FileContent $upd.File $upd.Patterns $upd.Replacements) {
+            Write-Host "Updated $($upd.File)" -ForegroundColor Green
+            $filesUpdated++
+        }
     }
     
-    # Update project.yml
+    # Update project.yml — needs special post-processing beyond simple regex replace
     if (Update-FileContent "project.yml" @('group\.com\.noopapp\.noop', 'com\.noopapp\.noop', 'com\.evoveo\.noops') @('group.com.evoveo.noop', 'com.evoveo.noop', 'com.evoveo.noop')) {
         # Remove Data/AppleDemoSeeder.swift line separately
         $content = Get-Content "project.yml" -Raw
@@ -244,31 +319,6 @@ if ($source -eq "upstream-github" -or $source -eq "upstream-noopfans") {
         $content = $content -replace 'WKCompanionAppBundleIdentifier: com\.evoveo\.noop\.staging', 'WKCompanionAppBundleIdentifier: com.evoveo.noop'
         Set-Content "project.yml" -Value $content -NoNewline
         Write-Host "Updated project.yml" -ForegroundColor Green
-        $filesUpdated++
-    }
-
-    # Update altstore-source.json — the manifest must declare com.evoveo.noop (not com.noopapp.noop)
-    # so AltStore accepts the ipa whose bundle ID is com.evoveo.noop.
-    if (Update-FileContent "altstore-source.json" @('"bundleIdentifier": "com\.noopapp\.noop"') @('"bundleIdentifier": "com.evoveo.noop"')) {
-        Write-Host "Updated altstore-source.json" -ForegroundColor Green
-        $filesUpdated++
-    }
-    
-    # Update NoopLocalAccess package
-    if (Update-FileContent "Packages/NoopLocalAccess/Sources/NoopLocalAccessCore/LocalAccessCore.swift" @('com\.noopapp\.noop') @('com.evoveo.noop')) {
-        Write-Host "Updated LocalAccessCore.swift" -ForegroundColor Green
-        $filesUpdated++
-    }
-    
-    # Update RawHistoryArchive
-    if (Update-FileContent "Strand/Collect/RawHistoryArchive.swift" @('com\.noopapp\.noop') @('com.evoveo.noop')) {
-        Write-Host "Updated RawHistoryArchive.swift" -ForegroundColor Green
-        $filesUpdated++
-    }
-    
-    # Update StorePaths
-    if (Update-FileContent "Strand/Collect/StorePaths.swift" @('com\.noopapp\.noop') @('com.evoveo.noop')) {
-        Write-Host "Updated StorePaths.swift" -ForegroundColor Green
         $filesUpdated++
     }
     
@@ -297,7 +347,7 @@ if ($source -eq "upstream-github" -or $source -eq "upstream-noopfans") {
 }
 
 # Preserve iOS CI/CD infrastructure (only after upstream merge)
-if ($source -eq "upstream-github" -or $source -eq "upstream-noopfans") {
+if ($isUpstreamSource) {
     Write-Host "`n[10/11] Preserving iOS CI/CD infrastructure..." -ForegroundColor Yellow
     
     $iosFiles = @(
