@@ -192,19 +192,6 @@ fun DevicesScreen(
                 onDisconnect = if (device.brand.equals("WHOOP", ignoreCase = true)) {
                     { Toast.makeText(context, "Disconnecting", Toast.LENGTH_SHORT).show(); viewModel.disconnect() }
                 } else null,
-                // Restart is offered only for a live-connected WHOOP that is NOT a 4.0: the strap-log
-                // analysis on #275 showed no safe frame reboots a 4.0 (empty bodies are ignored; any
-                // non-empty body just wedges the BLE link for ~7s, sensor stays on), so a 4.0 Restart
-                // button could never work. 5.0/MG reboot on the production frame. null otherwise.
-                onReboot = if (device.status == DeviceStatus.active.name && live.connected &&
-                    SourceCoordinator.isWhoop(device) && live.whoop5Detected
-                ) { { rebootTarget = device } } else null,
-                // 4.0 reboot probe: only offered when Test Centre → Connection is on AND the live strap is
-                // a WHOOP 4.0 (a 5.0 already reboots on the production frame). null otherwise.
-                onRebootProbe = if (device.status == DeviceStatus.active.name && live.connected &&
-                    SourceCoordinator.isWhoop(device) && !live.whoop5Detected &&
-                    TestCentre.from(context).active(TestDomain.CONNECTION)
-                ) { { probeTarget = device } } else null,
             )
         }
 
@@ -379,10 +366,6 @@ private fun DeviceCard(
     onDeleteData: (() -> Unit)? = null,
     onConnect: (() -> Unit)? = null,
     onDisconnect: (() -> Unit)? = null,
-    onReboot: (() -> Unit)? = null,
-    // WHOOP 4.0 reboot probe (Test Centre → Connection, 4.0 only). Non-null only when the parent has
-    // decided the probe applies (live-connected WHOOP 4.0 + Connection test mode on); null otherwise. (#235)
-    onRebootProbe: (() -> Unit)? = null,
 ) {
     val profile = deviceProfile(device)
     // The per-device actions menu's open state is hoisted here so the WHOLE card is a tap target that opens
@@ -488,8 +471,6 @@ private fun DeviceCard(
                     onDeleteData = onDeleteData,
                     onConnect = onConnect,
                     onDisconnect = onDisconnect,
-                    onReboot = onReboot,
-                    onRebootProbe = onRebootProbe,
                 )
             }
         }
@@ -606,8 +587,6 @@ private fun DeviceActionsMenu(
     onDeleteData: (() -> Unit)?,
     onConnect: (() -> Unit)? = null,
     onDisconnect: (() -> Unit)? = null,
-    onReboot: (() -> Unit)? = null,
-    onRebootProbe: (() -> Unit)? = null,
 ) {
     Box {
         IconButton(
