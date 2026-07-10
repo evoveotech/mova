@@ -57,8 +57,6 @@ private struct DevicesContent: View {
     @State private var removeTarget: PairedDevice?
     @State private var deleteDataTarget: PairedDevice?
     @State private var rebootTarget: PairedDevice?
-    /// WHOOP 4.0 reboot probe (Test Centre → Connection, 4.0 only) — the device whose probe sheet is open.
-    @State private var probeTarget: PairedDevice?
     /// After removing the ACTIVE device with other devices still paired, prompt to pick a new active one.
     @State private var pickNewActive = false
 
@@ -99,16 +97,6 @@ private struct DevicesContent: View {
                     device: device,
                     isActive: device.status == .active,
                     isLiveConnected: device.status == .active && live.connected,
-                    // #221: a WHOOP 5/MG can be BLE-connected yet have its ENCRYPTED bond refused (the
-                    // WHOOP app, or a stale iOS pairing, holds the single-app bond) — no HR/biometric data
-                    // flows even though the link is up, so "Active · Live" overstates it. pairingHint is
-                    // set only once that refusal is genuinely detected (#78), never during a normal
-                    // connect, so this can't false-alarm a working 4.0 (its pairingHint stays nil) or a
-                    // fresh 5/MG connect.
-                    bondRefused: device.status == .active && live.connected && live.pairingHint != nil,
-                    // The full #78 how-to-fix guidance, surfaced on the card itself when bondRefused so
-                    // the fix is self-service instead of buried in the strap log.
-                    pairingHint: device.status == .active ? live.pairingHint : nil,
                     // Reboot in flight + link currently down → "Reconnecting…" (#166).
                     isReconnecting: device.status == .active && live.rebootInProgress && !live.connected,
                     // The live battery belongs to whichever device is ACTIVE + connected (the WHOOP, a
@@ -126,19 +114,7 @@ private struct DevicesContent: View {
                     onMakeActive: { switchTarget = device },
                     onRename: { renameDraft = device.nickname ?? device.displayName; renameTarget = device },
                     onRemove: { removeTarget = device },
-                    // Restart is offered only for a live-connected WHOOP that is NOT a 4.0: the strap-log
-                    // analysis on #275 showed no safe frame reboots a 4.0 (empty bodies are ignored; any
-                    // non-empty body just wedges the BLE link for ~7s, sensor stays on), so a 4.0 Restart
-                    // button could never work. 5.0/MG reboot on the production frame. nil otherwise.
-                    onReboot: (device.status == .active && live.connected
-                               && SourceCoordinator.isWhoop(device)
-                               && !model.ble.isWhoop4) ? { rebootTarget = device } : nil,
-                    // 4.0 reboot probe: only offered when Test Centre → Connection is on AND the live
-                    // strap is a WHOOP 4.0 (a 5.0 already reboots on the production frame). nil otherwise.
-                    onRebootProbe: (device.status == .active && live.connected
-                                    && SourceCoordinator.isWhoop(device)
-                                    && model.ble.isWhoop4
-                                    && TestCentre.active(.connection)) ? { probeTarget = device } : nil)
+                    onReboot: { rebootTarget = device })
                     .staggeredAppear(index: idx)
             }
 
@@ -201,21 +177,7 @@ private struct DevicesContent: View {
             Button("Cancel", role: .cancel) { rebootTarget = nil }
             Button("Restart") { model.rebootStrap(); rebootTarget = nil }
         } message: { device in
-            Text("Restart \(device.displayName)? It disconnects for about 30 seconds while it reboots, then reconnects on its own. Your recorded data is kept.")
-        }
-        // WHOOP 4.0 reboot probe (#235): only reachable with Test Centre → Connection on and a 4.0 connected.
-        // Tries each candidate frame one at a time so the strap log shows which one actually reboots.
-        .confirmationDialog("WHOOP 4.0 reboot probe",
-                            isPresented: Binding(get: { probeTarget != nil },
-                                                 set: { if !$0 { probeTarget = nil } }),
-                            titleVisibility: .visible,
-                            presenting: probeTarget) { _ in
-            ForEach(RebootProbeVariant.allCases, id: \.self) { variant in
-                Button(variant.menuLabel) { model.rebootProbe(variant); probeTarget = nil }
-            }
-            Button("Cancel", role: .cancel) { probeTarget = nil }
-        } message: { _ in
-            Text("The WHOOP 4.0 reboot frame isn't confirmed — a normal Restart is ignored (#235). Send each candidate and watch BOTH the strap log and the strap itself. “no disconnect within 12s” means the strap ignored the frame. A “link dropped” line means the frame reached the strap — but a dropped link alone isn't a reboot: a real reboot also switches the strap's sensor light off for a few seconds, so if the light stayed on it was just a dropped connection, not a reboot. Non-destructive — your data is kept. Please share the log so we can pin the real frame.")
+            Text("Restart \(device.displayName)? It disconnects for about 30 seconds while it reboots, then reconnects on its own. Your recorded data is kept. On WHOOP 5.0/MG this is experimental — if it doesn't restart, your strap log helps us confirm the command.")
         }
         // Second, strongly-worded delete-data confirm (reached from the Remove card's secondary control)
         .alert("Delete all of this device's data?",
@@ -361,14 +323,6 @@ private struct DeviceCard: View {
     let device: PairedDevice
     let isActive: Bool
     let isLiveConnected: Bool
-    /// #221: the active+connected strap is BLE-linked but its encrypted bond was refused (#78 state) —
-    /// no HR/biometric data flows despite the link being up. Drives the "Connected · not paired" pill
-    /// (which takes priority over "Active · Live") and the honest subtitle/footnote. False for every
-    /// non-WHOOP source and for a normal connect.
-    var bondRefused: Bool = false
-    /// #221: the full #78 pairing-refusal guidance (bonded-elsewhere / pairing-mode / Forget This Device
-    /// steps), shown on the card when `bondRefused` so the fix is self-service. nil otherwise.
-    var pairingHint: String? = nil
     /// The active strap's link dropped for a user-initiated reboot and NOOP is auto-reconnecting (#166).
     /// Drives the transient "Reconnecting…" pill; false for every non-reboot state.
     var isReconnecting: Bool = false
@@ -395,9 +349,6 @@ private struct DeviceCard: View {
     /// Restart the strap (WHOOP-only, connected-only; confirmation-gated by the parent). nil for a
     /// non-WHOOP source or a device that isn't the live-connected one. (#166)
     var onReboot: (() -> Void)? = nil
-    /// WHOOP 4.0 reboot probe (Test Centre → Connection, 4.0 only). Non-nil only when the parent has
-    /// decided the probe applies (live-connected WHOOP 4.0 + Connection test mode on); nil otherwise. (#235)
-    var onRebootProbe: (() -> Void)? = nil
     /// Removed-section affordances (re-add as active / delete its data).
     var onReAdd: (() -> Void)? = nil
     var onDeleteData: (() -> Void)? = nil
@@ -598,9 +549,23 @@ private struct DeviceCard: View {
     }
 
     private var statePill: some View {
-        let state = pillState
-        return StatePill(LocalizedStringKey(state.label), tone: state.tone,
-                          showsDot: state.showsDot, pulsing: state.pulsing)
+        Group {
+            if device.status == .archived {
+                StatePill("Removed", tone: .neutral, showsDot: false)
+            } else if isActive {
+                // Reboot window (#166): the user's Restart dropped the link and NOOP is auto-reconnecting.
+                // Show it as intentional rather than a silent drop to "Active"; clears to "Active · Live"
+                // the instant the link is back.
+                if isReconnecting {
+                    StatePill("Reconnecting…", tone: .warning, pulsing: true)
+                } else {
+                    StatePill(isLiveConnected ? "Active · Live" : "Active",
+                              tone: .positive, pulsing: isLiveConnected)
+                }
+            } else {
+                StatePill("Paired", tone: .neutral)
+            }
+        }
     }
 
     private var actionsMenu: some View {
@@ -627,11 +592,6 @@ private struct DeviceCard: View {
                 // BLE link). Confirmation-gated by the parent. (#166)
                 if isLiveConnected, SourceCoordinator.isWhoop(device), let onReboot {
                     Button { onReboot() } label: { Label("Restart strap…", systemImage: "arrow.clockwise") }
-                }
-                // 4.0 reboot probe (RE): only present when the parent passed a closure (Test Centre →
-                // Connection on + a live WHOOP 4.0). Finds the real reboot frame the 4.0 accepts (#235).
-                if let onRebootProbe {
-                    Button { onRebootProbe() } label: { Label("Reboot probe (4.0 RE)…", systemImage: "ladybug") }
                 }
                 if let onRemove {
                     Divider()

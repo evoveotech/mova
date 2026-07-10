@@ -2292,28 +2292,6 @@ public final class BLEManager: NSObject, ObservableObject {
     ///   `reboot: no disconnect within …` — strap ignored it (esp. an unverified 5/MG frame)
     ///   `reboot: reconnected …` — the connect handshake, round-trip complete
     public func rebootStrap() {
-        // Production Restart: opcode 29 REBOOT_STRAP, empty body per the official app's builder
-        // (rh0.C45476d0). Confirmed on WHOOP 5.0 (#227); ignored on 4.0 (#235 — see rebootProbe).
-        sendRebootFrame(command: .rebootStrap, payload: [], probe: nil)
-    }
-
-    /// Send one candidate reboot frame from the WHOOP 4.0 reboot probe (Test Centre → Connection).
-    /// WHOOP 4.0 only — a 5.0 already reboots on the production frame (#227), so there is nothing to
-    /// probe there. Reuses the full reboot watchdog/trail, so the strap log shows whether THIS candidate
-    /// dropped the link (`reboot: link dropped …` = it worked) or was ignored (`reboot: no disconnect
-    /// within 12s …`). Confirmation-gated at the call site (DevicesView). See `RebootProbeVariant`.
-    public func rebootProbe(_ variant: RebootProbeVariant) {
-        guard selectedModel.deviceFamily == .whoop4 else {
-            log("reboot: probe is WHOOP 4.0 only — ignored (family=\(selectedModel.deviceFamily))")
-            return
-        }
-        sendRebootFrame(command: variant.command, payload: variant.payload, probe: variant)
-    }
-
-    /// Shared reboot send + debug trail + watchdog, used by both the production `rebootStrap()` and the
-    /// 4.0 `rebootProbe(_:)`. `probe == nil` is the normal restart; a non-nil variant is a probe attempt
-    /// (its `logTag` is stamped first so the strap log correlates the attempt with what the strap did).
-    private func sendRebootFrame(command: WhoopCommand, payload: [UInt8], probe: RebootProbeVariant?) {
         let family = selectedModel.deviceFamily
         guard state.connected, state.bonded, let p = peripheral, p.state == .connected else {
             log("reboot: connect + bond first — ignored (connected=\(state.connected) bonded=\(state.bonded))")
@@ -2322,30 +2300,24 @@ public final class BLEManager: NSObject, ObservableObject {
         // Supersede any still-pending reboot (cancels its timers + resets the flag) so a repeat tap can't
         // leave a stale watchdog/settle timer that fires during this new reboot's window.
         clearRebootState()
-        // The logged opcode is always the command's on-wire value — never a separate field that could
-        // disagree with the bytes actually sent.
-        let opcode = Int(command.rawValue)
-        let framing = family == .whoop5 ? "puffin-crc16 (verified on 5.0 fw 50.40.1.0)" : "harvard-crc8 (UNVERIFIED on 4.0)"
+        let framing = family == .whoop5 ? "puffin-crc16 (UNVERIFIED on 5/MG)" : "harvard-crc8"
         let fw = state.strapFirmware ?? "unknown"
-        let payloadDesc = payload.isEmpty ? "empty" : payload.map { String(format: "%02x", $0) }.joined()
-        if let probe { log("reboot: PROBE \(probe.logTag) — trying an unconfirmed WHOOP 4.0 reboot frame (#235)") }
         log("reboot: request family=\(family) fw=\(fw) connected=true bonded=true")
-        log("reboot: sent opcode=\(opcode) framing=\(framing) payload=\(payloadDesc) writeType=withResponse")
-        // .withResponse so the write itself is acknowledged at the ATT layer before the strap drops the link.
-        send(command, payload: payload, writeType: .withResponse)
+        log("reboot: sent opcode=29 framing=\(framing) payload=empty writeType=withResponse")
+        // Empty body per the official app's builder (rh0.C45476d0). .withResponse so the write itself is
+        // acknowledged at the ATT layer before the strap drops the link.
+        send(.rebootStrap, payload: [], writeType: .withResponse)
         rebootRequestedAt = .now()
         // Drive the Devices "Reconnecting…" pill: true from here until the strap reconnects (or a terminal
         // path clears it). The pill only shows it once the link actually drops (it gates on !connected).
         state.rebootInProgress = true
         // No-disconnect watchdog: if the link is still up after 12 s the strap didn't act on the command —
-        // the key signal that a 5/MG puffin reboot frame was silently rejected. A real reboot drops within
-        // ~1-2 s when idle; a strap mid-offload finishes the transfer first (observed ~9 s on 5.0
-        // fw 50.40.1.0), so 12 s is the cutoff, not the expected latency. Cancelled by
-        // didDisconnectPeripheral when the reboot takes.
+        // the key signal that a 5/MG puffin reboot frame was silently rejected. (A real reboot drops the
+        // link within a second or two.) Cancelled by didDisconnectPeripheral when the reboot takes.
         let work = DispatchWorkItem { [weak self] in
             guard let self, self.rebootRequestedAt != nil, self.state.connected else { return }
             self.log("reboot: no disconnect within 12s — strap may have ignored the command"
-                     + (self.selectedModel.deviceFamily == .whoop5 ? " (5/MG reboot is verified on 5.0 fw 50.40.1.0; if your firmware differs, please share this log on #166)" : " (the WHOOP 4.0 reboot frame is NOT confirmed yet — please share this log on #235)"))
+                     + (self.selectedModel.deviceFamily == .whoop5 ? " (5/MG puffin framing is unverified — please share this log on #166)" : ""))
             self.clearRebootState()
         }
         rebootTimeoutWork = work
@@ -3080,15 +3052,7 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         if let t = rebootRequestedAt {
             let ms = Int(Double(DispatchTime.now().uptimeNanoseconds &- t.uptimeNanoseconds) / 1_000_000)
             rebootTimeoutWork?.cancel(); rebootTimeoutWork = nil
-            // #275: a dropped LINK only proves a reboot on WHOOP 5.0 (verified fw). On WHOOP 4.0 the frame
-            // is unconfirmed — opcode 29/payload01 was observed to drop the BLE link WITHOUT power-cycling
-            // the strap (the sensor stayed on) — so don't claim a reboot; report the drop honestly. Twin of
-            // Kotlin handleDisconnect.
-            if selectedModel.deviceFamily == .whoop5 {
-                log("reboot: link dropped \(ms)ms after send — reboot took effect; awaiting reconnect")
-            } else {
-                log("reboot: link dropped \(ms)ms after send — but a WHOOP 4.0 reboot isn't confirmed; a dropped link alone isn't proof (a real reboot also switches the sensor light off). Awaiting reconnect")
-            }
+            log("reboot: link dropped \(ms)ms after send — reboot took effect; awaiting reconnect")
         }
         // #80 marginal-radio detection: judge this drop BEFORE the state resets below clobber the
         // arm timestamp. A drop that is unintentional, error-bearing, and lands shortly after we armed
