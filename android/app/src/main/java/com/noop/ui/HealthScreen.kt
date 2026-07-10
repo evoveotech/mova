@@ -2556,8 +2556,17 @@ private suspend fun buildSeriesVitalDetail(vm: AppViewModel, key: String): Vital
         title = "Vitality",
         unit = "",
         color = Palette.metricPurple,
-        readings = vm.repo.metricSeriesComputedUnion(vm.activeStrapId, "vitality", "0000-01-01", "9999-12-31")
-            .map { VitalReading(it.day, it.value, it.deviceId) },
+        points = vm.repo.metricSeries(COMPUTED_SOURCE, "vitality", "0000-01-01", "9999-12-31")
+            .map { it.day to it.value },
+        format = { it.roundToInt().toString() },
+    )
+    "steps_est" -> VitalDetailModel(
+        key = key,
+        title = "Steps",
+        unit = "steps",
+        color = Palette.metricCyan,
+        points = vm.repo.resolvedSeries("steps_est", "my-whoop", "0000-00-00", "9999-99-99",
+            strapDeviceId = vm.activeStrapId).values,
         format = { it.roundToInt().toString() },
     )
     "steps_est" -> {

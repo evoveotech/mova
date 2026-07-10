@@ -808,7 +808,7 @@ fun TodayScreen(
         val resolved = mutableMapOf<String, String>()
         for (key in listOf("recovery", "strain", "sleep_performance")) {
             val win = runCatching {
-                viewModel.repo.resolvedSeries(key, "my-whoop", selectedDayKey, selectedDayKey,
+                viewModel.repo.resolvedSeries(key, "my-whoop", "0000-00-00", "9999-99-99",
                     strapDeviceId = viewModel.activeStrapId)
                     .points.lastOrNull { it.day == selectedDayKey }?.source
             }.getOrNull()
@@ -956,15 +956,17 @@ fun TodayScreen(
         }
     }
 
-    // One honest card-level badge, matching LiquidTodayView: identical winners collapse to one label;
-    // mixed winners show at most two sources in Charge / Effort / Rest order so the pill stays compact.
-    val heroSourceLabel = remember(provenanceByMetric, carriedRecoverySource, displayMetric?.recovery, lastScoredCharge, viewModel.activeStrapId) {
-        scoreHeroSourceLabel(
-            provenanceByMetric = provenanceByMetric,
-            carriedRecoverySource = carriedRecoverySource,
-            usesCarriedRecovery = displayMetric?.recovery == null && lastScoredCharge != null,
-            deviceId = viewModel.activeStrapId,
-        )
+    // Explainability (COMPONENT 4): the displayed day's REAL PER-METRIC merge winners, mapped to their
+    // provenance labels ("On-device" / "Whoop" / "Apple Health" / …). Each ring badges the source that
+    // actually supplied THAT metric's number (recovery → Charge, sleep_performance → Rest), not a blanket
+    // day-level deviceId, so an imported metric on an otherwise-computed day reads honestly. Gated on the
+    // ring having a value (a calibrating / empty ring shows no badge). Null → no badge. Mirrors the Swift
+    // Today lane (per-ring SourceBadge from provenanceByMetric, gated by ringHasValue).
+    val chargeProvenance = remember(provenanceByMetric, displayMetric, viewModel.activeStrapId) {
+        if (displayMetric?.recovery != null) provenanceByMetric["recovery"]?.let { provenanceDisplayLabel(it, viewModel.activeStrapId) } else null
+    }
+    val restProvenance = remember(provenanceByMetric, restScoreForDay, viewModel.activeStrapId) {
+        if (restScoreForDay != null) provenanceByMetric["sleep_performance"]?.let { provenanceDisplayLabel(it, viewModel.activeStrapId) } else null
     }
 
     // 14-day trailing calendar window ending on the phone's actual local day.
