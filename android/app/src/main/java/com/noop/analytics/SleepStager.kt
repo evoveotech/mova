@@ -630,69 +630,7 @@ object SleepStager {
         // every run the mean already accepted still passes, and runs the mean wrongly dropped are recovered.
         // Mirrors Swift `confirmSleepWithHR`.
         val medHR = HrvAnalyzer.median(seg.map { it.bpm.toDouble() })
-        val mult = if (runIsDeeplyQuiescent(p, grav)) quiescentHRSleepMult else hrSleepBaselineMult
-        return medHR <= effBaseline * mult
-    }
-
-    /**
-     * True when `[p.start, p.end)` is DEEPLY motion-quiescent: at least [quiescentStableFrac] of the minutes
-     * that carry enough gravity to judge are posture-stable (per-minute variance < [quiescentPostureVarG2]),
-     * over at least [quiescentMinStableMinutes] such minutes. Empty/sparse gravity → false (motion unprovable,
-     * defer to the strict HR band). Pure + deterministic. Mirrors Swift `runIsDeeplyQuiescent`.
-     */
-    internal fun runIsDeeplyQuiescent(p: Period, grav: List<GravitySample>): Boolean {
-        if (grav.isEmpty() || p.end <= p.start) return false
-        val byMinute = HashMap<Long, MutableList<GravitySample>>()
-        for (g in grav) if (g.ts >= p.start && g.ts < p.end) byMinute.getOrPut(g.ts / 60) { ArrayList() }.add(g)
-        var judged = 0
-        var stable = 0
-        for ((_, samples) in byMinute) {
-            val v = posturVarianceG2(samples) ?: continue   // too few samples this minute
-            judged += 1
-            if (v < quiescentPostureVarG2) stable += 1
-        }
-        if (judged < quiescentMinStableMinutes) return false
-        return stable.toDouble() / judged.toDouble() >= quiescentStableFrac
-    }
-
-    /**
-     * Trace of the covariance of a minute's gravity vectors (Σ over x/y/z of the mean squared deviation from
-     * the minute's own mean vector). ~0 when the wrist orientation is fixed within the minute; spikes on a
-     * turn-over. null below 2 samples (a single sample has zero variance by construction and would read as a
-     * false "stable"). Shared shape with the stage-level posture check and the Swift twin `posturVarianceG2`.
-     */
-    internal fun posturVarianceG2(samples: List<GravitySample>): Double? {
-        if (samples.size < 2) return null
-        val n = samples.size.toDouble()
-        var sx = 0.0
-        var sy = 0.0
-        var sz = 0.0
-        for (s in samples) { sx += s.x; sy += s.y; sz += s.z }
-        val mx = sx / n
-        val my = sy / n
-        val mz = sz / n
-        var sumSq = 0.0
-        for (s in samples) {
-            val dx = s.x - mx
-            val dy = s.y - my
-            val dz = s.z - mz
-            sumSq += dx * dx + dy * dy + dz * dz
-        }
-        return sumSq / n
-    }
-
-    /**
-     * Personalised overnight HR baseline (directive b): the median of recent nights' overnight median HRs, so
-     * the sleep band self-calibrates to the wearer's current era (a supplement protocol, a fitness change)
-     * instead of a fixed day-median that a sustained shift silently drifts against. Returns null with no history
-     * (the caller keeps the day-median). A FLOOR keeps the band from collapsing so a genuinely wakeful era is
-     * not scored asleep: the returned value is never below [adaptiveBaselineFloor] bpm. Pure + deterministic.
-     * Mirrors Swift `adaptiveOvernightHRBaseline`.
-     */
-    fun adaptiveOvernightHRBaseline(recentOvernightMedians: List<Double>): Double? {
-        val vals = recentOvernightMedians.filter { it.isFinite() && it > 0 }
-        if (vals.isEmpty()) return null
-        return maxOf(adaptiveBaselineFloor, HrvAnalyzer.median(vals))
+        return medHR <= baseline * hrSleepBaselineMult
     }
 
     /**
