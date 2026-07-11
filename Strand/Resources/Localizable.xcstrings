@@ -34619,7 +34619,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avisos por vibração ativados"
+            "value": "Vibração de resposta (confirmar)"
           }
         },
         "ru" : {
@@ -35214,254 +35214,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Grasso corporeo"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Por desporto"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Процент жира в организме"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "体脂"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "體脂"
-          }
-        }
-      }
-    },
-    "Bond your strap on the Live screen to feel the transitions hands-free." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verbinde deinen Strap im Live-Bildschirm, um die Übergänge freihändig zu spüren."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bond your strap on the Live screen to feel the transitions hands-free."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vincula tu pulsera en la pantalla En vivo para sentir las transiciones sin usar las manos."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Associez votre bracelet sur l'écran En direct pour ressentir les transitions sans les mains."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Em números"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vincula o teu bracelete na ecrã Em tempo real para sentir as transiciones sem usar as manos."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Em números"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在「实时」界面绑定你的手环，无需动手即可感受各阶段切换。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在「即時」畫面綁定你的手環，無需動手即可感受各階段切換。"
-          }
-        }
-      }
-    },
-    "Bonded · streaming" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verbunden · streamt"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Emparejada · transmitiendo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Associé · diffusion en cours"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Associata · flusso attivo"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CADÊNCIA"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已配对 · 传输中"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已綁定 · 串流中"
-          }
-        }
-      }
-    },
-    "Bonded, streaming." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verbunden, streamt."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Emparejada, transmitiendo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Associé, diffusion en cours."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Associata, in streaming."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A CALIBRAR"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已绑定，正在串流。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已綁定，正在串流。"
-          }
-        }
-      }
-    },
-    "Bonded. You're set." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verbunden. Du bist startklar."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Emparejada. Todo listo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Associé. Tout est prêt."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Associata. Sei a posto."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Emparejada. Tudo concluído."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已配对。一切就绪。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已綁定，一切就緒。"
-          }
-        }
-      }
-    },
-    "Both NOOP and the Oura app can use a ring you own by key, but only one can hold the Bluetooth link at a time." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sowohl NOOP als auch die Oura-App können einen Ring, den du per Schlüssel besitzt, nutzen – aber nur eine kann die Bluetooth-Verbindung gleichzeitig halten."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tanto NOOP como la app de Oura pueden usar un anillo tuyo mediante clave, pero solo una puede mantener el enlace Bluetooth a la vez."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NOOP et l'app Oura peuvent tous deux utiliser un anneau que vous possédez via une clé, mais un seul peut détenir la liaison Bluetooth à la fois."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sia NOOP sia l'app Oura possono usare un anello di tua proprietà tramite chiave, ma solo uno può mantenere il collegamento Bluetooth alla volta."
           }
         },
         "pt-PT": {
@@ -92049,7 +91801,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Calculado pelo NOOP"
+            "value": "NOOP %@"
           }
         },
         "zh-Hans" : {
@@ -92190,7 +91942,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O NOOP consegue funcionar apenas com um Apple Watch, sem precisar de bracelete de peito. O relógio é o sensor; o NOOP faz o trabalho no teu telemóvel, calculando Carga, Descanso, Esforço e a tua Idade de Forma Física a partir dos teus dados de Saúde, tudo no dispositivo."
+            "value": "O NOOP consegue ler uma fase aproximada do ciclo menstrual a partir da tua temperatura da pele noturna, inteiramente no teu dispositivo. É apenas informativo: não é contraceção, nem um preditor de fertilidade, nem um serviço médico."
           }
         },
         "zh-Hans" : {
@@ -92247,7 +91999,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Calculado pelo NOOP"
+            "value": "O NOOP consegue funcionar apenas com um Apple Watch, sem precisar de bracelete de peito. O relógio é o sensor; o NOOP faz o trabalho no teu telemóvel, calculando Carga, Descanso, Esforço e a tua Idade de Forma Física a partir dos teus dados de Saúde, tudo no dispositivo."
           }
         },
         "pt-PT" : {
@@ -92495,7 +92247,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O NOOP estima os teus passos a partir do movimento da tua WHOOP, calibrado com a contagem de passos do teu telemóvel. É uma estimativa, não um contador de passos. Uma WHOOP 4.0 não transmite passos."
+            "value": "Calculado pelo NOOP"
           }
         },
         "zh-Hans" : {
@@ -92680,7 +92432,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O NOOP dá-te três pontuações diárias (Carga, Esforço e Descanso), cada uma numa escala de 0 a 100. São construídas a partir dos sinais brutos da tua bracelete usando ciência do desporto publicada e revista por pares, e calculadas inteiramente no teu dispositivo. NÃO são as pontuações da WHOOP: não temos os algoritmos privados da WHOOP e não fingimos tê-los. Visam as mesmas três perguntas usando ciência aberta, por isso normalmente vão acompanhar a direção das da WHOOP, mas não vão coincidir número a número. E essa é a ideia."
+            "value": "O NOOP estima os teus passos a partir do movimento da tua WHOOP, calibrado com a contagem de passos do teu telemóvel. É uma estimativa, não um contador de passos. Uma WHOOP 4.0 não transmite passos."
           }
         },
         "zh-Hans" : {
@@ -92818,7 +92570,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O NOOP é um projeto pessoal e aberto: não é a app da WHOOP nem está afiliado à WHOOP. Lê uma bracelete que é tua, no teu próprio dispositivo. Trata-o como um trabalho em curso capaz, mais do que como um produto acabado."
+            "value": "O NOOP dá-te três pontuações diárias (Carga, Esforço e Descanso), cada uma numa escala de 0 a 100. São construídas a partir dos sinais brutos da tua bracelete usando ciência do desporto publicada e revista por pares, e calculadas inteiramente no teu dispositivo. NÃO são as pontuações da WHOOP: não temos os algoritmos privados da WHOOP e não fingimos tê-los. Visam as mesmas três perguntas usando ciência aberta, por isso normalmente vão acompanhar a direção das da WHOOP, mas não vão coincidir número a número. E essa é a ideia."
           }
         },
         "zh-Hans" : {
@@ -92864,7 +92616,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O NOOP é gratuito e sempre o será, nada está bloqueado. Custou dinheiro real e muitas horas não pagas para construir, e há uma app para Windows, uma para Android e uma para iOS que quero lançar a seguir. Se te é útil e queres ajudar com os custos de desenvolvimento e testes, mesmo uns poucos euros em cripto mantêm mesmo isto em andamento e, honestamente, mantêm-me motivado a continuar a construir."
+            "value": "O NOOP é um projeto pessoal e aberto: não é a app da WHOOP nem está afiliado à WHOOP. Lê uma bracelete que é tua, no teu próprio dispositivo. Trata-o como um trabalho em curso capaz, mais do que como um produto acabado."
           }
         },
         "zh-Hans" : {
@@ -92910,7 +92662,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O NOOP não é um dispositivo médico. Destina-se apenas a fins informativos e de conhecimento pessoal, e não pretende diagnosticar, tratar, curar ou prevenir qualquer condição. Fala com um profissional de saúde para aconselhamento médico."
+            "value": "O NOOP é gratuito e sempre o será, nada está bloqueado. Custou dinheiro real e muitas horas não pagas para construir, e há uma app para Windows, uma para Android e uma para iOS que quero lançar a seguir. Se te é útil e queres ajudar com os custos de desenvolvimento e testes, mesmo uns poucos euros em cripto mantêm mesmo isto em andamento e, honestamente, mantêm-me motivado a continuar a construir."
           }
         },
         "zh-Hans" : {
@@ -92956,7 +92708,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O NOOP lê a frequência cardíaca em direto quando a pulseira a disponibiliza. Algumas pulseiras precisam de um emparelhamento que ainda não conseguimos fazer. Se for esse o caso, dizemo-lo com honestidade."
+            "value": "O NOOP não é um dispositivo médico. Destina-se apenas a fins informativos e de conhecimento pessoal, e não pretende diagnosticar, tratar, curar ou prevenir qualquer condição. Fala com um profissional de saúde para aconselhamento médico."
           }
         },
         "zh-Hans" : {
@@ -93091,10 +92843,10 @@
             "value" : "Faire de %1$@ votre bracelet actif ? Il fournira désormais vos données en direct. L'historique de %2$@ reste exactement tel quel. Seuls les nouveaux jours proviendront de %3$@."
           }
         },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rendere %1$@ la tua fascia attiva? D'ora in poi fornirà i tuoi dati in diretta. La cronologia di %2$@ resta esattamente com'è, solo i nuovi giorni provengono da %3$@."
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O NOOP procura máquinas que difundam o serviço padrão Bluetooth Fitness Machine."
           }
         },
         "pt-PT" : {
@@ -97760,18 +97512,536 @@
         }
       }
     },
-    "most recent intake about %@ ago · %lld intakes still in the estimate. Rough guide only, based on what you logged." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "letzte Einnahme vor etwa %1$@ · %2$lld Einnahmen noch in der Schätzung. Nur ein grober Anhaltspunkt, basierend auf deinen Einträgen."
+    "No Charge breakdown yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Ladungs-Aufschlüsselung"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "most recent intake about %1$@ ago · %2$lld intakes still in the estimate. Rough guide only, based on what you logged."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay desglose de Carga"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore de répartition de la Charge"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessun dettaglio della carica"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ainda não há repartição de Carga"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚无能量明细"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚無能量明細"
+          }
+        }
+      }
+    },
+    "No Data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Daten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin datos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune donnée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun dato"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sem dados"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无数据"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無資料"
+          }
+        }
+      }
+    },
+    "No HRV value": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein HRV-Wert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin valor de VFC"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune valeur de VFC"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun valore HRV"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sem valor de VFC"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无 HRV 数值"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無 HRV 數值"
+          }
+        }
+      }
+    },
+    "No RMSSD · not enough R-R data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein RMSSD · nicht genug R-R-Daten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin RMSSD · datos R-R insuficientes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun RMSSD · données R-R insuffisantes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun RMSSD · dati R-R insufficienti"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sem RMSSD · dados R-R insuficientes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无 RMSSD · R-R 数据不足"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無 RMSSD · R-R 資料不足"
+          }
+        }
+      }
+    },
+    "No SpO₂ import or Health value": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein SpO₂-Import- oder Health-Wert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin importación de SpO₂ ni valor de Health"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune importation SpO₂ ni valeur Santé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna importazione SpO₂ o valore Health"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sem importação de SpO₂ ni valor de Health"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无 SpO₂ 导入或健康数值"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無 SpO₂ 匯入或健康數值"
+          }
+        }
+      }
+    },
+    "No WHOOP? You can still continue. Pair a heart-rate strap (Polar, Wahoo, Coospo, Garmin HRM…) or a gym machine under Devices, or import from WHOOP, Apple Health, Oura, Fitbit, Garmin and more under Data Sources. You can do either any time.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein WHOOP? Du kannst trotzdem weitermachen. Kopple einen Herzfrequenzgurt (Polar, Wahoo, Coospo, Garmin HRM …) oder ein Fitnessgerät unter „Geräte“, oder importiere aus WHOOP, Apple Health, Oura, Fitbit, Garmin und mehr unter „Datenquellen“. Beides geht jederzeit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿No tienes WHOOP? Puedes continuar igualmente. Empareja una banda de frecuencia cardíaca (Polar, Wahoo, Coospo, Garmin HRM…) o una máquina de gimnasio en Dispositivos, o importa desde WHOOP, Apple Health, Oura, Fitbit, Garmin y más en Fuentes de datos. Puedes hacer cualquiera de las dos en cualquier momento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de WHOOP ? Vous pouvez quand même continuer. Associez un cardiofréquencemètre (Polar, Wahoo, Coospo, Garmin HRM…) ou un appareil de salle de sport dans Appareils, ou importez depuis WHOOP, Apple Santé, Oura, Fitbit, Garmin et plus dans Sources de données. Vous pouvez faire l'un ou l'autre à tout moment."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niente WHOOP? Puoi comunque continuare. Abbina una fascia cardio (Polar, Wahoo, Coospo, Garmin HRM…) o una macchina da palestra in Dispositivi, oppure importa da WHOOP, Apple Health, Oura, Fitbit, Garmin e altro in Sorgenti dati. Puoi fare entrambe le cose in qualsiasi momento."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "No tienes WHOOP? Puedes continuar igualmente. Empareja uma bracelete de frequência cardíaca (Polar, Wahoo, Coospo, Garmin HRM…) o uma máquina de gimnasio en dispositivos, o importa desde WHOOP, Apple Health, Oura, Fitbit, Garmin e mais en fontes de dados. Puedes fazer cualquiera das dos en qualquer momento."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有 WHOOP？你仍然可以继续。在「设备」下配对一条心率带（Polar、Wahoo、Coospo、Garmin HRM…）或一台健身房器械，或在「数据来源」下从 WHOOP、Apple 健康、Oura、Fitbit、Garmin 等导入。两者你都可以随时进行。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有 WHOOP？你仍然可以繼續。在「裝置」下配對一條心率帶（Polar、Wahoo、Coospo、Garmin HRM…）或一台健身房器械，或在「資料來源」下從 WHOOP、Apple 健康、Oura、Fitbit、Garmin 等匯入。兩者你都可以隨時進行。"
+          }
+        }
+      }
+    },
+    "No account, no cloud, no sync. NOOP talks only to your strap and keeps everything local. Your data is yours alone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Konto, keine Cloud, kein Sync. NOOP spricht nur mit deinem Strap und behält alles lokal. Deine Daten gehören dir allein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin cuenta, sin nube, sin sincronización. NOOP solo se comunica con tu pulsera y mantiene todo en local. Tus datos son solo tuyos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de compte, pas de cloud, pas de synchronisation. NOOP ne communique qu'avec votre bracelet et garde tout en local. Vos données n'appartiennent qu'à vous."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun account, nessun cloud, nessuna sincronizzazione. NOOP parla solo con la tua fascia e tiene tutto in locale. I tuoi dati sono solo tuoi."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sem cuenta, sem nuvem, sem sincronização. NOOP só se comunica com o teu bracelete e mantiene tudo en local. Os teus dados son só tuyos."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有账号，没有云端，没有同步。NOOP 只与你的手环通信，一切都留在本地。你的数据只属于你。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有帳號、沒有雲端、沒有同步。NOOP 只與你的手環通信，一切都留在本機。你的資料只屬於你。"
+          }
+        }
+      }
+    },
+    "No active stream": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein aktiver Stream"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin transmisión activa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun flux actif"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun flusso attivo"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem fluxo ativo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有活跃数据流"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無進行中的串流"
+          }
+        }
+      }
+    },
+    "No backup yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Sicherung."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay copia de seguridad."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune sauvegarde pour l'instant."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessun backup."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ainda não há copia de seguridad."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚无备份。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚無備份。"
+          }
+        }
+      }
+    },
+    "No backups found": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Sicherungen gefunden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontraron copias de seguridad"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune sauvegarde trouvée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun backup trovato"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foram encontradas cópias de segurança"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未找到备份"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到備份"
+          }
+        }
+      }
+    },
+    "No biometrics yet. Import your WHOOP export (and Apple Health if you have it) in Data Sources to fill this in.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Biometrie. Importiere deinen WHOOP-Export (und Apple Health, falls vorhanden) unter Datenquellen, um dies zu füllen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No biometrics yet. Import your WHOOP export (and Apple Health if you have it) in Data Sources to fill this in."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay datos biométricos. Importa tu exportación de WHOOP (y Apple Health si lo tienes) en Fuentes de datos para rellenar esto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore de données biométriques. Importez votre export WHOOP (et Apple Santé si vous l'avez) dans Sources de données pour les compléter."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessun dato biometrico. Importa la tua esportazione WHOOP (e Apple Health se ce l'hai) in Sorgenti dati per popolare questa sezione."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ainda não há dados biométricos. Importa o teu exportação de WHOOP (y Apple Health si lo tienes) en fontes de dados para rellenar isto."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока нет биометрических данных. Импортируйте данные WHOOP, а также Apple Здоровье, если они у вас есть, в разделе «Источники данных»."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无生物数据。请在「数据来源」中导入你的 WHOOP 导出文件（如果有的话还可导入 Apple 健康）来填充这里。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫無生物數據。請在「資料來源」中匯入你的 WHOOP 匯出檔案（如果有的話還可匯入 Apple 健康）來填充這裡。"
+          }
+        }
+      }
+    },
+    "No caffeine logged. Log an intake to see an estimate.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Koffein erfasst. Erfasse eine Einnahme, um eine Schätzung zu sehen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay cafeína registrada. Registra una ingesta para ver una estimación."
           }
         },
         "fr": {
@@ -100486,6 +100756,1400 @@
           }
         },
         "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ainda não há noites aquí. Importa o teu exportação de WHOOP en fontes de dados para ver cada noite, os teus fases de sono e tendências de inmediato. O abre Inteligencia para ver a noite anterior calculada desde a bracelete depois de llevarla puesta a dormir."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока нет данных о сне. Импортируйте данные WHOOP в разделе «Источники данных», чтобы сразу увидеть все ночи, стадии сна и тренды. Или откройте «Аналитику», чтобы увидеть данные за последнюю ночь после сна с браслетом."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里还没有夜间记录。请在「数据来源」中导入你的 WHOOP 导出文件，即可立即查看每一晚、你的睡眠阶段和趋势。或者在你佩戴手环入睡后，打开「智能」查看根据手环计算出的昨晚数据。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這裡還沒有夜間記錄。請在「資料來源」中匯入你的 WHOOP 匯出檔案，即可立即查看每一晚、你的睡眠階段和趨勢。或者在你佩戴手環入睡後，打開「智慧」查看根據手環計算出的昨晚數據。"
+          }
+        }
+      }
+    },
+    "No nights with sleep data yet. Your ledger fills in as you wear the strap to bed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Nächte mit Schlafdaten. Deine Bilanz füllt sich, wenn du den Strap im Bett trägst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay noches con datos de sueño. Tu registro se irá llenando a medida que duermas con la pulsera puesta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune nuit avec des données de sommeil pour l'instant. Votre registre se remplit à mesure que vous portez le bracelet pour dormir."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessuna notte con dati sul sonno, il tuo registro si riempie man mano che indossi la fascia a letto."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ainda não há noites com dados de sono. O teu registo se irá llenando a medida que duermas com a bracelete puesta."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚无有睡眠数据的夜晚，随着你佩戴手环入睡，你的记录会逐渐填满。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚無有睡眠資料的夜晚，隨著你佩戴手環入睡，你的記錄會逐漸填滿。"
+          }
+        }
+      }
+    },
+    "No numeric readings yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine numerischen Messwerte."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay lecturas numéricas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune lecture numérique pour l'instant."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessuna lettura numerica."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ainda não há leituras numéricas."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有数值读数。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚無數值讀數。"
+          }
+        }
+      }
+    },
+    "No on-device store yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein Speicher auf dem Gerät."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay almacén en el dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun stockage sur l'appareil pour l'instant."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessun archivio sul dispositivo."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ainda não há almacén no dispositivo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备上还没有数据存储。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚無裝置上的儲存。"
+          }
+        }
+      }
+    },
+    "No overlap yet between this marker and %@. Log a few more readings (and keep wearing your strap).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Überlappung zwischen diesem Marker und %@. Erfasse ein paar weitere Messwerte (und trage deinen Strap weiter)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay solapamiento entre este marcador y %@. Registra unas cuantas lecturas más (y sigue llevando tu pulsera)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun chevauchement pour l'instant entre ce marqueur et %@. Enregistrez quelques lectures de plus (et continuez à porter votre bracelet)."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessuna sovrapposizione tra questo marcatore e %@. Registra qualche altra lettura (e continua a indossare la tua fascia)."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ainda não há solapamiento entre este marcador e %@. Registra unas cuantas leituras mais (y sigue a levar o teu bracelete)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此标记与 %@ 之间尚无重叠。请多记录几条读数（并继续佩戴你的手环）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此標記與 %@ 之間尚無重疊。請多記錄幾筆讀數（並繼續佩戴你的手環）。"
+          }
+        }
+      }
+    },
+    "No profile photo set": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Profilfoto gesetzt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin foto de perfil"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune photo de profil définie"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna foto del profilo impostata"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sem foto de perfil"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未设置头像照片"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未設定頭像照片"
+          }
+        }
+      }
+    },
+    "No raw capture has been recorded yet this session.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In dieser Sitzung wurde noch keine Rohaufnahme aufgezeichnet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no se ha grabado ninguna captura en bruto en esta sesión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune capture brute n'a encore été enregistrée pendant cette séance."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In questa sessione non è ancora stata registrata nessuna acquisizione raw."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ainda no se ha grabado nenhuma captura en bruto en esta sessão."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次会话尚未记录任何原始采集。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次工作階段尚未記錄任何原始擷取。"
+          }
+        }
+      }
+    },
+    "No readings recorded.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Messwerte aufgezeichnet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No readings recorded."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se registraron lecturas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune lecture enregistrée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna lettura registrata."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "No se registraron leituras."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока нет записанных измерений."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未记录任何读数。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未記錄任何讀數。"
+          }
+        }
+      }
+    },
+    "No readings this week": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Messwerte diese Woche"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin lecturas esta semana"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune lecture cette semaine"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna lettura questa settimana"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sem leituras esta semana"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本周无读数"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本週無讀數"
+          }
+        }
+      }
+    },
+    "No readings this week yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Woche noch keine Messwerte"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay lecturas esta semana"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune lecture pour l'instant cette semaine"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessuna lettura questa settimana"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ainda não há leituras esta semana"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本周暂无读数"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本週暫無讀數"
+          }
+        }
+      }
+    },
+    "No respiratory-rate value": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Atemfrequenz-Wert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin valor de frecuencia respiratoria"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune valeur de fréquence respiratoire"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun valore di frequenza respiratoria"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sem valor de frequência respiratória"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无呼吸频率数值"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無呼吸頻率數值"
+          }
+        }
+      }
+    },
+    "No resting HR value": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Ruhe-HF-Wert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin valor de frecuencia cardíaca en reposo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune valeur de FC au repos"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun valore di FC a riposo"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem valor de frequência cardíaca em repouso"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无静息心率数值"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無靜息心率數值"
+          }
+        }
+      }
+    },
+    "No scored days in this window. Widen the range or import more history.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine bewerteten Tage in diesem Fenster. Erweitere den Zeitraum oder importiere mehr Verlauf."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay días con puntuación en esta ventana. Amplía el rango o importa más historial."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun jour noté dans cette fenêtre. Élargissez la plage ou importez plus d'historique."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun giorno con punteggio in questo intervallo. Allarga l'intervallo o importa più cronologia."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem dias pontuados nesta janela. Alarga o intervalo ou importa mais histórico."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此窗口内没有已评分的日期。请扩大范围或导入更多历史。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此視窗內沒有已評分的日期。請擴大範圍或匯入更多歷史。"
+          }
+        }
+      }
+    },
+    "No sources yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Quellen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay fuentes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune source pour l'instant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessuna sorgente"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ainda não há fontes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有数据来源"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚無來源"
+          }
+        }
+      }
+    },
+    "No stage data recorded for this night.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Phasendaten für diese Nacht aufgezeichnet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se registraron datos de fases para esta noche."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune donnée de stade enregistrée pour cette nuit."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun dato sulle fasi registrato per questa notte."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "No se registraron dados de fases para esta noite."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这一晚未记录阶段数据。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這一晚未記錄階段資料。"
+          }
+        }
+      }
+    },
+    "No strap connected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Strap verbunden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin pulsera conectada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun bracelet connecté"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna fascia connessa"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sem bracelete conectada"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未连接手环"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未連接手環"
+          }
+        }
+      }
+    },
+    "No strap connected. Put your WHOOP nearby and tap Re-scan to pair.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Strap verbunden. Leg dein WHOOP in die Nähe und tippe auf „Neu scannen“ zum Koppeln."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin pulsera conectada. Acerca tu WHOOP y toca Reescanear para emparejar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun bracelet connecté. Placez votre WHOOP à proximité et touchez Nouveau scan pour l'associer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna fascia connessa. Metti il tuo WHOOP nelle vicinanze e tocca Riscansiona per abbinarlo."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sem bracelete conectada. Acerca o teu WHOOP e toca Reescanear para emparelhar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未连接手环。把你的 WHOOP 放在附近，点按「重新扫描」进行配对。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未連接手環。將你的 WHOOP 放在附近，然後點擊「重新掃描」以配對。"
+          }
+        }
+      }
+    },
+    "No stress history yet. Import your WHOOP export in Data Sources to see it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein Stressverlauf. Importiere deinen WHOOP-Export unter Datenquellen, um ihn zu sehen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No stress history yet. Import your WHOOP export in Data Sources to see it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay historial de estrés. Importa tu exportación de WHOOP en Fuentes de datos para verlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore d'historique de stress. Importez votre export WHOOP dans Sources de données pour le voir."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessuna cronologia dello stress. Importa la tua esportazione WHOOP in Sorgenti dati per vederla."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ainda não há histórico de estrés. Importa o teu exportação de WHOOP en fontes de dados para vê-lo."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока нет истории стресса. Импортируйте данные WHOOP в разделе «Источники данных», чтобы увидеть её."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无压力历史。请在「数据来源」中导入你的 WHOOP 导出文件来查看。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫無壓力歷史。請在「資料來源」中匯入你的 WHOOP 匯出檔案來查看。"
+          }
+        }
+      }
+    },
+    "No supported apps found": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine unterstützten Apps gefunden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontraron apps compatibles"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune app prise en charge trouvée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna app supportata trovata"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foram encontradas apps compatíveis"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未找到支持的应用"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到支援的 App"
+          }
+        }
+      }
+    },
+    "No usable activity found. Point at a .gpx, .tcx or .fit workout file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine nutzbare Aktivität gefunden. Wähle eine .gpx-, .tcx- oder .fit-Workout-Datei."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontró una actividad utilizable. Selecciona un archivo de entrenamiento .gpx, .tcx o .fit."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune activité utilisable trouvée. Indiquez un fichier d'entraînement .gpx, .tcx ou .fit."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna attività utilizzabile trovata. Indica un file di allenamento .gpx, .tcx o .fit."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "No se encontró uma atividade utilizable. Selecciona um ficheiro de treino .gpx, .tcx o .fit."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未找到可用的活动。请选择 .gpx、.tcx 或 .fit 训练文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到可用的活動。請指向 .gpx、.tcx 或 .fit 鍛鍊檔案。"
+          }
+        }
+      }
+    },
+    "No usable rows found. Check the file has a date column (yyyy-MM-dd) and daily totals.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine nutzbaren Zeilen gefunden. Prüfe, ob die Datei eine Datumsspalte (yyyy-MM-dd) und Tagessummen hat."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontraron filas utilizables. Comprueba que el archivo tenga una columna de fecha (yyyy-MM-dd) y totales diarios."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune ligne utilisable trouvée. Vérifiez que le fichier comporte une colonne de date (yyyy-MM-dd) et des totaux quotidiens."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna riga utilizzabile trovata. Controlla che il file abbia una colonna data (yyyy-MM-dd) e i totali giornalieri."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foram encontradas linhas utilizáveis. Verifica se o ficheiro tem uma coluna de data (yyyy-MM-dd) e totais diários."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未找到可用的数据行。请检查文件包含日期列（yyyy-MM-dd）和每日总计。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到可用的列。請確認檔案有日期欄（yyyy-MM-dd）與每日總計。"
+          }
+        }
+      }
+    },
+    "No warranty; liability limited": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Gewährleistung; Haftung begrenzt"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune garantie ; responsabilité limitée"
+          }
+        }
+      }
+    },
+    "No workout, stress, recovery, sleep, HRV, resting-HR, strain, respiratory-rate or skin-temp readings fell inside %@. Wear your strap a few more days, or pick a wider range, then export again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Workout-, Stress-, Erholungs-, Schlaf-, HRV-, Ruhe-HF-, Belastungs-, Atemfrequenz- oder Hauttemperatur-Messwerte lagen in %@. Trage deinen Strap ein paar Tage mehr oder wähle einen größeren Zeitraum, dann exportiere erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hubo lecturas de entrenamiento, estrés, recuperación, sueño, VFC, frecuencia cardíaca en reposo, esfuerzo, frecuencia respiratoria ni temperatura cutánea dentro de %@. Lleva tu pulsera unos días más, o elige un rango más amplio, y exporta de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune lecture d'entraînement, de stress, de récupération, de sommeil, de VFC, de FC au repos, d'effort, de fréquence respiratoire ou de température cutanée ne se situe dans %@. Portez votre bracelet quelques jours de plus, ou choisissez une plage plus large, puis exportez à nouveau."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna lettura di allenamento, stress, recupero, sonno, HRV, FC a riposo, carico, frequenza respiratoria o temperatura cutanea è rientrata in %@. Indossa la tua fascia per qualche altro giorno, o scegli un intervallo più ampio, poi esporta di nuovo."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não houve leituras de treino, stress, recuperação, sono, VFC, FC em repouso, esforço, frequência respiratória nem temperatura da pele dentro de %@. Usa a tua bracelete mais uns dias, ou escolhe um intervalo mais amplo, e exporta novamente."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 %@ 内没有任何锻炼、压力、恢复、睡眠、HRV、静息心率、强度、呼吸频率或皮肤温度读数。请再佩戴手环几天，或选择更宽的范围，然后重新导出。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 %@ 內沒有任何鍛鍊、壓力、恢復、睡眠、HRV、靜息心率、強度、呼吸頻率或皮膚溫度讀數。請再佩戴手環幾天，或選擇更寬的範圍，然後重新匯出。"
+          }
+        }
+      }
+    },
+    "No workouts found. Point at a Hevy CSV export or a Liftosaur JSON export.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Workouts gefunden. Wähle einen Hevy-CSV-Export oder einen Liftosaur-JSON-Export."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontraron entrenamientos. Selecciona una exportación CSV de Hevy o una exportación JSON de Liftosaur."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun entraînement trouvé. Indiquez un export CSV Hevy ou un export JSON Liftosaur."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun allenamento trovato. Indica un'esportazione CSV di Hevy o un'esportazione JSON di Liftosaur."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "No se encontraron treinos. Selecciona uma exportação CSV de Hevy o uma exportação JSON de Liftosaur."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未找到训练记录。请选择 Hevy CSV 导出或 Liftosaur JSON 导出文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到鍛鍊。請指向 Hevy CSV 匯出檔或 Liftosaur JSON 匯出檔。"
+          }
+        }
+      }
+    },
+    "No workouts yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Workouts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay entrenamientos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun entraînement pour l'instant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessun allenamento"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ainda não há treinos"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无锻炼记录"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫無鍛鍊記錄"
+          }
+        }
+      }
+    },
+    "No workouts yet. They come from your WHOOP and Apple Health history. Import in Data Sources to bring them in, or add one you tracked elsewhere.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Workouts. Sie kommen aus deinem WHOOP- und Apple-Health-Verlauf. Importiere unter „Datenquellen“, um sie hereinzuholen, oder füge eines hinzu, das du woanders erfasst hast."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay entrenamientos. Provienen de tu historial de WHOOP y Apple Health. Impórtalos en Fuentes de datos para añadirlos, o añade uno que hayas registrado en otro sitio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun entraînement pour l'instant. Ils proviennent de votre historique WHOOP et Apple Santé. Importez-les dans Sources de données, ou ajoutez-en un que vous avez suivi ailleurs."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessun allenamento. Provengono dalla cronologia del tuo WHOOP e di Apple Health. Importa in Sorgenti dati per acquisirli, oppure aggiungine uno che hai tracciato altrove."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda não há treinos. Vêm do teu histórico da WHOOP e da Apple Health. Importa-os em Fontes de Dados para os trazer, ou adiciona um que tenhas registado noutro sítio."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无锻炼记录。它们来自你的 WHOOP 和 Apple 健康历史。请在「数据来源」中导入以引入它们，或添加一次你在别处追踪的锻炼。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫無鍛鍊記錄。它們來自你的 WHOOP 和 Apple 健康歷史。請在「資料來源」中匯入以引入它們，或新增一次你在別處追蹤的鍛鍊。"
+          }
+        }
+      }
+    },
+    "No workouts yet. They come from your WHOOP and Apple Health history. Import in Data Sources to bring them in.": {
+      "extractionState": "stale",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Workouts. Sie stammen aus deinem WHOOP- und Apple-Health-Verlauf. Importiere sie unter Datenquellen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No workouts yet. They come from your WHOOP and Apple Health history. Import in Data Sources to bring them in."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay entrenamientos. Provienen de tu historial de WHOOP y Apple Health. Impórtalos en Fuentes de datos para añadirlos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore d'entraînements. Ils proviennent de votre historique WHOOP et Apple Santé. Importez dans Sources de données pour les intégrer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessun allenamento. Provengono dalla cronologia del tuo WHOOP e di Apple Health. Importa in Sorgenti dati per aggiungerli."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda não há treinos. Vêm do teu histórico da WHOOP e da Apple Health. Importa-os em Fontes de Dados para os trazer."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Они берутся из истории WHOOP и Apple Здоровье. Импортируйте данные в разделе «Источники данных»."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无锻炼记录。它们来自你的 WHOOP 和 Apple 健康历史。请在「数据来源」中导入以引入它们。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫無鍛鍊記錄。它們來自你的 WHOOP 和 Apple 健康歷史。請在「資料來源」中匯入以引入它們。"
+          }
+        }
+      }
+    },
+    "Non-binary": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichtbinär"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non-binary"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No binario"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non-binaire"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non binario"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não binário"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Небинарный"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "非二元性别"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "非二元性別"
+          }
+        }
+      }
+    },
+    "None — silence, start to finish": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine - Stille von Anfang bis Ende"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguno: silencio de principio a fin"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun - silence du début à la fin"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuno - silenzio dall'inizio alla fine"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nenhum - silêncio do início ao fim"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无——全程静默"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無——全程靜默"
+          }
+        }
+      }
+    },
+    "Noon": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mittag"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mediodía"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Midi"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mezzogiorno"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meio-dia"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中午"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中午"
+          }
+        }
+      }
+    },
+    "Normalized": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normalisiert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normalized"
+          }
+        },
+        "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Normalizado"
@@ -111839,144 +113503,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Niente"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Experiência Pessoal"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無"
-          }
-        }
-      }
-    },
-    "Nothing here yet. Tap Enable Apple Health above to read your data live, or import a Health export .zip in Data Sources." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hier ist noch nichts. Tippe oben auf „Apple Health aktivieren“, um deine Daten live zu lesen, oder importiere eine Health-Export-.zip unter „Datenquellen“."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no hay nada aquí. Toca Activar Apple Health arriba para leer tus datos en vivo, o importa un .zip de exportación de Health en Fuentes de datos."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rien ici pour l'instant. Touchez Activer Apple Santé ci-dessus pour lire vos données en direct, ou importez un .zip d'export Santé dans Sources de données."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ancora niente qui. Tocca Abilita Apple Health qui sopra per leggere i tuoi dati in diretta, oppure importa un file .zip di esportazione Health in Sorgenti dati."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Curva pessoal · ajustada ao prévio"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这里还没有内容。点击上方的「启用 Apple 健康」以实时读取你的数据，或在「数据来源」中导入一个健康导出的 .zip 文件。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這裡還沒有內容。點擊上方的「啟用 Apple 健康」以即時讀取你的資料，或在「資料來源」中匯入一個健康匯出的 .zip 檔案。"
-          }
-        }
-      }
-    },
-    "Nothing here yet. This sideloaded install can't read Apple Health directly. Import a Health export .zip in Data Sources, or turn on Shortcuts Export to bring your strap data into Health." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hier ist noch nichts. Diese sideloadete Installation kann Apple Health nicht direkt lesen. Importiere eine Health-Export-.zip unter „Datenquellen“ oder schalte den Kurzbefehle-Export ein, um deine Strap-Daten in Health zu bringen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no hay nada aquí. Esta instalación por sideload no puede leer Apple Health directamente. Importa un .zip de exportación de Health en Fuentes de datos, o activa la exportación por Atajos para llevar los datos de tu pulsera a Health."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rien ici pour l'instant. Cette installation par sideload ne peut pas lire Apple Santé directement. Importez un .zip d'export Santé dans Sources de données, ou activez l'export par Raccourcis pour faire entrer les données de votre bracelet dans Santé."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ancora niente qui. Questa installazione sideload non può leggere Apple Health direttamente, importa un file .zip di esportazione Health in Sorgenti dati, oppure attiva l'Esportazione tramite Comandi per portare i dati della tua fascia in Health."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Curva pessoal · ajustada ao prévio"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这里还没有内容。此旁加载的安装无法直接读取 Apple 健康，请在「数据来源」中导入一个健康导出的 .zip 文件，或开启「快捷指令导出」以将你的手环数据带入「健康」。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這裡還沒有內容。此側載的安裝無法直接讀取 Apple 健康，請在「資料來源」中匯入一個健康匯出的 .zip 檔案，或開啟「捷徑匯出」以將你的手環資料帶入「健康」。"
-          }
-        }
-      }
-    },
-    "Nothing imported" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nichts importiert"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nada importado"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rien d'importé"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Niente importato"
           }
         },
         "pt-PT": {
@@ -144711,156 +146237,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "HIIT aptico silenzioso, la fascia vibra alle transizioni"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check-in de stress"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Тихая высокоинтенсивная интервальная тренировка с вибросигналами, браслет подсказывает смену интервалов"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "静默触感 HIIT，，手环以震动提示各阶段切换"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "靜默觸感 HIIT，，手環以震動提示各階段切換"
-          }
-        }
-      }
-    },
-    "Silent haptic HIIT: the strap buzzes the transitions" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stilles haptisches HIIT: Der Strap vibriert die Übergänge"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HIIT háptico silencioso: la pulsera vibra en las transiciones"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HIIT haptique silencieux : le bracelet vibre aux transitions"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check-ins de stress (hápticos)"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "HIIT háptico silencioso: a bracelete vibra nas transiciones"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "静默触感 HIIT，手环以震动提示各阶段切换"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "靜默觸感 HIIT，手環以震動提示各階段切換"
-          }
-        }
-      }
-    },
-    "Similar in spirit to WHOOP's Sleep Performance %; our composite is our own." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ähnlich im Geist zu WHOOPs Sleep Performance %; unser Kompositwert ist unser eigener."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Similar en espíritu al % de rendimiento del sueño de WHOOP; nuestro compuesto es propio."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comparable dans l'esprit au % de performance du sommeil de WHOOP ; notre composite nous est propre."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Simile nello spirito allo Sleep Performance % di WHOOP; il nostro composito è tutto nostro."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Similar en espíritu al % de rendimiento do sono de WHOOP; nuestro compuesto es próprio."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "理念上与 WHOOP 的睡眠表现百分比相似；但我们的综合算法是自己的。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "與 WHOOP 的 Sleep Performance % 理念相近；我們的綜合評分是自己的。"
-          }
-        }
-      }
-    },
-    "Single" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einzeln"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Única"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unique"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Singolo"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Única"
           }
         },
         "pt-PT": {
