@@ -308,61 +308,32 @@ public final class OuraLiveSource: NSObject, ObservableObject {
     /// `bytes_left > 0` and is complete at `bytes_left == 0`. The response's byte-count is NEVER persisted
     /// — persisting it and comparing byte-counts across sessions as clocks was the #91 re-dump loop.
     ///
-    /// The durable resume point (open_oura `nextEventToSync`) is the newest STORED history sample's
-    /// ring-time (`maxStoredRingTime`), committed here when the drain completes. A genuine ring reboot is
-    /// caught by `sawPreResumeData` — a stored sample OLDER than where we sought means the ring's clock
-    /// reset (or it ignored the seek), so next connect does a full pull rather than resume from a
-    /// now-stale ring-time. Stall/deadline guards are backstops only; they force-stop the drain but keep
-    /// whatever forward progress was banked (never reset to 0 — that re-arms the loop).
-    private func handleHistorySummary(_ summary: (eventsReceived: UInt8, bytesLeft: UInt32, moreData: Bool)) {
-        // Stall + deadline backstops (a healthy drain ends at bytes_left 0, where moreData is false).
-        let elapsed = drainStartedAt.map { Date().timeIntervalSince($0) } ?? 0
-        let continueDrain = drain.onSummary(bytesLeft: summary.bytesLeft, moreData: summary.moreData,
-                                            elapsedSeconds: elapsed)
-        if summary.moreData, !continueDrain {
-            let reason = elapsed > OuraHistoryDrain.maxDrainSeconds
-                ? "exceeded \(Int(OuraHistoryDrain.maxDrainSeconds))s deadline"
-                : "bytes_left stalled"
-            log("Oura: history drain force-stopped - \(reason) at bytes_left \(summary.bytesLeft) (guard)")
-        }
-        if !continueDrain {
-            commitResumeCursor(drainCompleted: !summary.moreData)
+    /// The ring's terminal "no more data" response (moreData=false, status 0x00) zero-fills the cursor
+    /// field, whereas a mid-fetch response (moreData=true) carries a real advancing nonzero cursor. So the
+    /// cursor is only trusted/persisted while the response is actually carrying new data - persisting the
+    /// terminal zero would reset the cursor to 0 on every fetch and force a full backlog re-fetch forever.
+    ///
+    /// A cursor persisted from one BLE connection can come back SMALLER on the next connection's first real
+    /// cursor: `ringTimestamp = (session << 16) | counter` (OURA_PROTOCOL.md s2.3), and the ring's internal
+    /// `session` component can shift across reconnects/restarts. This is the same class of problem s5.5
+    /// documents for the UTC anchor (ring-start with rt regression -> invalidate anchor). Resuming from a
+    /// cursor whose session no longer matches the ring's current one is not a real resume - the ring just
+    /// re-dumps its whole backlog anyway - so we detect the regression and reset to an honest, explicit 0
+    /// rather than feed the ring a now-meaningless reference.
+    private func handleHistorySummary(_ summary: (cursor: UInt32, moreData: Bool)) {
+        if summary.moreData {
+            if summary.cursor < historyCursor {
+                log("Oura: ring-time regression detected (fetch cursor \(summary.cursor) [\(describeCursor(summary.cursor))] < persisted \(historyCursor) [\(describeCursor(historyCursor))]) - the ring's session likely reset; resetting our cursor to 0")
+                historyCursor = 0
+                OuraHistoryCursorStore.save(0, deviceId: deviceId)
+            } else {
+                historyCursor = summary.cursor
+                OuraHistoryCursorStore.save(summary.cursor, deviceId: deviceId)
+            }
+        } else {
+            log("Oura: history fetch caught up (cursor \(historyCursor) [\(describeCursor(historyCursor))])")
             logActivityEstimateSummary()
         }
-        // The continuation cursor is the resume point; the ring streams the remainder (maxEvents=0 ack).
-        advance(.historyCursorAdvanced(cursor: historyCursor, moreData: continueDrain))
-    }
-
-    /// Commit the durable resume cursor at drain end. Only a cursor that (a) moved forward, (b) is below
-    /// the plausibility ceiling, and (c) resolves to a real time under the CURRENT anchor is persisted;
-    /// a reboot (`sawPreResumeData`) resets to 0 so next connect does an honest full pull.
-    private func commitResumeCursor(drainCompleted: Bool) {
-        let how = drainCompleted ? "caught up (bytes_left 0)" : "stopped early"
-        let resolves = drain.maxStoredRingTime > 0
-            && (driver?.unixSeconds(forRingTimestamp: drain.maxStoredRingTime) != nil)
-        let newCursor = drain.resumeCursorAtDrainEnd(currentCursor: historyCursor, resolvesUnderAnchor: resolves)
-        if drain.sawPreResumeData {
-            log("Oura: history \(how) but the ring served data older than cursor \(resumeCursorAtFetchStart) - clock reset/seek ignored; next connect does a full pull")
-            historyCursor = 0
-            OuraHistoryCursorStore.save(0, deviceId: deviceId)
-        } else if newCursor != historyCursor {
-            historyCursor = newCursor
-            OuraHistoryCursorStore.save(newCursor, deviceId: deviceId)
-            log("Oura: history \(how) - resume cursor advanced to \(historyCursor) [\(describeCursor(historyCursor))]")
-        } else if drain.maxStoredRingTime > historyCursor {
-            log("Oura: history \(how) but resume candidate \(drain.maxStoredRingTime) does not resolve under the current anchor - keeping cursor \(historyCursor)")
-        } else {
-            log("Oura: history \(how) (resume cursor unchanged \(historyCursor) [\(describeCursor(historyCursor))])")
-        }
-    }
-
-    /// Record a STORED history sample's ring-time toward the resume cursor (open_oura `nextEventToSync`).
-    /// Called only where a sample resolved a REAL anchored time and was enqueued — never for a no-anchor
-    /// wall-clock fallback. Also flags a reboot: a real sample older than where we sought this fetch.
-    private func noteStoredHistoryRingTime(_ rt: UInt32) {
-        // A ring-time above the plausibility ceiling is corrupt; letting it set the resume cursor would
-        // seek the next session into nonsense. Bounds the cursor at the source.
-        drain.noteStoredRingTime(rt, resumeCursorAtFetchStart: resumeCursorAtFetchStart)
     }
 
     /// Log the per-day MET-derived activity estimate + the empirical cadence cross-check at drain-end.
@@ -529,9 +500,6 @@ public final class OuraLiveSource: NSObject, ObservableObject {
         activityCadenceObs.removeAll()
         lastActivityUtc = nil
         lastActivitySampleCount = 0
-        drain.reset()
-        resumeCursorAtFetchStart = 0
-        drainStartedAt = nil
         reachedStreaming = false
         pendingInstallKey = nil
         adoptPhase = .idle
