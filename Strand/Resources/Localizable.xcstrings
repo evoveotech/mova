@@ -91847,7 +91847,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O NOOP consegue ler uma fase aproximada do ciclo menstrual a partir da tua temperatura da pele noturna, inteiramente no teu dispositivo. É apenas informativo: não é contraceção, nem um preditor de fertilidade, nem um serviço médico."
+            "value": "NOOP %@"
           }
         },
         "zh-Hans" : {
@@ -91999,7 +91999,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O NOOP consegue funcionar apenas com um Apple Watch, sem precisar de bracelete de peito. O relógio é o sensor; o NOOP faz o trabalho no teu telemóvel, calculando Carga, Descanso, Esforço e a tua Idade de Forma Física a partir dos teus dados de Saúde, tudo no dispositivo."
+            "value": "O NOOP consegue ler uma fase aproximada do ciclo menstrual a partir da tua temperatura da pele noturna, inteiramente no teu dispositivo. É apenas informativo: não é contraceção, nem um preditor de fertilidade, nem um serviço médico."
           }
         },
         "pt-PT" : {
@@ -92068,7 +92068,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Calculado pelo NOOP"
+            "value": "O NOOP consegue funcionar apenas com um Apple Watch, sem precisar de bracelete de peito. O relógio é o sensor; o NOOP faz o trabalho no teu telemóvel, calculando Carga, Descanso, Esforço e a tua Idade de Forma Física a partir dos teus dados de Saúde, tudo no dispositivo."
           }
         },
         "zh-Hans" : {
@@ -92432,7 +92432,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O NOOP estima os teus passos a partir do movimento da tua WHOOP, calibrado com a contagem de passos do teu telemóvel. É uma estimativa, não um contador de passos. Uma WHOOP 4.0 não transmite passos."
+            "value": "Calculado pelo NOOP"
           }
         },
         "zh-Hans" : {
@@ -92570,7 +92570,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O NOOP dá-te três pontuações diárias (Carga, Esforço e Descanso), cada uma numa escala de 0 a 100. São construídas a partir dos sinais brutos da tua bracelete usando ciência do desporto publicada e revista por pares, e calculadas inteiramente no teu dispositivo. NÃO são as pontuações da WHOOP: não temos os algoritmos privados da WHOOP e não fingimos tê-los. Visam as mesmas três perguntas usando ciência aberta, por isso normalmente vão acompanhar a direção das da WHOOP, mas não vão coincidir número a número. E essa é a ideia."
+            "value": "O NOOP estima os teus passos a partir do movimento da tua WHOOP, calibrado com a contagem de passos do teu telemóvel. É uma estimativa, não um contador de passos. Uma WHOOP 4.0 não transmite passos."
           }
         },
         "zh-Hans" : {
@@ -92616,7 +92616,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O NOOP é um projeto pessoal e aberto: não é a app da WHOOP nem está afiliado à WHOOP. Lê uma bracelete que é tua, no teu próprio dispositivo. Trata-o como um trabalho em curso capaz, mais do que como um produto acabado."
+            "value": "O NOOP dá-te três pontuações diárias (Carga, Esforço e Descanso), cada uma numa escala de 0 a 100. São construídas a partir dos sinais brutos da tua bracelete usando ciência do desporto publicada e revista por pares, e calculadas inteiramente no teu dispositivo. NÃO são as pontuações da WHOOP: não temos os algoritmos privados da WHOOP e não fingimos tê-los. Visam as mesmas três perguntas usando ciência aberta, por isso normalmente vão acompanhar a direção das da WHOOP, mas não vão coincidir número a número. E essa é a ideia."
           }
         },
         "zh-Hans" : {
@@ -92662,7 +92662,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O NOOP é gratuito e sempre o será, nada está bloqueado. Custou dinheiro real e muitas horas não pagas para construir, e há uma app para Windows, uma para Android e uma para iOS que quero lançar a seguir. Se te é útil e queres ajudar com os custos de desenvolvimento e testes, mesmo uns poucos euros em cripto mantêm mesmo isto em andamento e, honestamente, mantêm-me motivado a continuar a construir."
+            "value": "O NOOP é um projeto pessoal e aberto: não é a app da WHOOP nem está afiliado à WHOOP. Lê uma bracelete que é tua, no teu próprio dispositivo. Trata-o como um trabalho em curso capaz, mais do que como um produto acabado."
           }
         },
         "zh-Hans" : {
@@ -92708,7 +92708,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O NOOP não é um dispositivo médico. Destina-se apenas a fins informativos e de conhecimento pessoal, e não pretende diagnosticar, tratar, curar ou prevenir qualquer condição. Fala com um profissional de saúde para aconselhamento médico."
+            "value": "O NOOP é gratuito e sempre o será, nada está bloqueado. Custou dinheiro real e muitas horas não pagas para construir, e há uma app para Windows, uma para Android e uma para iOS que quero lançar a seguir. Se te é útil e queres ajudar com os custos de desenvolvimento e testes, mesmo uns poucos euros em cripto mantêm mesmo isto em andamento e, honestamente, mantêm-me motivado a continuar a construir."
           }
         },
         "zh-Hans" : {
@@ -92800,7 +92800,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O NOOP procura máquinas que difundam o serviço padrão Bluetooth Fitness Machine."
+            "value": "O NOOP não é um dispositivo médico. Destina-se apenas a fins informativos e de conhecimento pessoal, e não pretende diagnosticar, tratar, curar ou prevenir qualquer condição. Fala com um profissional de saúde para aconselhamento médico."
           }
         },
         "zh-Hans" : {
@@ -92941,10 +92941,10 @@
             "value" : "Rendilo tuo"
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Faz-o tuyo"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O NOOP procura máquinas que difundam o serviço padrão Bluetooth Fitness Machine."
           }
         },
         "zh-Hans" : {
