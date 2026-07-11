@@ -99,6 +99,16 @@ private struct DevicesContent: View {
                     device: device,
                     isActive: device.status == .active,
                     isLiveConnected: device.status == .active && live.connected,
+                    // #221: a WHOOP 5/MG can be BLE-connected yet have its ENCRYPTED bond refused (the
+                    // WHOOP app, or a stale iOS pairing, holds the single-app bond) — no HR/biometric data
+                    // flows even though the link is up, so "Active · Live" overstates it. pairingHint is
+                    // set only once that refusal is genuinely detected (#78), never during a normal
+                    // connect, so this can't false-alarm a working 4.0 (its pairingHint stays nil) or a
+                    // fresh 5/MG connect.
+                    bondRefused: device.status == .active && live.connected && live.pairingHint != nil,
+                    // The full #78 how-to-fix guidance, surfaced on the card itself when bondRefused so
+                    // the fix is self-service instead of buried in the strap log.
+                    pairingHint: device.status == .active ? live.pairingHint : nil,
                     // Reboot in flight + link currently down → "Reconnecting…" (#166).
                     isReconnecting: device.status == .active && live.rebootInProgress && !live.connected,
                     // The live battery belongs to whichever device is ACTIVE + connected (the WHOOP, a
@@ -342,6 +352,14 @@ private struct DeviceCard: View {
     let device: PairedDevice
     let isActive: Bool
     let isLiveConnected: Bool
+    /// #221: the active+connected strap is BLE-linked but its encrypted bond was refused (#78 state) —
+    /// no HR/biometric data flows despite the link being up. Drives the "Connected · not paired" pill
+    /// (which takes priority over "Active · Live") and the honest subtitle/footnote. False for every
+    /// non-WHOOP source and for a normal connect.
+    var bondRefused: Bool = false
+    /// #221: the full #78 pairing-refusal guidance (bonded-elsewhere / pairing-mode / Forget This Device
+    /// steps), shown on the card when `bondRefused` so the fix is self-service. nil otherwise.
+    var pairingHint: String? = nil
     /// The active strap's link dropped for a user-initiated reboot and NOOP is auto-reconnecting (#166).
     /// Drives the transient "Reconnecting…" pill; false for every non-reboot state.
     var isReconnecting: Bool = false
@@ -562,23 +580,9 @@ private struct DeviceCard: View {
     }
 
     private var statePill: some View {
-        Group {
-            if device.status == .archived {
-                StatePill("Removed", tone: .neutral, showsDot: false)
-            } else if isActive {
-                // Reboot window (#166): the user's Restart dropped the link and NOOP is auto-reconnecting.
-                // Show it as intentional rather than a silent drop to "Active"; clears to "Active · Live"
-                // the instant the link is back.
-                if isReconnecting {
-                    StatePill("Reconnecting…", tone: .warning, pulsing: true)
-                } else {
-                    StatePill(isLiveConnected ? "Active · Live" : "Active",
-                              tone: .positive, pulsing: isLiveConnected)
-                }
-            } else {
-                StatePill("Paired", tone: .neutral)
-            }
-        }
+        let state = pillState
+        return StatePill(LocalizedStringKey(state.label), tone: state.tone,
+                          showsDot: state.showsDot, pulsing: state.pulsing)
     }
 
     private var actionsMenu: some View {
