@@ -1919,9 +1919,7 @@ struct SleepView: View {
         // #259: reference size for the "minor relative to the main block" test = the group's largest asleep
         // span (≈ the main block). A genuine biphasic first sleep is comparable and is kept; a small stray
         // lead is skipped, so the onset no longer jumps hours early.
-        let refAsleepMin = group.map {
-            SleepView.decodedAsleepMinutes($0.stagesJSON, effectiveStartTs: $0.effectiveStartTs)
-        }.max() ?? 0
+        let refAsleepMin = group.map { decodeStages($0.stagesJSON)?.asleep ?? 0 }.max() ?? 0
         // Walk past any leading spurious pre-onset awake stubs to the first real-sleep fragment.
         for frag in group {
             if !isPreOnsetAwakeStub(frag, refAsleepMin: refAsleepMin) { return frag.effectiveStartTs }
@@ -1936,8 +1934,7 @@ struct SleepView: View {
     /// a stub when it leads the main-night group, so the displayed bedtime tracks where real sleep began. (#736)
     private func isPreOnsetAwakeStub(_ frag: CachedSleepSession, refAsleepMin: Double = 0) -> Bool {
         let spanMin = Double(frag.endTs - frag.effectiveStartTs) / 60.0
-        let asleepMin = SleepView.decodedAsleepMinutes(frag.stagesJSON,
-                                                       effectiveStartTs: frag.effectiveStartTs)
+        let asleepMin = decodeStages(frag.stagesJSON)?.asleep ?? 0
         return SleepView.isPreOnsetAwakeStub(spanMin: spanMin, asleepMin: asleepMin, refAsleepMin: refAsleepMin)
     }
 
@@ -1957,29 +1954,15 @@ struct SleepView: View {
     /// a lead carrying a few minutes more than 3. Mirrors Android PRE_ONSET_STUB_MINOR_FRAC. (#259)
     static let preOnsetStubMinorFrac: Double = 0.15
 
-    /// Absolute floor (ASLEEP minutes) under the #259 relative "minor lead" test: a leading fragment that
-    /// carries at least this much real sleep is a genuine first sleep — a real sleep episode — and is NEVER
-    /// a spurious pre-onset lead, however large the main block is. Without it a long main sleep inflates the
-    /// 15% relative bar (a 6h night → ~54 min) so a genuine ~34-min first sleep was swallowed and the shown
-    /// bedtime jumped hours late, hiding the real onset the bridged night (and the Health write-back, #364)
-    /// already spans. 20 min ≈ the shortest standalone sleep episode; below it a handful of asleep minutes
-    /// beside a long night is a stray lead. Mirrors Android PRE_ONSET_STUB_MINOR_ASLEEP_FLOOR_MIN.
-    /// (bridged-night headline: a real 2026-07-14 12:16 first sleep hidden behind the 1:29 main block)
-    static let preOnsetStubMinorAsleepFloorMin: Double = 20
-
     /// Pure stub test on a fragment's span + asleep minutes, so the rule is unit-testable without decoding
     /// JSON or building a view. Spurious when BRIEF and EITHER essentially sleepless OR minor relative to the
     /// main block (`refAsleepMin`, the group's largest asleep span): asleep below `preOnsetStubMinorFrac` of
-    /// it AND below the absolute `preOnsetStubMinorAsleepFloorMin` real-sleep-episode floor. `refAsleepMin`
-    /// defaults to 0 (relative test off) so existing callers/tests are byte-identical. (#736 / #259)
+    /// it. `refAsleepMin` defaults to 0 (relative test off) so existing callers/tests are byte-identical.
+    /// (#736 / #259)
     static func isPreOnsetAwakeStub(spanMin: Double, asleepMin: Double, refAsleepMin: Double = 0) -> Bool {
         guard spanMin <= preOnsetStubMaxMin else { return false }
         if asleepMin <= preOnsetStubAsleepMaxMin { return true }
-        // #259 relative "minor lead" test, floored: a real sleep episode (>= the floor) is never a stray
-        // lead, so a long main block can't inflate the 15% bar past a genuine short first sleep.
-        return refAsleepMin > 0
-            && asleepMin < preOnsetStubMinorFrac * refAsleepMin
-            && asleepMin < preOnsetStubMinorAsleepFloorMin
+        return refAsleepMin > 0 && asleepMin < preOnsetStubMinorFrac * refAsleepMin
     }
 
     /// The index into an ascending-by-onset group whose fragment supplies the DISPLAYED bedtime: the first
