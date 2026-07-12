@@ -1807,47 +1807,6 @@ fun SettingsScreen(
                     color = Palette.textTertiary,
                 )
 
-                // --- Motion-aware wake refinement (#364 follow-up) — OFF by default. ---
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        "Motion-aware wake refinement",
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = motionAwareWake,
-                        onCheckedChange = {
-                            motionAwareWake = it
-                            puffinExperiment.motionAwareWake = it
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription = "Motion-aware wake refinement"
-                        },
-                    )
-                }
-                Text(
-                    "Reviews each scored wake block for real evidence of getting up (walking cadence, a " +
-                        "change in body position) instead of just a heart-rate rise. A wake block with no " +
-                        "locomotion and a stable posture -- a hot night, a brief turn-over -- is folded back " +
-                        "into light sleep; a real get-up is left alone. Self-checks how much motion detail " +
-                        "your strap actually recorded and stays off on a night that's too sparse to trust " +
-                        "(older WHOOP 4.0 firmware, mainly). Off by default; takes effect on the next nights staged.",
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
-
                 // Diagnostics: dump the decoded per-sample sensor streams (last 24h) to one long-format
                 // CSV so power users / external devs can prototype sleep/activity/VBT algorithms on real
                 // data without a BLE stream (#308/#276/#322). On-device only; plain text, no BLE hex.
