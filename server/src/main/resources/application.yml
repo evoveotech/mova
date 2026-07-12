@@ -1,0 +1,85 @@
+server:
+  port: 8080
+  tomcat:
+    threads:
+      max: 400
+      min-spare: 50
+    max-connections: 8192
+    accept-count: 200
+    connection-timeout: 30000
+
+spring:
+  application:
+    name: noop-server
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/noop}
+    username: ${DB_USERNAME:noop}
+    password: ${DB_PASSWORD:noop}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:50}
+      minimum-idle: ${DB_POOL_MIN:10}
+      idle-timeout: 300000
+      max-lifetime: 1800000
+      connection-timeout: 30000
+      leak-detection-threshold: 60000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+          batch_size: 200
+          fetch_size: 200
+        default_batch_fetch_size: 100
+        order_inserts: true
+        order_updates: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: ${FLYWAY_VALIDATE:true}
+
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.security.oauth2.client.OAuth2ClientAutoConfiguration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized
+  health:
+    db:
+      enabled: true
+  metrics:
+    tags:
+      application: noop-server
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      percentiles:
+        http.server.requests: 0.5,0.95,0.99
+
+noop:
+  jwt:
+    secret: ${JWT_SECRET:change-me-in-production-this-must-be-at-least-256-bits-long-for-HS256}
+    access-token-ttl-minutes: 60
+    refresh-token-ttl-days: 30
+  sync:
+    max-batch-size: 5000
+    default-page-size: 1000
+  rate-limit:
+    auth-per-minute: ${AUTH_RATE_LIMIT:30}
+    upload-per-minute: ${UPLOAD_RATE_LIMIT:120}
+    pull-per-minute: ${PULL_RATE_LIMIT:300}
+  admin:
+    token: ${ADMIN_TOKEN:}
+    bootstrap-email: ${ADMIN_BOOTSTRAP_EMAIL:}
+    bootstrap-password: ${ADMIN_BOOTSTRAP_PASSWORD:}
+    bootstrap-name: ${ADMIN_BOOTSTRAP_NAME:Super Admin}

@@ -1,0 +1,11 @@
+target/
+*.class
+*.jar
+*.war
+.idea/
+*.iml
+
+# Data files — backups, raw captures, strap logs (not source code)
+Noop/
+*.noopbak
+*.noopbak.*
