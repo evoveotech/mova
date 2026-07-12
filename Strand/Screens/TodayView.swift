@@ -1785,16 +1785,8 @@ struct TodayView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
-                    // One chargeBreakdown() call per sheet body eval: drivers + confidence share the same
-                    // baseline folds (see chargeBreakdown's PERF note).
-                    let breakdown = chargeBreakdown()
-                    if let breakdown, !breakdown.drivers.isEmpty {
-                        NoopCard(padding: 18, tint: StrandPalette.chargeColor) {
-                            ChargeBreakdownSection(drivers: breakdown.drivers,
-                                                   confidence: breakdown.confidence,
-                                                   skinTempRel: chargeSkinTempRel)
-                        }
-                    } else {
+                    let drivers = chargeDrivers
+                    if drivers.isEmpty {
                         // #233: a night with no deep sleep under the Deep HRV window has a known, specific
                         // cause, so it tap-throughs to that explanation rather than the generic empty note.
                         if chargeDeepWindowGap {
