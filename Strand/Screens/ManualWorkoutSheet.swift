@@ -154,32 +154,28 @@ struct ManualWorkoutSheet: View {
     }
 
     private var sportPicker: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            TextField("e.g. Running", text: $sport)
-                .textFieldStyle(.plain)
-                .font(StrandFont.body)
-                .foregroundStyle(StrandPalette.textPrimary)
-                .focused($sportFocused)
-                .padding(.horizontal, 12).padding(.vertical, 9)
-                .background(StrandPalette.surfaceInset, in: inputShape)
-                .overlay(inputShape.strokeBorder(StrandPalette.hairline, lineWidth: 1))
-                .accessibilityLabel("Sport")
-            if showSportSuggestions {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        if showRecentSports {
-                            Text("Recent").strandOverline()
-                                .padding(.horizontal, 12).padding(.top, 8)
-                            ForEach(recentSports, id: \.self) { name in
-                                suggestionRow(name, isDistance: WorkoutCatalog.sport(named: name)?.isDistanceSport == true)
-                            }
-                            Text("All activities").strandOverline()
-                                .padding(.horizontal, 12).padding(.top, 8)
-                        }
-                        ForEach(sportSuggestions) { sp in
-                            suggestionRow(sp.name, isDistance: sp.isDistanceSport)
-                        }
-                    }
+        TextField("e.g. Running", text: $sport)
+            .textFieldStyle(.plain)
+            .font(StrandFont.body)
+            .foregroundStyle(StrandPalette.textPrimary)
+            .focused($sportFocused)
+            .padding(.horizontal, 12).padding(.vertical, 9)
+            .background(StrandPalette.surfaceInset, in: inputShape)
+            .overlay(inputShape.strokeBorder(StrandPalette.hairline, lineWidth: 1))
+            .accessibilityLabel("Sport")
+            // The suggestion list FLOATS below the field as an overlay instead of sitting inline in the
+            // form. Inline it was the only height-flexible element, so on iPhone with the keyboard up
+            // the fixed-height fields below won the vertical space and squeezed it to nothing — the
+            // #297 Recent block (and even the catalogue matches) never showed. As an overlay it doesn't
+            // take part in the form's layout, so it renders at full height over the rows below; the
+            // parent raises this field's zIndex so it draws on top of them.
+            .overlay(alignment: .bottom) {
+                if showSportSuggestions {
+                    suggestionList
+                        // Pin the panel's TOP to the field's BOTTOM (its own top stands in as the
+                        // bottom-alignment anchor), then nudge it down for a small gap.
+                        .alignmentGuide(.bottom) { $0[.top] }
+                        .offset(y: 6)
                 }
             }
     }
@@ -212,30 +208,6 @@ struct ManualWorkoutSheet: View {
         .onPreferenceChange(SuggestionsHeightKey.self) { suggestionsHeight = $0 }
         .background(StrandPalette.surfaceInset, in: inputShape)
         .overlay(inputShape.strokeBorder(StrandPalette.hairline, lineWidth: 1))
-    }
-
-    /// One tappable suggestion row — shared by the #297 Recent block and the full catalogue list.
-    private func suggestionRow(_ name: String, isDistance: Bool) -> some View {
-        Button {
-            sport = name
-            sportFocused = false
-        } label: {
-            HStack(spacing: 6) {
-                Text(name)
-                    .font(StrandFont.body)
-                    .foregroundStyle(StrandPalette.textPrimary)
-                if isDistance {
-                    Text("· GPS")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                }
-                Spacer(minLength: 0)
-            }
-            .contentShape(Rectangle())
-            .padding(.horizontal, 12).padding(.vertical, 8)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Pick \(name)")
     }
 
     /// One tappable suggestion row — shared by the #297 Recent block and the full catalogue list.
