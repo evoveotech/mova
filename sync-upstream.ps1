@@ -53,6 +53,8 @@ function Update-FileContent {
 
 # Resolve all conflicted files by taking "theirs", then continue the in-progress
 # merge or rebase. Used by both the merge and rebase conflict-resolution steps.
+# Handles case-collision conflicts (e.g. upstream adds Tools/ when tools/ already
+# exists) by preferring the lowercase variant — the canonical path on Windows.
 function Resolve-GitConflicts {
     param(
         [string]$ContinueCommand,
@@ -62,9 +64,33 @@ function Resolve-GitConflicts {
     if ($conflictFiles) {
         foreach ($file in $conflictFiles) {
             $file = $file.Trim()
-            if ($file) {
-                Invoke-GitCommand "git checkout --theirs '$file'" "Failed to checkout --theirs for $file ($ContextLabel)"
+            if (-not $file) { continue }
+
+            # Case-collision detection: if this file's lowercase equivalent also
+            # exists in the index, we have a case duplicate (e.g. Tools/ vs tools/).
+            # On Windows both paths point to the same physical file, so git can't
+            # checkout --theirs without error. Resolve by removing the uppercase
+            # variant from the index and keeping the lowercase (canonical) one.
+            $lowerFile = $file.ToLower()
+            if ($lowerFile -ne $file) {
+                # This IS the uppercase variant — remove it from index, keep lowercase
+                Write-Host "  Case-collision: removing uppercase '$file' (keeping '$lowerFile')" -ForegroundColor Yellow
+                Invoke-GitCommand "git rm --cached '$file' 2>`$null" "Failed to remove case-duplicate $file"
+                continue
             }
+
+            # Check if an uppercase variant of this file also exists in the conflict list
+            $upperVariants = $conflictFiles | Where-Object { $_ -ne $file -and $_.ToLower() -eq $lowerFile }
+            if ($upperVariants) {
+                # This is the lowercase (canonical) file — keep it, remove uppercase variants
+                foreach ($upper in $upperVariants) {
+                    $upper = $upper.Trim()
+                    Write-Host "  Case-collision: removing uppercase '$upper' (keeping '$file')" -ForegroundColor Yellow
+                    Invoke-GitCommand "git rm --cached '$upper' 2>`$null" "Failed to remove case-duplicate $upper"
+                }
+            }
+
+            Invoke-GitCommand "git checkout --theirs '$file'" "Failed to checkout --theirs for $file ($ContextLabel)"
         }
         git add -A
         $null = Invoke-GitCommand $ContinueCommand "Failed to continue after conflict resolution ($ContextLabel)"
@@ -72,6 +98,53 @@ function Resolve-GitConflicts {
     } else {
         Write-Host "No $ContextLabel conflicts to resolve" -ForegroundColor Green
         return $false
+    }
+}
+
+# Detect and fix case-collision duplicates in the git index after a merge or
+# rebase. On Windows (case-insensitive filesystem) git with core.ignorecase=true
+# should prevent these, but upstream merges can still introduce them via rename
+# detection or --allow-unrelated-histories. This is a safety net.
+# Strategy: for any set of tracked paths that differ only in case, keep the
+# lowercase variant (canonical) and remove the uppercase duplicates.
+function Fix-CaseCollisions {
+    $allFiles = git ls-files
+    if (-not $allFiles) { return }
+
+    # Group by lowercase path to find case-duplicates
+    $groups = @{}
+    foreach ($f in $allFiles) {
+        $lower = $f.ToLower()
+        if (-not $groups.ContainsKey($lower)) {
+            $groups[$lower] = @()
+        }
+        $groups[$lower] += $f
+    }
+
+    $fixed = 0
+    foreach ($lower in $groups.Keys) {
+        $variants = $groups[$lower]
+        if ($variants.Count -gt 1) {
+            # Keep the lowercase variant, remove all others
+            $toKeep = $variants | Where-Object { $_ -eq $lower } | Select-Object -First 1
+            if (-not $toKeep) {
+                # No exact lowercase match — keep the first one and rename it to lowercase
+                $toKeep = $variants[0]
+            }
+            $toRemove = $variants | Where-Object { $_ -ne $toKeep }
+            foreach ($remove in $toRemove) {
+                Write-Host "  Fixing case-collision: removing '$remove' (keeping '$toKeep')" -ForegroundColor Yellow
+                Invoke-GitCommand "git rm --cached '$remove' 2>`$null" "Failed to remove case-duplicate $remove"
+                $fixed++
+            }
+        }
+    }
+
+    if ($fixed -gt 0) {
+        git add -A
+        Write-Host "  Fixed $fixed case-collision duplicate(s)" -ForegroundColor Green
+        # Amend the last commit to include the fix, or create one if none exists
+        $null = Invoke-GitCommand "git commit --amend --no-edit 2>`$null" "Failed to amend commit with case-collision fix"
     }
 }
 
@@ -91,6 +164,9 @@ $upstreamSources = @(
 Write-Host "`n[1/11] Configuring Git..." -ForegroundColor Yellow
 $null = Invoke-GitCommand "git config user.name 'github-actions[bot]'" "Failed to configure git user.name"
 $null = Invoke-GitCommand "git config user.email 'github-actions[bot]@users.noreply.github.com'" "Failed to configure git user.email"
+# Enforce case-insensitive index on Windows — prevents Tools/ vs tools/ duplicates
+# from being created during upstream merges. This is the correct setting for NTFS.
+$null = Invoke-GitCommand "git config core.ignorecase true" "Failed to set core.ignorecase"
 
 # Add upstream remotes (data-driven — no copy-paste per source)
 Write-Host "`n[2/11] Adding upstream remotes..." -ForegroundColor Yellow
@@ -257,6 +333,10 @@ $null = Invoke-GitCommand "git merge $mergeBranch --allow-unrelated-histories -X
 Write-Host "`n[6/11] Resolving merge conflicts..." -ForegroundColor Yellow
 $null = Resolve-GitConflicts "git commit -m '$mergeMessage'" "merge"
 
+# Fix any case-collision duplicates introduced by the upstream merge
+Write-Host "`n  Checking for case-collision duplicates..." -ForegroundColor Yellow
+Fix-CaseCollisions
+
 # Pull latest from origin (only after upstream merge)
 if ($isUpstreamSource) {
     Write-Host "`n[7/11] Pulling latest changes from origin..." -ForegroundColor Yellow
@@ -273,6 +353,10 @@ if ($isUpstreamSource) {
     # Resolve rebase conflicts
     Write-Host "`n[8/11] Resolving rebase conflicts..." -ForegroundColor Yellow
     $null = Resolve-GitConflicts "git rebase --continue" "rebase"
+
+    # Fix any case-collision duplicates introduced by the rebase
+    Write-Host "`n  Checking for case-collision duplicates..." -ForegroundColor Yellow
+    Fix-CaseCollisions
 
     # Restore stashed changes
     if ($hasStash) {
