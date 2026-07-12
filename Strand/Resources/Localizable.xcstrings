@@ -74480,6 +74480,12 @@
     },
     "HRV (RMSSD)": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV (RMSSD)"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -124938,18 +124944,18 @@
         }
       }
     },
-    "Opens the full %@ metric." : {
-
-    },
-    "Opens the full Charge metric." : {
-
-    },
-    "Opens the full-day heart rate timeline" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Öffnet die Herzfrequenz-Zeitleiste für den ganzen Tag"
+    "RHR": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RHR"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RHR"
           }
         },
         "es" : {

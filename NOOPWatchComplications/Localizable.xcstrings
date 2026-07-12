@@ -1,12 +1,18 @@
 {
-  "sourceLanguage" : "en",
-  "strings" : {
-    "%@ %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ %lld"
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %lld"
           }
         },
         "pt-PT" : {
@@ -17,12 +23,18 @@
         }
       }
     },
-    "%@ calibrating" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ calibrating"
+    "%@ calibrating": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wird kalibriert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ calibrating"
           }
         },
         "pt-PT" : {
@@ -33,12 +45,18 @@
         }
       }
     },
-    "%@ unavailable" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ unavailable"
+    "%@ unavailable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ nicht verfügbar"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ unavailable"
           }
         },
         "pt-PT" : {
@@ -65,12 +83,18 @@
         }
       }
     },
-    "cal" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "cal"
+    "Charge %lld out of 100": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladung %lld von 100"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge %lld out of 100"
           }
         },
         "pt-PT" : {
@@ -81,12 +105,18 @@
         }
       }
     },
-    "Charge" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ladung"
+    "Charge %lld · %lld bpm%@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladung %lld · %lld bpm%@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge %lld · %lld bpm%@"
           }
         },
         "en" : {
@@ -139,12 +169,18 @@
         }
       }
     },
-    "Charge –" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charge –"
+    "Charge %lld%@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladung %lld%@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge %lld%@"
           }
         },
         "pt-PT" : {
@@ -155,12 +191,18 @@
         }
       }
     },
-    "Charge · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charge · %@"
+    "Charge calibrating": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladung wird kalibriert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge calibrating"
           }
         },
         "pt-PT" : {
@@ -171,12 +213,18 @@
         }
       }
     },
-    "Charge · cal" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charge · cal"
+    "Charge calibrating, needs more data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladung wird kalibriert, mehr Daten nötig"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge calibrating, needs more data"
           }
         },
         "pt-PT" : {
@@ -187,12 +235,18 @@
         }
       }
     },
-    "Charge %lld · %lld bpm%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charge %lld · %lld bpm%@"
+    "Charge out of date, last synced %@. Open NOOP on iPhone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladung veraltet, zuletzt synchronisiert %@. Öffne NOOP auf dem iPhone."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge out of date, last synced %@. Open NOOP on iPhone."
           }
         },
         "pt-PT" : {
@@ -203,12 +257,18 @@
         }
       }
     },
-    "Charge %lld out of 100" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charge %lld out of 100"
+    "Charge stale · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladung veraltet · %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge stale · %@"
           }
         },
         "pt-PT" : {
@@ -219,12 +279,18 @@
         }
       }
     },
-    "Charge %lld%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charge %lld%@"
+    "Charge unavailable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladung nicht verfügbar"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge unavailable"
           }
         },
         "pt-PT" : {
@@ -235,12 +301,18 @@
         }
       }
     },
-    "Charge calibrating" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charge calibrating"
+    "Charge · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladung · %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge · %@"
           }
         },
         "pt-PT" : {
@@ -251,12 +323,18 @@
         }
       }
     },
-    "Charge calibrating, needs more data" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charge calibrating, needs more data"
+    "Charge · cal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladung · cal"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge · cal"
           }
         },
         "pt-PT" : {
@@ -267,12 +345,18 @@
         }
       }
     },
-    "Charge out of date, last synced %@. Open NOOP on iPhone." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charge out of date, last synced %@. Open NOOP on iPhone."
+    "Charge –": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladung –"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge –"
           }
         },
         "pt-PT" : {
@@ -299,12 +383,18 @@
         }
       }
     },
-    "Charge unavailable" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charge unavailable"
+    "NOOP Charge": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP Ladung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP Charge"
           }
         },
         "pt-PT" : {
@@ -315,12 +405,18 @@
         }
       }
     },
-    "Effort" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anstrengung"
+    "NOOP · open on iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP · auf iPhone öffnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP · open on iPhone"
           }
         },
         "en" : {
@@ -373,12 +469,18 @@
         }
       }
     },
-    "No data, open NOOP on iPhone" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No data, open NOOP on iPhone"
+    "NOOP. %@, %@, %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP. %@, %@, %@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP. %@, %@, %@."
           }
         },
         "pt-PT" : {
@@ -389,15 +491,18 @@
         }
       }
     },
-    "NOOP" : {
-
-    },
-    "NOOP · open on iPhone" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NOOP · open on iPhone"
+    "NOOP. No data yet, open NOOP on your iPhone to sync.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP. Noch keine Daten, öffne NOOP auf deinem iPhone zum Synchronisieren."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP. No data yet, open NOOP on your iPhone to sync."
           }
         },
         "pt-PT" : {
@@ -408,12 +513,18 @@
         }
       }
     },
-    "NOOP Charge" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NOOP Charge"
+    "NOOP. Scores out of date, last synced %@. Open NOOP on iPhone to refresh.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP. Werte veraltet, zuletzt synchronisiert %@. Öffne NOOP auf dem iPhone zum Aktualisieren."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP. Scores out of date, last synced %@. Open NOOP on iPhone to refresh."
           }
         },
         "es" : {
@@ -448,12 +559,18 @@
         }
       }
     },
-    "NOOP. %@, %@, %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NOOP. %@, %@, %@."
+    "No data, open NOOP on iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Daten, öffne NOOP auf dem iPhone"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No data, open NOOP on iPhone"
           }
         },
         "pt-PT" : {
@@ -464,12 +581,18 @@
         }
       }
     },
-    "NOOP. No data yet, open NOOP on your iPhone to sync." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NOOP. No data yet, open NOOP on your iPhone to sync."
+    "Open NOOP": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP öffnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open NOOP"
           }
         },
         "pt-PT" : {
@@ -496,12 +619,18 @@
         }
       }
     },
-    "old" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "old"
+    "Your Charge (recovery) on the watch face, with Effort and Rest in the rectangular card.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Ladung (Erholung) auf dem Zifferblatt, mit Anstrengung und Ruhe in der rechteckigen Karte."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Charge (recovery) on the watch face, with Effort and Rest in the rectangular card."
           }
         },
         "pt-PT" : {
@@ -512,12 +641,18 @@
         }
       }
     },
-    "open iPhone" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "open iPhone"
+    "a while ago": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vor einer Weile"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a while ago"
           }
         },
         "pt-PT" : {
@@ -528,12 +663,18 @@
         }
       }
     },
-    "Open NOOP" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open NOOP"
+    "cal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cal"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cal"
           }
         },
         "pt-PT" : {
@@ -544,12 +685,18 @@
         }
       }
     },
-    "Rest" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ruhe"
+    "old": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "alt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "old"
           }
         },
         "en" : {
@@ -602,12 +749,18 @@
         }
       }
     },
-    "stale" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "stale"
+    "open iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone öffnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "open iPhone"
           }
         },
         "pt-PT" : {
@@ -618,12 +771,18 @@
         }
       }
     },
-    "Your Charge (recovery) on the watch face, with Effort and Rest in the rectangular card." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your Charge (recovery) on the watch face, with Effort and Rest in the rectangular card."
+    "stale": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "veraltet"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stale"
           }
         },
         "es" : {
