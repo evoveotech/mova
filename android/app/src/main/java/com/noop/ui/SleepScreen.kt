@@ -527,8 +527,6 @@ fun SleepScreen(
                 habitualMidsleepSec = habitualMidsleep,
                 motionEpochs = night?.groupMotion ?: emptyList(),
                 groupInBedMin = night?.groupInBedMin,
-                windowOnsetTs = night?.heroOnsetTs,
-                windowWakeTs = night?.heroWakeTs,
             )
             }
             // Tiles / ledger / trends read the FULL-history model (#940): they stay up when only the
@@ -806,12 +804,6 @@ private fun Hero(
     // excluded, computed by `selectNight`. Null for single-block days → the session-window /
     // stage-total fallbacks below apply unchanged.
     groupInBedMin: Double? = null,
-    // The whole bridged night's clock window (#345, HeroNight.heroOnsetTs/heroWakeTs): on a split
-    // night `session` is one fragment, so its endTs is NOT the night's wake — the Asleep/Woke row
-    // and the hypnogram axis read these instead. Null (single-block days, older callers) falls back
-    // to the session window below, byte-identical to before.
-    windowOnsetTs: Long? = null,
-    windowWakeTs: Long? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         NightNavHeader(nightOffset, lastIndex, clock, onNavigate, session, onUpdateTimes, onDeleteSession, onAddNap, onPickNightDate)
@@ -860,11 +852,8 @@ private fun Hero(
                     StageTimeline(
                         realSegments = real,
                         s = s,
-                        // #345: the axis spans the WHOLE night. The group hypnogram (#364 seams) runs to
-                        // the group's last wake; labelling the axis off the session fragment's endTs cut
-                        // the clock labels short on a split night.
-                        onsetTs = windowOnsetTs ?: session?.effectiveStartTs,
-                        wakeTs = windowWakeTs ?: session?.endTs,
+                        onsetTs = session?.effectiveStartTs,
+                        wakeTs = session?.endTs,
                         motionEpochs = motionEpochs,
                     )
                 }
@@ -2132,7 +2121,7 @@ private fun NightNavHeader(
     }
 }
 
-// MARK: - 2. Metric grid (row-equalized min-height tiles, each with a bottom sparkline)
+// MARK: - 2. Metric grid (uniform fixed-height tiles, each with a sparkline)
 
 @Composable
 private fun MetricGrid(m: SleepModel, onMetricClick: (String) -> Unit = {}) {
@@ -2774,15 +2763,6 @@ internal data class HeroNight(
     // the efficiency shown beside it stays coherent. Null for a single-block day → the hero keeps
     // its session-window / stage-total fallbacks.
     val groupInBedMin: Double? = null,
-    // The whole bridged night's clock WINDOW (#345): the displayed bedtime (first non-stub fragment's
-    // onset, #736) to the group's latest wake — the same pair `clockLabel` above is built from, carried
-    // as timestamps so the Asleep/Woke row + the hypnogram axis can use them. On a split night `session`
-    // (the single WINNING fragment, kept as the edit anchor) can end mid-night, so reading ITS endTs
-    // made the WOKE time + the axis contradict the header pill and the group hypnogram. iOS needs no
-    // analogue: its merged Night synthesizes a group-spanning session (mergeDay's `synth`), so its
-    // window row and axis were already whole-night. Null only via the default → session fallback.
-    val heroOnsetTs: Long? = null,
-    val heroWakeTs: Long? = null,
 )
 
 /** What the hero card draws for the selected night — null means no usable stage data
@@ -2902,7 +2882,7 @@ internal fun selectNight(
         heroGroup.sumOf { (it.endTs - it.effectiveStartTs).coerceAtLeast(0L) } / 60.0
     } else null
     return HeroNight(session, dayKey, segments, clockLabelFor(heroOnsetTs, heroWakeTs), napBlocks, groupStages,
-        groupSegments, groupMotion, groupInBedMin, heroOnsetTs, heroWakeTs)
+        groupSegments, groupMotion, groupInBedMin)
 }
 
 /**
@@ -3536,12 +3516,7 @@ internal fun displaySmoothed(
     intervals: List<StageInterval>,
     minDurationSec: Double,
 ): List<StageInterval> {
-    // Match Swift `Hypnogram.displaySmoothed`: guard ONLY on count. A minDurationSec <= 0 ("raw") must
-    // still fall through to coalesce() — Swift returns the coalesced timeline, not the un-merged epoch
-    // fragments. Short-circuiting on <= 0 here returned 60-100 raw fragments (the "comb"), diverging from
-    // the port. With minDurationSec = 0 the absorb loop's `duration < 0` filter is empty, so it breaks
-    // right after the first coalesce — same result as Swift.
-    if (intervals.size <= 2) return intervals   // Swift: guard count > 2
+    if (intervals.size <= 2 || minDurationSec <= 0.0) return intervals   // Swift: guard count > 2
 
     // Coalesce adjacent same-stage runs (also bridges the zero-length seams between epochs).
     fun coalesce(ivs: List<StageInterval>): MutableList<StageInterval> {

@@ -957,9 +957,6 @@ class WhoopRepository(private val dao: WhoopDao) {
     /** All cached daily metrics for a device, oldest first. Feeds com.noop.analytics.IllnessWatch. */
     suspend fun days(deviceId: String): List<DailyMetric> = dao.days(deviceId)
 
-    /** Scalar COUNT twin of [days] for count badges. */
-    suspend fun daysCount(deviceId: String): Int = dao.daysCount(deviceId)
-
     /** Every distinct source id with at least one cached daily row. Feeds the Health Connect
      *  backfill's strap-coverage gate (see HealthConnectImporter.isStrapNativeSourceId). */
     suspend fun dailyMetricDeviceIds(): List<String> = dao.dailyMetricDeviceIds()
