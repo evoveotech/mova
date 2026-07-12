@@ -163,10 +163,10 @@ object SleepStagerV2 {
     private val baseLogPrior: Map<String, Double> = mapOf(
         "light" to ln(0.50), "deep" to ln(0.15), "rem" to ln(0.22), "awake" to ln(0.34))
 
-    /** Deep-eligibility HR-flatness percentile gate. Raised 0.25 -> 0.40 by the DREAMT (n=100 wrist-optical
-     *  + PSG) joint re-tune: a clinical cohort with sparse N3, so deep is admitted only in the flattest
-     *  epochs and the over-call is cut. Held-out validated; AAUWSS + Walch also improved. */
-    internal const val deepGateThresh = 0.40
+    /** Deep is eligible only in the night's lowest ~25 % HR-flatness epochs (≈ deep base rate + margin).
+     *  Widened 0.20 -> 0.25 by the multi-subject (AAUWSS + sleep-accel LOSO) deep-boundary tune, which
+     *  recovers the deep recall the other deep-tightening edits shed while keeping precision up. */
+    private const val deepGateThresh = 0.25
     private const val deepGateSlope = 5.0
 
     /** Motion thresholds are RELATIVE to each night's own quiescent jerk floor (median per-second jerk over
@@ -192,11 +192,11 @@ object SleepStagerV2 {
 
     /** Transition matrix (rows = from, cols = to). Self-transitions dominate; deep↔rem rare; wake mostly
      *  to/from light. A priori, not fit. */
-    internal val transition: Map<String, Map<String, Double>> = mapOf(
-        "deep" to mapOf("deep" to 0.76, "rem" to 0.012, "light" to 0.216, "awake" to 0.012),
-        "rem" to mapOf("deep" to 0.00333, "rem" to 0.92, "light" to 0.06667, "awake" to 0.01),
-        "light" to mapOf("deep" to 0.08, "rem" to 0.08, "light" to 0.80, "awake" to 0.04),
-        "awake" to mapOf("deep" to 0.0, "rem" to 0.0, "light" to 0.10, "awake" to 0.90))
+    private val transition: Map<String, Map<String, Double>> = mapOf(
+        "deep" to mapOf("deep" to 0.86, "rem" to 0.007, "light" to 0.126, "awake" to 0.007),
+        "rem" to mapOf("deep" to 0.005, "rem" to 0.88, "light" to 0.10, "awake" to 0.015),
+        "light" to mapOf("deep" to 0.06, "rem" to 0.06, "light" to 0.85, "awake" to 0.03),
+        "awake" to mapOf("deep" to 0.01, "rem" to 0.02, "light" to 0.27, "awake" to 0.70))
 
     /** One 30 s epoch's recipe features. Nullable means "no measurement"; the z-score / percentile treat a
      *  missing value as the neutral centre so a sparse channel never blocks a stage. */
@@ -481,8 +481,8 @@ object SleepStagerV2 {
             val zhrv = zhr(f.hr); val zhvv = zhv(f.hrVar); val zmvv = zmv(f.moveFrac)
             val gate = deepGateSlope * maxOf(0.0, fpct(f.hrFlat11) - deepGateThresh)
             val em = HashMap<String, Double>()
-            em["deep"] = -0.8 * zhvv + 0.5 * zhrv - 0.1 * zmvv - gate + baseLogPrior["deep"]!!
-            em["rem"] = 0.8 * zhvv - 0.4 * zmvv + 0.4 * zhrv + baseLogPrior["rem"]!!
+            em["deep"] = -1.1 * zhvv - 0.5 * zmvv - gate + baseLogPrior["deep"]!!
+            em["rem"] = 0.6 * zhvv - 0.6 * zmvv + 0.4 * zhrv + baseLogPrior["rem"]!!
             em["light"] = baseLogPrior["light"]!!
             em["awake"] = 1.0 * zmvv + 0.5 * dz(zhvv) + 0.6 * dz(zhrv) + baseLogPrior["awake"]!!
             val pr = cyclePrior(f.clock)
