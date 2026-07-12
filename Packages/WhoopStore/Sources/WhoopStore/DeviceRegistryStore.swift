@@ -90,6 +90,9 @@ public struct DeviceRegistryStore: Sendable {
         // v25-oura-raw: the opt-in Oura cloud-import raw archive is deviceId-keyed too, so "delete this
         // device's data" must clear it — else an imported Oura source's payloads would survive deletion.
         "ouraRaw",
+        // v26-ppg-resp-sample (#103): PPG-derived respiratory rate, same deviceId-keyed shape as
+        // ppgHrSample above — added at creation time, not backfilled later like the block above.
+        "ppgRespSample",
     ]
 
     /// Permanently delete every recorded sample/derived row belonging to one device, across all

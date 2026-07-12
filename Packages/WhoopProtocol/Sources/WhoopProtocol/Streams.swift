@@ -217,6 +217,10 @@ public struct Streams: Equatable, Codable {
     /// PPG-derived per-second HR from the WHOOP 5.0 v26 optical buffer (issue #156). Kept separate from
     /// `hr` (the measured stream) so consumers can COALESCE without conflating the two sources.
     public var ppgHr: [PpgHrSample]
+    /// PPG-derived per-burst (~40s) respiratory rate from the same v26 optical buffer (issue #103).
+    /// One sample per burst, not per second — see `PpgResp` for why. Kept separate from `resp` (the
+    /// strap's own, WHOOP4-only, resp_rate_raw stream) — the two never overlap on a given device.
+    public var ppgResp: [PpgRespSample]
     public var events: [WhoopEvent]
     public var battery: [BatterySample]
     /// #547 diagnostic: how many historical records `extractHistoricalStreams` DROPPED this chunk for an
@@ -239,11 +243,11 @@ public struct Streams: Equatable, Codable {
                 spo2: [SpO2Sample] = [], skinTemp: [SkinTempSample] = [],
                 resp: [RespSample] = [], gravity: [GravitySample] = [],
                 steps: [StepSample] = [], sleepState: [SleepStateSample] = [],
-                ppgHr: [PpgHrSample] = [],
+                ppgHr: [PpgHrSample] = [], ppgResp: [PpgRespSample] = [],
                 events: [WhoopEvent] = [], battery: [BatterySample] = []) {
         self.hr = hr; self.rr = rr
         self.spo2 = spo2; self.skinTemp = skinTemp; self.resp = resp; self.gravity = gravity
-        self.steps = steps; self.sleepState = sleepState; self.ppgHr = ppgHr
+        self.steps = steps; self.sleepState = sleepState; self.ppgHr = ppgHr; self.ppgResp = ppgResp
         self.events = events; self.battery = battery
     }
 
@@ -252,7 +256,7 @@ public struct Streams: Equatable, Codable {
     /// diagnostic in `Backfiller.finishChunk` (#77).
     public var isEmpty: Bool {
         hr.isEmpty && rr.isEmpty && spo2.isEmpty && skinTemp.isEmpty && resp.isEmpty
-            && gravity.isEmpty && steps.isEmpty && sleepState.isEmpty && ppgHr.isEmpty
+            && gravity.isEmpty && steps.isEmpty && sleepState.isEmpty && ppgHr.isEmpty && ppgResp.isEmpty
             && events.isEmpty && battery.isEmpty
     }
 
@@ -260,6 +264,7 @@ public struct Streams: Equatable, Codable {
         case hr, rr, spo2, skinTemp = "skin_temp", resp, gravity, steps
         case sleepState = "sleep_state"
         case ppgHr = "ppg_hr"
+        case ppgResp = "ppg_resp"
         case events, battery
     }
 
@@ -276,6 +281,7 @@ public struct Streams: Equatable, Codable {
         steps = try c.decodeIfPresent([StepSample].self, forKey: .steps) ?? []
         sleepState = try c.decodeIfPresent([SleepStateSample].self, forKey: .sleepState) ?? []
         ppgHr = try c.decodeIfPresent([PpgHrSample].self, forKey: .ppgHr) ?? []
+        ppgResp = try c.decodeIfPresent([PpgRespSample].self, forKey: .ppgResp) ?? []
         events = try c.decodeIfPresent([WhoopEvent].self, forKey: .events) ?? []
         battery = try c.decodeIfPresent([BatterySample].self, forKey: .battery) ?? []
     }

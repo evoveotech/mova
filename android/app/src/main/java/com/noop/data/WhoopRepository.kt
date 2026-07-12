@@ -32,6 +32,9 @@ data class StreamBatch(
     val sleepState: List<SleepStateRow> = emptyList(),
     /** HR derived from the WHOOP 5/MG v26 optical PPG waveform (autocorrelation). (#156) */
     val ppgHr: List<PpgHrRow> = emptyList(),
+    /** Respiratory rate derived from the SAME v26 optical PPG buffer as [ppgHr] (#103), one estimate
+     *  per ~40s burst rather than per-second. */
+    val ppgResp: List<PpgRespRow> = emptyList(),
     /**
      * #547: how many historical records this batch DROPPED because their timestamp was implausible
      * (older than 2023-11 or more than a day ahead of now) , a bad strap clock/flash artefact. A
@@ -58,7 +61,7 @@ data class StreamBatch(
     val isEmpty: Boolean
         get() = hr.isEmpty() && rr.isEmpty() && events.isEmpty() && battery.isEmpty() &&
             spo2.isEmpty() && skinTemp.isEmpty() && resp.isEmpty() && gravity.isEmpty() &&
-            steps.isEmpty() && sleepState.isEmpty() && ppgHr.isEmpty()
+            steps.isEmpty() && sleepState.isEmpty() && ppgHr.isEmpty() && ppgResp.isEmpty()
 }
 
 // Device-agnostic decoded rows (deviceId attached when inserted). Mirror Streams.swift shapes.
@@ -111,6 +114,9 @@ data class RespRow(val ts: Long, val raw: Int)
 data class GravityRow(val ts: Long, val x: Double, val y: Double, val z: Double)
 /** HR derived from the v26 PPG waveform: [ts] window-centre sec, [bpm], [conf] in 0…1. (#156) */
 data class PpgHrRow(val ts: Long, val bpm: Int, val conf: Double)
+/** Respiratory rate derived from the SAME v26 PPG waveform: [ts] burst-start sec, [bpm] NOT rounded,
+ *  [conf] = spectral prominence. (#103) */
+data class PpgRespRow(val ts: Long, val bpm: Double, val conf: Double)
 
 /** Count of rows ACTUALLY inserted per stream (mirrors WhoopStore.insert return tuple). */
 data class InsertCounts(
@@ -241,6 +247,11 @@ class WhoopRepository(private val dao: WhoopDao) {
         // backfill "persisted N" summary reflects HR recovered from the optical waveform too.
         val ppgHrIds = if (streams.ppgHr.isEmpty()) emptyList() else
             dao.insertPpgHr(streams.ppgHr.map { PpgHrSample(deviceId, it.ts, it.bpm, it.conf) })
+        // v26 PPG-derived respiratory rate (#103). Persist-only, same as ppgHr's own precedent — not
+        // added to InsertCounts (no consumer reads a count for it); idempotent by (deviceId, ts).
+        if (streams.ppgResp.isNotEmpty()) {
+            dao.insertPpgResp(streams.ppgResp.map { PpgRespSample(deviceId, it.ts, it.bpm, it.conf) })
+        }
 
         // OnConflictStrategy.IGNORE returns -1 for skipped (already-present) rows; count the inserts.
         return InsertCounts(
@@ -388,6 +399,7 @@ class WhoopRepository(private val dao: WhoopDao) {
         // (a) raw streams (all keyed by ts)
         deleted += dao.pruneHrByTs(minTs, maxTs)
         deleted += dao.prunePpgHrByTs(minTs, maxTs)
+        deleted += dao.prunePpgRespByTs(minTs, maxTs)
         deleted += dao.pruneRrByTs(minTs, maxTs)
         deleted += dao.pruneSkinTempByTs(minTs, maxTs)
         deleted += dao.pruneStepByTs(minTs, maxTs)
@@ -554,6 +566,11 @@ class WhoopRepository(private val dao: WhoopDao) {
     /** v26 PPG-derived HR samples (own stream) for the raw-sensor diagnostic export. (#156) */
     suspend fun ppgHrSamples(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT) =
         dao.ppgHrSamples(deviceId, from, to, limit)
+
+    /** v26 PPG-derived respiratory-rate samples (own stream), consumed as its own distinct list by
+     *  SleepStager.respRateFromPpg's fusion — never merged with the R-R/RSA stream. (#103) */
+    suspend fun ppgRespSamples(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT) =
+        dao.ppgRespSamples(deviceId, from, to, limit)
 
     /** Downsampled HR (mean bpm per [bucketSeconds]) for the strap, for the Today 24h trend chart. */
     suspend fun hrBuckets(deviceId: String, from: Long, to: Long, bucketSeconds: Long = 300L) =

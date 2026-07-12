@@ -525,6 +525,22 @@ extension WhoopStore {
                 WHERE efficiency > 1.5
                 """)
         }
+
+        // v27-ppg-resp-sample (#103): PPG-derived per-burst (~40s) respiratory rate from the SAME
+        // WHOOP 5.0 v26 optical buffer `ppgHrSample` (v12) already reads. Own table, same rationale as
+        // v12: never conflated with the strap's own resp_rate_raw (`respSample`, WHOOP4-only — the two
+        // streams never overlap on a given device). bpm is REAL and NOT rounded (unlike ppgHrSample's
+        // bpm, which rounds to whole HR) — respiratory-rate precision at ~14-15 bpm is the point.
+        // Additive only; no existing row touched. (Renumbered from v26 to v27 after a rebase landed
+        // v26-efficiency-heal in the same slot first — see the #103 review's coordination note.)
+        migrator.registerMigration("v27-ppg-resp-sample") { db in
+            try db.create(table: "ppgRespSample") { t in
+                t.column("deviceId", .text).notNull()
+                t.column("ts", .integer).notNull()
+                t.column("bpm", .double).notNull()
+                t.column("conf", .double).notNull()
+                t.primaryKey(["deviceId", "ts"])
+            }
         return migrator
     }
 }

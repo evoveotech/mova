@@ -47,8 +47,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         DayOwnershipRow::class,
         LabMarkerRow::class,
         LiveSessionRow::class,
+        PpgRespSample::class,
     ],
-    version = 19,
+    version = 20,
     exportSchema = false,
 )
 abstract class WhoopDatabase : RoomDatabase() {
@@ -501,11 +502,6 @@ abstract class WhoopDatabase : RoomDatabase() {
          * cross-platform parity contract (stored data must be byte-identical) needs the heal on both
          * platforms, not just the write-boundary fix.
          *
-         * SEQUENCING CAVEAT: this claims Room version 18 -> 19 as the next free slot as of this PR. The
-         * Swift v26 GRDB slot has the identical collision risk against other pending PRs (flagged in the
-         * same review) — if another pending PR also lands a Room migration first, whichever merges
-         * SECOND must renumber. Coordinate before merging both.
-         *
          * The SQL is exposed as [EFFICIENCY_HEAL_MIGRATION_SQL] so a plain-JVM unit test
          * ([com.noop.data.EfficiencyHealMigrationTest]) can pin this shape without Robolectric.
          */
@@ -517,6 +513,33 @@ abstract class WhoopDatabase : RoomDatabase() {
         internal val MIGRATION_18_19 = object : Migration(18, 19) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 for (stmt in EFFICIENCY_HEAL_MIGRATION_SQL) db.execSQL(stmt)
+            }
+        }
+
+        /**
+         * v19 -> v20: ADDITIVE, adds the `ppgRespSample` table (#103): respiratory rate derived from
+         * the SAME WHOOP 5/MG v26 optical PPG buffer `ppgHrSample` (v5_6) already reads. Own table,
+         * same rationale as v5_6: never conflated with the strap's own resp_rate_raw (`respSample`,
+         * WHOOP4-only — the two streams never overlap on a given device). `bpm` is REAL and NOT
+         * rounded (unlike `ppgHrSample.bpm`, which rounds to whole HR) — respiratory-rate precision
+         * at ~14-15 bpm is the point. CREATE TABLE only (no existing data touched). The SQL MUST match
+         * Room's generated schema for [PpgRespSample] exactly, every column NOT NULL, composite
+         * PRIMARY KEY (deviceId, ts) in declaration order, and deliberately WITHOUT a `synced` column
+         * (that field on `ppgHrSample` is vestigial, added for a since-removed server-upload feature —
+         * not propagated here). Exposed as [PPG_RESP_SAMPLE_MIGRATION_SQL] so a plain-JVM unit test
+         * can pin the shape without Robolectric. (Renumbered from v18->v19 to v19->v20 after a rebase
+         * landed the efficiency-heal migration in that slot first — see the #103 review's coordination
+         * note.)
+         */
+        internal val PPG_RESP_SAMPLE_MIGRATION_SQL: List<String> = listOf(
+            "CREATE TABLE IF NOT EXISTS `ppgRespSample` (`deviceId` TEXT NOT NULL, " +
+                "`ts` INTEGER NOT NULL, `bpm` REAL NOT NULL, `conf` REAL NOT NULL, " +
+                "PRIMARY KEY(`deviceId`, `ts`))",
+        )
+
+        internal val MIGRATION_19_20 = object : Migration(19, 20) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                for (stmt in PPG_RESP_SAMPLE_MIGRATION_SQL) db.execSQL(stmt)
             }
         }
 
@@ -534,8 +557,8 @@ abstract class WhoopDatabase : RoomDatabase() {
                     MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
                     MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
                     MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14,
-                    MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18,
-                    MIGRATION_18_19,
+                    MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19,
+                    MIGRATION_19_20,
                 )
                 // #1037: a FRESH install builds the schema straight at the current version and runs NO
                 // migrations, so the MIGRATION_7_8 "my-whoop" registry seed never fires and the WHOOP,
