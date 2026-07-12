@@ -474,7 +474,7 @@ public enum AnalyticsEngine {
             // epochs default to sleep → over-counted duration → high Rest). `stager` says whether V1/V2 ran.
             traceSink(AnalyticsEngine.sleepMotionLine(
                 day: day, grav: gravity.count, hr: hr.count,
-                sparse: gravitySparse,
+                sparse: SleepStager.isGravitySparse(gravity, hr: hr),
                 useSleepStagerV2: useSleepStagerV2, family: skinTempFamily))
             // CAPTURE-C (#799): append the sleep PROVENANCE so an imported row winning the merge is visible
             // (not silently swapped for the measured night). hoursAsleep = the scored night's tst in minutes;
