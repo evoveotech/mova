@@ -107,7 +107,7 @@ function Resolve-GitConflicts {
 # detection or --allow-unrelated-histories. This is a safety net.
 # Strategy: for any set of tracked paths that differ only in case, keep the
 # lowercase variant (canonical) and remove the uppercase duplicates.
-function Fix-CaseCollisions {
+function Repair-CaseCollisions {
     $allFiles = git ls-files
     if (-not $allFiles) { return }
 
@@ -335,7 +335,7 @@ $null = Resolve-GitConflicts "git commit -m '$mergeMessage'" "merge"
 
 # Fix any case-collision duplicates introduced by the upstream merge
 Write-Host "`n  Checking for case-collision duplicates..." -ForegroundColor Yellow
-Fix-CaseCollisions
+Repair-CaseCollisions
 
 # Pull latest from origin (only after upstream merge)
 if ($isUpstreamSource) {
@@ -356,7 +356,7 @@ if ($isUpstreamSource) {
 
     # Fix any case-collision duplicates introduced by the rebase
     Write-Host "`n  Checking for case-collision duplicates..." -ForegroundColor Yellow
-    Fix-CaseCollisions
+    Repair-CaseCollisions
 
     # Restore stashed changes
     if ($hasStash) {
