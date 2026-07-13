@@ -48,6 +48,8 @@ import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -687,6 +689,30 @@ private fun ProfileStep() {
     ) {
         NoopCard(padding = 18.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                ProfileFieldRow(label = "Name") {
+                    OutlinedTextField(
+                        value = profile.preferredName,
+                        onValueChange = { mutate { profile.preferredName = it } },
+                        singleLine = true,
+                        placeholder = {
+                            Text("Optional", style = NoopType.body, color = Palette.textTertiary)
+                        },
+                        textStyle = NoopType.body,
+                        modifier = Modifier
+                            .fillMaxWidth(0.58f)
+                            .semantics { contentDescription = "Name, optional" },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Palette.textPrimary,
+                            unfocusedTextColor = Palette.textPrimary,
+                            focusedBorderColor = Palette.accent,
+                            unfocusedBorderColor = Palette.hairline,
+                            cursorColor = Palette.accent,
+                            focusedContainerColor = Palette.surfaceInset,
+                            unfocusedContainerColor = Palette.surfaceInset,
+                        ),
+                    )
+                }
+                ThinDivider()
                 ProfileFieldRow(label = "Age") {
                     WheelPickerField(
                         value = "${profile.age}",
