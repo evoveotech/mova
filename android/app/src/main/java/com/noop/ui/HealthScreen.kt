@@ -1920,6 +1920,18 @@ internal data class VitalReading(
     val source: String,
 )
 
+/** #377: merge the three step stores into one per-day series with the SAME precedence as the Today
+ *  Steps tile — a REAL on-device count ([real], WHOOP 5/MG @57 → DailyMetric.steps) wins, else an
+ *  [imported] Health Connect / Apple Health count, else the motion-model [est] (`steps_est`). The three
+ *  are disjoint stores so the `?:` chain never double-counts. Ascending by day. Pure for testability. */
+internal fun mergeStepsReadings(
+    real: Map<String, VitalReading>,
+    imported: Map<String, VitalReading>,
+    est: Map<String, VitalReading>,
+): List<VitalReading> =
+    (real.keys + imported.keys + est.keys).toSortedSet()
+        .mapNotNull { d -> real[d] ?: imported[d] ?: est[d] }
+
 private data class VitalDetailModel(
     val key: String,
     val title: String,
@@ -2493,16 +2505,6 @@ private suspend fun buildSeriesVitalDetail(vm: AppViewModel, key: String): Vital
         color = Palette.metricPurple,
         readings = vm.repo.metricSeriesComputedUnion(vm.activeStrapId, "vitality", "0000-01-01", "9999-12-31")
             .map { VitalReading(it.day, it.value, it.deviceId) },
-        format = { it.roundToInt().toString() },
-    )
-    "steps_est" -> VitalDetailModel(
-        key = key,
-        title = "Steps",
-        unit = "steps",
-        color = Palette.metricCyan,
-        readings = vm.repo.resolvedSeries("steps_est", "my-whoop", "0000-00-00", "9999-99-99",
-            strapDeviceId = vm.activeStrapId)
-            .points.map { VitalReading(it.day, it.value, it.source) },
         format = { it.roundToInt().toString() },
     )
     "steps_est" -> {
