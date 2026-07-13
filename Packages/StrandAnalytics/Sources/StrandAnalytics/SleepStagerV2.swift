@@ -143,10 +143,10 @@ public enum SleepStagerV2 {
     static let baseLogPrior: [String: Double] = [
         "light": log(0.50), "deep": log(0.15), "rem": log(0.22), "awake": log(0.34)]
 
-    /// Deep is eligible only in the night's lowest ~25 % HR-flatness epochs (≈ deep base rate + margin).
-    /// Widened 0.20 -> 0.25 by the multi-subject (AAUWSS + sleep-accel LOSO) deep-boundary tune, which
-    /// recovers the deep recall the other deep-tightening edits shed while keeping precision up.
-    static let deepGateThresh = 0.25
+    /// Deep-eligibility HR-flatness percentile gate. Raised 0.25 -> 0.40 by the DREAMT (n=100 wrist-optical
+    /// + PSG) joint re-tune: a clinical cohort with sparse N3, so deep is admitted only in the flattest
+    /// epochs and the over-call is cut. Held-out validated; AAUWSS + Walch also improved.
+    static let deepGateThresh = 0.40
     static let deepGateSlope = 5.0
 
     /// Motion thresholds are RELATIVE to each night's own quiescent jerk floor (the median per-second
@@ -174,10 +174,10 @@ public enum SleepStagerV2 {
     /// Transition matrix (rows = from, cols = to). Self-transitions dominate; deep↔rem rare; wake mostly
     /// to/from light. A priori, not fit. DREAMT re-tuned self-loops + renormalised off-diagonals.
     static let transition: [String: [String: Double]] = [
-        "deep":  ["deep": 0.86, "rem": 0.007, "light": 0.126, "awake": 0.007],
-        "rem":   ["deep": 0.005, "rem": 0.88, "light": 0.10, "awake": 0.015],
-        "light": ["deep": 0.06, "rem": 0.06, "light": 0.85, "awake": 0.03],
-        "awake": ["deep": 0.01, "rem": 0.02, "light": 0.27, "awake": 0.70]]
+        "deep":  ["deep": 0.76, "rem": 0.012, "light": 0.216, "awake": 0.012],
+        "rem":   ["deep": 0.00333, "rem": 0.92, "light": 0.06667, "awake": 0.01],
+        "light": ["deep": 0.08, "rem": 0.08, "light": 0.80, "awake": 0.04],
+        "awake": ["deep": 0.0, "rem": 0.0, "light": 0.10, "awake": 0.90]]
 
     /// One 30 s epoch's recipe features. Optionals are "no measurement"; the z-score / percentile treat a
     /// missing value as the neutral centre so a sparse channel never blocks a stage.
@@ -448,8 +448,8 @@ public enum SleepStagerV2 {
             let zhrv = zhr(f.hr), zhvv = zhv(f.hrVar), zmvv = zmv(f.moveFrac)
             let gate = deepGateSlope * max(0.0, fpct(f.hrFlat11) - deepGateThresh)
             var em: [String: Double] = [
-                "deep": -1.1 * zhvv - 0.5 * zmvv - gate + baseLogPrior["deep"]!,
-                "rem": 0.6 * zhvv - 0.6 * zmvv + 0.4 * zhrv + baseLogPrior["rem"]!,
+                "deep": -0.8 * zhvv + 0.5 * zhrv - 0.1 * zmvv - gate + baseLogPrior["deep"]!,
+                "rem": 0.8 * zhvv - 0.4 * zmvv + 0.4 * zhrv + baseLogPrior["rem"]!,
                 "light": baseLogPrior["light"]!,
                 "awake": 1.0 * zmvv + 0.5 * dz(zhvv) + 0.6 * dz(zhrv) + baseLogPrior["awake"]!,
             ]
