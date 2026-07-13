@@ -904,22 +904,6 @@ class WhoopRepository(private val dao: WhoopDao) {
         return mergeComputedSeriesUnion(ids.map { metricSeries(it, key, from, to) })
     }
 
-    /**
-     * The LATEST computed ("-noop") [key] row across the active-strap union, or null — the LIMIT-1
-     * twin of [metricSeriesComputedUnion] for "latest value" tiles (Today pinned cards, the Health
-     * hub heroes), which were materializing the FULL series just to take `.lastOrNull()`. Reads one
-     * indexed row per source id; the newest day wins, and on a shared newest day the ACTIVE strap
-     * wins (ids are active-first) — byte-identical to `metricSeriesComputedUnion(...).lastOrNull()`.
-     */
-    suspend fun latestMetricComputedUnion(activeStrapId: String, key: String): MetricSeriesRow? =
-        latestFromPerSourceLatest(
-            computedSourceIds(activeStrapId).map { dao.latestMetricSeriesRow(it, key) },
-        )
-
-    /** Scalar row count for one (deviceId, key) series — the COUNT twin of [metricSeries]. */
-    suspend fun metricSeriesKeyCount(deviceId: String, key: String): Int =
-        dao.metricSeriesKeyCount(deviceId, key)
-
     /** Distinct metric keys present for a [deviceId]/source, sorted ascending. */
     suspend fun metricKeys(deviceId: String): List<String> = dao.metricKeys(deviceId)
 
@@ -1420,20 +1404,6 @@ class WhoopRepository(private val dao: WhoopDao) {
          *  scores under "<importedDeviceId>-noop"). */
         fun computedSourceIdsFor(activeDeviceId: String): List<String> =
             importedSourceIdsFor(activeDeviceId).map { "$it-noop" }
-
-        /** Pick the winner among per-source LATEST rows ([computedSourceIdsFor] order, active-strap
-         *  first): the strictly newest day wins; a shared newest day keeps the FIRST seen (the active
-         *  strap) — byte-identical to what `mergeComputedSeriesUnion(...).lastOrNull()` yields on the
-         *  full series, computed from one LIMIT-1 row per source instead of materializing the whole
-         *  history (perf: the Today/Health latest-value tiles). Pure companion for [ResolverUnionTest]. */
-        internal fun latestFromPerSourceLatest(perSource: List<MetricSeriesRow?>): MetricSeriesRow? {
-            var best: MetricSeriesRow? = null
-            for (row in perSource) {
-                if (row == null) continue
-                if (best == null || row.day > best.day) best = row   // strictly newer wins; ties keep first (active)
-            }
-            return best
-        }
 
         /** Merge per-source computed ("-noop") metricSeries rows into one series, DEDUPED per day: the
          *  ACTIVE strap's value wins over the canonical import's on a shared day. [perSource] is in
