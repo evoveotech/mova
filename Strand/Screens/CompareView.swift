@@ -138,23 +138,18 @@ struct CompareView: View {
 
     // #358 parity (Android ComparePrefs): the time window + the ordered metric selection persist across
     // visits — a UI preference, not `.noopbak` data. Selection is stored as comma-joined descriptor ids
-    // ("source:key"). Both are restored PRE-render (window straight off @AppStorage, selection via a
-    // static initial value), so Compare opens directly on the saved state — matching Android, with no
-    // default-then-restore flash.
+    // ("source:key"), restored through the same resolve-and-fall-back rule as the Kotlin side.
     @AppStorage("compare.rangeRaw") private var savedRangeRaw = CompareRange.year.rawValue
     @AppStorage("compare.selectedIds") private var savedSelectedIds = ""
 
-    /// The active window, backed directly by @AppStorage so it is the persisted value from the first
-    /// frame. Read-only; writes go through `rangeBinding`.
-    private var range: CompareRange { CompareRange(rawValue: savedRangeRaw) ?? .year }
+    /// A range binding that also persists the choice (#358), so the window survives across visits.
     private var rangeBinding: Binding<CompareRange> {
-        Binding(get: { CompareRange(rawValue: savedRangeRaw) ?? .year },
-                set: { savedRangeRaw = $0.rawValue })
+        Binding(get: { range }, set: { range = $0; savedRangeRaw = $0.rawValue })
     }
 
-    /// Ordered selection (max 4). Pre-populated from the persisted ids (else the defaults) at creation,
-    /// so it renders the saved selection immediately. Drives both the legend order and color mapping.
-    @State private var selected: [MetricDescriptor] = CompareView.initialSelection()
+    @State private var range: CompareRange = .year
+    /// Ordered selection (max 4). Drives both the legend order and color mapping.
+    @State private var selected: [MetricDescriptor] = []
     /// Full-history series per selected metric id (ascending by day).
     @State private var fullSeries: [String: [(day: String, value: Double)]] = [:]
     @State private var loadedOnce = false
@@ -285,23 +280,50 @@ struct CompareView: View {
 
     // MARK: - Loading
 
-    /// The persisted selection (comma-joined descriptor ids) resolved against the catalog, else the
-    /// defaults. Evaluated at view creation (the `selected` initial value) so Compare renders the saved
-    /// selection on the first frame. Twin of the Android `ComparePrefs.readSelection`. The literals
-    /// mirror `minSelection` / `maxSelection` below (a static initial value can't read instance members).
-    static func initialSelection() -> [MetricDescriptor] {
-        let raw = UserDefaults.standard.string(forKey: "compare.selectedIds") ?? ""
-        return restoreSelection(raw, minSelection: 2, maxSelection: 4) ?? defaultSelection()
-    }
-
-    /// The default starter selection from `defaultKeys` (graceful when a key is missing).
-    static func defaultSelection() -> [MetricDescriptor] {
+    private func loadIfNeeded() async {
+        guard selected.isEmpty else { return }
+        // #358: restore the persisted window + selection first. Fall back to the defaults only when
+        // nothing usable was saved (fresh install, or a catalog change dropped the saved ids below the
+        // minimum). Mirrors the Android ComparePrefs restore.
+        if let r = CompareRange(rawValue: savedRangeRaw) { range = r }
+        if let restored = Self.restoreSelection(savedSelectedIds, minSelection: minSelection,
+                                                maxSelection: maxSelection) {
+            selected = restored
+            return
+        }
+        // Seed the default selection from whichever default keys exist.
         var picks: [MetricDescriptor] = []
         for key in defaultKeys {
             if let m = MetricCatalog.all.first(where: { $0.key == key }) { picks.append(m) }
         }
         if picks.isEmpty { picks = Array(MetricCatalog.all.prefix(2)) }
         return Array(picks.prefix(4))   // maxSelection
+    }
+
+    /// Restore a persisted Compare selection (comma-joined descriptor ids), or nil to fall back to the
+    /// defaults. Twin of the Android `parseCompareSelection` (#358): resolve each id against the catalog,
+    /// dedupe, cap at `maxSelection`; restore when EVERY saved id still resolves (so a deliberate
+    /// sub-minimum selection is honored) OR at least `minSelection` survive — nil only when a catalog
+    /// change dropped the saved ids below the minimum (the stale-selection case). Pure for testability.
+    static func restoreSelection(_ raw: String, minSelection: Int, maxSelection: Int) -> [MetricDescriptor]? {
+        let tokens = raw.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        guard !tokens.isEmpty else { return nil }
+        var seen = Set<String>()
+        var parsed: [MetricDescriptor] = []
+        for id in tokens {
+            guard seen.insert(id).inserted else { continue }   // first occurrence only (dedupe)
+            if let m = MetricCatalog.all.first(where: { $0.id == id }) {
+                parsed.append(m)
+                if parsed.count == maxSelection { break }
+            }
+        }
+        let uniqueSaved = Set(tokens).count
+        return (parsed.count == uniqueSaved || parsed.count >= minSelection) ? parsed : nil
+    }
+
+    /// Persist the current selection as comma-joined descriptor ids (#358).
+    private func persistSelection() {
+        savedSelectedIds = selected.map(\.id).joined(separator: ",")
     }
 
     /// Restore a persisted Compare selection (comma-joined descriptor ids), or nil to fall back to the
