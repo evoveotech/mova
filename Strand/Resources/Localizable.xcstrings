@@ -3449,6 +3449,12 @@
             "value": "%@, %@"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -54412,6 +54418,12 @@
             "value": "boas tardes"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добрый день"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -54458,6 +54470,12 @@
             "value": "boas noites"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добрый вечер"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -54502,6 +54520,12 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "bons dias"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доброе утро"
           }
         },
         "zh-Hans": {
@@ -77981,6 +78005,12 @@
             "value": "Nome"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Имя"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -87785,6 +87815,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Opcional"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Необязательно"
           }
         },
         "zh-Hans": {
