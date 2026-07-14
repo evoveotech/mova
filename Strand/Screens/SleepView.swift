@@ -1919,7 +1919,9 @@ struct SleepView: View {
         // #259: reference size for the "minor relative to the main block" test = the group's largest asleep
         // span (≈ the main block). A genuine biphasic first sleep is comparable and is kept; a small stray
         // lead is skipped, so the onset no longer jumps hours early.
-        let refAsleepMin = group.map { decodeStages($0.stagesJSON)?.asleep ?? 0 }.max() ?? 0
+        let refAsleepMin = group.map {
+            SleepView.decodedAsleepMinutes($0.stagesJSON, effectiveStartTs: $0.effectiveStartTs)
+        }.max() ?? 0
         // Walk past any leading spurious pre-onset awake stubs to the first real-sleep fragment.
         for frag in group {
             if !isPreOnsetAwakeStub(frag, refAsleepMin: refAsleepMin) { return frag.effectiveStartTs }
@@ -1934,7 +1936,8 @@ struct SleepView: View {
     /// a stub when it leads the main-night group, so the displayed bedtime tracks where real sleep began. (#736)
     private func isPreOnsetAwakeStub(_ frag: CachedSleepSession, refAsleepMin: Double = 0) -> Bool {
         let spanMin = Double(frag.endTs - frag.effectiveStartTs) / 60.0
-        let asleepMin = decodeStages(frag.stagesJSON)?.asleep ?? 0
+        let asleepMin = SleepView.decodedAsleepMinutes(frag.stagesJSON,
+                                                       effectiveStartTs: frag.effectiveStartTs)
         return SleepView.isPreOnsetAwakeStub(spanMin: spanMin, asleepMin: asleepMin, refAsleepMin: refAsleepMin)
     }
 
