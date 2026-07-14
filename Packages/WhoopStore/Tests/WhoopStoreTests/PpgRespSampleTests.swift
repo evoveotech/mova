@@ -3,7 +3,7 @@ import GRDB
 import WhoopProtocol
 @testable import WhoopStore
 
-/// v26-ppg-resp-sample migration + dedicated reader: PPG-derived respiratory rate from the WHOOP 5.0
+/// v27-ppg-resp-sample migration + dedicated reader: PPG-derived respiratory rate from the WHOOP 5.0
 /// v26 optical buffer (#103). Unlike `ppgHrSample` (COALESCEd into `hrSample` reads), this stream has
 /// its own reader — see `PpgHrSampleTests.swift` for the sibling HR-side migration tests.
 final class PpgRespSampleTests: XCTestCase {

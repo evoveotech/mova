@@ -541,6 +541,7 @@ extension WhoopStore {
                 t.column("conf", .double).notNull()
                 t.primaryKey(["deviceId", "ts"])
             }
+        }
         return migrator
     }
 }
