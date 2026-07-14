@@ -2121,7 +2121,7 @@ private fun NightNavHeader(
     }
 }
 
-// MARK: - 2. Metric grid (uniform fixed-height tiles, each with a sparkline)
+// MARK: - 2. Metric grid (row-equalized min-height tiles, each with a bottom sparkline)
 
 @Composable
 private fun MetricGrid(m: SleepModel, onMetricClick: (String) -> Unit = {}) {
