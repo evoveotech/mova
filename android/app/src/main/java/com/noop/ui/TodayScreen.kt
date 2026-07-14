@@ -382,8 +382,10 @@ fun TodayScreen(
     // SharedPreferences isn't reactive, so it's mirrored into local state and re-read when the editor saves.
     var showMetricsEditor by remember { mutableStateOf(false) }
     var enabledKeyMetrics by remember { mutableStateOf(KeyMetricPrefs.enabled(context)) }
-    // Detailed Key-Metrics tiles (squarer + 14-day trend graph), set from the same editor.
+    // Detailed Key-Metrics tiles (squarer + trend graph), set from the same editor, plus the chosen
+    // trend window (2 days / 1 week / 2 weeks) the detailed graphs cover.
     var keyMetricsDetailed by remember { mutableStateOf(KeyMetricPrefs.detailed(context)) }
+    var keyMetricsWindowDays by remember { mutableStateOf(KeyMetricPrefs.detailWindowDays(context)) }
     // #today-layout: the user-ordered below-hero section list + its editor dialog flag. Read once (prefs
     // aren't reactive) and re-read on the editor's save, exactly like enabledKeyMetrics above.
     var showLayoutEditor by remember { mutableStateOf(false) }
@@ -1379,7 +1381,7 @@ fun TodayScreen(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(modifier = Modifier.weight(1f)) {
-                                    SectionHeader("Key Metrics", overline = dayLabel, trailing = "14-day trend")
+                                    SectionHeader("Key Metrics", overline = dayLabel, trailing = trendWindowLabel(keyMetricsWindowDays))
                                 }
                                 TextButton(
                                     onClick = { showMetricsEditor = true },
@@ -1552,12 +1554,15 @@ fun TodayScreen(
         KeyMetricsEditorDialog(
             initial = enabledKeyMetrics,
             initialDetailed = keyMetricsDetailed,
+            initialWindowDays = keyMetricsWindowDays,
             onDismiss = { showMetricsEditor = false },
-            onSave = { metrics, detailed ->
+            onSave = { metrics, detailed, windowDays ->
                 KeyMetricPrefs.setEnabled(context, metrics)
                 KeyMetricPrefs.setDetailed(context, detailed)
+                KeyMetricPrefs.setDetailWindowDays(context, windowDays)
                 enabledKeyMetrics = metrics
                 keyMetricsDetailed = detailed
+                keyMetricsWindowDays = windowDays
                 showMetricsEditor = false
             },
         )
@@ -4893,7 +4898,9 @@ private fun LiquidKeyTile(
                     color = data.tint,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 2.dp)
+                        // A touch more air between the fill bar and the graph (tester feedback: the two
+                        // read as one element when they nearly touch).
+                        .padding(top = 6.dp)
                         .height(Metrics.sparkHeight),
                 )
             }
@@ -6502,11 +6509,14 @@ private data class EditableMetric(val metric: KeyMetric, val enabled: Boolean)
 private fun KeyMetricsEditorDialog(
     initial: List<KeyMetric>,
     initialDetailed: Boolean = false,
+    initialWindowDays: Int = 14,
     onDismiss: () -> Unit,
-    onSave: (List<KeyMetric>, Boolean) -> Unit,
+    onSave: (List<KeyMetric>, Boolean, Int) -> Unit,
 ) {
-    // Detailed tiles: taller/squarer with a 14-day trend graph under the fill bar (display-only).
+    // Detailed tiles: taller/squarer with a trend graph under the fill bar (display-only), over the
+    // chosen trailing window (2 days / 1 week / 2 weeks).
     var detailed by remember { mutableStateOf(initialDetailed) }
+    var windowDays by remember { mutableStateOf(initialWindowDays) }
     // Working copy: enabled tiles first (saved order), then the disabled remainder in the default order,     // so toggling one on drops it at the end of the visible set, and every known tile is listed once.
     val items = remember {
         val enabledSet = initial.toHashSet()
@@ -6549,7 +6559,7 @@ private fun KeyMetricsEditorDialog(
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("Detailed tiles", style = NoopType.body, color = Palette.textPrimary)
                         Text(
-                            "Squarer tiles with a 14-day trend graph under the bar.",
+                            "Squarer tiles with a trend graph under the bar.",
                             style = NoopType.caption,
                             color = Palette.textSecondary,
                         )
@@ -6565,6 +6575,17 @@ private fun KeyMetricsEditorDialog(
                             uncheckedBorderColor = Palette.hairline,
                         ),
                         modifier = Modifier.semantics { contentDescription = "Detailed tiles" },
+                    )
+                }
+                // The detailed graphs' trailing window — 2 days / 1 week / 2 weeks (the NOOP signature
+                // segmented pill, same control the trend screens use). Only shown while Detailed is on.
+                if (detailed) {
+                    SegmentedPillControl(
+                        items = listOf(2, 7, 14),
+                        selection = windowDays,
+                        label = { when (it) { 2 -> "2 days"; 7 -> "1 week"; else -> "2 weeks" } },
+                        onSelect = { windowDays = it },
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 HorizontalDivider(color = Palette.hairline, thickness = 1.dp)
@@ -6640,7 +6661,7 @@ private fun KeyMetricsEditorDialog(
                     ) { Text("Reset", style = NoopType.body) }
                     Spacer(Modifier.weight(1f))
                     Button(
-                        onClick = { onSave(items.filter { it.enabled }.map { it.metric }, detailed) },
+                        onClick = { onSave(items.filter { it.enabled }.map { it.metric }, detailed, windowDays) },
                         // At least one tile must stay visible, an empty grid reads as a bug, not a choice.
                         enabled = items.any { it.enabled },
                         colors = ButtonDefaults.buttonColors(
