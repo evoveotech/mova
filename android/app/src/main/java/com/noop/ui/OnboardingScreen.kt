@@ -692,9 +692,11 @@ private fun ProfileStep() {
                         value = "${profile.age}",
                         unit = "yrs",
                         accessibility = "Age, ${profile.age} years",
+                        options = ageOptions,
+                        selectedIndex = ageSteps.indexOf(profile.age).coerceAtLeast(0),
+                        dialogTitle = "Age",
                         // #146: age derives from a stored date of birth; setAge re-anchors it (clamped 13..100).
-                        onMinus = { mutate { profile.setAge(profile.age - 1) } },
-                        onPlus = { mutate { profile.setAge(profile.age + 1) } },
+                        onSelected = { mutate { profile.setAge(ageSteps[it]) } },
                     )
                 }
                 ThinDivider()
