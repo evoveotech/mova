@@ -808,7 +808,7 @@ fun TodayScreen(
         val resolved = mutableMapOf<String, String>()
         for (key in listOf("recovery", "strain", "sleep_performance")) {
             val win = runCatching {
-                viewModel.repo.resolvedSeries(key, "my-whoop", "0000-00-00", "9999-99-99",
+                viewModel.repo.resolvedSeries(key, "my-whoop", selectedDayKey, selectedDayKey,
                     strapDeviceId = viewModel.activeStrapId)
                     .points.lastOrNull { it.day == selectedDayKey }?.source
             }.getOrNull()
@@ -956,17 +956,14 @@ fun TodayScreen(
         }
     }
 
-    // Explainability (COMPONENT 4): the displayed day's REAL PER-METRIC merge winners, mapped to their
-    // provenance labels ("On-device" / "Whoop" / "Apple Health" / …). Each ring badges the source that
-    // actually supplied THAT metric's number (recovery → Charge, sleep_performance → Rest), not a blanket
-    // day-level deviceId, so an imported metric on an otherwise-computed day reads honestly. Gated on the
-    // ring having a value (a calibrating / empty ring shows no badge). Null → no badge. Mirrors the Swift
-    // Today lane (per-ring SourceBadge from provenanceByMetric, gated by ringHasValue).
-    val chargeProvenance = remember(provenanceByMetric, displayMetric, viewModel.activeStrapId) {
-        if (displayMetric?.recovery != null) provenanceByMetric["recovery"]?.let { provenanceDisplayLabel(it, viewModel.activeStrapId) } else null
-    }
-    val restProvenance = remember(provenanceByMetric, restScoreForDay, viewModel.activeStrapId) {
-        if (restScoreForDay != null) provenanceByMetric["sleep_performance"]?.let { provenanceDisplayLabel(it, viewModel.activeStrapId) } else null
+    // One honest card-level badge, matching LiquidTodayView: identical winners collapse to one label;
+    // mixed winners show at most two sources in Charge / Effort / Rest order so the pill stays compact.
+    val heroSourceLabel = remember(provenanceByMetric, viewModel.activeStrapId) {
+        heroSourceLabel(
+            rawSources = listOf("recovery", "strain", "sleep_performance")
+                .mapNotNull { provenanceByMetric[it] },
+            deviceId = viewModel.activeStrapId,
+        )
     }
 
     // 14-day trailing calendar window ending on the phone's actual local day.
@@ -1220,23 +1217,42 @@ fun TodayScreen(
 
         if (alert != null) item { IllnessBanner(alert!!) }
 
-        // #today-layout: a small right-aligned affordance to REORDER the sections below (an alternative to
-        // holding + dragging the cards directly). Opens a Today-local dialog — no new nav destination.
+        // HERO, three equal Charge / Effort / Rest liquid vessels in the compact pinned-dark card used by
+        // LiquidTodayView. Effort prefers today's live in-progress strain and falls back to the stored value
+        // (#402); the single floating badge names the real score sources without consuming card spacing.
+        // Staggered in as the score hero (index 1, after the header); each number counts up over its vessel.
+        // The day-cycle SCENE now sits at SCREEN level (the scaffold's `topBackground`, behind the header +
+        // these rings + bled full-width up behind the status bar), so the rings float DIRECTLY on the scene
+        // rather than in a card-clipped scene of their own, mirroring iOS, where TodayView moved the scene
+        // to a screen-level `SceneScreenBackground` and the hero dropped `.sceneHeroBackground()`.
         item {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(
-                    onClick = { showLayoutEditor = true },
-                    colors = ButtonDefaults.textButtonColors(contentColor = Palette.textTertiary),
-                ) {
-                    Icon(
-                        Icons.Filled.SwapVert,
-                        contentDescription = "Arrange Today sections",
-                        modifier = Modifier.size(Metrics.iconSmall),
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text("Arrange", style = NoopType.footnote)
-                }
-            }
+        // The liquid hero CARD: a translucent near-black that floats over the day-of-sky so the vessels +
+        // white count-up numbers stay crisp — the card does the contrast work, not a muted sky. A rounded
+        // 26 corner + a faint white hairline give it the frosted-glass edge of the iOS liquid heroCard
+        // (heroFill = rgba(13,14,20,.80), stroke white@0.11). Mirrors the iOS LiquidTodayView heroCard.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                // The shaped background stays clipped, while the source badge may straddle its top edge.
+                .background(
+                    LIQUID_HERO_FILL.copy(alpha = LIQUID_HERO_FILL.alpha * CardAppearance.opacity),
+                    RoundedCornerShape(LIQUID_HERO_RADIUS),
+                )
+                .border(1.dp, Color.White.copy(alpha = 0.11f * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS))
+                .staggeredAppear(1),
+        ) {
+            ScoreHeroRow(
+                day = displayMetric,
+                restScore = restScoreForDay,
+                recoveryCalibration = recoveryCalibration,
+                lastScoredCharge = lastScoredCharge,
+                effortScale = effortScale,
+                liveTodayStrain = if (selectedDayOffset == 0) liveTodayStrain else null,
+                heroSourceLabel = heroSourceLabel,
+                onScoreInfo = openGuide,
+                onChargeTap = { showChargeBreakdown = true },
+            )
+        }
         }
 
         // #today-layout: EVERY Today section — including the Charge/Effort/Rest hero and the Start-session
@@ -4760,30 +4776,6 @@ internal fun heroSourceLabel(
         if (labels.size == 2) break
     }
     return labels.takeIf { it.isNotEmpty() }?.joinToString(" + ")
-}
-
-/**
- * Source label for the three visible hero scores. Today can show a carried Charge from the previous
- * scored night while today's recovery is still absent (#543); in that state the selected-day
- * "recovery" provenance is also absent, so use the carried night's resolved recovery source instead of
- * letting the card badge omit or misrepresent the visible Charge (#390).
- */
-internal fun scoreHeroSourceLabel(
-    provenanceByMetric: Map<String, String>,
-    carriedRecoverySource: String?,
-    usesCarriedRecovery: Boolean,
-    deviceId: String = WhoopRepository.WHOOP_SOURCE,
-): String? {
-    val recoverySource = provenanceByMetric["recovery"]
-        ?: if (usesCarriedRecovery) carriedRecoverySource else null
-    return heroSourceLabel(
-        rawSources = listOfNotNull(
-            recoverySource,
-            provenanceByMetric["strain"],
-            provenanceByMetric["sleep_performance"],
-        ),
-        deviceId = deviceId,
-    )
 }
 
 /** The tint for a per-metric provenance badge, keyed on the resolved LABEL, gold for Whoop, cyan for
