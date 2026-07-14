@@ -390,7 +390,9 @@ struct LiquidTodayView: View {
                     .buttonStyle(LiquidPressStyle())
                     .accessibilityLabel("Profile and settings")
                     #endif
+                    #if os(macOS)
                     LiquidAddButton()
+                    #endif
                     LiquidBatteryButton()
                 }
             }
