@@ -115,6 +115,8 @@ class Backfiller(
      * (always-off) keeps the untraced/test path byte-identical. Mirrors the Swift Backfiller extract seam.
      */
     private val ppgHrSubLagInterp: () -> Boolean = { false },
+    /** Live UI/export observation of the historical record layout (`hist_version`). */
+    private val firmwareLayout: (Int) -> Unit = {},
 ) {
 
     /**

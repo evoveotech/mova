@@ -124,6 +124,10 @@ data class LiveState(
      *  Devices card. Null until the handshake response decodes. The Swift WhoopProtocol decodes the
      *  same fields; this is the Android send → state → UI wiring. */
     val strapFirmware: String? = null,
+    /** Historical record layout version (`hist_version`, e.g. v24/v25 on WHOOP 4.0) observed from the
+     *  active connection's backfill. This is distinct from [strapFirmware]: FW 41.17.6.0 is the strap
+     *  firmware build, while v24/v25 is the binary layout used by banked history records. */
+    val historyLayoutVersion: Int? = null,
     /** True while a user-initiated reboot (#166) is in flight — from sending REBOOT_STRAP until the strap
      *  reconnects (or the settle timeout gives up). With `!connected` it drives the Devices card's
      *  transient "Reconnecting…" pill. Twin of macOS LiveState.rebootInProgress. */
@@ -1280,6 +1284,7 @@ class WhoopBleClient(
         // Test Centre → Experimental algorithms: the opt-in v26 PPG-HR sub-lag interpolation variant, read
         // live each chunk so a mid-session toggle takes effect. Default OFF (byte-identical to today).
         ppgHrSubLagInterp = { puffinExperiment.ppgHrSubLagInterp },
+        firmwareLayout = { v -> _state.update { it.copy(historyLayoutVersion = v) } },
     )
 
     /**
