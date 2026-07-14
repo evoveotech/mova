@@ -94,9 +94,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.zIndex
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
-import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
@@ -110,6 +108,10 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -378,10 +380,6 @@ fun TodayScreen(
     // SharedPreferences isn't reactive, so it's mirrored into local state and re-read when the editor saves.
     var showMetricsEditor by remember { mutableStateOf(false) }
     var enabledKeyMetrics by remember { mutableStateOf(KeyMetricPrefs.enabled(context)) }
-    // Detailed Key-Metrics tiles (squarer + trend graph), set from the same editor, plus the chosen
-    // trend window (2 days / 1 week / 2 weeks) the detailed graphs cover.
-    var keyMetricsDetailed by remember { mutableStateOf(KeyMetricPrefs.detailed(context)) }
-    var keyMetricsWindowDays by remember { mutableStateOf(KeyMetricPrefs.detailWindowDays(context)) }
     // #today-layout: the user-ordered below-hero section list + its editor dialog flag. Read once (prefs
     // aren't reactive) and re-read on the editor's save, exactly like enabledKeyMetrics above.
     var showLayoutEditor by remember { mutableStateOf(false) }
@@ -395,29 +393,13 @@ fun TodayScreen(
     val sectionDrag = remember { TodaySectionDragState() }
     val sectionDragActive = sectionDrag.key != null
     LaunchedEffect(sectionDragActive) {
-        // Auto-scroll is TIME-based (px/second × real frame delta), not per-frame: a per-frame step runs
-        // twice as fast on a 120 Hz panel and reads as jarring — the first on-device feedback. dt is
-        // clamped so a dropped/backgrounded frame can't produce one giant jump.
-        var lastFrameNanos = 0L
         while (sectionDrag.key != null) {
-            val frameNanos = withFrameNanos { it }
-            val dtSec = if (lastFrameNanos == 0L) 0f
-            else ((frameNanos - lastFrameNanos) / 1_000_000_000f).coerceAtMost(0.05f)
-            lastFrameNanos = frameNanos
+            withFrameNanos { }
             swapTargetForDraggedSection(todayListState, sectionDrag, sectionOrder)?.let { (dragged, target) ->
-                // Freeze the scroll anchor across the reorder. LazyColumn re-anchors the viewport to the
-                // FIRST VISIBLE item's key — when a swap involves that item (usual while dragging near the
-                // top of the screen), the whole content leaps by the two cards' height difference in a
-                // single frame (the on-device "not smooth with other cards" report). Re-pinning the same
-                // positional index+offset around the move keeps the viewport still; a swap far below the
-                // anchor re-pins to the identical spot (visual no-op).
-                val anchorIndex = todayListState.firstVisibleItemIndex
-                val anchorOffset = todayListState.firstVisibleItemScrollOffset
                 sectionOrder = sectionOrder.movedTodaySection(dragged, target)
-                todayListState.scrollToItem(anchorIndex, anchorOffset)
             }
-            if (sectionDrag.autoScrollPxPerSecond != 0f && dtSec > 0f) {
-                todayListState.scrollBy(sectionDrag.autoScrollPxPerSecond * dtSec)
+            if (sectionDrag.autoScrollPxPerFrame != 0f) {
+                todayListState.scrollBy(sectionDrag.autoScrollPxPerFrame)
             }
         }
     }
@@ -1489,36 +1471,12 @@ fun TodayScreen(
             }
         }
 
-        // The plain-English read-out, the Charge-tinted Synthesis card with a WHITE headline, carries the
-        // greeting + the SOLID/CALIBRATING data-confidence pill in its top-right. Mirrors the iOS Synthesis
-        // InsightCard. Carries the last scored day's read at the rollover (#543) so it doesn't blank to
-        // "No Data". Staggered in as index 2.
-        item {
-        Box(modifier = Modifier.fillMaxWidth().staggeredAppear(2)) {
-            SynthesisHeroCard(
-                day = displayMetric,
-                recoveryCalibration = recoveryCalibration,
-                carriedDay = lastScoredRecoveryDay,
-                days = days,
-                synthesisExpanded = synthesisExpanded,
-                onToggleSynthesis = { synthesisExpanded = !synthesisExpanded },
-                onOpenReadiness = { showChargeBreakdown = true },
-            )
-        }
-        }
-
-        // Provenance (COMPONENT 4) now rides UNDER each hero ring as a per-metric badge (Charge names the
-        // recovery winner, Rest names the sleep_performance winner), resolved field-by-field per
-        // WhoopRepository.mergeDaily, so an imported metric on an otherwise-computed day is labelled
-        // honestly rather than under one blanket day-level deviceId. See ScoreHeroRow + HeroRingColumn.
-        // Mirrors the iOS Today lane, which badges each ring's real winner and has no separate day badge.
-
-        // Honest "why is Effort 0?" caption (#482/#480), only when today's Effort is a real
-        // near-zero (HR present but never crossed the cardio zone), so a calm day reads as explained
-        // rather than broken. Mirrors the iOS effortZeroNote. A low-HR day honestly earns ~0.
-        // Effort accrues over a day and must never visibly drop: floor the in-progress value at the day's
-        // already-earned strain (#489/#506). displayMetric for today is today's row or null, never a prior
-        // day, so this can't resurrect a stale day, it only stops the gauge dropping below what's earned.
+        // Honest "why is Effort 0?" caption (#482/#480) — PINNED under the hero (NOT part of the
+        // reorderable block below): only when today's Effort is a real near-zero (HR present but never
+        // crossed the cardio zone), so a calm day reads as explained rather than broken. Mirrors the iOS
+        // effortZeroNote. Effort accrues over a day and must never visibly drop: floor the in-progress
+        // value at the day's already-earned strain (#489/#506). displayMetric for today is today's row or
+        // null, so this can't resurrect a stale day, only stop the gauge dropping below what's earned.
         item {
         val todayEffort = if (selectedDayOffset == 0) {
             val liveStrain = liveTodayStrain; val stored = displayMetric?.strain
@@ -1546,149 +1504,157 @@ fun TodayScreen(
         }
         }
 
-        // A1/S4: the WHAT SHAPED IT breakdown, the Contributors bars and the READINESS card all folded into
-        // the Charge-ring TAP (the showChargeBreakdown dialog below), collapsing the home screen. They are
-        // NOT deleted, only moved behind a tap; a one-word readiness read (Push / Maintain / Rest, #205)
-        // stays on the hero via SynthesisHeroCard. Mirrors the iOS chargeBreakdownSheet + readiness fold.
-
-        // METRICS, uniform tile grid (two columns), each tile with a 14-day sparkline.
-        // #765: no ad-hoc Spacer row before this header. The lone `selectorTopUp` spacer here (a device the
-        // Health/Sleep screens use to tug a SEGMENTED SELECTOR up toward the section above) had no selector
-        // to tug on Today; it just injected an extra gap that, on top of the scaffold's per-row spacing on
-        // both sides of the spacer item, made the gap before Key Metrics visibly larger than every other
-        // inter-card gap. Removing it lets Key Metrics sit on the SAME shared screenRowSpacing as the rest.
-        // Section header + an Edit affordance to open the local layout editor (#251). No new nav
-        // destination, a dialog over Today. The Box lets the SectionHeader keep its trailing label while
-        // the Edit control sits to its right.
+        // #today-layout: a small right-aligned affordance to REORDER the sections below. Opens a Today-local
+        // dialog (up/down arrows, like the Key-Metrics / Your-Cards editors) — no new nav destination.
         item {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.weight(1f)) {
-                SectionHeader("Key Metrics", overline = dayLabel, trailing = "14-day trend")
-            }
-            TextButton(
-                onClick = { showMetricsEditor = true },
-                colors = ButtonDefaults.textButtonColors(contentColor = Palette.accent),
-            ) {
-                Icon(
-                    Icons.Filled.Tune,
-                    contentDescription = "Edit Key Metrics",
-                    modifier = Modifier.size(Metrics.iconSmall),
-                )
-                Spacer(Modifier.width(4.dp))
-                Text("Edit", style = NoopType.footnote)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(
+                    onClick = { showLayoutEditor = true },
+                    colors = ButtonDefaults.textButtonColors(contentColor = Palette.textTertiary),
+                ) {
+                    Icon(
+                        Icons.Filled.SwapVert,
+                        contentDescription = "Arrange Today sections",
+                        modifier = Modifier.size(Metrics.iconSmall),
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text("Arrange", style = NoopType.footnote)
+                }
             }
         }
-        }
-        // Key Metrics grid (3), Workouts (4), HR trend (5), vitals (6), Your Cards stagger in order.
-        item {
-        Box(modifier = Modifier.fillMaxWidth().staggeredAppear(3)) {
-            MetricGrid(
-                d = displayMetric,
-                w = window,
-                recoveryCalibration = recoveryCalibration,
-                lastScoredCharge = lastScoredCharge,
-                carriedDay = lastScoredRecoveryDay,
-                spo2CarryDay = lastSpo2Day,
-                unitSystem = unitSystem,
-                effortScale = effortScale,
-                latestWeightKg = weightKg,
-                profileWeightKg = profileWeightKg,
-                importedStepsForDay = importedStepsForDay,
-                estimatedStepsForDay = stepsEstForDay,
-                stepActivityClassForDay = stepActivityClassForDay,
-                stepsEstimateCaption = stepsEstimateCaption(profileStore),
-                restScore = restScoreForDay,
-                restSpark = restCompositeSpark,
-                enabledMetrics = enabledKeyMetrics,
-                isToday = selectedDayOffset == 0,
-                onScoreInfo = openGuide,
-                metricsExpanded = metricsExpanded,
-                onToggleMetrics = { metricsExpanded = !metricsExpanded },
-            )
-        }
-        }
-        item {
-        // #991: same fix as the HR card — TodayWorkoutsSection emits header + card as two siblings, so a
-        // Box overlaid them. Stack them in a spaced Column.
-        Column(
-            modifier = Modifier.fillMaxWidth().staggeredAppear(4),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            TodayWorkoutsSection(footer.recentWorkouts)
-        }
-        }
 
-        // HEART RATE, the live HR thread / trend card. Mirrors iOS heartRateSection below key metrics.
-        // Carries its own live-HR thread + the banked 5-minute fallback + the "connect your strap" empty
-        // state, all self-contained (its own data loads).
-        item {
-        // #991: HeartRateTrendCard emits its SectionHeader + card as two siblings; a Box overlaid them
-        // (the header showed THROUGH the card in the v8 layout). A spaced Column stacks them instead.
-        Column(
-            modifier = Modifier.fillMaxWidth().staggeredAppear(5),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            HeartRateTrendCard(viewModel, days, selectedDay, todayDate, displayMetric, effortScale)
-        }
-        }
-
-        // The three hero vitals, HRV / Resting HR / Respiratory. Mirrors the iOS recoveryVitalsSection
-        // below the HR card. Carries the last scored day's vitals (with a "Last night · <date>" footnote)
-        // at the rollover so they don't blank to "No Data" while live HR ticks (#543). Staggered in as index 6.
-        item {
-        Box(modifier = Modifier.fillMaxWidth().staggeredAppear(6)) {
-            HeroMetricRows(day = displayMetric, carriedDay = lastScoredRecoveryDay, vitalsDay = lastVitalsDay)
-        }
-        }
-
-        // YOUR CARDS, the user-customisable dashboard (WHOOP "My Dashboard"). Surfaces a persisted,
-        // reorderable selection of metric cards as flat WHOOP metric rows (leading icon + UPPERCASE label +
-        // sublabel on the left, big value + unit + chevron on the right). Default = Stress / Fitness age /
-        // Vitality + HRV + Resting HR. TODAY only; a card with no value yet renders a dash rather than
-        // vanishing. The "CUSTOMISE" link opens a local toggle/reorder dialog. Mirrors iOS yourCardsSection.
-        // When Hydration tracking is OFF the card is hidden even if it sits in the saved selection (the
-        // editor still offers it, so the choice persists), keeping the opt-in feature fully invisible until
-        // enabled. Mirrors the iOS yourCardsSection hydration gate.
-        item {
-        val visibleDashboardCards = enabledDashboardCards.filter {
-            it != DashboardCard.HYDRATION || hydrationEnabled
-        }
-        if (selectedDayOffset == 0 && visibleDashboardCards.isNotEmpty()) {
-            YourCardsSection(
-                cards = visibleDashboardCards,
-                day = displayMetric,
-                // The SAME carried-over last-scored row the OLD hero vital rows + Key-Metrics tiles read
-                // (#543): right after the logical-day rollover today's row carries no vitals yet, so without
-                // this the HRV / Resting HR / Respiratory / SpO₂ / Sleep cards all blank to "No Data" while
-                // the rest of Today shows last night's carried values. Routing the cards through the same
-                // `carriedDay ?: day` source the HeroMetricRows + MetricGrid already use brings them to parity.
-                carriedDay = lastScoredRecoveryDay,
-                // The recovery-INDEPENDENT vitals carry (#543 follow-up): the overnight HRV / Resting HR /
-                // Respiratory cards read PER-FIELD today-first with THIS fallback, so a night whose recovery
-                // was nulled post-update still surfaces its OWN preserved vitals (not an older scored day's).
-                vitalsDay = lastVitalsDay,
-                // PER-FIELD SpO₂ / skin-temp carries: lastVitalsDay's predicate only checks HRV/RHR/resp,
-                // so these two fields resolve independently to the last row that actually has them
-                // (imported rows; computed "-noop" rows never carry spo2Pct). Mirrors iOS per-field
-                // carry (TodayView.lastSpo2Day / lastSkinTempDay via carriedVital).
-                spo2Day = lastSpo2Day,
-                skinTempDay = lastSkinTempDay,
-                stress = stressToday,
-                fitnessAge = fitnessAgeToday,
-                vitality = vitalityToday,
-                importedStepsForDay = importedStepsForDay,
-                estimatedStepsForDay = stepsEstForDay,
-                latestActiveKcal = latestActiveKcal,
-                hydrationTotalMl = hydrationTotalMl,
-                hydrationGoalMl = hydrationGoalMl,
-                onOpenHydration = onOpenHydration,
-                onOpenStress = onOpenStress,
-                onOpenMetric = onOpenMetric,
-                onOpenSleep = onOpenSleep,
-                onOpenCoupled = onOpenCoupled,
-                onCustomise = { showDashboardEditor = true },
-            )
-        }
+        // #today-layout: the below-hero sections render in the user's saved order (TodayLayoutPrefs); the
+        // Charge/Effort/Rest hero + intro/conditional cards above stay pinned. Each section is ONE keyed
+        // item wrapped in [TodayReorderableSection]: LONG-PRESS anywhere on a section and drag — it lifts
+        // (haptic), follows the finger, swaps neighbours as it crosses their centres (the screen-level
+        // frame loop also auto-scrolls at the viewport edges and keeps swapping while it does), and the
+        // order persists on drop. The stagger index follows the section's live position.
+        sectionOrder.forEachIndexed { pos, section ->
+            val stagger = pos + 2
+            item(key = TODAY_SECTION_KEY_PREFIX + section.raw) {
+                TodayReorderableSection(
+                    section = section,
+                    listState = todayListState,
+                    drag = sectionDrag,
+                    onDrop = { TodayLayoutPrefs.setOrder(context, sectionOrder) },
+                ) {
+                    when (section) {
+                        // The plain-English read-out, the Charge-tinted Synthesis card. Mirrors the iOS
+                        // Synthesis InsightCard; carries the last scored day's read at the rollover (#543).
+                        TodaySection.SYNTHESIS -> Box(modifier = Modifier.fillMaxWidth().staggeredAppear(stagger)) {
+                            SynthesisHeroCard(
+                                day = displayMetric,
+                                recoveryCalibration = recoveryCalibration,
+                                carriedDay = lastScoredRecoveryDay,
+                                days = days,
+                                synthesisExpanded = synthesisExpanded,
+                                onToggleSynthesis = { synthesisExpanded = !synthesisExpanded },
+                                onOpenReadiness = { showChargeBreakdown = true },
+                            )
+                        }
+                        // METRICS: header + Edit affordance (#251) + the tile grid. Previously two
+                        // LazyColumn items; merged into ONE (a section must be a single keyed item for the
+                        // drag), spaced by the scaffold's 12dp row gap so the rhythm is pixel-identical.
+                        TodaySection.KEY_METRICS -> Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(modifier = Modifier.weight(1f)) {
+                                    SectionHeader("Key Metrics", overline = dayLabel, trailing = "14-day trend")
+                                }
+                                TextButton(
+                                    onClick = { showMetricsEditor = true },
+                                    colors = ButtonDefaults.textButtonColors(contentColor = Palette.accent),
+                                ) {
+                                    Icon(
+                                        Icons.Filled.Tune,
+                                        contentDescription = "Edit Key Metrics",
+                                        modifier = Modifier.size(Metrics.iconSmall),
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Edit", style = NoopType.footnote)
+                                }
+                            }
+                            Box(modifier = Modifier.fillMaxWidth().staggeredAppear(stagger)) {
+                                MetricGrid(
+                                    d = displayMetric,
+                                    w = window,
+                                    recoveryCalibration = recoveryCalibration,
+                                    lastScoredCharge = lastScoredCharge,
+                                    carriedDay = lastScoredRecoveryDay,
+                                    spo2CarryDay = lastSpo2Day,
+                                    unitSystem = unitSystem,
+                                    effortScale = effortScale,
+                                    latestWeightKg = weightKg,
+                                    profileWeightKg = profileWeightKg,
+                                    importedStepsForDay = importedStepsForDay,
+                                    estimatedStepsForDay = stepsEstForDay,
+                                    stepActivityClassForDay = stepActivityClassForDay,
+                                    stepsEstimateCaption = stepsEstimateCaption(profileStore),
+                                    restScore = restScoreForDay,
+                                    restSpark = restCompositeSpark,
+                                    enabledMetrics = enabledKeyMetrics,
+                                    isToday = selectedDayOffset == 0,
+                                    onScoreInfo = openGuide,
+                                    metricsExpanded = metricsExpanded,
+                                    onToggleMetrics = { metricsExpanded = !metricsExpanded },
+                                )
+                            }
+                        }
+                        // #991: TodayWorkoutsSection emits header + card as two siblings; spaced Column.
+                        TodaySection.WORKOUTS -> Column(
+                            modifier = Modifier.fillMaxWidth().staggeredAppear(stagger),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            TodayWorkoutsSection(footer.recentWorkouts)
+                        }
+                        // HEART RATE, the live HR thread / trend card. #991: header + card in a Column.
+                        TodaySection.HEART_RATE -> Column(
+                            modifier = Modifier.fillMaxWidth().staggeredAppear(stagger),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            HeartRateTrendCard(viewModel, days, selectedDay, todayDate, displayMetric, effortScale)
+                        }
+                        // The three hero vitals, HRV / Resting HR / Respiratory. Carried day (#543).
+                        TodaySection.RECOVERY_VITALS -> Box(modifier = Modifier.fillMaxWidth().staggeredAppear(stagger)) {
+                            HeroMetricRows(day = displayMetric, carriedDay = lastScoredRecoveryDay, vitalsDay = lastVitalsDay)
+                        }
+                        // YOUR CARDS, the user-customisable dashboard (WHOOP "My Dashboard"). Hydration is
+                        // hidden when its tracking is OFF (the editor still offers it, so the choice
+                        // persists). Per-field carried-day fallbacks (#543) stop rollover "No Data" blanks.
+                        TodaySection.YOUR_CARDS -> {
+                            val visibleDashboardCards = enabledDashboardCards.filter {
+                                it != DashboardCard.HYDRATION || hydrationEnabled
+                            }
+                            if (selectedDayOffset == 0 && visibleDashboardCards.isNotEmpty()) {
+                                YourCardsSection(
+                                    cards = visibleDashboardCards,
+                                    day = displayMetric,
+                                    carriedDay = lastScoredRecoveryDay,
+                                    vitalsDay = lastVitalsDay,
+                                    spo2Day = lastSpo2Day,
+                                    skinTempDay = lastSkinTempDay,
+                                    stress = stressToday,
+                                    fitnessAge = fitnessAgeToday,
+                                    vitality = vitalityToday,
+                                    importedStepsForDay = importedStepsForDay,
+                                    estimatedStepsForDay = stepsEstForDay,
+                                    latestActiveKcal = latestActiveKcal,
+                                    hydrationTotalMl = hydrationTotalMl,
+                                    hydrationGoalMl = hydrationGoalMl,
+                                    onOpenHydration = onOpenHydration,
+                                    onOpenStress = onOpenStress,
+                                    onOpenMetric = onOpenMetric,
+                                    onOpenSleep = onOpenSleep,
+                                    onOpenCoupled = onOpenCoupled,
+                                    onCustomise = { showDashboardEditor = true },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
         // Auto-detect workouts (MVP, opt-in, default OFF), a NON-DESTRUCTIVE "looks like a workout?"
         // card that suggests logging a detected sustained-elevated-HR bout. Renders nothing when the
@@ -3688,9 +3654,8 @@ private class TodaySectionDragState {
     /** The dragged item's viewport offset at pickup (px) — with [distance], the finger-anchored position. */
     var pickedUpAt = 0f
 
-    /** Edge auto-scroll velocity (px/SECOND — the frame loop scales by real frame time, so the speed is
-     *  identical on 60/90/120 Hz displays), set by onDrag from edge proximity; 0 outside the edge zones. */
-    var autoScrollPxPerSecond = 0f
+    /** Edge auto-scroll velocity (px/frame), set by onDrag from edge proximity; 0 outside the edge zones. */
+    var autoScrollPxPerFrame = 0f
 }
 
 /** This order with [section] moved to [target]'s position (the classic list move). */
@@ -3756,93 +3721,65 @@ private fun LazyItemScope.TodayReorderableSection(
     val key = TODAY_SECTION_KEY_PREFIX + section.raw
     val isDragging = drag.key == key
     val haptics = LocalHapticFeedback.current
-    // Drop SETTLE: on release the lifted card is usually mid-air between slots; killing the translation
-    // outright snapped it into place (part of the on-device "not smooth" report). Instead the residual
-    // offset animates to 0 so the card glides into its slot. `settling` keeps the lifted chrome (zIndex)
-    // during the glide; a new pickup cancels it.
-    val settleScope = rememberCoroutineScope()
-    val settle = remember { Animatable(0f) }
-    var settling by remember { mutableStateOf(false) }
-    fun releaseWithSettle() {
-        val current = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
-        val residual = if (current != null) drag.pickedUpAt + drag.distance - current.offset else 0f
-        onDrop()
-        drag.key = null
-        drag.distance = 0f
-        drag.autoScrollPxPerSecond = 0f
-        if (residual != 0f) {
-            settling = true
-            settleScope.launch {
-                settle.snapTo(residual)
-                settle.animateTo(0f, tween(durationMillis = 220, easing = FastOutSlowInEasing))
-                settling = false
-            }
-        }
-    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .zIndex(if (isDragging || settling) 1f else 0f)
+            .zIndex(if (isDragging) 1f else 0f)
             .then(
-                if (isDragging || settling) {
+                if (isDragging) {
                     Modifier.graphicsLayer {
-                        translationY = if (isDragging) {
-                            // Finger-anchored viewport position minus wherever layout currently placed it.
-                            val current = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
-                            if (current != null) drag.pickedUpAt + drag.distance - current.offset else 0f
-                        } else {
-                            settle.value
-                        }
-                        shadowElevation = if (isDragging) 12f else 6f
+                        // Finger-anchored viewport position minus wherever layout currently placed the item.
+                        val current = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
+                        translationY = if (current != null) drag.pickedUpAt + drag.distance - current.offset else 0f
+                        shadowElevation = 12f
                         scaleX = 1.01f
                         scaleY = 1.01f
                     }
                 } else {
-                    // Non-dragged sections animate to their new slot as the lifted card crosses them — a
-                    // calm, deterministic ease (the default placement spring read abrupt when a tall card
-                    // displaced a short one; first on-device feedback).
-                    Modifier.animateItemPlacement(tween(durationMillis = 260, easing = FastOutSlowInEasing))
+                    // Non-dragged sections animate to their new slot as the lifted card crosses them.
+                    Modifier.animateItemPlacement()
                 },
             )
             .pointerInput(key) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = {
-                        settling = false
                         drag.key = key
                         drag.distance = 0f
                         drag.pickedUpAt = listState.layoutInfo.visibleItemsInfo
                             .firstOrNull { it.key == key }?.offset?.toFloat() ?: 0f
-                        drag.autoScrollPxPerSecond = 0f
+                        drag.autoScrollPxPerFrame = 0f
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     },
-                    onDragEnd = { releaseWithSettle() },
+                    onDragEnd = {
+                        onDrop()
+                        drag.key = null
+                        drag.distance = 0f
+                        drag.autoScrollPxPerFrame = 0f
+                    },
                     onDragCancel = {
                         // The list already reordered live; persist what the user sees rather than
                         // silently reverting on a system-cancelled gesture.
-                        releaseWithSettle()
+                        onDrop()
+                        drag.key = null
+                        drag.distance = 0f
+                        drag.autoScrollPxPerFrame = 0f
                     },
                     onDrag = onDrag@{ change, amount ->
                         change.consume()
                         drag.distance += amount.y
                         val info = listState.layoutInfo
                         val current = info.visibleItemsInfo.firstOrNull { it.key == key } ?: return@onDrag
-                        // Edge auto-scroll velocity (px/SECOND — the frame loop scales by real frame time)
-                        // from the lifted card's proximity to the viewport edges; ramps linearly across the
-                        // zone with an eased-in feel via the squared fraction, so entering the zone starts
-                        // gently instead of at speed.
-                        val zone = 112.dp.toPx()
-                        val maxV = 620.dp.toPx()
+                        // Edge auto-scroll velocity from the lifted card's proximity to the viewport edges;
+                        // ramps linearly across the zone. The frame loop applies it (and keeps swapping).
+                        val zone = 96.dp.toPx()
+                        val maxV = 18.dp.toPx()
                         val top = drag.pickedUpAt + drag.distance
                         val bottom = top + current.size
-                        drag.autoScrollPxPerSecond = when {
-                            bottom > info.viewportEndOffset - zone -> {
-                                val f = ((bottom - (info.viewportEndOffset - zone)) / zone).coerceAtMost(1f)
-                                maxV * f * f
-                            }
-                            top < info.viewportStartOffset + zone -> {
-                                val f = (((info.viewportStartOffset + zone) - top) / zone).coerceAtMost(1f)
-                                -maxV * f * f
-                            }
+                        drag.autoScrollPxPerFrame = when {
+                            bottom > info.viewportEndOffset - zone ->
+                                maxV * ((bottom - (info.viewportEndOffset - zone)) / zone).coerceAtMost(1f)
+                            top < info.viewportStartOffset + zone ->
+                                -maxV * (((info.viewportStartOffset + zone) - top) / zone).coerceAtMost(1f)
                             else -> 0f
                         }
                     },
@@ -3884,7 +3821,8 @@ private fun TodayLayoutEditorDialog(
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("Arrange Today", style = NoopType.title2, color = Palette.textPrimary)
                     Text(
-                        "Hold a section and drag it to reorder — here, or directly on the Today cards.",
+                        "Hold a section and drag it to reorder. Your Charge / Effort / Rest scores stay " +
+                            "pinned at the top.",
                         style = NoopType.subhead,
                         color = Palette.textSecondary,
                     )
