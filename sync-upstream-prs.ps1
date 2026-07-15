@@ -249,7 +249,6 @@ mutation {
     # Sync answered state (mark as answer / unmark) - only if upstream is answered and ours is not
     if ($UpstreamAnswered -and -not $OurAnswered) {
         Write-Host "  Marking discussion #$Number as answered (upstream is answered)" -ForegroundColor Yellow
-        $nodeId = Get-DiscussionNodeId -Owner $Owner -Name $Name -Number $Number
         # We can't easily mark a discussion as answered without a comment ID; just log it
         Write-Host "  Note: marking answered requires a chosen comment - skipping answered-state sync" -ForegroundColor DarkYellow
     }
