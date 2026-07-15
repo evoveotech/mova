@@ -45,6 +45,12 @@
             "value": "%@ вдохов/мин"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ вдохов/мин"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -89,6 +95,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "%@ · %lld kcal"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ темп"
           }
         },
         "ru": {
@@ -161,6 +173,12 @@
             "value": "%@ · %@с вдох / %@с выдох"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@с вдох / %@с выдох"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -205,6 +223,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Ritmo %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %lld ккал"
           }
         },
         "ru": {
@@ -277,6 +301,12 @@
             "value": "%lld вдохов · %@"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld вдохов · %@"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -335,6 +365,12 @@
             "value": "Осталось %1$lld секунд, %2$@"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Осталось %1$lld секунд, %2$@"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -379,6 +415,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Permitir acesso"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешить доступ"
           }
         },
         "ru": {
@@ -595,6 +637,12 @@
             "value": "Вдох"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вдох"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -657,6 +705,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Respirer"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вдох на %lld секунд"
           }
         },
         "ru": {
@@ -747,6 +801,12 @@
             "value": "Выдох"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выдох"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -791,6 +851,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Inspira durante %lld segundos"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выдох на %lld секунд"
           }
         },
         "ru": {
@@ -889,6 +955,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Expira durante %lld segundos"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когерентность"
           }
         },
         "ru": {
@@ -1181,6 +1253,12 @@
             "value": "Завершить"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершить"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -1239,6 +1317,12 @@
             "value": "Завершить тренировку"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершить тренировку"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -1283,6 +1367,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Effort"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Функциональная сила"
           }
         },
         "ru": {
@@ -1359,6 +1449,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Terminar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешить доступ к Health"
           }
         },
         "ru": {
@@ -1471,6 +1567,12 @@
             "value": "ЧСС недоступна"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ЧСС недоступна"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -1529,6 +1631,12 @@
             "value": "Пульс и энергия в реальном времени, записанные на запястье. Остаются на устройстве."
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пульс и энергия в реальном времени, записанные на запястье. Остаются на устройстве."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -1573,6 +1681,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "FRÉQUENCE CARDIAQUE"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Откройте NOOP на iPhone для синхронизации"
           }
         },
         "ru": {
@@ -1649,6 +1763,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "FC indisponível"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ПАУЗА"
           }
         },
         "ru": {
@@ -1761,6 +1881,12 @@
             "value": "ЗАПИСЬ"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ЗАПИСЬ"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -1805,6 +1931,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pause"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ОТДЫХ"
           }
         },
         "ru": {
@@ -1895,6 +2027,12 @@
             "value": "Готовы к дыханию"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готовы к дыханию"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -1939,6 +2077,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Pronto para respirar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Расслабьтесь"
           }
         },
         "ru": {
@@ -2149,6 +2293,12 @@
             "value": "Продолжить"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжить"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -2225,6 +2375,12 @@
             "value": "Раунд %lld из %lld"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Раунд %lld из %lld"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -2269,6 +2425,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Redémarrer"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "СЕК"
           }
         },
         "ru": {
@@ -2345,6 +2507,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Retomar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сессия завершена"
           }
         },
         "ru": {
@@ -2647,6 +2815,12 @@
             "value": "РАБОТА"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "РАБОТА"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -2723,6 +2897,12 @@
             "value": "Тренировка"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тренировка"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -2785,6 +2965,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Parar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тренировка сохранена"
           }
         },
         "ru": {
@@ -3036,6 +3222,12 @@
             "state": "translated",
             "value": "кал"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "кал"
+          }
         }
       }
     },
@@ -3069,6 +3261,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Treino guardado"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "устарело · %@"
           }
         },
         "ru": {

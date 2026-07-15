@@ -420,7 +420,7 @@ if ($isUpstreamSource) {
 }
 
 Write-Host "`n[5/11] Merging from $source into main..." -ForegroundColor Yellow
-$mergeOk = Invoke-GitCommand "git merge $mergeBranch --allow-unrelated-histories -X theirs -m '$mergeMessage'" "Failed to merge from $source"
+$null = Invoke-GitCommand "git merge $mergeBranch --allow-unrelated-histories -X theirs -m '$mergeMessage'" "Failed to merge from $source"
 
 # Resolve conflicts (merge may have stopped with conflicts even with -X theirs,
 # e.g. file-location/rename conflicts that -X theirs can't auto-resolve)
