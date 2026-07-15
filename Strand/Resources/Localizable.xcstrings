@@ -214887,6 +214887,56 @@
           }
         }
       }
+    },
+    "Power saving mode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energiesparmodus"
+          }
+        }
+      }
+    },
+    "Kick in at": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiv ab"
+          }
+        }
+      }
+    },
+    "Slows background strap-sync (every 45 min instead of 15) while your battery is low or Low Power Mode is on. No data loss — sync just batches into larger, less frequent pulls.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlangsamt die Hintergrund-Synchronisierung des Sensors (alle 45 statt 15 Minuten), wenn der Akku niedrig ist oder der Stromsparmodus aktiv ist. Kein Datenverlust – die Synchronisierung erfolgt in größeren, selteneren Schüben."
+          }
+        }
+      }
+    },
+    "Pause HRV capture": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HFV-Erfassung pausieren"
+          }
+        }
+      }
+    },
+    "While saving power (battery low or Low Power Mode), stop the always-on background HRV stream — the biggest live drain. A Live screen still shows heart rate, and it re-arms automatically once you're off power saving.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Während des Energiesparens (niedriger Akku oder Stromsparmodus) wird der dauerhafte HFV-Hintergrundstream gestoppt – der größte Live-Verbraucher. Ein Live-Bildschirm zeigt weiterhin die Herzfrequenz an, und er wird automatisch reaktiviert, sobald das Energiesparen endet."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
