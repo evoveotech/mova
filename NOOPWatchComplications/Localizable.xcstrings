@@ -20,6 +20,12 @@
             "state" : "needs_review",
             "value" : "%@ %lld"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %lld"
+          }
         }
       }
     },
@@ -42,6 +48,12 @@
             "state" : "needs_review",
             "value" : "%@ a calibrar"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ калибруется"
+          }
         }
       }
     },
@@ -63,6 +75,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "%@ indisponível"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ недоступно"
           }
         }
       }
@@ -101,6 +119,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "cal"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд %lld из 100"
           }
         }
       }
@@ -166,6 +190,12 @@
             "state" : "translated",
             "value" : "能量"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд %lld · %lld уд/мин%@"
+          }
         }
       }
     },
@@ -187,6 +217,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Carga –"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд %lld%@"
           }
         }
       }
@@ -210,6 +246,12 @@
             "state" : "needs_review",
             "value" : "Carga · %@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд калибруется"
+          }
         }
       }
     },
@@ -231,6 +273,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Carga · cal"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд калибруется, нужно больше данных"
           }
         }
       }
@@ -254,6 +302,12 @@
             "state" : "needs_review",
             "value" : "Carga %lld · %lld bpm%@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд устарел, последняя синхронизация %@. Откройте NOOP на iPhone."
+          }
         }
       }
     },
@@ -275,6 +329,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Carga %lld de 100"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд устарел · %@"
           }
         }
       }
@@ -298,6 +358,12 @@
             "state" : "needs_review",
             "value" : "Carga %lld%@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд недоступен"
+          }
         }
       }
     },
@@ -319,6 +385,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Carga a calibrar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд · %@"
           }
         }
       }
@@ -342,6 +414,12 @@
             "state" : "needs_review",
             "value" : "Carga a calibrar, precisa de mais dados"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд · кал"
+          }
         }
       }
     },
@@ -363,6 +441,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Carga desatualizada, última sincronização %@. Abre o NOOP no iPhone."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд –"
           }
         }
       }
@@ -397,10 +481,40 @@
             "value": "NOOP Charge"
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Carga indisponível"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga de NOOP"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carica NOOP"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Carga NOOP"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP Заряд"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP 能量"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP 能量"
           }
         }
       }
@@ -466,6 +580,12 @@
             "state" : "translated",
             "value" : "消耗"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP · откройте на iPhone"
+          }
         }
       }
     },
@@ -488,6 +608,12 @@
             "state" : "needs_review",
             "value" : "Sem dados, abre o NOOP no iPhone"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP. %@, %@, %@."
+          }
         }
       }
     },
@@ -509,6 +635,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "NOOP · abre no iPhone"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP. Данных пока нет, откройте NOOP на iPhone для синхронизации."
           }
         }
       }
@@ -556,6 +688,12 @@
             "state" : "translated",
             "value" : "NOOP 能量"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP. Показатели устарели, последняя синхронизация %@. Откройте NOOP на iPhone, чтобы обновить."
+          }
         }
       }
     },
@@ -578,6 +716,12 @@
             "state" : "needs_review",
             "value" : "NOOP. %@, %@, %@."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет данных, откройте NOOP на iPhone"
+          }
         }
       }
     },
@@ -599,6 +743,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "NOOP. Sem dados ainda, abre o NOOP no iPhone para sincronizar."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть NOOP"
           }
         }
       }
@@ -633,10 +783,40 @@
             "value": "Your Charge (recovery) on the watch face, with Effort and Rest in the rectangular card."
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "desatualizado"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu Carga (recuperación) en la esfera del reloj, con Esfuerzo y Descanso en la tarjeta rectangular."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tua Carica (recupero) sul quadrante, con Sforzo e Riposo nella scheda rettangolare."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A tua Carga (recuperação) no mostrador, com Esforço e Descanso no cartão retangular."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваш заряд (восстановление) на циферблате, с показателями «Усилие» и «Отдых» в прямоугольной карточке."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表盘上显示你的能量（恢复），矩形卡片中显示消耗和休息。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "錶面上顯示你的能量（恢復），矩形卡片中則是消耗與休息。"
           }
         }
       }
@@ -660,6 +840,12 @@
             "state" : "needs_review",
             "value" : "abrir iPhone"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "некоторое время назад"
+          }
         }
       }
     },
@@ -681,6 +867,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Abrir NOOP"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "кал"
           }
         }
       }
@@ -746,6 +938,12 @@
             "state" : "translated",
             "value" : "休息"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "устарело"
+          }
         }
       }
     },
@@ -767,6 +965,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "desatualizado"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "открыть iPhone"
           }
         }
       }
@@ -813,6 +1017,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "錶面上顯示你的能量（恢復），矩形卡片中則是消耗與休息。"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "устарело"
           }
         }
       }
