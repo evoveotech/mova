@@ -4,25 +4,63 @@
 $ErrorActionPreference = "Stop"
 $env:GIT_EDITOR = "true"
 
+function Remove-StaleGitLock {
+    # Remove stale index.lock files that block git operations when a previous
+    # git process was killed or is still winding down. Waits briefly first to
+    # give a legitimate process time to release the lock naturally.
+    $lockPath = ".git/index.lock"
+    if (Test-Path $lockPath) {
+        Start-Sleep -Milliseconds 500
+        if (Test-Path $lockPath) {
+            Write-Host "  Removing stale index.lock..." -ForegroundColor Yellow
+            Remove-Item $lockPath -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
 function Invoke-GitCommand {
     param(
         [Parameter(Mandatory=$true)]
         [string]$Command,
-        [string]$ErrorMessage = "Git command failed"
+        [string]$ErrorMessage = "Git command failed",
+        [int]$Retries = 3
     )
-    try {
-        $output = Invoke-Expression $Command
-        if ($LASTEXITCODE -ne 0) {
-            Write-Host "${ErrorMessage}" -ForegroundColor Red
-            if ($output) { Write-Host $output -ForegroundColor Red }
+    for ($attempt = 1; $attempt -le $Retries; $attempt++) {
+        Remove-StaleGitLock
+        try {
+            $output = Invoke-Expression $Command
+            if ($LASTEXITCODE -ne 0) {
+                # index.lock errors are transient — retry after clearing the lock
+                if ($output -match "index\.lock" -and $attempt -lt $Retries) {
+                    Write-Host "  index.lock conflict (attempt $attempt/$Retries), retrying..." -ForegroundColor Yellow
+                    Start-Sleep -Seconds 1
+                    continue
+                }
+                Write-Host "${ErrorMessage}" -ForegroundColor Red
+                if ($output) { Write-Host $output -ForegroundColor Red }
+                return $false
+            }
+            if ($output) { Write-Host $output }
+            return $true
+        } catch {
+            if ($_.ToString() -match "index\.lock" -and $attempt -lt $Retries) {
+                Write-Host "  index.lock conflict (attempt $attempt/$Retries), retrying..." -ForegroundColor Yellow
+                Start-Sleep -Seconds 1
+                continue
+            }
+            Write-Host "${ErrorMessage}: $_" -ForegroundColor Red
             return $false
         }
-        if ($output) { Write-Host $output }
-        return $true
-    } catch {
-        Write-Host "${ErrorMessage}: $_" -ForegroundColor Red
-        return $false
     }
+    return $false
+}
+
+function Test-RebaseInProgress {
+    return (Test-Path ".git/rebase-merge") -or (Test-Path ".git/rebase-apply")
+}
+
+function Test-MergeInProgress {
+    return (Test-Path ".git/MERGE_HEAD")
 }
 
 function Update-FileContent {
@@ -51,54 +89,87 @@ function Update-FileContent {
     return $true
 }
 
-# Resolve all conflicted files by taking "theirs", then continue the in-progress
-# merge or rebase. Used by both the merge and rebase conflict-resolution steps.
+# Resolve all conflicted files in the current state by taking "theirs".
 # Handles case-collision conflicts (e.g. upstream adds Tools/ when tools/ already
 # exists) by preferring the lowercase variant — the canonical path on Windows.
-function Resolve-GitConflicts {
-    param(
-        [string]$ContinueCommand,
-        [string]$ContextLabel
-    )
+# Returns $true if any conflicts were resolved, $false if there were none.
+function Resolve-ConflictBatch {
+    param([string]$ContextLabel)
     $conflictFiles = git diff --name-only --diff-filter=U
-    if ($conflictFiles) {
-        foreach ($file in $conflictFiles) {
-            $file = $file.Trim()
-            if (-not $file) { continue }
+    if (-not $conflictFiles) { return $false }
 
-            # Case-collision detection: if this file's lowercase equivalent also
-            # exists in the index, we have a case duplicate (e.g. Tools/ vs tools/).
-            # On Windows both paths point to the same physical file, so git can't
-            # checkout --theirs without error. Resolve by removing the uppercase
-            # variant from the index and keeping the lowercase (canonical) one.
-            $lowerFile = $file.ToLower()
-            if ($lowerFile -ne $file) {
-                # This IS the uppercase variant — remove it from index, keep lowercase
-                Write-Host "  Case-collision: removing uppercase '$file' (keeping '$lowerFile')" -ForegroundColor Yellow
-                Invoke-GitCommand "git rm --cached '$file' 2>`$null" "Failed to remove case-duplicate $file"
-                continue
-            }
+    foreach ($file in $conflictFiles) {
+        $file = $file.Trim()
+        if (-not $file) { continue }
 
-            # Check if an uppercase variant of this file also exists in the conflict list
-            $upperVariants = $conflictFiles | Where-Object { $_ -ne $file -and $_.ToLower() -eq $lowerFile }
-            if ($upperVariants) {
-                # This is the lowercase (canonical) file — keep it, remove uppercase variants
-                foreach ($upper in $upperVariants) {
-                    $upper = $upper.Trim()
-                    Write-Host "  Case-collision: removing uppercase '$upper' (keeping '$file')" -ForegroundColor Yellow
-                    Invoke-GitCommand "git rm --cached '$upper' 2>`$null" "Failed to remove case-duplicate $upper"
-                }
-            }
-
-            Invoke-GitCommand "git checkout --theirs '$file'" "Failed to checkout --theirs for $file ($ContextLabel)"
+        # Case-collision detection: if this file's lowercase equivalent also
+        # exists in the index, we have a case duplicate (e.g. Tools/ vs tools/).
+        # On Windows both paths point to the same physical file, so git can't
+        # checkout --theirs without error. Resolve by removing the uppercase
+        # variant from the index and keeping the lowercase (canonical) one.
+        $lowerFile = $file.ToLower()
+        if ($lowerFile -ne $file) {
+            Write-Host "  Case-collision: removing uppercase '$file' (keeping '$lowerFile')" -ForegroundColor Yellow
+            Invoke-GitCommand "git rm --cached '$file' 2>`$null" "Failed to remove case-duplicate $file"
+            continue
         }
-        git add -A
-        $null = Invoke-GitCommand $ContinueCommand "Failed to continue after conflict resolution ($ContextLabel)"
-        return $true
-    } else {
-        Write-Host "No $ContextLabel conflicts to resolve" -ForegroundColor Green
-        return $false
+
+        # Check if an uppercase variant of this file also exists in the conflict list
+        $upperVariants = $conflictFiles | Where-Object { $_ -ne $file -and $_.Trim().ToLower() -eq $lowerFile }
+        if ($upperVariants) {
+            foreach ($upper in $upperVariants) {
+                $upper = $upper.Trim()
+                Write-Host "  Case-collision: removing uppercase '$upper' (keeping '$file')" -ForegroundColor Yellow
+                Invoke-GitCommand "git rm --cached '$upper' 2>`$null" "Failed to remove case-duplicate $upper"
+            }
+        }
+
+        Invoke-GitCommand "git checkout --theirs '$file'" "Failed to checkout --theirs for $file ($ContextLabel)"
     }
+    git add -A
+    return $true
+}
+
+# Resolve all conflicts in an in-progress merge, then commit it.
+function Resolve-MergeConflicts {
+    param([string]$MergeMessage)
+    if (Resolve-ConflictBatch "merge") {
+        $null = Invoke-GitCommand "git commit -m '$MergeMessage'" "Failed to commit merge"
+        return $true
+    }
+    Write-Host "No merge conflicts to resolve" -ForegroundColor Green
+    return $false
+}
+
+# Resolve all conflicts in an in-progress rebase, looping until the rebase
+# completes. A rebase can stop at MANY conflicting commits — this function
+# keeps resolving (take theirs) and continuing until the rebase finishes.
+function Resolve-RebaseConflicts {
+    param([string]$ContextLabel, [int]$MaxIterations = 500)
+    $iteration = 0
+    while (Test-RebaseInProgress) {
+        $iteration++
+        if ($iteration -gt $MaxIterations) {
+            Write-Host "ERROR: exceeded $MaxIterations rebase iterations — aborting rebase" -ForegroundColor Red
+            Invoke-GitCommand "git rebase --abort" "Failed to abort rebase"
+            return $false
+        }
+        if (Resolve-ConflictBatch $ContextLabel) {
+            Write-Host "  Resolved conflict batch $iteration, continuing rebase..." -ForegroundColor Yellow
+        }
+        $null = Invoke-GitCommand "git rebase --continue" "Failed to continue rebase (iteration $iteration)"
+        # If the continue failed, check if we're stuck
+        if (Test-RebaseInProgress) {
+            $remainingConflicts = git diff --name-only --diff-filter=U 2>$null
+            if (-not $remainingConflicts) {
+                # No conflicts but rebase still in progress — might be a no-content commit, skip it
+                Write-Host "  No conflicts but rebase still paused — skipping empty commit..." -ForegroundColor Yellow
+                $null = Invoke-GitCommand "git rebase --skip" "Failed to skip empty commit"
+            }
+        }
+    }
+    Write-Host "Rebase completed after $iteration iteration(s)" -ForegroundColor Green
+    return $true
 }
 
 # Detect and fix case-collision duplicates in the git index after a merge or
@@ -143,12 +214,34 @@ function Repair-CaseCollisions {
     if ($fixed -gt 0) {
         git add -A
         Write-Host "  Fixed $fixed case-collision duplicate(s)" -ForegroundColor Green
-        # Amend the last commit to include the fix, or create one if none exists
-        $null = Invoke-GitCommand "git commit --amend --no-edit 2>`$null" "Failed to amend commit with case-collision fix"
+        # Amend the last commit to include the fix — but only if we're not in the
+        # middle of a rebase (where amending would corrupt the rebase state).
+        if (-not (Test-RebaseInProgress) -and -not (Test-MergeInProgress)) {
+            $null = Invoke-GitCommand "git commit --amend --no-edit 2>`$null" "Failed to amend commit with case-collision fix"
+        } else {
+            Write-Host "  (rebase/merge in progress — case-collision fix staged, will be picked up on continue)" -ForegroundColor Yellow
+        }
     }
 }
 
 Write-Host "=== Sync Upstream Repository ===" -ForegroundColor Cyan
+
+# ── Pre-flight: detect and finish any in-progress rebase/merge from a previous
+# interrupted run. This is the #1 cause of "re-introduced case collisions" — the
+# previous run left a rebase half-done, and the next run started a new merge on
+# top of the paused state.
+if (Test-RebaseInProgress) {
+    Write-Host "`n[pre-flight] Detected an in-progress rebase from a previous run — finishing it first..." -ForegroundColor Yellow
+    $null = Resolve-RebaseConflicts "pre-flight rebase"
+    if (Test-RebaseInProgress) {
+        Write-Host "ERROR: could not finish the in-progress rebase — aborting it to get a clean state" -ForegroundColor Red
+        Invoke-GitCommand "git rebase --abort" "Failed to abort pre-flight rebase"
+    }
+}
+if (Test-MergeInProgress) {
+    Write-Host "`n[pre-flight] Detected an in-progress merge from a previous run — aborting it to get a clean state..." -ForegroundColor Yellow
+    Invoke-GitCommand "git merge --abort" "Failed to abort pre-flight merge"
+}
 
 # ── Upstream source definitions ──────────────────────────────────────────────
 # Each entry: name, URL, and a human-friendly label for commit messages / logs.
@@ -327,11 +420,20 @@ if ($isUpstreamSource) {
 }
 
 Write-Host "`n[5/11] Merging from $source into main..." -ForegroundColor Yellow
-$null = Invoke-GitCommand "git merge $mergeBranch --allow-unrelated-histories -X theirs -m '$mergeMessage'" "Failed to merge from $source"
+$mergeOk = Invoke-GitCommand "git merge $mergeBranch --allow-unrelated-histories -X theirs -m '$mergeMessage'" "Failed to merge from $source"
 
-# Resolve conflicts
+# Resolve conflicts (merge may have stopped with conflicts even with -X theirs,
+# e.g. file-location/rename conflicts that -X theirs can't auto-resolve)
 Write-Host "`n[6/11] Resolving merge conflicts..." -ForegroundColor Yellow
-$null = Resolve-GitConflicts "git commit -m '$mergeMessage'" "merge"
+if (Test-MergeInProgress) {
+    $null = Resolve-MergeConflicts $mergeMessage
+}
+
+# Verify merge is complete before proceeding
+if (Test-MergeInProgress) {
+    Write-Host "ERROR: merge is still in progress after conflict resolution — aborting" -ForegroundColor Red
+    exit 1
+}
 
 # Fix any case-collision duplicates introduced by the upstream merge
 Write-Host "`n  Checking for case-collision duplicates..." -ForegroundColor Yellow
@@ -350,9 +452,17 @@ if ($isUpstreamSource) {
     }
     $null = Invoke-GitCommand "git pull origin main --rebase -X theirs" "Failed to pull from origin"
 
-    # Resolve rebase conflicts
+    # Resolve rebase conflicts — loop until the rebase fully completes.
+    # A rebase can stop at many commits; the old code only resolved one batch.
     Write-Host "`n[8/11] Resolving rebase conflicts..." -ForegroundColor Yellow
-    $null = Resolve-GitConflicts "git rebase --continue" "rebase"
+    $rebaseOk = Resolve-RebaseConflicts "rebase"
+
+    # Verify rebase is complete before proceeding
+    if (Test-RebaseInProgress) {
+        Write-Host "ERROR: rebase is still in progress after conflict resolution — aborting" -ForegroundColor Red
+        Invoke-GitCommand "git rebase --abort" "Failed to abort rebase"
+        exit 1
+    }
 
     # Fix any case-collision duplicates introduced by the rebase
     Write-Host "`n  Checking for case-collision duplicates..." -ForegroundColor Yellow
