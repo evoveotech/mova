@@ -248,9 +248,7 @@ if (Test-MergeInProgress) {
 # To add a 4th fallback source, just append another row here — the rest of the
 # script is fully data-driven and will pick it up automatically.
 $upstreamSources = @(
-    @{ Name = "upstream-github";   Url = "https://github.com/NoopApp/noop.git";  Label = "github.com/NoopApp/noop" }
-    @{ Name = "upstream-noopfans"; Url = "https://noop.fans/NoopApp/noop.git";   Label = "noop.fans/NoopApp/noop" }
-    @{ Name = "upstream-ryanbr";   Url = "https://github.com/ryanbr/noop.git";   Label = "github.com/ryanbr/noop (fallback mirror)" }
+    @{ Name = "upstream-ryanbr";   Url = "https://github.com/ryanbr/noop.git";   Label = "github.com/ryanbr/noop" }
 )
 
 # Configure Git
