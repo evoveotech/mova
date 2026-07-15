@@ -455,7 +455,7 @@ if ($isUpstreamSource) {
     # Resolve rebase conflicts — loop until the rebase fully completes.
     # A rebase can stop at many commits; the old code only resolved one batch.
     Write-Host "`n[8/11] Resolving rebase conflicts..." -ForegroundColor Yellow
-    $rebaseOk = Resolve-RebaseConflicts "rebase"
+    $null = Resolve-RebaseConflicts "rebase"
 
     # Verify rebase is complete before proceeding
     if (Test-RebaseInProgress) {
