@@ -899,12 +899,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun applyPowerSaving() {
         val on = NoopPrefs.powerSaving(appContext)
         ble.setLowBatteryOffloadThrottle(if (on) NoopPrefs.powerSavingBatteryPct(appContext) else 0)
-        // HRV pause is a sub-option: only effective while the master is on (defaults on when it is), and
-        // now battery-%-aware like the offload lever — pass the same threshold.
-        ble.setPauseCaptureOnPowerSave(
-            on && NoopPrefs.pauseHrvOnPowerSave(appContext),
-            NoopPrefs.powerSavingBatteryPct(appContext),
-        )
+        // HRV pause is a sub-option: only effective while the master is on (defaults on when it is).
+        ble.setPauseCaptureOnPowerSave(on && NoopPrefs.pauseHrvOnPowerSave(appContext))
     }
 
     /** Flip "Power saving" (Settings). Persists + applies immediately. */
