@@ -130,6 +130,12 @@
             "state": "translated",
             "value": "%lld минут"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld минут"
+          }
         }
       }
     },
@@ -151,6 +157,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "%lld minutos"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld точек, среднее %@, диапазон от %@ до %@"
           }
         },
         "ru": {
@@ -186,6 +198,12 @@
             "state": "translated",
             "value": "%lld измерений"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld измерений"
+          }
         }
       }
     },
@@ -214,6 +232,12 @@
             "state": "translated",
             "value": "%lld тренировок"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld тренировок"
+          }
         }
       }
     },
@@ -235,6 +259,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "%lld treinos"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lldд назад"
           }
         },
         "ru": {
@@ -346,6 +376,12 @@
             "state": "translated",
             "value": "%lldм назад"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lldм назад"
+          }
         }
       }
     },
@@ -450,6 +486,12 @@
             "state": "translated",
             "value": "1 минута"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 минута"
+          }
         }
       }
     },
@@ -478,6 +520,12 @@
             "state": "translated",
             "value": "1 тренировка"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 тренировка"
+          }
         }
       }
     },
@@ -495,10 +543,56 @@
             "value": "ALL-OUT"
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "1 treino"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "MÁXIMO"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "НА ПРЕДЕЛЕ"
+          }
+        }
+      }
+    },
+    "Awake": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wach"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Awake"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Despierto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Éveillé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sveglio"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Acordado"
           }
         },
         "ru": {
@@ -553,6 +647,12 @@
             "state": "translated",
             "value": "Классический"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Классический"
+          }
         }
       }
     },
@@ -581,6 +681,12 @@
             "state": "translated",
             "value": "РАЗРЯЖЕН"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "РАЗРЯЖЕН"
+          }
         }
       }
     },
@@ -598,10 +704,26 @@
             "value": "Dark"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Awake"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Escuro"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тёмная"
+          }
+        }
+      }
+    },
+    "Deep": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tief"
           }
         },
         "es" : {
@@ -772,6 +894,12 @@
             "value": "ВЫСОКИЙ"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ВЫСОКИЙ"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -846,6 +974,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "預設"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ЛЁГКИЙ"
           }
         },
         "ru": {
@@ -971,10 +1105,26 @@
             "value": "MODERATE"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ahora mismo"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "MODERADO"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "УМЕРЕННЫЙ"
+          }
+        }
+      }
+    },
+    "No data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Daten"
           }
         },
         "it" : {
@@ -1092,6 +1242,12 @@
             "state": "translated",
             "value": "Нет данных о пульсе"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет данных о пульсе"
+          }
         }
       }
     },
@@ -1133,6 +1289,12 @@
             "value": "ПИК"
           }
         },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ПИК"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -1165,6 +1327,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "MODERADO"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ЗАРЯЖЕН"
           }
         },
         "ru": {
@@ -1242,6 +1410,12 @@
             "state": "translated",
             "value": "Календарь восстановления, %lld дней, среднее %lld, минимум %lld, максимум %lld"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Календарь восстановления, %lld дней, среднее %lld, минимум %lld, максимум %lld"
+          }
         }
       }
     },
@@ -1263,6 +1437,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Sem dados de frequência cardíaca"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Календарь восстановления, нет данных"
           }
         },
         "ru": {
@@ -1322,6 +1502,12 @@
             "state": "translated",
             "value": "ИНТЕНСИВНЫЙ"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ИНТЕНСИВНЫЙ"
+          }
         }
       }
     },
@@ -1343,6 +1529,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "PREPARADO"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стадии сна, %@"
           }
         },
         "ru": {
@@ -1378,6 +1570,12 @@
             "state": "translated",
             "value": "Стадии сна, нет данных"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стадии сна, нет данных"
+          }
         }
       }
     },
@@ -1395,10 +1593,56 @@
             "value": "System"
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Calendário de recuperação, %lld dias, média %lld, mín %lld, máx %lld"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sistema"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Системная"
+          }
+        }
+      }
+    },
+    "Today": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heute"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aujourd'hui"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oggi"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Hoje"
           }
         },
         "ru": {
@@ -1443,6 +1687,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Fases do sono, %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тренд, %lld точек, последнее %@, минимум %@, максимум %@"
           }
         },
         "ru": {
@@ -1530,6 +1780,12 @@
             "state": "translated",
             "value": "во сне %@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "во сне %@"
+          }
         }
       }
     },
@@ -1551,6 +1807,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Sistema"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "среднее %@ уд/мин"
           }
         },
         "ru": {
@@ -1591,6 +1853,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aujourd'hui"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "только что"
           }
         },
         "ru": {
@@ -1695,6 +1963,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "昨天"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "диапазон от %@ до %@"
           }
         },
         "ru": {

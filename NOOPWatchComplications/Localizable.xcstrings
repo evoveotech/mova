@@ -26,6 +26,12 @@
             "state": "translated",
             "value": "%@ %lld"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %lld"
+          }
         }
       }
     },
@@ -54,6 +60,12 @@
             "state": "translated",
             "value": "%@ калибруется"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ калибруется"
+          }
         }
       }
     },
@@ -71,10 +83,56 @@
             "value": "%@ unavailable"
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@ indisponível"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ indisponível"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ недоступно"
+          }
+        }
+      }
+    },
+    "Charge": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carica"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Carga"
           }
         },
         "ru": {
@@ -119,6 +177,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "cal"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд %lld из 100"
           }
         },
         "ru": {
@@ -196,6 +260,12 @@
             "state": "translated",
             "value": "Заряд %lld · %lld уд/мин%@"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд %lld · %lld уд/мин%@"
+          }
         }
       }
     },
@@ -217,6 +287,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Carga –"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд %lld%@"
           }
         },
         "ru": {
@@ -252,6 +328,12 @@
             "state": "translated",
             "value": "Заряд калибруется"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд калибруется"
+          }
         }
       }
     },
@@ -273,6 +355,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Carga · cal"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд калибруется, нужно больше данных"
           }
         },
         "ru": {
@@ -308,6 +396,12 @@
             "state": "translated",
             "value": "Заряд устарел, последняя синхронизация %@. Откройте NOOP на iPhone."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд устарел, последняя синхронизация %@. Откройте NOOP на iPhone."
+          }
         }
       }
     },
@@ -329,6 +423,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Carga %lld de 100"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд устарел · %@"
           }
         },
         "ru": {
@@ -364,6 +464,12 @@
             "state": "translated",
             "value": "Заряд недоступен"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд недоступен"
+          }
         }
       }
     },
@@ -385,6 +491,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Carga a calibrar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд · %@"
           }
         },
         "ru": {
@@ -420,6 +532,12 @@
             "state": "translated",
             "value": "Заряд · кал"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд · кал"
+          }
         }
       }
     },
@@ -437,10 +555,56 @@
             "value": "Charge –"
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Carga desatualizada, última sincronização %@. Abre o NOOP no iPhone."
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Carga –"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд –"
+          }
+        }
+      }
+    },
+    "Effort": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anstrengung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effort"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esfuerzo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effort"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sforzo"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Esforço"
           }
         },
         "ru": {
@@ -586,6 +750,12 @@
             "state": "translated",
             "value": "NOOP · откройте на iPhone"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP · откройте на iPhone"
+          }
         }
       }
     },
@@ -614,6 +784,12 @@
             "state": "translated",
             "value": "NOOP. %@, %@, %@."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP. %@, %@, %@."
+          }
         }
       }
     },
@@ -635,6 +811,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "NOOP · abre no iPhone"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP. Данных пока нет, откройте NOOP на iPhone для синхронизации."
           }
         },
         "ru": {
@@ -694,6 +876,12 @@
             "state": "translated",
             "value": "NOOP. Показатели устарели, последняя синхронизация %@. Откройте NOOP на iPhone, чтобы обновить."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP. Показатели устарели, последняя синхронизация %@. Откройте NOOP на iPhone, чтобы обновить."
+          }
         }
       }
     },
@@ -722,6 +910,12 @@
             "state": "translated",
             "value": "Нет данных, откройте NOOP на iPhone"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет данных, откройте NOOP на iPhone"
+          }
         }
       }
     },
@@ -739,10 +933,56 @@
             "value": "Open NOOP"
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "NOOP. Sem dados ainda, abre o NOOP no iPhone para sincronizar."
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Abrir NOOP"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть NOOP"
+          }
+        }
+      }
+    },
+    "Rest": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruhe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descanso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repos"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riposo"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Descanso"
           }
         },
         "ru": {
@@ -846,6 +1086,12 @@
             "state": "translated",
             "value": "некоторое время назад"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "некоторое время назад"
+          }
         }
       }
     },
@@ -867,6 +1113,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Abrir NOOP"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "кал"
           }
         },
         "ru": {
@@ -944,6 +1196,12 @@
             "state": "translated",
             "value": "устарело"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "устарело"
+          }
         }
       }
     },
@@ -965,6 +1223,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "desatualizado"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "открыть iPhone"
           }
         },
         "ru": {
@@ -1017,6 +1281,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "錶面上顯示你的能量（恢復），矩形卡片中則是消耗與休息。"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "устарело"
           }
         },
         "ru": {
