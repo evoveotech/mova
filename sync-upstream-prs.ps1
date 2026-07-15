@@ -1,15 +1,11 @@
 # Sync Upstream Pull Requests, Discussions, Wiki, Issues & Releases - Local PowerShell Script
 # Mirrors all open PRs, Discussions, Wiki, Issues and Releases from the upstream source
-# (NoopApp/noop) into our repo (evoveotech/noop).
-# Source preference: upstream-github first, fall back to upstream-noopfans.
-# Discussions, Wiki, Issues and Releases are GitHub-only (Gitea/noop.fans has none).
+# (ryanbr/noop) into our repo (evoveotech/noop).
 
 $ErrorActionPreference = "Stop"
 
 # --- Configuration ---
-$UpstreamGithubRepo   = "NoopApp/noop"           # github.com owner/repo
-$UpstreamNoopfansRepo = "NoopApp/noop"           # noop.fans owner/repo
-$UpstreamNoopfansApi  = "https://noop.fans/api/v1"
+$UpstreamGithubRepo   = "ryanbr/noop"            # github.com owner/repo
 $OriginRepo           = "evoveotech/noop"        # our fork
 $BaseBranch           = "main"
 $SyncDiscussions      = $true                    # set to $false to skip discussion sync
@@ -82,38 +78,7 @@ function Get-UpstreamPrsFromGithub {
             Body        = $_.body
             HtmlUrl     = $_.url
             Author      = $_.author.login
-            Source      = "upstream-github"
-        }
-    }
-}
-
-function Get-UpstreamPrsFromNoopfans {
-    param([string]$Repo, [string]$ApiBase)
-    Write-Host "Listing PRs (all states) from noop.fans/$Repo via REST API..." -ForegroundColor Cyan
-    try {
-        $resp = Invoke-RestMethod -Uri "$ApiBase/repos/$Repo/pulls?state=all&limit=200" -TimeoutSec 20
-    } catch {
-        Write-Host "noop.fans API request failed: $_" -ForegroundColor Red
-        return $null
-    }
-    if (-not $resp) {
-        Write-Host "noop.fans API returned no data for $Repo" -ForegroundColor Yellow
-        return $null
-    }
-    $prs = @($resp)
-    $openCount = ($prs | Where-Object { $_.state -eq "open" }).Count
-    $closedCount = ($prs | Where-Object { $_.state -ne "open" }).Count
-    Write-Host "Found $($prs.Count) PR(s) on noop.fans/$Repo (open: $openCount, closed/merged: $closedCount)" -ForegroundColor Green
-    return $prs | ForEach-Object {
-        [pscustomobject]@{
-            Number      = [int]$_.number
-            Title       = $_.title
-            State       = if ($_.state) { $_.state.ToUpper() } else { "OPEN" }
-            HeadRefName = $_.head.ref
-            Body        = $_.body
-            HtmlUrl     = $_.html_url
-            Author      = $_.user.login
-            Source      = "upstream-noopfans"
+            Source      = "upstream-ryanbr"
         }
     }
 }
@@ -785,7 +750,7 @@ function Test-TagExists {
 function Push-TagToOrigin {
     param([string]$Tag)
     # Push a single tag to origin. The tag must already exist locally
-    # (fetched from upstream-github in the earlier fetch step).
+    # (fetched from upstream-ryanbr in the earlier fetch step).
     $pushOk = Invoke-GitCommand "git push --quiet origin $Tag" "Failed to push tag $Tag to origin"
     return $pushOk
 }
@@ -908,17 +873,14 @@ Write-Host "`n[1/20] Configuring Git..." -ForegroundColor Yellow
 Invoke-GitCommand "git config user.name 'github-actions[bot]'" "Failed to configure git user.name"
 Invoke-GitCommand "git config user.email 'github-actions[bot]@users.noreply.github.com'" "Failed to configure git user.email"
 
-# Add upstream remotes (idempotent - ignore "already exists")
-Write-Host "`n[2/20] Adding upstream remotes..." -ForegroundColor Yellow
-Invoke-GitCommand "git remote add upstream-github https://github.com/$UpstreamGithubRepo.git" "Failed to add upstream-github remote" -AllowAlreadyExists
-Invoke-GitCommand "git remote set-url upstream-github https://github.com/$UpstreamGithubRepo.git" "Failed to set upstream-github URL"
-Invoke-GitCommand "git remote add upstream-noopfans https://noop.fans/$UpstreamNoopfansRepo.git" "Failed to add upstream-noopfans remote" -AllowAlreadyExists
-Invoke-GitCommand "git remote set-url upstream-noopfans https://noop.fans/$UpstreamNoopfansRepo.git" "Failed to set upstream-noopfans URL"
+# Add upstream remote (idempotent - ignore "already exists")
+Write-Host "`n[2/20] Adding upstream remote..." -ForegroundColor Yellow
+Invoke-GitCommand "git remote add upstream-ryanbr https://github.com/$UpstreamGithubRepo.git" "Failed to add upstream-ryanbr remote" -AllowAlreadyExists
+Invoke-GitCommand "git remote set-url upstream-ryanbr https://github.com/$UpstreamGithubRepo.git" "Failed to set upstream-ryanbr URL"
 
 # Fetch all remotes
 Write-Host "`n[3/20] Fetching all remotes..." -ForegroundColor Yellow
-Invoke-GitCommand "git fetch upstream-github" "Failed to fetch upstream-github"
-Invoke-GitCommand "git fetch upstream-noopfans" "Failed to fetch upstream-noopfans"
+Invoke-GitCommand "git fetch upstream-ryanbr" "Failed to fetch upstream-ryanbr"
 Invoke-GitCommand "git fetch origin" "Failed to fetch origin"
 
 # Make sure we're on the base branch and up to date
@@ -934,15 +896,11 @@ if (-not $pullOk) {
     Invoke-GitCommand "git fetch origin $BaseBranch" "Failed to fetch origin $BaseBranch"
 }
 
-# Collect open PRs (github preferred, fall back to noopfans)
+# Collect PRs from upstream
 Write-Host "`n[5/20] Collecting PRs (all states) from upstream..." -ForegroundColor Yellow
 $prs = Get-UpstreamPrsFromGithub -Repo $UpstreamGithubRepo
 if (-not $prs -or $prs.Count -eq 0) {
-    Write-Host "No PRs from upstream-github (or call failed). Trying upstream-noopfans..." -ForegroundColor Yellow
-    $prs = Get-UpstreamPrsFromNoopfans -Repo $UpstreamNoopfansRepo -ApiBase $UpstreamNoopfansApi
-}
-if (-not $prs -or $prs.Count -eq 0) {
-    Write-Host "No PRs found on any upstream source." -ForegroundColor Green
+    Write-Host "No PRs found from upstream." -ForegroundColor Green
     $prs = @()
 }
 
@@ -964,8 +922,8 @@ foreach ($pr in $prs) {
     }
 
     # Fetch the PR head into a local branch mirroring the source branch name.
-    # GitHub/Gitea both expose PR heads via refs/pull/<num>/head.
-    $remoteName = if ($pr.Source -eq "upstream-github") { "upstream-github" } else { "upstream-noopfans" }
+    # GitHub exposes PR heads via refs/pull/<num>/head.
+    $remoteName = "upstream-ryanbr"
     $fetchOk = Invoke-GitCommand "git fetch $remoteName refs/pull/$($pr.Number)/head:${headBranch}" "Failed to fetch PR #$($pr.Number) head from $remoteName"
     if (-not $fetchOk) {
         # Fall back to fetching the branch ref directly
@@ -1058,7 +1016,7 @@ $discFailed  = 0
 if (-not $SyncDiscussions) {
     Write-Host "`n[7/20] Discussion sync disabled (`$SyncDiscussions = `$false). Skipping." -ForegroundColor Yellow
 } else {
-    Write-Host "`n[7/20] Syncing Discussions from upstream-github..." -ForegroundColor Yellow
+    Write-Host "`n[7/20] Syncing Discussions from upstream..." -ForegroundColor Yellow
 
     $originOwner, $originName = $OriginRepo -split '/'
     $upOwner,     $upName     = $UpstreamGithubRepo -split '/'
@@ -1166,7 +1124,7 @@ $wikiBranch   = ""
 if (-not $SyncWiki) {
     Write-Host "`n[9/20] Wiki sync disabled (`$SyncWiki = `$false). Skipping." -ForegroundColor Yellow
 } else {
-    Write-Host "`n[9/20] Syncing Wiki from upstream-github..." -ForegroundColor Yellow
+    Write-Host "`n[9/20] Syncing Wiki from upstream..." -ForegroundColor Yellow
 
     $upstreamWikiUrl = "https://github.com/$UpstreamGithubRepo.wiki.git"
     $originWikiUrl   = "https://github.com/$OriginRepo.wiki.git"
@@ -1216,7 +1174,7 @@ $issueFailed  = 0
 if (-not $SyncIssues) {
     Write-Host "`n[11/20] Issue sync disabled (`$SyncIssues = `$false). Skipping." -ForegroundColor Yellow
 } else {
-    Write-Host "`n[11/20] Syncing Issues from upstream-github..." -ForegroundColor Yellow
+    Write-Host "`n[11/20] Syncing Issues from upstream..." -ForegroundColor Yellow
 
     # Sync labels first so we can attach them to mirrored issues.
     Sync-Labels -UpstreamRepo $UpstreamGithubRepo -OriginRepo $OriginRepo
@@ -1293,7 +1251,7 @@ $releaseFailed  = 0
 if (-not $SyncReleases) {
     Write-Host "`n[13/20] Release sync disabled (`$SyncReleases = `$false). Skipping." -ForegroundColor Yellow
 } else {
-    Write-Host "`n[13/20] Syncing Releases from upstream-github..." -ForegroundColor Yellow
+    Write-Host "`n[13/20] Syncing Releases from upstream..." -ForegroundColor Yellow
 
     $upstreamReleases = Get-UpstreamReleases -Repo $UpstreamGithubRepo -Limit 500
     if (-not $upstreamReleases -or $upstreamReleases.Count -eq 0) {
@@ -1320,7 +1278,7 @@ if (-not $SyncReleases) {
                 continue
             }
             # Tag doesn't exist on origin - try to push it from local.
-            # (Tags were fetched from upstream-github in step [3/20].)
+            # (Tags were fetched from upstream-ryanbr in step [3/20].)
             $pushOk = Push-TagToOrigin -Tag $tag
             if ($pushOk) {
                 Write-Host "  Pushed tag: $tag" -ForegroundColor Green
