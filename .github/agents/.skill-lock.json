@@ -1,0 +1,1354 @@
+{
+  "version": 3,
+  "skills": {
+    "csharp": {
+      "source": "alexander-danilenko/cortex-ai-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/alexander-danilenko/cortex-ai-skills.git",
+      "skillPath": "skills/csharp/SKILL.md",
+      "skillFolderHash": "f087ec3ed1576e57c9b8f324e239325103e7505c",
+      "installedAt": "2026-05-26T01:59:35.454Z",
+      "updatedAt": "2026-07-14T06:54:10.756Z"
+    },
+    "documentation": {
+      "source": "alexander-danilenko/cortex-ai-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/alexander-danilenko/cortex-ai-skills.git",
+      "skillPath": "skills/documentation/SKILL.md",
+      "skillFolderHash": "ce01d0d7ce0ddb6a5f2d6a67a7e1aaeb4234849a",
+      "installedAt": "2026-05-26T01:59:35.456Z",
+      "updatedAt": "2026-07-14T06:54:10.758Z"
+    },
+    "dotnet-core": {
+      "source": "alexander-danilenko/cortex-ai-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/alexander-danilenko/cortex-ai-skills.git",
+      "skillPath": "skills/dotnet-core/SKILL.md",
+      "skillFolderHash": "4f6ea049f395be0eff9593572d65ca8b8a337382",
+      "installedAt": "2026-05-26T01:59:35.457Z",
+      "updatedAt": "2026-07-14T06:54:10.760Z"
+    },
+    "humanize-text": {
+      "source": "alexander-danilenko/cortex-ai-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/alexander-danilenko/cortex-ai-skills.git",
+      "skillPath": "skills/humanize-text/SKILL.md",
+      "skillFolderHash": "b719f27c240acf0c0113adbf7dbf2bbb9ecef1e0",
+      "installedAt": "2026-05-26T01:59:35.458Z",
+      "updatedAt": "2026-07-14T06:54:10.761Z"
+    },
+    "javascript": {
+      "source": "alexander-danilenko/cortex-ai-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/alexander-danilenko/cortex-ai-skills.git",
+      "skillPath": "skills/javascript/SKILL.md",
+      "skillFolderHash": "d3b4619b9f85b61813765298459f6aa4a97fc106",
+      "installedAt": "2026-05-26T01:59:35.459Z",
+      "updatedAt": "2026-07-14T06:54:10.762Z"
+    },
+    "jira-report-comment": {
+      "source": "alexander-danilenko/cortex-ai-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/alexander-danilenko/cortex-ai-skills.git",
+      "skillPath": "skills/jira-report-comment/SKILL.md",
+      "skillFolderHash": "53a4bd2e9207b199ad1dfe592f9269095fd4d7f7",
+      "installedAt": "2026-05-26T01:59:35.460Z",
+      "updatedAt": "2026-07-14T06:54:10.764Z"
+    },
+    "legacy-modernization": {
+      "source": "alexander-danilenko/cortex-ai-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/alexander-danilenko/cortex-ai-skills.git",
+      "skillPath": "skills/legacy-modernization/SKILL.md",
+      "skillFolderHash": "ad427f6d7410a0e02832df1a16467a1c3f9c8c58",
+      "installedAt": "2026-05-26T01:59:35.460Z",
+      "updatedAt": "2026-07-14T06:54:10.765Z"
+    },
+    "nestjs": {
+      "source": "alexander-danilenko/cortex-ai-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/alexander-danilenko/cortex-ai-skills.git",
+      "skillPath": "skills/nestjs/SKILL.md",
+      "skillFolderHash": "c2ceaa903a413df9853a01a3021e861083b892c8",
+      "installedAt": "2026-05-26T01:59:35.461Z",
+      "updatedAt": "2026-07-14T06:54:10.766Z"
+    },
+    "nextjs": {
+      "source": "alexander-danilenko/cortex-ai-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/alexander-danilenko/cortex-ai-skills.git",
+      "skillPath": "skills/nextjs/SKILL.md",
+      "skillFolderHash": "dd94939d5d9d8b2f11aadc89bfbe77c74f80ac03",
+      "installedAt": "2026-05-26T01:59:35.462Z",
+      "updatedAt": "2026-07-14T06:54:10.767Z"
+    },
+    "python": {
+      "source": "alexander-danilenko/cortex-ai-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/alexander-danilenko/cortex-ai-skills.git",
+      "skillPath": "skills/python/SKILL.md",
+      "skillFolderHash": "05934210337094c2345b2ff956b557bb9959b4f4",
+      "installedAt": "2026-05-26T01:59:35.463Z",
+      "updatedAt": "2026-07-14T06:54:10.768Z"
+    },
+    "react": {
+      "source": "alexander-danilenko/cortex-ai-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/alexander-danilenko/cortex-ai-skills.git",
+      "skillPath": "skills/react/SKILL.md",
+      "skillFolderHash": "cd2e9644375595379b74e6cb874db4dab32e47f0",
+      "installedAt": "2026-05-26T01:59:35.464Z",
+      "updatedAt": "2026-07-14T06:54:10.770Z"
+    },
+    "spec-mining": {
+      "source": "alexander-danilenko/cortex-ai-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/alexander-danilenko/cortex-ai-skills.git",
+      "skillPath": "skills/spec-mining/SKILL.md",
+      "skillFolderHash": "b2cd6e6163992f59fd4bfa428324def00609449a",
+      "installedAt": "2026-05-26T01:59:35.465Z",
+      "updatedAt": "2026-07-14T06:54:10.771Z"
+    },
+    "testing": {
+      "source": "alexander-danilenko/cortex-ai-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/alexander-danilenko/cortex-ai-skills.git",
+      "skillPath": "skills/testing/SKILL.md",
+      "skillFolderHash": "f7d3100ecdb4a1ca96b4f61013bb214d01b15c1a",
+      "installedAt": "2026-05-26T01:59:35.466Z",
+      "updatedAt": "2026-07-14T06:54:10.773Z"
+    },
+    "typescript": {
+      "source": "alexander-danilenko/cortex-ai-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/alexander-danilenko/cortex-ai-skills.git",
+      "skillPath": "skills/typescript/SKILL.md",
+      "skillFolderHash": "a33fc1a87927e6763137ce87935f6f7cd7b25448",
+      "installedAt": "2026-05-26T01:59:35.468Z",
+      "updatedAt": "2026-07-14T06:54:10.774Z"
+    },
+    "find-skills": {
+      "source": "vercel-labs/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/vercel-labs/skills.git",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "skillFolderHash": "76a98a285cb0434f3d39e1a873823556330e398b",
+      "installedAt": "2026-05-26T01:59:40.264Z",
+      "updatedAt": "2026-07-14T06:54:25.297Z"
+    },
+    "using-superpowers": {
+      "source": "smithery.ai",
+      "sourceType": "well-known",
+      "sourceUrl": "https://smithery.ai/skills/obra/using-superpowers/.well-known/skills/using-superpowers/SKILL.md",
+      "skillFolderHash": "",
+      "installedAt": "2026-06-18T04:56:14.077Z",
+      "updatedAt": "2026-07-14T06:56:39.218Z"
+    },
+    "api-and-interface-design": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/api-and-interface-design/SKILL.md",
+      "skillFolderHash": "79410f2b6928b5ecb760e34e4c58c68de71f7fd8",
+      "installedAt": "2026-07-14T06:46:57.685Z",
+      "updatedAt": "2026-07-14T06:46:57.685Z"
+    },
+    "browser-testing-with-devtools": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/browser-testing-with-devtools/SKILL.md",
+      "skillFolderHash": "42be59520831f02c46bce7bed1aac6ab0592947c",
+      "installedAt": "2026-07-14T06:46:57.688Z",
+      "updatedAt": "2026-07-14T06:46:57.688Z"
+    },
+    "ci-cd-and-automation": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/ci-cd-and-automation/SKILL.md",
+      "skillFolderHash": "34db321777a17e268ac425f0f7f2501dda55c955",
+      "installedAt": "2026-07-14T06:46:57.689Z",
+      "updatedAt": "2026-07-14T06:46:57.689Z"
+    },
+    "code-review-and-quality": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/code-review-and-quality/SKILL.md",
+      "skillFolderHash": "1252ada5c8ac5d557f4633d95972c102b8a199fe",
+      "installedAt": "2026-07-14T06:46:57.691Z",
+      "updatedAt": "2026-07-14T06:46:57.691Z"
+    },
+    "code-simplification": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/code-simplification/SKILL.md",
+      "skillFolderHash": "15b6e21924188ee46402a8c91963162fd9056c7d",
+      "installedAt": "2026-07-14T06:46:57.693Z",
+      "updatedAt": "2026-07-14T06:46:57.693Z"
+    },
+    "context-engineering": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/context-engineering/SKILL.md",
+      "skillFolderHash": "453c3e8d973ddb10402b7c4e6b0d7fce295a43a8",
+      "installedAt": "2026-07-14T06:46:57.694Z",
+      "updatedAt": "2026-07-14T06:46:57.694Z"
+    },
+    "debugging-and-error-recovery": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/debugging-and-error-recovery/SKILL.md",
+      "skillFolderHash": "8845857bad758f5313263b7d79f7d82067b764bb",
+      "installedAt": "2026-07-14T06:46:57.695Z",
+      "updatedAt": "2026-07-14T06:46:57.695Z"
+    },
+    "deprecation-and-migration": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/deprecation-and-migration/SKILL.md",
+      "skillFolderHash": "f710bd017dedb2615d78b4ce6ab42ce9f5a542f2",
+      "installedAt": "2026-07-14T06:46:57.696Z",
+      "updatedAt": "2026-07-14T06:46:57.696Z"
+    },
+    "documentation-and-adrs": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/documentation-and-adrs/SKILL.md",
+      "skillFolderHash": "df79e5ccc01e5169e61ec0c98196d171617b4458",
+      "installedAt": "2026-07-14T06:46:57.697Z",
+      "updatedAt": "2026-07-14T06:46:57.697Z"
+    },
+    "doubt-driven-development": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/doubt-driven-development/SKILL.md",
+      "skillFolderHash": "65fe0595fb161817e8073be1671a65eb4341fa55",
+      "installedAt": "2026-07-14T06:46:57.698Z",
+      "updatedAt": "2026-07-14T06:46:57.698Z"
+    },
+    "frontend-ui-engineering": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/frontend-ui-engineering/SKILL.md",
+      "skillFolderHash": "f70bc8f809c39b8e4b7cf7227f9c7d509d73fa13",
+      "installedAt": "2026-07-14T06:46:57.699Z",
+      "updatedAt": "2026-07-14T06:46:57.699Z"
+    },
+    "git-workflow-and-versioning": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/git-workflow-and-versioning/SKILL.md",
+      "skillFolderHash": "6c54b67dd522883fc69013535c7cf35b8cdb8930",
+      "installedAt": "2026-07-14T06:46:57.700Z",
+      "updatedAt": "2026-07-14T06:46:57.700Z"
+    },
+    "idea-refine": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/idea-refine/SKILL.md",
+      "skillFolderHash": "14f474d8f51370ddd9127ff3d171810a1acf891a",
+      "installedAt": "2026-07-14T06:46:57.701Z",
+      "updatedAt": "2026-07-14T06:46:57.701Z"
+    },
+    "incremental-implementation": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/incremental-implementation/SKILL.md",
+      "skillFolderHash": "da7154bb2c7b46a921534ed03c9ca15376602dc1",
+      "installedAt": "2026-07-14T06:46:57.703Z",
+      "updatedAt": "2026-07-14T06:46:57.703Z"
+    },
+    "interview-me": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/interview-me/SKILL.md",
+      "skillFolderHash": "0797d64561cca6ad975d9e5d1f1497cba83a517b",
+      "installedAt": "2026-07-14T06:46:57.704Z",
+      "updatedAt": "2026-07-14T06:46:57.704Z"
+    },
+    "observability-and-instrumentation": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/observability-and-instrumentation/SKILL.md",
+      "skillFolderHash": "e970a55caf9ef4128bdb04af83b4a4dd08045b37",
+      "installedAt": "2026-07-14T06:46:57.706Z",
+      "updatedAt": "2026-07-14T06:46:57.706Z"
+    },
+    "performance-optimization": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/performance-optimization/SKILL.md",
+      "skillFolderHash": "c329c2c8d8b760d794b864a5b642e0a80a49a68e",
+      "installedAt": "2026-07-14T06:46:57.707Z",
+      "updatedAt": "2026-07-14T06:46:57.707Z"
+    },
+    "planning-and-task-breakdown": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/planning-and-task-breakdown/SKILL.md",
+      "skillFolderHash": "bad0e4c4216693e6908e273228b1484fdd6d2246",
+      "installedAt": "2026-07-14T06:46:57.709Z",
+      "updatedAt": "2026-07-14T06:46:57.709Z"
+    },
+    "security-and-hardening": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/security-and-hardening/SKILL.md",
+      "skillFolderHash": "360a9928af79444e0148dae714570a7c3478e97b",
+      "installedAt": "2026-07-14T06:46:57.710Z",
+      "updatedAt": "2026-07-14T06:46:57.710Z"
+    },
+    "shipping-and-launch": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/shipping-and-launch/SKILL.md",
+      "skillFolderHash": "4f404de257f66732e1507cddf060adcd435a1322",
+      "installedAt": "2026-07-14T06:46:57.711Z",
+      "updatedAt": "2026-07-14T06:46:57.711Z"
+    },
+    "source-driven-development": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/source-driven-development/SKILL.md",
+      "skillFolderHash": "f935ca8f7220760d619a02b55948ad534f4078b5",
+      "installedAt": "2026-07-14T06:46:57.712Z",
+      "updatedAt": "2026-07-14T06:46:57.712Z"
+    },
+    "spec-driven-development": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/spec-driven-development/SKILL.md",
+      "skillFolderHash": "8a6049f381636e580e2db44e6cc65cb5682b8bcc",
+      "installedAt": "2026-07-14T06:46:57.713Z",
+      "updatedAt": "2026-07-14T06:46:57.713Z"
+    },
+    "test-driven-development": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/test-driven-development/SKILL.md",
+      "skillFolderHash": "817d040d93228719aa21c8cd04ea05717a1cdcbf",
+      "installedAt": "2026-07-14T06:46:57.715Z",
+      "updatedAt": "2026-07-14T06:46:57.715Z"
+    },
+    "using-agent-skills": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "skillPath": "skills/using-agent-skills/SKILL.md",
+      "skillFolderHash": "27e5995a3dc4dd91db86dec8933f476f9275ff8e",
+      "installedAt": "2026-07-14T06:46:57.716Z",
+      "updatedAt": "2026-07-14T06:46:57.716Z"
+    },
+    "brutal-honest": {
+      "source": "Gakuseei/brutal-honest-Skill",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/Gakuseei/brutal-honest-Skill.git",
+      "skillPath": "SKILL.md",
+      "skillFolderHash": "db37cb51bbcfa16fb1f94efe55cf740822b5c31c",
+      "installedAt": "2026-07-14T06:54:31.408Z",
+      "updatedAt": "2026-07-14T06:54:31.408Z"
+    },
+    "2d-animation-pipeline": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/art-audio-content/2d-animation-pipeline/SKILL.md",
+      "skillFolderHash": "2ca40532f7e999bca32cc0a9333b04f0dea84ea5",
+      "installedAt": "2026-07-14T06:55:18.224Z",
+      "updatedAt": "2026-07-14T06:55:18.224Z"
+    },
+    "3d-animation-pipeline": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/art-audio-content/3d-animation-pipeline/SKILL.md",
+      "skillFolderHash": "9f7d977c198563b947c476c71f757b9318267080",
+      "installedAt": "2026-07-14T06:55:18.226Z",
+      "updatedAt": "2026-07-14T06:55:18.226Z"
+    },
+    "3d-asset-pipeline": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/art-audio-content/3d-asset-pipeline/SKILL.md",
+      "skillFolderHash": "bd613d32a1812533a084e858128df19bb1bf4778",
+      "installedAt": "2026-07-14T06:55:18.227Z",
+      "updatedAt": "2026-07-14T06:55:18.227Z"
+    },
+    "ai-asset-generation": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/art-audio-content/ai-asset-generation/SKILL.md",
+      "skillFolderHash": "bc02abd19ff0bcd3dbd498b573b5bf4abcd93f69",
+      "installedAt": "2026-07-14T06:55:18.228Z",
+      "updatedAt": "2026-07-14T06:55:18.228Z"
+    },
+    "art-bible": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/art-audio-content/art-bible/SKILL.md",
+      "skillFolderHash": "9ff1b3ebc4a847e440f61a08f7eb3f9997b57bbd",
+      "installedAt": "2026-07-14T06:55:18.229Z",
+      "updatedAt": "2026-07-14T06:55:18.229Z"
+    },
+    "audio-implementation": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/art-audio-content/audio-implementation/SKILL.md",
+      "skillFolderHash": "80d656e96e27613e9b9f1509554a4ee493e5bcee",
+      "installedAt": "2026-07-14T06:55:18.230Z",
+      "updatedAt": "2026-07-14T06:55:18.230Z"
+    },
+    "cinematic-pipeline": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/art-audio-content/cinematic-pipeline/SKILL.md",
+      "skillFolderHash": "80047f601b3a1635a86a56444af7af38582bf574",
+      "installedAt": "2026-07-14T06:55:18.231Z",
+      "updatedAt": "2026-07-14T06:55:18.231Z"
+    },
+    "dialogue-content-pipeline": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/art-audio-content/dialogue-content-pipeline/SKILL.md",
+      "skillFolderHash": "93aefefc9cabb339716858c74b65a0d0f02bc1a0",
+      "installedAt": "2026-07-14T06:55:18.233Z",
+      "updatedAt": "2026-07-14T06:55:18.233Z"
+    },
+    "generated-raster-asset-pipeline": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/art-audio-content/generated-raster-asset-pipeline/SKILL.md",
+      "skillFolderHash": "b950f744b4b787b00710a44629e905091a68c87d",
+      "installedAt": "2026-07-14T06:55:18.234Z",
+      "updatedAt": "2026-07-14T06:55:18.234Z"
+    },
+    "lighting-lod-pipeline": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/art-audio-content/lighting-lod-pipeline/SKILL.md",
+      "skillFolderHash": "1effdcc8639789ce8bad950269d5cd6e98123cd1",
+      "installedAt": "2026-07-14T06:55:18.235Z",
+      "updatedAt": "2026-07-14T06:55:18.235Z"
+    },
+    "localization-pipeline": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/art-audio-content/localization-pipeline/SKILL.md",
+      "skillFolderHash": "cd09fd6778f2eb6f07d43c5ffab9d348e5d31756",
+      "installedAt": "2026-07-14T06:55:18.237Z",
+      "updatedAt": "2026-07-14T06:55:18.237Z"
+    },
+    "materials-shading-pipeline": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/art-audio-content/materials-shading-pipeline/SKILL.md",
+      "skillFolderHash": "667cb45b08adcd823b3860ce1d928efc335be6e0",
+      "installedAt": "2026-07-14T06:55:18.238Z",
+      "updatedAt": "2026-07-14T06:55:18.238Z"
+    },
+    "placeholder-asset-pipeline": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/art-audio-content/placeholder-asset-pipeline/SKILL.md",
+      "skillFolderHash": "65976660af4a5ef424c32e3deb620eae9d1650b3",
+      "installedAt": "2026-07-14T06:55:18.239Z",
+      "updatedAt": "2026-07-14T06:55:18.239Z"
+    },
+    "rigging-skinning-pipeline": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/art-audio-content/rigging-skinning-pipeline/SKILL.md",
+      "skillFolderHash": "1a9af22cc0c182c34bd083361fad07de8db5cb15",
+      "installedAt": "2026-07-14T06:55:18.240Z",
+      "updatedAt": "2026-07-14T06:55:18.240Z"
+    },
+    "sprite-pipeline": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/art-audio-content/sprite-pipeline/SKILL.md",
+      "skillFolderHash": "ca170513fd6abf79293c979e07a5fa439216b006",
+      "installedAt": "2026-07-14T06:55:18.241Z",
+      "updatedAt": "2026-07-14T06:55:18.241Z"
+    },
+    "technical-art-pipeline": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/art-audio-content/technical-art-pipeline/SKILL.md",
+      "skillFolderHash": "84880736f172994f45c4716535e5676dc9d48640",
+      "installedAt": "2026-07-14T06:55:18.242Z",
+      "updatedAt": "2026-07-14T06:55:18.242Z"
+    },
+    "tilemap-pipeline": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/art-audio-content/tilemap-pipeline/SKILL.md",
+      "skillFolderHash": "8d9ad943a47dcbda2fff83e0492ed1286737c447",
+      "installedAt": "2026-07-14T06:55:18.243Z",
+      "updatedAt": "2026-07-14T06:55:18.243Z"
+    },
+    "ui-animation-pipeline": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/art-audio-content/ui-animation-pipeline/SKILL.md",
+      "skillFolderHash": "b0383096acab166bc25a2a781df3f6854b7523b9",
+      "installedAt": "2026-07-14T06:55:18.244Z",
+      "updatedAt": "2026-07-14T06:55:18.244Z"
+    },
+    "ui-asset-pipeline": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/art-audio-content/ui-asset-pipeline/SKILL.md",
+      "skillFolderHash": "1b1d5b7317475be09442de69a29ab95160021e0c",
+      "installedAt": "2026-07-14T06:55:18.245Z",
+      "updatedAt": "2026-07-14T06:55:18.245Z"
+    },
+    "vfx-pipeline": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/art-audio-content/vfx-pipeline/SKILL.md",
+      "skillFolderHash": "0e31a55263ab933708a11c6f20701e696fe13b90",
+      "installedAt": "2026-07-14T06:55:18.246Z",
+      "updatedAt": "2026-07-14T06:55:18.246Z"
+    },
+    "accessibility-design": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/design/accessibility-design/SKILL.md",
+      "skillFolderHash": "55c8641423f65cb369a94d13cd2444f7f70de45a",
+      "installedAt": "2026-07-14T06:55:18.247Z",
+      "updatedAt": "2026-07-14T06:55:18.247Z"
+    },
+    "combat-design": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/design/combat-design/SKILL.md",
+      "skillFolderHash": "b15e2747e6b682324ea404d7e8d78f870f32a66a",
+      "installedAt": "2026-07-14T06:55:18.248Z",
+      "updatedAt": "2026-07-14T06:55:18.248Z"
+    },
+    "core-loop-design": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/design/core-loop-design/SKILL.md",
+      "skillFolderHash": "0ae4a25cec14620fb7b01d66bd7a860ffeb23eec",
+      "installedAt": "2026-07-14T06:55:18.250Z",
+      "updatedAt": "2026-07-14T06:55:18.250Z"
+    },
+    "economy-balancing": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/design/economy-balancing/SKILL.md",
+      "skillFolderHash": "833dff7444579bc63ff7eb1a687ad14cf22cf765",
+      "installedAt": "2026-07-14T06:55:18.251Z",
+      "updatedAt": "2026-07-14T06:55:18.251Z"
+    },
+    "game-feel-design": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/design/game-feel-design/SKILL.md",
+      "skillFolderHash": "1a105043fb16c1a6048f61866d7005357e8a596b",
+      "installedAt": "2026-07-14T06:55:18.252Z",
+      "updatedAt": "2026-07-14T06:55:18.252Z"
+    },
+    "level-design": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/design/level-design/SKILL.md",
+      "skillFolderHash": "708b52792e5858700f1f3bc6361d45734c6b8ae5",
+      "installedAt": "2026-07-14T06:55:18.253Z",
+      "updatedAt": "2026-07-14T06:55:18.253Z"
+    },
+    "liveops-design": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/design/liveops-design/SKILL.md",
+      "skillFolderHash": "d969c6ad49cf1c1d680f0a1a05bd41af8dcc05c6",
+      "installedAt": "2026-07-14T06:55:18.254Z",
+      "updatedAt": "2026-07-14T06:55:18.254Z"
+    },
+    "monetization-design": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/design/monetization-design/SKILL.md",
+      "skillFolderHash": "8f706316bb5c13e29f3329fceb2790a2ff28bf72",
+      "installedAt": "2026-07-14T06:55:18.255Z",
+      "updatedAt": "2026-07-14T06:55:18.255Z"
+    },
+    "narrative-design": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/design/narrative-design/SKILL.md",
+      "skillFolderHash": "ff53115450c3aeb76fefce991ffafe9e0a3bdab8",
+      "installedAt": "2026-07-14T06:55:18.256Z",
+      "updatedAt": "2026-07-14T06:55:18.256Z"
+    },
+    "onboarding-tutorial-design": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/design/onboarding-tutorial-design/SKILL.md",
+      "skillFolderHash": "15c0b1c3d13f395d5fa76225e7d6f07c80376776",
+      "installedAt": "2026-07-14T06:55:18.257Z",
+      "updatedAt": "2026-07-14T06:55:18.257Z"
+    },
+    "procgen-design": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/design/procgen-design/SKILL.md",
+      "skillFolderHash": "26036dc6cec8e2dd323b06e980bba470be1c36d7",
+      "installedAt": "2026-07-14T06:55:18.259Z",
+      "updatedAt": "2026-07-14T06:55:18.259Z"
+    },
+    "progression-design": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/design/progression-design/SKILL.md",
+      "skillFolderHash": "921bff5a7cbc840f93acb06a0eab68d05858e4e6",
+      "installedAt": "2026-07-14T06:55:18.260Z",
+      "updatedAt": "2026-07-14T06:55:18.260Z"
+    },
+    "quest-design": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/design/quest-design/SKILL.md",
+      "skillFolderHash": "29c969e64a2821f173a4bfaca7ae4385b61da3f1",
+      "installedAt": "2026-07-14T06:55:18.261Z",
+      "updatedAt": "2026-07-14T06:55:18.261Z"
+    },
+    "ai-behavior-patterns": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/engineering-common/ai-behavior-patterns/SKILL.md",
+      "skillFolderHash": "61a28104ec316751d22c5a47597d8dee8f38ab69",
+      "installedAt": "2026-07-14T06:55:18.262Z",
+      "updatedAt": "2026-07-14T06:55:18.262Z"
+    },
+    "animation-state-patterns": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/engineering-common/animation-state-patterns/SKILL.md",
+      "skillFolderHash": "2b0626bdfdd776eb2411b2fd9deadf85fff538c9",
+      "installedAt": "2026-07-14T06:55:18.263Z",
+      "updatedAt": "2026-07-14T06:55:18.263Z"
+    },
+    "asset-management": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/engineering-common/asset-management/SKILL.md",
+      "skillFolderHash": "a062ac506527186f8db2087638e9ab29d5a71794",
+      "installedAt": "2026-07-14T06:55:18.264Z",
+      "updatedAt": "2026-07-14T06:55:18.264Z"
+    },
+    "build-pipeline-patterns": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/engineering-common/build-pipeline-patterns/SKILL.md",
+      "skillFolderHash": "621e9439de4e3608c90f1b10534fdbf7e643dbff",
+      "installedAt": "2026-07-14T06:55:18.265Z",
+      "updatedAt": "2026-07-14T06:55:18.265Z"
+    },
+    "event-bus-patterns": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/engineering-common/event-bus-patterns/SKILL.md",
+      "skillFolderHash": "d87dbecabd53f8a69e2297c9c109c56095298d6a",
+      "installedAt": "2026-07-14T06:55:18.267Z",
+      "updatedAt": "2026-07-14T06:55:18.267Z"
+    },
+    "gameplay-architecture": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/engineering-common/gameplay-architecture/SKILL.md",
+      "skillFolderHash": "b385fb7fdf90173d29a7199c3cdfacdec2a66cec",
+      "installedAt": "2026-07-14T06:55:18.268Z",
+      "updatedAt": "2026-07-14T06:55:18.268Z"
+    },
+    "input-abstraction": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/engineering-common/input-abstraction/SKILL.md",
+      "skillFolderHash": "4fbbd319b12c8c7903fd2ef3b0d6b0886331f8f3",
+      "installedAt": "2026-07-14T06:55:18.269Z",
+      "updatedAt": "2026-07-14T06:55:18.269Z"
+    },
+    "memory-budgeting": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/engineering-common/memory-budgeting/SKILL.md",
+      "skillFolderHash": "f79dee3f02191042876b506990a03c2dab992b20",
+      "installedAt": "2026-07-14T06:55:18.270Z",
+      "updatedAt": "2026-07-14T06:55:18.270Z"
+    },
+    "multiplayer-netcode-patterns": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/engineering-common/multiplayer-netcode-patterns/SKILL.md",
+      "skillFolderHash": "6a366daa2e777f7800c6c25367a179bae0a108b2",
+      "installedAt": "2026-07-14T06:55:18.271Z",
+      "updatedAt": "2026-07-14T06:55:18.271Z"
+    },
+    "performance-budgeting": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/engineering-common/performance-budgeting/SKILL.md",
+      "skillFolderHash": "e3f0a7fef88660e90376bc627b0e5771c3a3df41",
+      "installedAt": "2026-07-14T06:55:18.272Z",
+      "updatedAt": "2026-07-14T06:55:18.272Z"
+    },
+    "physics-gameplay-patterns": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/engineering-common/physics-gameplay-patterns/SKILL.md",
+      "skillFolderHash": "511b5cecf4e7f996dd2e6d05779124f70d1822c0",
+      "installedAt": "2026-07-14T06:55:18.273Z",
+      "updatedAt": "2026-07-14T06:55:18.273Z"
+    },
+    "save-system-patterns": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/engineering-common/save-system-patterns/SKILL.md",
+      "skillFolderHash": "d4ce9423bf507a22bb8a8f10b791c511e87cc7d4",
+      "installedAt": "2026-07-14T06:55:18.275Z",
+      "updatedAt": "2026-07-14T06:55:18.275Z"
+    },
+    "telemetry-instrumentation": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/engineering-common/telemetry-instrumentation/SKILL.md",
+      "skillFolderHash": "4df310f6b40b237297c258e5c63982feb9110785",
+      "installedAt": "2026-07-14T06:55:18.276Z",
+      "updatedAt": "2026-07-14T06:55:18.276Z"
+    },
+    "tools-pipeline-patterns": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/engineering-common/tools-pipeline-patterns/SKILL.md",
+      "skillFolderHash": "7b4804d82de432fd33b048dfc86dc3bb61fdafe8",
+      "installedAt": "2026-07-14T06:55:18.277Z",
+      "updatedAt": "2026-07-14T06:55:18.277Z"
+    },
+    "ui-hud-patterns": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/engineering-common/ui-hud-patterns/SKILL.md",
+      "skillFolderHash": "1344415325450ed4ea055e7d37c731ff1a314e94",
+      "installedAt": "2026-07-14T06:55:18.278Z",
+      "updatedAt": "2026-07-14T06:55:18.278Z"
+    },
+    "godot-3d-scenes": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/godot/godot-3d-scenes/SKILL.md",
+      "skillFolderHash": "6f08ed07df3e522a44a1a2f33dca32a95d1347da",
+      "installedAt": "2026-07-14T06:55:18.279Z",
+      "updatedAt": "2026-07-14T06:55:18.279Z"
+    },
+    "godot-build-release": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/godot/godot-build-release/SKILL.md",
+      "skillFolderHash": "b86d92094cde5e4da1cc63ba74816a8c70ebb9ec",
+      "installedAt": "2026-07-14T06:55:18.280Z",
+      "updatedAt": "2026-07-14T06:55:18.280Z"
+    },
+    "godot-csharp-patterns": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/godot/godot-csharp-patterns/SKILL.md",
+      "skillFolderHash": "fe54a7f84864ac5be7f0420c6c9e184a428aff7f",
+      "installedAt": "2026-07-14T06:55:18.281Z",
+      "updatedAt": "2026-07-14T06:55:18.281Z"
+    },
+    "godot-editor-tooling": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/godot/godot-editor-tooling/SKILL.md",
+      "skillFolderHash": "ce306627b38a9a6906b31cc7e3229a9b8c7d4ffc",
+      "installedAt": "2026-07-14T06:55:18.283Z",
+      "updatedAt": "2026-07-14T06:55:18.283Z"
+    },
+    "godot-gdscript-standards": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/godot/godot-gdscript-standards/SKILL.md",
+      "skillFolderHash": "4b8ccdf8a5088bd834119da50b722f36b613324a",
+      "installedAt": "2026-07-14T06:55:18.284Z",
+      "updatedAt": "2026-07-14T06:55:18.284Z"
+    },
+    "godot-input-patterns": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/godot/godot-input-patterns/SKILL.md",
+      "skillFolderHash": "170b3a68deae15de25905efce48e1c641468eebf",
+      "installedAt": "2026-07-14T06:55:18.285Z",
+      "updatedAt": "2026-07-14T06:55:18.285Z"
+    },
+    "godot-performance": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/godot/godot-performance/SKILL.md",
+      "skillFolderHash": "e06c54b10f2c2fd2605a0f66a7082ce44afff4f3",
+      "installedAt": "2026-07-14T06:55:18.286Z",
+      "updatedAt": "2026-07-14T06:55:18.286Z"
+    },
+    "godot-project-structure": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/godot/godot-project-structure/SKILL.md",
+      "skillFolderHash": "db9dd59606203918f9410fbd2ef4b51049e626f3",
+      "installedAt": "2026-07-14T06:55:18.287Z",
+      "updatedAt": "2026-07-14T06:55:18.287Z"
+    },
+    "godot-resource-management": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/godot/godot-resource-management/SKILL.md",
+      "skillFolderHash": "7a8710fdecdd0058aba0ba02846a05a8aa58d6e7",
+      "installedAt": "2026-07-14T06:55:18.289Z",
+      "updatedAt": "2026-07-14T06:55:18.289Z"
+    },
+    "godot-scene-architecture": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/godot/godot-scene-architecture/SKILL.md",
+      "skillFolderHash": "cd623272d3a7d5096d456a79ca8c4b585d9709cb",
+      "installedAt": "2026-07-14T06:55:18.290Z",
+      "updatedAt": "2026-07-14T06:55:18.290Z"
+    },
+    "godot-signals-patterns": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/godot/godot-signals-patterns/SKILL.md",
+      "skillFolderHash": "3aea900f52d8547bbf548fb4378b786fdd6aa1d0",
+      "installedAt": "2026-07-14T06:55:18.291Z",
+      "updatedAt": "2026-07-14T06:55:18.291Z"
+    },
+    "godot-testing": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/godot/godot-testing/SKILL.md",
+      "skillFolderHash": "0211d2d34c26ac7282b765c6d422376bbb9d8f27",
+      "installedAt": "2026-07-14T06:55:18.292Z",
+      "updatedAt": "2026-07-14T06:55:18.292Z"
+    },
+    "bug-triage": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/qa-release/bug-triage/SKILL.md",
+      "skillFolderHash": "5966855b39c04130ac018bf45492fa73f501d534",
+      "installedAt": "2026-07-14T06:55:18.293Z",
+      "updatedAt": "2026-07-14T06:55:18.293Z"
+    },
+    "compliance-checklists": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/qa-release/compliance-checklists/SKILL.md",
+      "skillFolderHash": "8e7f1f68142bbc44bab936816c59a8555657774a",
+      "installedAt": "2026-07-14T06:55:18.294Z",
+      "updatedAt": "2026-07-14T06:55:18.294Z"
+    },
+    "console-certification": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/qa-release/console-certification/SKILL.md",
+      "skillFolderHash": "97a27e3c90f36efe9c2e892b4d78c445ff4cff7c",
+      "installedAt": "2026-07-14T06:55:18.295Z",
+      "updatedAt": "2026-07-14T06:55:18.295Z"
+    },
+    "crash-triage": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/qa-release/crash-triage/SKILL.md",
+      "skillFolderHash": "1954c58db0e4b2e19c16a6f63b60eb95cd1aa0da",
+      "installedAt": "2026-07-14T06:55:18.296Z",
+      "updatedAt": "2026-07-14T06:55:18.296Z"
+    },
+    "qa-test-matrix": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/qa-release/qa-test-matrix/SKILL.md",
+      "skillFolderHash": "65c013fd945ec2ae7021f7af82e0db3b83ccf4e7",
+      "installedAt": "2026-07-14T06:55:18.297Z",
+      "updatedAt": "2026-07-14T06:55:18.297Z"
+    },
+    "release-readiness": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/qa-release/release-readiness/SKILL.md",
+      "skillFolderHash": "1e709c1011930075349e53692161bf97e5ab88a9",
+      "installedAt": "2026-07-14T06:55:18.299Z",
+      "updatedAt": "2026-07-14T06:55:18.299Z"
+    },
+    "store-submission": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/qa-release/store-submission/SKILL.md",
+      "skillFolderHash": "45cafecbe4636d7f2435b82cba8775046a7e1592",
+      "installedAt": "2026-07-14T06:55:18.300Z",
+      "updatedAt": "2026-07-14T06:55:18.300Z"
+    },
+    "unity-addressables": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/unity/unity-addressables/SKILL.md",
+      "skillFolderHash": "86a43a348a48a062885d43cb39e2cdef8cc8ff43",
+      "installedAt": "2026-07-14T06:55:18.302Z",
+      "updatedAt": "2026-07-14T06:55:18.302Z"
+    },
+    "unity-build-release": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/unity/unity-build-release/SKILL.md",
+      "skillFolderHash": "837561b2ac534b33f26b510771c399f864ac7ce2",
+      "installedAt": "2026-07-14T06:55:18.303Z",
+      "updatedAt": "2026-07-14T06:55:18.303Z"
+    },
+    "unity-csharp-standards": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/unity/unity-csharp-standards/SKILL.md",
+      "skillFolderHash": "389f7481e23755318a9eb141494793a3daec3983",
+      "installedAt": "2026-07-14T06:55:18.304Z",
+      "updatedAt": "2026-07-14T06:55:18.304Z"
+    },
+    "unity-editor-tooling": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/unity/unity-editor-tooling/SKILL.md",
+      "skillFolderHash": "c0c0f56e4b945bda7e14e402a4feb23fab2ecda9",
+      "installedAt": "2026-07-14T06:55:18.305Z",
+      "updatedAt": "2026-07-14T06:55:18.305Z"
+    },
+    "unity-gameplay-patterns": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/unity/unity-gameplay-patterns/SKILL.md",
+      "skillFolderHash": "a647660a2c61ffeecba3c627714ed541cbfe8a5c",
+      "installedAt": "2026-07-14T06:55:18.306Z",
+      "updatedAt": "2026-07-14T06:55:18.306Z"
+    },
+    "unity-input-system": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/unity/unity-input-system/SKILL.md",
+      "skillFolderHash": "d457006de46d239d325b1dd1b6a72d4e7d846db9",
+      "installedAt": "2026-07-14T06:55:18.307Z",
+      "updatedAt": "2026-07-14T06:55:18.307Z"
+    },
+    "unity-performance": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/unity/unity-performance/SKILL.md",
+      "skillFolderHash": "4ada246a2de402f11f5a40b1e3f8059dcbdcfdb5",
+      "installedAt": "2026-07-14T06:55:18.308Z",
+      "updatedAt": "2026-07-14T06:55:18.308Z"
+    },
+    "unity-project-structure": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/unity/unity-project-structure/SKILL.md",
+      "skillFolderHash": "8c1d9aedfe6f9c334a17c817c51814ead98fb160",
+      "installedAt": "2026-07-14T06:55:18.309Z",
+      "updatedAt": "2026-07-14T06:55:18.309Z"
+    },
+    "unity-testing": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/unity/unity-testing/SKILL.md",
+      "skillFolderHash": "73d1c315306e3edb98cf9ccd3280283d865268b9",
+      "installedAt": "2026-07-14T06:55:18.311Z",
+      "updatedAt": "2026-07-14T06:55:18.311Z"
+    },
+    "unity-urp-hdrp": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/unity/unity-urp-hdrp/SKILL.md",
+      "skillFolderHash": "b2df2b14f38497d50bf12df6732aa1e7d030caf9",
+      "installedAt": "2026-07-14T06:55:18.312Z",
+      "updatedAt": "2026-07-14T06:55:18.312Z"
+    },
+    "unreal-blueprint-patterns": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/unreal/unreal-blueprint-patterns/SKILL.md",
+      "skillFolderHash": "3bc289ceb2f86ff047a4196c4a9d9408f162750a",
+      "installedAt": "2026-07-14T06:55:18.313Z",
+      "updatedAt": "2026-07-14T06:55:18.313Z"
+    },
+    "unreal-build-release": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/unreal/unreal-build-release/SKILL.md",
+      "skillFolderHash": "4d0b7838d7961399a7c307febcae483960cfb77d",
+      "installedAt": "2026-07-14T06:55:18.315Z",
+      "updatedAt": "2026-07-14T06:55:18.315Z"
+    },
+    "unreal-cpp-standards": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/unreal/unreal-cpp-standards/SKILL.md",
+      "skillFolderHash": "b1c2fde5088c6da5fb42cb8fb19484be617216f7",
+      "installedAt": "2026-07-14T06:55:18.316Z",
+      "updatedAt": "2026-07-14T06:55:18.316Z"
+    },
+    "unreal-editor-tooling": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/unreal/unreal-editor-tooling/SKILL.md",
+      "skillFolderHash": "bbd5d27b3510bba3fcd334d9e9c84b8ae71d3c00",
+      "installedAt": "2026-07-14T06:55:18.318Z",
+      "updatedAt": "2026-07-14T06:55:18.318Z"
+    },
+    "unreal-enhanced-input": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/unreal/unreal-enhanced-input/SKILL.md",
+      "skillFolderHash": "0ccd7f49e653c9eed8928c8615826d86ef7c266a",
+      "installedAt": "2026-07-14T06:55:18.320Z",
+      "updatedAt": "2026-07-14T06:55:18.320Z"
+    },
+    "unreal-gameplay-framework": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/unreal/unreal-gameplay-framework/SKILL.md",
+      "skillFolderHash": "cd265c1f7dffbd321a2c6afe675c607a0e9a08c3",
+      "installedAt": "2026-07-14T06:55:18.321Z",
+      "updatedAt": "2026-07-14T06:55:18.321Z"
+    },
+    "unreal-gas-patterns": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/unreal/unreal-gas-patterns/SKILL.md",
+      "skillFolderHash": "4a5272c77307e0ab570b7e7ccb9773bd870f4967",
+      "installedAt": "2026-07-14T06:55:18.322Z",
+      "updatedAt": "2026-07-14T06:55:18.322Z"
+    },
+    "unreal-performance": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/unreal/unreal-performance/SKILL.md",
+      "skillFolderHash": "7d352d2613edba67bcf587e6089a36d241d95a34",
+      "installedAt": "2026-07-14T06:55:18.323Z",
+      "updatedAt": "2026-07-14T06:55:18.323Z"
+    },
+    "unreal-project-structure": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/unreal/unreal-project-structure/SKILL.md",
+      "skillFolderHash": "01ad55ccaa5eb5c73c14256bca5875911e664e98",
+      "installedAt": "2026-07-14T06:55:18.325Z",
+      "updatedAt": "2026-07-14T06:55:18.325Z"
+    },
+    "unreal-replication": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/unreal/unreal-replication/SKILL.md",
+      "skillFolderHash": "34f467d15f717992ca840b413f7b239f5b988a1c",
+      "installedAt": "2026-07-14T06:55:18.326Z",
+      "updatedAt": "2026-07-14T06:55:18.326Z"
+    },
+    "unreal-testing": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/unreal/unreal-testing/SKILL.md",
+      "skillFolderHash": "25b3d43d9156afd535cc91e39152a2e8dfeaec9b",
+      "installedAt": "2026-07-14T06:55:18.328Z",
+      "updatedAt": "2026-07-14T06:55:18.328Z"
+    },
+    "web-3d-rendering": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/web/web-3d-rendering/SKILL.md",
+      "skillFolderHash": "1ec63a3773c8da30c70ac67df58fc3d9e15f38a5",
+      "installedAt": "2026-07-14T06:55:18.329Z",
+      "updatedAt": "2026-07-14T06:55:18.329Z"
+    },
+    "web-build-release": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/web/web-build-release/SKILL.md",
+      "skillFolderHash": "a5a2fc07e357d25780b3306318f3d517620811b3",
+      "installedAt": "2026-07-14T06:55:18.331Z",
+      "updatedAt": "2026-07-14T06:55:18.331Z"
+    },
+    "web-canvas-rendering": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/web/web-canvas-rendering/SKILL.md",
+      "skillFolderHash": "764e64da559a9790138ff0653502516567d44583",
+      "installedAt": "2026-07-14T06:55:18.332Z",
+      "updatedAt": "2026-07-14T06:55:18.332Z"
+    },
+    "web-game-architecture": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/web/web-game-architecture/SKILL.md",
+      "skillFolderHash": "a2e1dcc3909d9a269de8b7c774dceb17e79ca45f",
+      "installedAt": "2026-07-14T06:55:18.333Z",
+      "updatedAt": "2026-07-14T06:55:18.333Z"
+    },
+    "web-input-touch": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/web/web-input-touch/SKILL.md",
+      "skillFolderHash": "b33e999a679a6f5efe114be7163ba57ba99de0ff",
+      "installedAt": "2026-07-14T06:55:18.335Z",
+      "updatedAt": "2026-07-14T06:55:18.335Z"
+    },
+    "web-js-ts-standards": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/web/web-js-ts-standards/SKILL.md",
+      "skillFolderHash": "07eb97482b6a1b2d819942456174abf59d3ec480",
+      "installedAt": "2026-07-14T06:55:18.336Z",
+      "updatedAt": "2026-07-14T06:55:18.336Z"
+    },
+    "web-performance": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/web/web-performance/SKILL.md",
+      "skillFolderHash": "2baa3aa498b7ccd8f75d6e30e58e05bd212c1786",
+      "installedAt": "2026-07-14T06:55:18.338Z",
+      "updatedAt": "2026-07-14T06:55:18.338Z"
+    },
+    "web-project-structure": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/web/web-project-structure/SKILL.md",
+      "skillFolderHash": "ab7daf928ddb1c7d29b13f46f5a121d5d312573b",
+      "installedAt": "2026-07-14T06:55:18.339Z",
+      "updatedAt": "2026-07-14T06:55:18.339Z"
+    },
+    "web-testing": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/web/web-testing/SKILL.md",
+      "skillFolderHash": "c5dc2b49f2a5031bad84a228adee49828cf9d6c3",
+      "installedAt": "2026-07-14T06:55:18.340Z",
+      "updatedAt": "2026-07-14T06:55:18.340Z"
+    },
+    "continuous-learning": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/workflow/continuous-learning/SKILL.md",
+      "skillFolderHash": "e7c231869e5735cc68f61842818d93c5825c1580",
+      "installedAt": "2026-07-14T06:55:18.341Z",
+      "updatedAt": "2026-07-14T06:55:18.341Z"
+    },
+    "gdd-writing": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/workflow/gdd-writing/SKILL.md",
+      "skillFolderHash": "3a98e4badca0fe13bc14fa3a7a53acce6bd9b570",
+      "installedAt": "2026-07-14T06:55:18.343Z",
+      "updatedAt": "2026-07-14T06:55:18.343Z"
+    },
+    "milestone-planning": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/workflow/milestone-planning/SKILL.md",
+      "skillFolderHash": "7e6ca9bbab7beadc2ee8f7651bf33b5d9056580d",
+      "installedAt": "2026-07-14T06:55:18.344Z",
+      "updatedAt": "2026-07-14T06:55:18.344Z"
+    },
+    "orchestration-patterns": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/workflow/orchestration-patterns/SKILL.md",
+      "skillFolderHash": "325eb9d7c3ea6560037f21091dba53c0dfad28cc",
+      "installedAt": "2026-07-14T06:55:18.346Z",
+      "updatedAt": "2026-07-14T06:55:18.346Z"
+    },
+    "playtest-analysis": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/workflow/playtest-analysis/SKILL.md",
+      "skillFolderHash": "9677805bd2d0f9a88ce100afd9caaec48f8b748c",
+      "installedAt": "2026-07-14T06:55:18.348Z",
+      "updatedAt": "2026-07-14T06:55:18.348Z"
+    },
+    "risk-register": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/workflow/risk-register/SKILL.md",
+      "skillFolderHash": "4ef604ad6266c8e5389d9030fb11423a0a08146b",
+      "installedAt": "2026-07-14T06:55:18.350Z",
+      "updatedAt": "2026-07-14T06:55:18.350Z"
+    },
+    "tdd-workflow": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/workflow/tdd-workflow/SKILL.md",
+      "skillFolderHash": "a862630da3df5f777629da933fbe80e566cb2843",
+      "installedAt": "2026-07-14T06:55:18.351Z",
+      "updatedAt": "2026-07-14T06:55:18.351Z"
+    },
+    "technical-design-document": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/workflow/technical-design-document/SKILL.md",
+      "skillFolderHash": "626ebb96eef53c910dd9e5e425357bae34abb5f9",
+      "installedAt": "2026-07-14T06:55:18.353Z",
+      "updatedAt": "2026-07-14T06:55:18.353Z"
+    },
+    "verification-loop": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/workflow/verification-loop/SKILL.md",
+      "skillFolderHash": "c8e301055321eee81175451e67637345a7e40d36",
+      "installedAt": "2026-07-14T06:55:18.354Z",
+      "updatedAt": "2026-07-14T06:55:18.354Z"
+    },
+    "vertical-slice-planning": {
+      "source": "MRCalderon3D/everything-game-dev-code",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MRCalderon3D/everything-game-dev-code.git",
+      "skillPath": "skills/workflow/vertical-slice-planning/SKILL.md",
+      "skillFolderHash": "e06131ce4851c9d679b976250ec870474bc0d9c3",
+      "installedAt": "2026-07-14T06:55:18.355Z",
+      "updatedAt": "2026-07-14T06:55:18.355Z"
+    }
+  },
+  "dismissed": {
+    "findSkillsPrompt": true
+  },
+  "lastSelectedAgents": [
+    "amp",
+    "antigravity",
+    "antigravity-cli",
+    "cline",
+    "codex",
+    "cursor",
+    "deepagents",
+    "gemini-cli",
+    "github-copilot",
+    "kimi-code-cli",
+    "opencode",
+    "warp",
+    "zed"
+  ]
+}
