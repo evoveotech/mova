@@ -145461,10 +145461,10 @@
             "value": "静息心率相对于你的常态偏高。你的身体今天负荷较大，请保持轻度活动。"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "原始 · 每秒"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "靜息心率相較你的常態偏高。你的身體今天正承受負荷，請保持輕度活動。"
           }
         }
       }
