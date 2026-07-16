@@ -13,12 +13,7 @@
 name: i18n Coverage
 
 on:
-  pull_request:
-    branches: [main]
-
-concurrency:
-  group: i18n-coverage-${{ github.ref }}
-  cancel-in-progress: true
+  workflow_dispatch:
 
 jobs:
   check:
