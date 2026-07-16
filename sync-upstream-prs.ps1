@@ -360,7 +360,8 @@ function Sync-Wiki {
     )
     # Strategy: clone upstream wiki into a temp dir, then force-push to our wiki.
     # GitHub creates the wiki.git endpoint on first push when has_wiki=true.
-    $workDir = Join-Path $env:TEMP ("noop-wiki-" + [guid]::NewGuid().ToString('N'))
+    $tmpBase = if ($env:TEMP) { $env:TEMP } elseif ($env:TMPDIR) { $env:TMPDIR } else { '/tmp' }
+    $workDir = Join-Path $tmpBase ("noop-wiki-" + [guid]::NewGuid().ToString('N'))
     Write-Host "Cloning upstream wiki into $workDir ..." -ForegroundColor Cyan
 
     $cloneOk = Invoke-GitCommand "git clone --quiet `"$UpstreamWikiUrl`" `"$workDir`"" "Failed to clone upstream wiki"
@@ -436,7 +437,8 @@ function Sync-WikiToBranch {
     #   https://github.com/<owner>/<repo>/tree/<BranchName>
     # This is completely free - just a regular git branch with no feature flag.
 
-    $workDir = Join-Path $env:TEMP ("noop-wiki-branch-" + [guid]::NewGuid().ToString('N'))
+    $tmpBase = if ($env:TEMP) { $env:TEMP } elseif ($env:TMPDIR) { $env:TMPDIR } else { '/tmp' }
+    $workDir = Join-Path $tmpBase ("noop-wiki-branch-" + [guid]::NewGuid().ToString('N'))
     Write-Host "Cloning upstream wiki into $workDir ..." -ForegroundColor Cyan
 
     $cloneOk = Invoke-GitCommand "git clone --quiet `"$UpstreamWikiUrl`" `"$workDir`"" "Failed to clone upstream wiki"
@@ -495,7 +497,7 @@ function Sync-WikiToBranch {
 # --- Issue helpers (GitHub REST + gh CLI) ---
 
 function Get-UpstreamIssues {
-    param([string]$Repo, [int]$Limit = 500)
+    param([string]$Repo, [int]$Limit = 2000)
     Write-Host "Listing issues from github.com/$Repo via gh CLI..." -ForegroundColor Cyan
     $json = Invoke-NativeCommand { gh issue list --repo $Repo --state all --json number,title,state,labels,body,author,url,createdAt --limit $Limit }
     if ($LASTEXITCODE -ne 0) {
@@ -519,7 +521,7 @@ function Get-UpstreamIssues {
 }
 
 function Get-OurIssues {
-    param([string]$Repo, [int]$Limit = 500)
+    param([string]$Repo, [int]$Limit = 2000)
     $json = Invoke-NativeCommand { gh issue list --repo $Repo --state all --json number,title,state --limit $Limit }
     if ($LASTEXITCODE -ne 0) { return @() }
     return @($json | ConvertFrom-Json)
@@ -540,6 +542,46 @@ function Sync-IssueState {
         Write-Host "  Failed to reopen issue #$IssueNumber : $out" -ForegroundColor Red
     }
     return $false
+}
+
+function Remove-OldClosedMirroredIssues {
+    param([string]$Repo, [int]$Limit = 2000)
+    # If we hit the list limit, delete oldest closed mirrored issues to make room.
+    $json = Invoke-NativeCommand { gh issue list --repo $Repo --state closed --search "Mirrored from upstream issue" --json number,createdAt --limit $Limit }
+    if ($LASTEXITCODE -ne 0 -or -not $json) { return 0 }
+    $closedMirrored = @($json | ConvertFrom-Json)
+    if ($closedMirrored.Count -lt $Limit) { return 0 }
+
+    # Sort by createdAt ascending (oldest first) and delete the excess.
+    $toDelete = $closedMirrored | Sort-Object createdAt | Select-Object -First ($closedMirrored.Count - $Limit + 100)
+    $deleted = 0
+    foreach ($issue in $toDelete) {
+        Write-Host "  Deleting old closed mirrored issue #$($issue.number)" -ForegroundColor DarkGray
+        $out = Invoke-NativeCommand { gh issue delete $issue.number --repo $Repo --yes }
+        if ($LASTEXITCODE -eq 0) { $deleted++ } else { Write-Host "  Failed to delete: $out" -ForegroundColor Red }
+        Start-Sleep -Seconds 2
+    }
+    return $deleted
+}
+
+function Remove-OldClosedMirroredPrs {
+    param([string]$Repo, [int]$Limit = 500)
+    # If we hit the list limit, delete oldest closed mirrored PRs to make room.
+    $json = Invoke-NativeCommand { gh pr list --repo $Repo --state closed --search "Mirrored from upstream PR" --json number,createdAt --limit $Limit }
+    if ($LASTEXITCODE -ne 0 -or -not $json) { return 0 }
+    $closedMirrored = @($json | ConvertFrom-Json)
+    if ($closedMirrored.Count -lt $Limit) { return 0 }
+
+    # Sort by createdAt ascending (oldest first) and delete the excess.
+    $toDelete = $closedMirrored | Sort-Object createdAt | Select-Object -First ($closedMirrored.Count - $Limit + 50)
+    $deleted = 0
+    foreach ($pr in $toDelete) {
+        Write-Host "  Deleting old closed mirrored PR #$($pr.number)" -ForegroundColor DarkGray
+        $out = Invoke-NativeCommand { gh pr delete $pr.number --repo $Repo --yes }
+        if ($LASTEXITCODE -eq 0) { $deleted++ } else { Write-Host "  Failed to delete: $out" -ForegroundColor Red }
+        Start-Sleep -Seconds 2
+    }
+    return $deleted
 }
 
 function Get-UpstreamLabels {
@@ -587,26 +629,22 @@ function Create-Issue {
         [int]$MaxRetries = 5,
         [int]$RetryDelaySec = 30
     )
-    # Use cmd /c to call gh, which handles argument quoting properly and
-    # provides the shell environment gh expects. PowerShell's & operator with
-    # array splatting breaks on titles containing embedded double quotes.
+    # Use & gh with array splatting for cross-platform compatibility.
+    # This avoids cmd /c (Windows-only) and handles titles with embedded quotes.
     $bodyFile = [System.IO.Path]::GetTempFileName()
     try {
         Write-FileNoBom -Path $bodyFile -Content $Body
 
-        # Escape embedded double quotes in the title for cmd.exe.
-        $escapedTitle = $Title -replace '"','\"'
-        $labelArg = ""
+        $issueArgs = @('issue','create','--repo',$Repo,'--title',$Title,'--body-file',$bodyFile)
         if ($Labels -and $Labels.Count -gt 0) {
-            $labelArg = " --label `"$(($Labels -join ','))`""
+            $issueArgs += @('--label',($Labels -join ','))
         }
-        $cmd = "gh issue create --repo `"$Repo`" --title `"$escapedTitle`"$labelArg --body-file `"$bodyFile`""
 
         for ($attempt = 1; $attempt -le $MaxRetries; $attempt++) {
             $prev = $ErrorActionPreference
             $ErrorActionPreference = 'Continue'
             try {
-                $out = cmd /c $cmd 2>&1
+                $out = & gh @issueArgs 2>&1
             } finally {
                 $ErrorActionPreference = $prev
             }
@@ -615,10 +653,7 @@ function Create-Issue {
             if ($code -eq 0 -and $out) {
                 $url = ($out | Where-Object { $_ -match 'https://' } | Select-Object -First 1)
                 if ($url) { return $url.Trim() }
-                # gh may output the URL without https prefix in some cases
                 if ($out -match 'evoveotech/noop/issues/\d+') { return ($out | Select-Object -First 1).Trim() }
-                # If gh exited 0 but produced no URL, check if issue was created via API
-                # (gh sometimes doesn't output the URL in non-TTY environments)
                 Start-Sleep -Seconds 1
                 $latest = Invoke-NativeCommand { gh issue list --repo $Repo --state all --json number,title,url --limit 1 }
                 if ($LASTEXITCODE -eq 0) {
@@ -627,11 +662,9 @@ function Create-Issue {
                         return $latestIssue.url
                     }
                 }
-                # If we can't find it, assume it was created but URL wasn't captured
                 return "created (URL not captured)"
             }
 
-            # Check for rate limits
             $allOut = "$out"
             if (($allOut -match "submitted too quickly" -or $allOut -match "secondary rate limit" -or $allOut -match "temporarily blocked") -and $attempt -lt $MaxRetries) {
                 $wait = $RetryDelaySec * $attempt
@@ -643,7 +676,6 @@ function Create-Issue {
                 Write-Host "gh issue create failed (exit $code): $allOut" -ForegroundColor Red
                 return $null
             }
-            # Exit 0 but no output - might be a silent rate limit
             if ($attempt -lt $MaxRetries) {
                 $wait = $RetryDelaySec * $attempt
                 Write-Host "  No output (possible silent rate limit). Waiting ${wait}s before retry ($attempt/$MaxRetries)..." -ForegroundColor Yellow
@@ -784,22 +816,20 @@ function Create-Release {
         [int]$RetryDelaySec = 15
     )
     # Create a GitHub release with the given tag, name, body and assets.
-    # Uses cmd /c for proper quoting of body content with special characters.
+    # Uses & gh with array splatting for cross-platform compatibility.
     $notesFile = [System.IO.Path]::GetTempFileName()
     try {
         Write-FileNoBom -Path $notesFile -Content $Body
 
         for ($attempt = 1; $attempt -le $MaxRetries; $attempt++) {
-            # Build the gh release create command.
-            $draftArg = if ($IsDraft) { " --draft" } else { "" }
-            $preArg = if ($IsPrerelease) { " --prerelease" } else { "" }
-            $escapedName = $Name -replace '"','\"'
-            $cmd = "gh release create `"$Tag`" --repo `"$Repo`" --title `"$escapedName`" --notes-file `"$notesFile`"$draftArg$preArg"
+            $releaseArgs = @('release','create',$Tag,'--repo',$Repo,'--title',$Name,'--notes-file',$notesFile)
+            if ($IsDraft) { $releaseArgs += '--draft' }
+            if ($IsPrerelease) { $releaseArgs += '--prerelease' }
 
             $prev = $ErrorActionPreference
             $ErrorActionPreference = 'Continue'
             try {
-                $out = cmd /c $cmd 2>&1
+                $out = & gh @releaseArgs 2>&1
             } finally {
                 $ErrorActionPreference = $prev
             }
@@ -814,11 +844,11 @@ function Create-Release {
                     Write-Host "  Uploading $($AssetFiles.Count) asset(s)..." -ForegroundColor Cyan
                     foreach ($assetFile in $AssetFiles) {
                         $assetName = Split-Path $assetFile -Leaf
-                        $uploadCmd = "gh release upload `"$Tag`" --repo `"$Repo`" --clobber `"$assetFile`""
+                        $uploadArgs = @('release','upload',$Tag,'--repo',$Repo,'--clobber',$assetFile)
                         $prev2 = $ErrorActionPreference
                         $ErrorActionPreference = 'Continue'
                         try {
-                            $uploadOut = cmd /c $uploadCmd 2>&1
+                            $uploadOut = & gh @uploadArgs 2>&1
                         } finally {
                             $ErrorActionPreference = $prev2
                         }
@@ -1003,6 +1033,41 @@ foreach ($pr in $prs) {
     }
 }
 
+# --- Close orphan PRs (mirrored PRs whose upstream source no longer exists) ---
+if ($prs) {
+    # If we're at the list limit, delete oldest closed mirrored PRs to make room.
+    $deletedPrs = Remove-OldClosedMirroredPrs -Repo $OriginRepo -Limit 500
+    if ($deletedPrs -gt 0) {
+        Write-Host "Deleted $deletedPrs old closed mirrored PR(s) to stay under limit" -ForegroundColor Green
+    }
+
+    $upstreamBranches = @{}
+    foreach ($pr in $prs) {
+        if ($pr.HeadRefName) { $upstreamBranches[$pr.HeadRefName] = $true }
+    }
+    Write-Host "`nClosing orphan mirrored PRs (no longer exist upstream)..." -ForegroundColor Cyan
+    $orphanPrsJson = Invoke-NativeCommand { gh pr list --repo $OriginRepo --state all --search "Mirrored from upstream PR" --json number,title,state,headRefName --limit 200 }
+    if ($LASTEXITCODE -eq 0 -and $orphanPrsJson) {
+        $ourMirroredPrs = @($orphanPrsJson | ConvertFrom-Json)
+        $orphanPrClosed = 0
+        foreach ($mpr in $ourMirroredPrs) {
+            if (-not $upstreamBranches.ContainsKey($mpr.headRefName)) {
+                $prState = if ($mpr.state) { $mpr.state.ToUpper() } else { "OPEN" }
+                if ($prState -eq "OPEN") {
+                    Write-Host "  Closing orphan PR #$($mpr.number) (branch '$($mpr.headRefName)' no longer exists upstream)" -ForegroundColor Yellow
+                    $closeOut = Invoke-NativeCommand { gh pr close $mpr.number --repo $OriginRepo }
+                    if ($LASTEXITCODE -eq 0) { $orphanPrClosed++ } else { Write-Host "  Failed to close: $closeOut" -ForegroundColor Red }
+                }
+            }
+        }
+        if ($orphanPrClosed -gt 0) {
+            Write-Host "Closed $orphanPrClosed orphan PR(s)" -ForegroundColor Green
+        } else {
+            Write-Host "No orphan PRs to close" -ForegroundColor Green
+        }
+    }
+}
+
 $prCreated  = $created
 $prSkipped  = $skipped
 $prFailed   = $failed
@@ -1178,12 +1243,12 @@ if (-not $SyncIssues) {
     # Sync labels first so we can attach them to mirrored issues.
     Sync-Labels -UpstreamRepo $UpstreamGithubRepo -OriginRepo $OriginRepo
 
-    $upstreamIssues = Get-UpstreamIssues -Repo $UpstreamGithubRepo -Limit 500
+    $upstreamIssues = Get-UpstreamIssues -Repo $UpstreamGithubRepo -Limit 2000
     if (-not $upstreamIssues -or $upstreamIssues.Count -eq 0) {
         Write-Host "No upstream issues to mirror." -ForegroundColor Green
     } else {
         # Build a title -> existing issue map (case-insensitive) for dedup + state sync.
-        $ourIssues = Get-OurIssues -Repo $OriginRepo -Limit 500
+        $ourIssues = Get-OurIssues -Repo $OriginRepo -Limit 2000
         $existingByTitle = @{}
         foreach ($i in $ourIssues) {
             if ($i.title) { $existingByTitle[$i.title.ToLower()] = $i }
@@ -1230,6 +1295,14 @@ if (-not $SyncIssues) {
                 Write-Host "Created: $createdUrl" -ForegroundColor Green
                 $issueCreated++
                 $existingByTitle[$titleKey] = $true
+                # If upstream issue is closed, close our mirrored issue to match state
+                $upState = if ($issue.State) { $issue.State.ToUpper() } else { "OPEN" }
+                if ($upState -eq "CLOSED" -and $createdUrl -match '/issues/(\d+)') {
+                    $newNum = [int]$Matches[1]
+                    Write-Host "  Closing mirrored issue #$newNum (upstream is closed)" -ForegroundColor Yellow
+                    $closeOut = Invoke-NativeCommand { gh issue close $newNum --repo $OriginRepo }
+                    if ($LASTEXITCODE -ne 0) { Write-Host "  Failed to close: $closeOut" -ForegroundColor Red }
+                }
             } else {
                 Write-Host "Failed to create issue for #$($issue.Number)" -ForegroundColor Red
                 $issueFailed++
@@ -1238,6 +1311,42 @@ if (-not $SyncIssues) {
             # 10s between issues to stay under the secondary rate limit for
             # bulk content creation (387 issues = ~65 min total).
             Start-Sleep -Seconds 10
+        }
+    }
+
+    # --- Close orphan issues (mirrored issues whose upstream source no longer exists) ---
+    if ($upstreamIssues) {
+        # If we're at the list limit, delete oldest closed mirrored issues to make room.
+        $deletedIssues = Remove-OldClosedMirroredIssues -Repo $OriginRepo -Limit 2000
+        if ($deletedIssues -gt 0) {
+            Write-Host "Deleted $deletedIssues old closed mirrored issue(s) to stay under limit" -ForegroundColor Green
+        }
+
+        $upstreamTitles = @{}
+        foreach ($issue in $upstreamIssues) {
+            if ($issue.Title) { $upstreamTitles[$issue.Title.ToLower()] = $true }
+        }
+        Write-Host "`nClosing orphan mirrored issues (no longer exist upstream)..." -ForegroundColor Cyan
+        $orphanIssuesJson = Invoke-NativeCommand { gh issue list --repo $OriginRepo --state all --search "Mirrored from upstream issue" --json number,title,state --limit 2000 }
+        if ($LASTEXITCODE -eq 0 -and $orphanIssuesJson) {
+            $ourMirroredIssues = @($orphanIssuesJson | ConvertFrom-Json)
+            $orphanIssueClosed = 0
+            foreach ($mi in $ourMirroredIssues) {
+                $titleKey = if ($mi.title) { $mi.title.ToLower() } else { "" }
+                if (-not $upstreamTitles.ContainsKey($titleKey)) {
+                    $issueState = if ($mi.state) { $mi.state.ToUpper() } else { "OPEN" }
+                    if ($issueState -eq "OPEN") {
+                        Write-Host "  Closing orphan issue #$($mi.number) (title no longer exists upstream)" -ForegroundColor Yellow
+                        $closeOut = Invoke-NativeCommand { gh issue close $mi.number --repo $OriginRepo }
+                        if ($LASTEXITCODE -eq 0) { $orphanIssueClosed++ } else { Write-Host "  Failed to close: $closeOut" -ForegroundColor Red }
+                    }
+                }
+            }
+            if ($orphanIssueClosed -gt 0) {
+                Write-Host "Closed $orphanIssueClosed orphan issue(s)" -ForegroundColor Green
+            } else {
+                Write-Host "No orphan issues to close" -ForegroundColor Green
+            }
         }
     }
 }
@@ -1323,7 +1432,8 @@ if (-not $SyncReleases) {
             $mirroredBody = $bodyLines -join "`n"
 
             # Download assets from upstream to a temp dir.
-            $assetDir = Join-Path $env:TEMP ("noop-release-" + [guid]::NewGuid().ToString('N'))
+            $tmpBase = if ($env:TEMP) { $env:TEMP } elseif ($env:TMPDIR) { $env:TMPDIR } else { '/tmp' }
+            $assetDir = Join-Path $tmpBase ("noop-release-" + [guid]::NewGuid().ToString('N'))
             $assetFiles = @()
             if ($rel.Assets -and $rel.Assets.Count -gt 0) {
                 Write-Host "  Downloading $($rel.Assets.Count) asset(s) from upstream..." -ForegroundColor Cyan

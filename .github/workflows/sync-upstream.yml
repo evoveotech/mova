@@ -23,13 +23,11 @@ jobs:
 
       - name: Add upstream remotes
         run: |
-          git remote add upstream-github https://github.com/NoopApp/noop.git || git remote set-url upstream-github https://github.com/NoopApp/noop.git
-          git remote add upstream-noopfans https://noop.fans/NoopApp/noop.git || git remote set-url upstream-noopfans https://noop.fans/NoopApp/noop.git
+          git remote add upstream-ryanbr https://github.com/ryanbr/noop.git || git remote set-url upstream-ryanbr https://github.com/ryanbr/noop.git
 
       - name: Fetch all remotes
         run: |
-          git fetch upstream-github
-          git fetch upstream-noopfans
+          git fetch upstream-ryanbr
           git fetch origin
 
       - name: Compare commits between all sources
@@ -37,46 +35,25 @@ jobs:
         run: |
           echo "Comparing commits between local, upstream-github, upstream-noopfans, and origin..."
           LOCAL=$(git rev-parse HEAD)
-          UPSTREAM_GITHUB=$(git rev-parse upstream-github/main)
-          UPSTREAM_NOOPFANS=$(git rev-parse upstream-noopfans/main)
+          UPSTREAM_RYANBR=$(git rev-parse upstream-ryanbr/main)
           ORIGIN=$(git rev-parse origin/main)
           
           # Validate commit information
-          if [ -z "$LOCAL" ] || [ -z "$UPSTREAM_GITHUB" ] || [ -z "$UPSTREAM_NOOPFANS" ] || [ -z "$ORIGIN" ]; then
+          if [ -z "$LOCAL" ] || [ -z "$UPSTREAM_RYANBR" ] || [ -z "$ORIGIN" ]; then
             echo "Failed to get commit information"
             exit 1
           fi
           
           echo "Local HEAD: $LOCAL"
-          echo "Upstream GitHub HEAD: $UPSTREAM_GITHUB"
-          echo "Upstream NoopFans HEAD: $UPSTREAM_NOOPFANS"
+          echo "Upstream ryanbr HEAD: $UPSTREAM_RYANBR"
           echo "Origin HEAD: $ORIGIN"
-          
-          # Determine which upstream is newer
-          UPSTREAM_GITHUB_DATE=$(git log -1 --format=%ct $UPSTREAM_GITHUB)
-          UPSTREAM_NOOPFANS_DATE=$(git log -1 --format=%ct $UPSTREAM_NOOPFANS)
-          
-          if [ -z "$UPSTREAM_GITHUB_DATE" ] || [ -z "$UPSTREAM_NOOPFANS_DATE" ]; then
-            echo "Failed to get commit timestamps"
-            exit 1
-          fi
-          
-          if [ "$UPSTREAM_GITHUB_DATE" -gt "$UPSTREAM_NOOPFANS_DATE" ]; then
-            NEWER_UPSTREAM="upstream-github"
-            NEWER_UPSTREAM_COMMIT=$UPSTREAM_GITHUB
-            echo "GitHub upstream is newer"
-          else
-            NEWER_UPSTREAM="upstream-noopfans"
-            NEWER_UPSTREAM_COMMIT=$UPSTREAM_NOOPFANS
-            echo "NoopFans upstream is newer"
-          fi
           
           # Simple comparison: if upstream has different commits, pull from upstream
           # If origin has different commits, pull from origin
-          if [ "$LOCAL" != "$NEWER_UPSTREAM_COMMIT" ]; then
-            echo "source=$NEWER_UPSTREAM" >> $GITHUB_OUTPUT
+          if [ "$LOCAL" != "$UPSTREAM_RYANBR" ]; then
+            echo "source=upstream-ryanbr" >> $GITHUB_OUTPUT
             echo "has_changes=true" >> $GITHUB_OUTPUT
-            echo "$NEWER_UPSTREAM has different commits than local - will sync from upstream"
+            echo "upstream-ryanbr has different commits than local - will sync from upstream"
           elif [ "$LOCAL" != "$ORIGIN" ]; then
             echo "source=origin" >> $GITHUB_OUTPUT
             echo "has_changes=true" >> $GITHUB_OUTPUT
@@ -94,13 +71,9 @@ jobs:
           echo "Merging from $SOURCE into main..."
           
           case "$SOURCE" in
-            upstream-github)
-              MERGE_BRANCH="upstream-github/main"
-              MERGE_MESSAGE="Merge upstream changes from github.com/NoopApp/noop [skip ci]"
-              ;;
-            upstream-noopfans)
-              MERGE_BRANCH="upstream-noopfans/main"
-              MERGE_MESSAGE="Merge upstream changes from noop.fans/NoopApp/noop [skip ci]"
+            upstream-ryanbr)
+              MERGE_BRANCH="upstream-ryanbr/main"
+              MERGE_MESSAGE="Merge upstream changes from github.com/ryanbr/noop [skip ci]"
               ;;
             origin)
               MERGE_BRANCH="origin/main"
@@ -121,11 +94,8 @@ jobs:
           SOURCE="${{ steps.compare_commits.outputs.source }}"
           
           case "$SOURCE" in
-            upstream-github)
-              MERGE_MESSAGE="Merge upstream changes from github.com/NoopApp/noop [skip ci]"
-              ;;
-            upstream-noopfans)
-              MERGE_MESSAGE="Merge upstream changes from noop.fans/NoopApp/noop [skip ci]"
+            upstream-ryanbr)
+              MERGE_MESSAGE="Merge upstream changes from github.com/ryanbr/noop [skip ci]"
               ;;
             origin)
               MERGE_MESSAGE="Merge origin changes [skip ci]"
@@ -148,13 +118,13 @@ jobs:
           fi
 
       - name: Pull latest from origin (after upstream merge)
-        if: steps.compare_commits.outputs.has_changes == 'true' && (steps.compare_commits.outputs.source == 'upstream-github' || steps.compare_commits.outputs.source == 'upstream-noopfans')
+        if: steps.compare_commits.outputs.has_changes == 'true' && steps.compare_commits.outputs.source == 'upstream-ryanbr'
         run: |
           echo "Pulling latest changes from origin..."
           git pull origin main --rebase -X theirs || true
 
       - name: Resolve rebase conflicts
-        if: steps.compare_commits.outputs.has_changes == 'true' && (steps.compare_commits.outputs.source == 'upstream-github' || steps.compare_commits.outputs.source == 'upstream-noopfans')
+        if: steps.compare_commits.outputs.has_changes == 'true' && steps.compare_commits.outputs.source == 'upstream-ryanbr'
         run: |
           echo "Resolving rebase conflicts..."
           # Check for rebase conflicts
@@ -170,7 +140,7 @@ jobs:
           fi
 
       - name: Apply evoveo identifier changes (after upstream merge)
-        if: steps.compare_commits.outputs.has_changes == 'true' && (steps.compare_commits.outputs.source == 'upstream-github' || steps.compare_commits.outputs.source == 'upstream-noopfans')
+        if: steps.compare_commits.outputs.has_changes == 'true' && steps.compare_commits.outputs.source == 'upstream-ryanbr'
         run: |
           echo "Applying evoveo identifier changes..."
           FILES_UPDATED=0
@@ -238,7 +208,7 @@ jobs:
           fi
 
       - name: Preserve iOS CI/CD infrastructure (after upstream merge)
-        if: steps.compare_commits.outputs.has_changes == 'true' && (steps.compare_commits.outputs.source == 'upstream-github' || steps.compare_commits.outputs.source == 'upstream-noopfans')
+        if: steps.compare_commits.outputs.has_changes == 'true' && steps.compare_commits.outputs.source == 'upstream-ryanbr'
         run: |
           echo "Preserving iOS CI/CD infrastructure..."
           
