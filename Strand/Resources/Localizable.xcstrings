@@ -21288,64 +21288,12 @@
         }
       }
     },
-    "A gentle buzz when your HRV drops while your heart rate is calm, a cue to take a paced breath. Rate-limited to once every 15 minutes; off by default.": {
+    "A gentle wrist buzz when you've been sitting too long, a nudge to get up and move. Inferred from the strap's motion on each history sync, so it lags real time by a sync or two.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein sanftes Vibrieren, wenn deine HRV fällt, während deine Herzfrequenz ruhig ist – ein Anstoß für einen getakteten Atemzug. Auf einmal alle 15 Minuten begrenzt; standardmäßig aus."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una vibración suave cuando tu VFC baja mientras tu frecuencia cardíaca está tranquila, una señal para respirar con calma. Limitada a una vez cada 15 minutos; desactivada por defecto."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Une vibration douce quand votre VFC baisse alors que votre fréquence cardiaque est calme, un signal pour prendre une respiration rythmée. Limitée à une fois toutes les 15 minutes ; désactivée par défaut."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una vibrazione leggera quando la tua HRV scende mentre la frequenza cardiaca è calma, un invito a fare un respiro ritmato. Limitata a una volta ogni 15 minuti; disattivata per impostazione predefinita."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uma vibração suave quando a tua VFC desce enquanto a frequência cardíaca está calma, um sinal para respirares com calma. Limitada a uma vez a cada 15 minutos; desativada por predefinição."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Лёгкая вибрация, когда ваша ВСР падает при спокойном пульсе — сигнал сделать ритмичный вдох. Срабатывает не чаще раза в 15 минут; по умолчанию выключено."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "当你的 HRV 下降而心率平稳时，轻轻震动一下，提示你做一次有节奏的呼吸。每 15 分钟最多一次；默认关闭。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "90天"
-          }
-        }
-      }
-    },
-    "90D" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "90T"
+            "value": "Ein sanftes Vibrieren am Handgelenk, wenn du zu lange gesessen hast – ein Anstoß, aufzustehen und dich zu bewegen. Aus der Bewegung des Straps bei jeder Verlaufssynchronisierung abgeleitet, hinkt es der Echtzeit also ein bis zwei Syncs hinterher."
           }
         },
         "es" : {
@@ -145521,67 +145469,12 @@
         }
       }
     },
-    "Raw SpO₂" : {
-
-    },
-    "Re-anchors every baseline that feeds Charge to your recent nights. No stored day is deleted." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verankert jede Basislinie, die in die Ladung einfließt, neu an deinen letzten Nächten. Kein gespeicherter Tag wird gelöscht."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vuelve a anclar todas las líneas base que alimentan la Carga a tus noches recientes. No se elimina ningún día almacenado."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Réancre chaque ligne de base qui alimente la Charge sur vos nuits récentes. Aucun jour enregistré n'est supprimé."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Riancora alle tue notti recenti ogni linea di base che alimenta la carica. Nessun giorno memorizzato viene eliminato."
-          }
-        },
-        "pt-PT": {
+    "Restorative": {
+      "localizations": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aviso de stress em repouso (experimental)"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Подсказка о стрессе в покое (экспериментально)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "静息压力提醒（实验性）"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將所有為能量提供資料的基線重新錨定到你近期的夜晚。不會刪除任何已儲存的日期。"
-          }
-        }
-      }
-    },
-    "Re-label as" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neu einordnen als"
+            "value": "Erholsam"
           }
         },
         "es" : {
@@ -214884,6 +214777,160 @@
           "stringUnit": {
             "state": "translated",
             "value": "Образ жизни"
+          }
+        }
+      }
+    },
+    "Power saving mode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energiesparmodus"
+          }
+        }
+      }
+    },
+    "Pause HRV capture": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HFV-Erfassung pausieren"
+          }
+        }
+      }
+    },
+    "Kick in at (strap battery)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiv ab (Band-Akku)"
+          }
+        }
+      }
+    },
+    "Slows background strap-sync (every 45 min instead of 15) while your strap's battery is low. No data loss — the strap banks everything, so sync just batches into larger, less frequent pulls.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlangsamt die Hintergrund-Synchronisierung des Sensors (alle 45 statt 15 Minuten), wenn der Akku deines Bandes niedrig ist. Kein Datenverlust – das Band speichert alles, die Synchronisierung erfolgt nur in größeren, selteneren Schüben."
+          }
+        }
+      }
+    },
+    "While your strap's battery is low, stop the always-on background HRV stream — the biggest continuous drain on the strap. A Live screen still shows heart rate, and it re-arms automatically once the strap is charged.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn der Akku deines Bandes niedrig ist, wird der dauerhafte HFV-Hintergrundstream gestoppt – der größte Dauerverbraucher am Band. Ein Live-Bildschirm zeigt weiterhin die Herzfrequenz an, und er wird automatisch reaktiviert, sobald das Band geladen ist."
+          }
+        }
+      }
+    },
+    "Coupled view": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusammengefasste Ansicht"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vista combinada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vue combinée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vista combinata"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vista combinada"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Совмещённый вид"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "组合视图"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "組合檢視"
+          }
+        }
+      }
+    },
+    "Recovery, strain and sleep in one glance": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erholung, Anstrengung und Schlaf auf einen Blick"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recuperación, esfuerzo y sueño de un vistazo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Récupération, effort et sommeil en un coup d'œil"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recupero, sforzo e sonno in un colpo d'occhio"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recuperação, esforço e sono num relance"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановление, нагрузка и сон одним взглядом"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复、强度和睡眠一目了然"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復、強度和睡眠一目了然"
           }
         }
       }
