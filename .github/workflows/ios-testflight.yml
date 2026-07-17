@@ -14,72 +14,6 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Comment out duplicate code in LiveView.swift
-        run: |
-          # Create a Python script to comment out duplicate declarations
-          cat > /tmp/comment_duplicates.py << 'EOF'
-          import re
-          
-          file_path = "Strand/Screens/LiveView.swift"
-          
-          with open(file_path, 'r') as f:
-              content = f.read()
-          
-          # List of duplicate function/variable names to comment out
-          duplicates = [
-              'rrStrip',
-              'liveProofMetric',
-              'rrBarHeight',
-              'rollingRMSSD',
-              'rrSummary',
-              'signalTrustSummary',
-              'connectionModeDetail',
-              'sessionConsole',
-              'sessionPrompt',
-              'sessionActions',
-              'signalTrustRail',
-              'signalTiles',
-              'batteryTint',
-              'lastSyncLabel',
-              'syncDetail'
-          ]
-          
-          # Track which declarations we've seen
-          seen = set()
-          lines = content.split('\n')
-          result = []
-          
-          for line in lines:
-              # Check if this line contains a declaration
-              is_duplicate = False
-              for dup in duplicates:
-                  # Match patterns like "private var rrStrip:" or "private func liveProofMetric("
-                  if re.search(rf'private (var|func) {re.escape(dup)}', line):
-                      if dup in seen:
-                          is_duplicate = True
-                          break
-                      seen.add(dup)
-              
-              if is_duplicate:
-                  result.append('// ' + line if not line.strip().startswith('//') else line)
-              else:
-                  result.append(line)
-          
-          with open(file_path, 'w') as f:
-              f.write('\n'.join(result))
-          
-          print("Commented out duplicate declarations")
-          EOF
-          
-          python3 /tmp/comment_duplicates.py
-
-      - name: Commit changes
-        run: |
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
-          git add Strand/Screens/LiveView.swift
-          git commit -m "Comment out duplicate code in LiveView.swift for TestFlight build" || echo "No changes to commit"
-
       - name: Install XcodeGen
         run: brew install xcodegen
 
@@ -124,6 +58,8 @@ jobs:
             <string>app-store</string>
             <key>teamID</key>
             <string>${DEVELOPER_TEAM}</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
             <key>uploadBitcode</key>
             <false/>
             <key>uploadSymbols</key>

@@ -185,7 +185,7 @@ $ErrorCatalog = @(
         Pattern = "export.*failed|EXPORT FAILED"
         Description = "IPA export failed"
         Fix = {
-            Write-Fix "Regenerating exportOptions.plist with current Team ID..."
+            Write-Fix "Regenerating exportOptions.plist with current Team ID and automatic signing..."
             $plist = @"
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -195,6 +195,8 @@ $ErrorCatalog = @(
     <string>app-store</string>
     <key>teamID</key>
     <string>$TeamId</string>
+    <key>signingStyle</key>
+    <string>automatic</string>
     <key>uploadBitcode</key>
     <false/>
     <key>uploadSymbols</key>
@@ -211,49 +213,43 @@ $ErrorCatalog = @(
         }
     },
     @{
-        Pattern = "altool.*authentication|altool.*unauthorized|401|403"
+        Pattern = "altool.*authentication|altool.*unauthorized|401|403|Apple Account or password was entered incorrectly"
         Description = "App Store Connect authentication failed"
         Fix = {
             Write-Fix "Checking keychain for stored credentials..."
-            $result = & security find-generic-password -s $KeychainItem 2>&1
+            # altool's --store-password-in-keychain-item creates items with NULL svce field
+            # that 'security find-generic-password -s' cannot match. Always use -a (account) too.
+            $result = & security find-generic-password -s $KeychainItem -a $AppleId 2>&1
             if ($LASTEXITCODE -ne 0) {
-                Write-Warn "Keychain item '$KeychainItem' not found."
-                Write-Warn "Store it with: xcrun altool --store-password-in-keychain-item --item `"$KeychainItem`" -u `"$AppleId`" -p `"your-app-specific-password`""
+                Write-Warn "Keychain item '$KeychainItem' for account '$AppleId' not found."
+                Write-Warn "Store it with:"
+                Write-Warn "  security add-generic-password -s '$KeychainItem' -a '$AppleId' -w 'your-app-specific-password'"
+                Write-Warn "Generate an app-specific password at: https://appleid.apple.com > Sign-In & Security > App-Specific Passwords"
                 throw "Authentication credential not found in keychain"
             }
+            # Credential exists but auth failed — password may be expired/revoked
+            Write-Warn "Credential exists in keychain but Apple rejected it (401)."
+            Write-Warn "The app-specific password may have been revoked or expired."
+            Write-Warn "Generate a new one at: https://appleid.apple.com > Sign-In & Security > App-Specific Passwords"
+            Write-Warn "Then update keychain:"
+            Write-Warn "  security delete-generic-password -s '$KeychainItem' -a '$AppleId'"
+            Write-Warn "  security add-generic-password -s '$KeychainItem' -a '$AppleId' -w 'new-password'"
+            throw "App-specific password rejected by Apple (expired or revoked)"
         }
     },
     @{
-        Pattern = "duplicate.*declaration|redefinition of.*in LiveView"
-        Description = "Duplicate code in LiveView.swift"
+        Pattern = "expected declaration|extraneous.*at top level.*LiveView"
+        Description = "Broken LiveView.swift from incorrect duplicate commenting"
         Fix = {
-            Write-Fix "Commenting out duplicate declarations in LiveView.swift..."
+            Write-Fix "Restoring LiveView.swift from git (previous duplicate-commenting script broke it)..."
             $liveView = Join-Path $ProjectDir "Strand/Screens/LiveView.swift"
             if (Test-Path $liveView) {
-                $duplicates = @('rrStrip','liveProofMetric','rrBarHeight','rollingRMSSD','rrSummary','signalTrustSummary','connectionModeDetail','sessionConsole','sessionPrompt','sessionActions','signalTrustRail','signalTiles','batteryTint','lastSyncLabel','syncDetail')
-                $content = Get-Content $liveView -Raw
-                $lines = $content -split "`n"
-                $seen = @{}
-                $result = @()
-                foreach ($line in $lines) {
-                    $isDup = $false
-                    foreach ($dup in $duplicates) {
-                        if ($line -match "private (var|func) $dup" -and $seen.ContainsKey($dup)) {
-                            $isDup = $true
-                            break
-                        }
-                        if ($line -match "private (var|func) $dup") {
-                            $seen[$dup] = $true
-                        }
-                    }
-                    if ($isDup -and $line.Trim() -notmatch "^//") {
-                        $result += "// $line"
-                    } else {
-                        $result += $line
-                    }
+                & git checkout -- $liveView 2>&1
+                if ($LASTEXITCODE -eq 0) {
+                    Write-Fix "LiveView.swift restored from git"
+                } else {
+                    Write-Warn "Could not restore LiveView.swift from git. Manual fix needed."
                 }
-                Set-Content $liveView -Value ($result -join "`n")
-                Write-Fix "Duplicate declarations commented out"
             }
         }
     }
@@ -382,12 +378,22 @@ function Invoke-Preflight {
     }
 
     # Check keychain credential for upload
-    $keychainCheck = & security find-generic-password -s $KeychainItem 2>&1
+    # Use -a (account) in addition to -s (service) because altool's --store-password-in-keychain-item
+    # creates items with NULL svce field that -s alone cannot match.
+    $keychainCheck = & security find-generic-password -s $KeychainItem -a $AppleId 2>&1
     if ($LASTEXITCODE -eq 0) {
-        Write-Ok "Keychain credential '$KeychainItem' found"
+        Write-Ok "Keychain credential '$KeychainItem' (account: $AppleId) found"
     } else {
-        Write-Warn "Keychain credential '$KeychainItem' not found. Upload step may fail."
-        Write-Warn "Store with: xcrun altool --store-password-in-keychain-item --item `"$KeychainItem`" -u `"$AppleId`" -p `"your-password`""
+        # Fallback: try by account only (for altool-stored items with NULL svce)
+        $keychainCheck2 = & security find-generic-password -a $AppleId 2>&1
+        if ($LASTEXITCODE -eq 0) {
+            Write-Ok "Keychain credential found for account '$AppleId' (altool-style item)"
+        } else {
+            Write-Warn "Keychain credential '$KeychainItem' not found. Upload step will fail."
+            Write-Warn "Store it with:"
+            Write-Warn "  security add-generic-password -s '$KeychainItem' -a '$AppleId' -w 'your-app-specific-password'"
+            Write-Warn "Generate one at: https://appleid.apple.com > Sign-In & Security > App-Specific Passwords"
+        }
     }
 
     return $true
@@ -448,6 +454,8 @@ function Invoke-ExportIpa {
     <string>app-store</string>
     <key>teamID</key>
     <string>$TeamId</string>
+    <key>signingStyle</key>
+    <string>automatic</string>
     <key>uploadBitcode</key>
     <false/>
     <key>uploadSymbols</key>
@@ -458,6 +466,13 @@ function Invoke-ExportIpa {
 </plist>
 "@
         Set-Content -Path $plistPath -Value $plist -NoNewline
+    }
+
+    # Verify archive exists before exporting
+    if (-not (Test-Path $ArchivePath)) {
+        Write-Err "Archive not found at $ArchivePath — archive stage must succeed first"
+        $script:StageExitCode = 1
+        return "Archive not found"
     }
 
     # Clean export directory
@@ -479,9 +494,23 @@ function Invoke-UploadTestFlight {
         return "No IPA found"
     }
 
-    Write-Step "Uploading: $($ipaFile.FullName)"
+    $sizeMB = [math]::Round($ipaFile.Length / 1MB, 1)
+    Write-Step "Uploading: $($ipaFile.FullName) ($sizeMB MB)"
 
-    $result = & xcrun altool --upload-app --type ios --file $ipaFile.FullName -u $AppleId -p "@keychain:$KeychainItem" --show-progress 2>&1
+    # Verify keychain credential exists before attempting upload
+    $credCheck = & security find-generic-password -s $KeychainItem -a $AppleId 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        # Fallback: try by account only (for altool-stored items with NULL svce)
+        $credCheck2 = & security find-generic-password -a $AppleId 2>&1
+        if ($LASTEXITCODE -ne 0) {
+            Write-Err "Keychain credential '$KeychainItem' for '$AppleId' not found."
+            Write-Warn "Store with: security add-generic-password -s '$KeychainItem' -a '$AppleId' -w 'your-app-specific-password'"
+            $script:StageExitCode = 1
+            return "No keychain credential"
+        }
+    }
+
+    $result = & xcrun altool --upload-app --type ios --file $ipaFile.FullName -u $AppleId -p "@keychain:$KeychainItem" 2>&1
     $script:StageExitCode = $LASTEXITCODE
     return $result
 }
