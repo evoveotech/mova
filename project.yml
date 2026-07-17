@@ -120,6 +120,9 @@ targets:
         # re-sign), so this matters only for a SIGNED/sandboxed build (where the sandbox
         # otherwise blocks the Coach's request — #128). Data path stays network-free.
         com.apple.security.network.client: true
+        # Local Wi-Fi sync server (LanSyncServer): lets the iPhone push a .noopbak snapshot to the Mac
+        # over the local network. The sandbox blocks inbound connections without this entitlement.
+        com.apple.security.network.server: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.evoveo.noop.staging
