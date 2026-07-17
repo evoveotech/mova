@@ -11328,7 +11328,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld / %lld 次次訓練"
+            "value": "%lld / %lld 次訓練"
           }
         }
       }
@@ -11950,7 +11950,25 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld измерени%2$@ · ваши собственные записи"
+            "value": "%lld lectura%@ · tus propias entradas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld lecture%2$@ · vos propres entrées"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld lettura%2$@ · le tue voci"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%lld leitura%@ · as tuas próprias entradas"
           }
         },
         "ru": {
@@ -12432,7 +12450,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "%lld leituras · os teus próprias entradas"
+            "value": "%lld leituras · as tuas próprias entradas"
           }
         },
         "ru": {
@@ -12903,7 +12921,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 次次訓練"
+            "value": "%lld 次訓練"
           }
         }
       }
@@ -13013,7 +13031,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 次次訓練 · %@"
+            "value": "%lld 次訓練 · %@"
           }
         }
       }
@@ -13071,7 +13089,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 次次訓練 · 稀疏，已放寬至 %@"
+            "value": "%lld 次訓練 · 稀疏，已放寬至 %@"
           }
         }
       }
@@ -17448,14 +17466,8 @@
         },
         "ru": {
           "stringUnit": {
-            "state": "translated",
-            "value": "1 показание · ваши собственные записи"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 показание · ваши собственные записи"
+            "state": "needs_review",
+            "value": "1 leitura · as tuas próprias entradas"
           }
         },
         "ru": {
@@ -172531,20 +172543,8 @@
         },
         "pt-PT": {
           "stringUnit": {
-            "state": "translated",
-            "value": "A média acima foi editada. O gráfico, as zonas e o Esforço mantêm-se da sessão registada."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Линия показывает оценку 0–3 для каждого часа бодрствования, в сравнении с вашими спокойными часами сегодня. Полоса ниже делит день на время спокойствия, умеренного и высокого стресса."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Линия показывает оценку 0–3 для каждого часа бодрствования, в сравнении с вашими спокойными часами сегодня. Полоса ниже делит день на время спокойствия, умеренного и высокого стресса."
+            "state": "needs_review",
+            "value": "A linha é o indicador de 0–3 de cada hora acordada, pontuado em relação às tuas próprias horas de calma de hoje. A barra abaixo divide o teu dia em tempo de stress baixo, moderado e alto."
           }
         },
         "ru": {
