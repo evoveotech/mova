@@ -1735,6 +1735,26 @@ struct SettingsView: View {
                 }
                 .buttonStyle(LiquidPressStyle())
                 .accessibilityLabel("Open Backup and Sync to a folder")
+
+                // Local Wi-Fi Sync: push phone data to the Mac over the local network.
+                NavigationLink {
+                    LanSyncView()
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "wifi")
+                            .accessibilityHidden(true)
+                        Text("Local Wi-Fi Sync…")
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(StrandFont.caption)
+                            .foregroundStyle(StrandPalette.textTertiary)
+                            .accessibilityHidden(true)
+                    }
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.accent)
+                }
+                .buttonStyle(LiquidPressStyle())
+                .accessibilityLabel("Open Local Wi-Fi Sync")
             }
         }
     }
