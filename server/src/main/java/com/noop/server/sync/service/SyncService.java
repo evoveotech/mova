@@ -1,10 +1,13 @@
 package com.noop.server.sync.service;
 
+import com.noop.server.admin.service.KpiService;
 import com.noop.server.common.SecurityUtils;
 import com.noop.server.sync.dto.*;
 import com.noop.server.sync.metrics.SyncMetrics;
 import com.noop.server.sync.registry.TableRegistry;
 import com.noop.server.sync.registry.TableRegistry.TableDescriptor;
+import com.noop.server.sync.registry.TableValidator;
+import com.noop.server.sync.service.QuotaService.QuotaExceededException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -20,6 +23,9 @@ public class SyncService {
     private final JdbcTemplate jdbc;
     private final TableRegistry registry;
     private final SyncMetrics metrics;
+    private final TableValidator validator;
+    private final KpiService kpiService;
+    private final QuotaService quotaService;
 
     private static final int MAX_BATCH = 5000;
 
@@ -35,6 +41,10 @@ public class SyncService {
                     "Batch too large: " + req.rows().size() + " > " + MAX_BATCH);
         }
 
+        validator.validate(req.table(), desc, req.rows());
+
+        quotaService.checkQuota(userId, req.rows().size());
+
         String sql = buildUpsertSql(desc);
         List<Object[]> batchArgs = req.rows().stream()
                 .map(row -> buildArgs(desc, userId, row))
@@ -46,6 +56,7 @@ public class SyncService {
         int total = Arrays.stream(results).sum();
 
         metrics.recordUpload(req.table(), total, duration);
+        kpiService.recordSyncActivity(userId, "UPLOAD", req.table(), total, true, null, duration / 1_000_000);
 
         // ON CONFLICT DO UPDATE returns 1 for both insert and update;
         // we can't distinguish without RETURNING, so report total affected.
@@ -75,6 +86,7 @@ public class SyncService {
                 .orElse(since);
 
         metrics.recordPull(tableName, rows.size(), duration);
+        kpiService.recordSyncActivity(userId, "PULL", tableName, rows.size(), true, null, duration / 1_000_000);
 
         return new SyncPullResponse(tableName, since, upTo, rows, hasMore);
     }

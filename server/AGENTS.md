@@ -18,8 +18,9 @@ docker start noop-pg
 
 # Start the server (port 8080)
 cd server
-$env:ADMIN_BOOTSTRAP_EMAIL="admin@noop.app"
-$env:ADMIN_BOOTSTRAP_PASSWORD="admin123"
+$env:ADMIN_BOOTSTRAP_EMAIL="<your-admin-email>"
+$env:ADMIN_BOOTSTRAP_PASSWORD="<your-strong-password>"
+$env:JWT_SECRET="<your-256-bit-secret>"
 $env:FLYWAY_VALIDATE="false"   # only needed if migrations were edited after initial run
 mvn spring-boot:run
 
@@ -28,9 +29,9 @@ mvn compile
 ```
 
 ## Admin Accounts
-- **Bootstrap super-admin**: `admin@noop.app` / `admin123` (created on startup via env vars)
-- **Test admin (owner)**: `hardik.mangukiya.003@gmail.com` / `Test@123` (SUPER_ADMIN)
+- **Bootstrap super-admin**: created on startup via `ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PASSWORD` env vars
 - Additional admins can be created from the dashboard's "Admins" tab or via `POST /api/v1/admin/manage`
+- **Do not commit credentials to the repository.** Set them via environment variables only.
 
 ## Roles
 - `SUPER_ADMIN` — full access (create admins, delete users, everything)
@@ -86,12 +87,35 @@ All 27 syncable tables match. V4 migration fixed:
 - **Audit**: `AuditLogService` with async + sync logging, `REQUIRES_NEW` propagation, DELETE-only trigger on `audit_log` table for tamper-evidence
 - **N+1 fix**: Materialized views `user_data_stats` and `global_table_stats` replace per-user-per-table COUNT queries
 - **Sync**: Generic batch-upsert via `TableRegistry` (no per-table entity classes) — `POST /api/v1/sync/upload`, `GET /api/v1/sync/pull`
+- **RBAC**: `@PreAuthorize` on all admin endpoints with 4 roles (SUPER_ADMIN, COMPLIANCE_OFFICER, SUPPORT_AGENT, READ_ONLY_AUDITOR)
+- **KPIs**: `KpiService` computing DAU/MAU, signups, sync success rate, storage growth (V6 migration)
+- **Quotas**: `QuotaService` enforcing per-user row limits before uploads (V7 migration)
+- **Anomaly Detection**: `AnomalyDetectionService` with scheduled checks for sync failures, upload volume, quota breaches, signup spikes (V8 migration)
+- **Compliance**: `ComplianceReportService` generating GDPR/HIPAA/SOC2/CCPA reports + audit log CSV export
+- **Observability**: `RequestTracingFilter` with MDC, structured JSON logging (logback-spring.xml), `AdminMetrics` custom Micrometer counters
+- **API Docs**: Swagger UI at `/swagger-ui.html`, OpenAPI JSON at `/v3/api-docs`
 
-## Remaining Phases
-- Phase 3: RBAC enforcement (`@PreAuthorize` on endpoints based on role)
-- Phase 4: Operational KPIs (DAU/MAU, signups, sync success, storage growth) + per-user quotas
-- Phase 5: Anomaly detection + alerting
-- Phase 6: Compliance reports (GDPR/HIPAA/SOC2/CCPA) + audit log CSV export
+## Completed Milestones
+- **M0**: Critical Security Hardening — CORS, HSTS, CSP headers, BCrypt, tamper-evident audit log
+- **M1**: RBAC Enforcement — `@PreAuthorize` on all admin endpoints, 24 integration tests
+- **M2**: Operational KPIs — DAU/MAU, signups, sync success, storage growth (V6 migration)
+- **M3**: Per-user Storage Quotas — `QuotaService` with row-count enforcement (V7 migration)
+- **M4**: Anomaly Detection + Alerting — scheduled detection, alert log, admin endpoints (V8 migration)
+- **M5**: Compliance Reports — GDPR/HIPAA/SOC2/CCPA + audit log CSV export
+- **M6**: API Documentation — springdoc-openapi with Swagger UI
+- **M7**: Observability — request tracing, structured logging, custom admin metrics
+- **M8**: CI/CD Pipeline — GitHub Actions with PostgreSQL service, Docker push to GHCR
+- **M9**: Docker Deployment Hardening — non-root user, health checks, JVM tuning, docker-compose.yml
+
+## Database Migrations
+- `V1__init_schema.sql` — base schema (27 syncable tables + user_account + auth tables)
+- `V2__oauth_connections.sql` — OAuth connections
+- `V3__admin_rbac_audit.sql` — admin_account, admin_role, admin_role_assignment, audit_log, user status columns, materialized views
+- `V4__schema_parity_and_user_status.sql` — rr_interval.seq, oura_raw table, user status indexes
+- `V5__admin_roles.sql` — admin role assignment table
+- `V6__operational_kpis.sql` — daily_user_activity, sync_operation_log, materialized views for KPIs
+- `V7__user_quotas.sql` — user_quota table with per-user row limits
+- `V8__anomaly_alerts.sql` — alert_log table for anomaly detection
 
 ## Dashboard Charts (Phase 8)
 The user modal in `dashboard.html` has a "📊 Charts" tab (first tab) that shows visualizations mirroring the mobile app:

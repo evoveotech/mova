@@ -71,4 +71,15 @@ public class JwtService {
     public boolean isAccessToken(String token) {
         return "access".equals(parseToken(token).get("type", String.class));
     }
+
+    public String generatePasswordResetToken(UUID userId) {
+        Instant now = Instant.now();
+        return Jwts.builder()
+                .subject(userId.toString())
+                .claim("type", "password_reset")
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plus(Duration.ofMinutes(15))))
+                .signWith(key)
+                .compact();
+    }
 }

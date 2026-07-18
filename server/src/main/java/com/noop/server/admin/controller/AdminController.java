@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,6 +23,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/admin")
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('SUPER_ADMIN','COMPLIANCE_OFFICER','SUPPORT_AGENT','READ_ONLY_AUDITOR')")
 public class AdminController {
 
     private final AdminService adminService;
@@ -104,6 +106,7 @@ public class AdminController {
     // == Audit log viewer ==
 
     @GetMapping("/audit")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','COMPLIANCE_OFFICER','READ_ONLY_AUDITOR')")
     public ResponseEntity<Page<AuditLogEntry>> getAuditLog(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size,

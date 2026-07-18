@@ -7,7 +7,9 @@ import com.noop.server.auth.entity.UserAccount;
 import com.noop.server.auth.repository.OAuthConnectionRepository;
 import com.noop.server.auth.repository.RefreshTokenRepository;
 import com.noop.server.auth.repository.UserAccountRepository;
+import com.noop.server.common.SecurityUtils;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +22,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AuthService {
 
     private final UserAccountRepository userRepo;
@@ -27,6 +30,7 @@ public class AuthService {
     private final RefreshTokenRepository refreshRepo;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final OAuthTokenVerifier oauthTokenVerifier;
 
     @Transactional
     public AuthResponse register(RegisterRequest req) {
@@ -56,11 +60,10 @@ public class AuthService {
 
     @Transactional
     public AuthResponse oauthLogin(OAuthLoginRequest req) {
-        // Verify the provider ID token (delegates to OAuth2VerificationService)
-        // For now we trust the provider_user_id extracted by the caller.
-        // In production, OAuth2TokenVerifier verifies the JWT against Google/Apple keys.
-        String providerUserId = req.idToken(); // placeholder — replaced by verifier
+        OAuthTokenVerifier.VerifiedToken verified = oauthTokenVerifier.verify(req.provider(), req.idToken());
+        String providerUserId = verified.providerUserId();
         String provider = req.provider();
+        String email = verified.email() != null ? verified.email() : req.email();
 
         Optional<OAuthConnection> existing = oauthRepo
                 .findByProviderAndProviderUserId(provider, providerUserId);
@@ -69,12 +72,11 @@ public class AuthService {
             user = userRepo.findById(existing.get().getUserId())
                     .orElseThrow(() -> new IllegalStateException("OAuth connection references missing user"));
         } else {
-            if (userRepo.existsByEmail(req.email())) {
-                // Link OAuth to existing account
-                user = userRepo.findByEmail(req.email()).orElseThrow();
+            if (email != null && !email.isBlank() && userRepo.existsByEmail(email)) {
+                user = userRepo.findByEmail(email).orElseThrow();
             } else {
                 user = UserAccount.builder()
-                        .email(req.email())
+                        .email(email != null && !email.isBlank() ? email : provider + ":" + providerUserId)
                         .displayName(null)
                         .build();
                 user = userRepo.save(user);
@@ -102,6 +104,55 @@ public class AuthService {
         UserAccount user = userRepo.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         return issueTokens(user);
+    }
+
+    @Transactional
+    public void logout(String refreshToken) {
+        String tokenHash = sha256(refreshToken);
+        refreshRepo.findByTokenHash(tokenHash)
+                .ifPresent(token -> {
+                    token.setRevoked(true);
+                    refreshRepo.save(token);
+                });
+    }
+
+    @Transactional
+    public void changePassword(ChangePasswordRequest req) {
+        UUID userId = SecurityUtils.currentUserId();
+        UserAccount user = userRepo.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        if (user.getPasswordHash() == null) {
+            throw new IllegalArgumentException("Account uses OAuth login; no password set");
+        }
+        if (!passwordEncoder.matches(req.currentPassword(), user.getPasswordHash())) {
+            throw new IllegalArgumentException("Current password is incorrect");
+        }
+        user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
+        userRepo.save(user);
+        refreshRepo.deleteByUserId(userId);
+    }
+
+    public String forgotPassword(ForgotPasswordRequest req) {
+        Optional<UserAccount> userOpt = userRepo.findByEmail(req.email());
+        if (userOpt.isEmpty()) return null;
+        UserAccount user = userOpt.get();
+        if ("DELETED".equals(user.getStatus())) return null;
+        String resetToken = jwtService.generatePasswordResetToken(user.getId());
+        log.info("Password reset token generated for user {}", user.getEmail());
+        return resetToken;
+    }
+
+    @Transactional
+    public void resetPassword(ResetPasswordRequest req) {
+        UUID userId = jwtService.extractUserId(req.resetToken());
+        UserAccount user = userRepo.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        if ("DELETED".equals(user.getStatus())) {
+            throw new IllegalArgumentException("Account is deleted");
+        }
+        user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
+        userRepo.save(user);
+        refreshRepo.deleteByUserId(userId);
     }
 
     private AuthResponse issueTokens(UserAccount user) {

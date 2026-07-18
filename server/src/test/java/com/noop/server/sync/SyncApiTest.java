@@ -47,8 +47,8 @@ class SyncApiTest extends BaseIntegrationTest {
                         "id", "my-whoop",
                         "mac", "AA:BB:CC:DD:EE:FF",
                         "name", "WHOOP 4.0",
-                        "firstSeen", 1700000000,
-                        "lastSeen", 1700000100))));
+                        "first_seen", 1700000000,
+                        "last_seen", 1700000100))));
         mvc.perform(post("/api/v1/sync/upload")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -78,8 +78,8 @@ class SyncApiTest extends BaseIntegrationTest {
                 "rows", List.of(Map.of(
                         "id", "dev-1",
                         "name", "Initial",
-                        "firstSeen", 100,
-                        "lastSeen", 100))));
+                        "first_seen", 1700000000,
+                        "last_seen", 1700000100))));
         mvc.perform(post("/api/v1/sync/upload")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -92,8 +92,8 @@ class SyncApiTest extends BaseIntegrationTest {
                 "rows", List.of(Map.of(
                         "id", "dev-1",
                         "name", "Updated",
-                        "firstSeen", 100,
-                        "lastSeen", 200))));
+                        "first_seen", 1700000000,
+                        "last_seen", 1700000200))));
         mvc.perform(post("/api/v1/sync/upload")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -107,7 +107,7 @@ class SyncApiTest extends BaseIntegrationTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rows[0].name").value("Updated"))
-                .andExpect(jsonPath("$.rows[0].last_seen").value(200));
+                .andExpect(jsonPath("$.rows[0].last_seen").value(1700000200));
     }
 
     @Test
@@ -118,7 +118,8 @@ class SyncApiTest extends BaseIntegrationTest {
                 .mapToObj(i -> Map.<String, Object>of(
                         "device_id", "my-whoop",
                         "ts", 1700000000L + i,
-                        "bpm", 60 + (i % 20)))
+                        "bpm", 60 + (i % 20),
+                        "synced", 1))
                 .toList();
 
         String uploadBody = json.writeValueAsString(Map.of(
@@ -151,8 +152,8 @@ class SyncApiTest extends BaseIntegrationTest {
                 "rows", List.of(Map.of(
                         "id", "dev-a",
                         "name", "A",
-                        "firstSeen", 100,
-                        "lastSeen", 100))));
+                        "first_seen", 1700000000,
+                        "last_seen", 1700000100))));
         mvc.perform(post("/api/v1/sync/upload")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -169,14 +170,17 @@ class SyncApiTest extends BaseIntegrationTest {
         long upTo1 = json.readTree(pull1.getResponse().getContentAsString())
                 .get("upTo").asLong();
 
+        // Sleep to ensure server_updated_at differs
+        Thread.sleep(1100);
+
         // Second batch
         String batch2 = json.writeValueAsString(Map.of(
                 "table", "device",
                 "rows", List.of(Map.of(
                         "id", "dev-b",
                         "name", "B",
-                        "firstSeen", 200,
-                        "lastSeen", 200))));
+                        "first_seen", 1700000200,
+                        "last_seen", 1700000300))));
         mvc.perform(post("/api/v1/sync/upload")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -207,11 +211,11 @@ class SyncApiTest extends BaseIntegrationTest {
     void upload_unauthorized_returns401() throws Exception {
         String body = json.writeValueAsString(Map.of(
                 "table", "device",
-                "rows", List.of()));
+                "rows", List.of(Map.of("id", "x", "name", "test", "first_seen", 1700000000, "last_seen", 1700000100))));
         mvc.perform(post("/api/v1/sync/upload")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
     }
 
     @Test

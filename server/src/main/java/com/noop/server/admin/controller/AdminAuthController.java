@@ -8,6 +8,7 @@ import com.noop.server.common.AdminSecurityUtils;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -23,6 +24,7 @@ public class AdminAuthController {
     }
 
     @GetMapping("/me")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','COMPLIANCE_OFFICER','SUPPORT_AGENT','READ_ONLY_AUDITOR')")
     public ResponseEntity<AdminInfo> me() {
         return ResponseEntity.ok(adminAuthService.getCurrentAdmin(AdminSecurityUtils.currentAdminId()));
     }

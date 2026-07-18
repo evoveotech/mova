@@ -8,14 +8,18 @@ import com.noop.server.admin.entity.AdminAccount;
 import com.noop.server.admin.repository.AdminAccountRepository;
 import com.noop.server.admin.repository.AdminRoleAssignmentRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 @Service
 @RequiredArgsConstructor
@@ -26,8 +30,21 @@ public class AdminAuthService {
     private final PasswordEncoder passwordEncoder;
     private final AdminJwtService adminJwtService;
 
+    @Value("${noop.admin.login-rate-limit-max:5}")
+    private int loginRateLimitMax;
+
+    @Value("${noop.admin.login-rate-limit-window-minutes:5}")
+    private int loginRateLimitWindowMinutes;
+
+    private final ConcurrentMap<String, LoginAttemptTracker> loginAttempts = new ConcurrentHashMap<>();
+
     @Transactional
     public AdminAuthResponse login(AdminLoginRequest req) {
+        String key = req.email().toLowerCase();
+        LoginAttemptTracker tracker = loginAttempts.computeIfAbsent(key, k -> new LoginAttemptTracker(loginRateLimitMax, Duration.ofMinutes(loginRateLimitWindowMinutes)));
+        if (!tracker.tryConsume()) {
+            throw new IllegalArgumentException("Too many login attempts. Try again in " + loginRateLimitWindowMinutes + " minutes.");
+        }
         AdminAccount admin = adminRepo.findByEmail(req.email())
                 .orElseThrow(() -> new IllegalArgumentException("Invalid credentials"));
         if (!"ACTIVE".equals(admin.getStatus())) {
@@ -36,6 +53,7 @@ public class AdminAuthService {
         if (!passwordEncoder.matches(req.password(), admin.getPasswordHash())) {
             throw new IllegalArgumentException("Invalid credentials");
         }
+        tracker.reset();
         admin.setLastLoginAt(Instant.now());
         adminRepo.save(admin);
 
@@ -149,5 +167,37 @@ public class AdminAuthService {
         List<String> roles = roleRepo.findRoleNamesByAdminId(adminId);
         return new AdminAccountInfo(admin.getId(), admin.getEmail(), admin.getDisplayName(),
                 admin.getStatus(), roles, admin.getLastLoginAt(), admin.getCreatedAt());
+    }
+
+    private static class LoginAttemptTracker {
+        private final int maxAttempts;
+        private final Duration window;
+        private int attempts;
+        private Instant windowStart;
+
+        LoginAttemptTracker(int maxAttempts, Duration window) {
+            this.maxAttempts = maxAttempts;
+            this.window = window;
+            this.attempts = 0;
+            this.windowStart = Instant.now();
+        }
+
+        synchronized boolean tryConsume() {
+            Instant now = Instant.now();
+            if (Duration.between(windowStart, now).compareTo(window) >= 0) {
+                attempts = 0;
+                windowStart = now;
+            }
+            if (attempts >= maxAttempts) {
+                return false;
+            }
+            attempts++;
+            return true;
+        }
+
+        synchronized void reset() {
+            attempts = 0;
+            windowStart = Instant.now();
+        }
     }
 }

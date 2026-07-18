@@ -1,0 +1,120 @@
+---
+name: Server CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - "server/**"
+      - ".github/workflows/server-cicd.yml"
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - "server/**"
+      - ".github/workflows/server-cicd.yml"
+
+jobs:
+  test:
+    name: Test & Build
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: noop
+          POSTGRES_USER: noop
+          POSTGRES_PASSWORD: noop
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      JWT_SECRET: ci-test-secret-key-that-is-at-least-256-bits-long-for-HS256
+      ADMIN_BOOTSTRAP_EMAIL: ci-admin@noop.app
+      ADMIN_BOOTSTRAP_PASSWORD: ci-admin-password-123
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Run tests
+        working-directory: server
+        run: mvn test -B
+
+      - name: Generate test report
+        if: always()
+        working-directory: server
+        run: |
+          mkdir -p target/test-results
+          find target/surefire-reports -name "*.txt" -exec cp {} target/test-results/ \;
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: server/target/test-results/
+          retention-days: 7
+
+      - name: Build JAR (skip tests — already ran)
+        working-directory: server
+        run: mvn package -B -DskipTests
+
+      - name: Upload JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: noop-server-jar
+          path: server/target/noop-server-*.jar
+          retention-days: 7
+
+  docker:
+    name: Docker Build & Push
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}/noop-server
+          tags: |
+            type=raw,value=latest
+            type=sha,prefix={{sha}}-
+            type=ref,event=branch
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./server
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

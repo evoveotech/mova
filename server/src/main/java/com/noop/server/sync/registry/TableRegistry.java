@@ -49,10 +49,10 @@ public class TableRegistry {
                 List.of("device_id", "ts", "x", "y", "z", "synced"),
                 List.of("device_id", "ts"));
         register("step_sample",
-                List.of("device_id", "ts", "counter", "activity_class", "synced"),
+                List.of("device_id", "ts", "counter", "activity_class"),
                 List.of("device_id", "ts"));
         register("ppg_hr_sample",
-                List.of("device_id", "ts", "bpm", "conf", "synced"),
+                List.of("device_id", "ts", "bpm", "conf"),
                 List.of("device_id", "ts"));
         register("sleep_state_sample",
                 List.of("device_id", "ts", "state"),
@@ -127,6 +127,11 @@ public class TableRegistry {
         register("dismissed_sleep",
                 List.of("device_id", "start_ts", "end_ts"),
                 List.of("device_id", "start_ts"));
+
+        // PPG waveform (iOS v27 — WHOOP 5.0 v26 optical buffer)
+        register("ppg_waveform_sample",
+                List.of("device_id", "ts", "samples"),
+                List.of("device_id", "ts"));
 
         // Oura ring raw import (Swift-only — iOS users)
         register("oura_raw",

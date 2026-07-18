@@ -4,30 +4,24 @@ import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabas
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
- * Base class for integration tests using a real PostgreSQL container.
+ * Base class for integration tests using a real PostgreSQL instance.
  * Ensures all native SQL (ON CONFLICT, gen_random_uuid, extract(epoch...))
  * works exactly as in production.
+ *
+ * Uses a local PostgreSQL instance (e.g., via Docker: docker run -d --name noop-test-pg
+ * -e POSTGRES_DB=noop -e POSTGRES_USER=noop -e POSTGRES_PASSWORD=noop -p 5432:5432 postgres:16)
  */
-@Testcontainers
 @SpringBootTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 public abstract class BaseIntegrationTest {
 
-    @Container
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine")
-            .withDatabaseName("noop_test")
-            .withUsername("test")
-            .withPassword("test");
-
     @DynamicPropertySource
     static void configureProps(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
+        registry.add("spring.datasource.url",
+                () -> "jdbc:postgresql://localhost:5432/noop");
+        registry.add("spring.datasource.username", () -> "noop");
+        registry.add("spring.datasource.password", () -> "noop");
     }
 }

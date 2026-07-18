@@ -155,3 +155,38 @@ is tested against the actual database engine.
 - Every data table is isolated by `user_id` (FK → `user_account` with `ON DELETE CASCADE`)
 - CORS enabled for all origins (tighten for production)
 - TLS should be terminated at the reverse proxy (nginx, Caddy, etc.)
+
+## API documentation
+
+Interactive API docs are available via Swagger UI when the server is running:
+
+- **Swagger UI:** `http://localhost:8080/swagger-ui.html`
+- **OpenAPI JSON:** `http://localhost:8080/v3/api-docs`
+
+All endpoints under `/api/v1/**` are documented with request/response schemas,
+security schemes (JWT Bearer), and role-based access requirements.
+
+## Operational Endpoints
+
+### KPIs
+- `GET /api/v1/admin/kpis?days=30` — DAU, MAU, signups, sync success rate, storage growth
+
+### Alerts (Anomaly Detection)
+- `GET /api/v1/admin/alerts?page=0&size=50` — paginated alerts (all roles)
+- `GET /api/v1/admin/alerts/unacknowledged?limit=50` — unacknowledged alerts (all roles)
+- `POST /api/v1/admin/alerts/{id}/acknowledge` — acknowledge alert (SUPER_ADMIN, COMPLIANCE_OFFICER)
+- `POST /api/v1/admin/alerts/detect` — trigger detection on-demand (SUPER_ADMIN)
+
+### Compliance
+- `GET /api/v1/admin/compliance/reports/{framework}?days=30` — GDPR/HIPAA/SOC2/CCPA report (SUPER_ADMIN, COMPLIANCE_OFFICER, READ_ONLY_AUDITOR)
+- `GET /api/v1/admin/compliance/audit-log/export?days=30` — audit log CSV export (SUPER_ADMIN, COMPLIANCE_OFFICER, READ_ONLY_AUDITOR)
+
+### Quotas
+- Enforced automatically on `POST /api/v1/sync/upload` — returns HTTP 413 if exceeded
+- Configurable via `noop.sync.quota-enabled` and `noop.sync.default-quota-rows`
+
+### Observability
+- `GET /actuator/health` — health check (public)
+- `GET /actuator/prometheus` — Prometheus metrics (public)
+- `GET /actuator/metrics` — Micrometer metrics (public)
+- Every response includes `X-Request-Id` header for log correlation
