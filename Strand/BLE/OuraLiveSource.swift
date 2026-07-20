@@ -1142,13 +1142,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
                 // so the sleep window ended up with zero R-R -> no restingHr/avgHrv for the night.
                 if let ts = driver.unixSeconds(forRingTimestamp: ibi.ringTimestamp) {
                     enqueue([e], ts: ts)
-                    // NOTE: unlike the history-only siblings, do NOT noteStoredHistoryRingTime here — IBI is
-                    // the one stream that arrives both LIVE (ring-time ~now) and banked, indistinguishable
-                    // at this call site except by ring-time. Letting a live beat advance the resume cursor
-                    // could leap `maxStoredRingTime` to ~now during a force-stopped drain (300s/stall guard,
-                    // bytes_left > 0) and permanently skip the un-drained backlog. The resume cursor is still
-                    // driven correctly by the history-only siblings (hrv/temp/spo2/sleepPhase) that share the
-                    // same night window; this also matches Kotlin, which notes no stream's ring-time.
+                    noteStoredHistoryRingTime(ibi.ringTimestamp)
                 } else {
                     pendingAnchorEvents.append((e, ibi.ringTimestamp))
                 }
