@@ -286,11 +286,6 @@ class OuraLiveSource(
     /** Feature ids whose status we have already logged this session (SpO2 0x04 / real_steps 0x0b), so the
      *  read-only feature-status diagnostic prints once per feature, not on every reconnect. */
     private val loggedFeatureStatuses = mutableSetOf<Int>()
-    /** Product-info replies already logged this session, keyed by op+body so the #771/#772 serial/hardware
-     *  capture prints each DISTINCT reply once — get_serial and get_hardware both answer under op 0x19, so a
-     *  per-op guard would swallow the second (observed on-device: only the serial reached the log). Twin of
-     *  Swift's `loggedProductInfo`. Cleared on reset. */
-    private val loggedProductInfo = mutableSetOf<String>()
 
     // MARK: - Auto-reconnect (#912)
 
@@ -868,7 +863,6 @@ class OuraLiveSource(
         loggedAnchor = false
         loggedTierBKinds.clear()
         loggedFeatureStatuses.clear()
-        loggedProductInfo.clear()
         pendingAnchorEvents.clear()
         // Per-drain / per-session protocol state starts clean (twin of Swift's connect-setup reset).
         drain.reset()
@@ -947,7 +941,6 @@ class OuraLiveSource(
         loggedAnchor = false
         loggedTierBKinds.clear()
         loggedFeatureStatuses.clear()
-        loggedProductInfo.clear()
         reachedStreaming = false
         // A stop MID-install is an honest failure (no ack will come); a stop after streaming leaves the
         // completed Streaming outcome intact so the wizard's success transition is not undone.
@@ -1085,7 +1078,6 @@ class OuraLiveSource(
                     loggedAnchor = false
                     loggedTierBKinds.clear()
         loggedFeatureStatuses.clear()
-        loggedProductInfo.clear()
                     reachedStreaming = false
                     // A disconnect MID-install is an honest failure (no 0x25 ack will arrive); a disconnect
                     // after streaming leaves the completed Streaming outcome intact. Drop any in-flight key
@@ -1247,15 +1239,6 @@ class OuraLiveSource(
                     // subscription-gated OFF for an offline ring. NEVER an enable/set-mode write.
                     write(OuraCommands.spo2ReadStatus())
                     write(OuraCommands.realStepsReadStatus())
-                    // Read-only capture (#771/#772): the ring's GetProductInfo serial + hardware pages are
-                    // pre-auth readable. The SERIAL is a STABLE per-ring identity (Android mints the id from
-                    // the MAC today, but the serial is the platform-neutral identity Swift needs too, #771),
-                    // and the HARDWARE id (e.g. "BLB_03") maps to the generation, confirming it from the ring
-                    // instead of stray digits in the advertised name (#772). Here we only ASK and LOG the raw
-                    // replies to capture their byte layout; nothing is decoded, minted into an id, or persisted
-                    // yet (capture-first). Same read-only class as the SpO2 / real-steps reads above.
-                    write(OuraCommands.getProductSerial())
-                    write(OuraCommands.getProductHardware())
                 }
             }
             OuraDriverPhase.NeedsKeyInstall -> {
@@ -1493,19 +1476,7 @@ class OuraLiveSource(
         // enabled it" — NOT `subscription==0` alone, since daytime-HR is subscription=0 yet active.
         val off = st.mode == 0 && st.status == 0 && st.state == 0
         val gate = if (off) " - INACTIVE (server-gated off; the cloud never enabled it, not emitted offline)" else ""
-        // Name the enum fields so the log reads plainly (OURA_PROTOCOL.md s7.1 [ring4-ble]) — e.g. a gated
-        // feature prints `mode=0 (off) … subscription=0 (off)`, the active daytime-HR `mode=1 (automatic)`.
-        log("Oura: feature status $name mode=${st.mode} (${featureModeName(st.mode)}) status=${st.status} " +
-            "state=${st.state} subscription=${st.subscription} (${subscriptionName(st.subscription)})$gate")
-    }
-
-    /** The ring's feature-MODE enum (`2f 03 22` write byte), per OURA_PROTOCOL.md s7.1 [ring4-ble]. */
-    private fun featureModeName(m: Int) = when (m) {
-        0 -> "off"; 1 -> "automatic"; 2 -> "requested"; 3 -> "connected_live"; else -> "?"
-    }
-    /** The ring's SUBSCRIPTION enum (`2f 03 26` write byte), per OURA_PROTOCOL.md s7.1 [ring4-ble]. */
-    private fun subscriptionName(s: Int) = when (s) {
-        0 -> "off"; 1 -> "state"; 2 -> "latest"; 4 -> "feature_data"; else -> "?"
+        log("Oura: feature status $name mode=${st.mode} status=${st.status} state=${st.state} subscription=${st.subscription}$gate")
     }
 
     /**

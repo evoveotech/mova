@@ -217,34 +217,6 @@ public final class OuraLiveSource: NSObject, ObservableObject {
     /// Feature ids whose status we have already logged this session (SpO2 0x04 / real_steps 0x0b), so the
     /// read-only feature-status diagnostic prints once per feature, not on every reconnect.
     private var loggedFeatureStatuses: Set<Int> = []
-    /// Product-info replies already logged this session, keyed by op+body so the #771/#772 serial/hardware
-    /// capture prints each DISTINCT reply once — get_serial and get_hardware both answer under op 0x19, so a
-    /// per-op guard would swallow the second (observed on-device: only the serial reached the log). Distinct
-    /// bodies each log once; identical re-serves are suppressed. Reset on stop/disconnect.
-    private var loggedProductInfo: Set<String> = []
-
-    /// 0x71 green_ibi_amp fixture capture (upstream #287/#333): EVERY occurrence is logged with its
-    /// anchored time + envelope rt + length + full raw bytes (a verified decoder needs several real
-    /// payloads, and the anchored time aligns each with concurrent live-HR R-R). Capped per session so a
-    /// night-long green-IBI wall can't flood the log; the count + observed lengths are summarized at
-    /// drain end regardless. Reset on stop/disconnect/connect.
-    private var greenIbiAmpCount = 0
-    private var greenIbiAmpLengths: Set<Int> = []
-    private static let greenIbiAmpLogCap = 50
-
-    /// The recent 0x49 sleep_summary_1 windows (ringverse: start/end offsets in MINUTES BEFORE the event
-    /// time), stashed so the hypnogram burst each one belongs to can anchor its END at the TRUE sleep end
-    /// (`event − end_offset`) instead of the SleepNet WRITE moment. Validated 2026-07-13: the write
-    /// trailed the real sleep end by 43 min, shifting the whole reconstructed night +43 min; the 0x49
-    /// window matched the wearer's report within minutes (23:32→08:08 vs 23:34→08:03). The 0x49 arrives
-    /// in the same finalization burst right BEFORE the phase records, so stash-then-match by ring-time
-    /// proximity pairs them. A single drain can carry SEVERAL windows (e.g. an overnight AND a daytime
-    /// nap), so this is a COLLECTION, not a single slot: keeping only the latest let a nap's 0x49 clobber
-    /// the overnight's before the overnight burst finalized, and the overnight then fell back to its
-    /// +4 h write time (2026-07-17 capture). Each burst matches its OWN window by ring-time proximity.
-    /// Bounded (oldest dropped past the cap); reset per session.
-    private var recentSleepWindows049: [(ringTimestamp: UInt32, startOffMin: Int, endOffMin: Int)] = []
-    private static let recentSleepWindows049Cap = 16
 
     // MARK: - Activity (0x50 MET) estimate accumulation — INVESTIGATION ONLY
     // Aggregate the decoded 0x50 MET stream into an honest, clearly-labeled per-day estimate
@@ -868,10 +840,6 @@ public final class OuraLiveSource: NSObject, ObservableObject {
         loggedAnchor = false
         loggedTierBKinds.removeAll()
         loggedFeatureStatuses.removeAll()
-        loggedProductInfo.removeAll()
-        greenIbiAmpCount = 0
-        greenIbiAmpLengths.removeAll()
-        recentSleepWindows049.removeAll()
         activityMETByDay.removeAll()
         activityCadenceObs.removeAll()
         lastActivityUtc = nil
@@ -953,15 +921,6 @@ public final class OuraLiveSource: NSObject, ObservableObject {
                 // confirms (from the ring itself) that these server-flag features are subscription-gated OFF
                 // for an offline ring. NEVER an enable/set-mode write - purely the 0x20 read verb.
                 write([OuraCommands.spo2ReadStatus(), OuraCommands.realStepsReadStatus()])
-                // Read-only capture (#771/#772): the ring's GetProductInfo serial + hardware pages are
-                // pre-auth readable. The SERIAL is a STABLE per-ring identity — unlike the CoreBluetooth UUID,
-                // which rotates on re-pair and orphans the ring's history (#771) — and the HARDWARE id
-                // (e.g. "BLB_03") maps to the generation, confirming it from the ring instead of stray digits
-                // in the advertised name (#772). Here we only ASK and LOG the raw replies to capture their
-                // byte layout; nothing is decoded, minted into an id, or persisted yet (capture-first, so a
-                // real fixture backs the decode before it drives identity/generation). Same read-only class as
-                // the SpO2 / real-steps status reads above; never a set/enable write.
-                write([OuraCommands.getProductSerial(), OuraCommands.getProductHardware()])
             }
         default:
             break
@@ -1432,24 +1391,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
         // enabled it" — NOT `subscription==0` alone, since daytime-HR is subscription=0 yet active.
         let off = st.mode == 0 && st.status == 0 && st.state == 0
         let gate = off ? " - INACTIVE (server-gated off; the cloud never enabled it, not emitted offline)" : ""
-        // Name the enum fields so the log reads plainly (OURA_PROTOCOL.md s7.1 [ring4-ble]) — e.g. a gated
-        // feature prints `mode=0 (off) … subscription=0 (off)`, the active daytime-HR `mode=1 (automatic)`.
-        log("Oura: feature status \(name) mode=\(st.mode) (\(Self.featureModeName(st.mode))) status=\(st.status) state=\(st.state) subscription=\(st.subscription) (\(Self.subscriptionName(st.subscription)))\(gate)")
-    }
-
-    /// The ring's feature-MODE enum (`2f 03 22` write byte), per OURA_PROTOCOL.md s7.1 [ring4-ble].
-    private static func featureModeName(_ m: Int) -> String {
-        switch m {
-        case 0: return "off"; case 1: return "automatic"; case 2: return "requested"; case 3: return "connected_live"
-        default: return "?"
-        }
-    }
-    /// The ring's SUBSCRIPTION enum (`2f 03 26` write byte), per OURA_PROTOCOL.md s7.1 [ring4-ble].
-    private static func subscriptionName(_ s: Int) -> String {
-        switch s {
-        case 0: return "off"; case 1: return "state"; case 2: return "latest"; case 4: return "feature_data"
-        default: return "?"
-        }
+        log("Oura: feature status \(name) mode=\(st.mode) status=\(st.status) state=\(st.state) subscription=\(st.subscription)\(gate)")
     }
 
     // MARK: - Re-engagement timer (daytime-HR auto-reverts ~20s)
@@ -1609,10 +1551,6 @@ extension OuraLiveSource: @preconcurrency CBCentralManagerDelegate {
         loggedAnchor = false
         loggedTierBKinds.removeAll()
         loggedFeatureStatuses.removeAll()
-        loggedProductInfo.removeAll()
-        greenIbiAmpCount = 0
-        greenIbiAmpLengths.removeAll()
-        recentSleepWindows049.removeAll()
         pendingAnchorEvents.removeAll()   // a fresh session must never replay a stale-anchor guess
         hypnogramAssembler.reset()        // ditto for a half-accumulated burst from a dead session
         pendingUnanchoredBursts.removeAll()
@@ -1693,10 +1631,6 @@ extension OuraLiveSource: @preconcurrency CBCentralManagerDelegate {
         loggedAnchor = false
         loggedTierBKinds.removeAll()
         loggedFeatureStatuses.removeAll()
-        loggedProductInfo.removeAll()
-        greenIbiAmpCount = 0
-        greenIbiAmpLengths.removeAll()
-        recentSleepWindows049.removeAll()
         activityMETByDay.removeAll()
         activityCadenceObs.removeAll()
         lastActivityUtc = nil
