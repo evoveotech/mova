@@ -68,6 +68,12 @@
             "state": "translated",
             "value": "%@ resp/min"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ resp/min"
+          }
         }
       }
     },
@@ -131,6 +137,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · %lld kcal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allure %@"
           }
         },
         "fr": {
@@ -208,6 +220,12 @@
             "state": "translated",
             "value": "%@ · %@s inspire / %@s expire"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@s inspire / %@s expire"
+          }
         }
       }
     },
@@ -271,6 +289,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "配速 %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %lld kcal"
           }
         },
         "fr": {
@@ -348,6 +372,12 @@
             "state": "translated",
             "value": "%lld respirations · %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld respirations · %@"
+          }
         }
       }
     },
@@ -418,6 +448,12 @@
             "state": "translated",
             "value": "%1$lld secondes restantes dans %2$@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld secondes restantes dans %2$@"
+          }
         }
       }
     },
@@ -481,6 +517,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "允許存取"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser l'accès"
           }
         },
         "fr": {
@@ -726,6 +768,12 @@
             "state": "translated",
             "value": "Inspirez"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspirez"
+          }
         }
       }
     },
@@ -814,6 +862,12 @@
             "state": "translated",
             "value": "Inspirez pendant %lld secondes"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspirez pendant %lld secondes"
+          }
         }
       }
     },
@@ -884,6 +938,12 @@
             "state": "translated",
             "value": "Expirez"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expirez"
+          }
         }
       }
     },
@@ -943,10 +1003,38 @@
             "value": "呼气 %lld 秒"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "吸氣 %lld 秒"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "吐氣 %lld 秒"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expirez pendant %lld secondes"
+          }
+        }
+      }
+    },
+    "Charge": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga"
           }
         },
         "fr": {
@@ -1057,6 +1145,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "吐氣 %lld 秒"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cohérence"
           }
         },
         "fr": {
@@ -1366,6 +1460,12 @@
             "state": "translated",
             "value": "Terminer"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminer"
+          }
         }
       }
     },
@@ -1429,6 +1529,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "完成"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminer l'entraînement"
           }
         },
         "fr": {
@@ -1524,6 +1630,12 @@
             "state": "translated",
             "value": "Renforcement fonctionnel"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renforcement fonctionnel"
+          }
         }
       }
     },
@@ -1583,10 +1695,38 @@
             "value": "授予健康数据访问权限"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "結束"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "授予「健康」存取權"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser l'accès à Santé"
+          }
+        }
+      }
+    },
+    "HEART RATE": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HERZFREQUENZ"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HEART RATE"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FRECUENCIA CARDÍACA"
           }
         },
         "fr": {
@@ -1704,6 +1844,12 @@
             "state": "translated",
             "value": "FC non disponible"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC non disponible"
+          }
         }
       }
     },
@@ -1767,6 +1913,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "授予「健康」存取權"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fréquence cardiaque et énergie en direct, enregistrées à votre poignet. Reste sur l'appareil."
           }
         },
         "fr": {
@@ -1862,6 +2014,12 @@
             "state": "translated",
             "value": "Ouvrez NOOP sur votre iPhone pour synchroniser"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrez NOOP sur votre iPhone pour synchroniser"
+          }
         }
       }
     },
@@ -1921,10 +2079,38 @@
             "value": "已暂停"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法取得心率"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暫停"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EN PAUSE"
+          }
+        }
+      }
+    },
+    "Pause": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausar"
           }
         },
         "fr": {
@@ -2042,6 +2228,12 @@
             "state": "translated",
             "value": "ENREGISTREMENT"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ENREGISTREMENT"
+          }
         }
       }
     },
@@ -2130,6 +2322,12 @@
             "state": "translated",
             "value": "REPOS"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REPOS"
+          }
         }
       }
     },
@@ -2200,6 +2398,12 @@
             "state": "translated",
             "value": "Prêt à respirer"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prêt à respirer"
+          }
         }
       }
     },
@@ -2259,10 +2463,38 @@
             "value": "放松"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "準備好呼吸"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放鬆"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Détente"
+          }
+        }
+      }
+    },
+    "Reset": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurücksetzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restablecer"
           }
         },
         "fr": {
@@ -2496,6 +2728,12 @@
             "state": "translated",
             "value": "Reprendre"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reprendre"
+          }
         }
       }
     },
@@ -2559,6 +2797,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "休息"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cycle %lld sur %lld"
           }
         },
         "fr": {
@@ -2654,6 +2898,12 @@
             "state": "translated",
             "value": "SEC"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SEC"
+          }
         }
       }
     },
@@ -2713,10 +2963,38 @@
             "value": "会话结束"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "繼續"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作階段結束"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Séance terminée"
+          }
+        }
+      }
+    },
+    "Start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar"
           }
         },
         "fr": {
@@ -3048,6 +3326,12 @@
             "state": "translated",
             "value": "TRAVAIL"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TRAVAIL"
+          }
         }
       }
     },
@@ -3136,6 +3420,12 @@
             "state": "translated",
             "value": "Entraînement"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entraînement"
+          }
         }
       }
     },
@@ -3199,6 +3489,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entraînement enregistré"
           }
         },
         "fr": {
@@ -3433,18 +3729,6 @@
             "value": "кал"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "кал"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "кал"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -3519,6 +3803,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "運動已保存"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "obsolète · %@"
+          }
+        }
+      }
+    },
+    "%lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld"
+          }
+        }
+      }
+    },
+    "/ %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/ %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/ %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/ %lld"
           }
         },
         "fr": {

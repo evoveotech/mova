@@ -33,12 +33,6 @@
             "value": "%@ %lld"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ %lld"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -71,18 +65,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "%@ a calibrar"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ калибруется"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ калибруется"
           }
         },
         "ru": {
@@ -233,18 +215,6 @@
             "value": "Заряд %lld из 100"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заряд %lld из 100"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заряд %lld из 100"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -327,18 +297,6 @@
             "value": "Заряд %lld · %lld уд/мин%@"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заряд %lld · %lld уд/мин%@"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заряд %lld · %lld уд/мин%@"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -371,18 +329,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Carga –"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заряд %lld%@"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заряд %lld%@"
           }
         },
         "ru": {
@@ -431,18 +377,6 @@
             "value": "Заряд калибруется"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заряд калибруется"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заряд калибруется"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -475,18 +409,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Carga · cal"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заряд калибруется, нужно больше данных"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заряд калибруется, нужно больше данных"
           }
         },
         "ru": {
@@ -535,18 +457,6 @@
             "value": "Заряд устарел, последняя синхронизация %@. Откройте NOOP на iPhone."
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заряд устарел, последняя синхронизация %@. Откройте NOOP на iPhone."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заряд устарел, последняя синхронизация %@. Откройте NOOP на iPhone."
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -579,18 +489,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Carga %lld de 100"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заряд устарел · %@"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заряд устарел · %@"
           }
         },
         "ru": {
@@ -639,18 +537,6 @@
             "value": "Заряд недоступен"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заряд недоступен"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заряд недоступен"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -691,18 +577,6 @@
             "value": "Заряд · %@"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заряд · %@"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заряд · %@"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -735,18 +609,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Carga a calibrar, precisa de mais dados"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заряд · кал"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заряд · кал"
           }
         },
         "ru": {
@@ -997,18 +859,6 @@
             "value": "NOOP · откройте на iPhone"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NOOP · откройте на iPhone"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NOOP · откройте на iPhone"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -1055,12 +905,6 @@
             "value": "NOOP. %@, %@, %@."
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NOOP. %@, %@, %@."
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -1093,18 +937,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "NOOP · abre no iPhone"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NOOP. Данных пока нет, откройте NOOP на iPhone для синхронизации."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NOOP. Данных пока нет, откройте NOOP на iPhone для синхронизации."
           }
         },
         "ru": {
@@ -1177,18 +1009,6 @@
             "value": "NOOP. Показатели устарели, последняя синхронизация %@. Откройте NOOP на iPhone, чтобы обновить."
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NOOP. Показатели устарели, последняя синхронизация %@. Откройте NOOP на iPhone, чтобы обновить."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NOOP. Показатели устарели, последняя синхронизация %@. Откройте NOOP на iPhone, чтобы обновить."
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -1221,18 +1041,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "NOOP. %@, %@, %@."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Нет данных, откройте NOOP на iPhone"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Нет данных, откройте NOOP на iPhone"
           }
         },
         "ru": {
@@ -1441,18 +1249,6 @@
             "value": "некоторое время назад"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "некоторое время назад"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "некоторое время назад"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -1485,18 +1281,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Abrir NOOP"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "кал"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "кал"
           }
         },
         "ru": {
@@ -1587,18 +1371,6 @@
             "value": "устарело"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "устарело"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "устарело"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -1631,18 +1403,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "desatualizado"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "открыть iPhone"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "открыть iPhone"
           }
         },
         "ru": {
@@ -1707,18 +1467,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "錶面上顯示你的能量（恢復），矩形卡片中則是消耗與休息。"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "устарело"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "устарело"
           }
         },
         "ru": {
