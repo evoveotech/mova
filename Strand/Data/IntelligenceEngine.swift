@@ -545,7 +545,7 @@ final class IntelligenceEngine: ObservableObject {
 
                 let hr = (try? await store.hrSamples(deviceId: owner, from: from, to: to, limit: 200_000)) ?? []
                 guard hr.count >= 200 else {
-                    diag("sleep day=\(day) SKIPPED hrSamples=\(hr.count) (need ≥200)")
+                    skippedDayLines.append("sleep day=\(day) SKIPPED hrSamples=\(hr.count) (need ≥200)")
                     continue
                 }
                 let rr = (try? await store.rrIntervals(deviceId: owner, from: from, to: to, limit: 200_000)) ?? []
