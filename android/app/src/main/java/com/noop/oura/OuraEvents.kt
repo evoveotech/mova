@@ -227,7 +227,6 @@ sealed class OuraEvent {
             is Battery -> null
             is SleepPhaseEvent -> value.ringTimestamp
             is MotionEvent -> value.ringTimestamp
-            is MotionVectorEvent -> value.ringTimestamp
             is StateEvent -> value.ringTimestamp
             is TimeSyncEvent -> value.ringTimestamp
             is RtcBeaconEvent -> value.ringTimestamp
