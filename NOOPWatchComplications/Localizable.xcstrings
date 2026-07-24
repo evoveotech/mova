@@ -61,10 +61,10 @@
             "value": "%@ calibrating"
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@ a calibrar"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ a calibrar"
           }
         },
         "ru": {
@@ -103,7 +103,7 @@
         },
         "pt-PT": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ indisponível"
           }
         },
@@ -161,7 +161,7 @@
         },
         "pt-PT": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Carga"
           }
         },
@@ -203,10 +203,10 @@
             "value": "Charge %lld out of 100"
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "cal"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carregue %lld de 100"
           }
         },
         "ru": {
@@ -243,52 +243,10 @@
             "value": "Charge %lld · %lld bpm%@"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charge"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carga"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charge"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carica"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Carga"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Заряд"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "能量"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carregar %lld · %lld bpm%@"
           }
         },
         "ru": {
@@ -325,10 +283,10 @@
             "value": "Charge %lld%@"
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Carga –"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carregar %lld%@"
           }
         },
         "ru": {
@@ -365,10 +323,10 @@
             "value": "Charge calibrating"
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Carga · %@"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calibração de carga"
           }
         },
         "ru": {
@@ -405,10 +363,10 @@
             "value": "Charge calibrating, needs more data"
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Carga · cal"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calibração de carga, necessita de mais dados"
           }
         },
         "ru": {
@@ -445,10 +403,10 @@
             "value": "Charge out of date, last synced %@. Open NOOP on iPhone."
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Carga %lld · %lld bpm%@"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga desatualizada, última sincronização %@. Abra o NOOP no iPhone."
           }
         },
         "ru": {
@@ -485,10 +443,10 @@
             "value": "Charge stale · %@"
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Carga %lld de 100"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga obsoleta · %@"
           }
         },
         "ru": {
@@ -525,10 +483,10 @@
             "value": "Charge unavailable"
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Carga %lld%@"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga indisponível"
           }
         },
         "ru": {
@@ -565,10 +523,10 @@
             "value": "Charge · %@"
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Carga a calibrar"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cobrar · %@"
           }
         },
         "ru": {
@@ -605,10 +563,10 @@
             "value": "Charge · cal"
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Carga a calibrar, precisa de mais dados"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carregar · cal"
           }
         },
         "ru": {
@@ -647,8 +605,8 @@
         },
         "pt-PT": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Carga –"
+            "state": "translated",
+            "value": "Cobrar -"
           }
         },
         "ru": {
@@ -705,7 +663,7 @@
         },
         "pt-PT": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Esforço"
           }
         },
@@ -761,7 +719,7 @@
         },
         "pt-PT": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Carga NOOP"
           }
         },
@@ -805,52 +763,10 @@
             "value": "NOOP · open on iPhone"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Effort"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esfuerzo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Effort"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sforzo"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Esforço"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Усилие"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "消耗"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "消耗"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP · abrir no iPhone"
           }
         },
         "ru": {
@@ -896,7 +812,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP. %@, %@, %@."
+            "value": "NÃO. %@, %@, %@."
           }
         },
         "ru": {
@@ -933,10 +849,10 @@
             "value": "NOOP. No data yet, open NOOP on your iPhone to sync."
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "NOOP · abre no iPhone"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NÃO. Ainda não há dados, abra o NOOP no teu iPhone para tincronizar."
           }
         },
         "ru": {
@@ -973,34 +889,10 @@
             "value": "NOOP. Scores out of date, last synced %@. Open NOOP on iPhone to refresh."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carga de NOOP"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carica NOOP"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Carga NOOP"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NOOP 能量"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NOOP 能量"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NÃO. Pontuações desatualizadas, última sincronização %@. Abra o NOOP no iPhone para atualizar."
           }
         },
         "ru": {
@@ -1037,10 +929,10 @@
             "value": "No data, open NOOP on iPhone"
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "NOOP. %@, %@, %@."
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem dados, abra o NOOP no iPhone"
           }
         },
         "ru": {
@@ -1079,7 +971,7 @@
         },
         "pt-PT": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Abrir NOOP"
           }
         },
@@ -1137,7 +1029,7 @@
         },
         "pt-PT": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Descanso"
           }
         },
@@ -1193,8 +1085,8 @@
         },
         "pt-PT": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "A tua Carga (recuperação) no mostrador, com Esforço e Descanso no cartão retangular."
+            "state": "translated",
+            "value": "A tua Carga (recuperação) no mostrador do relógio, com Esforço e Descanso no cartão rectangular."
           }
         },
         "ru": {
@@ -1237,10 +1129,10 @@
             "value": "a while ago"
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "abrir iPhone"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "há um tempo atrás"
           }
         },
         "ru": {
@@ -1277,10 +1169,10 @@
             "value": "cal"
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Abrir NOOP"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cal"
           }
         },
         "ru": {
@@ -1317,52 +1209,10 @@
             "value": "old"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rest"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Descanso"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repos"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Riposo"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Descanso"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отдых"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "休息"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "休息"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "old"
           }
         },
         "ru": {
@@ -1399,10 +1249,10 @@
             "value": "open iPhone"
           }
         },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "desatualizado"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "abra o iPhone"
           }
         },
         "ru": {
@@ -1439,34 +1289,10 @@
             "value": "stale"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu Carga (recuperación) en la esfera del reloj, con Esfuerzo y Descanso en la tarjeta rectangular."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La tua Carica (recupero) sul quadrante, con Sforzo e Riposo nella scheda rettangolare."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "A tua Carga (recuperação) no mostrador, com Esforço e Descanso no cartão retangular."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "表盘上显示你的能量（恢复），矩形卡片中显示消耗和休息。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "錶面上顯示你的能量（恢復），矩形卡片中則是消耗與休息。"
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stale"
           }
         },
         "ru": {
