@@ -217,6 +217,11 @@ public final class OuraLiveSource: NSObject, ObservableObject {
     /// Feature ids whose status we have already logged this session (SpO2 0x04 / real_steps 0x0b), so the
     /// read-only feature-status diagnostic prints once per feature, not on every reconnect.
     private var loggedFeatureStatuses: Set<Int> = []
+    /// Product-info replies already logged this session, keyed by op+body so the #771/#772 serial/hardware
+    /// capture prints each DISTINCT reply once — get_serial and get_hardware both answer under op 0x19, so a
+    /// per-op guard would swallow the second (observed on-device: only the serial reached the log). Distinct
+    /// bodies each log once; identical re-serves are suppressed. Reset on stop/disconnect.
+    private var loggedProductInfo: Set<String> = []
 
     /// 0x71 green_ibi_amp fixture capture (upstream #287/#333): EVERY occurrence is logged with its
     /// anchored time + envelope rt + length + full raw bytes (a verified decoder needs several real
@@ -863,6 +868,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
         loggedAnchor = false
         loggedTierBKinds.removeAll()
         loggedFeatureStatuses.removeAll()
+        loggedProductInfo.removeAll()
         greenIbiAmpCount = 0
         greenIbiAmpLengths.removeAll()
         recentSleepWindows049.removeAll()
@@ -947,6 +953,15 @@ public final class OuraLiveSource: NSObject, ObservableObject {
                 // confirms (from the ring itself) that these server-flag features are subscription-gated OFF
                 // for an offline ring. NEVER an enable/set-mode write - purely the 0x20 read verb.
                 write([OuraCommands.spo2ReadStatus(), OuraCommands.realStepsReadStatus()])
+                // Read-only capture (#771/#772): the ring's GetProductInfo serial + hardware pages are
+                // pre-auth readable. The SERIAL is a STABLE per-ring identity — unlike the CoreBluetooth UUID,
+                // which rotates on re-pair and orphans the ring's history (#771) — and the HARDWARE id
+                // (e.g. "BLB_03") maps to the generation, confirming it from the ring instead of stray digits
+                // in the advertised name (#772). Here we only ASK and LOG the raw replies to capture their
+                // byte layout; nothing is decoded, minted into an id, or persisted yet (capture-first, so a
+                // real fixture backs the decode before it drives identity/generation). Same read-only class as
+                // the SpO2 / real-steps status reads above; never a set/enable write.
+                write([OuraCommands.getProductSerial(), OuraCommands.getProductHardware()])
             }
         default:
             break
@@ -1577,6 +1592,7 @@ extension OuraLiveSource: @preconcurrency CBCentralManagerDelegate {
         loggedAnchor = false
         loggedTierBKinds.removeAll()
         loggedFeatureStatuses.removeAll()
+        loggedProductInfo.removeAll()
         greenIbiAmpCount = 0
         greenIbiAmpLengths.removeAll()
         recentSleepWindows049.removeAll()
@@ -1660,6 +1676,7 @@ extension OuraLiveSource: @preconcurrency CBCentralManagerDelegate {
         loggedAnchor = false
         loggedTierBKinds.removeAll()
         loggedFeatureStatuses.removeAll()
+        loggedProductInfo.removeAll()
         greenIbiAmpCount = 0
         greenIbiAmpLengths.removeAll()
         recentSleepWindows049.removeAll()
