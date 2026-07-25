@@ -108,23 +108,9 @@ struct RootTabView: View {
             // tab is at its root. Attaching this ancestor drag gesture unconditionally defeated the
             // edge-restriction of a pushed NavigationStack screen's native interactive-pop gesture —
             // any More-tab subscreen (Settings, Devices, …) became draggable/rubber-banding from
-            // anywhere, not just the left edge (#519). Disabling the recognizer once a push is active,
-            // rather than just gating the onEnded action, is what stops the interference: the action
-            // never runs early enough, because the recognizer competes during recognition.
-            //
-            // The mask does that WITHOUT changing view identity. #519 attached the gesture through a
-            // conditional ViewModifier, which put the two states in separate _ConditionalContent
-            // branches — and since this condition toggles on every push and pop, each navigation
-            // rebuilt the whole TabView subtree and could reset @State inside the tab roots (scroll
-            // offsets, chart ranges, expanded sections). `including:` keeps one view type in both
-            // states, so nothing is torn down.
-            //
-            // The mask MUST be `.subviews`, not `.none`. `.subviews` means "enable the subview
-            // hierarchy's gestures, disable the added one" — exactly this requirement. `.none` disables
-            // the subview hierarchy TOO, which on a pushed screen would take out scrolling, taps and the
-            // interactive-pop itself: far worse than the bug being fixed.
-            .simultaneousGesture(tabSwipeGesture,
-                                 including: tabPaths[selectedTab].isEmpty ? .all : .subviews)
+            // anywhere, not just the left edge. Removing the recognizer entirely once a push is active
+            // (rather than just gating the onEnded action) is what actually stops the interference.
+            .modifier(TabSwipeGestureModifier(isEnabled: tabPaths[selectedTab].isEmpty, selectedTab: $selectedTab))
 
             FloatingTabBar(selection: $selectedTab, onReselect: { tag in
                 // Re-tapping the active tab refreshes that page's data (2026-07-02) and, from a
@@ -520,6 +506,35 @@ private enum MoreDestination: Hashable {
     }
 }
 
+/// Attaches the anywhere-swipe tab-switch gesture only when `isEnabled` (i.e. the current tab has no
+/// pushed subscreen) — conditionally, not just gating the action, so the `UIPanGestureRecognizer`
+/// itself is absent from the hierarchy while a `NavigationStack` push is active. A `Bool` captured
+/// inside `onEnded` alone wouldn't do this: the recognizer would still be attached and able to compete
+/// with (and defeat) the pushed screen's native interactive-pop gesture before `onEnded` ever fires.
+private struct TabSwipeGestureModifier: ViewModifier {
+    let isEnabled: Bool
+    @Binding var selectedTab: Int
+
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.simultaneousGesture(
+                DragGesture(minimumDistance: 24)
+                    .onEnded { v in
+                        // Today (tab 0) uses horizontal swipe to change DAYS, so tab-swipe is off there.
+                        guard selectedTab != 0 else { return }
+                        let dx = v.translation.width, dy = v.translation.height
+                        guard abs(dx) > 60, abs(dx) > abs(dy) * 1.6 else { return }
+                        let next = min(3, max(0, selectedTab + (dx < 0 ? 1 : -1)))
+                        if next != selectedTab {
+                            withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) { selectedTab = next }
+                        }
+                    }
+            )
+        } else {
+            content
+        }
+    }
+}
 
 /// One tappable destination row in the More index. A `NavigationLink` whose label is the standard app row:
 /// the SF Symbol icon tinted `StrandPalette.accent`, the title in the body text colour, a `Spacer`, and a
