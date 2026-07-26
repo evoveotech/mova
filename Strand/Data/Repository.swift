@@ -2259,19 +2259,16 @@ final class Repository: ObservableObject {
                     // row's `source` IS its computed strap id ("<base>-noop"), so a bout auto-detected on a 2nd
                     // WHOOP reads "<base>" instead of the active strap's empty window. Resolved on the main actor;
                     // only the resulting Sendable String crosses into the task.
-                    let hrIds = Self.workoutHrDeviceIds(source: rows[idx].source, activeStrapId: deviceId,
-                                                        importedIds: importedReadIds)
-                    group.addTask { [hrIds] in
+                    let hrDeviceId = Self.workoutHrDeviceId(source: rows[idx].source, activeStrapId: deviceId)
+                    group.addTask { [hrDeviceId] in
                         // #836: aggregate in SQLite over the WHOLE window instead of reducing up to 8000
                         // materialised rows. The old read capped at 8000, so a workout longer than ~2h13m
                         // at 1 Hz reported the mean of its FIRST 8000 samples as the session average — wrong
                         // on its own terms, and divergent from Kotlin, which aggregates the lot. This also
                         // makes the common path (no strain fill) read no rows at all, which is strictly
                         // better for the #833 freeze this function exists to avoid.
-                        guard let stats = try? await store.hrWindowStats(
-                                  primaryId: hrIds[0],
-                                  secondaryId: hrIds.count > 1 ? hrIds[1] : hrIds[0],
-                                  from: startTs, to: endTs),
+                        guard let stats = try? await store.hrWindowStats(deviceId: hrDeviceId,
+                                                                         from: startTs, to: endTs),
                               stats.n >= minSamples,
                               let mean = stats.avg, let peak = stats.max else { return nil }
                         let avg = Int(mean.rounded())
@@ -2282,7 +2279,7 @@ final class Repository: ObservableObject {
                         // cap stays here: it bounds the strain window, not the average. (Kotlin does the same.)
                         let strain: Double?
                         if wantStrain, let p = strainProfile {
-                            let samples = (try? await store.hrSamples(deviceId: hrIds[0],
+                            let samples = (try? await store.hrSamples(deviceId: hrDeviceId,
                                                                       from: startTs, to: endTs,
                                                                       limit: 8000)) ?? []
                             strain = StrainScorer.strain(samples, maxHR: p.hrMax, sex: p.sex)
@@ -2326,21 +2323,9 @@ final class Repository: ObservableObject {
     /// byte-identical. (The Kotlin twin also keys MANUAL rows on their stored deviceId; the Swift read-model
     /// `WorkoutRow` carries no deviceId, so a manual session created on a NON-active strap reconciles here
     /// against the active strap instead — a minor, display-only divergence, never persisted.)
-    /// #856: the ids whose HR backs a workout's chart, zones and Avg HR, in read precedence.
-    ///
-    /// DETECTED rows return exactly ONE id — the strap that recorded the bout. Unioning here would mix
-    /// in HR from a strap that never recorded the session, which is what #510 fixed.
-    ///
-    /// MANUAL / IMPORTED rows carry no strap of their own, so they reconcile against "the worn strap",
-    /// which after a re-add may bank under the canonical id rather than the active one. Those get the
-    /// #814 read-spine union, active first so it wins per timestamp.
-    ///
-    /// At most two ids either way (`importedReadIds` is 1 or 2 by construction), and a single-WHOOP
-    /// install collapses to one in both branches — so every existing number is unchanged.
-    nonisolated static func workoutHrDeviceIds(source: String, activeStrapId: String,
-                                               importedIds: [String]) -> [String] {
-        guard WorkoutSource.classify(source) == .detected else { return importedIds }
-        return [source.hasSuffix("-noop") ? String(source.dropLast(5)) : source]
+    nonisolated static func workoutHrDeviceId(source: String, activeStrapId: String) -> String {
+        guard WorkoutSource.classify(source) == .detected else { return activeStrapId }
+        return source.hasSuffix("-noop") ? String(source.dropLast(5)) : source
     }
 
     // MARK: - Workout editing (manual add/edit · relabel · dismiss · delete)
