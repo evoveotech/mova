@@ -109,15 +109,13 @@ class PuffinExperiment(private val prefs: SharedPreferences) {
      * model-agnostic (the last self-gates on observed sample density, never on family, per #345).
      */
     fun resetFiveMGGatedProbes() {
-        prefs.edit()
-            .putBoolean(KEY, false)
-            .putBoolean(KEY_CAPTURE, false)
-            .putBoolean(KEY_DEEP_DATA, false)
-            .putBoolean(KEY_BROADCAST_HR, false)
-            .apply()
+        val editor = prefs.edit()
+        FIVE_MG_GATED_KEYS.forEach { editor.putBoolean(it, false) }
+        editor.apply()
     }
 
     companion object {
+        /** Persisted preferences file. */
         /** Persisted preferences file. Internal so a UI screen can observe external writes to it. */
         internal const val PREFS = "noop_experiments"
 
