@@ -800,65 +800,6 @@ fun extractHistoricalStreams(
                 // per-sample delta, this is an absolute magnitude — related, not the same measurement);
                 // passed as a literal because the protocol layer must not depend on analytics.
                 p.doubleOrNull("dynamic_acceleration")?.let { dynAccel.add(it, DYN_ACCEL_STILL_THRESHOLD_G) }
-                // Everything ELSE the v18 decoder produced for this second. Each of these was computed
-                // and then dropped one line later; the strap trims its banked history the moment the
-                // offload is acked, so an unbanked field is unrecoverable and can never be censused.
-                // Carried verbatim under the decoder's own names, no scaling and no interpretation.
-                //
-                // Gated on `hist_version == 18` — the exact layout these offsets were read off. Every
-                // other layout adds NOTHING: a WHOOP 4.0 v24/v25 record and a 5/MG v20/v21/v26 record are
-                // untouched. The gate is explicit rather than implied by which keys happen to be present,
-                // because `rr_count` IS shared with the 4.0 schema and a presence-based test would start
-                // banking a near-empty row for every WHOOP 4.0 second.
-                //
-                // Every lookup below is BY DECODER KEY, and every one is nullable. That makes a decoder
-                // rename silent: the key stops existing, the slot banks nothing, and neither the compiler
-                // nor a runtime check says a word (absence is a legal state here). Each key comes from
-                // `V18AuxSlot.decoderKey` and is written down nowhere else on this side, so
-                // `DeepCaptureChannelsTest.everySlotDecoderKeyExistsInARealV18Decode` — which asserts every
-                // one still decodes off a real v18 frame — is checking the same string this code reads
-                // with, not a copy of it. Swift twin: `extractHistoricalStreams`.
-                // Every slot is carried as a Long in the UNSIGNED domain, matching Swift's 64-bit Int.
-                // The 1- and 2-byte slots are already non-negative, but the two 4-byte ones are not: the
-                // decoder narrows `record_index` to an Int (`histU32(11)!!.toInt()`) and `toRawBits`
-                // yields an Int, so a u32 with bit 31 set arrives NEGATIVE here while Swift reads it
-                // positive. `asU32` puts both back in the 0..4294967295 domain, so the two platforms
-                // agree on the NUMBER and not merely on the blob bytes.
-                if (p.intOrNull("hist_version") == 18) {
-                    // Read through [V18AuxSlot.decoderKey] rather than repeating the key strings here.
-                    // They used to be two independent literals per slot — the enum's and this extractor's
-                    // — and `everySlotIsPopulatedFromARealV18Frame` exists precisely because those two can
-                    // drift apart while each looks right on its own. With one source there is nothing to
-                    // drift: a slot pointed at a retired key now fails BOTH tripwires, not only the second.
-                    fun slot(s: V18AuxSlot): Long? = p.intOrNull(s.decoderKey)?.toLong()
-                    val aux = V18AuxRow(
-                        ts = ts,
-                        // Needs asU32(), so it cannot use slot() — but the KEY still comes from the enum.
-                        recordIndex = p.intOrNull(V18AuxSlot.RECORD_INDEX.decoderKey).asU32(),
-                        rrCount = slot(V18AuxSlot.RR_COUNT),
-                        cardiacFlags = slot(V18AuxSlot.CARDIAC_FLAGS),
-                        hrQualityFlags = slot(V18AuxSlot.HR_QUALITY_FLAGS),
-                        heartRateAlt = slot(V18AuxSlot.HEART_RATE_ALT),
-                        rrPacked = slot(V18AuxSlot.RR_PACKED),
-                        cardiacStatus = slot(V18AuxSlot.CARDIAC_STATUS),
-                        stepCadence = slot(V18AuxSlot.STEP_CADENCE),
-                        statusWord = slot(V18AuxSlot.STATUS_WORD),
-                        statusWord1 = slot(V18AuxSlot.STATUS_WORD_1),
-                        statusWord2 = slot(V18AuxSlot.STATUS_WORD_2),
-                        auxByte82 = slot(V18AuxSlot.AUX_BYTE_82),
-                        opticalBaselineA = slot(V18AuxSlot.OPTICAL_BASELINE_A),
-                        opticalBaselineB = slot(V18AuxSlot.OPTICAL_BASELINE_B),
-                        opticalAmpA = slot(V18AuxSlot.OPTICAL_AMP_A),
-                        opticalAmpB = slot(V18AuxSlot.OPTICAL_AMP_B),
-                        // Banked as the float's raw 32-bit pattern, not a decoded value — the decoder
-                        // gates this field to finite floats, which round-trip Double->Float exactly.
-                        // Reads doubleOrNull, so it cannot use slot() either; same rule for the key.
-                        unknownF32Bits = p.doubleOrNull(V18AuxSlot.UNKNOWN_F32_113.decoderKey)
-                            ?.let { f -> f.toFloat().toRawBits() }.asU32(),
-                    )
-                    // A record that decoded none of the slots banks no row at all — absence stays absence.
-                    if (!aux.isEmpty) v18Aux.add(aux)
-                }
             }
 
             PacketType.REALTIME_RAW_DATA.rawValue -> {

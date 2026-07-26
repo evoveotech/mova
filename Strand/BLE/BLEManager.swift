@@ -1883,25 +1883,6 @@ public final class BLEManager: NSObject, ObservableObject {
             }
             state.append(log: "offload result=\(result)", domain: .connection)
         }
-        // Connection test mode: the offload OUTCOME the readout's lastOffloadResult id binds. Gated
-        // zero-cost (the .connection bool is read before any string is built). Diagnostic only - it reads
-        // the same per-session tallies the existing summary above does, changing no offload behaviour. A
-        // timeout/idle-cap exit is a STALL; a HISTORY_COMPLETE with rows is a clean complete; with none it
-        // is an empty (console-only) cycle.
-        if TestCentre.active(.connection), let bf = backfiller {
-            let rows = bf.sessionRowsPersisted
-            let result: String
-            if reason == "timeout" {
-                result = "stalled (idle timeout, rows=\(rows) so far)"
-            } else if reason == "HISTORY_COMPLETE" {
-                result = rows > 0
-                    ? "complete rows=\(rows) nights=\(bf.sessionNights)"
-                    : "empty (console only, no sensor records)"
-            } else {
-                result = "\(reason) rows=\(rows)"
-            }
-            state.append(log: "offload result=\(result)", domain: .connection)
-        }
         // #547 RE-POLLUTION: this session's ingest gate dropped bad-clock records, so the strap has a
         // wandering clock and may have banked similar garbage on an OLDER build whose gate was weaker. Arm
         // a heal re-run so the next analyze tick purges any such pollution — not gated behind the one-shot

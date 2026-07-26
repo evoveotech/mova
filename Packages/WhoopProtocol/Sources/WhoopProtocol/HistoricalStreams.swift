@@ -323,6 +323,15 @@ public func extractHistoricalStreams(_ parsed: [ParsedFrame],
                 // A record that decoded none of the slots banks no row at all — absence stays absence.
                 if !aux.isEmpty { out.v18Aux.append(aux) }
             }
+            // #520 diagnostic: fold `dynamic_acceleration@41` into a summary. Counted, never stored —
+            // the decoder has emitted this field all along with nothing consuming it, so there is no
+            // evidence on whether it beats the gravity-delta stillness the stager derives today. The
+            // threshold is the stager's own cut, borrowed as a reference point (the stager thresholds a
+            // per-sample delta, this is an absolute magnitude — related, not the same measurement);
+            // it is passed as a literal because WhoopProtocol must not depend on StrandAnalytics.
+            if let dyn = p["dynamic_acceleration"]?.doubleValue {
+                out.dynAccel.add(dyn, threshold: dynAccelStillThresholdG)
+            }
         case "REALTIME_RAW_DATA":
             // #547 gate: the device-epoch→wall mapping can also land out of bounds on a bad clock, so
             // drop the row unless the resulting wall ts is plausible (mirrors the type-47/EVENT gate).
