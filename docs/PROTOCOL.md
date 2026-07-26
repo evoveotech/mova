@@ -747,12 +747,6 @@ Recorded because "why is there no blood oxygen?" is a recurring question with a 
   reported to carry none. (Contributor observation from #807, not something this repo can verify from
   the wire; recorded because "my SpO₂ is missing" reads as a decode failure otherwise.)
 
-- **Whether a firmware FLAG gates it is now answerable from the strap itself.** The read-only
-  feature-flag enumeration probe (§6, #761) asks the strap to list the flag names its own firmware
-  knows. A 5/MG list with no oxygen-related key is evidence Blood Oxygen is not client-writable at all;
-  a list containing one is the answer outright. That is a direct read, not an inference from a byte that
-  happens to be zero — the same move the Oura `spo2_status` probe already makes for the ring.
-
 So the research target is finding the banked on-device sample in the historical type-47 record — not
 inventing a red/IR ratio or reversing a calibration curve. The v18 `@82` candidate and its split
 cross-device evidence are covered in
