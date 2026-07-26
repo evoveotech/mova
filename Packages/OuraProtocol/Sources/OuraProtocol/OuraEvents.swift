@@ -273,6 +273,7 @@ public enum OuraEvent: Equatable, Sendable {
         case .battery: return nil
         case .sleepPhase(let v): return v.ringTimestamp
         case .motion(let v): return v.ringTimestamp
+        case .motionEvent(let v): return v.ringTimestamp
         case .state(let v): return v.ringTimestamp
         case .timeSync(let v): return v.ringTimestamp
         case .rtcBeacon(let v): return v.ringTimestamp
