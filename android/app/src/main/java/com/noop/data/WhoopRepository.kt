@@ -172,94 +172,6 @@ data class DynAccelDiag(
     }
 }
 
-/**
- * #520 diagnostic: distribution of `dynamic_acceleration` over one decoded batch. Deliberately a
- * summary, not a stream — at 1 Hz a night is ~30k values and the open question needs a shape, not
- * samples. [still] counts values under `SleepStager.gravityStillThresholdG` (0.01 g) — borrowed as a
- * REFERENCE CUT, not because the two quantities are the same thing. The stager thresholds a per-sample
- * DELTA (how much the gravity vector moved between consecutive samples); this field is an ABSOLUTE
- * gravity-removed magnitude at one instant. Both go to ~0 when the wrist is still, so the same cut is a
- * sensible starting point, but the two still-fractions are not measuring the same thing and a match does
- * not prove equivalence. [min]/[max]/[mean] let a reader re-derive any other cut from the logs.
- * Byte-identical twin of Swift `Streams.DynAccelDiag` — same fields, same fold order, same nulls.
- */
-data class DynAccelDiag(
-    var count: Int = 0,
-    var still: Int = 0,
-    var min: Double? = null,
-    var max: Double? = null,
-    /** Running sum, so a batch of any size costs O(1) memory. */
-    var sum: Double = 0.0,
-) {
-    /** Mean over [count] values, or null when nothing arrived. */
-    val mean: Double? get() = if (count > 0) sum / count else null
-
-    /** Fraction of values below the stillness threshold, or null when nothing arrived. */
-    val stillFraction: Double? get() = if (count > 0) still.toDouble() / count else null
-
-    /**
-     * Fold another batch's summary into this one. A batch is an arbitrary slice of an offload, so the
-     * still-fraction only means anything once a whole session is merged — the Backfiller accumulates with
-     * this and logs once at the session boundary. Merging an empty diag is a no-op. Twin of Swift.
-     */
-    fun merge(other: DynAccelDiag) {
-        if (other.count <= 0) return
-        count += other.count
-        still += other.still
-        sum += other.sum
-        other.min?.let { lo -> min = min?.let { kotlin.math.min(it, lo) } ?: lo }
-        other.max?.let { hi -> max = max?.let { kotlin.math.max(it, hi) } ?: hi }
-    }
-
-    /**
-     * The strap-log line for a whole offload session, or null when nothing arrived (so a WHOOP 4.0 or a
-     * caught-up session stays quiet). Every field is an Int rendered by interpolation — deliberately NOT
-     * [String.format]. Two separate traps live in that function: the default locale renders `0,021` on a
-     * de/fr device, and Java rounds HALF_UP where C (and so Swift) rounds half-to-EVEN, which makes ties
-     * diverge. Integers avoid both. Byte-identical twin of Swift `DynAccelDiag.logLine`.
-     */
-    fun logLine(threshold: Double): String? {
-        val lo = min ?: return null
-        val hi = max ?: return null
-        val avg = mean ?: return null
-        val frac = stillFraction ?: return null
-        if (count <= 0) return null
-        return "Backfill: dynaccel n=$count still=${pct(frac)}% mean=${mg(avg)}mg " +
-            "range=${mg(lo)}..${mg(hi)}mg (thr ${mg(threshold)}mg) " +
-            "— diagnostic only, not stored or scored (#520)"
-    }
-
-    companion object {
-        /**
-         * Milli-g, rounded to match Swift's `.rounded()` (ties away from zero).
-         *
-         * [kotlin.math.roundToInt] is REQUIRED here and [kotlin.math.round] is WRONG: `round` is
-         * `Math.rint`, which breaks ties toward the EVEN integer, while `roundToInt` is `Math.round`,
-         * which breaks them toward positive infinity — the same answer as Swift for non-negative input.
-         * With `round`, 62.5 mg would give 62 on Kotlin and 63 on Swift, which is exactly the printf
-         * divergence this integer formatting exists to avoid. The decoder gates this field to `[0, 8] g`
-         * so input is never negative, where the two rules would part company again.
-         */
-        fun mg(g: Double): Int = (g * 1000).roundToInt()
-
-        /** Whole percent, same rounding rule and the same reason. */
-        fun pct(fraction: Double): Int = (fraction * 100).roundToInt()
-    }
-
-    /**
-     * Fold one decoded value in. [threshold] is passed rather than imported so the protocol layer keeps
-     * no dependency on the analytics layer; the caller supplies the stager's own constant.
-     */
-    fun add(g: Double, threshold: Double) {
-        if (!g.isFinite()) return
-        count += 1
-        sum += g
-        if (g < threshold) still += 1
-        min = min?.let { kotlin.math.min(it, g) } ?: g
-        max = max?.let { kotlin.math.max(it, g) } ?: g
-    }
-}
-
 // Device-agnostic decoded rows (deviceId attached when inserted). Mirror Streams.swift shapes.
 data class HrRow(val ts: Long, val bpm: Int)
 data class RrRow(val ts: Long, val rrMs: Int)
@@ -531,27 +443,10 @@ class WhoopRepository(private val dao: WhoopDao) {
             }
             if (rows.isNotEmpty()) {
                 dao.insertV18Aux(rows)
-                // Rolling retention (the insertRawImu shape, #423) but AMORTISED. The delete finds the
-                // Nth-newest row by rank, so it walks up to [V18_AUX_RETENTION_ROWS] index entries;
-                // insertRawImu keeps 3,600 so that is free, this keeps 604,800 and an offload inserts once
-                // per chunk. Swept once per [V18_AUX_PRUNE_EVERY_ROWS] rows instead, which keeps
-                // newest-N-rows exactly (a time window would not — a sporadically-worn strap's rows span
-                // far more than a week, and the census wants that). Counter is per device because the
-                // delete is. Swift twin: `WhoopStore.v18AuxRowsSincePrune`.
-                val banked = (v18AuxRowsSincePrune[deviceId] ?: 0) + rows.size
-                v18AuxRowsSincePrune[deviceId] = banked
-                // Best-effort: the rows above are already committed, so a sweep failure must not surface
-                // as an insert failure and make Backfiller re-send a chunk it has already banked. Leaving
-                // the budget unspent means the next batch retries the sweep.
-                if (banked >= V18_AUX_PRUNE_EVERY_ROWS) {
-                    runCatching { dao.pruneV18Aux(deviceId, V18_AUX_RETENTION_ROWS) }
-                        .onSuccess { v18AuxRowsSincePrune[deviceId] = 0 }
-                        // pruneV18Aux is a suspend call, so a scope cancellation arrives here as a
-                        // CancellationException that runCatching would otherwise swallow — the caller would
-                        // then carry on inside a cancelled coroutine. Same rethrow AppViewModel (#125) and
-                        // HealthConnectWriter already use.
-                        .onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
-                }
+                // Rolling retention, the same shape as insertRawImu (#423): keep the newest
+                // [V18_AUX_RETENTION_ROWS] for THIS device and drop anything older. Only runs when the
+                // batch actually wrote a row, so a WHOOP 4.0 offload never pays for the index scan.
+                dao.pruneV18Aux(deviceId, V18_AUX_RETENTION_ROWS)
             }
         }
 
@@ -1831,12 +1726,6 @@ class WhoopRepository(private val dao: WhoopDao) {
          * in wall-clock terms. Applied per device, newest-first.
          */
         const val V18_AUX_RETENTION_ROWS = 604_800
-
-        /** Rows to bank before running the retention sweep again. The sweep walks up to
-         *  [V18_AUX_RETENTION_ROWS] index entries, so running it per insert batch was the cost; the table
-         *  may sit this many rows (plus the crossing batch) above the cap in exchange, well under a MB
-         *  against its ~50 MB ceiling. Swift twin: `WhoopStore.v18AuxPruneEveryRows`. */
-        const val V18_AUX_PRUNE_EVERY_ROWS = 10_000
 
         /** #797: dashboard merge window cap (days). The bounded [recentDaysMergedFlow] keeps at most this
          *  many most-recent days per source, so a years-deep import stops re-merging the whole history on

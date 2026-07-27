@@ -84,6 +84,7 @@ class DeviceRegistry(
             dao.reKeyPpgHr(activeId, serialId); dao.deletePpgHrFor(activeId)
             dao.reKeyPpgWaveform(activeId, serialId); dao.deletePpgWaveformFor(activeId)
             dao.reKeyRawImu(activeId, serialId); dao.deleteRawImuFor(activeId)
+            dao.reKeyV18Aux(activeId, serialId); dao.deleteV18AuxFor(activeId)
             dao.reKeyEvents(activeId, serialId); dao.deleteEventsFor(activeId)
             dao.reKeyBattery(activeId, serialId); dao.deleteBatteryFor(activeId)
             dao.reKeyDailyMetrics(activeId, serialId); dao.deleteDailyMetricsFor(activeId)

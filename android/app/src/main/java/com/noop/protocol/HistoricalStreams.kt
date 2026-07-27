@@ -12,7 +12,6 @@ import com.noop.data.RrRow
 import com.noop.data.SkinTempRow
 import com.noop.data.SleepStateRow
 import com.noop.data.V18AuxRow
-import com.noop.data.V18AuxSlot
 import com.noop.data.Spo2Row
 import com.noop.data.StepRow
 import com.noop.data.StreamBatch
@@ -376,22 +375,6 @@ private fun decodeWhoop5Historical(frame: ByteArray): Map<String, Any?>? {
         // per-nibble store would make those bits permanently unrecoverable, because the strap trims its
         // banked history the moment an offload is acked. Instrumentation only: nothing scores this.
         out["sleep_state_byte"] = it
-    }
-    // @82 a single raw byte adjacent to the flag byte; nonzero only while sleep_state = asleep.
-    // #103 SpO2 candidate: a decompile-sourced decode (gen5.rs `spo2_pct`, reimplemented here as a
-    // protocol fact with attribution, like the other RE work) reads @82 (= inner 74) as a strap-computed
-    // SpO2 % scalar, tri-mode: 70–100 = a real %, bit-7 values (0x80/0xA0…) = saturation sentinels,
-    // other sub-70 nonzero = diagnostic codes, populated only during sleep. Evidence is SPLIT: an
-    // 8-night independent validation with real spread (corr +0.99, ~0.4 %/night) meets the cross-night
-    // bar, but the two capture nights checked on the original #103 device moved OPPOSITE to the app
-    // value — unresolved. So this ships as an INSTRUMENTATION CANDIDATE only: the in-band value is
-    // decoded and surfaced raw for multi-device correlation against the app's own nightly SpO2. It must
-    // never back a shipped SpO2 metric, never write spo2Pct/spo2_red/spo2_ir, and never feed a
-    // downstream gate (recovery/illness) until the cross-device contradiction is resolved. Mirror of
-    // Swift Interpreter (@82 block).
-    frame.histU8(82)?.let {
-        out["aux_byte_82"] = it
-        if (it in 70..100) out["spo2_candidate_82"] = it
     }
     // @82 a single raw byte adjacent to the flag byte; nonzero only while sleep_state = asleep.
     // #103 SpO2 candidate: a decompile-sourced decode (gen5.rs `spo2_pct`, reimplemented here as a
@@ -800,6 +783,57 @@ fun extractHistoricalStreams(
                 // per-sample delta, this is an absolute magnitude — related, not the same measurement);
                 // passed as a literal because the protocol layer must not depend on analytics.
                 p.doubleOrNull("dynamic_acceleration")?.let { dynAccel.add(it, DYN_ACCEL_STILL_THRESHOLD_G) }
+                // Everything ELSE the v18 decoder produced for this second. Each of these was computed
+                // and then dropped one line later; the strap trims its banked history the moment the
+                // offload is acked, so an unbanked field is unrecoverable and can never be censused.
+                // Carried verbatim under the decoder's own names, no scaling and no interpretation.
+                //
+                // Gated on `hist_version == 18` — the exact layout these offsets were read off. Every
+                // other layout adds NOTHING: a WHOOP 4.0 v24/v25 record and a 5/MG v20/v21/v26 record are
+                // untouched. The gate is explicit rather than implied by which keys happen to be present,
+                // because `rr_count` IS shared with the 4.0 schema and a presence-based test would start
+                // banking a near-empty row for every WHOOP 4.0 second.
+                //
+                // Every lookup below is BY DECODER KEY, and every one is nullable. That makes a decoder
+                // rename silent: the key stops existing, the slot banks nothing, and neither the compiler
+                // nor a runtime check says a word (absence is a legal state here). Each key is also
+                // declared as `V18AuxSlot.decoderKey`, and
+                // `DeepCaptureChannelsTest.everySlotDecoderKeyExistsInARealV18Decode` asserts every one
+                // still decodes off a real v18 frame, so a rename fails a test instead of losing a
+                // channel. Swift twin: `extractHistoricalStreams`.
+                // Every slot is carried as a Long in the UNSIGNED domain, matching Swift's 64-bit Int.
+                // The 1- and 2-byte slots are already non-negative, but the two 4-byte ones are not: the
+                // decoder narrows `record_index` to an Int (`histU32(11)!!.toInt()`) and `toRawBits`
+                // yields an Int, so a u32 with bit 31 set arrives NEGATIVE here while Swift reads it
+                // positive. `asU32` puts both back in the 0..4294967295 domain, so the two platforms
+                // agree on the NUMBER and not merely on the blob bytes.
+                if (p.intOrNull("hist_version") == 18) {
+                    val aux = V18AuxRow(
+                        ts = ts,
+                        recordIndex = p.intOrNull("record_index").asU32(),
+                        rrCount = p.intOrNull("rr_count")?.toLong(),
+                        cardiacFlags = p.intOrNull("cardiac_flags")?.toLong(),
+                        hrQualityFlags = p.intOrNull("hr_quality_flags")?.toLong(),
+                        heartRateAlt = p.intOrNull("heart_rate_alt")?.toLong(),
+                        rrPacked = p.intOrNull("rr_packed")?.toLong(),
+                        cardiacStatus = p.intOrNull("cardiac_status")?.toLong(),
+                        stepCadence = p.intOrNull("step_cadence")?.toLong(),
+                        statusWord = p.intOrNull("status_word")?.toLong(),
+                        statusWord1 = p.intOrNull("status_word_1")?.toLong(),
+                        statusWord2 = p.intOrNull("status_word_2")?.toLong(),
+                        auxByte82 = p.intOrNull("aux_byte_82")?.toLong(),
+                        opticalBaselineA = p.intOrNull("optical_baseline_a")?.toLong(),
+                        opticalBaselineB = p.intOrNull("optical_baseline_b")?.toLong(),
+                        opticalAmpA = p.intOrNull("optical_amp_a")?.toLong(),
+                        opticalAmpB = p.intOrNull("optical_amp_b")?.toLong(),
+                        // Banked as the float's raw 32-bit pattern, not a decoded value — the decoder
+                        // gates this field to finite floats, which round-trip Double->Float exactly.
+                        unknownF32Bits = p.doubleOrNull("unknown_f32_113")
+                            ?.let { f -> f.toFloat().toRawBits() }.asU32(),
+                    )
+                    // A record that decoded none of the slots banks no row at all — absence stays absence.
+                    if (!aux.isEmpty) v18Aux.add(aux)
+                }
             }
 
             PacketType.REALTIME_RAW_DATA.rawValue -> {
