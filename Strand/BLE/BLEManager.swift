@@ -1510,6 +1510,11 @@ public final class BLEManager: NSObject, ObservableObject {
                 // from this path. Driven only by probeFeatureFlags() (user-initiated, Test Centre gated).
                 || ((command == .startFeatureFlagKeyExchange || command == .sendNextFeatureFlag)
                     && featureFlagReport != nil)
+                // ABORT_HISTORICAL_TRANSMITS (20) over puffin: stop an offload already in flight. Allowed
+                // ONLY while one actually is, so a default install can never form these bytes on a 5/MG —
+                // and the gate is the same state the command is about. Non-destructive: the strap frees
+                // records on our HISTORY_END ack, not on this, so an aborted drain re-offloads intact.
+                || (command == .abortHistoricalTransmits && backfilling)
                 || command == .sendHistoricalData || command == .historicalDataResult
                 || command == .setClock || command == .getClock
                 // SET_CONFIG (the R22 deep-stream unlock) is allowed ONLY while the deep-data

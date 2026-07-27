@@ -189,7 +189,14 @@ private struct DevicesContent: View {
                     onBodyLocationProbe: probeGate ? { bodyLocationProbeTarget = device } : nil,
                     // #761 feature-flag ENUMERATION probe: read-only (names only, nothing written), both
                     // families. Same Test Centre → Connection gate.
-                    onFeatureFlagProbe: probeGate ? { featureFlagProbeTarget = device } : nil)
+                    onFeatureFlagProbe: probeGate ? { featureFlagProbeTarget = device } : nil,
+                    // Stop an offload already in flight. Offered ONLY while one is running on this
+                    // strap — not a Test Centre probe but an ordinary escape hatch, because until now
+                    // a long drain could only be ended by the 15-minute timeout or walking out of
+                    // range. Nothing is lost: unacked records stay on the strap.
+                    onAbortSync: (device.status == .active && live.connected && live.backfilling
+                                  && SourceCoordinator.isWhoop(device))
+                        ? { model.ble.abortBackfill() } : nil)
                     .staggeredAppear(index: idx)
             }
 
@@ -483,6 +490,7 @@ private struct DeviceCard: View {
     /// #761 feature-flag ENUMERATION probe (Test Centre → Connection, both WHOOP families). Read-only:
     /// it reads the flag NAMES the strap's firmware knows and writes nothing.
     var onFeatureFlagProbe: (() -> Void)? = nil
+    var onAbortSync: (() -> Void)? = nil
     /// Removed-section affordances (re-add as active / delete its data).
     var onReAdd: (() -> Void)? = nil
     var onDeleteData: (() -> Void)? = nil
