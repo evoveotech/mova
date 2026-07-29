@@ -581,7 +581,9 @@ external disclosure without written consent from Evoveo Tech.
 ## Docs
 
 - [`CHANGELOG.md`](CHANGELOG.md) — release history and what to expect (also shown in-app under **What's new**).
-- [`LICENSE`](LICENSE) — proprietary terms (Evoveo Tech).
+- [`DISCLAIMER.md`](DISCLAIMER.md) — trademark, interoperability, and medical/legal notice.
+- [`ATTRIBUTION.md`](ATTRIBUTION.md) — full credits and licensing notes.
+- [`docs/SCOPE.md`](docs/SCOPE.md) — which WHOOP-app features stay out of scope (and why) versus their local, on-device equivalents.
 - [`project.yml`](project.yml) — XcodeGen project definition (source of `Strand.xcodeproj`).
 
 ---
