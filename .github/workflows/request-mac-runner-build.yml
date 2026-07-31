@@ -1,0 +1,70 @@
+# Request a build from the evoveotech/mac-runner self-hosted Mac mini runner.
+#
+# This is an ALTERNATIVE to the existing ios-testflight.yml (which uses
+# GitHub-hosted macos-latest). Use this workflow to build on your own
+# Mac mini instead of paying for GitHub-hosted macOS minutes.
+#
+# Required secret in this repo: MAC_RUNNER_PAT
+# (a PAT with Contents:write + Actions:write on evoveotech/mac-runner)
+# See: https://github.com/evoveotech/mac-runner/blob/main/docs/SECRETS.md
+
+name: Build on Mac mini (mac-runner)
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_target:
+        description: "Where to publish the build result"
+        type: choice
+        options: [adhoc, release, testflight]
+        default: adhoc
+      scheme:
+        description: "Xcode scheme (blank = NOOPiOS)"
+        default: "NOOPiOS"
+      configuration:
+        description: "Build configuration"
+        type: choice
+        options: [Debug, Release]
+        default: Release
+      version:
+        description: "Version label for release (blank = commit SHA)"
+        default: ""
+      notes:
+        description: "Release notes"
+        default: "Build requested from noop via mac-runner"
+
+# Optionally auto-trigger on pushes to main (comment in to enable):
+# on:
+#   push:
+#     branches: [main]
+#   workflow_dispatch:
+#     inputs: ...
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send build request to mac-runner
+        env:
+          GH_TOKEN: ${{ secrets.MAC_RUNNER_PAT }}
+        run: |
+          set -euo pipefail
+          echo "Sending build request to evoveotech/mac-runner..."
+          gh api -X POST /repos/evoveotech/mac-runner/dispatches \
+            -f event_type=build-request \
+            -F "client_payload[source_repo]=${{ github.repository }}" \
+            -F "client_payload[source_ref]=${{ github.ref }}" \
+            -F "client_payload[commit_sha]=${{ github.sha }}" \
+            -F "client_payload[project_type]=xcode" \
+            -F "client_payload[publish_target]=${{ inputs.publish_target }}" \
+            -F "client_payload[scheme]=${{ inputs.scheme }}" \
+            -F "client_payload[configuration]=${{ inputs.configuration }}" \
+            -F "client_payload[version]=${{ inputs.version }}" \
+            -F "client_payload[notes]=${{ inputs.notes }}" \
+            -F "client_payload[requested_by]=${{ github.actor }}"
+          echo ""
+          echo "Build request dispatched."
+          echo "Watch it at: https://github.com/evoveotech/mac-runner/actions"
+          echo "The build will run on the Mac mini and the result will appear"
+          echo "back in this repo (as a Release) or as a TestFlight upload,"
+          echo "depending on the publish_target you selected."
