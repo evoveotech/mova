@@ -1,0 +1,61 @@
+name: Build (macOS + iOS)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: noop-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build macOS + iOS
+    runs-on: [self-hosted, macOS, ios-builder]
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen 2>/dev/null || true
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Resolve SPM dependencies
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project Strand.xcodeproj \
+            -scheme Strand \
+            -destination 'generic/platform=macOS'
+
+      - name: Build macOS (Strand)
+        run: |
+          xcodebuild -scheme Strand \
+            -configuration Release \
+            -destination 'generic/platform=macOS' \
+            ARCHS="x86_64 arm64" ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Build iOS (NOOPiOS)
+        run: |
+          xcodebuild -scheme NOOPiOS \
+            -configuration Release \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: noop-build-logs-${{ github.run_id }}
+          path: |
+            ~/Library/Developer/Xcode/DerivedData/Strand-*/Logs/**/*.log
+          retention-days: 7
+          if-no-files-found: warn

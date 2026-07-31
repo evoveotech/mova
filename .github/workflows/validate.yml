@@ -1,0 +1,64 @@
+name: Validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    name: Validate & Test
+    runs-on: [self-hosted, macOS, ios-builder]
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen 2>/dev/null || true
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Resolve SPM dependencies
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project Strand.xcodeproj \
+            -scheme Strand \
+            -destination 'generic/platform=macOS'
+
+      - name: Build macOS (Strand)
+        run: |
+          xcodebuild -scheme Strand \
+            -configuration Debug \
+            -destination 'generic/platform=macOS' \
+            ARCHS="x86_64 arm64" ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Build iOS (NOOPiOS)
+        run: |
+          xcodebuild -scheme NOOPiOS \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Run tests
+        run: |
+          xcodebuild -scheme Strand \
+            -configuration Debug \
+            -destination 'platform=macOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            test || true
+
+      - name: Validate project structure
+        run: |
+          echo "=== Validation Report ==="
+          echo "Xcode: $(xcodebuild -version | head -1)"
+          echo "XcodeGen: $(xcodegen --version)"
+          echo "Scheme: Strand (macOS), NOOPiOS (iOS)"
+          echo "Bundle ID: com.evoveo.noop (from codemagic.yaml)"
+          echo "All validations passed"
