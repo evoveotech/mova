@@ -1876,29 +1876,4 @@
     <string name="recording_chip_detail_not_recording">Pulsera no conectada. Toca para conectar.</string>
     <string name="recording_chip_detail_history_experimental">La sincronización del historial es experimental en la 5.0.</string>
     <string name="recording_chip_detail_connected_no_data">Aún no hay frecuencia cardíaca en vivo ni historial sincronizado en esta sesión.</string>
-    <string name="score_state_title_calibrating">Calibrando</string>
-    <string name="score_state_title_needs_strap">Necesita la banda</string>
-    <string name="score_state_title_last_night">Anoche · %1$s</string>
-    <string name="score_state_title_latest_sleep">Último sueño · %1$s</string>
-    <string name="score_state_detail_needs_strap">No hay datos de hoy. ¿Llevaste puesta y conectada tu pulsera durante la noche?</string>
-    <string name="score_state_detail_carried_fresh">El de esta noche llega después de dormir con la pulsera puesta.</string>
-    <string name="score_state_detail_carried_stale">Esta es tu última sesión puntuada. Usa la pulsera durante la noche para una puntuación nueva.</string>
-    <plurals name="score_state_detail_calibrating">
-        <item quantity="one">Construyendo tu línea base. Falta más o menos %1$d noche para que tus puntuaciones sean personales.</item>
-        <item quantity="other">Construyendo tu línea base. Faltan unas %1$d noches para que tus puntuaciones sean personales.</item>
-    </plurals>
-    <string name="l10n_app_changelog_widgets_stop_inventing_numbers_naps_count_4f7491bb">Los widgets dejan de inventar números, las siestas cuentan para la deuda de sueño y los indicadores de Android hablan tu idioma</string>
-    <string name="l10n_sleep_screen_may_be_incomplete_7230dc27">Puede estar incompleto</string>
-    <string name="l10n_sleep_screen_little_motion_was_recorded_over_f061b7e4">Se registró poco movimiento durante la noche, por lo que esta noche puede haberse detectado de forma incompleta y el total de sueño puede parecer corto. Asegúrate de que la correa se haya sincronizado por completo.</string>
-    <string name="haptics_section_title">Vibración</string>
-    <string name="haptics_breathing_label">Guía de respiración</string>
-    <string name="haptics_intervals_label">Temporizador de intervalos</string>
-    <string name="haptics_live_session_label">Avisos de sesión en directo</string>
-    <string name="haptics_workout_label">Inicio y fin del entrenamiento</string>
-    <string name="notif_timer_alarm_title">Temporizador y alarma</string>
-    <string name="l10n_settings_screen_ecg_raw_data_gate_whoop_mg_only">Bloqueo de datos ECG sin procesar (solo WHOOP MG)</string>
-    <string name="l10n_settings_screen_ecg_gate_blurb">Tu correa ha enumerado sus propias claves de configuración, y una de ellas es enable_raw_data_w_ecg. En un MG sin suscripción de ECG vale \'0\', mientras que los tres comandos de ECG responden SUCCESS y no envían dato alguno (#891). Es la hipótesis principal sobre qué mantiene el ECG cerrado. Nadie sabe si cambiarla produce realmente datos de ECG: averiguarlo es el objetivo, y «sigue sin haber nada» es una respuesta útil que merece publicarse en #891.</string>
-    <string name="l10n_settings_screen_ecg_gate_persistent_warning">Esto escribe un ajuste que PERMANECE EN TU CORREA hasta que lo cambies de vuelta: no es una preferencia de la app y cerrar NOOP no lo deshace. «Desactivar bloqueo» vuelve a escribir \'0\' con un solo toque. Solo se escribe esta clave; las otras seis que enumeró tu correa nunca se tocan.</string>
-    <string name="l10n_settings_screen_ecg_gate_turn_on">Activar bloqueo (escribir \'1\')</string>
-    <string name="l10n_settings_screen_ecg_gate_turn_off">Desactivar bloqueo (escribir \'0\')</string>
 </resources>

@@ -1876,29 +1876,4 @@
     <string name="recording_chip_detail_not_recording">Bracelet non connecté. Touchez pour vous connecter.</string>
     <string name="recording_chip_detail_history_experimental">La synchronisation de l\'historique est expérimentale sur 5.0.</string>
     <string name="recording_chip_detail_connected_no_data">Aucune fréquence cardiaque en direct ni historique synchronisé durant cette session.</string>
-    <string name="score_state_title_calibrating">Calibration en cours</string>
-    <string name="score_state_title_needs_strap">Nécessite le bracelet</string>
-    <string name="score_state_title_last_night">La nuit dernière · %1$s</string>
-    <string name="score_state_title_latest_sleep">Dernier sommeil · %1$s</string>
-    <string name="score_state_detail_needs_strap">Pas de données pour aujourd\'hui. Votre bracelet était-il porté et connecté pendant la nuit ?</string>
-    <string name="score_state_detail_carried_fresh">Celui de ce soir arrive après avoir dormi avec le bracelet.</string>
-    <string name="score_state_detail_carried_stale">Voici votre dernière séance notée. Portez le bracelet pendant la nuit pour obtenir un nouveau score.</string>
-    <plurals name="score_state_detail_calibrating">
-        <item quantity="one">Construction de votre référence. Encore environ %1$d nuit avant que vos scores soient personnels.</item>
-        <item quantity="other">Construction de votre référence. Encore environ %1$d nuits avant que vos scores soient personnels.</item>
-    </plurals>
-    <string name="l10n_app_changelog_widgets_stop_inventing_numbers_naps_count_4f7491bb">Les widgets n\'inventent plus de chiffres, les siestes comptent pour la dette de sommeil, et les indicateurs Android parlent votre langue</string>
-    <string name="l10n_sleep_screen_may_be_incomplete_7230dc27">Peut être incomplet</string>
-    <string name="l10n_sleep_screen_little_motion_was_recorded_over_f061b7e4">Peu de mouvement a été enregistré cette nuit ; cette nuit peut donc être sous-détectée et le total de sommeil peut sembler court. Assurez-vous que le bracelet est entièrement synchronisé.</string>
-    <string name="haptics_section_title">Retour haptique</string>
-    <string name="haptics_breathing_label">Guide de respiration</string>
-    <string name="haptics_intervals_label">Minuteur d’intervalles</string>
-    <string name="haptics_live_session_label">Signaux de séance en direct</string>
-    <string name="haptics_workout_label">Début et fin d’entraînement</string>
-    <string name="notif_timer_alarm_title">Minuteur et alarme</string>
-    <string name="l10n_settings_screen_ecg_raw_data_gate_whoop_mg_only">Verrou des données ECG brutes (WHOOP MG uniquement)</string>
-    <string name="l10n_settings_screen_ecg_gate_blurb">Votre bracelet a énuméré ses propres clés de configuration, dont enable_raw_data_w_ecg. Sur un MG sans abonnement ECG, elle vaut « 0 » — alors que les trois commandes ECG répondent SUCCESS sans envoyer la moindre donnée (#891). C\'est l\'hypothèse principale sur ce qui maintient l\'ECG fermé. Personne ne sait si la basculer produit réellement des données ECG : le savoir est justement le but, et « toujours rien » est une réponse utile à publier sur #891.</string>
-    <string name="l10n_settings_screen_ecg_gate_persistent_warning">Ceci écrit un réglage qui RESTE SUR VOTRE BRACELET jusqu\'à ce que vous le remettiez — ce n\'est pas une préférence de l\'app, et fermer NOOP ne l\'annule pas. « Désactiver le verrou » réécrit « 0 » en une seule touche. Seule cette clé est écrite ; les six autres que votre bracelet a énumérées ne sont jamais touchées.</string>
-    <string name="l10n_settings_screen_ecg_gate_turn_on">Activer le verrou (écrire « 1 »)</string>
-    <string name="l10n_settings_screen_ecg_gate_turn_off">Désactiver le verrou (écrire « 0 »)</string>
 </resources>
