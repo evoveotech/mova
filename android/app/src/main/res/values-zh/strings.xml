@@ -1804,31 +1804,4 @@
     <string name="recording_chip_detail_not_recording">手环未连接。点击以连接。</string>
     <string name="recording_chip_detail_history_experimental">历史同步在 5.0 上属实验性。</string>
     <string name="recording_chip_detail_connected_no_data">本次连接尚无实时心率或已同步的历史记录。</string>
-    <string name="score_state_title_calibrating">校准中</string>
-    <string name="score_state_title_needs_strap">需要手环</string>
-    <string name="score_state_title_last_night">昨晚 · %1$s</string>
-    <string name="score_state_title_latest_sleep">最近睡眠 · %1$s</string>
-    <string name="score_state_detail_needs_strap">今天没有数据。你的手环整晚都佩戴并保持连接了吗？</string>
-    <string name="score_state_detail_carried_fresh">今晚的会在你佩戴手环入睡后出现。</string>
-    <string name="score_state_detail_carried_stale">这是你上一次已评分的会话。佩戴手环过夜以获得新的评分。</string>
-    <plurals name="score_state_detail_calibrating">
-        <item quantity="one">正在建立你的基线。大约还需 %1$d 晚，你的分数就会个性化。</item>
-        <item quantity="other">正在建立你的基线。大约还需 %1$d 晚，你的分数就会个性化。</item>
-    </plurals>
-    <string name="l10n_app_changelog_widgets_stop_inventing_numbers_naps_count_4f7491bb">小组件不再编造数字、小睡计入睡眠债，Android 状态提示也终于会说你的语言</string>
-    <string name="l10n_sleep_screen_may_be_incomplete_7230dc27">可能不完整</string>
-    <string name="l10n_sleep_screen_little_motion_was_recorded_over_f061b7e4">夜间记录到的动作很少，因此这一夜可能未被完整检测，睡眠总时长可能偏短。请确保表带已完全同步。</string>
-    <string name="haptics_section_title">触觉反馈</string>
-    <string name="haptics_breathing_label">呼吸节拍</string>
-    <string name="haptics_intervals_label">间隔计时器</string>
-    <string name="haptics_live_session_label">实时会话提示</string>
-    <string name="haptics_workout_label">锻炼开始和结束</string>
-    <string name="notif_timer_alarm_title">计时器和闹钟</string>
-    <string name="l10n_settings_screen_ecg_raw_data_gate_whoop_mg_only">ECG 原始数据开关（仅限 WHOOP MG）</string>
-    <string name="l10n_settings_screen_ecg_gate_blurb">你的手环列出了它自己的设备配置键，其中之一是 enable_raw_data_w_ecg。在没有 ECG 订阅的 MG 上它读作 \'0\'，而三条 ECG 命令都回应 SUCCESS 却完全不发送数据 (#891)。这是目前对「什么在挡住 ECG」最有力的猜测。翻转它是否真能产生 ECG 数据，没有人知道：弄清楚正是目的，而「仍然没有」同样是值得发到 #891 的有用答案。</string>
-    <string name="l10n_settings_screen_ecg_gate_persistent_warning">这会写入一项会一直留在你手环上的设置，直到你改回来——它不是应用内的偏好设置，关闭 NOOP 也不会撤销。「关闭开关」一键即可再写入 \'0\'。全程只写入这一个键；你手环列出的另外六个从不触碰。</string>
-    <string name="l10n_settings_screen_ecg_gate_turn_on">打开开关（写入 \'1\'）</string>
-    <string name="l10n_settings_screen_ecg_gate_turn_off">关闭开关（写入 \'0\'）</string>
-    <string name="l10n_settings_screen_accent">强调色</string>
-    <string name="l10n_settings_screen_preset">预设</string>
 </resources>
