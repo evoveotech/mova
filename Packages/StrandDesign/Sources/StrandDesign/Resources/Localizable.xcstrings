@@ -2792,7 +2792,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plongez pour lire le VHR de chaque jour en ms."
+            "value": "Survolez pour lire la VFC de chaque jour en ms."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passe o rato para ler a VFC de cada dia em ms."
           }
         },
         "pt-PT": {
@@ -2960,7 +2966,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "GRADIENTS DE RECOUVREMENT"
+            "value": "GRADIENT DE RÉCUPÉRATION"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GRADIENTE DE RECUPERAÇÃO"
           }
         },
         "pt-PT": {

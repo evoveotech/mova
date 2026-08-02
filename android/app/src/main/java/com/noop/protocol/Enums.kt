@@ -23,7 +23,21 @@ enum class PacketType(val rawValue: Int) {
     METADATA(49),
     CONSOLE_LOGS(50),
     REALTIME_IMU_DATA_STREAM(51),
-    HISTORICAL_IMU_DATA_STREAM(52);
+    HISTORICAL_IMU_DATA_STREAM(52),
+    // 53-56 are decode-only NAMES, added for #891: the unhandled-packet-type census renders a type through
+    // this enum, and without them an offload carrying one would report "type53" on Android and
+    // "RELATIVE_PUFFIN_EVENTS" on Apple — the same strap, two different report lines. Nothing dispatches on
+    // them.
+    //
+    // 56 is here even though both platforms ALIAS it onto METADATA on 5/MG, because the aliasing is
+    // family-aware: Swift renders a WHOOP 4.0 frame through `schema.typeName` (no alias, so PUFFIN_METADATA)
+    // and a 5/MG frame through `canonicalTypeName` (METADATA). Leaving 56 out matched Apple on 5/MG and
+    // diverged on 4.0 — where the census would have rendered "type56" — so the name has to exist and the
+    // caller has to pick the right rendering. `Framing.typeName` still aliases it, which is the 5/MG answer.
+    RELATIVE_PUFFIN_EVENTS(53),
+    PUFFIN_EVENTS_FROM_STRAP(54),
+    RELATIVE_BATTERY_PACK_CONSOLE_LOGS(55),
+    PUFFIN_METADATA(56);
 
     companion object {
         private val byRaw = entries.associateBy { it.rawValue }
@@ -237,7 +251,21 @@ enum class CommandNumber(val rawValue: Int) {
     // firmware. Mirrors Swift WhoopCommand.getFeatureFlagValue. (#103)
     GET_FF_VALUE(128),
     STOP_HAPTICS(122),
+    // SELECT_WRIST (123 / 0x7B) is left exactly where it already was. It has been in this enum since the
+    // initial commit, predates any ECG work here, and is referenced by no Kotlin caller. This branch does
+    // not add it and deliberately does not remove it either: dropping a pre-existing entry would change
+    // the curated send surface for a reason that has nothing to do with decoding ECG packets, and that is
+    // a separate decision from the one below.
     SELECT_WRIST(123);
+    //
+    // The three WHOOP MG ECG ("Labrador") TOGGLES (124 / 125 / 139) are deliberately ABSENT from this
+    // enum. This branch originally listed them here so a COMMAND_RESPONSE for one would be labelled
+    // rather than shown as a bare hex opcode — a reason #893 has since made obsolete, by giving Android
+    // a read-only `CommandNames` label table that names every opcode the schema names without making any
+    // of them constructible. Android has no ECG app layer and sends none of them, so growing the
+    // SENDER enum to buy a label would widen what the command sender can express for nothing. Apple's
+    // `WhoopCommand` carries them because Apple actually drives the gated probe. See
+    // `com.noop.protocol.Whoop5Ecg` for the decoder and `Whoop5EcgProbe` for the verdict rules.
 
     companion object {
         private val byRaw = entries.associateBy { it.rawValue }
