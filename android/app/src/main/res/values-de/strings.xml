@@ -1891,29 +1891,4 @@
     <string name="recording_chip_detail_not_recording">Strap nicht verbunden. Tippe zum Verbinden.</string>
     <string name="recording_chip_detail_history_experimental">Verlaufssynchronisierung ist auf 5.0 experimentell.</string>
     <string name="recording_chip_detail_connected_no_data">Noch keine Live-Herzfrequenz und kein synchronisierter Verlauf in dieser Sitzung.</string>
-    <string name="score_state_title_calibrating">Kalibrierung</string>
-    <string name="score_state_title_needs_strap">Strap erforderlich</string>
-    <string name="score_state_title_last_night">Letzte Nacht · %1$s</string>
-    <string name="score_state_title_latest_sleep">Letzter Schlaf · %1$s</string>
-    <string name="score_state_detail_needs_strap">Keine Daten für heute. War dein Strap über Nacht getragen und verbunden?</string>
-    <string name="score_state_detail_carried_fresh">Der Wert für heute Nacht kommt, nachdem du mit dem Strap geschlafen hast.</string>
-    <string name="score_state_detail_carried_stale">Das ist deine letzte bewertete Sitzung. Trage den Strap über Nacht für einen frischen Wert.</string>
-    <plurals name="score_state_detail_calibrating">
-        <item quantity="one">Deine Basislinie wird aufgebaut. Noch etwa %1$d Nacht, bis deine Werte persönlich sind.</item>
-        <item quantity="other">Deine Basislinie wird aufgebaut. Noch etwa %1$d Nächte, bis deine Werte persönlich sind.</item>
-    </plurals>
-    <string name="l10n_app_changelog_widgets_stop_inventing_numbers_naps_count_4f7491bb">Widgets erfinden keine Zahlen mehr, Nickerchen zählen für die Schlafschuld, und die Android-Statusanzeigen sprechen deine Sprache</string>
-    <string name="l10n_sleep_screen_may_be_incomplete_7230dc27">Möglicherweise unvollständig</string>
-    <string name="l10n_sleep_screen_little_motion_was_recorded_over_f061b7e4">Über Nacht wurde wenig Bewegung aufgezeichnet, daher wurde diese Nacht möglicherweise nicht vollständig erfasst und die Schlafdauer kann zu kurz erscheinen. Stelle sicher, dass das Band vollständig synchronisiert wurde.</string>
-    <string name="haptics_section_title">Haptik</string>
-    <string name="haptics_breathing_label">Atemtaktgeber</string>
-    <string name="haptics_intervals_label">Intervall-Timer</string>
-    <string name="haptics_live_session_label">Live-Session-Hinweise</string>
-    <string name="haptics_workout_label">Trainingsstart und -ende</string>
-    <string name="notif_timer_alarm_title">Timer &amp; Wecker</string>
-    <string name="l10n_settings_screen_ecg_raw_data_gate_whoop_mg_only">ECG-Rohdatensperre (nur WHOOP MG)</string>
-    <string name="l10n_settings_screen_ecg_gate_blurb">Dein Band hat seine eigenen Geräte-Konfigurationsschlüssel aufgelistet, darunter enable_raw_data_w_ecg. Auf einem MG ohne ECG-Abo steht er auf \'0\' — während alle drei ECG-Befehle mit SUCCESS antworten und trotzdem keine Daten senden (#891). Das ist die naheliegendste Vermutung, was ECG verschlossen hält. Ob das Umlegen tatsächlich ECG-Daten liefert, weiß niemand: genau das herauszufinden ist der Zweck, und „immer noch nichts“ ist ein brauchbares Ergebnis, das sich zu posten lohnt (#891).</string>
-    <string name="l10n_settings_screen_ecg_gate_persistent_warning">Dies schreibt eine Einstellung, die AUF DEINEM BAND BLEIBT, bis du sie zurücksetzt — es ist keine App-Einstellung, und das Schließen von NOOP macht sie nicht rückgängig. „Sperre ausschalten“ schreibt mit einem Tippen wieder \'0\'. Es wird ausschließlich dieser eine Schlüssel geschrieben; die anderen sechs, die dein Band aufgelistet hat, werden nie angefasst.</string>
-    <string name="l10n_settings_screen_ecg_gate_turn_on">Sperre einschalten (\'1\' schreiben)</string>
-    <string name="l10n_settings_screen_ecg_gate_turn_off">Sperre ausschalten (\'0\' schreiben)</string>
 </resources>
