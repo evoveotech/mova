@@ -89,42 +89,96 @@ function Update-FileContent {
     return $true
 }
 
+# Cache of upstream-tracked paths (lowercase -> actual casing) for case-collision
+# resolution. Built lazily once from the available upstream remotes' main branches.
+# Policy: when a case-collision appears (e.g. upstream Tools/ vs fork's tools/),
+# prefer the casing the upstream remote actually uses. This keeps the fork's tree
+# byte-identical to upstream for the colliding paths and prevents the collision
+# from recurring on every future sync. If upstream does not track the path (a
+# fork-only file), fall back to the lowercase variant.
+$script:upstreamPathCaseMap = $null
+
+function Get-UpstreamPathCaseMap {
+    if ($null -ne $script:upstreamPathCaseMap) { return $script:upstreamPathCaseMap }
+    $script:upstreamPathCaseMap = @{}
+    # $upstreamSources is defined later in the script; during pre-flight (before
+    # it is set) this safely yields an empty map and callers fall back to lowercase.
+    $sources = Get-Variable -Name upstreamSources -Scope Script -ErrorAction SilentlyContinue
+    if ($null -eq $sources -or -not $sources.Value) { return $script:upstreamPathCaseMap }
+    foreach ($src in $sources.Value) {
+        $remote = $src.Name
+        $tree = git ls-tree -r "$remote/main" --name-only 2>$null
+        if ($LASTEXITCODE -eq 0 -and $tree) {
+            foreach ($p in $tree) {
+                $p = $p.Trim()
+                if ($p) {
+                    $lower = $p.ToLower()
+                    # First upstream (by $upstreamSources order) wins for any path.
+                    if (-not $script:upstreamPathCaseMap.ContainsKey($lower)) {
+                        $script:upstreamPathCaseMap[$lower] = $p
+                    }
+                }
+            }
+        }
+    }
+    return $script:upstreamPathCaseMap
+}
+
+# Given a set of case-duplicate paths for the same file, return the one to keep.
+# Prefers the casing that matches an upstream remote's tree; falls back to the
+# lowercase variant (Windows-canonical) when upstream does not track the path.
+function Select-CanonicalPath {
+    param([string[]]$Variants)
+    $map = Get-UpstreamPathCaseMap
+    foreach ($v in $Variants) {
+        $lower = $v.ToLower()
+        # -ceq is case-sensitive: PowerShell's -eq is case-insensitive, which would
+        # match "tools/" against an upstream "Tools/" entry and defeat the purpose.
+        if ($map.ContainsKey($lower) -and $map[$lower] -ceq $v) { return $v }
+    }
+    $lowerMatch = $Variants | Where-Object { $_ -ceq $_.ToLower() } | Select-Object -First 1
+    if ($lowerMatch) { return $lowerMatch }
+    return $Variants[0]
+}
+
 # Resolve all conflicted files in the current state by taking "theirs".
 # Handles case-collision conflicts (e.g. upstream adds Tools/ when tools/ already
-# exists) by preferring the lowercase variant — the canonical path on Windows.
+# exists) by preferring the upstream remote's casing — see Select-CanonicalPath.
 # Returns $true if any conflicts were resolved, $false if there were none.
 function Resolve-ConflictBatch {
     param([string]$ContextLabel)
     $conflictFiles = git diff --name-only --diff-filter=U
     if (-not $conflictFiles) { return $false }
 
+    # Group conflicted paths by lowercase equivalent to detect case-collisions.
+    $caseGroups = @{}
     foreach ($file in $conflictFiles) {
         $file = $file.Trim()
         if (-not $file) { continue }
+        $lower = $file.ToLower()
+        if (-not $caseGroups.ContainsKey($lower)) { $caseGroups[$lower] = @() }
+        $caseGroups[$lower] += $file
+    }
 
-        # Case-collision detection: if this file's lowercase equivalent also
-        # exists in the index, we have a case duplicate (e.g. Tools/ vs tools/).
-        # On Windows both paths point to the same physical file, so git can't
-        # checkout --theirs without error. Resolve by removing the uppercase
-        # variant from the index and keeping the lowercase (canonical) one.
-        $lowerFile = $file.ToLower()
-        if ($lowerFile -ne $file) {
-            Write-Host "  Case-collision: removing uppercase '$file' (keeping '$lowerFile')" -ForegroundColor Yellow
-            Invoke-GitCommand "git rm --cached '$file' 2>`$null" "Failed to remove case-duplicate $file"
-            continue
-        }
-
-        # Check if an uppercase variant of this file also exists in the conflict list
-        $upperVariants = $conflictFiles | Where-Object { $_ -ne $file -and $_.Trim().ToLower() -eq $lowerFile }
-        if ($upperVariants) {
-            foreach ($upper in $upperVariants) {
-                $upper = $upper.Trim()
-                Write-Host "  Case-collision: removing uppercase '$upper' (keeping '$file')" -ForegroundColor Yellow
-                Invoke-GitCommand "git rm --cached '$upper' 2>`$null" "Failed to remove case-duplicate $upper"
+    foreach ($lower in @($caseGroups.Keys)) {
+        $variants = $caseGroups[$lower]
+        if ($variants.Count -gt 1) {
+            # Case-collision: pick the canonical casing (upstream-preferred) and
+            # remove the others from the index. On a case-insensitive filesystem
+            # git cannot checkout --theirs for both casings, so we must drop one.
+            $keep = Select-CanonicalPath $variants
+            foreach ($v in $variants) {
+                # -cne is case-sensitive: the variants differ only in case, so the
+                # case-insensitive -ne would treat them as equal and skip the removal.
+                if ($v -cne $keep) {
+                    Write-Host "  Case-collision: removing '$v' (keeping '$keep')" -ForegroundColor Yellow
+                    Invoke-GitCommand "git rm --cached '$v' 2>`$null" "Failed to remove case-duplicate $v"
+                }
             }
+            Invoke-GitCommand "git checkout --theirs '$keep'" "Failed to checkout --theirs for $keep ($ContextLabel)"
+        } else {
+            Invoke-GitCommand "git checkout --theirs '$($variants[0])'" "Failed to checkout --theirs for $($variants[0]) ($ContextLabel)"
         }
-
-        Invoke-GitCommand "git checkout --theirs '$file'" "Failed to checkout --theirs for $file ($ContextLabel)"
     }
     git add -A
     return $true
@@ -173,11 +227,13 @@ function Resolve-RebaseConflicts {
 }
 
 # Detect and fix case-collision duplicates in the git index after a merge or
-# rebase. On Windows (case-insensitive filesystem) git with core.ignorecase=true
-# should prevent these, but upstream merges can still introduce them via rename
+# rebase. On a case-insensitive filesystem git with core.ignorecase=true should
+# prevent these, but upstream merges can still introduce them via rename
 # detection or --allow-unrelated-histories. This is a safety net.
 # Strategy: for any set of tracked paths that differ only in case, keep the
-# lowercase variant (canonical) and remove the uppercase duplicates.
+# variant that matches the upstream remote's casing (see Select-CanonicalPath)
+# and remove the others. This keeps the fork's tree aligned with upstream so the
+# collision does not recur on the next sync.
 function Repair-CaseCollisions {
     $allFiles = git ls-files
     if (-not $allFiles) { return }
@@ -196,13 +252,11 @@ function Repair-CaseCollisions {
     foreach ($lower in $groups.Keys) {
         $variants = $groups[$lower]
         if ($variants.Count -gt 1) {
-            # Keep the lowercase variant, remove all others
-            $toKeep = $variants | Where-Object { $_ -eq $lower } | Select-Object -First 1
-            if (-not $toKeep) {
-                # No exact lowercase match — keep the first one and rename it to lowercase
-                $toKeep = $variants[0]
-            }
-            $toRemove = $variants | Where-Object { $_ -ne $toKeep }
+            # Keep the upstream-canonical variant, remove all others
+            $toKeep = Select-CanonicalPath $variants
+            # -cne is case-sensitive: variants differ only in case, so case-insensitive
+            # -ne would treat them all as equal to $toKeep and remove nothing.
+            $toRemove = $variants | Where-Object { $_ -cne $toKeep }
             foreach ($remove in $toRemove) {
                 Write-Host "  Fixing case-collision: removing '$remove' (keeping '$toKeep')" -ForegroundColor Yellow
                 Invoke-GitCommand "git rm --cached '$remove' 2>`$null" "Failed to remove case-duplicate $remove"
