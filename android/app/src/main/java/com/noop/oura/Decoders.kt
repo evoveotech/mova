@@ -118,7 +118,7 @@ object OuraDecoders {
             out.add(
                 OuraIBI(
                     ringTimestamp = rec.ringTimestamp, ibiMs = ibi[k], amplitude = amp,
-                    channel = channel,
+                    channel = OuraIbiChannel.IBI_AMPLITUDE,
                 ),
             )
         }
