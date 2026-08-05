@@ -104,7 +104,7 @@ public enum OuraDecoders {
             guard ibi[k] > 0 else { continue }                 // drop a zero IBI, never invent one
             let amp = (Int(b[6 + k]) >> 1) << shift            // 7-bit mantissa << exponent
             out.append(OuraIBI(ringTimestamp: rec.ringTimestamp, ibiMs: ibi[k], amplitude: amp,
-                               channel: .ibiAmplitude))
+                               channel: channel))
         }
         return out.isEmpty ? nil : out
     }
