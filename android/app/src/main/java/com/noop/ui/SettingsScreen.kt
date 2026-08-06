@@ -88,7 +88,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -1056,30 +1055,6 @@ fun SettingsScreen(
             title = uiString(R.string.l10n_settings_screen_appearance_41def7a0),
             blurb = "Choose Light, Dark, or follow your system. Dark is the signature near-black; Light keeps the same clean look on a bright canvas.",
         ) {
-            // Theme presets — one-tap bundles coordinating accent + chart world + backdrop + card opacity.
-            // Derived (no stored value): tweaking any control below flips this to Custom.
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_preset)) {
-                ThemePresetDropdown(
-                    current = ThemePreset.matching(
-                        accentColor, chartStyle, showDayCycleBackground, (cardOpacity * 100).roundToInt(),
-                    ),
-                    onSelect = { p ->
-                        val accent = p.accent
-                        val chart = p.chart
-                        if (accent != null && chart != null) {
-                            accentColor = accent
-                            chartStyle = chart
-                            showDayCycleBackground = p.backdrop
-                            cardOpacity = p.cardOpacity / 100f
-                            AccentPrefs.setColor(context, accent)
-                            ChartStylePrefs.set(context, chart)
-                            NoopPrefs.setShowDayCycleBackground(context, p.backdrop)
-                            NoopPrefs.setCardOpacityPercent(context, p.cardOpacity)
-                        }
-                    },
-                )
-            }
-            SettingsRowDivider()
             SettingsFormRow(label = uiString(R.string.l10n_settings_screen_theme_a797e309)) {
                 SegmentedPillControl(
                     items = listOf(AppearanceMode.SYSTEM, AppearanceMode.LIGHT, AppearanceMode.DARK),
@@ -1103,30 +1078,6 @@ fun SettingsScreen(
                     onSelect = { style ->
                         chartStyle = style
                         ChartStylePrefs.set(context, style)
-                    },
-                )
-            }
-            SettingsRowDivider()
-            // Chrome accent colour — links/buttons/selection tint only. The recovery/strain/sleep DATA
-            // colours follow "Chart colours", never this. Custom reveals RGB sliders.
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_accent)) {
-                SegmentedPillControl(
-                    items = listOf(AccentColor.MINT, AccentColor.WHOOP_BLUE, AccentColor.CUSTOM),
-                    selection = accentColor,
-                    label = { it.label },
-                    onSelect = { c ->
-                        accentColor = c
-                        AccentPrefs.setColor(context, c)
-                    },
-                )
-            }
-            if (accentColor == AccentColor.CUSTOM) {
-                SettingsRowDivider()
-                AccentCustomPicker(
-                    hex = accentCustomHex,
-                    onHexChange = { hex ->
-                        accentCustomHex = hex
-                        AccentPrefs.setCustomHex(context, hex)
                     },
                 )
             }
@@ -3248,86 +3199,4 @@ private fun setAppIcon(context: Context, navy: Boolean) {
         else PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
         PackageManager.DONT_KILL_APP,
     )
-}
-
-/** #accent: a compact RGB picker for the CUSTOM chrome accent — a live preview swatch + three channel
- *  sliders. Emits `#RRGGBB` on every change; the Palette accent updates live via [AccentPrefs]. Shown only
- *  when the accent picker is set to Custom. */
-@Composable
-private fun AccentCustomPicker(hex: String, onHexChange: (String) -> Unit) {
-    val base = AccentColor.parseHex(hex, Color(0xFF149A78))
-    var r by remember { mutableStateOf(base.red) }
-    var g by remember { mutableStateOf(base.green) }
-    var b by remember { mutableStateOf(base.blue) }
-    fun emit() = onHexChange(
-        String.format("#%02X%02X%02X", (r * 255).roundToInt(), (g * 255).roundToInt(), (b * 255).roundToInt()),
-    )
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(26.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(Color(r, g, b, 1f)),
-        )
-        AccentChannelSlider("R", r) { r = it; emit() }
-        AccentChannelSlider("G", g) { g = it; emit() }
-        AccentChannelSlider("B", b) { b = it; emit() }
-    }
-}
-
-@Composable
-private fun AccentChannelSlider(label: String, value: Float, onChange: (Float) -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(label, style = NoopType.caption, color = Palette.textTertiary, modifier = Modifier.width(14.dp))
-        Slider(
-            value = value,
-            onValueChange = onChange,
-            colors = SliderDefaults.colors(
-                thumbColor = Palette.accent,
-                activeTrackColor = Palette.accent,
-                inactiveTrackColor = Palette.surfaceInset,
-            ),
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-/** #theme: the theme-PRESET picker — a pill showing the current (derived) preset, opening a menu of the
- *  selectable presets. Picking one writes accent + chart world + backdrop + card opacity at once; the
- *  granular controls below stay available and flip this back to Custom when tweaked. */
-@Composable
-private fun ThemePresetDropdown(current: ThemePreset, onSelect: (ThemePreset) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(999.dp))
-                .clickable { expanded = true }
-                .background(Palette.surfaceInset)
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(current.label, style = NoopType.subhead, color = Palette.textPrimary)
-            Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = Palette.textSecondary)
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            ThemePreset.selectable.forEach { p ->
-                DropdownMenuItem(
-                    text = { Text(p.label, color = Palette.textPrimary) },
-                    onClick = {
-                        expanded = false
-                        onSelect(p)
-                    },
-                )
-            }
-        }
-    }
 }
