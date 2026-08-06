@@ -311,16 +311,8 @@ enum ScheduledDebugExport {
             // report that honestly as a failure (so the run is retried) instead of leaving the task
             // marked incomplete, and instead of the old hardcoded `success: true`.
             task.expirationHandler = { completion.finish(success: false) }
-            // BGAppRefresh is single-shot. `setEnabled(false)` cancels the pending request, but iOS can
-            // already be delivering one when it does — `cancel` loses that race. Gate the successor on a
-            // fresh enabled read so a stale delivery can't resurrect a daily background wake the user
-            // turned off. Disabled is a terminal no-op: nothing to export, nothing to resubmit.
-            guard backgroundTaskShouldResubmit(enabled: isEnabled) else {
-                completion.finish(success: true)
-                return
-            }
-            // Write the drop, then immediately request the next one.
-            // `catchUpIfDue()` already no-ops (returning true) when nothing is due.
+            // Write the drop, then immediately request the next one (BGAppRefresh is single-shot).
+            // `catchUpIfDue()` already no-ops (returning true) when the feature is off.
             let succeeded = catchUpIfDue()
             submitBackgroundRequest()
             completion.finish(success: succeeded)
@@ -344,11 +336,6 @@ enum ScheduledDebugExport {
             guard !finished else { return }
             finished = true
             task.setTaskCompleted(success: success)
-            // Break the retain cycle set up in `register()` (task → expirationHandler closure → self →
-            // task). The handler is useless once the task is completed, so drop it here; without this the
-            // guard + task + closure leak until the system happens to release the task. Harmless to nil
-            // after completion.
-            task.expirationHandler = nil
         }
     }
 
