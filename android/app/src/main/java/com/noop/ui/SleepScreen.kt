@@ -289,6 +289,37 @@ fun SleepScreen(
     var sleepSectionOrder by remember { mutableStateOf(SleepLayoutPrefs.order(context)) }
     var hiddenSections by remember { mutableStateOf(SleepLayoutPrefs.hidden(context)) }
     var showSleepArrange by remember { mutableStateOf(false) }
+    // #sleep-layout (hold-to-drag): the hoisted list state (the drag math needs layoutInfo + scrollBy) and
+    // the live drag state, mirroring Today (TodayScreen.kt §today-layout). The frame loop runs ONLY while a
+    // card is lifted: each frame it retries the swap (so a card held still at a viewport edge keeps
+    // reordering as the list scrolls under it — onDrag alone only fires while the finger moves) and applies
+    // the edge auto-scroll velocity SleepReorderableSection's onDrag computed. Persistence is on drop
+    // (onDrop below), not here — this only updates the in-memory order live.
+    val sleepListState = rememberLazyListState()
+    val sleepSectionDrag = remember { SleepSectionDragState() }
+    val sleepDragActive = sleepSectionDrag.key != null
+    LaunchedEffect(sleepDragActive) {
+        // Auto-scroll is TIME-based (px/second × real frame delta), not per-frame, so it reads the same on
+        // 60/90/120 Hz. dt is clamped so a dropped/backgrounded frame can't produce one giant jump.
+        var lastFrameNanos = 0L
+        while (sleepSectionDrag.key != null) {
+            val frameNanos = withFrameNanos { it }
+            val dtSec = if (lastFrameNanos == 0L) 0f
+            else ((frameNanos - lastFrameNanos) / 1_000_000_000f).coerceAtMost(0.05f)
+            lastFrameNanos = frameNanos
+            swapTargetForDraggedSleepSection(sleepListState, sleepSectionDrag, sleepSectionOrder)?.let { (dragged, target) ->
+                // Freeze the scroll anchor across the reorder so a swap involving the first visible item
+                // can't leap the viewport by the two cards' height difference in a single frame.
+                val anchorIndex = sleepListState.firstVisibleItemIndex
+                val anchorOffset = sleepListState.firstVisibleItemScrollOffset
+                sleepSectionOrder = sleepSectionOrder.movedSleepSection(dragged, target)
+                sleepListState.scrollToItem(anchorIndex, anchorOffset)
+            }
+            if (sleepSectionDrag.autoScrollPxPerSecond != 0f && dtSec > 0f) {
+                sleepListState.scrollBy(sleepSectionDrag.autoScrollPxPerSecond * dtSec)
+            }
+        }
+    }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     LaunchedEffect(sleeps) {
         // #627: the journal-reminder toggle (default ON) gates this morning sheet too, so disabling the
@@ -566,15 +597,22 @@ fun SleepScreen(
                 }
             }
             // Analytical cards render in the user's saved order (SleepLayoutPrefs), minus the hidden set.
-            // Reordered via the Arrange sheet; each card's data guards (tilesModel/model) are preserved.
+            // Reordered via the Arrange sheet OR by long-press hold-to-drag on the card (#sleep-layout,
+            // mirrors Today); each card's data guards (tilesModel/model) are preserved. Each section is ONE
+            // keyed reorderable item so the whole card (incl. its top spacer) lifts and drops as a unit.
+            // #sleep-layout: persist the live hold-to-drag reorder when the gesture drops (the in-memory
+            // `sleepSectionOrder` already moved live in the frame loop; this writes it through).
+            val persistSleepOrder = { SleepLayoutPrefs.setOrder(context, sleepSectionOrder) }
             sleepSectionOrder.filterNot { it in hiddenSections }.forEach { section ->
+              val k = SLEEP_SECTION_KEY_PREFIX + section.raw
               when (section) {
-                SleepSection.SLEEP_MARKS -> {
-                    item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
+                SleepSection.SLEEP_MARKS -> item(key = k) {
                     // SLEEP MARKS — tap to log "going to sleep" / "I'm awake" (#461, Phase 1). LOGGING ONLY:
                     // a mark is persisted to the `sleep_mark` series + the shareable strap log; it never
                     // changes the detected sleep. Mirrors macOS SleepView.sleepMarkCard.
-                    item {
+                    SleepReorderableSection(k, sleepListState, sleepSectionDrag, persistSleepOrder) {
+                    Column {
+                    Spacer(Modifier.height(Metrics.selectorTopUp))
                     SleepMarkCard(
                 onMark = { type ->
                     val mark = SleepMark.now(type)
@@ -589,10 +627,12 @@ fun SleepScreen(
                 },
             )
                     }
+                    }
                 }
-                SleepSection.STAGES -> {
-                    item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
-                    item {
+                SleepSection.STAGES -> item(key = k) {
+                    SleepReorderableSection(k, sleepListState, sleepSectionDrag, persistSleepOrder) {
+                    Column {
+                    Spacer(Modifier.height(Metrics.selectorTopUp))
                     Hero(
                 display = display,
                 activeIsOura = activeIsOura,
@@ -684,30 +724,55 @@ fun SleepScreen(
                 windowWakeTs = night?.heroWakeTs,
             )
                     }
+                    }
                 }
                 // Tiles / ledger / trends read the FULL-history model (#940): they stay up when only the
                 // selected day's model failed to build, exactly as iOS keeps them while browsing. Each
                 // `tilesModel?.let { m -> ... }` binds a non-null local so the smart-cast carries across
                 // the item {} lambda boundary — same guard the old `if (tilesModel != null)` block used.
                 SleepSection.NIGHT_DETAIL -> tilesModel?.let { m ->
-                    item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
-                    item { MetricGrid(m, onMetricClick = { detailMetricKey = it }) }
+                    item(key = k) {
+                        SleepReorderableSection(k, sleepListState, sleepSectionDrag, persistSleepOrder) {
+                            Column {
+                                Spacer(Modifier.height(Metrics.selectorTopUp))
+                                MetricGrid(m, onMetricClick = { detailMetricKey = it })
+                            }
+                        }
+                    }
                 }
                 SleepSection.SLEEP_DEBT -> tilesModel?.let { m ->
-                    item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
-                    item { SleepDebtLedgerCard(m.sleepDebtLedger) }
+                    item(key = k) {
+                        SleepReorderableSection(k, sleepListState, sleepSectionDrag, persistSleepOrder) {
+                            Column {
+                                Spacer(Modifier.height(Metrics.selectorTopUp))
+                                SleepDebtLedgerCard(m.sleepDebtLedger)
+                            }
+                        }
+                    }
                 }
                 // StagesVsTypical reads the SELECTED day's model, never the full-history fallback: a
                 // phantom newest day with no stage model would otherwise label ANOTHER night's stages as
                 // this one (#940). Guarded on BOTH tilesModel and model, exactly as the pre-refactor
                 // nesting was (it lived inside the `if (tilesModel != null)` block).
                 SleepSection.STAGES_VS_TYPICAL -> if (tilesModel != null) model?.let { selectedModel ->
-                    item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
-                    item { StagesVsTypical(selectedModel) }
+                    item(key = k) {
+                        SleepReorderableSection(k, sleepListState, sleepSectionDrag, persistSleepOrder) {
+                            Column {
+                                Spacer(Modifier.height(Metrics.selectorTopUp))
+                                StagesVsTypical(selectedModel)
+                            }
+                        }
+                    }
                 }
                 SleepSection.ASLEEP_DURATION -> tilesModel?.let { m ->
-                    item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
-                    item { DurationTrend(m) }
+                    item(key = k) {
+                        SleepReorderableSection(k, sleepListState, sleepSectionDrag, persistSleepOrder) {
+                            Column {
+                                Spacer(Modifier.height(Metrics.selectorTopUp))
+                                DurationTrend(m)
+                            }
+                        }
+                    }
                 }
               }
             }
