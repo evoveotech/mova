@@ -159,7 +159,12 @@ public class SyncService {
         args[0] = userId;
         for (int i = 0; i < desc.columns().size(); i++) {
             String col = desc.columns().get(i);
-            args[i + 1] = row.get(col);
+            Object value = row.get(col);
+            // BYTEA columns arrive as base64 strings from JSON — decode to byte[]
+            if (value instanceof String s && registry.isBlobColumn(desc.name(), col)) {
+                value = java.util.Base64.getDecoder().decode(s);
+            }
+            args[i + 1] = value;
         }
         return args;
     }

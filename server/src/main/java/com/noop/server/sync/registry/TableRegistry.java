@@ -16,6 +16,9 @@ public class TableRegistry {
 
     private final Map<String, TableDescriptor> tables = new LinkedHashMap<>();
 
+    /** Columns that are BYTEA in PostgreSQL and arrive as base64 strings from JSON. */
+    private final Set<String> blobColumns = new HashSet<>();
+
     @PostConstruct
     void init() {
         // Device registry
@@ -28,7 +31,7 @@ public class TableRegistry {
                 List.of("device_id", "ts", "bpm", "synced"),
                 List.of("device_id", "ts"));
         register("rr_interval",
-                List.of("device_id", "ts", "rr_ms", "seq", "synced"),
+                List.of("device_id", "ts", "rr_ms", "seq", "synced", "ord", "src_channel", "ts_suspect"),
                 List.of("device_id", "ts", "rr_ms", "seq"));
         register("event",
                 List.of("device_id", "ts", "kind", "payload_json", "synced"),
@@ -40,13 +43,13 @@ public class TableRegistry {
                 List.of("device_id", "ts", "red", "ir", "synced"),
                 List.of("device_id", "ts"));
         register("skin_temp_sample",
-                List.of("device_id", "ts", "raw", "synced"),
+                List.of("device_id", "ts", "raw", "synced", "aux1_raw", "aux2_raw"),
                 List.of("device_id", "ts"));
         register("resp_sample",
                 List.of("device_id", "ts", "raw", "synced"),
                 List.of("device_id", "ts"));
         register("gravity_sample",
-                List.of("device_id", "ts", "x", "y", "z", "synced"),
+                List.of("device_id", "ts", "x", "y", "z", "synced", "dyn_accel"),
                 List.of("device_id", "ts"));
         register("step_sample",
                 List.of("device_id", "ts", "counter", "activity_class"),
@@ -55,7 +58,7 @@ public class TableRegistry {
                 List.of("device_id", "ts", "bpm", "conf"),
                 List.of("device_id", "ts"));
         register("sleep_state_sample",
-                List.of("device_id", "ts", "state"),
+                List.of("device_id", "ts", "state", "raw_byte"),
                 List.of("device_id", "ts"));
 
         // Raw outbox
@@ -74,7 +77,7 @@ public class TableRegistry {
         register("sleep_session",
                 List.of("device_id", "start_ts", "end_ts", "efficiency", "resting_hr",
                         "avg_hrv", "stages_json", "user_edited", "start_ts_adjusted",
-                        "motion_json", "sleep_state_json"),
+                        "motion_json", "sleep_state_json", "staging_sparse"),
                 List.of("device_id", "start_ts"));
         register("daily_metric",
                 List.of("device_id", "day", "total_sleep_min", "efficiency", "deep_min",
@@ -88,7 +91,7 @@ public class TableRegistry {
         register("workout",
                 List.of("device_id", "start_ts", "end_ts", "sport", "source", "duration_s",
                         "energy_kcal", "avg_hr", "max_hr", "strain", "distance_m",
-                        "zones_json", "notes", "route_polyline"),
+                        "zones_json", "notes", "route_polyline", "steps"),
                 List.of("device_id", "start_ts", "sport"));
         register("apple_daily",
                 List.of("device_id", "day", "steps", "active_kcal", "basal_kcal", "vo2max",
@@ -125,7 +128,7 @@ public class TableRegistry {
                 List.of("device_id", "start_ts", "end_ts"),
                 List.of("device_id", "start_ts"));
         register("dismissed_sleep",
-                List.of("device_id", "start_ts", "end_ts"),
+                List.of("device_id", "start_ts", "end_ts", "management_visible"),
                 List.of("device_id", "start_ts"));
 
         // PPG waveform (iOS v27 — WHOOP 5.0 v26 optical buffer)
@@ -137,6 +140,32 @@ public class TableRegistry {
         register("oura_raw",
                 List.of("device_id", "endpoint", "document_id", "day", "payload_json", "fetched_at"),
                 List.of("device_id", "endpoint", "document_id"));
+
+        // Score input provenance (iOS v29 / Android scoreInputProvenance)
+        register("score_input_provenance",
+                List.of("device_id", "day", "key", "source_id"),
+                List.of("device_id", "day", "key"));
+
+        // WHOOP 5/MG raw-IMU offload buffer (iOS v28 / Android rawImuSample, #423)
+        register("raw_imu_sample",
+                List.of("device_id", "ts", "samples"),
+                List.of("device_id", "ts"));
+
+        // v18 auxiliary per-second fields (iOS v31 / Android v18AuxSample)
+        register("v18_aux_sample",
+                List.of("device_id", "ts", "fields"),
+                List.of("device_id", "ts"));
+
+        // BYTEA columns — arrive as base64 strings from JSON, must be decoded to byte[]
+        blobColumns.add("raw_batch.frames_blob");
+        blobColumns.add("ppg_waveform_sample.samples");
+        blobColumns.add("raw_imu_sample.samples");
+        blobColumns.add("v18_aux_sample.fields");
+    }
+
+    /** Returns true if the given table.column is a BYTEA column. */
+    public boolean isBlobColumn(String table, String column) {
+        return blobColumns.contains(table + "." + column);
     }
 
     private void register(String name, List<String> columns, List<String> conflictColumns) {

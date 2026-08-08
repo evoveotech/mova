@@ -305,15 +305,41 @@ let pendingAction = null;
 // Redirect to login if no token
 if (!adminToken) { window.location.href = '/admin-login.html'; }
 
+// Centralized fetch wrapper — on 401/403, clears sessionStorage and redirects to login.
+// This prevents the page from hanging when the token expires.
+let isRedirecting = false;
+async function apiFetch(url, options = {}) {
+  options.headers = options.headers || authHeaders();
+  const resp = await fetch(url, options);
+  if ((resp.status === 401 || resp.status === 403) && !isRedirecting) {
+    isRedirecting = true;
+    sessionStorage.removeItem('adminToken');
+    sessionStorage.removeItem('adminEmail');
+    sessionStorage.removeItem('adminRoles');
+    window.location.href = '/admin-login.html';
+    throw new Error('Session expired');
+  }
+  return resp;
+}
+
 // Load admin info
 async function loadAdminInfo() {
   try {
-    const resp = await fetch(API + '/auth/me', { headers: authHeaders() });
-    if (!resp.ok) throw new Error();
+    const resp = await apiFetch(API + '/auth/me', { headers: authHeaders() });
+    if (!resp.ok) {
+      // Non-401/403 error (e.g. 500) — token is valid but server errored
+      document.getElementById('adminEmail').textContent = sessionStorage.getItem('adminEmail') || 'Admin';
+      return;
+    }
     const data = await resp.json();
     document.getElementById('adminEmail').textContent = data.email;
     document.getElementById('adminRole').textContent = data.roles.join(', ');
-  } catch (e) { window.location.href = '/admin-login.html'; }
+  } catch (e) {
+    // apiFetch already handles 401/403 redirect. For network errors, just show cached info.
+    if (!isRedirecting) {
+      document.getElementById('adminEmail').textContent = sessionStorage.getItem('adminEmail') || 'Admin';
+    }
+  }
 }
 
 function authHeaders() {
@@ -353,7 +379,7 @@ function statusBadge(status) {
 // == Dashboard ==
 async function loadDashboard() {
   try {
-    const resp = await fetch(API + '/dashboard', { headers: authHeaders() });
+    const resp = await apiFetch(API + '/dashboard', { headers: authHeaders() });
     if (!resp.ok) throw new Error();
     const data = await resp.json();
     document.getElementById('statUsers').textContent = fmtNum(data.totalUsers);
@@ -371,7 +397,7 @@ async function loadDashboard() {
 // == Users ==
 async function loadUsers() {
   try {
-    const resp = await fetch(API + '/users', { headers: authHeaders() });
+    const resp = await apiFetch(API + '/users', { headers: authHeaders() });
     if (!resp.ok) throw new Error();
     const users = await resp.json();
     renderUsers(users);
@@ -382,7 +408,7 @@ async function searchUsers() {
   const q = document.getElementById('userSearch').value.trim();
   if (!q) { loadUsers(); return; }
   try {
-    const resp = await fetch(API + '/users/search?q=' + encodeURIComponent(q), { headers: authHeaders() });
+    const resp = await apiFetch(API + '/users/search?q=' + encodeURIComponent(q), { headers: authHeaders() });
     if (!resp.ok) throw new Error();
     const users = await resp.json();
     renderUsers(users);
@@ -410,8 +436,8 @@ async function openUserModal(userId) {
   try {
     // Load user detail
     const [detailResp, dataResp] = await Promise.all([
-      fetch(API + '/users/' + userId + '/detail', { headers: authHeaders() }),
-      fetch(API + '/users/' + userId + '/data', { headers: authHeaders() })
+      apiFetch(API + '/users/' + userId + '/detail', { headers: authHeaders() }),
+      apiFetch(API + '/users/' + userId + '/data', { headers: authHeaders() })
     ]);
     const detail = await detailResp.json();
     const tables = await dataResp.json();
@@ -500,10 +526,10 @@ async function showChartsView() {
   view.innerHTML = '<div class="loading">Loading charts...</div>';
   try {
     const [dmResp, sleepResp, workoutResp, heatmapResp] = await Promise.all([
-      fetch(API + '/users/' + currentUserId + '/charts/daily-metrics?days=30', { headers: authHeaders() }),
-      fetch(API + '/users/' + currentUserId + '/charts/sleep-sessions?limit=30', { headers: authHeaders() }),
-      fetch(API + '/users/' + currentUserId + '/charts/workouts?limit=20', { headers: authHeaders() }),
-      fetch(API + '/users/' + currentUserId + '/charts/recovery-heatmap?days=365', { headers: authHeaders() })
+      apiFetch(API + '/users/' + currentUserId + '/charts/daily-metrics?days=30', { headers: authHeaders() }),
+      apiFetch(API + '/users/' + currentUserId + '/charts/sleep-sessions?limit=30', { headers: authHeaders() }),
+      apiFetch(API + '/users/' + currentUserId + '/charts/workouts?limit=20', { headers: authHeaders() }),
+      apiFetch(API + '/users/' + currentUserId + '/charts/recovery-heatmap?days=365', { headers: authHeaders() })
     ]);
     const dailyMetrics = await dmResp.json();
     const sleepSessions = await sleepResp.json();
@@ -771,7 +797,7 @@ async function reloadDailyMetrics(days, btn) {
   document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
   try {
-    const resp = await fetch(API + '/users/' + currentUserId + '/charts/daily-metrics?days=' + days, { headers: authHeaders() });
+    const resp = await apiFetch(API + '/users/' + currentUserId + '/charts/daily-metrics?days=' + days, { headers: authHeaders() });
     const dm = await resp.json();
     // Destroy only the daily metric charts and re-render them
     // Simpler: destroy all and re-render everything
@@ -822,7 +848,7 @@ function renderHeatmap(data) {
 
 async function loadHrDayPicker() {
   try {
-    const resp = await fetch(API + '/users/' + currentUserId + '/charts/hr-dates', { headers: authHeaders() });
+    const resp = await apiFetch(API + '/users/' + currentUserId + '/charts/hr-dates', { headers: authHeaders() });
     const dates = await resp.json();
     const select = document.getElementById('hrDaySelect');
     if (!dates.length) {
@@ -840,7 +866,7 @@ async function loadHrChart() {
   const date = select.value;
   if (!date || date === 'No HR data available') return;
   try {
-    const resp = await fetch(API + '/users/' + currentUserId + '/charts/hr?date=' + date, { headers: authHeaders() });
+    const resp = await apiFetch(API + '/users/' + currentUserId + '/charts/hr?date=' + date, { headers: authHeaders() });
     const buckets = await resp.json();
     const ctx = document.getElementById('chartHr24h');
     if (!ctx) return;
@@ -979,7 +1005,7 @@ async function loadWorkoutHr(startTs, endTs, el) {
   if (!container) return;
   container.innerHTML = '<div class="loading" style="padding:20px">Loading HR curve...</div>';
   try {
-    const resp = await fetch(API + '/users/' + currentUserId + '/charts/workouts/' + startTs + '/hr?endTs=' + endTs, { headers: authHeaders() });
+    const resp = await apiFetch(API + '/users/' + currentUserId + '/charts/workouts/' + startTs + '/hr?endTs=' + endTs, { headers: authHeaders() });
     const buckets = await resp.json();
     if (!buckets.length) { container.innerHTML = '<div class="empty" style="padding:20px">No HR samples for this workout period</div>'; return; }
 
@@ -1007,7 +1033,7 @@ async function loadWorkoutHr(startTs, endTs, el) {
 async function loadTableData() {
   if (!currentTableName || !currentUserId) return;
   try {
-    const resp = await fetch(API + '/users/' + currentUserId + '/data/' + currentTableName + '?page=' + currentPage + '&pageSize=50', { headers: authHeaders() });
+    const resp = await apiFetch(API + '/users/' + currentUserId + '/data/' + currentTableName + '?page=' + currentPage + '&pageSize=50', { headers: authHeaders() });
     if (!resp.ok) throw new Error();
     const data = await resp.json();
     if (data.rows && data.rows.length > 0) {
@@ -1055,12 +1081,12 @@ async function confirmAction() {
   try {
     let method = 'POST';
     if (pendingAction === 'hard-delete') method = 'DELETE';
-    const resp = await fetch(API + '/users/' + currentUserId + '/' + pendingAction.replace('-', '_'), {
+    const resp = await apiFetch(API + '/users/' + currentUserId + '/' + pendingAction.replace('-', '_'), {
       method, headers: authHeaders(), body: method === 'DELETE' ? undefined : body
     });
     // Also handle hard-delete which is DELETE on the user resource itself
     if (pendingAction === 'hard-delete') {
-      const resp2 = await fetch(API + '/users/' + currentUserId, { method: 'DELETE', headers: authHeaders() });
+      const resp2 = await apiFetch(API + '/users/' + currentUserId, { method: 'DELETE', headers: authHeaders() });
     }
     if (!resp.ok) {
       const err = await resp.json().catch(() => ({}));
@@ -1082,7 +1108,7 @@ async function loadAudit() {
   let url = API + '/audit?page=' + auditPage + '&size=50';
   if (actionFilter) url += '&action=' + encodeURIComponent(actionFilter);
   try {
-    const resp = await fetch(url, { headers: authHeaders() });
+    const resp = await apiFetch(url, { headers: authHeaders() });
     if (!resp.ok) throw new Error();
     const data = await resp.json();
     const entries = data.content || [];
@@ -1111,7 +1137,7 @@ function auditNextPage() { auditPage++; loadAudit(); }
 // == Admin Management ==
 async function loadAdmins() {
   try {
-    const resp = await fetch(API + '/manage', { headers: authHeaders() });
+    const resp = await apiFetch(API + '/manage', { headers: authHeaders() });
     if (!resp.ok) throw new Error();
     const admins = await resp.json();
     if (!admins.length) { document.getElementById('adminsBody').innerHTML = '<tr><td colspan="7" class="empty">No admin accounts</td></tr>'; return; }
@@ -1145,7 +1171,7 @@ async function createAdmin() {
   const errEl = document.getElementById('createAdminError');
   errEl.textContent = '';
   try {
-    const resp = await fetch(API + '/manage', {
+    const resp = await apiFetch(API + '/manage', {
       method: 'POST', headers: authHeaders(),
       body: JSON.stringify({ email, password, displayName, role })
     });
@@ -1161,7 +1187,7 @@ async function createAdmin() {
 async function deactivateAdmin(id) {
   if (!confirm('Deactivate this admin account? They will lose access immediately.')) return;
   try {
-    await fetch(API + '/manage/' + id + '/deactivate', { method: 'POST', headers: authHeaders() });
+    await apiFetch(API + '/manage/' + id + '/deactivate', { method: 'POST', headers: authHeaders() });
     loadAdmins();
   } catch (e) { alert('Failed to deactivate admin'); }
 }
@@ -1169,7 +1195,7 @@ async function deactivateAdmin(id) {
 async function reactivateAdmin(id) {
   if (!confirm('Reactivate this admin account?')) return;
   try {
-    await fetch(API + '/manage/' + id + '/reactivate', { method: 'POST', headers: authHeaders() });
+    await apiFetch(API + '/manage/' + id + '/reactivate', { method: 'POST', headers: authHeaders() });
     loadAdmins();
   } catch (e) { alert('Failed to reactivate admin'); }
 }

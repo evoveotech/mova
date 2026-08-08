@@ -76,9 +76,27 @@ async function login(e) {
     btn.disabled = false;
   }
 }
-// Redirect to dashboard if already logged in
+// Redirect to dashboard ONLY if token is still valid (verify with /auth/me)
+// This prevents the infinite redirect loop when token has expired:
+//   dashboard (401) → login → dashboard (401) → login → ...
 if (sessionStorage.getItem('adminToken')) {
-  window.location.href = '/dashboard.html';
+  fetch('/api/v1/admin/auth/me', {
+    headers: { 'Authorization': 'Bearer ' + sessionStorage.getItem('adminToken') }
+  }).then(r => {
+    if (r.ok) {
+      window.location.href = '/dashboard.html';
+    } else {
+      // Token expired — clear it so the login form shows
+      sessionStorage.removeItem('adminToken');
+      sessionStorage.removeItem('adminEmail');
+      sessionStorage.removeItem('adminRoles');
+    }
+  }).catch(() => {
+    // Network error — clear token, show login form
+    sessionStorage.removeItem('adminToken');
+    sessionStorage.removeItem('adminEmail');
+    sessionStorage.removeItem('adminRoles');
+  });
 }
 </script>
 </body>

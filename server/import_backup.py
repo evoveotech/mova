@@ -3,15 +3,28 @@
 Import NOOP backup SQLite data into the PostgreSQL backend.
 Maps mobile camelCase columns to backend snake_case + adds user_id.
 Uses ON CONFLICT upserts to merge with existing data.
+
+Usage:
+  python import_backup.py <sqlite_path> <user_id>
+  python import_backup.py  # defaults below
 """
 import sqlite3
 import psycopg2
+from psycopg2.extras import execute_values
 import time
 import sys
+import os
 
+# Defaults — overridable via command line args
 SQLITE_PATH = r"C:\Users\hardi\Downloads\Noop\extracted\noop-backup.sqlite"
 PG_CONN = "host=localhost port=5432 dbname=noop user=noop password=noop"
 USER_ID = "aa9993e5-e414-4869-8799-5c2c48663b02"  # test@noop.app
+
+# Override from command line
+if len(sys.argv) >= 2:
+    SQLITE_PATH = sys.argv[1]
+if len(sys.argv) >= 3:
+    USER_ID = sys.argv[2]
 
 # Table mapping: (sqlite_table, pg_table, [(sqlite_col, pg_col), ...], conflict_cols)
 # conflict_cols are the natural key columns (in PG naming) for ON CONFLICT
@@ -33,8 +46,10 @@ TABLES = [
     ], ["device_id", "ts"]),
 
     ("rrInterval", "rr_interval", [
-        ("deviceId", "device_id"), ("ts", "ts"), ("rrMs", "rr_ms"), ("synced", "synced")
-    ], ["device_id", "ts", "rr_ms"]),
+        ("deviceId", "device_id"), ("ts", "ts"), ("rrMs", "rr_ms"), ("seq", "seq"),
+        ("synced", "synced"), ("ord", "ord"), ("srcChannel", "src_channel"),
+        ("tsSuspect", "ts_suspect")
+    ], ["device_id", "ts", "rr_ms", "seq"]),
 
     ("event", "event", [
         ("deviceId", "device_id"), ("ts", "ts"), ("kind", "kind"),
@@ -51,7 +66,8 @@ TABLES = [
     ], ["device_id", "ts"]),
 
     ("skinTempSample", "skin_temp_sample", [
-        ("deviceId", "device_id"), ("ts", "ts"), ("raw", "raw"), ("synced", "synced")
+        ("deviceId", "device_id"), ("ts", "ts"), ("raw", "raw"), ("synced", "synced"),
+        ("aux1Raw", "aux1_raw"), ("aux2Raw", "aux2_raw")
     ], ["device_id", "ts"]),
 
     ("respSample", "resp_sample", [
@@ -59,7 +75,8 @@ TABLES = [
     ], ["device_id", "ts"]),
 
     ("gravitySample", "gravity_sample", [
-        ("deviceId", "device_id"), ("ts", "ts"), ("x", "x"), ("y", "y"), ("z", "z"), ("synced", "synced")
+        ("deviceId", "device_id"), ("ts", "ts"), ("x", "x"), ("y", "y"), ("z", "z"),
+        ("synced", "synced"), ("dynAccel", "dyn_accel")
     ], ["device_id", "ts"]),
 
     ("stepSample", "step_sample", [
@@ -72,7 +89,8 @@ TABLES = [
     ], ["device_id", "ts"]),
 
     ("sleepStateSample", "sleep_state_sample", [
-        ("deviceId", "device_id"), ("ts", "ts"), ("state", "state")
+        ("deviceId", "device_id"), ("ts", "ts"), ("state", "state"),
+        ("rawByte", "raw_byte")
     ], ["device_id", "ts"]),
 
     ("rawBatch", "raw_batch", [
@@ -87,7 +105,7 @@ TABLES = [
         ("efficiency", "efficiency"), ("restingHr", "resting_hr"), ("avgHrv", "avg_hrv"),
         ("stagesJSON", "stages_json"), ("userEdited", "user_edited"),
         ("startTsAdjusted", "start_ts_adjusted"), ("motionJSON", "motion_json"),
-        ("sleepStateJSON", "sleep_state_json")
+        ("sleepStateJSON", "sleep_state_json"), ("stagingSparse", "staging_sparse")
     ], ["device_id", "start_ts"]),
 
     ("dailyMetric", "daily_metric", [
@@ -98,20 +116,21 @@ TABLES = [
         ("strain", "strain"), ("exerciseCount", "exercise_count"),
         ("spo2Pct", "spo2_pct"), ("skinTempDevC", "skin_temp_dev_c"),
         ("respRateBpm", "resp_rate_bpm"), ("steps", "steps"),
-        ("activeKcalEst", "active_kcal_est")
+        ("activeKcalEst", "active_kcal_est"), ("spo2Red", "spo2_red"),
+        ("spo2Ir", "spo2_ir")
     ], ["device_id", "day"]),
 
     ("journal", "journal", [
         ("deviceId", "device_id"), ("day", "day"), ("question", "question"),
         ("answeredYes", "answered_yes"), ("notes", "notes"), ("numericValue", "numeric_value")
-    ], ["device_id", "day", "question"], {"answered_yes"}),
+    ], ["device_id", "day", "question"]),
 
     ("workout", "workout", [
         ("deviceId", "device_id"), ("startTs", "start_ts"), ("endTs", "end_ts"),
         ("sport", "sport"), ("source", "source"), ("durationS", "duration_s"),
         ("energyKcal", "energy_kcal"), ("avgHr", "avg_hr"), ("maxHr", "max_hr"),
         ("strain", "strain"), ("distanceM", "distance_m"),
-        ("zonesJSON", "zones_json"), ("notes", "notes")
+        ("zonesJSON", "zones_json"), ("notes", "notes"), ("steps", "steps")
     ], ["device_id", "start_ts", "sport"]),
 
     ("appleDaily", "apple_daily", [
@@ -139,9 +158,39 @@ TABLES = [
     ("cursors", "cursors", [
         ("name", "name"), ("value", "value")
     ], ["name"]),
+
+    ("liveSession", "live_session", [
+        ("deviceId", "device_id"), ("startTs", "start_ts"), ("endTs", "end_ts"),
+        ("chargeAtStart", "charge_at_start"), ("floorBpm", "floor_bpm"),
+        ("ceilingBpm", "ceiling_bpm"), ("inBandSec", "in_band_sec"),
+        ("belowSec", "below_sec"), ("aboveSec", "above_sec"),
+        ("pushCount", "push_count"), ("easeCount", "ease_count"),
+        ("hrSource", "hr_source")
+    ], ["device_id", "start_ts"]),
+
+    ("ppgWaveformSample", "ppg_waveform_sample", [
+        ("deviceId", "device_id"), ("ts", "ts"), ("samples", "samples")
+    ], ["device_id", "ts"]),
+
+    ("ouraRaw", "oura_raw", [
+        ("deviceId", "device_id"), ("endpoint", "endpoint"), ("documentId", "document_id"),
+        ("day", "day"), ("payloadJSON", "payload_json"), ("fetchedAt", "fetched_at")
+    ], ["device_id", "endpoint", "document_id"]),
+
+    ("scoreInputProvenance", "score_input_provenance", [
+        ("deviceId", "device_id"), ("day", "day"), ("key", "key"), ("sourceId", "source_id")
+    ], ["device_id", "day", "key"]),
+
+    ("rawImuSample", "raw_imu_sample", [
+        ("deviceId", "device_id"), ("ts", "ts"), ("samples", "samples")
+    ], ["device_id", "ts"]),
+
+    ("v18AuxSample", "v18_aux_sample", [
+        ("deviceId", "device_id"), ("ts", "ts"), ("fields", "fields")
+    ], ["device_id", "ts"]),
 ]
 
-BATCH_SIZE = 5000
+BATCH_SIZE = 10000
 
 # PG columns that are BOOLEAN type — SQLite stores them as INTEGER 0/1.
 # psycopg2 doesn't auto-convert int->bool, so we convert manually.
@@ -185,11 +234,10 @@ def import_table(sconn, pconn, sqlite_table, pg_table, col_map, conflict_cols):
     else:
         on_conflict = f"ON CONFLICT (user_id, {conflict_target}) DO NOTHING"
 
-    # Build the INSERT statement
+    # Build the INSERT statement (execute_values format: VALUES %s)
     all_pg_cols = ["user_id"] + pg_cols + ["server_updated_at"]
-    placeholders = ", ".join(["%s"] * len(all_pg_cols))
     col_list = ", ".join(all_pg_cols)
-    insert_sql = f"INSERT INTO {pg_table} ({col_list}) VALUES ({placeholders}) {on_conflict}"
+    insert_sql = f"INSERT INTO {pg_table} ({col_list}) VALUES %s {on_conflict}"
 
     # Read and insert in batches
     scur.execute(f"SELECT {', '.join(sqlite_cols)} FROM {sqlite_table}")
@@ -214,13 +262,13 @@ def import_table(sconn, pconn, sqlite_table, pg_table, col_map, conflict_cols):
             pg_row = [USER_ID] + values + [now_ms]
             batch.append(pg_row)
 
-        # Execute batch
+        # Execute batch using execute_values for fast bulk insert
         try:
-            pcur.executemany(insert_sql, batch)
+            execute_values(pcur, insert_sql, batch, template=None)
             pconn.commit()
             imported += len(batch)
             pct = (imported / total) * 100
-            print(f"    {imported:,}/{total:,} ({pct:.1f}%)", end="\r", flush=True)
+            print(f"    {imported:,}/{total:,} ({pct:.1f}%)", flush=True)
             batch = []
         except Exception as e:
             pconn.rollback()
@@ -250,7 +298,7 @@ def main():
     pconn = psycopg2.connect(PG_CONN)
     pconn.autocommit = False
 
-    print(f"\nImporting data for user {USER_ID} (test@noop.app)\n", flush=True)
+    print(f"\nImporting data for user {USER_ID}\n", flush=True)
 
     grand_total = 0
     for sqlite_table, pg_table, col_map, conflict_cols in TABLES:
@@ -271,6 +319,7 @@ def main():
     try:
         pcur.execute("REFRESH MATERIALIZED VIEW CONCURRENTLY user_data_stats")
         pcur.execute("REFRESH MATERIALIZED VIEW CONCURRENTLY global_table_stats")
+        pcur.execute("REFRESH MATERIALIZED VIEW CONCURRENTLY storage_growth")
         pconn.commit()
         print("Materialized views refreshed.")
     except Exception as e:
