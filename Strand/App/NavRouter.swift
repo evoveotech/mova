@@ -29,6 +29,8 @@ final class NavRouter: ObservableObject {
         case activeWorkout
         case liveSession
         case journal
+        /// K5: the scheduled morning-brief notification's tap-through target.
+        case coach
 
         var id: String { rawValue }
 
@@ -90,4 +92,6 @@ final class NavRouter: ObservableObject {
         pendingJournalDayOffset = offset
         requestedDestination = .journal
     }
+    /// K5: open Coach — the scheduled morning-brief notification's tap-through target.
+    func openCoach() { requestedDestination = .coach }
 }
