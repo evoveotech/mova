@@ -388,7 +388,7 @@ extension WhoopStore {
                     """)
                 for s in streams.ppgWaveform {
                     try stmt.execute(arguments: [deviceId, s.ts, WhoopStore.packPpgSamples(s.samples),
-                                                 s.burstIndex, s.baseCode])
+                                                 s.burstIndex])
                     ppgWaveformWritten += 1
                 }
             }
