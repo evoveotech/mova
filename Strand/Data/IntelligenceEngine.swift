@@ -2766,23 +2766,6 @@ final class IntelligenceEngine: ObservableObject {
                                                      size: motionCacheLocal.count)
             return (refSteps, motion, motionCacheLocal, motionLog)
         }.value
-        stepsMotionCache = updatedStepsMotionCache
-        // Write the pruned cache back, only when it moved. `serialize` renders sorted, so a pass that reused
-        // every day produces the string already stored and skips the write entirely.
-        let stepsMotionPayload = StepsMotionCache.serialize(stepsMotionCache)
-        if stepsMotionPayload != stepsMotionCachePersisted {
-            stepsMotionCachePersisted = stepsMotionPayload
-            UserDefaults.standard.set(stepsMotionPayload, forKey: Self.stepsMotionCacheDefaultsKey)
-        }
-        diagnosticSink?(stepsMotionLogLine, nil)
-        // What the pass spent on its per-day probe queries, beside the `stepsMotion reused=N/M` line above.
-        // Together they say whether a warm pass that folded nothing still went into the round trips.
-        let probeCounts = StoreProbeRecorder.take()
-        diagnosticSink?(StoreProbeTally.logLine([
-            (name: "dayOwner", calls: probeCounts.dayOwner.calls, seconds: probeCounts.dayOwner.seconds),
-            (name: "ownerHr", calls: probeCounts.ownerHr.calls, seconds: probeCounts.ownerHr.seconds),
-            (name: "gravityFp", calls: probeCounts.gravityFp.calls, seconds: probeCounts.gravityFp.seconds),
-        ]), nil)
         // #1816: persist whether the strap has banked ANY motion in the calibration scan window, so the
         // Today tile can distinguish "Need N more phone-step days" (motion exists, phone half missing)
         // from "No motion synced yet" (the motion half is the blocker, and no number of phone-step days
