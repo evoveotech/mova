@@ -8387,28 +8387,20 @@ class WhoopBleClient(
                             // EventNumber entry would rename it and silently break a string match.
                             // A 5/MG event frame carries its event number at offset 10.
                             if (connectedFamily == DeviceFamily.WHOOP5 && frame.size > 10 &&
-                                (frame[10].toInt() and 0xFF) == com.mova.protocol.BatteryPackInfo.PACK_INFO_EVENT
+                                (frame[10].toInt() and 0xFF) == com.noop.protocol.BatteryPackInfo.PACK_INFO_EVENT
                             ) {
-                                com.mova.protocol.BatteryPackInfo.decodeEventFrame(frame)?.let { info ->
+                                com.noop.protocol.BatteryPackInfo.decodeEventFrame(frame)?.let { info ->
                                     val soc = info.socPct
                                     // [displayable] is #1303's gate, not a second copy of it: present, a
                                     // charge, and inside 0..100. Two definitions of one rule is how the
                                     // command path and the event path end up disagreeing about the same
                                     // pack, which is the drift decodeRecord() exists to prevent.
                                     if (info.displayable && soc != null) {
-                                        // SoC ONLY, deliberately (#1935). This event says a pack is
-                                        // ATTACHED and how full it is, never that current is flowing.
-                                        // It used to write charging=true as well, as the anti-staleness
-                                        // half for a missed attach edge — but it repeats every couple of
-                                        // minutes, so it outran the ~8 min BATTERY_LEVEL that corrects the
-                                        // flag from the strap's own GAUGE, and a flat or badly seated pack
-                                        // then read "charging" for the whole attachment instead of
-                                        // self-correcting. BATTERY_PACK_CONNECTED(21) still lights the pill
-                                        // on the attach edge, so the latency win survives; the gauge now
-                                        // gets the last word, which is what iOS already did. A missed
-                                        // attach edge costs at most one battery cadence of lag and is then
-                                        // RIGHT, instead of being fast and possibly wrong.
-                                        _state.update { s -> s.copy(packSocPct = soc) }
+                                        // charging=true here as well as on event 21 is the anti-staleness
+                                        // half: if the attach edge was missed (app started with the pack
+                                        // already on, or the link dropped over the attach), this repeating
+                                        // event re-establishes the state within a couple of minutes.
+                                        _state.update { s -> s.copy(packSocPct = soc, charging = true) }
                                     } else if (!info.present) {
                                         _state.update { s -> s.copy(packSocPct = null) }
                                     }
