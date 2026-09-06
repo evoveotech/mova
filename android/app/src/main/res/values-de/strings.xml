@@ -2765,25 +2765,4 @@
     <string name="units_follow_body">Wie Körpermaße</string>
     <string name="l10n_today_screen_pending_sync_cbe01f9e">Sync ausstehend</string>
     <string name="l10n_today_screen_strap_history_still_offloading_80140264">Strap-Verlauf wird noch übertragen</string>
-    <string name="l10n_hr_glance_widget_min_lo_max_hi_ef900e49">Min. %1$d • Max. %2$d</string>
-    <string name="l10n_hr_glance_widget_updated_time_1b5feedb">Aktualisiert %1$s</string>
-    <string name="widget_hr_name">MOVA Herzfrequenz</string>
-    <string name="widget_hr_description">Live-Herzfrequenz mit den letzten drei Stunden als Verlauf.</string>
-    <string name="widget_stress_name">MOVA Stress</string>
-    <string name="hosted_card_stress_title">Stress im Tagesverlauf</string>
-    <string name="widget_stress_description">Der heutige Stress als Stundenverlauf.</string>
-    <string name="l10n_today_screen_see_the_charge_trend_9dcbcff7">Ladungs-Trend ansehen</string>
-    <string name="l10n_today_screen_every_day_s_score_over_time_a00ea7c7">Jeder Tageswert im Zeitverlauf.</string>
-    <string name="l10n_app_changelog_a_coach_that_keeps_the_thread_2ee52e0c">Ein Coach, der den Faden behält, deine Herzfrequenz auf dem Homescreen und Diagramme, die weniger behaupten</string>
-    <string name="charge_legacy_rr_gap_title">Frühere Herzschläge nicht auswertbar</string>
-    <string name="charge_legacy_rr_gap_detail">Diese Nacht wurde aufgezeichnet, bevor MOVA festhielt, über welchen WHOOP-5-Übertragungsweg jeder Herzschlag kam. Ihre Intervalle mischen deshalb zwei verschiedene Einheiten, und es ist nichts gespeichert, was sie unterscheidbar macht. Die Nacht bleibt in deinem Verlauf, und ab jetzt aufgezeichnete Nächte werden normal bewertet.</string>
-    <string name="coach_key_rejected_hint">Füge den korrigierten Schlüssel ein. Deine Unterhaltung bleibt erhalten.</string>
-    <string name="coach_key_rejected_placeholder">%1$s-Schlüssel einfügen</string>
-    <string name="coach_key_rejected_action">Schlüssel aktualisieren</string>
-    <string name="coach_consent_on">An: Ladung, Erholung, HRV und Workouts gehen an den Anbieter, jedes Workout mit Sportart, Dauer, Distanz und Herzfrequenz.</string>
-    <string name="coach_consent_off">Aus: Der Coach antwortet allgemein und sendet keine deiner Werte.</string>
-    <string name="l10n_app_changelog_a_today_screen_you_arrange_yourself_6194ccd0">Ein Heute-Bildschirm, den du selbst zusammenstellst, Stress auf dem Homescreen und Backups, die sich selbst prüfen</string>
-    <string name="l10n_stress_screen_scored_through_1_s_later_hours_fbb7d6c7">Bewertet bis %1$s. Spätere Stunden brauchen mehr Herzfrequenz-Messwerte.</string>
-    <string name="l10n_today_screen_scan_and_connect_40157030">Suchen und verbinden</string>
-    <string name="l10n_health_screen_fitness_age_stops_here_vo_max_383d989a">Das Fitnessalter endet hier. VO₂max nicht.</string>
 </resources>

@@ -1678,7 +1678,6 @@ fun TodayScreen(
                                         historyPendingSync = live.historyPendingSync,
                                         isTodaySelected = selectedDayOffset == 0,
                                     ),
-                                    onOpenMetric = onOpenMetric,
                                 )
                             }
                             // Honest "why is Effort 0?" caption — only when today's Effort is a real
@@ -2931,11 +2930,6 @@ private fun ScoreHeroRow(
     // #1164: pending-sync state for today's Rest (strap has banked records not yet offloaded). When true
     // the Rest vessel shows "Pending sync" instead of a provisional number that will change.
     restPendingSync: Boolean = false,
-    // #1995: tapping the Effort or Rest ring opens that score's own vital detail, the same trend the
-    // metric cards below already push, so the ring and its card can never lead to different screens.
-    // Charge keeps `onChargeTap` (its breakdown sheet), which is richer than a trend and has no twin on
-    // the iOS liquid Today. Defaulted to a no-op so the ring stays inert where a host does not bind it.
-    onOpenMetric: ((String) -> Unit)? = null,
 ) {
     val recovery = day?.recovery
     // Prefer the live in-progress Effort for today, but never BELOW the day's already-earned strain
@@ -3084,10 +3078,14 @@ private fun ScoreHeroRow(
                                 tint = Palette.recoveryColor(restScore ?: 0.0),
                                 diameter = ring,
                                 animated = animated,
-                                showsValue = restScore != null,
-                                onTap = restRingTap,
+                                showsValue = restScore != null && !restPendingSync,
                             )
-                            if (restScore == null) {
+                            // #1164: when today's Rest is provisional (strap has banked records not yet
+                            // offloaded), show "Pending sync" instead of a number that will change once the
+                            // full night lands. Past days are final (no more data coming). Mirrors iOS restRing.
+                            if (restPendingSync) {
+                                RingPendingSync()
+                            } else if (restScore == null) {
                                 // #898: an aggregate-import user (a daily HRV/RHR import, no in-bed session) gets a
                                 // Charge from WatchRecovery but NO sleep_performance, so Rest used to read a bare
                                 // "No Data" next to a lit Charge , reading as broken. When a Charge IS present for the
@@ -3573,6 +3571,23 @@ private fun RingNeedsTrackedNight() {
 /** #1164: the Rest ring's overlay when today's score is provisional because the strap still has banked
  *  records not yet offloaded. Shows "Pending sync" instead of a number that will change once the full
  *  night lands and `analyzeRecent` re-scores it. Mirrors iOS ringPendingSync. */
+@Composable
+private fun RingPendingSync() {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        AutoSizeValue(
+            uiString(R.string.l10n_today_screen_pending_sync_cbe01f9e),
+            style = NoopType.headline,
+            color = Palette.textTertiary,
+            minScale = 0.7f,
+        )
+        AutoSizeValue(
+            uiString(R.string.l10n_today_screen_strap_history_still_offloading_80140264),
+            style = NoopType.footnote,
+            color = Palette.textSecondary,
+        )
+    }
+}
+
 // MARK: - Hero vitals metric rows, HRV / Resting HR / Respiratory, re-homed below the ring hero
 //
 // The WHOOP-style redesign (#23) dropped the big gold RecoveryRing hero that used to carry these; the
@@ -5900,24 +5915,14 @@ private fun MetricGrid(
         ),
         KeyMetric.REST to KeyTileData(
             label = uiString(R.string.l10n_today_screen_rest_b79e5f48),
-            // #1164/#2012: a provisional Rest is now SAID to be provisional rather than withheld. The
-            // caption below carries that; blanking the number as well left a user who had slept, and
-            // whose score was computed, looking at "—" for as long as the strap had anything left to
-            // send — which on a continuously-banking strap is most of the day.
-            value = restScore?.let { "${it.roundToInt()}" } ?: NO_DATA,
-            unit = if (restScore != null) "%" else "",
+            // #1164: when today's Rest is provisional, show "—" with a "Pending sync" caption instead of
+            // a number that will change once the full night lands. Past days are final.
+            value = if (restPendingSync) NO_DATA else restScore?.let { "${it.roundToInt()}" } ?: NO_DATA,
+            unit = if (!restPendingSync && restScore != null) "%" else "",
             tint = restScore?.let { Palette.recoveryColor(it) } ?: Palette.restColor,
             frac = restScore?.let { (it / 100.0).coerceIn(0.0, 1.0) },
             spark = restSpark,
-            // Composed from the two shipped strings rather than a third one needing four translations.
-            // Matches the single iOS caption "Pending sync · strap history still offloading": the second
-            // half alone read as a fragment, and more so now that a real number sits above it (#2012).
-            caption = if (restPendingSync) {
-                uiString(R.string.l10n_today_screen_pending_sync_cbe01f9e) + " · " +
-                    uiString(R.string.l10n_today_screen_strap_history_still_offloading_80140264)
-            } else {
-                null
-            },
+            caption = if (restPendingSync) uiString(R.string.l10n_today_screen_strap_history_still_offloading_80140264) else null,
         ),
         KeyMetric.HRV to run {
             val v = d?.avgHrv ?: carriedDay?.avgHrv

@@ -7857,6 +7857,27 @@ class WhoopBleClient(
                                     }
                                 }
                             }
+                            // #1164: recompute the "strap has banked records newer than our frontier" flag
+                            // so the Today Rest card can show "Pending sync" right after connect (before the
+                            // first offload starts), not only after an offload completes. The frontier read
+                            // is async; the flag settles a beat after the range lands.
+                            val newestForPending = it
+                            ioScope.launch {
+                                val f = runCatching { repository.latestHrSampleTs(deviceId) }.getOrNull()
+                                if (f != null) {
+                                    // #928/#1012: a strap whose clock is set in the FUTURE reads ahead
+                                    // of ANY frontier, so without this the gap never closes and Rest is
+                                    // pinned to "Pending sync" for good. The phantom-gap guard used at the
+                                    // post-offload site cannot apply here: no offload has run yet, so there
+                                    // is no row evidence to weigh. The first completed pass corrects it.
+                                    val wallNowP = System.currentTimeMillis() / 1000L
+                                    val p = !isFutureDatedNewest(newestForPending, wallNowP) &&
+                                        (newestForPending - f) > AUTO_CONTINUE_BEHIND_GAP_SECONDS
+                                    if (_state.value.historyPendingSync != p) {
+                                        _state.value = _state.value.copy(historyPendingSync = p)
+                                    }
+                                }
+                            }
                         }
                     }
 
@@ -10775,19 +10796,6 @@ class WhoopBleClient(
                 persistedSensorRows &&
                 (newest - frontier) > AUTO_CONTINUE_BEHIND_GAP_SECONDS
             if (_state.value.historyPendingSync != pending) {
-                // #2012: say WHY, on the flip only (see the connect site).
-                log(
-                    PendingSyncDiagnostic.line(
-                        pending = pending,
-                        site = PendingSyncDiagnostic.SITE_POST_OFFLOAD,
-                        newestUnix = newest,
-                        frontierUnix = frontier,
-                        // Only meaningful with a newest to test; the formatter ignores it without one.
-                        futureDated = newest != null && isFutureDatedNewest(newest, wallNow),
-                        persistedRows = persistedSensorRows,
-                        thresholdSec = AUTO_CONTINUE_BEHIND_GAP_SECONDS,
-                    ),
-                )
                 _state.value = _state.value.copy(historyPendingSync = pending)
             }
             // #266: local only — NOT cached on the instance. A future-dated newest (#1012) makes the
