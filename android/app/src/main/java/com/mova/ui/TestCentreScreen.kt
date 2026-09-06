@@ -494,8 +494,8 @@ private suspend fun buildPending(
     val rows = vm.repo.storageRowCounts()
     // #1911: bytes beside the counts, reusing the counts just read rather than a second COUNT(*) pass over
     // thirteen tables - each is a full scan on the large stores this report is pulled from.
-    val rowBytes = com.mova.data.StorageFootprint(
-        com.mova.data.WhoopDatabase.get(context)).byteEstimates(rows)
+    val rowBytes = com.noop.data.StorageFootprint(
+        com.noop.data.WhoopDatabase.get(context)).byteEstimates(rows)
     var rawBytes = 0L
     for (name in listOf(
         com.mova.ble.WhoopBleClient.WHOOP5_CAPTURE_FILE,

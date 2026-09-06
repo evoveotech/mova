@@ -1,4 +1,4 @@
-package com.mova.data
+package com.noop.data
 
 import androidx.sqlite.db.SimpleSQLiteQuery
 import kotlinx.coroutines.Dispatchers
@@ -13,7 +13,7 @@ import kotlinx.coroutines.withContext
  * usually about — so the estimate MEASURES the blob rather than assuming a fixed row width.
  *
  * A hand-written class over [WhoopDatabase] rather than a method on [WhoopRepository], following
- * [com.mova.push.PushDao]: the repository takes a DAO and a transactor precisely so its writes stay
+ * [com.noop.push.PushDao]: the repository takes a DAO and a transactor precisely so its writes stay
  * testable without a Room runtime, and raw per-table SQL needs the open helper. Keeping it out preserves
  * that boundary instead of quietly widening it for a diagnostic.
  */
