@@ -2207,8 +2207,6 @@ object IntelligenceEngine {
             // stepsHasMotionSink, which reads its emptiness, is untouched.
             if (m > 0) motionByDay[dayKey] = m
         }
-        stepsMotionCache.keys.retainAll(motionWindow)
-        diag(StepsMotionCache.logLine(motionReused, motionFolded, stepsMotionCache.size))
         // #1816: persist whether the strap banked ANY motion in the calibration scan window, so the Today
         // tile can distinguish "Need N more phone-step days" (motion exists, phone half missing) from
         // "No motion synced yet" (the motion half is the blocker, and no number of phone-step days will
