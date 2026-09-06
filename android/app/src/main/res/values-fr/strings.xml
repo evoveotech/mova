@@ -2751,25 +2751,4 @@
     <string name="units_follow_body">Selon les mensurations</string>
     <string name="l10n_today_screen_pending_sync_cbe01f9e">Synchronisation en attente</string>
     <string name="l10n_today_screen_strap_history_still_offloading_80140264">l\'historique du bracelet est encore en cours de transfert</string>
-    <string name="l10n_hr_glance_widget_min_lo_max_hi_ef900e49">Min. %1$d • Max. %2$d</string>
-    <string name="l10n_hr_glance_widget_updated_time_1b5feedb">Mis à jour %1$s</string>
-    <string name="widget_hr_name">NOOP Fréquence cardiaque</string>
-    <string name="widget_hr_description">Fréquence cardiaque en direct avec les trois dernières heures en courbe.</string>
-    <string name="widget_stress_name">NOOP Stress</string>
-    <string name="hosted_card_stress_title">Stress au fil de la journée</string>
-    <string name="widget_stress_description">Le stress du jour en courbe, heure par heure.</string>
-    <string name="l10n_today_screen_see_the_charge_trend_9dcbcff7">Voir la tendance de la charge</string>
-    <string name="l10n_today_screen_every_day_s_score_over_time_a00ea7c7">Le score de chaque jour, dans la durée.</string>
-    <string name="l10n_app_changelog_a_coach_that_keeps_the_thread_2ee52e0c">Un coach qui garde le fil, votre fréquence cardiaque sur l\'écran d\'accueil, et des graphiques qui affirment moins</string>
-    <string name="charge_legacy_rr_gap_title">Battements antérieurs non évaluables</string>
-    <string name="charge_legacy_rr_gap_detail">Cette nuit a été enregistrée avant que NOOP n\'indique de quel transport WHOOP 5 provenait chaque battement. Ses intervalles mêlent donc deux unités différentes, sans rien d\'enregistré pour les distinguer. La nuit reste dans votre historique, et les nuits enregistrées à partir de maintenant sont évaluées normalement.</string>
-    <string name="coach_key_rejected_hint">Collez la clé corrigée. Votre conversation est conservée.</string>
-    <string name="coach_key_rejected_placeholder">Collez votre clé %1$s</string>
-    <string name="coach_key_rejected_action">Mettre à jour la clé</string>
-    <string name="coach_consent_on">Activé : votre charge, repos, VFC et entraînements sont envoyés au fournisseur, chaque entraînement avec son sport, sa durée, sa distance et sa fréquence cardiaque.</string>
-    <string name="coach_consent_off">Désactivé : le coach répond de façon générale et n\'envoie aucune de vos données.</string>
-    <string name="l10n_app_changelog_a_today_screen_you_arrange_yourself_6194ccd0">Un écran Aujourd\'hui que vous composez vous-même, le stress sur l\'écran d\'accueil, et des sauvegardes qui se vérifient elles-mêmes</string>
-    <string name="l10n_stress_screen_scored_through_1_s_later_hours_fbb7d6c7">Évalué jusqu\'à %1$s. Les heures suivantes nécessitent plus de mesures de fréquence cardiaque.</string>
-    <string name="l10n_today_screen_scan_and_connect_40157030">Rechercher et connecter</string>
-    <string name="l10n_health_screen_fitness_age_stops_here_vo_max_383d989a">L\'âge de forme s\'arrête ici. Pas la VO₂max.</string>
 </resources>
