@@ -284,7 +284,7 @@ struct WorkoutDetailView: View {
     /// Mac with no GPS, denied permission, or a non-distance sport never produce a route).
     @ViewBuilder private var routeCard: some View {
         if route.count >= 2 {
-            VStack(alignment: .leading, spacing: MovaMetrics.gap) {
+            VStack(alignment: .leading, spacing: NoopMetrics.gap) {
                 SectionHeader("Route", overline: routeOriginLabel,
                               trailing: distanceLabel(row.distanceM))
                 MovaCard(padding: 0, tint: StrandPalette.effortColor) {

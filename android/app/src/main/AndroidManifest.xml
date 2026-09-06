@@ -130,7 +130,7 @@
          the standard Health Connect permission dialog — it is granted in Settings or via the
          ExerciseRouteRequestContract dialog. Declaring it here lets a user who has granted it in
          Settings import routes alongside their workouts; without it, the route is gracefully skipped
-         and the workout still imports with its distance/HR. Read-only; MOVA never writes routes. -->
+         and the workout still imports with its distance/HR. Read-only; NOOP never writes routes. -->
     <uses-permission android:name="android.permission.health.READ_EXERCISE_ROUTES" />
     <!-- Water logged in other apps (#949), so drinks tracked by a dedicated hydration app or a smart
          bottle don't have to be entered twice. Read-only; MOVA never writes water back. MUST be
