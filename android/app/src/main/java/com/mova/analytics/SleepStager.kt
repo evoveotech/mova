@@ -3146,80 +3146,6 @@ object SleepStager {
     // ── Per-session HR / HRV ─────────────────────────────────────────────────
 
     /**
-     * #1943: a conformance check that reports when the artefact gate `sessionRestingHR` applies
-     * actually MOVED the floor. The shipped floor IS the gated floor, so comparing the gated floor
-     * against it is silent by construction. Instead, this reports the UNGATED floor (the old rule:
-     * min over every non-empty bin) against the shipped one, so the line fires when the gate
-     * excluded the bin that would otherwise have won — which is exactly the frequency and magnitude
-     * the measure-only diagnostic was meant to learn, and would never have reported otherwise.
-     *
-     * [SleepStager.sessionRestingHR] gates bins on [rhrMinBinSamples] and [rhrMinPlausibleBpm] before
-     * letting them win the floor, falling back to the lowest of all bin means when no bin qualifies.
-     * This helper reproduces the same partition and the same gate, and ALSO computes the ungated floor
-     * (min over every non-empty bin, the pre-#1943 rule) so the two can be compared.
-     *
-     * Bins are built exactly as `sessionRestingHR` builds them, closed final bin included, or the line
-     * would describe a different partition than the one it is judging.
-     *
-     * Returns null unless the gate actually MOVED the floor (ungated != shipped), so the log carries
-     * only the nights the gate did something. If it turns out to fire on one night in fifty, that is
-     * worth knowing; if it fires nightly, that is worth knowing sooner.
-     *
-     * The counts still ride along when the line does fire, since they are the context for the change.
-     * Same posture as the over-count-only R-R dump. Counts and bpm only, no timestamps. Pure. Twin of
-     * Swift `rhrBinGateLogLine`.
-     */
-    internal fun rhrBinGateLogLine(
-        day: String,
-        sessions: List<Pair<Long, Long>>,
-        hr: List<HrSample>,
-        shippedFloor: Int,
-        minBinSamples: Int = rhrMinBinSamples,
-        minPlausibleBpm: Double = rhrMinPlausibleBpm,
-    ): String? {
-        val windowS = 5 * 60L
-        var bins = 0
-        var thin = 0
-        var implausible = 0
-        var ungated: Double? = null      // the pre-#1943 rule: min over every non-empty bin
-        var ungatedN = 0
-        var gated: Double? = null        // the current rule: min over qualifying bins only
-        for ((start, end) in sessions) {
-            val seg = hr.filter { it.ts in start..end }
-            if (seg.isEmpty()) continue
-            var t = start
-            do {
-                val isFinal = t + windowS >= end
-                val win = seg.filter { it.ts >= t && (isFinal || it.ts < t + windowS) }
-                if (win.isNotEmpty()) {
-                    bins += 1
-                    val mean = win.sumOf { it.bpm }.toDouble() / win.size.toDouble()
-                    if (win.size < minBinSamples) thin += 1
-                    if (mean < minPlausibleBpm) implausible += 1
-                    if (ungated == null || mean < ungated!!) { ungated = mean; ungatedN = win.size }
-                    if (win.size >= minBinSamples && mean >= minPlausibleBpm &&
-                        (gated == null || mean < gated!!)
-                    ) gated = mean
-                }
-                t += windowS
-            } while (t < end)
-        }
-        if (bins == 0) return null
-        // `roundToInt`, matching sessionRestingHR: these numbers are compared against that function's
-        // output, so the two must not round a tie differently.
-        val ungatedFloor = ungated?.roundToInt()
-        // The gate moved the floor when the ungated floor differs from the shipped one. The shipped
-        // floor IS the gated floor, so this fires when the gate excluded the bin that would have won
-        // under the old rule — which is the frequency and magnitude we want to learn.
-        val moved = ungatedFloor != null && ungatedFloor != shippedFloor
-        if (!moved) return null
-        val gatedFloor = gated?.roundToInt()
-        return "rhr bins day=$day bins=$bins thin=$thin implausible=$implausible " +
-            "winnerN=$ungatedN ungated=${ungatedFloor ?: "nil"} gated=${gatedFloor ?: "nil"} " +
-            "shipped=$shippedFloor gateMoved=$moved"
-    }
-
-    /**
      * Lowest 5-min rolling-mean HR during the session (bpm), or null.
      *
      * The window is CLOSED at both ends, so the binning is too: bins are `[t, t + windowS)` except
@@ -3247,14 +3173,10 @@ object SleepStager {
             // window, where that single closed bin is the whole window.
             val isFinal = t + windowS >= end
             val win = seg.filter { it.ts >= t && (isFinal || it.ts < t + windowS) }
-            if (win.isNotEmpty()) {
-                val mean = win.sumOf { it.bpm }.toDouble() / win.size.toDouble()
-                allMeans.add(mean)
-                if (win.size >= rhrMinBinSamples && mean >= rhrMinPlausibleBpm) gatedMeans.add(mean)
-            }
+            if (win.isNotEmpty()) means.add(win.sumOf { it.bpm }.toDouble() / win.size.toDouble())
             t += windowS
         } while (t < end)
-        val m = gatedMeans.minOrNull()
+        val m = means.minOrNull()
         if (m != null) return m.roundToInt()
         val am = allMeans.minOrNull()
         if (am != null) return am.roundToInt()

@@ -2840,67 +2840,6 @@ public enum SleepStager {
     /// the final one, which is `[t, end]`. Half-open bins alone would admit a sample sitting exactly
     /// on an aligned `end` through the prefilter and then place it in no bin — counted as data,
     /// silently ignored. A zero-length window (`start == end`) is that single closed bin.
-    /// #1943: a conformance check that reports when the artefact gate `sessionRestingHR` applies
-    /// actually MOVED the floor. The shipped floor IS the gated floor, so comparing the gated floor
-    /// against it is silent by construction. Instead, this reports the UNGATED floor (the old rule:
-    /// min over every non-empty bin) against the shipped one, so the line fires when the gate
-    /// excluded the bin that would otherwise have won — which is exactly the frequency and magnitude
-    /// the measure-only diagnostic was meant to learn, and would never have reported otherwise.
-    ///
-    /// `sessionRestingHR` gates bins on `rhrMinBinSamples` and `rhrMinPlausibleBpm` before letting them
-    /// win the floor, falling back to the lowest of all bin means when no bin qualifies. This helper
-    /// reproduces the same partition and the same gate, and ALSO computes the ungated floor (min over
-    /// every non-empty bin, the pre-#1943 rule) so the two can be compared.
-    ///
-    /// Bins are built exactly as `sessionRestingHR` builds them, closed final bin included, or the line
-    /// would describe a different partition than the one it is judging.
-    ///
-    /// Returns nil unless the gate actually MOVED the floor (ungated != shipped), so the log carries
-    /// only the nights the gate did something. If it turns out to fire on one night in fifty, that is
-    /// worth knowing; if it fires nightly, that is worth knowing sooner.
-    ///
-    /// The counts still ride along when the line does fire, since they are the context for the change.
-    /// Same posture as the over-count-only R-R dump. Counts and bpm only, no timestamps. Pure. Twin of
-    /// Kotlin `rhrBinGateLogLine`.
-    public static func rhrBinGateLogLine(day: String, sessions: [(Int, Int)], hr: [HRSample],
-                                         shippedFloor: Int, minBinSamples: Int = rhrMinBinSamples,
-                                         minPlausibleBpm: Double = rhrMinPlausibleBpm) -> String? {
-        let windowS = 5 * 60
-        var bins = 0, thin = 0, implausible = 0, ungatedN = 0
-        var ungated: Double?
-        var gated: Double?
-        for (start, end) in sessions {
-            let seg = hr.filter { $0.ts >= start && $0.ts <= end }
-            if seg.isEmpty { continue }
-            var t = start
-            repeat {
-                let isFinal = t + windowS >= end
-                let win = seg.filter { $0.ts >= t && (isFinal || $0.ts < t + windowS) }
-                if !win.isEmpty {
-                    bins += 1
-                    let mean = Double(win.reduce(0) { $0 + $1.bpm }) / Double(win.count)
-                    if win.count < minBinSamples { thin += 1 }
-                    if mean < minPlausibleBpm { implausible += 1 }
-                    if ungated == nil || mean < ungated! { ungated = mean; ungatedN = win.count }
-                    if win.count >= minBinSamples, mean >= minPlausibleBpm,
-                       gated == nil || mean < gated! { gated = mean }
-                }
-                t += windowS
-            } while t < end
-        }
-        if bins == 0 { return nil }
-        let ungatedFloor = ungated.map { Int($0.rounded()) }
-        // The gate moved the floor when the ungated floor differs from the shipped one. The shipped
-        // floor IS the gated floor, so this fires when the gate excluded the bin that would have won
-        // under the old rule — which is the frequency and magnitude we want to learn.
-        let moved = ungatedFloor != nil && ungatedFloor != shippedFloor
-        if !moved { return nil }
-        let gatedFloor = gated.map { Int($0.rounded()) }
-        return "rhr bins day=\(day) bins=\(bins) thin=\(thin) implausible=\(implausible) "
-            + "winnerN=\(ungatedN) ungated=\(ungatedFloor.map(String.init) ?? "nil") "
-            + "gated=\(gatedFloor.map(String.init) ?? "nil") shipped=\(shippedFloor) gateMoved=\(moved)"
-    }
-
     static func sessionRestingHR(start: Int, end: Int, hr: [HRSample]) -> Int? {
         let seg = hr.filter { $0.ts >= start && $0.ts <= end }
         guard !seg.isEmpty else { return nil }
@@ -2921,15 +2860,10 @@ public enum SleepStager {
             // zero-length window, where that single closed bin is the whole window.
             let isFinal = t + windowS >= end
             let win = seg.filter { $0.ts >= t && (isFinal || $0.ts < t + windowS) }
-            if !win.isEmpty {
-                let mean = Double(win.reduce(0) { $0 + $1.bpm }) / Double(win.count)
-                allMeans.append(mean)
-                if win.count >= rhrMinBinSamples && mean >= rhrMinPlausibleBpm { gatedMeans.append(mean) }
-            }
+            if !win.isEmpty { means.append(Double(win.reduce(0) { $0 + $1.bpm }) / Double(win.count)) }
             t += windowS
         } while t < end
-        if let m = gatedMeans.min() { return Int(m.rounded()) }
-        if let m = allMeans.min() { return Int(m.rounded()) }
+        if let m = means.min() { return Int(m.rounded()) }
         let all = Double(seg.reduce(0) { $0 + $1.bpm }) / Double(seg.count)
         return Int(all.rounded())
     }
