@@ -3045,21 +3045,10 @@ public final class BLEManager: NSObject, ObservableObject {
             //    the auto-continue predicate for this exact latch; a caught-up strap is already false via
             //    the gap, so gating on it only bites the phantom case.
             if let n = newest, let f = frontier {
-                let pending =
+                state.historyPendingSync =
                     !BackfillContinuation.isFutureDatedNewest(n, wallNowUnix: wallNow)
                     && persistedSensorRows
                     && (n - f) > BackfillContinuation.defaultBehindGapSeconds
-                // #2012: say WHY, on the flip only. This half of the Rest "Pending sync" state used to
-                // change in total silence, so a report of it showing hours after waking was unanswerable.
-                if state.historyPendingSync != pending {
-                    log(PendingSyncDiagnostic.line(
-                        pending: pending, site: PendingSyncDiagnostic.sitePostOffload,
-                        newestUnix: n, frontierUnix: f,
-                        futureDated: BackfillContinuation.isFutureDatedNewest(n, wallNowUnix: wallNow),
-                        persistedRows: persistedSensorRows,
-                        thresholdSec: BackfillContinuation.defaultBehindGapSeconds))
-                }
-                state.historyPendingSync = pending
             }
             let stillConnected = state.connected && state.bonded
             guard BackfillContinuation.shouldAutoContinue(
@@ -7241,22 +7230,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
             }
             // UNIVERSAL clock-drift snapshot (RTC cluster #531/#767/#804/#812): bank the [oldest, newest]
             // window onto LiveState UNCONDITIONALLY (observability, not gated) for the export assembler.
-            if feedsSync {
-                state.setStrapRange(newestUnix: newest, oldestUnix: (oldest.map { $0 < newest } ?? false) ? oldest : nil)
-                // Attribute the same reading to the strap that sent it. `setStrapRange` also writes the
-                // legacy global key, which cannot say which strap it came from: on a two-strap install that
-                // made the alarm section assert "alarm unreliable" about an active 5/MG from a paired 4.0's
-                // clock. The global stays so a single-strap install reads correctly across the upgrade.
-                //
-                // INSIDE the same `feedsSync` gate as the value it mirrors, deliberately. Ungated, this key
-                // would be stamped on a path that does not write the global, and since the read side PREFERS
-                // the per-device value it would start asserting a clock verdict from the one family the
-                // surrounding code leaves untouched (see the #1164 note below). Same idiom as the last-sync
-                // stamp above, see `LastSyncAttribution`.
-                if let clockKey = LastSyncAttribution.strapClockPrefKey(peripheralId: peripheral?.identifier.uuidString) {
-                    UserDefaults.standard.set(newest, forKey: clockKey)
-                }
-            }
+            if feedsSync { state.setStrapRange(newestUnix: newest, oldestUnix: (oldest.map { $0 < newest } ?? false) ? oldest : nil) }
             // #1164: recompute the "strap has banked records newer than our frontier" flag so the Today
             // Rest card can show "Pending sync" right after connect (before the first offload starts),
             // not only after an offload completes. The frontier read is async; the flag settles a beat
@@ -7272,20 +7246,9 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                         // here: no offload has run yet, so there is no row evidence to weigh. The first
                         // completed pass corrects it.
                         let wallNowP = Int(Date().timeIntervalSince1970)
-                        let pendingAtConnect =
+                        state.historyPendingSync =
                             !BackfillContinuation.isFutureDatedNewest(newestForPending, wallNowUnix: wallNowP)
                             && (newestForPending - f) > BackfillContinuation.defaultBehindGapSeconds
-                        // #2012: say WHY, on the flip only (see the post-offload site).
-                        if state.historyPendingSync != pendingAtConnect {
-                            log(PendingSyncDiagnostic.line(
-                                pending: pendingAtConnect, site: PendingSyncDiagnostic.siteConnect,
-                                newestUnix: newestForPending, frontierUnix: f,
-                                futureDated: BackfillContinuation.isFutureDatedNewest(
-                                    newestForPending, wallNowUnix: wallNowP),
-                                persistedRows: nil,
-                                thresholdSec: BackfillContinuation.defaultBehindGapSeconds))
-                        }
-                        state.historyPendingSync = pendingAtConnect
                     }
                 }
             }
