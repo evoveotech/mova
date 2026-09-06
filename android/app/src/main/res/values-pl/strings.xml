@@ -2743,13 +2743,4 @@
     <string name="units_follow_body">Jak pomiary ciała</string>
     <string name="l10n_today_screen_pending_sync_cbe01f9e">Oczekuje na synchronizację</string>
     <string name="l10n_today_screen_strap_history_still_offloading_80140264">historia paska wciąż jest przesyłana</string>
-    <string name="l10n_hr_glance_widget_min_lo_max_hi_ef900e49">Min %1$d • Maks %2$d</string>
-    <string name="l10n_hr_glance_widget_updated_time_1b5feedb">Zaktualizowano %1$s</string>
-    <string name="widget_hr_name">NOOP Tętno</string>
-    <string name="widget_hr_description">Tętno na żywo z ostatnimi trzema godzinami jako wykres.</string>
-    <string name="widget_stress_name">NOOP Stres</string>
-    <string name="widget_stress_description">Dzisiejszy stres jako wykres godzina po godzinie.</string>
-    <string name="l10n_today_screen_see_the_charge_trend_9dcbcff7">Zobacz trend Energii</string>
-    <string name="l10n_today_screen_every_day_s_score_over_time_a00ea7c7">Wynik każdego dnia w czasie.</string>
-    <string name="l10n_app_changelog_a_coach_that_keeps_the_thread_2ee52e0c">Trener, który nie gubi wątku, tętno na ekranie głównym i wykresy, które mniej zakładają</string>
 </resources>
