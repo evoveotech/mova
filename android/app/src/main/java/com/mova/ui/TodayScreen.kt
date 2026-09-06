@@ -3460,7 +3460,7 @@ private fun SynthesisHeroCard(
                         if (recoveryCalibration != null) {
                             Text(
                                 detail,
-                                style = MovaType.caption,
+                                style = NoopType.caption,
                                 color = Palette.textSecondary,
                             )
                         }
