@@ -2649,16 +2649,4 @@
     <string name="l10n_devices_screen_battery_pack_probe_151_re_d722af00">电池盒探测 (151 RE)…</string>
     <string name="l10n_devices_screen_battery_pack_probe_result_151_df43dff2">电池盒探测结果 (151)</string>
     <string name="l10n_devices_screen_battery_pack_probe_explainer_40b3470d">发送只读的电池盒命令 (151) 并解码手环的回复——电池盒的电量、序列号和蓝牙地址。不会向手环写入任何内容，也不会影响您的数据。WHOOP 4.0 没有电池盒命令，预期会保持静默；这种静默本身就是有用的结果。</string>
-    <string name="l10n_devices_screen_pack_charge_0e9589da">电池盒 %1$.1f%%</string>
-    <string name="l10n_today_screen_pending_sync_cbe01f9e">等待同步</string>
-    <string name="l10n_today_screen_strap_history_still_offloading_80140264">手环历史记录仍在传输</string>
-    <string name="l10n_hr_glance_widget_min_lo_max_hi_ef900e49">最低 %1$d • 最高 %2$d</string>
-    <string name="l10n_hr_glance_widget_updated_time_1b5feedb">更新于 %1$s</string>
-    <string name="widget_hr_name">NOOP 心率</string>
-    <string name="widget_hr_description">实时心率，并显示最近三小时的曲线。</string>
-    <string name="widget_stress_name">NOOP 压力</string>
-    <string name="widget_stress_description">以逐小时曲线显示今天的压力。</string>
-    <string name="l10n_today_screen_see_the_charge_trend_9dcbcff7">查看充能趋势</string>
-    <string name="l10n_today_screen_every_day_s_score_over_time_a00ea7c7">每天的分数，随时间变化。</string>
-    <string name="l10n_app_changelog_a_coach_that_keeps_the_thread_2ee52e0c">能接住话头的教练、主屏幕上的心率，以及不再过度断言的图表</string>
 </resources>
