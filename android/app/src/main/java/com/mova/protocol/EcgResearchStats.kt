@@ -1,4 +1,4 @@
-package com.mova.protocol
+package com.noop.protocol
 
 /**
  * #891 / #1100: PURE, NON-DIAGNOSTIC protocol statistics over a captured MG ECG research session.
@@ -160,7 +160,7 @@ object EcgResearchStats {
      * failure this whole method is shaped around. Requiring the argument costs one word at each call site
      * and makes the unguarded path impossible to take by accident.
      *
-     * failure mode behind MOVA's withdrawn PPG->HR estimate, so when [excludeLag] is supplied:
+     * failure mode behind NOOP's withdrawn PPG->HR estimate, so when [excludeLag] is supplied:
      *
      *  1. lags within [excludeLagTolerance] of it cannot win, and
      *  2. the winner must also beat the strength AT the artefact lag ([artefactDominance]). Step 1 alone is

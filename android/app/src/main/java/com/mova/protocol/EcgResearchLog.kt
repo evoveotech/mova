@@ -1,10 +1,10 @@
-package com.mova.protocol
+package com.noop.protocol
 
 /**
  * #891 / #1100: the PURE in-memory record of one MG ECG research capture — every TX/RX/command/marker row,
  * plus the serializers that turn them into the export bundle's CSV/JSON/README files.
  *
- * No Android, no I/O, no clock of its own: the caller ([com.mova.ble.EcgResearchSession]) supplies both a
+ * No Android, no I/O, no clock of its own: the caller ([com.noop.ble.EcgResearchSession]) supplies both a
  * monotonic and a wall-clock timestamp for every row, so the whole model is deterministic and unit-tested
  * without a strap or a device. The Android wrapper owns the file writing and the clocks; this owns the
  * shape of the evidence.
