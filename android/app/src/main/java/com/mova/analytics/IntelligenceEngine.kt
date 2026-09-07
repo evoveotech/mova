@@ -3204,8 +3204,8 @@ object IntelligenceEngine {
     }
 
     /**
-     * The night's resting-HR diagnostic lines: the floor-vs-mean explainer, and the #1943
-     * conformance line beside it when the gate and the shipped floor disagree.
+     * The night's resting-HR diagnostic lines: the floor-vs-mean explainer, and the measure-only
+     * bin-population line beside it when there is something to say.
      *
      * Built here rather than inline in `analyzeRecentOnCpu` because that method is BUDGETED:
      * [IntelligenceEngineJacocoBudgetTest] ratchets its JaCoCo-instrumented size against the JVM's method
@@ -3216,7 +3216,7 @@ object IntelligenceEngine {
     private fun rhrDiagLines(
         day: String,
         rhrFloor: Int?,
-        hr: List<com.mova.data.HrSample>,
+        hr: List<com.noop.data.HrSample>,
         sessions: List<DetectedSleep>,
     ): List<String> {
         if (rhrFloor == null) return emptyList()
@@ -3229,7 +3229,7 @@ object IntelligenceEngine {
     }
 
     /**
-     * The per-day RHR floor-vs-mean diagnostic line (#691). MOVA's [floor] is the WHOOP-style resting
+     * The per-day RHR floor-vs-mean diagnostic line (#691). NOOP's [floor] is the WHOOP-style resting
      * HR , the lowest SUSTAINED 5-min in-bed level (SleepStager picks the min 5-min rolling-mean HR per
      * session, the day takes the min across them) , whereas a "sleeping HR" app reports the night MEAN
      * over the whole asleep span. The mean always sits at-or-above the floor, so MOVA reading lower is
