@@ -1,4 +1,4 @@
-package com.mova.widget
+package com.noop.widget
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
