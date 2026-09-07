@@ -74,19 +74,6 @@ object AndroidDiagnostics {
         }
 
     /**
-     * The note that says the funnel did NOT analyse the latest night, and which one it skipped.
-     *
-     * The funnel deliberately walks back to the most recent night carrying skin temperature, because a
-     * night without it reports "skin=0" and teaches nothing. That fallback is right; printing its result
-     * under a heading that says "latest night" is not. On #2012 it reported a night four days older than
-     * the export with no indication, and reading it as the latest night is what a careful reader does.
-     *
-     * Empty when the funnel really did take the newest session, so the common case stays unchanged.
-     */
-    internal fun funnelFallbackNote(chosenDay: String, newestDay: String): String =
-        if (chosenDay == newestDay) "" else " (NOT the latest night: $newestDay carried no skin temperature)"
-
-    /**
      * What the active strap actually delivered over the window — the line that says which scores can
      * exist at all.
      *
