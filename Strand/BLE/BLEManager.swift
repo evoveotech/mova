@@ -4579,11 +4579,10 @@ public final class BLEManager: NSObject, ObservableObject {
         // `enableLiveNotifications` is separately gated on `didBond`, so on a #1635 strap the tick fires
         // and that read does not.
         //
-        // #1953 closed that divergence: the unbonded 5/MG battery read now fires from the keep-alive tick
-        // itself (above the `guard didBond` line), on the SAME throttle `enableLiveNotifications` uses, so
-        // an unbonded 5/MG gets a periodic battery read on iOS at the same ~60 s cadence Android does. The
-        // pack's charge comes from the pushed pack-info event (109) on both, that flag's only writer since
-        // #1945.
+        // Which leaves a real divergence, pre-existing and NOT introduced here: Android's keep-alive polls
+        // 0x2A19 for a 5/MG whenever it runs, while this one skips it unless `didBond`. An unbonded 5/MG
+        // therefore gets a periodic battery read on Android and none here. The pack's charge comes from
+        // the pushed pack-info event (109) on both, that flag's only writer since #1945.
         //
         // This leaves opcode 151 with NO sender on iOS, which is the state `FrameRouter` already records
         // for its own decoder ("nothing sent the command, so the decoder had no caller"). Android keeps a
