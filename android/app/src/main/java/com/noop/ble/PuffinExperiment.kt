@@ -174,14 +174,6 @@ class PuffinExperiment(
                 prefs.all.keys
                     .filter { it.startsWith(UNBONDED_PROBE_INCONCLUSIVE_LINKS_KEY_PREFIX) }
                     .forEach { e.remove(it) }
-                // #2135: and the refusal latch, the one retirement reason a sweep of THIS file cannot
-                // reach. Same prefix rule, same edge, other file, because it is written at connect time
-                // with a device in hand and so cannot live here.
-                val ne = noopPrefs.edit()
-                noopPrefs.all.keys
-                    .filter { it.startsWith(UNBONDED_OFFLOAD_REFUSED_KEY_PREFIX) }
-                    .forEach { ne.remove(it) }
-                ne.apply()
             }
             e.apply()
         }
