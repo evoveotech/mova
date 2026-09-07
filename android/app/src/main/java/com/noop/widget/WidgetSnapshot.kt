@@ -81,9 +81,33 @@ object WidgetSnapshotStore {
             GlanceAppWidgetManager(app).getGlanceIds(HrGlanceWidget::class.java)
         }.getOrDefault(emptyList())
         if (standardIds.isEmpty() && compactIds.isEmpty() && hrIds.isEmpty()) return
-        runCatching { NoopGlanceWidget().updateAll(app) }
-        runCatching { NoopCompactGlanceWidget().updateAll(app) }
-        runCatching { HrGlanceWidget().updateAll(app) }
+
+        // Nothing the widgets DISPLAY changed, so there is nothing to send. Read back what they will
+        // actually render rather than re-deriving it: `load` resolves staleness and prunes the trace,
+        // and a guess at either would be the thing that drifts.
+        val visible = runCatching { load(app) }.getOrNull()
+        if (visible != null && !RenderedGate.changed(visible, WidgetTheme.isDark(app))) {
+            // The stamp reads "Updated <time>", so it names when the data is FROM. A push that carried
+            // nothing new must not advance it: doing so would tell the reader 14:47 while showing them
+            // 14:32's reading. Putting it back also keeps what the prefs hold and what the widget shows
+            // in agreement, so a recomposition for some unrelated reason — a launcher restart, a resize
+            // — cannot surface a time this push declined to display.
+            if (previousUpdatedAt > 0L) {
+                runCatching {
+                    app.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
+                        .putLong("updatedAt", previousUpdatedAt).apply()
+                }
+            }
+            WidgetTelemetry.notePushUnchanged()
+            return
+        }
+
+        // Update only the providers that actually have a widget placed. The ids are already in hand, and
+        // `updateAll` on a provider with none still crosses into GlanceAppWidgetManager to discover that
+        // for itself. Someone running just the HR widget was paying for two of those on every push.
+        if (standardIds.isNotEmpty()) runCatching { NoopGlanceWidget().updateAll(app) }
+        if (compactIds.isNotEmpty()) runCatching { NoopCompactGlanceWidget().updateAll(app) }
+        if (hrIds.isNotEmpty()) runCatching { HrGlanceWidget().updateAll(app) }
     }
 
     fun save(context: Context, snap: WidgetSnapshot) {
@@ -215,14 +239,9 @@ internal object RenderedGate {
     @Synchronized
     fun changed(visible: WidgetSnapshot, dark: Boolean): Boolean {
         val newest = visible.hrSeries.lastOrNull()
-        // The stress curve joins the key (#2040). Without it a pass that scored a fresh hour, and
-        // changed nothing else, would be declined here as "nothing the widgets display changed" and the
-        // curve would sit an hour behind whatever unrelated value moved next.
-        val newestStress = visible.stressSeries.lastOrNull { it.level != null }
         val key = "${visible.recoveryPct}|${visible.restPct}|${visible.effortPct}|" +
             "${visible.batteryPct}|${visible.connected}|${visible.heartRate}|" +
             "${visible.heartRateStale}|${visible.hrSeries.size}|${newest?.ts}|${newest?.bpm}|" +
-            "${visible.stressSeries.size}|${newestStress?.ts}|${newestStress?.level}|" +
             "$dark"
         val differs = key != last
         last = key
