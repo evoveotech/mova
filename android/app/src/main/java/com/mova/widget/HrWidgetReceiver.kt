@@ -1,4 +1,4 @@
-package com.mova.widget
+package com.noop.widget
 
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver

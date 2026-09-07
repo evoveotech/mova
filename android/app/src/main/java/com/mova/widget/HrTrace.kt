@@ -1,4 +1,4 @@
-package com.mova.widget
+package com.noop.widget
 
 /** One point on the widget's heart-rate trace: when it was taken, and the bpm. */
 data class HrPoint(val ts: Long, val bpm: Int)
@@ -24,17 +24,6 @@ object HrTrace {
      *  a trace 300 pixels wide, which costs prefs space and buys nothing the eye can resolve. */
     const val BUCKET_SEC: Long = 60
 
-    /** What counts as a GAP. Deliberately NOT the Today chart's "more than one bucket": that chart reads
-     *  a fixed DB grid, where a missing bucket really is missing data, while this series only gains a
-     *  point when the app PUBLISHES one, and background scheduling routinely skips a minute. At a
-     *  one-bucket threshold that ordinary jitter would shatter a healthy trace into dots, which is a
-     *  worse lie than the joined line being fixed.
-     *
-     *  Set to [HrDisplay.STALE_CAP_MS] rather than to a number picked here, so the line breaks exactly
-     *  where the widget would already have dropped the headline reading for being too old to represent
-     *  HR at all. `theGapThresholdMatchesTheStaleCap` pins the two together. */
-    const val GAP_SEC: Long = 15 * BUCKET_SEC
-
     /** Hard cap, so a clock jump backwards cannot grow the series without bound. WINDOW_SEC/BUCKET_SEC
      *  is 180; the slack absorbs a boundary point without letting the list run away. */
     const val MAX_POINTS: Int = 200
@@ -52,9 +41,7 @@ object HrTrace {
         val out = ArrayList<HrPoint>(series.size + 1)
         for (p in series) if (p.ts != bucket) out.add(p)
         out.add(HrPoint(bucket, bpm))
-        // No sort here: [prune] sorts on the way out, and it has to anyway because [decode] feeds it
-        // untrusted input. Appending at the end is already in order for every sample that is not a clock
-        // jump backwards, and prune's sort is what makes even that case correct.
+        out.sortBy { it.ts }
         return prune(out, nowSec)
     }
 
@@ -122,7 +109,7 @@ object HrTrace {
     fun fitBox(widthPx: Int, heightPx: Int, maxBytes: Int = MAX_BITMAP_BYTES): Pair<Int, Int> {
         val w = widthPx.coerceAtLeast(1)
         val h = heightPx.coerceAtLeast(1)
-        val bytes = w.toLong() * h.toLong() * BYTES_PER_PIXEL
+        val bytes = w.toLong() * h.toLong() * 4L
         if (bytes <= maxBytes) return w to h
         val scale = Math.sqrt(maxBytes.toDouble() / bytes.toDouble())
         return (w * scale).toInt().coerceAtLeast(1) to (h * scale).toInt().coerceAtLeast(1)
@@ -132,71 +119,8 @@ object HrTrace {
      *  the transaction ceiling, and still affords a full-density chart on an ordinary phone. */
     const val MAX_BITMAP_BYTES: Int = 512 * 1024
 
-    /** Bytes per pixel the renderer actually spends. The trace is one hue over an opaque card, so it is
-     *  drawn RGB_565 rather than ARGB_8888 — there is no transparency to preserve, and at four bytes a
-     *  pixel the budget could not afford both a taller chart and a width that avoids stretching it. */
-    const val BYTES_PER_PIXEL: Int = 2
-
-    /**
-     * The widest bitmap the budget allows at an EXACT height, with headroom over what the caller asked.
-     *
-     * Two things force this. `LocalSize` under-reports on some launchers — a One UI card reported about
-     * 60% of its true width — so a bitmap rendered at the reported width is UPSCALED to fill, and only
-     * horizontally, which turns a round stroke elliptical and soft. And [fitBox] preserves aspect, so
-     * simply asking for a wider box would shrink the height too and trade a horizontal stretch for a
-     * vertical one.
-     *
-     * So: height is taken as given and never scaled, and the width gets what is left of the budget, up
-     * to [WIDTH_HEADROOM] times the request so a small widget does not allocate a huge strip for
-     * nothing. Downscaling is the cheap direction — a smooth line loses nothing to it.
-     */
-    fun widestAtHeight(requestedPx: Int, heightPx: Int, maxBytes: Int = MAX_BITMAP_BYTES): Int {
-        val h = heightPx.coerceAtLeast(1)
-        val budgetWidth = (maxBytes / (h * BYTES_PER_PIXEL)).coerceAtLeast(1)
-        val want = (requestedPx.coerceAtLeast(1) * WIDTH_HEADROOM).toInt()
-        return want.coerceAtMost(budgetWidth).coerceAtLeast(requestedPx.coerceAtLeast(1).coerceAtMost(budgetWidth))
-    }
-
-    /**
-     * How much wider than the reported width to draw, to cover a launcher that under-reports.
-     *
-     * NOTE THAT THIS CEILING IS RARELY THE ONE THAT BINDS. [MAX_BITMAP_BYTES] runs out first at any
-     * realistic widget size: at 420dpi a 300dp-wide card gets 1.66x, a 380dp one 1.26x, and at 480dpi
-     * a 380dp card gets 0.96x — narrower than the reported width, so the bitmap is UPSCALED, which is
-     * the artefact this constant exists to prevent. Raising this number changes nothing on a real
-     * phone; the byte budget is the lever, and it trades directly against horizontal resolution.
-     *
-     * Kept at two because it is the correct intent and it still binds on a small widget. The gap
-     * between the intent and what the budget allows is measured rather than papered over — see the
-     * widget cost counters.
-     */
-    const val WIDTH_HEADROOM: Float = 2f
-
-    /** A point in the trace's pixel box, origin top-left, as the renderer wants it.
-     *
-     *  [startsRun] means LIFT THE PEN before this point: nothing was recorded for [GAP_SEC] before it.
-     *  The renderer joined every point unconditionally, and because x is mapped by TIME rather than by
-     *  index, a 90-minute disconnect inside the 3-hour window drew as one confident diagonal across
-     *  half the widget. The gap was already the right width; it was the line across it that was never
-     *  measured: the same defect #2082 describes on the Today sparkline, on a second surface. */
-    data class Pt(val x: Float, val y: Float, val startsRun: Boolean = false)
-
-    /** The trace split into runs of consecutive readings: each range is a stretch the strap recorded
-     *  without a break, and the pen lifts between one run and the next. A series with no gaps is one
-     *  run, which is the common case and draws exactly as it always did. */
-    fun runs(points: List<Pt>): List<IntRange> {
-        if (points.isEmpty()) return emptyList()
-        val out = mutableListOf<IntRange>()
-        var start = 0
-        for (i in 1 until points.size) {
-            if (points[i].startsRun) {
-                out.add(start..(i - 1))
-                start = i
-            }
-        }
-        out.add(start..(points.size - 1))
-        return out
-    }
+    /** A point in the trace's pixel box, origin top-left, as the renderer wants it. */
+    data class Pt(val x: Float, val y: Float)
 
     /**
      * The trace as pixels inside a `width` x `height` box.
@@ -223,10 +147,10 @@ object HrTrace {
             if (p.bpm > hi) hi = p.bpm
         }
         val range = (hi - lo).toFloat()
-        return series.mapIndexed { i, p ->
+        return series.map { p ->
             val x = if (span <= 0f) 0f else (p.ts - t0) / span * width
             val y = if (range <= 0f) height / 2f else height - (p.bpm - lo) / range * height
-            Pt(x, y, startsRun = i > 0 && p.ts - series[i - 1].ts > GAP_SEC)
+            Pt(x, y)
         }
     }
 
