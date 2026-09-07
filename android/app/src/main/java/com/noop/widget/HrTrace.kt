@@ -41,9 +41,7 @@ object HrTrace {
         val out = ArrayList<HrPoint>(series.size + 1)
         for (p in series) if (p.ts != bucket) out.add(p)
         out.add(HrPoint(bucket, bpm))
-        // No sort here: [prune] sorts on the way out, and it has to anyway because [decode] feeds it
-        // untrusted input. Appending at the end is already in order for every sample that is not a clock
-        // jump backwards, and prune's sort is what makes even that case correct.
+        out.sortBy { it.ts }
         return prune(out, nowSec)
     }
 
@@ -111,7 +109,7 @@ object HrTrace {
     fun fitBox(widthPx: Int, heightPx: Int, maxBytes: Int = MAX_BITMAP_BYTES): Pair<Int, Int> {
         val w = widthPx.coerceAtLeast(1)
         val h = heightPx.coerceAtLeast(1)
-        val bytes = w.toLong() * h.toLong() * BYTES_PER_PIXEL
+        val bytes = w.toLong() * h.toLong() * 4L
         if (bytes <= maxBytes) return w to h
         val scale = Math.sqrt(maxBytes.toDouble() / bytes.toDouble())
         return (w * scale).toInt().coerceAtLeast(1) to (h * scale).toInt().coerceAtLeast(1)
@@ -120,46 +118,6 @@ object HrTrace {
     /** The bitmap's byte budget. Half a megabyte leaves the rest of the RemoteViews comfortable inside
      *  the transaction ceiling, and still affords a full-density chart on an ordinary phone. */
     const val MAX_BITMAP_BYTES: Int = 512 * 1024
-
-    /** Bytes per pixel the renderer actually spends. The trace is one hue over an opaque card, so it is
-     *  drawn RGB_565 rather than ARGB_8888 — there is no transparency to preserve, and at four bytes a
-     *  pixel the budget could not afford both a taller chart and a width that avoids stretching it. */
-    const val BYTES_PER_PIXEL: Int = 2
-
-    /**
-     * The widest bitmap the budget allows at an EXACT height, with headroom over what the caller asked.
-     *
-     * Two things force this. `LocalSize` under-reports on some launchers — a One UI card reported about
-     * 60% of its true width — so a bitmap rendered at the reported width is UPSCALED to fill, and only
-     * horizontally, which turns a round stroke elliptical and soft. And [fitBox] preserves aspect, so
-     * simply asking for a wider box would shrink the height too and trade a horizontal stretch for a
-     * vertical one.
-     *
-     * So: height is taken as given and never scaled, and the width gets what is left of the budget, up
-     * to [WIDTH_HEADROOM] times the request so a small widget does not allocate a huge strip for
-     * nothing. Downscaling is the cheap direction — a smooth line loses nothing to it.
-     */
-    fun widestAtHeight(requestedPx: Int, heightPx: Int, maxBytes: Int = MAX_BITMAP_BYTES): Int {
-        val h = heightPx.coerceAtLeast(1)
-        val budgetWidth = (maxBytes / (h * BYTES_PER_PIXEL)).coerceAtLeast(1)
-        val want = (requestedPx.coerceAtLeast(1) * WIDTH_HEADROOM).toInt()
-        return want.coerceAtMost(budgetWidth).coerceAtLeast(requestedPx.coerceAtLeast(1).coerceAtMost(budgetWidth))
-    }
-
-    /**
-     * How much wider than the reported width to draw, to cover a launcher that under-reports.
-     *
-     * NOTE THAT THIS CEILING IS RARELY THE ONE THAT BINDS. [MAX_BITMAP_BYTES] runs out first at any
-     * realistic widget size: at 420dpi a 300dp-wide card gets 1.66x, a 380dp one 1.26x, and at 480dpi
-     * a 380dp card gets 0.96x — narrower than the reported width, so the bitmap is UPSCALED, which is
-     * the artefact this constant exists to prevent. Raising this number changes nothing on a real
-     * phone; the byte budget is the lever, and it trades directly against horizontal resolution.
-     *
-     * Kept at two because it is the correct intent and it still binds on a small widget. The gap
-     * between the intent and what the budget allows is measured rather than papered over — see the
-     * widget cost counters.
-     */
-    const val WIDTH_HEADROOM: Float = 2f
 
     /** A point in the trace's pixel box, origin top-left, as the renderer wants it. */
     data class Pt(val x: Float, val y: Float)
