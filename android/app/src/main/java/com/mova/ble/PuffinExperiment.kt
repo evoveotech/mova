@@ -174,14 +174,6 @@ class PuffinExperiment(
                 prefs.all.keys
                     .filter { it.startsWith(UNBONDED_PROBE_INCONCLUSIVE_LINKS_KEY_PREFIX) }
                     .forEach { e.remove(it) }
-                // #2135: and the refusal latch, the one retirement reason a sweep of THIS file cannot
-                // reach. Same prefix rule, same edge, other file, because it is written at connect time
-                // with a device in hand and so cannot live here.
-                val ne = movaPrefs.edit()
-                movaPrefs.all.keys
-                    .filter { it.startsWith(UNBONDED_OFFLOAD_REFUSED_KEY_PREFIX) }
-                    .forEach { ne.remove(it) }
-                ne.apply()
             }
             e.apply()
         }
@@ -242,7 +234,7 @@ class PuffinExperiment(
         }
     }
 
-    /** True if the user opted in to "Ask Android to pair" (#1635, default false): MOVA calls
+    /** True if the user opted in to "Ask Android to pair" (#1635, default false): NOOP calls
      *  `BluetoothDevice.createBond()` explicitly instead of relying on a write to the encrypted
      *  characteristic to provoke pairing — which the #1639 bond-state trace showed never happens at all.
      *  Its own switch, like every other probe that changes state outside the app: this one asks the OS to

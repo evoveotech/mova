@@ -5511,6 +5511,7 @@ class WhoopBleClient(
         val helloWrittenNow = helloWrittenThisLink
         val alreadyProbedNow = unbondedProbeStartedThisLink
         val silentLinksNow = unbondedProbeSilentLinks
+        val inconclusiveLinksNow = unbondedProbeInconclusiveLinks
         if (!shouldProbeUnbondedOffload(
                 isWhoop5 = isWhoop5Now,
                 optedIn = optedInNow,
@@ -5519,6 +5520,7 @@ class WhoopBleClient(
                 alreadyProbedThisLink = alreadyProbedNow,
                 previouslyRefused = refused,
                 silentLinksSoFar = silentLinksNow,
+                inconclusiveLinksSoFar = inconclusiveLinksNow,
             )
         ) {
             // #1949: say WHY, once per link. UNGATED, unlike the pairing dump, and deliberately so: the
@@ -5543,6 +5545,7 @@ class WhoopBleClient(
                     alreadyProbedThisLink = alreadyProbedNow,
                     previouslyRefused = refused,
                     silentLinksSoFar = silentLinksNow,
+                    inconclusiveLinksSoFar = inconclusiveLinksNow,
                 )?.let { log(it, com.noop.testcentre.TestDomain.CONNECTION) }
             }
             return
