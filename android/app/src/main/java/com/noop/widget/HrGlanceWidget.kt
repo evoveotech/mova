@@ -12,7 +12,6 @@ import androidx.glance.Image
 import androidx.glance.ColorFilter
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
-import androidx.glance.LocalGlanceId
 import androidx.glance.LocalSize
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
@@ -25,8 +24,6 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
-import androidx.glance.layout.ContentScale
-import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -61,7 +58,16 @@ class HrGlanceWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val snap = runCatching { WidgetSnapshotStore.load(context) }.getOrDefault(WidgetSnapshot())
-        val dark = WidgetTheme.isDark(context)
+        val dark = runCatching {
+            when (context.getSharedPreferences("noop_prefs", Context.MODE_PRIVATE)
+                .getString("theme.appearance", "system")) {
+                "light" -> false
+                "dark" -> true
+                else -> (context.resources.configuration.uiMode and
+                    android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES
+            }
+        }.getOrDefault(true)
         provideContent { HrWidgetContent(snap, dark) }
     }
 
@@ -82,10 +88,7 @@ class HrGlanceWidget : GlanceAppWidget() {
 
 // Local widget colours, mirroring the siblings rather than reading Palette: Glance composes outside the
 // app theme, so every widget in this package carries its own copy on purpose.
-/** The card colour as a raw Color, so the renderer can paint it as the bitmap's ground. */
-private fun hrSurfaceColor(dark: Boolean) = if (dark) Color(0xFF0A1322) else Color(0xFFF4F1EA)
-
-private fun hrSurface(dark: Boolean) = ColorProvider(hrSurfaceColor(dark))
+private fun hrSurface(dark: Boolean) = ColorProvider(if (dark) Color(0xFF0A1322) else Color(0xFFF4F1EA))
 private fun hrTextPrimary(dark: Boolean) = ColorProvider(if (dark) Color(0xFFF4F6F8) else Color(0xFF1A2230))
 private fun hrTextSecondary(dark: Boolean) = ColorProvider(if (dark) Color(0xFF8A94A4) else Color(0xFF7C8696))
 
@@ -97,29 +100,16 @@ private const val HR_CARD_PADDING_DP = 28f
  *  constant is how a chart and its axis end up a few pixels out of step. */
 private const val HR_SCALE_COLUMN_DP = 34f
 
-/**
- * The height the trace BITMAP is drawn at.
- *
- * The chart box takes the card's leftover height by weight, so its real height is not knowable here —
- * the same situation as the width. This is the figure the bitmap is drawn at and the `Image` scales
- * from, chosen generously so the common case downscales: a 4x2 cell left roughly 36dp unspent when the
- * chart was pinned at 56, and that slack is what the graph looked small for.
- */
-private const val HR_CHART_TARGET_DP = 92f
-
 /** The chart width for a given widget width — the one place that arithmetic happens. */
 private fun hrChartWidthDp(widthDp: Float): Float =
     (widthDp - HR_CARD_PADDING_DP - HR_SCALE_COLUMN_DP).coerceAtLeast(24f)
 
-/** The trace tint. A heart reads red in this app's language, not the screenshot's blue.
- *
- *  These are the HR ZONE-5 hexes: `StrandPalette.zone5` on the Apple side resolves to exactly this
- *  pair, so the two widgets are one colour rather than two approximations. Kept as a local literal for
- *  the same reason every other colour in this package is — Glance composes outside the app theme. */
+/** The trace tint. A heart reads red in this app's language, not the screenshot's blue. */
 private fun hrAccent(dark: Boolean) = if (dark) Color(0xFFE0662F) else Color(0xFFC84E1E)
 
 @Composable
 private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
+    val context = LocalContext.current
     val size = LocalSize.current
     val stats = HrTrace.stats(snap.hrSeries)
 
@@ -205,16 +195,12 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
         // few minutes — a void reads as broken where a shorter widget reads as new.
         if (snap.hrSeries.isNotEmpty()) {
             Spacer(GlanceModifier.height(8.dp))
-            HrTraceImage(snap, dark, widthDp = size.width.value, stats = stats,
-                         modifier = GlanceModifier.defaultWeight())
-            HrTimeAxis(snap, dark)
+            HrTraceImage(snap, dark, widthDp = size.width.value, heightDp = 56f)
+            HrTimeAxis(snap, dark, widthDp = size.width.value)
         }
 
         if (snap.updatedAtMs > 0) {
-            // No slack-eating spacer here any more. The chart takes the leftover height itself, which is
-            // what the card should be spending it on — a spacer pushed the stamp to the bottom and left
-            // the graph the same 56dp it had on a card half again as tall.
-            Spacer(GlanceModifier.height(4.dp))
+            Spacer(GlanceModifier.height(6.dp))
             val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(snap.updatedAtMs))
             Row(
                 modifier = GlanceModifier.fillMaxWidth(),
@@ -237,34 +223,16 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
  * actually gave us rather than from a guess.
  */
 @Composable
-private fun HrTraceImage(
-    snap: WidgetSnapshot,
-    dark: Boolean,
-    widthDp: Float,
-    // Passed in rather than recomputed: the caller already scanned the series for it, and a second scan
-    // per render also meant two places deciding what the scale describes.
-    stats: HrTrace.Stats?,
-    // Weighted by the CALLER: Glance scopes defaultWeight() to Row/ColumnScope, so a composable
-    // cannot claim its own share of the parent from in here.
-    modifier: GlanceModifier,
-) {
+private fun HrTraceImage(snap: WidgetSnapshot, dark: Boolean, widthDp: Float, heightDp: Float) {
     val context = LocalContext.current
+    val stats = HrTrace.stats(snap.hrSeries)
     val density = context.resources.displayMetrics.density
-    // Identifies THIS placed widget, so the redundant-draw memo below cannot confuse two of them.
-    val glanceInstance = LocalGlanceId.current.toString()
     // Leave room for the scale column so the trace is not drawn under its own labels.
     val chartWidthDp = hrChartWidthDp(widthDp)
     // ONE box for both the geometry and the bitmap. Sizing them separately let the trace be drawn to
     // coordinates the bitmap did not have room for, clipping its right-hand end (#1957).
-    // Height exactly as displayed, width with headroom so the Image DOWNSCALES rather than stretching
-    // up: LocalSize under-reports on some launchers, and an upscale here is horizontal-only, which
-    // turns the stroke elliptical (#1957).
-    val hPx = (HR_CHART_TARGET_DP * density).toInt().coerceAtLeast(1)
-    val wPx = HrTrace.widestAtHeight((chartWidthDp * density).toInt(), hPx)
+    val (wPx, hPx) = HrTrace.fitBox((chartWidthDp * density).toInt(), (heightDp * density).toInt())
 
-    // Measured, because "the widget drains the battery" was not decidable from an export: this is the
-    // only widget that ships a BITMAP rather than a few KB of text, and nothing counted what that cost.
-    val startedNs = System.nanoTime()
     val bmp = runCatching {
         HrTraceRenderer.render(
             points = HrTrace.points(snap.hrSeries, wPx.toFloat(), hPx.toFloat()),
@@ -272,54 +240,27 @@ private fun HrTraceImage(
             heightPx = hPx,
             lineColor = hrAccent(dark).toArgb(),
             fillTopColor = hrAccent(dark).copy(alpha = 0.35f).toArgb(),
-            backgroundColor = hrSurfaceColor(dark).toArgb(),
             strokePx = 2f * density,
         )
     }.getOrNull()
-    if (bmp != null) {
-        WidgetTelemetry.noteRender(
-            bytes = wPx * hPx * HrTrace.BYTES_PER_PIXEL,
-            elapsedMs = (System.nanoTime() - startedNs) / 1_000_000,
-        )
-        // A push carrying no live sample appends no point, so this draw reproduced the previous bitmap
-        // exactly. Counting them sizes the saving a future cache would take; nothing is skipped here.
-        // Keyed by the PLACED WIDGET, not globally: two HR widgets would otherwise answer for each
-        // other, and two of the same size would make each one's necessary draw look like a repeat.
-        if (HrTraceSeen.repeat(glanceInstance, snap.hrSeries, wPx, hPx, dark)) {
-            WidgetTelemetry.noteRedundantRender()
-        }
-    }
 
-    // The chart takes the ROW's remaining width by weight rather than a width computed from
-    // LocalSize. On a One UI launcher LocalSize reported a size smaller than the card actually
-    // occupied, so the chart and its scale sat in the left half with dead space beside them. The
-    // bitmap is still sized in pixels, but only to be drawn and then stretched — a smooth line
-    // survives that, and the layout is now the launcher's business rather than my arithmetic.
-    Row(modifier = modifier.fillMaxWidth()) {
-        Box(modifier = GlanceModifier.fillMaxHeight().defaultWeight()) {
+    Row(modifier = GlanceModifier.fillMaxWidth()) {
+        Box(modifier = GlanceModifier.height(heightDp.dp).width(chartWidthDp.dp)) {
             if (bmp != null) {
                 Image(
                     provider = ImageProvider(bmp),
                     contentDescription = null,
                     modifier = GlanceModifier.fillMaxSize(),
-                    // FillBounds, not the default Fit. Everything about how this bitmap is sized assumes
-                    // it STRETCHES to the box: the width is drawn with headroom so it downscales, and the
-                    // height is drawn to an estimate because a weighted box has no knowable size. Fit
-                    // preserves aspect instead, so a 1034x253 trace in an 834x253 box would have been
-                    // letterboxed to 834x204 — 49px of dead space, undoing the height it was just given.
-                    contentScale = ContentScale.FillBounds,
                 )
             }
         }
-        // A scale of one repeated number says nothing the headline has not: with no range there is
-        // nothing to scale against, and 78/78/78 beside a flat line is three labels of noise.
-        if (stats != null && stats.max > stats.min) {
+        if (stats != null) {
             Spacer(GlanceModifier.width(6.dp))
             // Spread across the chart's height so max sits level with the top of the trace and min with
             // the bottom, which is what makes it a SCALE. Stacked from the top with fixed gaps they were
             // just three numbers near the chart, aligned to nothing.
             Column(
-                modifier = GlanceModifier.fillMaxHeight(),
+                modifier = GlanceModifier.height(heightDp.dp),
                 horizontalAlignment = Alignment.Horizontal.End,
             ) {
                 val ticks = HrTrace.bpmTicks(stats)
@@ -352,15 +293,13 @@ private fun HrTraceImage(
  * times would suggest a span that was never sampled.
  */
 @Composable
-private fun HrTimeAxis(snap: WidgetSnapshot, dark: Boolean) {
+private fun HrTimeAxis(snap: WidgetSnapshot, dark: Boolean, widthDp: Float) {
     val ticks = HrTrace.timeTicks(snap.hrSeries)
     if (ticks.isEmpty()) return
-    // Under a minute of history names one instant, and one label pinned to the left edge reads as a
-    // stray rather than an axis — so the axis only appears once there is a span to label.
-    if (ticks.size < 2) return
     val fmt = DateFormat.getTimeInstance(DateFormat.SHORT)
+    val chartWidthDp = hrChartWidthDp(widthDp)
     Spacer(GlanceModifier.height(2.dp))
-    Row(modifier = GlanceModifier.fillMaxWidth()) {
+    Row(modifier = GlanceModifier.width(chartWidthDp.dp)) {
         ticks.forEachIndexed { i, ts ->
             Text(
                 text = fmt.format(Date(ts * 1000)),
