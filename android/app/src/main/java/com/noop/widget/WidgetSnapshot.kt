@@ -29,20 +29,6 @@ data class WidgetSnapshot(
      *  hands back the pruned series, so nothing that pushes a snapshot had to learn about it. Empty
      *  until a live sample lands, which is also what a fresh install and a quiet strap look like. */
     val hrSeries: List<HrPoint> = emptyList(),
-    /** Today's hourly stress curve for the stress widget (#2040), earliest to latest.
-     *
-     *  Unlike [hrSeries] this is NOT folded by the store. It arrives complete from whichever producer
-     *  scored the day, so a push either carries a whole day or says nothing about stress at all, and
-     *  `save` leaves the stored curve alone in the second case. That matters because the background
-     *  service pushes heart rate without ever scoring stress, and a naive write would blank the curve
-     *  every time the strap reported a beat. */
-    val stressSeries: List<StressPoint> = emptyList(),
-    /** Local epoch-day [stressSeries] was scored for, or null when this push carries no curve.
-     *
-     *  The nullability is the write signal, and the value is the staleness one: `load` drops a curve
-     *  from any day but today, so the widget cannot show yesterday's afternoon under today's date while
-     *  waiting for the first scorable hour after midnight. */
-    val stressDay: Long? = null,
     /** Wall-clock millis of the last push, so the widget can show honest staleness. */
     val updatedAtMs: Long = 0L,
 )
@@ -63,14 +49,6 @@ object WidgetSnapshotStore {
     /** Prefs key for the encoded heart-rate trace (#1957). Its own key so an older build, or a wipe of
      *  the trace, leaves every scalar the other widgets read untouched. */
     private const val KEY_SERIES = "hrSeries"
-
-    /** Prefs keys for the stress curve and the day it belongs to (#2040). Their own keys for the same
-     *  reason the trace has one: an older build, or a day with nothing scored, must leave every scalar
-     *  the other widgets read untouched. */
-    private const val KEY_STRESS = "stressSeries"
-    private const val KEY_STRESS_DAY = "stressDay"
-    private const val KEY_STRESS_SCORED_AT = "stressScoredAt"
-    private const val KEY_STRESS_FINGERPRINT = "stressFingerprint"
 
     suspend fun push(context: Context, snap: WidgetSnapshot) {
         val app = context.applicationContext
@@ -102,140 +80,10 @@ object WidgetSnapshotStore {
         val hrIds = runCatching {
             GlanceAppWidgetManager(app).getGlanceIds(HrGlanceWidget::class.java)
         }.getOrDefault(emptyList())
-        val stressIds = runCatching {
-            GlanceAppWidgetManager(app).getGlanceIds(StressGlanceWidget::class.java)
-        }.getOrDefault(emptyList())
-        if (standardIds.isEmpty() && compactIds.isEmpty() && hrIds.isEmpty() && stressIds.isEmpty()) {
-            // Admitted, but there is nowhere for it to go. Recorded rather than returned silently: an
-            // export taken with the widget removed is half of the comparison that answers whether it
-            // costs anything, and counting this as a send would have made both halves look alike.
-            WidgetTelemetry.notePushNoWidget()
-            return
-        }
-
-        // Nothing the widgets DISPLAY changed, so there is nothing to send. Read back what they will
-        // actually render rather than re-deriving it: `load` resolves staleness and prunes the trace,
-        // and a guess at either would be the thing that drifts.
-        val visible = runCatching { load(app) }.getOrNull()
-        if (visible != null && !RenderedGate.changed(visible, WidgetTheme.isDark(app))) {
-            // The stamp reads "Updated <time>", so it names when the data is FROM. A push that carried
-            // nothing new must not advance it: doing so would tell the reader 14:47 while showing them
-            // 14:32's reading. Putting it back also keeps what the prefs hold and what the widget shows
-            // in agreement, so a recomposition for some unrelated reason — a launcher restart, a resize
-            // — cannot surface a time this push declined to display.
-            if (previousUpdatedAt > 0L) {
-                runCatching {
-                    app.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
-                        .putLong("updatedAt", previousUpdatedAt).apply()
-                }
-            }
-            WidgetTelemetry.notePushUnchanged()
-            return
-        }
-
-        // Update only the providers that actually have a widget placed. The ids are already in hand, and
-        // `updateAll` on a provider with none still crosses into GlanceAppWidgetManager to discover that
-        // for itself. Someone running just the HR widget was paying for two of those on every push.
-        if (standardIds.isNotEmpty()) runCatching { NoopGlanceWidget().updateAll(app) }
-        if (compactIds.isNotEmpty()) runCatching { NoopCompactGlanceWidget().updateAll(app) }
-        if (hrIds.isNotEmpty()) runCatching { HrGlanceWidget().updateAll(app) }
-        if (stressIds.isNotEmpty()) runCatching { StressGlanceWidget().updateAll(app) }
-    }
-
-    /**
-     * Whether a stress widget is actually on a home screen.
-     *
-     * Exposed so a producer can skip SCORING for a widget nobody has placed. [push] already declines to
-     * send in that case, but by then the work is done, and stress is the one field whose production
-     * costs a day of heart-rate rows rather than a field read.
-     */
-    suspend fun hasStressWidget(context: Context): Boolean = stressWidgetPlacement(context) ?: false
-
-    /**
-     * Whether a stress widget is placed, or NULL when that could not be determined (#2120).
-     *
-     * [hasStressWidget] collapses the failure into `false`, which is right for a caller deciding whether
-     * to do work: no answer means do nothing. It is wrong for a caller deciding when to try AGAIN, because
-     * "no widget is placed" and "the widget host did not answer" want opposite things. The first is a
-     * settled no; the second is a transient miss that left a placed widget blank, and the wearer sees it
-     * until something else fills it.
-     *
-     * Crossing into GlanceAppWidgetManager is what can fail here, which is exactly the crossing the
-     * caller's early stamp exists to keep off a hot collector, so the two decisions are entangled and
-     * the uncertainty has to survive the call to be acted on.
-     */
-    suspend fun stressWidgetPlacement(context: Context): Boolean? = runCatching {
-        GlanceAppWidgetManager(context.applicationContext)
-            .getGlanceIds(StressGlanceWidget::class.java).isNotEmpty()
-    }.getOrNull()
-
-    /**
-     * When stress was last scored for the widget, by EITHER path (#2185).
-     *
-     * The BLE service and the periodic worker both rescore on the same fifteen minutes, and neither can
-     * see the other's clock: the service keeps its stamp in a field, which dies with the process and is
-     * invisible to a worker anyway. Left alone, an install with background connection on would pay two
-     * full passes every quarter hour, each reading a day of heart-rate rows, for one curve. Sharing the
-     * stamp through the prefs both already write makes them cooperate rather than race.
-     *
-     * Zero means "never scored in this install", which is far enough in the past to admit any caller.
-     */
-    fun lastStressScoredAtMs(context: Context): Long =
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-            .getLong(KEY_STRESS_SCORED_AT, 0L)
-
-    /**
-     * The heart-rate fingerprint the last scoring pass saw, as text (#2185).
-     *
-     * [StressWidgetProducer] already refuses to re-read a day whose heart rate has not moved, but its
-     * memo is a process field. A worker woken fifteen minutes after the app was killed starts with an
-     * empty one and pays the full pass to rebuild a curve identical to the one on screen. That is the
-     * COMMON case for the user this exists for: background connection off means no new rows arrive at
-     * all between wakes, so every pass would be pure waste. Persisting the fingerprint gives the memo
-     * something to survive on, at the cost of two indexed queries.
-     *
-     * Empty means "no idea", which admits the pass rather than skipping it.
-     */
-    fun lastStressFingerprint(context: Context): String =
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-            .getString(KEY_STRESS_FINGERPRINT, "").orEmpty()
-
-    /** Record the fingerprint a scoring pass consumed, for [lastStressFingerprint]. */
-    fun noteStressFingerprint(context: Context, fingerprint: String) {
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-            .edit().putString(KEY_STRESS_FINGERPRINT, fingerprint).apply()
-    }
-
-    /** Record a scoring attempt's stamp for [lastStressScoredAtMs]. */
-    fun noteStressScored(context: Context, atMs: Long) {
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-            .edit().putLong(KEY_STRESS_SCORED_AT, atMs).apply()
-    }
-
-    /**
-     * Write ONLY the stress fields, and refresh only the stress widget (#2185).
-     *
-     * [save] writes `recovery`, `rest`, `effort`, `battery` and `connected` unconditionally, because
-     * every caller of it so far has been a push that knew all of them. A periodic rescore knows none:
-     * it reads banked heart-rate rows and produces a curve, with no live link and therefore no battery,
-     * no bpm and no connection state. Handing that through [push] would blank the other three widgets
-     * every quarter of an hour, so the curve gets its own write instead of a fuller one being faked.
-     *
-     * `updatedAt` is deliberately untouched. That stamp is what the 2x2, compact and HR widgets render
-     * as "Updated <time>" or "last seen", and it names when the READING is from; the stress widget does
-     * not display it, so advancing it here would move a timestamp on three widgets whose data this call
-     * did not refresh.
-     */
-    suspend fun pushStressOnly(context: Context, series: List<StressPoint>, epochDay: Long) {
-        val app = context.applicationContext
-        app.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
-            .putString(KEY_STRESS, StressTrace.encode(series))
-            .putLong(KEY_STRESS_DAY, epochDay)
-            .apply()
-        val ids = runCatching {
-            GlanceAppWidgetManager(app).getGlanceIds(StressGlanceWidget::class.java)
-        }.getOrDefault(emptyList())
-        if (ids.isNotEmpty()) runCatching { StressGlanceWidget().updateAll(app) }
+        if (standardIds.isEmpty() && compactIds.isEmpty() && hrIds.isEmpty()) return
+        runCatching { NoopGlanceWidget().updateAll(app) }
+        runCatching { NoopCompactGlanceWidget().updateAll(app) }
+        runCatching { HrGlanceWidget().updateAll(app) }
     }
 
     fun save(context: Context, snap: WidgetSnapshot) {
@@ -263,13 +111,6 @@ object WidgetSnapshotStore {
                 ts = nowSec, bpm = snap.heartRate!!, nowSec = nowSec,
             )
             e.putString(KEY_SERIES, HrTrace.encode(folded))
-        }
-        // Stress is written only by a push that scored it. A null day means "this push says nothing
-        // about stress", which is every push from the BLE service, and overwriting on those would leave
-        // the widget blank for all the minutes between one scoring pass and the next.
-        if (snap.stressDay != null) {
-            e.putString(KEY_STRESS, StressTrace.encode(snap.stressSeries))
-                .putLong(KEY_STRESS_DAY, snap.stressDay)
         }
         e.apply()
     }
@@ -300,17 +141,6 @@ object WidgetSnapshotStore {
                 HrTrace.decode(p.getString(KEY_SERIES, null)),
                 nowSec = System.currentTimeMillis() / 1000,
             ),
-            // Dropped on the way OUT when it belongs to a past day, the same discipline the trace
-            // uses for age: a widget read at 00:30 would otherwise show yesterday's curve as today's
-            // until the first hour of the new day happens to be scorable.
-            stressSeries = p.getLong(KEY_STRESS_DAY, Long.MIN_VALUE)
-                .takeIf { it == today }
-                ?.let { StressTrace.decode(p.getString(KEY_STRESS, null)) }
-                ?: emptyList(),
-            // Surfaced only when it IS today, so this field can never disagree with the series above:
-            // a loaded snapshot reporting yesterday's day beside an emptied curve would be a trap for
-            // anything that later treated the pair as writable state.
-            stressDay = p.getLong(KEY_STRESS_DAY, Long.MIN_VALUE).takeIf { it == today },
             updatedAtMs = p.getLong("updatedAt", 0L),
         )
     }

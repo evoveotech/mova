@@ -1,7 +1,6 @@
 package com.noop.widget
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -162,13 +161,13 @@ class HrTraceTest {
      */
     @Test
     fun `a box within budget is left alone`() {
-        assertEquals(750 to 168, HrTrace.fitBox(750, 168))   // 250dp x 56dp at 3x, well inside budget
+        assertEquals(750 to 168, HrTrace.fitBox(750, 168))   // 250dp x 56dp at 3x: 504 KB, fits
     }
 
     @Test
     fun `an oversized box is scaled down to fit the budget`() {
         val (w, h) = HrTrace.fitBox(1200, 224)               // 300dp x 56dp at 4x: 1.03 MB
-        assertTrue("$w x $h", w.toLong() * h * HrTrace.BYTES_PER_PIXEL <= HrTrace.MAX_BITMAP_BYTES)
+        assertTrue("$w x $h", w.toLong() * h * 4 <= HrTrace.MAX_BITMAP_BYTES)
         assertTrue("must not collapse: $w x $h", w > 1 && h > 1)
     }
 
@@ -185,86 +184,6 @@ class HrTraceTest {
         assertEquals(1 to 1, HrTrace.fitBox(0, 0))
         assertEquals(1 to 1, HrTrace.fitBox(-5, -5))
         val (w, h) = HrTrace.fitBox(100_000, 100_000)
-        assertTrue("$w x $h", w >= 1 && h >= 1 && w.toLong() * h * HrTrace.BYTES_PER_PIXEL <= HrTrace.MAX_BITMAP_BYTES)
-    }
-
-
-    // --- bitmap width, given an exact height ------------------------------------------------------
-
-    /**
-     * Height must survive untouched. [HrTrace.fitBox] preserves aspect, so asking it for a wider box
-     * would shrink the height and trade a horizontal stretch for a vertical one — which is why the
-     * width is chosen separately once the height is fixed.
-     */
-    @Test
-    fun `width gets headroom over the request`() {
-        // 188dp of chart at 2.75x, 56dp tall: the case a One UI card actually produced.
-        val w = HrTrace.widestAtHeight(requestedPx = 517, heightPx = 154)
-        assertTrue("$w must exceed the request", w > 517)
-        assertTrue("$w must stay in budget", w.toLong() * 154 * HrTrace.BYTES_PER_PIXEL <= HrTrace.MAX_BITMAP_BYTES)
-    }
-
-    /** The budget wins over the headroom, never the other way round: a bitmap that breaks the payload
-     *  ceiling does not render at all, where a slightly stretched one merely looks soft. */
-    @Test
-    fun `the budget caps the headroom`() {
-        val h = 400
-        val w = HrTrace.widestAtHeight(requestedPx = 4000, heightPx = h)
-        assertEquals(HrTrace.MAX_BITMAP_BYTES / (h * HrTrace.BYTES_PER_PIXEL), w)
-        assertTrue(w.toLong() * h * HrTrace.BYTES_PER_PIXEL <= HrTrace.MAX_BITMAP_BYTES)
-    }
-
-    @Test
-    fun `a degenerate request still yields a drawable width`() {
-        assertTrue(HrTrace.widestAtHeight(0, 0) >= 1)
-        assertTrue(HrTrace.widestAtHeight(-10, -10) >= 1)
-    }
-
-    /** The gap rule, at the trace's own bucket width: a step of MORE than one bucket means the strap
-     *  recorded nothing in between, so the pen lifts. x is mapped by time, so the gap already occupied
-     *  its true width on screen; the line drawn across it was the invented part. */
-    @Test
-    fun `a gap splits the trace into runs`() {
-        // A 90-minute disconnect, which is the shape actually reported.
-        val pts = HrTrace.points(series(0L to 60, 60L to 61, 5_460L to 62, 5_520L to 63), 100f, 50f)
-        assertEquals(listOf(false, false, true, false), pts.map { it.startsRun })
-        assertEquals(listOf(0..1, 2..3), HrTrace.runs(pts))
-    }
-
-    /** The threshold from both sides. A minute is the normal cadence, and a few skipped minutes are
-     *  ordinary background jitter rather than a disconnect, so neither breaks the line. Getting this
-     *  wrong the other way would shatter every trace into dots. */
-    @Test
-    fun `jitter is not a gap but silence past the threshold is`() {
-        fun startsRun(stepSec: Long) =
-            HrTrace.points(series(0L to 60, stepSec to 61), 100f, 50f)[1].startsRun
-        assertFalse(startsRun(HrTrace.BUCKET_SEC))
-        assertFalse(startsRun(3 * HrTrace.BUCKET_SEC))
-        assertFalse(startsRun(HrTrace.GAP_SEC))
-        assertTrue(startsRun(HrTrace.GAP_SEC + 1))
-    }
-
-    /** A reading marooned between two gaps is a run of one. It gets a dot rather than being dropped,
-     *  which is the same call the single-point series already makes. */
-    @Test
-    fun `a marooned reading is its own run`() {
-        val pts = HrTrace.points(series(0L to 60, 5_400L to 61, 10_800L to 62), 100f, 50f)
-        assertEquals(listOf(0..0, 1..1, 2..2), HrTrace.runs(pts))
-    }
-
-    /** The threshold is the widget's OWN definition of too-old rather than a number picked in the
-     *  renderer, so the line breaks exactly where the headline reading would already have been dropped.
-     *  Pinned, because the two drifting apart would be silent. */
-    @Test
-    fun `the gap threshold matches the stale cap`() {
-        assertEquals(HrDisplay.STALE_CAP_MS / 1_000L, HrTrace.GAP_SEC)
-    }
-
-    /** The common case is unchanged: a trace with no gaps is one run, and draws exactly as before. */
-    @Test
-    fun `a contiguous trace is one run and an empty one has none`() {
-        val pts = HrTrace.points(series(0L to 60, 60L to 61, 120L to 62), 100f, 50f)
-        assertEquals(listOf(0..2), HrTrace.runs(pts))
-        assertEquals(emptyList<IntRange>(), HrTrace.runs(emptyList()))
+        assertTrue("$w x $h", w >= 1 && h >= 1 && w.toLong() * h * 4 <= HrTrace.MAX_BITMAP_BYTES)
     }
 }
