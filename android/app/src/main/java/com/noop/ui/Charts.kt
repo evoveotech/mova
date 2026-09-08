@@ -112,66 +112,14 @@ internal fun pointsFor(
     topPad: Float,
     bottomPad: Float,
     yDomain: ClosedFloatingPointRange<Double>? = null,
-    timestamps: List<Long>? = null,
 ): List<Offset> {
     val clean = values.filter { it.isFinite() }
     if (clean.size < 2 || width <= 0f || height <= 0f) return emptyList()
-    val (lo, hi) = yBounds(clean, yDomain) ?: return emptyList()
-    return pointsFor(clean, width, height, topPad, bottomPad, timestamps, lo, hi)
-}
-
-/**
- * The value range a chart plots into, shared by the series and by anything drawn ON the same scale.
- *
- * Extracted rather than repeated so a reference rule cannot drift from the series it annotates: a rule
- * computed against its own bounds would sit at a plausible-looking wrong height the moment either copy
- * changed, and nothing about the picture would say so.
- *
- * [values] must already be finite-filtered. Returns null when there is nothing to scale.
- */
-internal fun yBounds(
-    values: List<Double>,
-    yDomain: ClosedFloatingPointRange<Double>?,
-): Pair<Double, Double>? {
-    if (values.isEmpty()) return null
     // A supplied domain never HIDES a reading: it widens to contain anything outside it, so anchoring can
     // only ever change the scale, never clip a value off the chart.
-    val lo = yDomain?.let { minOf(it.start, values.min()) } ?: values.min()
-    var hi = yDomain?.let { maxOf(it.endInclusive, values.max()) } ?: values.max()
-    // A series that is entirely flat AT the supplied floor would otherwise have zero span, and the
-    // zero-span fallback puts a flat line mid-chart. That is right when the scale came from the data
-    // (a steady 70bpm belongs in the middle) and wrong when a floor was asked for: an all-zero Effort
-    // week must sit ON the floor, which is the whole property the floor exists to give. Widening by one
-    // unit puts it there. Only when a domain was supplied, so auto-scaled charts keep their behaviour.
-    if (yDomain != null && hi <= lo) hi = lo + 1.0
-    return lo to hi
-}
-
-/**
- * The y pixel for one [value] under the same scale [pointsFor] gives the series, or null when the value
- * falls outside the plotted range.
- *
- * Null rather than a clamped edge on purpose: a rule pinned to the top or bottom of the plot would read as
- * "your baseline is the highest value here", which is a different claim from "your baseline is off this
- * chart". Drawing nothing says the second honestly.
- */
-internal fun yForValue(
-    value: Double,
-    values: List<Double>,
-    height: Float,
-    topPad: Float,
-    bottomPad: Float,
-    yDomain: ClosedFloatingPointRange<Double>? = null,
-): Float? {
-    if (!value.isFinite() || height <= 0f) return null
-    val clean = values.filter { it.isFinite() }
-    if (clean.size < 2) return null
-    val (lo, hi) = yBounds(clean, yDomain) ?: return null
-    if (value < lo || value > hi) return null
-    val span = hi - lo
-    val usableH = (height - topPad - bottomPad).coerceAtLeast(1f)
-    val norm = if (span > 0.0) ((value - lo) / span).toFloat() else 0.5f
-    return topPad + (1f - norm) * usableH
+    val lo = yDomain?.let { minOf(it.start, clean.min()) } ?: clean.min()
+    val hi = yDomain?.let { maxOf(it.endInclusive, clean.max()) } ?: clean.max()
+    return pointsFor(clean, width, height, topPad, bottomPad, lo, hi)
 }
 
 private fun pointsFor(
@@ -336,20 +284,6 @@ fun LineChart(
      * line at the top, so this is opt-in per metric rather than "percentages get 0..100".
      */
     yDomain: ClosedFloatingPointRange<Double>? = null,
-    /**
-     * Draw a small marker at every reading.
-     *
-     * A line alone cannot say WHERE the measurements are. On a daily trend with missing days that matters:
-     * a long straight run is either a steady week or one reading either side of a gap, and the line looks
-     * identical. Markers say which, without fragmenting the stroke the way breaking it did.
-     *
-     * Opt-in, so the dense live charts (HR at 1 Hz) are untouched, where a dot per sample would be noise.
-     */
-    showsPoints: Boolean = false,
-    // Optional personal-baseline reference, drawn as a dashed rule under the series. Null (the default)
-    // draws nothing, so every existing caller is byte-identical. A value outside the plotted range draws
-    // nothing either: `yForValue` returns null rather than clamping a rule to an edge it does not sit on.
-    baselineValue: Double? = null,
 ) {
     val cleanValues = remember(values) { values.filter { it.isFinite() } }
     // Timestamps filtered by the SAME finiteness cut as cleanValues so indices stay aligned;
@@ -458,12 +392,7 @@ fun LineChart(
                     val strokePx = 2.5f
                     val topPad = strokePx + 4f
                     val bottomPad = strokePx + 4f
-                    val pts = pointsFor(cleanValues, size.width, size.height, topPad, bottomPad, yDomain, cleanTimestamps)
-                    // Same bounds as the series, through the same helper, so the rule cannot end up at a
-                    // plausible-looking wrong height if either scale ever changes.
-                    val baselineY = baselineValue?.let {
-                        yForValue(it, cleanValues, size.height, topPad, bottomPad, yDomain)
-                    }
+                    val pts = pointsFor(cleanValues, size.width, size.height, topPad, bottomPad, yDomain)
                     if (pts.isEmpty()) {
                         onDrawBehind { drawBaseline() }
                     } else {
@@ -509,13 +438,18 @@ fun LineChart(
                             }
                             // The line itself.
                             for (path in linePaths) drawPath(path = path, color = color, style = lineStroke)
-                            // Markers only while they can still be told apart. On the ALL range a daily
-                            // series is hundreds of points, and a dot every few pixels merges into a
-                            // thick smear that hides the line it was meant to annotate.
-                            val markerRadius = strokePx * 1.2f
-                            val spacing = if (pts.size > 1) size.width / (pts.size - 1) else size.width
-                            if (showsPoints && spacing >= markerRadius * 3f) {
-                                for (p in pts) drawCircle(color = color, radius = markerRadius, center = p)
+                            // A segment of ONE point strokes nothing: a Path with a moveTo and no lineTo
+                            // draws no pixels. Without this the reading is silently invisible while the
+                            // stats row still counts it, which is exactly what breaking the line on a
+                            // missing day creates: an isolated day between two gaps. On the reported
+                            // Effort series that day was 5 Sep, the fortnight's MAXIMUM.
+                            for (range in segments) {
+                                if (range.first != range.last) continue
+                                drawCircle(
+                                    color = color,
+                                    radius = strokePx * 1.4f,
+                                    center = pts[range.first],
+                                )
                             }
                             // A one-reading segment has no visible stroke. Method-segmented trends retain
                             // a small point so neither side of a method transition disappears.
@@ -533,7 +467,7 @@ fun LineChart(
                         val strokePx = 2.5f
                         val topPad = strokePx + 4f
                         val bottomPad = strokePx + 4f
-                        val pts = pointsFor(cleanValues, size.width, size.height, topPad, bottomPad, yDomain, cleanTimestamps)
+                        val pts = pointsFor(cleanValues, size.width, size.height, topPad, bottomPad, yDomain)
                         if (selectedIndex in pts.indices) {
                             val p = pts[selectedIndex]
                             drawLine(
