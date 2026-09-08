@@ -2,20 +2,20 @@ package com.mova.ble
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.mova.data.DynAccelDiag
-import com.mova.data.InsertCounts
-import com.mova.data.StreamBatch
-import com.mova.data.WhoopRepository
-import com.mova.protocol.BadClockDiagnostics
-import com.mova.protocol.ChunkClockDiag
-import com.mova.protocol.DeviceFamily
-import com.mova.protocol.Framing
-import com.mova.protocol.HistoricalMeta
-import com.mova.protocol.classifyHistoricalMeta
-import com.mova.protocol.decodeHistorical
-import com.mova.protocol.extractHistoricalStreams
-import com.mova.protocol.isEmptyRecordFrame
-import com.mova.protocol.rejectedHistoricalRecords
+import com.noop.data.DynAccelDiag
+import com.noop.data.InsertCounts
+import com.noop.data.StreamBatch
+import com.noop.data.WhoopRepository
+import com.noop.protocol.BadClockDiagnostics
+import com.noop.protocol.ChunkClockDiag
+import com.noop.protocol.DeviceFamily
+import com.noop.protocol.Framing
+import com.noop.protocol.HistoricalMeta
+import com.noop.protocol.classifyHistoricalMeta
+import com.noop.protocol.decodeHistorical
+import com.noop.protocol.extractHistoricalStreams
+import com.noop.protocol.isEmptyRecordFrame
+import com.noop.protocol.rejectedHistoricalRecords
 import java.io.IOException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -1096,7 +1096,7 @@ class PrefsTrimCursorStore(private val prefs: SharedPreferences) : TrimCursorSto
 
     /** Production entry point: the app's private cursor prefs file. */
     constructor(context: Context) : this(
-        context.applicationContext.getSharedPreferences("mova_backfill_cursors", Context.MODE_PRIVATE),
+        context.applicationContext.getSharedPreferences("noop_backfill_cursors", Context.MODE_PRIVATE),
     )
 
     override suspend fun set(name: String, value: Long) {
