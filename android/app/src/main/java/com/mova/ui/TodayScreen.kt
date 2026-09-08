@@ -1678,6 +1678,7 @@ fun TodayScreen(
                                         historyPendingSync = live.historyPendingSync,
                                         isTodaySelected = selectedDayOffset == 0,
                                     ),
+                                    onOpenMetric = onOpenMetric,
                                 )
                             }
                             // Honest "why is Effort 0?" caption — only when today's Effort is a real
@@ -2930,6 +2931,11 @@ private fun ScoreHeroRow(
     // #1164: pending-sync state for today's Rest (strap has banked records not yet offloaded). When true
     // the Rest vessel shows "Pending sync" instead of a provisional number that will change.
     restPendingSync: Boolean = false,
+    // #1995: tapping the Effort or Rest ring opens that score's own vital detail, the same trend the
+    // metric cards below already push, so the ring and its card can never lead to different screens.
+    // Charge keeps `onChargeTap` (its breakdown sheet), which is richer than a trend and has no twin on
+    // the iOS liquid Today. Defaulted to a no-op so the ring stays inert where a host does not bind it.
+    onOpenMetric: ((String) -> Unit)? = null,
 ) {
     val recovery = day?.recovery
     // Prefer the live in-progress Effort for today, but never BELOW the day's already-earned strain
@@ -3031,11 +3037,7 @@ private fun ScoreHeroRow(
                     modifier = Modifier.width(col),
                     domain = DomainTheme.Effort,
                     onInfo = { onScoreInfo(ScoreSection.EFFORT) },
-                    onRingTap = effortRingTap,
-                    ringTapLabel = uiString(
-                        R.string.today_action_open_detail,
-                        uiString(R.string.today_metric_effort),
-                    ),
+                    onRingTap = onOpenMetric?.let { open -> { open(HERO_EFFORT_METRIC_KEY) } },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         HeroScoreVessel(
@@ -3058,18 +3060,7 @@ private fun ScoreHeroRow(
                         modifier = Modifier.width(col),
                         domain = DomainTheme.Rest,
                         onInfo = { onScoreInfo(ScoreSection.REST) },
-                        onRingTap = restRingTap,
-                        ringTapLabel = uiString(
-                            R.string.today_action_open_detail,
-                            uiString(R.string.today_metric_rest),
-                        ),
-                        // #1164/#2012: the provisional state is now said BESIDE the number instead of
-                        // replacing it. See [HeroRingColumn]'s caption for why.
-                        caption = if (restPendingSync) {
-                            uiString(R.string.l10n_today_screen_pending_sync_cbe01f9e)
-                        } else {
-                            null
-                        },
+                        onRingTap = onOpenMetric?.let { open -> { open(HERO_REST_METRIC_KEY) } },
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             HeroScoreVessel(
@@ -5238,12 +5229,12 @@ internal fun ChargeBreakdownSheet(
                         ) {
                             Text(
                                 uiString(R.string.l10n_today_screen_see_the_charge_trend_9dcbcff7),
-                                style = MovaType.subhead,
+                                style = NoopType.subhead,
                                 color = Palette.textPrimary,
                             )
                             Text(
                                 uiString(R.string.l10n_today_screen_every_day_s_score_over_time_a00ea7c7),
-                                style = MovaType.caption,
+                                style = NoopType.caption,
                                 color = Palette.textTertiary,
                             )
                         }
