@@ -55,110 +55,45 @@ internal fun vo2MaxAttributionSource(estimator: Vo2MaxEstimator?): String =
  */
 internal fun vitalChartYDomain(key: String): ClosedFloatingPointRange<Double>? =
     when (key) {
-        // "rest", NOT "sleep_performance": that is the SERIES name this detail reads underneath, and it is
-        // never a detail key on Android. Writing the series name here compiled, passed a test asserting it,
-        // and left the Rest chart auto-scaling exactly as before.
-        // A ZERO-WIDTH domain at 0, not 0..100. The chart widens a domain to contain the data, so this
-        // pins the FLOOR at zero while the ceiling follows the readings.
-        //
-        // Anchoring at 100 was the first attempt and it overcorrected: Effort peaks in the low forties, so
-        // the top ~58% of the chart sat permanently empty, and Rest at 46..93 wasted the bottom half. A
-        // zero floor keeps what actually mattered, that heights stay comparable and a 0.0 day reads as the
-        // floor rather than as the middle, without spending most of the height on range nobody reaches.
-        "recovery", "rest", "strain" -> 0.0..0.0
+        "recovery", "sleep_performance", "strain" -> 0.0..100.0
         else -> null
     }
 
 /**
- * Per-reading epoch seconds from the day keys, or null when any day fails to parse.
+ * Is this metric EXPECTED to have a reading every day?
  *
- * All-or-nothing on purpose: a partially-parsed list would position some points by time and the rest by a
- * fallback, which is a worse lie than either rule applied consistently. Returning null makes the chart use
- * index spacing, exactly as before.
+ * Only a daily metric can have a "missing day": breaking the line on a gap says a measurement that should
+ * be there is not. `fitness_age` and `vitality` come from `metricSeries` and are written only when the
+ * engine has the inputs, so they are sparse BY DESIGN and every point would be isolated, turning the chart
+ * into scattered dots. `vo2max_est` segments on estimator changes instead, which is a different question
+ * about the same line.
+ *
+ * Narrow for the same reason [vitalChartYDomain] is: this changes what a chart asserts, so it applies only
+ * where the assertion has been thought about.
  */
-internal fun dayEpochSeconds(readings: List<VitalReading>): List<Long>? {
-    val out = ArrayList<Long>(readings.size)
-    for (r in readings) {
-        val day = runCatching { java.time.LocalDate.parse(r.day) }.getOrNull() ?: return null
-        out += day.toEpochDay() * 86_400L
-    }
-    return out
-}
+internal fun vitalIsDailyCadence(key: String): Boolean =
+    key !in setOf("fitness_age", "vitality", "vo2max_est")
 
 /**
- * The personal baseline to annotate a vital chart with, or null when there is not one worth drawing.
+ * Segment ids that BREAK the line wherever a day has no reading.
  *
- * HRV and resting HR only. Both are LEVELS whose absolute number means little without the reader's own
- * normal: "HRV 42" says nothing on its own, while "42, and your baseline is 54" says the thing they came
- * to find out. The daily scores need no such reference, since 0..100 and 0..21 are already interpretable,
- * and skin temperature already offers a signed deviation view of its own.
+ * The chart spaces points by index, so a four-day gap is drawn exactly like a one-day step and the line
+ * slopes smoothly through days that were never measured. That is the chart asserting something it does not
+ * know. Breaking the stroke instead says "no reading here" without moving or dropping a single point, which
+ * is why this rides the existing segment mechanism rather than filtering the data.
  *
- * The SAME fold the vitals grid bands against ([VitalBands.band] calls `Baselines.foldHistory` with this
- * cfg), so a reading the grid calls out of range cannot sit on the right side of the rule on the chart
- * next to it. One definition of "your normal" or the two surfaces will disagree in front of the reader.
- *
- * Null unless the state is TRUSTED, which is at least fourteen valid nights and not stale. A rule drawn
- * from four nights would be a guess wearing the authority of a reference line, and the calibrating case
- * is exactly when a reader is most likely to over-read it. Values arrive oldest to newest, which is what
- * the EWMA fold expects, and what `ORDER BY day ASC` gives.
+ * Days are consecutive when their keys are one calendar day apart. A non-parsing key never joins a run, so
+ * an unexpected format degrades to more breaks rather than to a confident wrong line.
  */
-internal fun vitalBaseline(key: String, readings: List<VitalReading>): Double? {
-    val cfgKey = when (key) {
-        "hrv" -> "hrv"
-        "rhr" -> "resting_hr"
-        else -> return null
+internal fun dailyGapSegmentIds(readings: List<VitalReading>): List<String> {
+    var group = 0
+    var previousDay: java.time.LocalDate? = null
+    return readings.map { reading ->
+        val day = runCatching { java.time.LocalDate.parse(reading.day) }.getOrNull()
+        if (previousDay != null && (day == null || day != previousDay!!.plusDays(1))) group++
+        previousDay = day
+        "gap$group"
     }
-    val cfg = Baselines.metricCfg[cfgKey] ?: return null
-    val state = Baselines.foldHistory(readings.map { it.value }, cfg)
-    return if (state.trusted) state.baseline else null
-}
-
-/**
- * Whether this screen draws BARS rather than a line: the user's chart-style setting, and nothing else.
- *
- * #2011 chose bars per METRIC instead, forcing them for the daily scores because a line asserts continuity
- * between points and a daily score never travelled between its readings. The reasoning holds, but the rule
- * did not: this screen had never consulted the setting at all, so the override made a chosen `LINE` draw
- * bars anyway. It also left the inverse broken in the other direction, where a chosen `BAR` still got lines
- * here for every metric outside those three.
- *
- * The setting is the setting. Trends already applies it to every metric ([TrendsScreen] reads the same
- * preference), so a detail chart reached from a Today ring now agrees with the trend chart for the same
- * metric rather than contradicting it.
- *
- * That leaves #2011's argument attached to the DEFAULT rather than to an override, which is where it can be
- * acted on visibly: if bars really are the honest shape for a daily score, the default belongs on bars, in
- * the picker, where the setting and the chart say the same thing. Overriding a user silently is not the
- * same claim and should not be made on its behalf.
- */
-internal fun vitalChartIsBars(style: TrendChartStyle): Boolean = style == TrendChartStyle.BAR
-
-/**
- * One slot per DAY across the window, rather than one per reading.
- *
- * Bars are laid out evenly across their slots, so giving every day a slot is what positions them by date:
- * a missing day becomes an empty slot of the right width, with no separate spacing machinery. Days with no
- * reading carry NaN, which the bar chart already treats as nothing to draw.
- *
- * Returns null when a day key fails to parse, so the caller falls back to the per-reading form rather than
- * silently dropping readings into the wrong slots.
- */
-internal fun densifyByDay(readings: List<VitalReading>): List<Pair<String, Double>>? {
-    if (readings.isEmpty()) return emptyList()
-    val byDay = LinkedHashMap<java.time.LocalDate, Double>()
-    for (r in readings) {
-        val day = runCatching { java.time.LocalDate.parse(r.day) }.getOrNull() ?: return null
-        byDay[day] = r.value
-    }
-    val first = byDay.keys.min()
-    val last = byDay.keys.max()
-    val out = ArrayList<Pair<String, Double>>()
-    var day = first
-    while (!day.isAfter(last)) {
-        out += day.toString() to (byDay[day] ?: Double.NaN)
-        day = day.plusDays(1)
-    }
-    return out
 }
 
 /** Sequential ids for a method-aware trend. Nes → Uth → Nes becomes three segments rather than joining
