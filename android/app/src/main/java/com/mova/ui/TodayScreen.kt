@@ -3037,7 +3037,11 @@ private fun ScoreHeroRow(
                     modifier = Modifier.width(col),
                     domain = DomainTheme.Effort,
                     onInfo = { onScoreInfo(ScoreSection.EFFORT) },
-                    onRingTap = onOpenMetric?.let { open -> { open(HERO_EFFORT_METRIC_KEY) } },
+                    onRingTap = effortRingTap,
+                    ringTapLabel = uiString(
+                        R.string.today_action_open_detail,
+                        uiString(R.string.today_metric_effort),
+                    ),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         HeroScoreVessel(
@@ -3060,7 +3064,11 @@ private fun ScoreHeroRow(
                         modifier = Modifier.width(col),
                         domain = DomainTheme.Rest,
                         onInfo = { onScoreInfo(ScoreSection.REST) },
-                        onRingTap = onOpenMetric?.let { open -> { open(HERO_REST_METRIC_KEY) } },
+                        onRingTap = restRingTap,
+                        ringTapLabel = uiString(
+                            R.string.today_action_open_detail,
+                            uiString(R.string.today_metric_rest),
+                        ),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             HeroScoreVessel(
@@ -3070,6 +3078,7 @@ private fun ScoreHeroRow(
                                 diameter = ring,
                                 animated = animated,
                                 showsValue = restScore != null && !restPendingSync,
+                                onTap = restRingTap,
                             )
                             // #1164: when today's Rest is provisional (strap has banked records not yet
                             // offloaded), show "Pending sync" instead of a number that will change once the
@@ -3133,14 +3142,6 @@ private fun HeroRingColumn(
     // Charge's ring opens a breakdown, so "see what shaped" is honest there. Effort and Rest open a
     // trend detail instead, so they override it rather than announce a breakdown they do not show.
     ringTapLabel: String? = null,
-    // #2012: an optional one-line note under the domain label — currently Rest's "Pending sync".
-    //
-    // It lives HERE, under the label, rather than over the ring, for two reasons. It cannot cover the
-    // score, which is what made the old overlay hide a number the user had every right to see. And it is
-    // laid out at the COLUMN's width rather than the vessel's, so it has room to render: the overlay was
-    // measured against the circle and ellipsised its own explanation mid-word ("strap history still o...")
-    // while spilling past the vessel's edge.
-    caption: String? = null,
     ring: @Composable () -> Unit,
 ) {
     val domainLabel = uiString(
