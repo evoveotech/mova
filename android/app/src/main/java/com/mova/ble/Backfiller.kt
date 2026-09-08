@@ -308,11 +308,6 @@ class Backfiller(
      *  Session-scoped alongside [spo2Dumped]; reset in begin. Twin of the Swift `spo2DumpedByVersion`. */
     private val spo2DumpedByVersion = HashMap<Int, Int>()
 
-    /** SpO2 RE dump: records EXAMINED this session, bounded by [com.mova.analytics.Spo2ReTrace.MAX_EXAMINED].
-     *  Counts the decode attempts the search costs, which the dump counter stopped bounding once the
-     *  per-version cap could hold dumps back indefinitely. Reset in begin. Twin of Swift `spo2Examined`. */
-    private var spo2Examined = 0
-
     /**
      * #547: logged once per session the first time the #547 ingest gate drops an implausible-timestamp
      * record (a bad strap clock/flash emitting far-past / year-2027-spike / future-dated `unix` values).
@@ -378,7 +373,6 @@ class Backfiller(
         chunkIndex = 0
         spo2Dumped = 0
         spo2DumpedByVersion.clear()
-        spo2Examined = 0
         loggedImplausibleClock = false
         sessionDroppedImplausible = 0
         sessionUnhandledPacketTypes.clear()   // #891: a second offload must re-log its first sighting
@@ -552,7 +546,7 @@ class Backfiller(
                     // budget and the rare, still-unmapped one never gets a single frame. See MAX_PER_VERSION.
                     val ver = d["hist_version"] as? Int ?: -1
                     val dumpedForVer = spo2DumpedByVersion[ver] ?: 0
-                    if (dumpedForVer >= com.mova.analytics.Spo2ReTrace.MAX_PER_VERSION) continue
+                    if (dumpedForVer >= com.noop.analytics.Spo2ReTrace.MAX_PER_VERSION) continue
                     connectionLog(
                         com.mova.analytics.Spo2ReTrace.recordLine(
                             frame = f,
@@ -853,7 +847,15 @@ class Backfiller(
          */
         internal const val REJECT_HEX_DUMP_BUDGET = 24
 
-    /**
+        /**
+         * #891: the dump line for the first frame of an unmapped packet type. Byte-identical to the Swift
+         * `Backfiller.unmappedTypeDumpLine`; [hex] is the FULL frame, so the length is derived from it
+         * rather than passed separately and able to disagree with the bytes beside it.
+         */
+        internal fun unmappedTypeDumpLine(typeName: String, hex: String): String =
+            "Backfill: unmapped type $typeName first frame ${hex.length / 2}B: $hex"
+
+        /**
          * How many reject frames this chunk may hex-dump, given what the session has already spent (#1992).
          *
          * The dump is the only channel carrying an unmapped layout's raw bytes to someone who can map it,

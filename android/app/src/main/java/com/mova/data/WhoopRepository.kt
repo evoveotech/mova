@@ -89,7 +89,7 @@ data class StreamBatch(
      * #891: one full-frame hex sample per type in [unhandledPacketTypes], keyed the same way, taken from
      * the first such frame in the batch.
      *
-     * The census alone tells a reporter that their firmware banks a record MOVA cannot read, and then
+     * The census alone tells a reporter that their firmware banks a record NOOP cannot read, and then
      * asks them to report it — while carrying none of the bytes anyone would need to map it. The dropped
      * frame is not archived either: `rejectedHistoricalRecords` only ever holds type-47, so these bytes
      * existed nowhere. Diag only (excluded from [isEmpty]). Mirrors Swift `Streams.unhandledPacketSamples`.
