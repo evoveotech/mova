@@ -853,15 +853,7 @@ class Backfiller(
          */
         internal const val REJECT_HEX_DUMP_BUDGET = 24
 
-        /**
-         * #891: the dump line for the first frame of an unmapped packet type. Byte-identical to the Swift
-         * `Backfiller.unmappedTypeDumpLine`; [hex] is the FULL frame, so the length is derived from it
-         * rather than passed separately and able to disagree with the bytes beside it.
-         */
-        internal fun unmappedTypeDumpLine(typeName: String, hex: String): String =
-            "Backfill: unmapped type $typeName first frame ${hex.length / 2}B: $hex"
-
-        /**
+    /**
          * How many reject frames this chunk may hex-dump, given what the session has already spent (#1992).
          *
          * The dump is the only channel carrying an unmapped layout's raw bytes to someone who can map it,

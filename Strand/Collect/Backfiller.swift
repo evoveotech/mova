@@ -199,24 +199,6 @@ final class Backfiller {
     /// The complete records are always in the reject archive.
     static let rejectHexDumpBudget = 24
 
-    /// #891: the dump line for the first frame of an unmapped packet type, or nil when this chunk holds
-    /// no frame of that type.
-    ///
-    /// Pure and static so the SELECTION is pinnable: the census names a type, and this has to find the
-    /// bytes that earned the name. Byte-identical to the Android line, which sources its hex from
-    /// `StreamBatch.unhandledPacketSamples` because the Kotlin extractor is handed raw ByteArrays and can
-    /// sample in place. Swift's extractor only sees `ParsedFrame`s whose `rawHex` is empty on the ingest
-    /// fast path (`collectFields: false`, D#969), so the bytes have to be zipped back in here.
-    /// Takes `typeNames` rather than the `ParsedFrame`s they came from: the selection only needs the
-    /// name, and `ParsedFrame`'s memberwise init is internal to WhoopProtocol, so a StrandTests case
-    /// cannot build one. A helper that cannot be called from its own test is not a testable helper.
-    static func unmappedTypeDumpLine(typeName: String, frames: [[UInt8]],
-                                     typeNames: [String]) -> String? {
-        guard let raw = zip(frames, typeNames).first(where: { $0.1 == typeName })?.0 else { return nil }
-        let hex = raw.map { String(format: "%02x", $0) }.joined()
-        return "Backfill: unmapped type \(typeName) first frame \(raw.count)B: \(hex)"
-    }
-
     /// How many reject frames this chunk may hex-dump, given what the session has already spent (#1992).
     ///
     /// The dump is the only channel carrying an unmapped layout's raw bytes to someone who can map it,
