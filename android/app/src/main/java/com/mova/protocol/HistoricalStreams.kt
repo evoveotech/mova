@@ -723,7 +723,7 @@ fun rejectedHistoricalRecords(
         //
         // This used to be `decodeHistorical(...) == null` — did it decode at all. That is the same wrong
         // question the unmapped-layout rule above exists to replace, one step further down: a record that
-        // decodes into channels no engine reads is not data MOVA has kept, it is data MOVA has looked at
+        // decodes into channels no engine reads is not data NOOP has kept, it is data NOOP has looked at
         // and dropped, and the strap frees it on the very next trim ack. Today the two questions give the
         // same answer here, because every layout mapped on this platform either yields a heart rate (v18)
         // or is short-circuited above as having its own durable stream (v26). They stop agreeing the
