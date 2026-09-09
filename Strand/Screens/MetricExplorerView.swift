@@ -1246,6 +1246,7 @@ struct MetricDetailView: View {
                 // bars. Kotlin's twin had the mirror-image gap and #2011 made it visible by forcing bars
                 // per metric; both now follow the setting alone.
                 showsBars: TrendChartStyle(rawValue: trendChartStyleRaw) == .bar,
+                baselineValue: personalBaseline,
                 height: NoopMetrics.chartHeight,
                 valueFormat: { fmt($0) }
             )
