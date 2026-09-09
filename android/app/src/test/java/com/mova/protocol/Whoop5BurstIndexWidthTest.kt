@@ -1,4 +1,4 @@
-package com.mova.protocol
+package com.noop.protocol
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
