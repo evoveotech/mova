@@ -10728,7 +10728,7 @@ class WhoopBleClient(
             backfiller.sessionRrEmissionLine()?.let { rrLine -> log(rrLine) }
             // #2019: and the v26 optical census, in the same place, so one block says what the offload
             // banked AND whether those optical windows can be reconstructed at all.
-            com.mova.protocol.ppgWaveformCensusLine(
+            com.noop.protocol.ppgWaveformCensusLine(
                 backfiller.sessionPpgWindows, backfiller.sessionPpgWithBase,
                 backfiller.sessionPpgSaturated, backfiller.sessionPpgBaseMin,
                 backfiller.sessionPpgBaseMax,

@@ -707,7 +707,7 @@ class Backfiller(
                         sessionPpgBaseMin = minOf(sessionPpgBaseMin ?: b, b)
                         sessionPpgBaseMax = maxOf(sessionPpgBaseMax ?: b, b)
                     }
-                    if (w.samples.any { com.mova.protocol.isSaturatedPpgDelta(it) }) sessionPpgSaturated += 1
+                    if (w.samples.any { com.noop.protocol.isSaturatedPpgDelta(it) }) sessionPpgSaturated += 1
                 }
                 // #1008/#1118 census accumulation (pre-storage offered vs post-key inserted).
                 sessionRrOffered += rrCensus.intervals

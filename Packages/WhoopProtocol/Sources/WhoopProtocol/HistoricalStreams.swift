@@ -440,7 +440,7 @@ public func extractHistoricalStreams(_ parsed: [ParsedFrame],
 ///
 /// The strap sends a 25-sample window as one absolute ADC code plus 24 deltas, so this is the only way to
 /// get back the signal the strap measured: `sample[0] = baseCode`, `sample[i+1] = sample[i] + delta[i]`.
-/// MOVA stores the two as they arrive rather than folding them together, because the delta blob is
+/// NOOP stores the two as they arrive rather than folding them together, because the delta blob is
 /// little-endian i16 and a real code (about 378,000 on the captured fixture) does not fit in one.
 ///
 /// nil when `baseCode` is nil, which is the honest answer for a row written before the base was read: a
