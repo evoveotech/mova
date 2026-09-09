@@ -26,7 +26,7 @@ android {
         applicationId = "com.mova.whoop"
         minSdk = 26
         targetSdk = 34
-        versionCode = 471
+        versionCode = 472
         versionName = "11.1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
