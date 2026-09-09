@@ -911,7 +911,7 @@ final class IntelligenceEngine: ObservableObject {
         // Zero the per-day probe counters so the line emitted after the steps phase describes THIS pass
         // and never accumulates across the back-to-back passes an offload storm is made of. Must precede
         // the day loop below, which is the scoring half of the owner probes. See `StoreProbeTally`.
-        _ = await store.takeProbeCounts()
+        _ = StoreProbeRecorder.take()
         // ── #1005 BATTERY: per-day reuse cache setup (see `dayScanCache`) ────────────────────────────
         // The stager toggles are read per-day inside the loop below, but they are global (same value every
         // day); read them ONCE here too so the config signature can fold them without reaching into the
@@ -2608,8 +2608,9 @@ final class IntelligenceEngine: ObservableObject {
         diagnosticSink?(stepsMotionLogLine, nil)
         // What the pass spent on its per-day probe queries, beside the `stepsMotion reused=N/M` line above.
         // Together they say whether a warm pass that folded nothing still went into the round trips.
-        let probeCounts = await store.takeProbeCounts()
+        let probeCounts = StoreProbeRecorder.take()
         diagnosticSink?(StoreProbeTally.logLine([
+            (name: "dayOwner", calls: probeCounts.dayOwner.calls, seconds: probeCounts.dayOwner.seconds),
             (name: "ownerHr", calls: probeCounts.ownerHr.calls, seconds: probeCounts.ownerHr.seconds),
             (name: "gravityFp", calls: probeCounts.gravityFp.calls, seconds: probeCounts.gravityFp.seconds),
         ]), nil)
