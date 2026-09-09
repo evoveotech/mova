@@ -105,18 +105,6 @@ object IntelligenceEngine {
     private var dayScanCache = HashMap<String, CachedDayScan>()
     private var dayScanCacheConfigSig = ""
 
-    /** Whether this process has already seeded [stepsMotionCache] from the persisted payload. The read
-     *  happens once per process, not once per pass: after the first pass the in-memory cache is at least as
-     *  fresh as the payload, so re-reading it could only ever put back what the pass just pruned. Latched
-     *  only when a store was actually consulted, so a caller that does not wire one cannot silently spend
-     *  the single load on nothing and leave the rest of the process unpersisted. */
-    private var stepsMotionCacheLoaded = false
-
-    /** The payload currently in the store, so an unchanged cache does not rewrite it. A pass that reused
-     *  every day renders the string it read, and those passes are the back-to-back ones an offload storm is
-     *  made of. Not an assumption about what the store does with an identical value: it is not asked. */
-    private var stepsMotionCachePersisted = ""
-
     /** Per-day steps-calibration motion folds, `day -> (key, motion)`, keyed by [StepsMotionCache.cacheKey].
      *  In-memory and per-process exactly like [dayScanCache]; see [StepsMotionCache] for why this one needs no
      *  config signature. Pruned to the calibration window each pass so it cannot grow without bound. */
@@ -2207,6 +2195,8 @@ object IntelligenceEngine {
             // stepsHasMotionSink, which reads its emptiness, is untouched.
             if (m > 0) motionByDay[dayKey] = m
         }
+        stepsMotionCache.keys.retainAll(motionWindow)
+        diag(StepsMotionCache.logLine(motionReused, motionFolded, stepsMotionCache.size))
         // #1816: persist whether the strap banked ANY motion in the calibration scan window, so the Today
         // tile can distinguish "Need N more phone-step days" (motion exists, phone half missing) from
         // "No motion synced yet" (the motion half is the blocker, and no number of phone-step days will

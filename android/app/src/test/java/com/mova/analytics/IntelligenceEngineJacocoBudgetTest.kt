@@ -1,9 +1,9 @@
 package com.mova.analytics
 
-import com.mova.data.DailyMetric
-import com.mova.data.GravityWitness
-import com.mova.data.WhoopDao
-import com.mova.data.WhoopRepository
+import com.noop.data.DailyMetric
+import com.noop.data.GravityWitness
+import com.noop.data.WhoopDao
+import com.noop.data.WhoopRepository
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Proxy
 import java.nio.charset.StandardCharsets
