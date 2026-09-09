@@ -292,7 +292,7 @@ object RecoveryScorer {
      * @param rhr tonight's resting HR (bpm).
      * @param resp tonight's respiration (raw or calibrated — z is scale-invariant);
      *   null drops the term.
-     * @param hrvBaseline HRV baseline (required for a score).
+     * @param hrvBaseline HRV baseline (required for a score — null returns null).
      * @param rhrBaseline resting-HR baseline; null drops the RHR term. On the BaselineState overload an
      *   UNUSABLE baseline (#1988) is treated as null, so a synthetic cold-start midpoint never scores.
      * @param respBaseline respiration baseline; null drops the resp term.
