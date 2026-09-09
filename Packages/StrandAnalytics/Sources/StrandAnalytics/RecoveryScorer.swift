@@ -289,7 +289,7 @@ public enum RecoveryScorer {
     ///   - rhr: tonight's resting HR (bpm).
     ///   - resp: tonight's respiration (raw or calibrated — z is scale-invariant);
     ///           nil drops the term.
-    ///   - hrvBaseline: HRV baseline (required for a score).
+    ///   - hrvBaseline: HRV baseline (required for a score — nil returns nil).
     ///   - rhrBaseline: resting-HR baseline; nil drops the RHR term. On the `BaselineState` overload an
     ///     UNUSABLE baseline (#1988) is treated as nil, so a synthetic cold-start midpoint never scores.
     ///   - respBaseline: respiration baseline; nil drops the resp term.
