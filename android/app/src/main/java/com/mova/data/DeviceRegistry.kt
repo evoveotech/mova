@@ -237,7 +237,7 @@ class DeviceRegistry(
         // See StoreProbeTally. Instrumentation only.
         val started = System.nanoTime()
         val row = dao.dayOwner(day)
-        com.mova.analytics.StoreProbeTally.recordDayOwner(System.nanoTime() - started)
+        com.noop.analytics.StoreProbeTally.recordDayOwner(System.nanoTime() - started)
         return row
     }
 }
