@@ -3331,9 +3331,9 @@ class WhoopBleClient(
                         // the payload is read and written here; without it the sixty-day fold is re-paid in
                         // full after every relaunch. A derived cache — a missing or unreadable payload just
                         // re-folds (see StepsMotionCache).
-                        stepsMotionCacheGet = { MovaPrefs.stepsMotionCache(context) },
-                        stepsMotionCacheSet = { MovaPrefs.setStepsMotionCache(context, it) },
-                        // Manual "Recalibrate baseline" anchor (mova.hrvBaselineEpoch, whole seconds in a
+                        stepsMotionCacheGet = { NoopPrefs.stepsMotionCache(context) },
+                        stepsMotionCacheSet = { NoopPrefs.setStepsMotionCache(context, it) },
+                        // Manual "Recalibrate baseline" anchor (noop.hrvBaselineEpoch, whole seconds in a
                         // Long). The analytics layer is Context-free, so read it here and thread it down so
                         // the post-backfill scoring pass honours the recalibration too — not just the UI's
                         // 15-min loop. 0 = no recalibration.

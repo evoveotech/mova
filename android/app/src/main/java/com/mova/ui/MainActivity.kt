@@ -348,8 +348,8 @@ object MovaPrefs {
      *  via [AppViewModel]. Distinct from the WHOOP strap's own "broadcast HR" firmware config. */
     const val KEY_HR_BROADCAST = "mova.hrBroadcast"
 
-    const val KEY_ANALYZE_WATERMARK = "mova.analyzeWatermark"
-    const val KEY_STEPS_MOTION_CACHE = "mova.stepsMotionCache.v1"
+    const val KEY_ANALYZE_WATERMARK = "noop.analyzeWatermark"
+    const val KEY_STEPS_MOTION_CACHE = "noop.stepsMotionCache.v1"
 
     /** "Power saving" (#477): when on, MOVA stretches its periodic strap-sync cadence (15 → 45 min) while
      *  the STRAP is discharging at/below [KEY_POWER_SAVING_BATTERY_PCT].
@@ -507,7 +507,7 @@ object MovaPrefs {
         of(context).edit().putString(KEY_STEPS_MOTION_CACHE, payload).apply()
     }
 
-    /** Whether MOVA should hold the strap connection open via a foreground service. Default true. */
+    /** Whether NOOP should hold the strap connection open via a foreground service. Default true. */
     fun backgroundConnection(context: Context): Boolean =
         of(context).getBoolean(KEY_BACKGROUND_CONNECTION, true)
 

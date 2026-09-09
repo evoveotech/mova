@@ -1200,8 +1200,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         // the payload is read and written here; without it the sixty-day fold is re-paid in
                         // full after every relaunch. A derived cache — a missing or unreadable payload just
                         // re-folds (see StepsMotionCache).
-                        stepsMotionCacheGet = { MovaPrefs.stepsMotionCache(appContext) },
-                        stepsMotionCacheSet = { MovaPrefs.setStepsMotionCache(appContext, it) },
+                        stepsMotionCacheGet = { NoopPrefs.stepsMotionCache(appContext) },
+                        stepsMotionCacheSet = { NoopPrefs.setStepsMotionCache(appContext, it) },
                         // Manual "Recalibrate baseline" anchor (Settings → Charge advanced). The analytics
                         // layer is Context-free, so read the epoch (whole seconds, written as a Long by the
                         // button) here and thread it down — foldHistory drops every HRV night before it.
@@ -1930,9 +1930,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // the payload is read and written here; without it the sixty-day fold is re-paid in
                 // full after every relaunch. A derived cache — a missing or unreadable payload just
                 // re-folds (see StepsMotionCache).
-                stepsMotionCacheGet = { MovaPrefs.stepsMotionCache(appContext) },
-                stepsMotionCacheSet = { MovaPrefs.setStepsMotionCache(appContext, it) },
-                baselineEpoch = MovaPrefs.of(appContext)
+                stepsMotionCacheGet = { NoopPrefs.stepsMotionCache(appContext) },
+                stepsMotionCacheSet = { NoopPrefs.setStepsMotionCache(appContext, it) },
+                baselineEpoch = NoopPrefs.of(appContext)
                     .getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble(),
                 recoveryEpoch = MovaPrefs.of(appContext)
                     .getLong(Baselines.recoveryBaselineEpochKey, 0L).toDouble(),
