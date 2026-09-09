@@ -99,6 +99,18 @@ object IntelligenceEngine {
     private var dayScanCache = HashMap<String, CachedDayScan>()
     private var dayScanCacheConfigSig = ""
 
+    /** Whether this process has already seeded [stepsMotionCache] from the persisted payload. The read
+     *  happens once per process, not once per pass: after the first pass the in-memory cache is at least as
+     *  fresh as the payload, so re-reading it could only ever put back what the pass just pruned. Latched
+     *  only when a store was actually consulted, so a caller that does not wire one cannot silently spend
+     *  the single load on nothing and leave the rest of the process unpersisted. */
+    private var stepsMotionCacheLoaded = false
+
+    /** The payload currently in the store, so an unchanged cache does not rewrite it. A pass that reused
+     *  every day renders the string it read, and those passes are the back-to-back ones an offload storm is
+     *  made of. Not an assumption about what the store does with an identical value: it is not asked. */
+    private var stepsMotionCachePersisted = ""
+
     /** Per-day steps-calibration motion folds, `day -> (key, motion)`, keyed by [StepsMotionCache.cacheKey].
      *  In-memory and per-process exactly like [dayScanCache]; see [StepsMotionCache] for why this one needs no
      *  config signature. Pruned to the calibration window each pass so it cannot grow without bound. */
@@ -481,10 +493,6 @@ object IntelligenceEngine {
             // relaunch is a repeat the process boundary hid. Nothing pass-global feeds the fold, so a
             // payload written by a previous launch is as good as one written by the previous pass; see
             // [StepsMotionCache]. Inside the lock because it writes the gate-guarded cache.
-            // Zero the per-day probe counters so the line below describes THIS pass and never accumulates
-            // across the back-to-back passes an offload storm is made of. Reset and emit both live in this
-            // wrapper, never in `analyzeRecentOnCpu`, whose ratchet margin has no room for either.
-            StoreProbeTally.reset()
             if (!stepsMotionCacheLoaded && stepsMotionCacheGet != null) {
                 stepsMotionCacheLoaded = true
                 val raw = stepsMotionCacheGet()
@@ -521,9 +529,6 @@ object IntelligenceEngine {
                     stepsMotionCacheSet(payload)
                 }
             }
-            // What the pass spent on its per-day probe queries, beside the `stepsMotion reused=N/M` line.
-            // Together they say whether a warm pass that folded nothing still went into the round trips.
-            diag(StoreProbeTally.line())
             result
         }
         diag("re-score: done — scored ${scored.size} night(s) in ${(System.nanoTime() - reScoreStart) / 1_000_000} ms (#1005)")
