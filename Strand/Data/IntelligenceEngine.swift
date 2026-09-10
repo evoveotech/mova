@@ -3040,45 +3040,6 @@ final class IntelligenceEngine: ObservableObject {
                           skinTempC: nightlySkinTempC)
     }
 
-    /// Resolve conservative legacy snapshots before the computed-window upsert can replace them. The date
-    /// loop reuses the scorer's own day/window arithmetic instead of parsing calendar dates, keeping both
-    /// DST behaviour and today's shortened forward window identical to the scoring read.
-    private static func legacyScoreSnapshots(
-        store: WhoopStore, computedId: String, from: String, to: String,
-        fresh: [DailyMetric], ownerByDay: [String: String],
-        nowLocalMidnight: Int, now: Int, offsetSec: Int, maxDays: Int,
-        strictCanonicalAlias: Bool
-    ) async -> [String: LegacyScoreSnapshot] {
-        let existing = (try? await store.dailyMetrics(deviceId: computedId, from: from, to: to)) ?? []
-        let existingByDay = Dictionary(existing.map { ($0.day, $0) }, uniquingKeysWith: { a, _ in a })
-        var snapshots: [String: LegacyScoreSnapshot] = [:]
-        for day in fresh {
-            guard day.avgHrv == nil, let old = existingByDay[day.day], let oldHrv = old.avgHrv,
-                  let owner = ownerByDay[day.day] else { continue }
-            var dayStart: Int?
-            for offset in 0..<maxDays {
-                let candidate = nowLocalMidnight - offset * 86_400
-                if AnalyticsEngine.dayString(candidate, offsetSec: offsetSec) == day.day {
-                    dayStart = candidate
-                    break
-                }
-            }
-            guard let dayStart else { continue }
-            let readFrom = dayStart - StreamReadCap.lookbackSeconds
-            let readTo = sleepReadWindowEnd(dayStart: dayStart, nowLocalMidnight: nowLocalMidnight, now: now)
-            let alias = strictCanonicalAlias && owner == Repository.whoopSource
-            guard (try? await store.legacyWhoop5RRWithheld(
-                deviceId: owner, from: readFrom, to: readTo,
-                unlabelledAliasOfWhoop5: alias)) == true else { continue }
-            snapshots[day.day] = LegacyScoreSnapshot(
-                avgHrv: oldHrv, recovery: old.recovery,
-                respRateBpm: old.respRateBpm, avgSdnn: old.avgSdnn,
-                recoverySource: try? await store.scoreInputSource(
-                    deviceId: computedId, day: day.day, key: "recovery"))
-        }
-        return snapshots
-    }
-
     /// Re-score ONLY the recovery composite for a day against a (re-seeded) baseline. Every other field
     /// in `daily` is baseline-independent and already final from pass 1. Returns nil until the HRV
     /// baseline is usable (RecoveryScorer gates on `hrvBaseline.usable`, i.e. ≥ minNightsSeed valid
