@@ -381,7 +381,7 @@ private fun CoachChat(vm: CoachViewModel) {
                     Text(
                         if (consent) uiString(R.string.coach_consent_on)
                         else uiString(R.string.coach_consent_off),
-                        style = MovaType.footnote, color = Palette.textTertiary,
+                        style = NoopType.footnote, color = Palette.textTertiary,
                     )
                 }
                 androidx.compose.material3.Switch(
