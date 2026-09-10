@@ -3822,42 +3822,36 @@ private fun HostedCardsSection(
             emptyList()
         }
     }
+    // Turning the card's own destination into the callback that reaches it. The mapping itself lives
+    // on `HostedCard` so a test can assert it; this is only the wiring, which cannot be tested and does
+    // not need to be.
+    fun opener(card: HostedCard): (() -> Unit)? = when (val d = card.destination) {
+        HostedDestination.None -> null
+        HostedDestination.Sleep -> onOpenSleep
+        HostedDestination.Stress -> onOpenStress
+        is HostedDestination.Metric -> ({ onOpenMetric(d.key) })
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.sectionGap)) {
         cards.forEach { card ->
             val open = opener(card)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    // Clipped BEFORE the click. `MovaCard` clips itself, but the ripple draws on this
-                    // wrapper, so without matching the shape here it would wash square corners over a
-                    // rounded card. `Metrics.cardRadius` is the right figure: the 26dp liquid-hero surface
-                    // `ChartCard` can wear is hero-only, and none of these opt into it.
-                    //
-                    // This used to read "because every hosted card renders through MovaCard", and that was
-                    // the bug (#2109). Six of them open with a bare section header instead, and the clip
-                    // was cutting its first glyph. The shape is asked for per card now.
-                    .clip(
-                        // #2109: shaped from the card's own opening, not assumed. A card that FILLS this
-                        // slot wants the full radius. A card that opens with a bare section header does
-                        // not: its first pixel is heading text at the top-left, where an 18dp corner cuts
-                        // hardest at y=0, and the radius clipped the overline's first glyph ("LAST NIGHT"
-                        // read as "AST NIGHT"). Square the TOP corners for those and keep the bottom
-                        // rounded, because the slot's bottom edge IS the inner card's bottom edge and a
-                        // square ripple there would wash its corners, which is the defect the clip was
-                        // added for in the first place.
-                        if (card.leadsWithSectionHeader) {
-                            RoundedCornerShape(
-                                topStart = 0.dp, topEnd = 0.dp,
-                                bottomStart = Metrics.cardRadius, bottomEnd = Metrics.cardRadius,
-                            )
-                        } else {
-                            RoundedCornerShape(Metrics.cardRadius)
-                        }
-                    )
+                    // Clipped to the card's own radius BEFORE the click. `NoopCard` clips itself, but
+                    // the ripple draws on this wrapper, so without matching the shape here it would wash
+                    // square corners over a rounded card. `Metrics.cardRadius` is the right figure
+                    // because every hosted card renders through `NoopCard`: the 26dp liquid-hero
+                    // surface `ChartCard` can wear is hero-only, and none of these opt into it.
+                    .clip(RoundedCornerShape(Metrics.cardRadius))
                     .then(if (open != null) Modifier.clickable(onClick = open) else Modifier),
             ) {
             when (card) {
                 HostedCard.STRESS_TODAY -> StressTodayCard(stressCurve)
+                // The Trends-origin trends. `resolveMetric` walks the `days` already in hand, so these
+                // need no model build and no gate, unlike the sleep and stress cards above.
+                HostedCard.TREND_HRV, HostedCard.TREND_RESTING_HR, HostedCard.TREND_EFFORT ->
+                    TrendHostCard(card, days, effortScale)
                 HostedCard.SLEEP_MARKS -> SleepMarkCard(
                     onMark = { type ->
                         val mark = SleepMark.now(type)
