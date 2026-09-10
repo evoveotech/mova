@@ -1351,7 +1351,7 @@ private fun StressTrendSection(model: StressModel, modifier: Modifier = Modifier
                         }
                         Text(
                             uiString(R.string.l10n_stress_screen_avg_a178769d) + " " + String.format(Locale.US, "%.1f", avg),
-                            style = MovaType.captionNumber,
+                            style = NoopType.captionNumber,
                             color = Palette.textSecondary,
                         )
                     }

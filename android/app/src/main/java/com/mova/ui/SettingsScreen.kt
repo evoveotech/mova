@@ -2023,7 +2023,7 @@ fun SettingsScreen(
                         Text(
                             uiString(R.string.l10n_settings_screen_rename_your_strap_s_bluetooth_name_6032668b) +
                                 " reboots to apply, then reconnects with the new name.",
-                            style = MovaType.footnote,
+                            style = NoopType.footnote,
                             color = Palette.textTertiary,
                         )
                         OutlinedTextField(
@@ -3523,7 +3523,7 @@ fun SettingsScreen(
                     icon = Icons.Filled.Info,
                     iconTint = Palette.textTertiary,
                     text = uiString(R.string.l10n_settings_screen_importing_overwrites_everything_currently_on_this_297b76ae) +
-                        " Export CSV writes a WHOOP-format zip of your days, sleeps, workouts and journal that re-imports into MOVA on Android or Mac. On-device computed rows are marked APPROXIMATE in its Source column; the .movabak backup stays the lossless restore path.",
+                        " Export CSV writes a WHOOP-format zip of your days, sleeps, workouts and journal that re-imports into NOOP on Android or Mac. On-device computed rows are marked APPROXIMATE in its Source column; the .noopbak backup stays the lossless restore path.",
                 )
 
                 // #644: .movabak is a plain ZIP, not an encrypted container — anyone who gets the file

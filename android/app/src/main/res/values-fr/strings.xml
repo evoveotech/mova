@@ -12,7 +12,7 @@
 
     <!-- #453 generated Compose literal migration -->
     <string name="l10n_add_device_wizard_0123456789abcdef0123456789abcdef_b1775a78">0123456789abcdef0123456789abcdef</string>
-    <string name="l10n_add_device_wizard_a_whoop_strap_bonds_to_a_d39bdf4a">Un bracelet WHOOP se lie à un seul appareil. Alors qu\'il est connecté à MOVA il ne va pas diffuser</string>
+    <string name="l10n_add_device_wizard_a_whoop_strap_bonds_to_a_d39bdf4a">Un bracelet WHOOP se lie à un seul appareil. Alors qu\'il est connecté à NOOP il ne va pas diffuser</string>
     <string name="l10n_add_device_wizard_add_61cc55aa">Ajouter</string>
     <string name="l10n_add_device_wizard_advanced_i_already_have_my_ring_e87b9b49">Avancé : j\'ai déjà la clé de mon anneau</string>
     <string name="l10n_add_device_wizard_beta_is_an_on_device_estimate_128563e0">Beta. * est une estimation sur l\'appareil. La température de la peau est une tendance versus votre propre base, étapes</string>
@@ -258,7 +258,7 @@
     <string name="l10n_data_sources_screen_whoop_history_db101974">WHOOP Historique</string>
     <string name="l10n_data_sources_screen_whoop_strap_live_ble_217f7df6">Bracelet WHOOP (BLE en direct)</string>
     <string name="l10n_data_sources_screen_workout_file_gpx_tcx_fit_5469c068">Fichier d\'entraînement (GPX / TCX / FIT)</string>
-    <string name="l10n_data_sources_screen_write_the_metrics_mova_computes_from_439940c2">Écrire les métriques que MOVA calcule à partir de votre bracelet (resting HR, HRV, SpO2,</string>
+    <string name="l10n_data_sources_screen_write_the_metrics_noop_computes_from_439940c2">Écrire les métriques que NOOP calcule à partir de votre bracelet (resting HR, HRV, SpO2,</string>
     <string name="l10n_data_sources_screen_xiaomi_mi_band_edeab3bc">Bande Xiaomi Mi</string>
     <string name="l10n_devices_screen_add_a_device_f90866b8">Ajouter un appareil</string>
     <string name="l10n_devices_screen_battery_4a9be042">Batterie</string>
@@ -305,7 +305,7 @@
     <string name="l10n_devices_screen_the_whoop_4_0_reboot_frame_690a8ff2">Le cadre de redémarrage WHOOP 4.0 n\'est pas confirmé – un redémarrage normal est ignoré (#235).</string>
     <string name="l10n_devices_screen_waiting_for_the_straps_reply_5a06e7ac">En attente de la réponse du bracelet…</string>
     <string name="l10n_devices_screen_whoop_4_0_reboot_probe_b51fb50f">Sonde de redémarrage WHOOP 4.0</string>
-    <string name="l10n_devices_screen_whoop_is_mova_s_primary_fully_1c9e67fd">WHOOP est le bracelet principal et entièrement pris en charge par MOVA. D\'autres bracelets de fréquence cardiaque sont un ajout précoce,</string>
+    <string name="l10n_devices_screen_whoop_is_noop_s_primary_fully_1c9e67fd">WHOOP est le bracelet principal et entièrement pris en charge par NOOP. D\'autres bracelets de fréquence cardiaque sont un ajout précoce,</string>
     <string name="l10n_devices_screen_you_removed_your_active_strap_choose_2ac91d48">Vous avez retiré votre bracelet actif. Choisissez quelle bande associée fournit vos données en direct, ou n\'en laissez aucune active et associez-en une plus tard.</string>
     <string name="l10n_fused_record_screen_contrib_source_displayname_fusionformat_value_contrib_d182dd7f">%1$s, %2$s</string>
     <string name="l10n_fused_record_screen_done_e9b450d1">Terminé</string>
@@ -717,7 +717,7 @@
     <string name="l10n_smart_alarm_screen_wake_me_no_earlier_than_67411622">Réveille-moi pas plus tôt</string>
     <string name="l10n_smart_alarm_screen_wake_me_with_a_smart_alarm_bbbd082d">Réveille-moi avec une alarme intelligente</string>
     <string name="l10n_smart_alarm_screen_wake_me_with_a_strap_buzz_1681ba1d">Me réveiller avec une vibration du bracelet</string>
-    <string name="l10n_smart_alarm_screen_while_you_re_inside_the_window_8700ca3b">Pendant que vous êtes à l\'intérieur de la fenêtre, MOVA surveille votre fréquence cardiaque en direct depuis le bracelet. profond</string>
+    <string name="l10n_smart_alarm_screen_while_you_re_inside_the_window_8700ca3b">Pendant que vous êtes à l\'intérieur de la fenêtre, NOOP surveille votre fréquence cardiaque en direct depuis le bracelet. profond</string>
     <string name="l10n_smart_alarm_screen_wind_down_nudge_5ca87a0f">Rappel de détente</string>
     <string name="l10n_smart_alarm_screen_window_length_46179fcb">Longueur de la fenêtre</string>
     <string name="l10n_smart_alarm_screen_windowminutes_min_bd89fd82">%1$s min</string>
@@ -732,8 +732,8 @@
     <string name="l10n_steps_calibration_screen_no_motion_synced_yet_65106670">Aucun mouvement synchronisé pour l\'instant</string>
     <string name="l10n_steps_calibration_screen_mova_estimates_your_steps_from_your_d569bc31">MOVA estime vos pas à partir du mouvement de votre WHOOP, calibré sur le nombre de pas de votre téléphone. C\'est une estimation, pas un podomètre. Un WHOOP 4.0 ne transmet pas de pas.</string>
     <string name="l10n_steps_calibration_screen_not_calibrated_yet_30abe0d0">Pas encore calibré</string>
-    <string name="l10n_steps_calibration_screen_on_the_days_your_phone_also_2f65a14c">Les jours où votre téléphone a également compté les étapes, MOVA apprend combien votre carte de mouvement à</string>
-    <string name="l10n_steps_calibration_screen_open_mova_near_your_strap_and_e08ddd6d">Ouvrez MOVA près de votre bracelet et laissez-le rattraper (une synchronisation d\'historique complète peut prendre un certain temps sur</string>
+    <string name="l10n_steps_calibration_screen_on_the_days_your_phone_also_2f65a14c">Les jours où votre téléphone a également compté les étapes, NOOP apprend combien votre carte de mouvement à</string>
+    <string name="l10n_steps_calibration_screen_open_noop_near_your_strap_and_e08ddd6d">Ouvrez NOOP près de votre bracelet et laissez-le rattraper (une synchronisation d\'historique complète peut prendre un certain temps sur</string>
     <string name="l10n_steps_calibration_screen_override_the_automatic_fit_with_your_36a7b6fa">Surpasser l\'ajustement automatique avec votre propre valeur de pas par mouvement. Utile si votre téléphone</string>
     <string name="l10n_steps_calibration_screen_phone_77064d52">Téléphone</string>
     <string name="l10n_steps_calibration_screen_shortday_row_day_estimated_row_estimated_f2d71597">%1$s: étapes %2$s estimées, téléphone %3$s</string>
@@ -1249,11 +1249,11 @@
     <string name="l10n_health_screen_vitality_be320b06">Vitalité</string>
     <string name="l10n_health_screen_vo2max_21214fb6">VO₂ max</string>
     <string name="l10n_health_screen_weight_height_and_waist_add_a_fd2699f5">Poids, taille et taille ajouter une estimation de VO2max. Ils ne changent pas l\'âge de la condition physique.</string>
-    <string name="l10n_how_mova_works_screen_how_your_scores_are_computed_1b2d6c30">Comment vos scores sont calculés</string>
-    <string name="l10n_how_mova_works_screen_how_your_scores_work_21a0e2be">Comment fonctionnent vos scores</string>
-    <string name="l10n_how_mova_works_screen_how_your_sleep_is_sorted_6a8e82e0">Comment votre sommeil est classé</string>
-    <string name="l10n_how_mova_works_screen_what_recording_means_b896c422">Ce que signifie « enregistrement »</string>
-    <string name="l10n_how_mova_works_screen_where_your_numbers_come_from_e169963a">D\'où viennent vos chiffres</string>
+    <string name="l10n_how_noop_works_screen_how_your_scores_are_computed_1b2d6c30">Comment vos scores sont calculés</string>
+    <string name="l10n_how_noop_works_screen_how_your_scores_work_21a0e2be">Comment fonctionnent vos scores</string>
+    <string name="l10n_how_noop_works_screen_how_your_sleep_is_sorted_6a8e82e0">Comment votre sommeil est classé</string>
+    <string name="l10n_how_noop_works_screen_what_recording_means_b896c422">Ce que signifie « enregistrement »</string>
+    <string name="l10n_how_noop_works_screen_where_your_numbers_come_from_e169963a">D\'où viennent vos chiffres</string>
     <string name="l10n_hrv_snapshot_screen_a_60_second_snapshot_of_your_35f03f7c">Un instantané de 60 secondes de vos intervalles beat-to-beat (R-R) du bracelet, nettoyé</string>
     <string name="l10n_hrv_snapshot_screen_close_hrv_reading_a29a99a1">Fermer la lecture de VFC</string>
     <string name="l10n_hrv_snapshot_screen_hrv_reading_a2cf71f3">Mesure de VFC</string>

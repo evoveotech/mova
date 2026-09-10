@@ -268,13 +268,13 @@ private fun NoMotionNote() {
             }
             Text(
                 uiString(R.string.l10n_steps_calibration_screen_we_re_not_seeing_any_motion_6ac8e092) +
-                    " banked motion history, so your strap needs to sync that history before MOVA has " +
+                    " banked motion history, so your strap needs to sync that history before NOOP has " +
                     "anything to count.",
                 style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
             Text(
-                uiString(R.string.l10n_steps_calibration_screen_open_mova_near_your_strap_and_e08ddd6d) +
+                uiString(R.string.l10n_steps_calibration_screen_open_noop_near_your_strap_and_e08ddd6d) +
                     " first run). Once a day or two of motion lands, your step estimate and the calibration " +
                     "below will start to fill in.",
                 style = MovaType.footnote,
@@ -355,7 +355,7 @@ private fun ComparisonCard(rows: List<StepsComparisonRow>) {
             Overline("Estimated vs your phone")
             if (rows.isEmpty()) {
                 Text(
-                    uiString(R.string.l10n_steps_calibration_screen_no_days_yet_where_both_mova_71d6005b) +
+                    uiString(R.string.l10n_steps_calibration_screen_no_days_yet_where_both_noop_71d6005b) +
                         " few days alongside the strap, they'll appear here so you can see how close the " +
                         "estimate is.",
                     style = MovaType.footnote,

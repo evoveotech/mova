@@ -172,7 +172,7 @@ fun MindSection(vm: AppViewModel) {
                         Text(
                             uiString(R.string.l10n_mind_section_not_enough_overlapping_history_to_correlate_d36b91f9) +
                                 " body metrics yet.",
-                            style = MovaType.footnote,
+                            style = NoopType.footnote,
                             color = Palette.textTertiary,
                         )
                     } else {

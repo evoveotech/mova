@@ -706,7 +706,7 @@ fun TrendsReportExportSection(vm: AppViewModel, modifier: Modifier = Modifier) {
             Text(
                 uiString(R.string.l10n_trends_report_a_clean_shareable_one_page_pdf_a3c4f889) +
                     " and strain over a date range. Built and saved on your phone - nothing leaves the device.",
-                style = MovaType.subhead,
+                style = NoopType.subhead,
                 color = Palette.textSecondary,
             )
 

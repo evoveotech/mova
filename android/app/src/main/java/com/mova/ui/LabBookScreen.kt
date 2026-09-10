@@ -493,8 +493,8 @@ private fun CorrelationResult(
     when {
         signal == null -> Text(
             uiString(R.string.l10n_lab_book_screen_pick_a_wearable_signal_resting_hr_8d8b01a2) +
-                " marker. MOVA averages the signal over the ${window.phrase} before each reading.",
-            style = MovaType.subhead,
+                " marker. NOOP averages the signal over the ${window.phrase} before each reading.",
+            style = NoopType.subhead,
             color = Palette.textTertiary,
         )
         computing -> Text(uiString(R.string.l10n_lab_book_screen_lining_them_up_c59ee297), style = MovaType.subhead, color = Palette.textTertiary)

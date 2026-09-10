@@ -178,7 +178,7 @@ fun BackupSyncScreen() {
                     Text(
                         uiString(R.string.l10n_backup_sync_screen_tip_a_desktop_drive_dropbox_app_2eaff1e3) +
                             " folder a sync app (e.g. FolderSync / Autosync) keeps in your cloud.",
-                        style = MovaType.caption, color = Palette.accent,
+                        style = NoopType.caption, color = Palette.accent,
                     )
                     // #644: these .movabak snapshots are a plain, unencrypted ZIP — pointing this folder
                     // at a cloud sync app (per the tip above) also uploads that readable file there.
@@ -219,7 +219,7 @@ fun BackupSyncScreen() {
                             Text(
                                 uiString(R.string.l10n_backup_sync_screen_writes_a_fresh_dated_backup_to_bd964fc5) +
                                     " the latest $keep. Off by default - flip it on if you want it.",
-                                style = MovaType.footnote, color = Palette.textTertiary,
+                                style = NoopType.footnote, color = Palette.textTertiary,
                             )
                         }
                         Spacer(Modifier.width(16.dp))
@@ -251,7 +251,7 @@ fun BackupSyncScreen() {
                             Text(
                                 uiString(R.string.l10n_backup_sync_screen_older_backups_beyond_this_many_are_00b7daa6) +
                                     " daily backups). For recovery: if data ever corrupts, grab the newest snapshot.",
-                                style = MovaType.footnote, color = Palette.textTertiary,
+                                style = NoopType.footnote, color = Palette.textTertiary,
                             )
                         }
                         Spacer(Modifier.width(16.dp))
@@ -381,7 +381,7 @@ fun BackupSyncScreen() {
                     Text(
                         uiString(R.string.l10n_backup_sync_screen_replace_this_device_s_data_with_b8679c51) +
                             " so back up first if unsure.",
-                        style = MovaType.footnote, color = Palette.textTertiary,
+                        style = NoopType.footnote, color = Palette.textTertiary,
                     )
                     MovaButton(
                         text = uiString(R.string.l10n_backup_sync_screen_restore_from_a_backup_c28917c6),

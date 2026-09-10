@@ -1485,7 +1485,7 @@ private fun OuraFailedStep(reason: String?, onTryAgain: () -> Unit, onUseFileImp
         Text(
             uiString(R.string.l10n_add_device_wizard_the_ring_is_not_bricked_to_5efd1b3d) +
                 " up in the Oura app.",
-            style = MovaType.subhead,
+            style = NoopType.subhead,
             color = Palette.textSecondary,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
