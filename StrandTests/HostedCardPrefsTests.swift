@@ -11,12 +11,9 @@ final class HostedCardPrefsTests: XCTestCase {
     func testRawValuesAreTheFrozenNamespacedContract() {
         XCTAssertEqual(HostedCard.sleepMarks.rawValue, "sleep.sleepMarks")
         XCTAssertEqual(HostedCard.asleepDuration.rawValue, "sleep.asleepDuration")
-        // Byte-identical to the Kotlin `HostedCard.STRESS_TODAY`. This id rides .movabak, so a
+        // Byte-identical to the Kotlin `HostedCard.STRESS_TODAY`. This id rides .noopbak, so a
         // difference of one character means an Android backup restored here silently drops the card.
         XCTAssertEqual(HostedCard.stressToday.rawValue, "stress.today")
-        XCTAssertEqual(HostedCard.trendHRV.rawValue, "trends.hrv")
-        XCTAssertEqual(HostedCard.trendRestingHR.rawValue, "trends.restingHr")
-        XCTAssertEqual(HostedCard.trendEffort.rawValue, "trends.effort")
     }
 
     /// The two local-day counters have to agree, and nothing but this test can check them.
@@ -60,6 +57,9 @@ final class HostedCardPrefsTests: XCTestCase {
         for card in HostedCard.allCases where card.origin == sleepOrigin && card != .sleepMarks {
             XCTAssertEqual(card.route, .sleep, "\(card.rawValue) should open Sleep")
         }
+        // Named explicitly, as the Kotlin twin names it: the generic checks above would still pass if
+        // this card were quietly pointed at the wrong tab.
+        XCTAssertEqual(HostedCard.stressToday.route, .stress)
     }
 
     /// Opt-in surface: nothing is hosted until the user adds a card.
