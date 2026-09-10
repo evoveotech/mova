@@ -247,7 +247,7 @@ private fun CoachSetup(vm: CoachViewModel) {
             if (errorMsg != null) {
                 Text(
                     errorMsg,
-                    style = MovaType.subhead,
+                    style = NoopType.subhead,
                     color = Palette.statusCritical,
                     modifier = Modifier.semantics {
                         contentDescription = uiString(R.string.l10n_coach_screen_coach_error_error_ad9c8c46, errorMsg)
@@ -441,7 +441,7 @@ private fun CoachChat(vm: CoachViewModel) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         uiString(R.string.coach_key_rejected_hint),
-                        style = MovaType.footnote,
+                        style = NoopType.footnote,
                         color = Palette.textSecondary,
                     )
                     CoachKeyField(

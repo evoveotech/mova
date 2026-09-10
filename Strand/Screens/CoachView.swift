@@ -802,7 +802,7 @@ struct CoachView: View {
                     .onSubmit(saveRepairedKey)
                     .accessibilityLabel("Corrected API key")
                 HStack {
-                    MovaButton("Update key", systemImage: "key.fill", kind: .primary, action: saveRepairedKey)
+                    NoopButton("Update key", systemImage: "key.fill", kind: .primary, action: saveRepairedKey)
                         .disabled(keyFix.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     Spacer()
                 }
