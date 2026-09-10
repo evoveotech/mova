@@ -1,0 +1,56 @@
+package com.noop.sync
+
+import android.content.Context
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
+
+/**
+ * Stores the opt-in hosted sync credentials (server URL, access token, refresh
+ * token) in EncryptedSharedPreferences. Tokens are never logged and never
+ * written to plain SharedPreferences.
+ *
+ * If no server URL is configured, sync is dormant — the local store remains
+ * authoritative and the BLE strap path is unaffected (local-first).
+ */
+class SyncAuthManager(context: Context) {
+
+    private val prefs = EncryptedSharedPreferences.create(
+        context,
+        "noop_sync_auth",
+        MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
+        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+    )
+
+    var serverUrl: String?
+        get() = prefs.getString(KEY_SERVER_URL, null)
+        set(value) = prefs.edit().putString(KEY_SERVER_URL, value).apply()
+
+    var accessToken: String?
+        get() = prefs.getString(KEY_ACCESS_TOKEN, null)
+        set(value) = prefs.edit().putString(KEY_ACCESS_TOKEN, value).apply()
+
+    var refreshToken: String?
+        get() = prefs.getString(KEY_REFRESH_TOKEN, null)
+        set(value) = prefs.edit().putString(KEY_REFRESH_TOKEN, value).apply()
+
+    var userEmail: String?
+        get() = prefs.getString(KEY_USER_EMAIL, null)
+        set(value) = prefs.edit().putString(KEY_USER_EMAIL, value).apply()
+
+    /** True when the user has opted in and configured a server URL + tokens. */
+    val isConfigured: Boolean
+        get() = !serverUrl.isNullOrBlank() && !accessToken.isNullOrBlank()
+
+    /** Clears all credentials (called on logout or account deletion). */
+    fun clear() {
+        prefs.edit().clear().apply()
+    }
+
+    companion object {
+        private const val KEY_SERVER_URL = "server_url"
+        private const val KEY_ACCESS_TOKEN = "access_token"
+        private const val KEY_REFRESH_TOKEN = "refresh_token"
+        private const val KEY_USER_EMAIL = "user_email"
+    }
+}

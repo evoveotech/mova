@@ -1,0 +1,85 @@
+import Foundation
+import Security
+
+/// Stores the opt-in hosted sync credentials (server URL, access token, refresh
+/// token) in the iOS Keychain. Tokens are never logged and never written to
+/// UserDefaults.
+///
+/// If no server URL is configured, sync is dormant — the local GRDB store
+/// remains authoritative and the BLE strap path is unaffected (local-first).
+struct SyncAuthManager {
+    private let service = "com.noop.sync"
+
+    var serverURL: String? {
+        get { read("server_url") }
+        set { newValue.map { write("server_url", $0) } ?? delete("server_url") }
+    }
+
+    var accessToken: String? {
+        get { read("access_token") }
+        set { newValue.map { write("access_token", $0) } ?? delete("access_token") }
+    }
+
+    var refreshToken: String? {
+        get { read("refresh_token") }
+        set { newValue.map { write("refresh_token", $0) } ?? delete("refresh_token") }
+    }
+
+    var userEmail: String? {
+        get { read("user_email") }
+        set { newValue.map { write("user_email", $0) } ?? delete("user_email") }
+    }
+
+    /// True when the user has opted in and configured a server URL + tokens.
+    var isConfigured: Bool {
+        guard let url = serverURL, !url.isEmpty,
+              let token = accessToken, !token.isEmpty else { return false }
+        return true
+    }
+
+    /// Clears all credentials (called on logout or account deletion).
+    mutating func clear() {
+        delete("server_url")
+        delete("access_token")
+        delete("refresh_token")
+        delete("user_email")
+    }
+
+    // == Keychain helpers ==
+
+    private func write(_ key: String, _ value: String) {
+        let data = Data(value.utf8)
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: key,
+        ]
+        SecItemDelete(query as CFDictionary)
+        var attrs = query
+        attrs[kSecValueData as String] = data
+        SecItemAdd(attrs as CFDictionary, nil)
+    }
+
+    private func read(_ key: String) -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: key,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+        ]
+        var item: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
+              let data = item as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    private func delete(_ key: String) {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: key,
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
+}

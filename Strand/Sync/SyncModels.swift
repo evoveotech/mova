@@ -1,0 +1,103 @@
+import Foundation
+
+// MARK: - Sync configuration and protocol constants
+
+/// Configuration for the opt-in hosted sync client. The server URL and auth
+/// tokens are stored in `SyncAuthManager` (Keychain). Sync is strictly opt-in:
+/// if no server URL or tokens are configured, the sync client is dormant and
+/// never interferes with the BLE strap path or local features (local-first,
+/// per `docs/SCOPE.md` and `docs/SYNC_PROTOCOL.md`).
+struct SyncConfig {
+    let serverURL: URL
+    let protocolVersion: String = "1.0"
+    let maxBatchSize: Int = 5_000
+    let defaultPageSize: Int = 1_000
+    let timeoutInterval: TimeInterval = 15
+}
+
+enum SyncProtocol {
+    static let versionHeader = "NOOP-Sync-Version"
+    static let version = "1.0"
+    static let maxBatchSize = 5_000
+    static let maxPageSize = 5_000
+    static let defaultPageSize = 1_000
+}
+
+/// The 12 v1 sync streams (8 append + 4 mutable), matching the server registry.
+enum SyncStreams {
+    static let append = [
+        "hr_sample", "rr_interval", "event", "battery",
+        "spo2_sample", "skin_temp_sample", "resp_sample", "gravity_sample",
+    ]
+    static let mutable = [
+        "daily_metric", "sleep_session", "workout", "journal",
+    ]
+    static let all = append + mutable
+}
+
+// MARK: - Wire DTOs
+
+struct SyncAuthResponse: Codable {
+    let accessToken: String
+    let refreshToken: String
+}
+
+struct SyncUploadRequest: Encodable {
+    let table: String
+    let rows: [[String: AnyCodable]]
+}
+
+struct SyncUploadResponse: Decodable {
+    let table: String
+    let inserted: Int
+}
+
+struct SyncPullResponse: Decodable {
+    let table: String
+    let since: Int64
+    let upTo: Int64
+    let rows: [[String: AnyCodable]]
+    let hasMore: Bool
+}
+
+struct SyncTableStatus: Decodable {
+    let table: String
+    let lastUpdatedAt: Int64
+    let count: Int64
+}
+
+struct SyncStatusResponse: Decodable {
+    let tables: [SyncTableStatus]
+}
+
+/// Type-erased Codable wrapper for heterogeneous JSON row values.
+struct AnyCodable: Codable {
+    let value: Any?
+
+    init(_ value: Any?) { self.value = value }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if container.decodeNil() { self.value = nil }
+        else if let v = try? container.decode(String.self) { self.value = v }
+        else if let v = try? container.decode(Int64.self) { self.value = v }
+        else if let v = try? container.decode(Double.self) { self.value = v }
+        else if let v = try? container.decode(Bool.self) { self.value = v }
+        else { self.value = nil }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch value {
+        case nil: try container.encodeNil()
+        case let v as String: try container.encode(v)
+        case let v as Bool: try container.encode(v)
+        case let v as Int64: try container.encode(v)
+        case let v as Int: try container.encode(v)
+        case let v as Double: try container.encode(v)
+        case let v as [String: AnyCodable]:
+            try container.encode(v.mapValues { $0 })
+        default: try container.encodeNil()
+        }
+    }
+}

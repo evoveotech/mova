@@ -118,3 +118,24 @@ tools/linux-capture/*.db
 tools/linux-capture/*.db-wal
 tools/linux-capture/*.db-shm
 tools/linux-capture/captures/
+
+# �� Hosted backend (server/) �������������������������������������
+# Build output (Maven/Gradle target, extracted artifacts) - never commit.
+server/**/target/
+server/**/build/
+server/**/out/
+server/**/extracted/
+server/**/.gradle/
+server/**/build/
+# Secrets are already covered by `secrets.*` above, but be explicit for the
+# server tree so a misplaced credential file is never committed.
+server/**/secrets.yml
+server/**/secrets.yaml
+server/**/secrets.json
+server/**/.env
+server/**/.env.*
+server/**/*.key
+server/**/*.pem
+server/**/*.p12
+server/**/*.jks
+

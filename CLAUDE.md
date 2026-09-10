@@ -5,21 +5,43 @@ Guidance for anyone (human or AI agent) submitting a pull request. This is the h
 rules, add-a-metric/screen/command recipes), [`docs/BUILD.md`](docs/BUILD.md) covers signing/pairing,
 and [`docs/IOS.md`](docs/IOS.md) covers the iOS target. Read this first; follow the links for depth.
 
-## What NOOP is (and the hard scope limits)
+## What NOOP is (and the scope limits)
 
 NOOP is an **offline-by-default, on-device** companion app for WHOOP 4.0 and 5.0/MG straps (with
 **experimental** Oura support in the tree — gated behind `ExperimentalBrand`, not a shipped supported
 strap). It pairs over Bluetooth, stores everything in on-device SQLite, and computes recovery / strain
-/ HRV / sleep locally. There is **no NOOP-operated server, no account, no cloud dependency, no
-telemetry**, and the project stays **anonymous** (iOS/Android ship build-from-source / sideload, not
-via the App Store). Issue #1314 permits one narrow exception: a default-off Experimental client may
-export data one way to an HTTP(S) endpoint the user owns and configures. It must remain outside strap
-sync, never read data back, and ship no receiver or hosted service in this repository.
+/ HRV / sleep locally. The **default experience stays offline and anonymous** (iOS/Android ship
+build-from-source / sideload, not via the App Store): no account is required, no data leaves the device
+unless the user opts in, and the local SQLite store remains the sole authority for offline use.
+
+**Opt-in hosted backend (scope change accepted — see
+[`docs/proposals/scope-change-hosted-backend.md`](docs/proposals/scope-change-hosted-backend.md)).**
+NOOP may run an **opt-in** hosted backend (server code lives in `server/` in this repository) that acts
+as a **secondary store**, not a replacement for local. The boundaries that hold:
+
+- **Opt-in only.** Users who do not create an account keep the full offline, on-device experience
+  unchanged. The backend never becomes a prerequisite for the BLE strap path or local features.
+- **Local-first.** The on-device SQLite store remains authoritative; the server is a secondary copy.
+  Sync runs in an independent background job and must never delay or interfere with strap sync (the
+  #1314 precedent). Offline still fully works without an account or network.
+- **Accounts are opt-in** and exist only to attribute a user's synced data. There is no anonymous
+  telemetry on app behaviour; the server may carry **operational** telemetry (service health, error
+  rates) tied to the opt-in account, never biometric payload contents.
+- **Parity.** The sync client must be built on **both** Swift (`Strand/`) and Android (`com.noop.*`)
+  with byte-identical stored values and platform-neutral dedup keys, per the cross-platform parity
+  contract below. A sync layer on one platform only is a parity violation.
+- **Security & compliance.** Stored data includes biometrics (HR/HRV/SpO₂/sleep/skin temp), so the
+  backend must meet the controls in [`docs/SCOPE.md`](docs/SCOPE.md) §"Hosted backend (in scope)" and
+  a privacy/legal review for target jurisdictions is committed to before launch. Secrets never live
+  in-repo (see `server/.gitignore`); `server/k8s/secrets.yml` must never be committed.
+- Issue #1314's default-off Experimental one-way self-hosted push remains available as the
+  user-owned-endpoint export path; the hosted backend is the NOOP-operated counterpart.
 
 These are hard constraints, not preferences. A PR is out of scope if it:
-- adds a server, account, cloud dependency, or sends data off-device without the explicit user export
-  boundary in [`docs/SCOPE.md`](docs/SCOPE.md) (including #1314's one-way self-hosted push);
-- adds analytics/telemetry/crash-reporting that phones home;
+- makes the hosted backend **non-optional** — i.e. requires an account, depends on endpoint
+  availability for core behaviour, or breaks offline-first (the boundaries above are the floor);
+- adds **user-behaviour** analytics/telemetry/crash-reporting that phones home (operational server
+  telemetry tied to the opt-in account is in scope; app-side behavioural tracking is not);
 - adds WHOOP firmware, decompiled app code, logos/assets, or any DRM circumvention. NOOP is
   **clean-room interoperability** with hardware the user owns — keep it that way. (That bars
   *implementations* and literals, not every fact learned from one: a protocol offset may be
@@ -27,7 +49,10 @@ These are hard constraints, not preferences. A PR is out of scope if it:
   [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) before telling a contributor no.)
 
 Licensing: by opening a PR you agree your contribution is under the repo's
-[PolyForm Noncommercial 1.0.0](LICENSE) license.
+[PolyForm Noncommercial 1.0.0](LICENSE) license. The hosted backend in `server/` is additionally
+covered by the Commercial License Addendum in [`LICENSE`](LICENSE) (the copyright holder authorizes
+commercial hosting of the server components) — see `LICENSE` and [`DISCLAIMER.md`](DISCLAIMER.md) for
+the contributor-consent note and the data-controller/privacy terms.
 
 ## Architecture at a glance
 

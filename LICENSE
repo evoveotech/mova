@@ -19,6 +19,43 @@ use — read it, run it, fork it, and contribute. Commercial use is not granted 
 this license. The full terms follow.
 
 ----------------------------------------------------------------------
+# Commercial License Addendum — Hosted Backend (`server/`)
+
+This addendum is issued by the copyright holder, "Copyright 2026 NoopApp", and
+applies to the hosted-backend server components located in the `server/` directory
+of this repository ("the Server Components").
+
+1. **Commercial hosting granted.** Notwithstanding the PolyForm Noncommercial
+   License 1.0.0 below, the copyright holder grants you a perpetual, worldwide,
+   non-exclusive, royalty-free license to use, host, operate, and distribute the
+   Server Components for commercial purposes, including operating a multi-tenant
+   hosted service that stores and syncs user data.
+
+2. **Scope of this addendum.** This addendum covers ONLY the Server Components in
+   `server/`. The remainder of this repository (the app, packages, tools, docs
+   other than this addendum) remains under the PolyForm Noncommercial License
+   1.0.0 below, unchanged.
+
+3. **Contributor-consent notice (open item).** The app and other non-`server/`
+   portions of this repository contain third-party contributions submitted under
+   the PolyForm Noncommercial License. Relicensing those portions to permit
+   commercial use requires the consent of each third-party contributor or a
+   Contributor License Agreement (CLA) covering them. This addendum does NOT
+   relicense those portions. Until that consent is obtained, commercial use rights
+   extend only to the Server Components and to NOOP's own original source code
+   authored by the copyright holder. Do not assume third-party contributions are
+   commercially licensed.
+
+4. **No warranty.** The Server Components are provided "AS IS", without warranty
+   of any kind, express or implied, including without limitation the warranties of
+   merchantability, fitness for a particular purpose, and non-infringement.
+
+5. **Compliance responsibility.** Operating the hosted service for health-related
+   data may trigger legal obligations (e.g. GDPR Art. 9, HIPAA, comparable
+   regimes). The operator — not the copyright holder — is responsible for
+   compliance in the jurisdictions where the service is offered. See DISCLAIMER.md.
+
+----------------------------------------------------------------------
 
 # PolyForm Noncommercial License 1.0.0
 

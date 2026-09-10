@@ -61,6 +61,13 @@ you may read, run, fork, and contribute, but commercial use is not granted. The 
 NOOP's original work only; protocol facts are uncopyrightable, and bundled dependencies keep their
 own licenses (see [`NOTICE`](NOTICE)).
 
+**Hosted backend (`server/`):** the hosted-backend server components in `server/` are additionally
+covered by the **Commercial License Addendum** in [`LICENSE`](LICENSE), under which the copyright
+holder grants commercial hosting rights for those components. That addendum covers only `server/`;
+the rest of the repository stays PolyForm Noncommercial. Relicensing the app (which carries
+third-party contributions) to permit commercial use requires contributor consent or a CLA and is
+**not** granted by the addendum — see the addendum's contributor-consent notice.
+
 The software is provided **as-is**, with **no warranty of any kind**, express or implied. You use it
 entirely **at your own risk**, including any risk to your device, data, or warranty status. The
 authors accept no liability for any damage, loss, or consequence arising from its use. Review your
@@ -104,7 +111,31 @@ manage data once it is in Apple Health — that store and its sharing settings a
 and by you. NOOP-prepared values are the same uncertified approximations described above; do not
 treat them as clinical records.
 
-## 6. Good-faith takedown contact
+## 6. Hosted backend — data controller & privacy notice
+
+If you opt in to the NOOP hosted backend (`server/`), NOOP (as the operator) acts as a **data
+controller/processor** of the biometric data you choose to sync (e.g. HR, HRV, SpO₂, sleep, skin
+temperature). This is distinct from the on-device, anonymous default:
+
+- **Opt-in only.** No data is sent to the server unless you create an account and enable sync. The
+  on-device store remains authoritative; the server is a secondary copy.
+- **Health-data regulation.** Because synced data includes health/biometric information, operating
+  the service may trigger obligations under **GDPR Art. 9** (special-category data), **HIPAA**, and
+  comparable regimes in the jurisdictions where the service is offered. The **operator** — not the
+  app — is responsible for compliance. A privacy/legal review for target jurisdictions is committed
+  to **before launch**.
+- **Security controls.** The backend must meet the controls in [`docs/SCOPE.md`](docs/SCOPE.md)
+  §"Hosted backend (in scope)": TLS in transit, envelope encryption at rest with KMS-managed
+  per-tenant keys, OAuth 2.1/OIDC auth, per-user data isolation, secrets via a secret manager (never
+  in-repo), data minimization, a user-initiated right-to-erasure path, and access/audit logging with
+  a breach-response plan.
+- **Not a medical device.** The §5 "not a medical device" notice protects the *app*. It does **not**
+  exempt the *operator* of a multi-tenant health-data store from health-data law. Synced values are
+  the same uncertified approximations described in §5; do not treat them as clinical records.
+- **Your data, your erasure.** You may request deletion of your synced data; the operator must provide
+  a right-to-erasure path satisfying GDPR/CCPA.
+
+## 7. Good-faith takedown contact
 
 This project is shared in good faith and the author wants to respect others' rights. If you are
 WHOOP, Inc. (or another rights holder) and believe anything in this repository infringes your

@@ -1,0 +1,196 @@
+package com.noop.server.sync.registry;
+
+import jakarta.annotation.PostConstruct;
+import org.springframework.stereotype.Component;
+
+import java.util.*;
+
+/**
+ * Registry of every syncable table: its columns (in DB order), the natural-key
+ * columns that form the ON CONFLICT target, and whether the table has a `synced`
+ * vestigial column. This drives the generic batch-upsert and pull SQL so we
+ * don't need 26 hand-written entity classes.
+ */
+@Component
+public class TableRegistry {
+
+    private final Map<String, TableDescriptor> tables = new LinkedHashMap<>();
+
+    /** Columns that are BYTEA in PostgreSQL and arrive as base64 strings from JSON. */
+    private final Set<String> blobColumns = new HashSet<>();
+
+    @PostConstruct
+    void init() {
+        // Device registry
+        register("device",
+                List.of("id", "mac", "name", "first_seen", "last_seen"),
+                List.of("id"));
+
+        // Decoded streams
+        register("hr_sample",
+                List.of("device_id", "ts", "bpm", "synced"),
+                List.of("device_id", "ts"));
+        register("rr_interval",
+                List.of("device_id", "ts", "rr_ms", "seq", "synced", "ord", "src_channel", "ts_suspect"),
+                List.of("device_id", "ts", "rr_ms", "seq"));
+        register("event",
+                List.of("device_id", "ts", "kind", "payload_json", "synced"),
+                List.of("device_id", "ts", "kind"));
+        register("battery",
+                List.of("device_id", "ts", "soc", "mv", "charging", "synced"),
+                List.of("device_id", "ts"));
+        register("spo2_sample",
+                List.of("device_id", "ts", "red", "ir", "synced"),
+                List.of("device_id", "ts"));
+        register("skin_temp_sample",
+                List.of("device_id", "ts", "raw", "synced", "aux1_raw", "aux2_raw"),
+                List.of("device_id", "ts"));
+        register("resp_sample",
+                List.of("device_id", "ts", "raw", "synced"),
+                List.of("device_id", "ts"));
+        register("gravity_sample",
+                List.of("device_id", "ts", "x", "y", "z", "synced", "dyn_accel"),
+                List.of("device_id", "ts"));
+        register("step_sample",
+                List.of("device_id", "ts", "counter", "activity_class"),
+                List.of("device_id", "ts"));
+        register("ppg_hr_sample",
+                List.of("device_id", "ts", "bpm", "conf"),
+                List.of("device_id", "ts"));
+        register("sleep_state_sample",
+                List.of("device_id", "ts", "state", "raw_byte"),
+                List.of("device_id", "ts"));
+
+        // Raw outbox
+        register("raw_batch",
+                List.of("batch_id", "device_id", "captured_at", "device_clock_ref",
+                        "wall_clock_ref", "start_ts", "end_ts", "frame_count",
+                        "byte_size", "frames_blob", "synced_at"),
+                List.of("batch_id"));
+
+        // Bookkeeping
+        register("cursors",
+                List.of("name", "value"),
+                List.of("name"));
+
+        // Metric caches
+        register("sleep_session",
+                List.of("device_id", "start_ts", "end_ts", "efficiency", "resting_hr",
+                        "avg_hrv", "stages_json", "user_edited", "start_ts_adjusted",
+                        "motion_json", "sleep_state_json", "staging_sparse"),
+                List.of("device_id", "start_ts"));
+        register("daily_metric",
+                List.of("device_id", "day", "total_sleep_min", "efficiency", "deep_min",
+                        "rem_min", "light_min", "disturbances", "resting_hr", "avg_hrv",
+                        "recovery", "strain", "exercise_count", "spo2_pct", "skin_temp_dev_c",
+                        "resp_rate_bpm", "steps", "active_kcal_est", "spo2_red", "spo2_ir"),
+                List.of("device_id", "day"));
+        register("journal",
+                List.of("device_id", "day", "question", "answered_yes", "notes", "numeric_value"),
+                List.of("device_id", "day", "question"));
+        register("workout",
+                List.of("device_id", "start_ts", "end_ts", "sport", "source", "duration_s",
+                        "energy_kcal", "avg_hr", "max_hr", "strain", "distance_m",
+                        "zones_json", "notes", "route_polyline", "steps"),
+                List.of("device_id", "start_ts", "sport"));
+        register("apple_daily",
+                List.of("device_id", "day", "steps", "active_kcal", "basal_kcal", "vo2max",
+                        "avg_hr", "max_hr", "walking_hr", "weight_kg"),
+                List.of("device_id", "day"));
+        register("metric_series",
+                List.of("device_id", "day", "key", "value"),
+                List.of("device_id", "day", "key"));
+
+        // Device registry (v15)
+        register("paired_device",
+                List.of("id", "brand", "model", "nickname", "peripheral_id",
+                        "source_kind", "capabilities", "status", "added_at", "last_seen_at"),
+                List.of("id"));
+        register("day_ownership",
+                List.of("day", "device_id", "locked"),
+                List.of("day"));
+
+        // Lab Book
+        register("lab_marker",
+                List.of("id", "device_id", "marker_key", "category", "day", "taken_at",
+                        "value", "value_text", "unit", "source", "note", "reference_text"),
+                List.of("id"));
+
+        // Live Sessions
+        register("live_session",
+                List.of("device_id", "start_ts", "end_ts", "charge_at_start", "floor_bpm",
+                        "ceiling_bpm", "in_band_sec", "below_sec", "above_sec",
+                        "push_count", "ease_count", "hr_source"),
+                List.of("device_id", "start_ts"));
+
+        // Android-only tombstones
+        register("dismissed_workout",
+                List.of("device_id", "start_ts", "end_ts"),
+                List.of("device_id", "start_ts"));
+        register("dismissed_sleep",
+                List.of("device_id", "start_ts", "end_ts", "management_visible"),
+                List.of("device_id", "start_ts"));
+
+        // PPG waveform (iOS v27 — WHOOP 5.0 v26 optical buffer)
+        register("ppg_waveform_sample",
+                List.of("device_id", "ts", "samples"),
+                List.of("device_id", "ts"));
+
+        // Oura ring raw import (Swift-only — iOS users)
+        register("oura_raw",
+                List.of("device_id", "endpoint", "document_id", "day", "payload_json", "fetched_at"),
+                List.of("device_id", "endpoint", "document_id"));
+
+        // Score input provenance (iOS v29 / Android scoreInputProvenance)
+        register("score_input_provenance",
+                List.of("device_id", "day", "key", "source_id"),
+                List.of("device_id", "day", "key"));
+
+        // WHOOP 5/MG raw-IMU offload buffer (iOS v28 / Android rawImuSample, #423)
+        register("raw_imu_sample",
+                List.of("device_id", "ts", "samples"),
+                List.of("device_id", "ts"));
+
+        // v18 auxiliary per-second fields (iOS v31 / Android v18AuxSample)
+        register("v18_aux_sample",
+                List.of("device_id", "ts", "fields"),
+                List.of("device_id", "ts"));
+
+        // BYTEA columns — arrive as base64 strings from JSON, must be decoded to byte[]
+        blobColumns.add("raw_batch.frames_blob");
+        blobColumns.add("ppg_waveform_sample.samples");
+        blobColumns.add("raw_imu_sample.samples");
+        blobColumns.add("v18_aux_sample.fields");
+    }
+
+    /** Returns true if the given table.column is a BYTEA column. */
+    public boolean isBlobColumn(String table, String column) {
+        return blobColumns.contains(table + "." + column);
+    }
+
+    private void register(String name, List<String> columns, List<String> conflictColumns) {
+        tables.put(name, new TableDescriptor(name, columns, conflictColumns));
+    }
+
+    public TableDescriptor get(String tableName) {
+        TableDescriptor d = tables.get(tableName);
+        if (d == null) {
+            throw new IllegalArgumentException("Unknown table: " + tableName);
+        }
+        return d;
+    }
+
+    public Set<String> tableNames() {
+        return Collections.unmodifiableSet(tables.keySet());
+    }
+
+    public record TableDescriptor(
+            String name,
+            List<String> columns,        // all data columns (excluding user_id and server_updated_at)
+            List<String> conflictColumns  // natural-key columns (excluding user_id)
+    ) {
+        public int columnCount() {
+            return columns.size();
+        }
+    }
+}

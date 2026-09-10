@@ -1,0 +1,104 @@
+package com.noop.sync
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Wire DTOs for the hosted sync protocol (see [docs/SYNC_PROTOCOL.md]).
+ * All use snake_case column names matching the PostgreSQL schema.
+ */
+
+data class SyncAuthResponse(
+    val accessToken: String,
+    val refreshToken: String,
+)
+
+data class SyncUploadRequest(
+    val table: String,
+    val rows: List<Map<String, Any?>>,
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("table", table)
+        put("rows", JSONArray().apply { rows.forEach { row -> put(JSONObject(row)) } })
+    }
+}
+
+data class SyncUploadResponse(
+    val table: String,
+    val inserted: Int,
+) {
+    companion object {
+        fun parse(json: JSONObject) = SyncUploadResponse(
+            table = json.getString("table"),
+            inserted = json.getInt("inserted"),
+        )
+    }
+}
+
+data class SyncPullResponse(
+    val table: String,
+    val since: Long,
+    val upTo: Long,
+    val rows: List<Map<String, Any?>>,
+    val hasMore: Boolean,
+) {
+    companion object {
+        fun parse(json: JSONObject): SyncPullResponse {
+            val rowsArr = json.getJSONArray("rows")
+            val rows = mutableListOf<Map<String, Any?>>()
+            for (i in 0 until rowsArr.length()) {
+                val rowObj = rowsArr.getJSONObject(i)
+                val row = mutableMapOf<String, Any?>()
+                for (key in rowObj.keys()) {
+                    row[key] = if (rowObj.isNull(key)) null else rowObj.get(key)
+                }
+                rows.add(row)
+            }
+            return SyncPullResponse(
+                table = json.getString("table"),
+                since = json.optLong("since", 0),
+                upTo = json.optLong("upTo", 0),
+                rows = rows,
+                hasMore = json.optBoolean("hasMore", false),
+            )
+        }
+    }
+}
+
+data class SyncTableStatus(
+    val table: String,
+    val lastUpdatedAt: Long,
+    val count: Long,
+)
+
+data class SyncStatusResponse(
+    val tables: List<SyncTableStatus>,
+) {
+    companion object {
+        fun parse(json: JSONObject): SyncStatusResponse {
+            val arr = json.getJSONArray("tables")
+            val tables = mutableListOf<SyncTableStatus>()
+            for (i in 0 until arr.length()) {
+                val t = arr.getJSONObject(i)
+                tables.add(SyncTableStatus(
+                    table = t.getString("table"),
+                    lastUpdatedAt = t.optLong("lastUpdatedAt", 0),
+                    count = t.optLong("count", 0),
+                ))
+            }
+            return SyncStatusResponse(tables)
+        }
+    }
+}
+
+/** The 12 v1 sync streams (8 append + 4 mutable), matching the server registry. */
+object SyncStreams {
+    val APPEND = listOf(
+        "hr_sample", "rr_interval", "event", "battery",
+        "spo2_sample", "skin_temp_sample", "resp_sample", "gravity_sample",
+    )
+    val MUTABLE = listOf(
+        "daily_metric", "sleep_session", "workout", "journal",
+    )
+    val ALL = APPEND + MUTABLE
+}
