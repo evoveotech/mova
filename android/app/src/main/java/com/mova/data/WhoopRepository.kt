@@ -1317,7 +1317,7 @@ class WhoopRepository(
 
     suspend fun isWhoop5RrSource(deviceId: String, unlabelledAliasOfWhoop5: Boolean = false): Boolean {
         val owner = dao.pairedDevice(deviceId)
-        val known = com.mova.protocol.DeviceFamily.confirmedRegistryFamily(owner?.model, owner?.brand)
+        val known = com.noop.protocol.DeviceFamily.confirmedRegistryFamily(owner?.model, owner?.brand)
         val nonWhoop = !owner?.brand.isNullOrEmpty() && !owner?.brand.equals("WHOOP", ignoreCase = true)
         var tagged = known == null && !nonWhoop && dao.hasWhoop5RrSource(deviceId)
         // Re-pairing leaves some callers and historical rows under the canonical alias. Resolve
@@ -1327,30 +1327,7 @@ class WhoopRepository(
             val active = dao.activeDeviceId()
             if (active != null && active != deviceId) tagged = isWhoop5RrSource(active)
         }
-        return com.mova.protocol.Whoop5RR.usesCanonicalSource(owner?.model, owner?.brand, tagged || unlabelledAliasOfWhoop5)
-    }
-
-    /** The earliest beat this device has banked that the unit policy can actually score, or null when
-     *  it has none. See [FIRST_SCORABLE_WHOOP5_RR_SQL]; the caller turns it into a local day key, since
-     *  the calendar is the app's policy and not the store's. Twin of Swift
-     *  `firstScorableWhoop5RRTimestamp`. */
-    suspend fun firstScorableWhoop5RrTs(deviceId: String): Long? =
-        dao.firstScorableWhoop5RrTs(deviceId)
-
-    /** The earliest beat this device has banked at all, or null when it has none. See
-     *  [FIRST_RECORDED_RR_SQL]. Twin of Swift `firstRecordedRRTimestamp`. */
-    suspend fun firstRecordedRrTs(deviceId: String): Long? =
-        dao.firstRecordedRrTs(deviceId)
-
-    /** True only when strict WHOOP 5 policy withheld unlabelled legacy beats in this exact scoring window. */
-    suspend fun legacyWhoop5RrWithheld(
-        deviceId: String,
-        from: Long,
-        to: Long,
-        unlabelledAliasOfWhoop5: Boolean = false,
-    ): Boolean = transactor.run {
-        isWhoop5RrSource(deviceId, unlabelledAliasOfWhoop5) &&
-            dao.legacyWhoop5RrWithheld(deviceId, from, to)
+        return com.noop.protocol.Whoop5RR.usesCanonicalSource(owner?.model, owner?.brand, tagged || unlabelledAliasOfWhoop5)
     }
 
     /** Diagnostic export keeps all WHOOP transports and legacy values without scoring selection.

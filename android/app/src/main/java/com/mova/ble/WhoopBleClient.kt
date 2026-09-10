@@ -10114,7 +10114,7 @@ class WhoopBleClient(
         val shouldFlush = synchronized(collectorLock) {
             if (hr in 30..220) stdHr.add(HrRow(ts, hr))
             val source = if (family == DeviceFamily.WHOOP5)
-                com.mova.protocol.RrSourceChannel.WHOOP5_STANDARD else null
+                com.noop.protocol.RrSourceChannel.WHOOP5_STANDARD else null
             for (r in rr) if (r in 250..3000) stdRr.add(RrRow(ts, r, source))
             stdContact.add(StandardHrMapping.contactEvent(ts, contact))
             standardHrBufferReachedFlushThreshold(stdHr.size, stdRr.size, stdContact.size)

@@ -100,14 +100,12 @@ class SlidingStreamWindow<T>(
     suspend fun rows(owner: String, from: Long, to: Long, allowReuse: Boolean = true): List<T> {
         // Range-dependent transport selection cannot safely reuse a slice or independently read head.
         if (!allowReuse) {
-            reuseOffReads++
             failedRead()
             val full = read(owner, from, to) ?: return emptyList()
             rowsRead += full.size
             if (full.size >= limit) truncatedReads++
             return full
         }
-        if (this.owner != null && this.owner != owner) ownerFlips++
         val plan = WindowedStreamPlan.plan(this.owner, this.from, this.to, truncated, owner, from, to)
         val result: List<T>
         val nowTruncated: Boolean

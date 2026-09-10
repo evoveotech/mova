@@ -952,7 +952,7 @@ object IntelligenceEngine {
                 }
                 val key = rrAwareDayCacheKey(
                     repo, owner, from, to, skinAnchorByOwner[owner],
-                    unlabelledAliasOfWhoop5 = activeWhoop5RR && owner == com.mova.data.WhoopRepository.WHOOP_SOURCE,
+                    unlabelledAliasOfWhoop5 = activeWhoop5RR && owner == com.noop.data.WhoopRepository.WHOOP_SOURCE,
                     // #1575: `&& hrvTraceSink != null` matters. With the HRV trace OFF no detail line
                     // is ever produced, so the flag describes nothing — but it would still flip at
                     // midnight and invalidate yesterday, charging EVERY user an extra day's re-score to
@@ -1020,7 +1020,7 @@ object IntelligenceEngine {
                 continue
             }
             val rr = readRrWindow(rrWindow, repo, owner, from, to,
-                activeWhoop5RR && owner == com.mova.data.WhoopRepository.WHOOP_SOURCE)
+                activeWhoop5RR && owner == com.noop.data.WhoopRepository.WHOOP_SOURCE)
             // ONE read, TWO consumers, and they must not be confused for each other. `forScoring` strips
             // an Oura ring's rows from the STAGER's input: the stager reads this stream as a ~1 Hz raw ADC
             // waveform and peak-detects it, and the ring's rows are a per-window RATE — the wrong shape,
@@ -2973,13 +2973,13 @@ object IntelligenceEngine {
 
     /** Resolve the active source outside the bytecode-constrained scoring method. */
     private suspend fun activeWhoop5RrPolicy(
-        repo: com.mova.data.WhoopRepository, candidates: List<Pair<String, Int>>, fallback: String,
+        repo: com.noop.data.WhoopRepository, candidates: List<Pair<String, Int>>, fallback: String,
     ): Boolean = repo.isWhoop5RrSource(candidates.firstOrNull { it.second == 0 }?.first ?: fallback)
 
     /** Keep both stream witnesses and the R-R alias policy in the nightly cache key (#29).
      * The two database awaits live here to preserve the scoring method's instrumentation budget. */
     private suspend fun rrAwareDayCacheKey(
-        repo: com.mova.data.WhoopRepository, owner: String, from: Long, to: Long,
+        repo: com.noop.data.WhoopRepository, owner: String, from: Long, to: Long,
         skinAnchor: Double?, unlabelledAliasOfWhoop5: Boolean, hrvWindowDetail: Boolean,
     ): String {
         val (count, maxTs) = repo.hrFingerprintWindow(owner, from, to)
@@ -2989,15 +2989,15 @@ object IntelligenceEngine {
     }
 
     /** The pass-1 R-R sliding read window. Same reason as [hrReadWindow] for living out here. */
-    private fun rrReadWindow(repo: com.mova.data.WhoopRepository, activeWhoop5: Boolean) =
-        SlidingStreamWindow<com.mova.data.RrInterval>({ it.ts }, StreamReadCap.RR) { o, f, t ->
+    private fun rrReadWindow(repo: com.noop.data.WhoopRepository, activeWhoop5: Boolean) =
+        SlidingStreamWindow<com.noop.data.RrInterval>({ it.ts }, StreamReadCap.RR) { o, f, t ->
             repo.rrIntervalsForDevice(o, f, t, StreamReadCap.RR,
-                unlabelledAliasOfWhoop5 = activeWhoop5 && o == com.mova.data.WhoopRepository.WHOOP_SOURCE)
+                unlabelledAliasOfWhoop5 = activeWhoop5 && o == com.noop.data.WhoopRepository.WHOOP_SOURCE)
         }
 
     /** Keep owner-policy lookup out of the bytecode-constrained main scoring method. */
     private suspend fun readRrWindow(
-        window: SlidingStreamWindow<com.mova.data.RrInterval>, repo: com.mova.data.WhoopRepository,
+        window: SlidingStreamWindow<com.noop.data.RrInterval>, repo: com.noop.data.WhoopRepository,
         owner: String, from: Long, to: Long, unlabelledAliasOfWhoop5: Boolean,
     ) = window.rows(owner, from, to,
         allowReuse = !repo.isWhoop5RrSource(owner, unlabelledAliasOfWhoop5))
