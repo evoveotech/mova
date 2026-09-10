@@ -285,7 +285,7 @@ fun WorkoutStartSection(vm: AppViewModel, onAdd: () -> Unit) {
         // PRIMARY here, unlike the pair above. There is no Start to be secondary to, and this is the
         // only action the screen offers, so the secondary treatment would leave a wearer with no strap
         // looking at the faintest control in the app as their sole way forward.
-        AddWorkoutButton(onAdd, Modifier.fillMaxWidth(), kind = MovaButtonKind.Primary)
+        AddWorkoutButton(onAdd, Modifier.fillMaxWidth(), kind = NoopButtonKind.Primary)
     }
 
     if (showSportPicker) {
