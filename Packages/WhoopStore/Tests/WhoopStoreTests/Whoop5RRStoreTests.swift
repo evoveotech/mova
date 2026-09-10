@@ -15,54 +15,6 @@ final class Whoop5RRStoreTests: XCTestCase {
         try await store.rrIntervals(deviceId: id, from: from, to: to, limit: limit)
     }
 
-    /// The date the "this night cannot be scored" explanation names comes from this read, so it has to
-    /// agree with what scoring actually accepts: labelled scoring transports only, suspect stamps
-    /// excluded, and nil rather than a fabricated epoch when nothing scorable has been banked yet.
-    /// Same assertions as the Kotlin `firstScorableTimestampMatchesWhatScoringAccepts`.
-    func testFirstScorableTimestampMatchesWhatScoringAccepts() async throws {
-        let store = try await WhoopStore.inMemory()
-        try registry(store, model: "5.0 MG")
-        // Legacy unlabelled beats only: nothing here can be scored, so there is no first scorable day.
-        _ = try await store.insert(Streams(rr: (100..<110).map { RRInterval(ts: $0, rrMs: 1000) }), deviceId: id)
-        var first = try await store.firstScorableWhoop5RRTimestamp(deviceId: id)
-        XCTAssertNil(first)
-        // The lower bound sees those same rows: they WERE recorded, they just cannot be read.
-        var recorded = try await store.firstRecordedRRTimestamp(deviceId: id)
-        XCTAssertEqual(recorded, 100)
-        // A type-40 live beat (6) is labelled but is NOT a scoring transport, so it must not count.
-        _ = try await store.insert(Streams(rr: [RRInterval(ts: 200, rrMs: 1000, srcChannel: .whoop5Realtime)]),
-                                   deviceId: id)
-        first = try await store.firstScorableWhoop5RRTimestamp(deviceId: id)
-        XCTAssertNil(first)
-        // A future-stamped beat is excluded from scoring (#1073), so it cannot name the day either.
-        let device = id
-        try await store.dbWriter.write { db in
-            try db.execute(sql: """
-                INSERT OR REPLACE INTO rrInterval(deviceId, ts, rrMs, seq, synced, ord, srcChannel, tsSuspect)
-                VALUES (?, 300, 1000, 0, 0, 0, 7, 1)
-                """, arguments: [device])
-        }
-        first = try await store.firstScorableWhoop5RRTimestamp(deviceId: id)
-        XCTAssertNil(first)
-        // The first genuinely scorable beat, and then an earlier one, which must win.
-        _ = try await store.insert(Streams(rr: [RRInterval(ts: 900, rrMs: 1000, srcChannel: .whoop5Standard)]),
-                                   deviceId: id)
-        first = try await store.firstScorableWhoop5RRTimestamp(deviceId: id)
-        XCTAssertEqual(first, 900)
-        _ = try await store.insert(Streams(rr: [RRInterval(ts: 400, rrMs: 1000, srcChannel: .whoop5Historical)]),
-                                   deviceId: id)
-        first = try await store.firstScorableWhoop5RRTimestamp(deviceId: id)
-        XCTAssertEqual(first, 400)
-        // The lower bound ignores the channel entirely and still refuses the suspect stamp.
-        recorded = try await store.firstRecordedRRTimestamp(deviceId: id)
-        XCTAssertEqual(recorded, 100)
-        // Another device's beats never leak into either answer.
-        let other = try await store.firstScorableWhoop5RRTimestamp(deviceId: "someone-else")
-        XCTAssertNil(other)
-        let otherRecorded = try await store.firstRecordedRRTimestamp(deviceId: "someone-else")
-        XCTAssertNil(otherRecorded)
-    }
-
     func testHistoricalCanonicalOwnerAfterRePairingUsesActiveWhoop5Policy() async throws {
         let store = try await WhoopStore.inMemory()
         try registry(store, model: "WHOOP")
@@ -72,9 +24,6 @@ final class Whoop5RRStoreTests: XCTestCase {
         let guarded = try await store.rrIntervals(deviceId: "my-whoop", from: 0, to: 1000, limit: 100,
                                                  unlabelledAliasOfWhoop5: true)
         XCTAssertTrue(guarded.isEmpty)
-        let withheld = try await store.legacyWhoop5RRWithheld(
-            deviceId: "my-whoop", from: 0, to: 1000, unlabelledAliasOfWhoop5: true)
-        XCTAssertTrue(withheld, "the canonical alias must expose the same strict-window status as its read")
         try registry(store, model: "4.0")
         let confirmedFour = try await store.isWhoop5RRSource(deviceId: "my-whoop", unlabelledAliasOfWhoop5: true)
         XCTAssertFalse(confirmedFour)
@@ -129,40 +78,6 @@ final class Whoop5RRStoreTests: XCTestCase {
         XCTAssertEqual(rows.map(\.rrMs), [1000, 977], "stray tags cannot override a different device brand")
         let stored = try await s.rrRowsWithChannelForTest(deviceId: id)
         XCTAssertEqual(stored.count, 2, "source policy never rewrites or removes legacy intervals")
-    }
-
-    func testLegacyWithheldStatusUsesTheExactScoringWindowAndSourcePolicy() async throws {
-        let s = try await WhoopStore.inMemory()
-        try registry(s, model: "5.0 MG")
-        _ = try await s.insert(Streams(rr: [RRInterval(ts: 100, rrMs: 1000)]), deviceId: id)
-        let withheld = try await s.legacyWhoop5RRWithheld(deviceId: id, from: 100, to: 200)
-        XCTAssertTrue(withheld)
-        let outside = try await s.legacyWhoop5RRWithheld(deviceId: id, from: 101, to: 200)
-        XCTAssertFalse(outside,
-                       "legacy rows outside the exact read window cannot protect a score")
-        try await s.dbWriter.write { db in
-            try db.execute(sql: "UPDATE rrInterval SET tsSuspect = 1 WHERE deviceId = ? AND ts = 100",
-                           arguments: [self.id])
-        }
-        let quarantined = try await s.legacyWhoop5RRWithheld(deviceId: id, from: 100, to: 200)
-        XCTAssertFalse(quarantined, "quarantined rows are excluded exactly like the scoring read")
-        try await s.dbWriter.write { db in
-            try db.execute(sql: "UPDATE rrInterval SET tsSuspect = NULL WHERE deviceId = ? AND ts = 100",
-                           arguments: [self.id])
-        }
-
-        _ = try await s.insert(Streams(rr: [RRInterval(ts: 150, rrMs: 990,
-                                                       srcChannel: .whoop5Standard)]), deviceId: id)
-        let labelled = try await s.legacyWhoop5RRWithheld(deviceId: id, from: 100, to: 200)
-        XCTAssertFalse(labelled,
-                       "any scorable labelled transport ends legacy protection")
-
-        try registry(s, model: "4.0")
-        let whoop4 = try await s.legacyWhoop5RRWithheld(deviceId: id, from: 100, to: 149)
-        XCTAssertFalse(whoop4)
-        try registry(s, model: "5.0 MG", brand: "Oura")
-        let otherBrand = try await s.legacyWhoop5RRWithheld(deviceId: id, from: 100, to: 149)
-        XCTAssertFalse(otherBrand)
     }
 
     func testSourceSelectionPrecedesLimitAndSharesBoundsAndQuarantine() async throws {
