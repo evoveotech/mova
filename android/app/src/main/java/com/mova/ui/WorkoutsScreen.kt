@@ -2211,7 +2211,7 @@ private fun SpanTimeField(caption: String, millis: Long, onPick: (Long) -> Unit)
     val context = LocalContext.current
     val label = remember(millis) { SimpleDateFormat("d MMM yyyy, h:mm a", Locale.US).format(java.util.Date(millis)) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(caption, style = MovaType.footnote, color = Palette.textSecondary)
+        Text(caption, style = NoopType.footnote, color = Palette.textSecondary)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
