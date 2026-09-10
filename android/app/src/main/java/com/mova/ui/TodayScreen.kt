@@ -172,6 +172,7 @@ import com.noop.analytics.StepsEstimateEngine
 import com.noop.analytics.StrainScorer
 import com.noop.ble.WhoopModel
 import com.noop.data.DailyMetric
+import com.noop.protocol.Whoop5RR
 import com.noop.widget.StressPoint
 import com.noop.widget.StressWidgetProducer
 import com.noop.data.HrBucket
@@ -5560,7 +5561,7 @@ private fun ChargeLegacyRrGapNote() {
     // Resolved before the Row: `semantics { }` is not a composable scope, so uiString cannot be called
     // inside it, and reading them once keeps the card and its a11y label on one string.
     val noteA11y = uiString(R.string.l10n_today_screen_state_title_state_detail_f5380609, title, detail)
-    MovaCard {
+    NoopCard {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -5577,8 +5578,8 @@ private fun ChargeLegacyRrGapNote() {
                     .size(Metrics.iconSmall),
             )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MovaType.headline, color = Palette.textPrimary)
-                Text(detail, style = MovaType.subhead, color = Palette.textSecondary)
+                Text(title, style = NoopType.headline, color = Palette.textPrimary)
+                Text(detail, style = NoopType.subhead, color = Palette.textSecondary)
             }
         }
     }
