@@ -78,7 +78,8 @@ final class MetricsCacheTests: XCTestCase {
 
         let rows = try await store.sleepSessions(deviceId: "oura-ring", from: 0, to: 2_000_000, limit: 100)
         XCTAssertEqual(rows.count, 1)
-        XCTAssertEqual(rows[0], full, "the fuller, previously-stored night must survive untouched")
+        XCTAssertEqual(rows[0], readBack(full, from: "oura-ring"),
+                       "the fuller, previously-stored night must survive untouched")
     }
 
     /// The mirror case: a candidate that IMPROVES on a holed stored row (fills in more of the same span)
@@ -97,7 +98,8 @@ final class MetricsCacheTests: XCTestCase {
 
         let rows = try await store.sleepSessions(deviceId: "oura-ring", from: 0, to: 2_000_000, limit: 100)
         XCTAssertEqual(rows.count, 1)
-        XCTAssertEqual(rows[0], full, "a candidate that covers more of the night must still win")
+        XCTAssertEqual(rows[0], readBack(full, from: "oura-ring"),
+                       "a candidate that covers more of the night must still win")
     }
 
     /// The completeness guard must never engage for a user-edited row — `applySleepEdit`'s bounds/stages

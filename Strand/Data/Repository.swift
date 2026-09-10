@@ -1429,7 +1429,7 @@ final class Repository: ObservableObject {
         // the importers, and the bounds read happens only if at least one such block is present.
         //
         // Provenance gives the SAME answer the probe does. The search takes the first id in
-        // `rawIds + computedIds` whose bounds match, then normalises it to its `-mova` twin, and
+        // `rawIds + computedIds` whose bounds match, then normalises it to its `-noop` twin, and
         // `computedIds` is exactly `rawIds` mapped to that suffix. So a block read under a raw id and the
         // same block read under its computed one both resolve to that one computed source either way.
         // Disagreeing would take two DIFFERENT straps sharing a start and an end to the second, and
@@ -1461,7 +1461,7 @@ final class Repository: ObservableObject {
                     }
                 }
             }
-            let ownerComputed = owner.map { $0.hasSuffix("-mova") ? $0 : $0 + "-mova" }
+            let ownerComputed = owner.map { $0.hasSuffix("-noop") ? $0 : $0 + "-noop" }
             sourcesByStart[session.startTs] = ([ownerComputed].compactMap { $0 } + computedIds)
                 .reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
         }
