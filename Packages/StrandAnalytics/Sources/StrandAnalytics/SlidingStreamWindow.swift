@@ -86,14 +86,12 @@ public final class SlidingStreamWindow<T> {
         // A range-dependent source choice is not composable: a slice or extension may select another
         // transport. Read the whole interval and retain no buffer, while keeping cost/truncation truthful.
         if !allowReuse {
-            reuseOffReads += 1
             _ = failedRead()
             guard let full = await read(owner, from, to) else { return [] }
             rowsRead += full.count
             if full.count >= limit { truncatedReads += 1 }
             return full
         }
-        if let cached = self.owner, cached != owner { ownerFlips += 1 }
         let plan = WindowedStreamPlan.plan(cachedOwner: self.owner, cachedFrom: self.from,
                                            cachedTo: self.to, cachedTruncated: truncated,
                                            owner: owner, from: from, to: to)
