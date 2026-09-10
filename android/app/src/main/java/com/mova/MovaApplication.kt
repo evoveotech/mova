@@ -204,7 +204,7 @@ class MovaApplication : Application() {
      * silently reset to WHOOP4.
      */
     internal fun persistedWhoopModelOrNull(): WhoopModel? =
-        MovaPrefs.of(this).getString("mova.selectedWhoopModel", null)
+        NoopPrefs.of(this).getString("noop.selectedWhoopModel", null)
             ?.let { runCatching { WhoopModel.valueOf(it) }.getOrNull() }
 
     companion object {

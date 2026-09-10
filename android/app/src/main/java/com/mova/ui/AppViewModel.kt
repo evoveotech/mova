@@ -537,7 +537,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * `SCAN_FALLBACK_DELAY_MS`, eight seconds, before rotating, with the strap sitting right there.
      */
     private val _selectedModel = MutableStateFlow(
-        resolveSelectedModel(movaApp.persistedWhoopModelOrNull(), MovaPrefs.lastDevice(appContext)?.second),
+        resolveSelectedModel(noopApp.persistedWhoopModelOrNull(), NoopPrefs.lastDevice(appContext)?.second),
     )
     val selectedModel: StateFlow<WhoopModel> = _selectedModel.asStateFlow()
     fun setSelectedModel(model: WhoopModel) {
@@ -1416,7 +1416,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * BLE client itself no-ops if already connected or the runtime permission isn't granted yet.
      */
     private fun autoReconnectOnLaunch() {
-        val saved = MovaPrefs.lastDevice(appContext) ?: return
+        val saved = NoopPrefs.lastDevice(appContext) ?: return
         // No picker restore here any more. This used to assign `_selectedModel` from `saved.second`,
         // which is what let a wrong family survive every restart and re-store itself. `_selectedModel`
         // is now seeded from the recorded family at construction, and this runs from the tail of the
@@ -1426,7 +1426,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // for a user with background connection off AND for one with no saved strap at all, which is
         // exactly the 5/MG case, since a strap that cannot bond (#1635) never becomes the saved device
         // and so never reached this line in the first place.
-        if (!MovaPrefs.backgroundConnection(appContext)) return
+        if (!NoopPrefs.backgroundConnection(appContext)) return
         // APK updates tear down the old foreground service along with the old process. Re-promote it
         // on the first launch after update/restart before reconnecting, so the persistent notification
         // and long-lived connection both come back without the user toggling the setting again.
@@ -3291,7 +3291,7 @@ internal fun elapsedClock(elapsedS: Long): String {
  * it back into the picker lets a wrong value re-store itself on every restart.
  *
  * The same precedence, for the same reason, is already reasoned out in `AndroidDiagnostics.reportedModel`,
- * which picks `detected ?: remembered` so a report cannot invent a model. Note that `MovaPrefs.lastDevice`
+ * which picks `detected ?: remembered` so a report cannot invent a model. Note that `NoopPrefs.lastDevice`
  * widens a MISSING family to WHOOP4 before it ever reaches [remembered], so a null here means "no strap
  * remembered at all", never "remembered without a family" — this function cannot recover the difference
  * and does not try, because both land on WHOOP4 anyway.
