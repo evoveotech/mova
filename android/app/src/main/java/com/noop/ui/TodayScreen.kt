@@ -173,10 +173,8 @@ import com.noop.analytics.StepsEstimateEngine
 import com.noop.analytics.StrainScorer
 import com.noop.ble.WhoopModel
 import com.noop.data.DailyMetric
-import com.noop.protocol.Whoop5RR
 import com.noop.widget.StressPoint
 import com.noop.widget.StressWidgetProducer
-import com.noop.widget.WidgetSnapshotStore
 import com.noop.data.HrBucket
 import com.noop.data.SleepSession
 import com.noop.data.WhoopRepository
@@ -3818,65 +3816,13 @@ private fun HostedCardsSection(
     // card and the widget can never show different curves.
     val needsStressCurve = cards.contains(HostedCard.STRESS_TODAY)
     var stressCurve by remember { mutableStateOf<List<StressPoint>>(emptyList()) }
-    // SEEDED from the curve already on disk, so an app update does not show "Calibrating" for a day it
-    // has already scored. `stressCurve` starts empty on a cold process, and the card reads an empty
-    // curve as an unscored day, which is honest for a genuinely unscored one and wrong the moment the
-    // app is merely restarted. The first compute usually fills it, but not always in time: the strap id
-    // it needs comes from the source coordinator and is blank for a moment after launch, and a blank id
-    // makes the producer answer null, which by contract means "say nothing" and leaves the card empty
-    // until the next pass.
-    //
-    // The widget snapshot is the same curve, written by the last scoring pass and day-guarded on load,
-    // so it is either today's or nothing. Read once, off the main thread, and only while nothing better
-    // has arrived, so a compute that has already landed is never overwritten by a staler copy.
-    LaunchedEffect(Unit) {
-        if (stressCurve.isNotEmpty()) return@LaunchedEffect
-        val banked = withContext(Dispatchers.IO) {
-            runCatching { WidgetSnapshotStore.load(context).stressSeries }.getOrDefault(emptyList())
-        }
-        if (banked.isNotEmpty() && stressCurve.isEmpty()) stressCurve = banked
-    }
-    // #2144: this used to score ONCE, when these keys last moved, and none of them tracks incoming
-    // heart rate — `days` is the daily rows, not the intraday samples the curve is built from. So a
-    // card left open held whatever it scored then, while the Stress screen scores when you open it,
-    // and the two drifted apart by however long sat between the two triggers. A reporter saw 1pm here
-    // against 2pm there at twenty past four. Same producer and same scoring on both sides; the whole
-    // difference was when each last asked, so this asks again on the cadence the widget already uses.
-    val stressLifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(needsStressCurve, days, viewModel.activeStrapId, stressLifecycleOwner) {
-        if (!needsStressCurve) {
-            stressCurve = emptyList()
-            return@LaunchedEffect
-        }
-        // Gated on STARTED, the same reason HealthScreen's live-HR tick is: a LaunchedEffect is tied to
-        // the composition and not to the lifecycle, so an ungated loop here would go on scoring a day of
-        // heart-rate rows every fifteen minutes for as long as the composition survived in the
-        // background. The service is already doing that work on this exact cadence while backgrounded,
-        // which is the point of it, so the card doing it too would be a second pass that nothing is on
-        // screen to read. Resuming re-enters the block and scores immediately, so coming back to the app
-        // shows a current curve rather than waiting out an interval.
-        stressLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                // A null is "nothing to say about stress right now" (no device to read), which the
-                // producer documents as keep-what-you-had rather than "today scored nothing". Holding
-                // the last curve matters more here than for a single pass: blanking the card on one bad
-                // tick would be a visible flicker on a screen that is sitting open.
-                StressWidgetProducer.todayCurve(viewModel.repo, viewModel.activeStrapId)
-                    ?.let { stressCurve = it.points }
-                delay(StressWidgetProducer.RESCORE_INTERVAL_MS)
-            }
+    LaunchedEffect(needsStressCurve, days, viewModel.activeStrapId) {
+        stressCurve = if (needsStressCurve) {
+            StressWidgetProducer.todayCurve(viewModel.repo, viewModel.activeStrapId)?.points ?: emptyList()
+        } else {
+            emptyList()
         }
     }
-    // Turning the card's own destination into the callback that reaches it. The mapping itself lives
-    // on `HostedCard` so a test can assert it; this is only the wiring, which cannot be tested and does
-    // not need to be.
-    fun opener(card: HostedCard): (() -> Unit)? = when (val d = card.destination) {
-        HostedDestination.None -> null
-        HostedDestination.Sleep -> onOpenSleep
-        HostedDestination.Stress -> onOpenStress
-        is HostedDestination.Metric -> ({ onOpenMetric(d.key) })
-    }
-
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.sectionGap)) {
         cards.forEach { card ->
             val open = opener(card)
@@ -3913,10 +3859,6 @@ private fun HostedCardsSection(
             ) {
             when (card) {
                 HostedCard.STRESS_TODAY -> StressTodayCard(stressCurve)
-                // The Trends-origin trends. `resolveMetric` walks the `days` already in hand, so these
-                // need no model build and no gate, unlike the sleep and stress cards above.
-                HostedCard.TREND_HRV, HostedCard.TREND_RESTING_HR, HostedCard.TREND_EFFORT ->
-                    TrendHostCard(card, days, effortScale)
                 HostedCard.SLEEP_MARKS -> SleepMarkCard(
                     onMark = { type ->
                         val mark = SleepMark.now(type)
