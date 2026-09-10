@@ -280,7 +280,8 @@ extension WhoopStore {
             SELECT endTs, stagesJSON, userEdited FROM sleepSession WHERE deviceId = ? AND startTs = ?
             """, arguments: [deviceId, startTs]) else { return nil }
         return CachedSleepSession(startTs: startTs, endTs: row["endTs"], efficiency: nil, restingHr: nil,
-                                  avgHrv: nil, stagesJSON: row["stagesJSON"], userEdited: row["userEdited"])
+                                  avgHrv: nil, stagesJSON: row["stagesJSON"], userEdited: row["userEdited"],
+                                  deviceId: deviceId)
     }
 
     /// Hand-correct a sleep session's bed (onset) and/or wake (end) time. Sets `userEdited = 1` so the
