@@ -272,9 +272,9 @@ fun WorkoutStartSection(vm: AppViewModel, onAdd: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            MovaButton(
+            NoopButton(
                 text = uiString(R.string.l10n_workout_start_start_workout_d0f3f2cd),
-                kind = MovaButtonKind.Primary,
+                kind = NoopButtonKind.Primary,
                 onClick = { showSportPicker = true },
                 modifier = Modifier.weight(1f),
             )
