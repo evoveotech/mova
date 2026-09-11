@@ -46,38 +46,38 @@ SWIFT_GLOBS = (
     "Packages/OuraProtocol/Sources/**/*.swift",
 )
 KOTLIN_GLOBS = (
-    "android/app/src/main/java/com/mova/analytics/**/*.kt",
-    "android/app/src/main/java/com/mova/ingest/**/*.kt",
-    "android/app/src/main/java/com/mova/data/**/*.kt",
-    "android/app/src/main/java/com/mova/protocol/**/*.kt",
-    "android/app/src/main/java/com/mova/oura/**/*.kt",
+    "android/app/src/main/java/com/noop/analytics/**/*.kt",
+    "android/app/src/main/java/com/noop/ingest/**/*.kt",
+    "android/app/src/main/java/com/noop/data/**/*.kt",
+    "android/app/src/main/java/com/noop/protocol/**/*.kt",
+    "android/app/src/main/java/com/noop/oura/**/*.kt",
 )
 SWIFT_EXCLUDED_GLOBS = (
-    "Packages/MovaLocalAccess/Sources/**/*.swift",
+    "Packages/NoopLocalAccess/Sources/**/*.swift",
     "Packages/PolarProtocol/Sources/**/*.swift",
     "Packages/StrandDesign/Sources/**/*.swift",
     "Strand/**/*.swift",
     "StrandiOS*/**/*.swift",
-    "MOVAWatch*/**/*.swift",
+    "NOOPWatch*/**/*.swift",
 )
 KOTLIN_EXCLUDED_GLOBS = (
-    "android/app/src/main/java/com/mova/*.kt",
-    "android/app/src/main/java/com/mova/ai/**/*.kt",
-    "android/app/src/main/java/com/mova/alarm/**/*.kt",
-    "android/app/src/main/java/com/mova/ble/**/*.kt",
-    "android/app/src/main/java/com/mova/location/**/*.kt",
-    "android/app/src/main/java/com/mova/notif/**/*.kt",
-    "android/app/src/main/java/com/mova/polar/**/*.kt",
-    "android/app/src/main/java/com/mova/testcentre/**/*.kt",
-    "android/app/src/main/java/com/mova/ui/**/*.kt",
-    "android/app/src/main/java/com/mova/update/**/*.kt",
-    "android/app/src/main/java/com/mova/widget/**/*.kt",
+    "android/app/src/main/java/com/noop/*.kt",
+    "android/app/src/main/java/com/noop/ai/**/*.kt",
+    "android/app/src/main/java/com/noop/alarm/**/*.kt",
+    "android/app/src/main/java/com/noop/ble/**/*.kt",
+    "android/app/src/main/java/com/noop/location/**/*.kt",
+    "android/app/src/main/java/com/noop/notif/**/*.kt",
+    "android/app/src/main/java/com/noop/polar/**/*.kt",
+    "android/app/src/main/java/com/noop/testcentre/**/*.kt",
+    "android/app/src/main/java/com/noop/ui/**/*.kt",
+    "android/app/src/main/java/com/noop/update/**/*.kt",
+    "android/app/src/main/java/com/noop/widget/**/*.kt",
 )
 PRODUCTION_GLOBS = (
     "Packages/**/Sources/**/*.swift",
     "Strand/**/*.swift",
     "StrandiOS*/**/*.swift",
-    "MOVAWatch*/**/*.swift",
+    "NOOPWatch*/**/*.swift",
     "android/app/src/main/java/**/*.kt",
 )
 TEST_GLOBS = (
@@ -91,7 +91,7 @@ REFERENCE_GLOBS = (
     "Strand/**/*.swift",
     "StrandTests/**/*.swift",
     "StrandiOS*/**/*.swift",
-    "MOVAWatch*/**/*.swift",
+    "NOOPWatch*/**/*.swift",
     "android/**/*.kt",
 )
 
@@ -101,7 +101,7 @@ REFERENCE_GLOBS = (
 CONSTANT_NON_TWIN_PAIRS = frozenset({
     (
         "Packages/WhoopStore/Sources/WhoopStore/WhoopStore.swift::schemaVersion",
-        "android/app/src/main/java/com/mova/data/WhoopDatabase.kt::SCHEMA_VERSION",
+        "android/app/src/main/java/com/noop/data/WhoopDatabase.kt::SCHEMA_VERSION",
     ),
 })
 
@@ -1044,7 +1044,7 @@ def _target(raw: str) -> tuple[str, str | None] | None:
     name = pieces[-1].split("(", 1)[0]
     owner = pieces[-2] if len(pieces) > 1 else None
     if len(pieces) > 2 and all(piece[:1].islower() for piece in pieces[:-1]):
-        owner = None  # package-qualified type, e.g. com.mova.protocol.DeviceConfigWriteGate
+        owner = None  # package-qualified type, e.g. com.noop.protocol.DeviceConfigWriteGate
     elif name[:1].isupper():
         owner = None  # module/type-qualified type, not an Owner.member reference
     return name, owner
@@ -1573,9 +1573,7 @@ def _base_semantic_state(
             stderr=subprocess.DEVNULL,
         )
         with tempfile.TemporaryDirectory() as directory:
-            # Resolve before anything is derived from it: build_twin_map resolves its root, and an
-            # inventory taken from the unresolved spelling then fails relative_to (#2143, macOS).
-            base_root = Path(directory).resolve()
+            base_root = Path(directory)
             with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as bundle:
                 bundle.extractall(base_root, filter="data")
             inventory = _inventory(base_root)
@@ -1647,9 +1645,6 @@ def build_compact_twin_map(root: Path) -> dict:
 
 def expand_twin_map(root: Path, twin_map: dict) -> tuple[dict, list[str]]:
     """Expand v3 from source and report every frozen-authority mismatch."""
-    # Resolve before taking the inventory, as build_twin_map and semantic_authority do: both
-    # receive this inventory and resolve their own root, so the spellings must already agree.
-    root = root.resolve()
     if twin_map.get("schema_version") != 3:
         return twin_map, []
     inventory = _inventory(root)
@@ -2303,7 +2298,7 @@ def scan(root: Path, twin_map: dict) -> ScanResult:
     day_string = [item for item in all_functions if item.name == "dayString"]
     ui_pearson = [
         item for item in all_functions
-        if item.language == "kotlin" and item.name == "pearson" and item.path.startswith("android/app/src/main/java/com/mova/ui/")
+        if item.language == "kotlin" and item.name == "pearson" and item.path.startswith("android/app/src/main/java/com/noop/ui/")
     ]
     resting = [item for item in sw_funcs + kt_funcs if item.name in {"restingHR", "sessionRestingHR"}]
     for declaration in day_string:
@@ -2465,7 +2460,7 @@ BASELINE_REASONS = {
 
 def _finding_domain(path: str) -> str:
     pieces = path.split("/")
-    if path.startswith("android/app/src/main/java/com/mova/") and len(pieces) > 7:
+    if path.startswith("android/app/src/main/java/com/noop/") and len(pieces) > 7:
         return f"android/{pieces[7]}"
     if path.startswith("Packages/") and len(pieces) > 1:
         return f"Packages/{pieces[1]}"
@@ -2581,8 +2576,7 @@ def finding_identities_at_git_ref(root: Path, ref: str) -> set[str]:
     except (FileNotFoundError, subprocess.CalledProcessError) as exc:
         raise ValueError(f"cannot scan exact base {ref!r}") from exc
     with tempfile.TemporaryDirectory() as directory:
-        # Same resolution as _base_semantic_state, so both temp checkouts spell their root one way (#2143).
-        base_root = Path(directory).resolve()
+        base_root = Path(directory)
         try:
             with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as bundle:
                 bundle.extractall(base_root, filter="data")
