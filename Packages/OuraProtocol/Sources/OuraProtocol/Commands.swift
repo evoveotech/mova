@@ -177,7 +177,7 @@ public enum OuraCommands {
         OuraCommand(label: "feature_status_\(String(feature, radix: 16))", bytes: [0x2F, 0x02, 0x20, feature])
     }
 
-    /// Write a feature's MODE: `2f 03 22 <id> <mode>`. UNVALIDATED on MOVA's own hardware — see
+    /// Write a feature's MODE: `2f 03 22 <id> <mode>`. UNVALIDATED on NOOP's own hardware — see
     /// OURA_PROTOCOL.md s7.5: [open_oura-feat] reports this write bypassing the account gate for
     /// several features on a consumer ring, tested there only with mode=0x01 (automatic); mode=0x00
     /// ("off") always reverts. Gated to Test Centre / explicit user action only — nothing in
