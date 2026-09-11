@@ -802,7 +802,7 @@ private fun ConsoleHeader(
     activeIsWhoop: Boolean,
     ouraBatteryPct: Int?,
 ) {
-    MovaCard(padding = 14.dp) {
+    NoopCard(padding = 14.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Badges row — pill + connection-mode badge + a live SYNCING badge during an offload.
             val (label, tone) = when {

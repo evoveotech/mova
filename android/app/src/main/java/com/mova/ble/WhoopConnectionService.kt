@@ -30,6 +30,7 @@ import com.noop.location.GpsSession
 import com.noop.location.LocationTracker
 import com.noop.notif.BatteryAlertNotifier
 import com.noop.notif.IllnessAlertNotifier
+import com.noop.ui.LiveConsoleReadout
 import com.noop.ui.NoopPrefs
 import com.noop.ui.appLaunchIntent
 import com.noop.widget.StressWidgetProducer
@@ -511,7 +512,7 @@ class WhoopConnectionService : Service() {
                             batteryPct = LiveConsoleReadout.batteryPercent(
                                 activeIsWhoop = ble.activeDeviceIsWhoop,
                                 whoopPct = state.batteryPct,
-                                ringPct = (application as MovaApplication)
+                                ringPct = (application as NoopApplication)
                                     .sourceCoordinator.ouraBatteryPct.value,
                             ),
                             connected = state.connected,

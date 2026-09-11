@@ -59,18 +59,6 @@ struct LiveView: View {
         )
     }
 
-    /// Whether the ACTIVE registry device is an Oura ring (#2305) — the ring-only affordances below.
-    private var activeIsOura: Bool {
-        LiveConsoleReadout.activeIsOura(
-            devices: model.deviceRegistry?.devices ?? [],
-            activeId: model.deviceRegistry?.activeDeviceId,
-        )
-    }
-
-    /// The live ring's link phase, mirrored off the Oura source (#2305). Meaningful only under
-    /// `activeIsOura`; `.disconnected` otherwise.
-    private var ringPhase: OuraLiveSource.LinkPhase { model.ouraLinkPhase }
-
     /// A trusted WHOOP link, for the console readouts and the bond-only controls.
     ///
     /// Gated on the active device actually BEING a WHOOP (#2075). `LiveState` is one object that every
@@ -301,15 +289,15 @@ struct LiveView: View {
     private var bodyConsole: some View {
         card {
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: MovaMetrics.space6) {
-                    LiveHeartReadout(activeIsWhoop: activeIsWhoop, activeIsOura: activeIsOura, hrMax: model.profile.hrMax)
+                HStack(alignment: .center, spacing: NoopMetrics.space6) {
+                    LiveHeartReadout(activeIsWhoop: activeIsWhoop, hrMax: model.profile.hrMax)
                         .frame(minWidth: 260, maxWidth: 340)
                     Divider().overlay(StrandPalette.hairline)
                     LivePhysiology(activeIsWhoop: activeIsWhoop)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 VStack(alignment: .leading, spacing: 18) {
-                    LiveHeartReadout(activeIsWhoop: activeIsWhoop, activeIsOura: activeIsOura, hrMax: model.profile.hrMax)
+                    LiveHeartReadout(activeIsWhoop: activeIsWhoop, hrMax: model.profile.hrMax)
                     Divider().overlay(StrandPalette.hairline)
                     LivePhysiology(activeIsWhoop: activeIsWhoop)
                 }
@@ -866,8 +854,6 @@ private struct LiveHeaderStats: View {
 private struct LiveHeartReadout: View {
     /// Resolved by the parent (#2075); this leaf does not re-derive it.
     let activeIsWhoop: Bool
-    /// Resolved by the parent (#2305), same reason.
-    let activeIsOura: Bool
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var live: LiveState
     let hrMax: Int

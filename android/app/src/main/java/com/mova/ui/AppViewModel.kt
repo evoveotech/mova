@@ -197,7 +197,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val activeIsWhoop: StateFlow<Boolean> = _activeIsWhoop.asStateFlow()
 
     /** The active Oura ring's own charge, for the Live Console (#2075). Mirrors [ouraWearState]. */
-    val ouraBatteryPct: StateFlow<Int?> get() = movaApp.sourceCoordinator.ouraBatteryPct
+    val ouraBatteryPct: StateFlow<Int?> get() = noopApp.sourceCoordinator.ouraBatteryPct
 
     /** WHOOP-style day streak (#569): consecutive local days that carry a Charge score, computed on
      *  device from the merged daily metrics. A day "qualifies" when its [com.mova.data.DailyMetric] has a
@@ -1076,7 +1076,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                             batteryPct = LiveConsoleReadout.batteryPercent(
                                 activeIsWhoop = ble.activeDeviceIsWhoop,
                                 whoopPct = live.batteryPct,
-                                ringPct = movaApp.sourceCoordinator.ouraBatteryPct.value,
+                                ringPct = noopApp.sourceCoordinator.ouraBatteryPct.value,
                             ),
                             connected = live.connected,
                             stressSeries = stressCurve?.points ?: emptyList(),
