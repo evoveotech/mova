@@ -95,10 +95,10 @@ object DataBackup {
     }
 
     /**
-     * Re-read the JUST-WRITTEN `.movabak` at [uri] and say what it looks like.
+     * Re-read the JUST-WRITTEN `.noopbak` at [uri] and say what it looks like.
      *
      * #1014 (write-side): a torn write, a truncated ZIP or a half-flushed SAF document on a full disk or
-     * a flaky provider, otherwise leaves a `.movabak` that silently "restores" into an empty store, and
+     * a flaky provider, otherwise leaves a `.noopbak` that silently "restores" into an empty store, and
      * is caught only by the import-side quick_check much later, when the original may be long gone. Fail
      * HERE at write time instead. Twin of the Apple `writtenBackupIsIntact`.
      *
@@ -174,7 +174,7 @@ object DataBackup {
     }
 
     /**
-     * Whether a `.movabak` stream carries a DB entry that begins with the SQLite magic header.
+     * Whether a `.noopbak` stream carries a DB entry that begins with the SQLite magic header.
      *
      * Stream-shaped so it can be driven from a plain JVM test without a Context: the Uri-taking
      * [isWrittenBackupIntact] is the thin wrapper over it.
@@ -315,7 +315,7 @@ object DataBackup {
             }
         }
         // #1014 (write-side): the SOURCE was verified before archiving, but the PRODUCED file can still
-        // be torn by a full disk, a dying card, or a provider that drops the tail, and such a .movabak
+        // be torn by a full disk, a dying card, or a provider that drops the tail, and such a .noopbak
         // "restores" into an empty store, caught only by the import-side quick_check much later, when
         // the original may be long gone. So check what was just written, here, while it can still be
         // called a failed export rather than a bad backup.

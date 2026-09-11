@@ -182,11 +182,11 @@ enum DataBackup {
     /// anything shorter cannot be a database whatever else it looks like.
     static let minimumBackupEntryBytes: UInt32 = 100
 
-    /// Whether the `.movabak` at `url` is a COMPLETE archive carrying a plausible database entry.
+    /// Whether the `.noopbak` at `url` is a COMPLETE archive carrying a plausible database entry.
     ///
     /// #1014 (write-side): the SOURCE is verified before archiving, but the PRODUCED file can still be
     /// torn by a full disk, a dying filesystem, or a cloud client that drops the tail mid-write, and such
-    /// a truncated `.movabak` otherwise "restores" into an empty store, caught only by the import-side
+    /// a truncated `.noopbak` otherwise "restores" into an empty store, caught only by the import-side
     /// quick_check much later, when the original may be long gone.
     ///
     /// Opening an `Archive` for reading parses the CENTRAL DIRECTORY, which lives at the end of a ZIP, so
@@ -204,7 +204,7 @@ enum DataBackup {
     /// failure destroy a backup that was perfectly good. Twin of the Android `BackupWriteVerdict`.
     enum BackupWriteVerdict: Equatable { case intact, torn, unverifiable }
 
-    /// Re-read the `.movabak` just written to `url` and say what it looks like.
+    /// Re-read the `.noopbak` just written to `url` and say what it looks like.
     ///
     /// Unreadable is its own answer rather than a bad one: it says nothing about the CONTENT, and the
     /// caller's response to `torn` is destructive. Past that gate a file that will not open as an
