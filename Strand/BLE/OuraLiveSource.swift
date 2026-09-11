@@ -149,19 +149,6 @@ public final class OuraLiveSource: NSObject, ObservableObject {
         (8...24).contains(s.count) && s.allSatisfy { $0.isLetter || $0.isNumber }
     }
 
-    /// What the product-info reply log line (below) may show (#2092): a serial page identifies the
-    /// ring's owner, so only its SHAPE is logged, via `OuraSerialIdentity.logSafe` — the same 3-character
-    /// prefix `WhoopSerialIdentity.logSafe` uses for a WHOOP serial (#1303). A hardware-generation page
-    /// ("BLB_03", never `isPlausibleSerial`) identifies no one and is still logged in full; either way a
-    /// masked value still confirms the decode happened, which is all this line exists to do. Masks BOTH
-    /// halves — logging a masked `ascii` beside the unmasked `hex` would still leak the serial encoded.
-    /// `nonisolated static` and free of the log call itself, so it is testable without CoreBluetooth.
-    nonisolated static func logSafeProductInfo(hex: String, ascii: String,
-                                               decoded: String?) -> (hex: String, ascii: String) {
-        guard let decoded, isPlausibleSerial(decoded) else { return (hex, ascii) }
-        return ("<serial>", OuraSerialIdentity.logSafe(serial: decoded))
-    }
-
     /// Re-encode outer frames for the raw diagnostics sidecar, dropping `productInfoResponseOps` —
     /// a GetProductInfo reply's body IS the ring's serial/hardware string in plain ASCII, and the
     /// sidecar's redaction pass only ever masks the JSON envelope's `deviceId`, never bytes inside a
@@ -2871,7 +2858,6 @@ extension OuraLiveSource: @preconcurrency CBPeripheralDelegate {
                 if !dumpBytes.isEmpty {
                     rawDump?.record(bytes: dumpBytes)
                 }
-                observeUserInfoRecords(in: tlvBytes)
                 ingestHistory(driver.ingest(notification: tlvBytes, reassembler: reassembler))
             }
             return
@@ -2884,7 +2870,6 @@ extension OuraLiveSource: @preconcurrency CBPeripheralDelegate {
         if !dumpBytes.isEmpty {
             rawDump?.record(bytes: dumpBytes)
         }
-        observeUserInfoRecords(in: bytes)
         ingestHistory(driver.ingest(notification: bytes, reassembler: reassembler))
     }
 
