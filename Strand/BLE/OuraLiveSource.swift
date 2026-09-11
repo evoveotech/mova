@@ -167,19 +167,6 @@ public final class OuraLiveSource: NSObject, ObservableObject {
         (8...24).contains(s.count) && s.allSatisfy { $0.isLetter || $0.isNumber }
     }
 
-    /// What the product-info reply log line (below) may show (#2092): a serial page identifies the
-    /// ring's owner, so only its SHAPE is logged, via `OuraSerialIdentity.logSafe` — the same 3-character
-    /// prefix `WhoopSerialIdentity.logSafe` uses for a WHOOP serial (#1303). A hardware-generation page
-    /// ("BLB_03", never `isPlausibleSerial`) identifies no one and is still logged in full; either way a
-    /// masked value still confirms the decode happened, which is all this line exists to do. Masks BOTH
-    /// halves — logging a masked `ascii` beside the unmasked `hex` would still leak the serial encoded.
-    /// `nonisolated static` and free of the log call itself, so it is testable without CoreBluetooth.
-    nonisolated static func logSafeProductInfo(hex: String, ascii: String,
-                                               decoded: String?) -> (hex: String, ascii: String) {
-        guard let decoded, isPlausibleSerial(decoded) else { return (hex, ascii) }
-        return ("<serial>", OuraSerialIdentity.logSafe(serial: decoded))
-    }
-
     /// Re-encode outer frames for the raw diagnostics sidecar, dropping `productInfoResponseOps` —
     /// a GetProductInfo reply's body IS the ring's serial/hardware string in plain ASCII, and the
     /// sidecar's redaction pass only ever masks the JSON envelope's `deviceId`, never bytes inside a
@@ -187,7 +174,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
     /// 16-digit identifier this way, unredacted, into a public issue. Never touches decode: only what
     /// `rawDump?.record` sees changes.
     ///
-    /// `tail` (PR #2090 review, legacy): `frames` only covers what `OuraFraming.parseOuterFrames` fully
+    /// `tail` (PR #2090 review, ryanbr): `frames` only covers what `OuraFraming.parseOuterFrames` fully
     /// consumed — it silently drops an incomplete trailing frame (`guard i + total <= bytes.count else {
     /// break }`), which is ORDINARY, not rare: the Reassembler exists precisely because notifications
     /// split mid-frame. A caller reconstructing the sidecar from `frames` alone therefore loses that
@@ -206,7 +193,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
     /// itself, rather than duplicating that arithmetic at the call site. Kept CoreBluetooth-free and
     /// `nonisolated static` so it is testable directly, the same as `rawDumpBytes`.
     ///
-    /// CORRECTION (PR #2090 review, legacy, self-caught 6 minutes after suggesting the tail in the first
+    /// CORRECTION (PR #2090 review, ryanbr, self-caught 6 minutes after suggesting the tail in the first
     /// place): appending the tail unconditionally would put the serial BACK. When the frame split across
     /// notifications is itself a GetProductInfo reply, `parseOuterFrames` stops right at it, so the
     /// unconsumed remainder starts with `0x19` and continues straight into the ASCII serial - exactly
@@ -3313,7 +3300,6 @@ extension OuraLiveSource: @preconcurrency CBPeripheralDelegate {
                 if !dumpBytes.isEmpty {
                     rawDump?.record(bytes: dumpBytes)
                 }
-                observeUserInfoRecords(in: tlvBytes)
                 ingestHistory(driver.ingest(notification: tlvBytes, reassembler: reassembler))
             }
             return
@@ -3326,7 +3312,6 @@ extension OuraLiveSource: @preconcurrency CBPeripheralDelegate {
         if !dumpBytes.isEmpty {
             rawDump?.record(bytes: dumpBytes)
         }
-        observeUserInfoRecords(in: bytes)
         ingestHistory(driver.ingest(notification: bytes, reassembler: reassembler))
     }
 
