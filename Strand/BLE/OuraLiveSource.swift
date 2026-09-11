@@ -1645,7 +1645,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
         let cmd = OuraCommands.setFeatureMode(feature, mode: mode)
         let frameHex = cmd.bytes.map { String(format: "%02x", $0) }.joined()
         log("Oura: feature-mode WRITE feature=0x\(String(feature, radix: 16)) mode=\(mode) frame=\(frameHex)"
-            + " - EXPERIMENT, unvalidated on MOVA hardware (OURA_PROTOCOL.md s7.5)")
+            + " - EXPERIMENT, unvalidated on NOOP hardware (OURA_PROTOCOL.md s7.5)")
         loggedFeatureStatuses.remove(Int(feature))
         if mode == 0x00 {
             manuallyDisabledFeatures.insert(Int(feature))
@@ -2871,6 +2871,7 @@ extension OuraLiveSource: @preconcurrency CBPeripheralDelegate {
                 if !dumpBytes.isEmpty {
                     rawDump?.record(bytes: dumpBytes)
                 }
+                observeUserInfoRecords(in: tlvBytes)
                 ingestHistory(driver.ingest(notification: tlvBytes, reassembler: reassembler))
             }
             return
@@ -2883,6 +2884,7 @@ extension OuraLiveSource: @preconcurrency CBPeripheralDelegate {
         if !dumpBytes.isEmpty {
             rawDump?.record(bytes: dumpBytes)
         }
+        observeUserInfoRecords(in: bytes)
         ingestHistory(driver.ingest(notification: bytes, reassembler: reassembler))
     }
 
