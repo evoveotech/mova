@@ -128,8 +128,8 @@ class PiiRedactionTest {
     }
 
     @Test fun keepsTheComputedSiblingMarkerForOuraToo() {
-        assertEquals("Days: oura-2H3…-mova=25",
-                     redactStrapLogPii("Days: oura-2H3B2405003655-mova=25"))
+        assertEquals("Days: oura-2H3…-noop=25",
+                     redactStrapLogPii("Days: oura-2H3B2405003655-noop=25"))
     }
 
     /** An all-digit serial (this repo's own #2075/#2090 evidence) must mask the same as an alphanumeric

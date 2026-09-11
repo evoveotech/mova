@@ -2270,15 +2270,15 @@ class OuraLiveSource(
             s.length in 8..24 && s.all { it.isLetterOrDigit() }
 
         /** What the product-info reply log line (below) may show (#2092): a serial page identifies the
-         *  ring's owner, so only its SHAPE is logged, via [com.mova.data.OuraSerialIdentity.logSafe] -
-         *  the same 3-character prefix [com.mova.data.WhoopSerialIdentity.logSafe] uses for a WHOOP
+         *  ring's owner, so only its SHAPE is logged, via [com.noop.data.OuraSerialIdentity.logSafe] -
+         *  the same 3-character prefix [com.noop.data.WhoopSerialIdentity.logSafe] uses for a WHOOP
          *  serial (#1303). A hardware-generation page ("BLB_03", never [isPlausibleSerial]) identifies no
          *  one and is still logged in full; either way a masked value still confirms the decode happened,
          *  which is all this line exists to do. Masks BOTH halves - logging a masked ascii beside the
          *  unmasked hex would still leak the serial encoded. Twin of Swift's `logSafeProductInfo`. */
         internal fun logSafeProductInfo(hex: String, ascii: String, decoded: String?): Pair<String, String> {
             if (decoded == null || !isPlausibleSerial(decoded)) return hex to ascii
-            return "<serial>" to com.mova.data.OuraSerialIdentity.logSafe(decoded)
+            return "<serial>" to com.noop.data.OuraSerialIdentity.logSafe(decoded)
         }
         private const val SET_AUTH_KEY_OK = 0x00
 

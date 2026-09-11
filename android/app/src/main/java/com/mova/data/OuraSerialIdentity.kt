@@ -1,4 +1,4 @@
-package com.mova.data
+package com.noop.data
 
 /**
  * What may be written to a SHAREABLE strap log for an Oura ring's serial (#2092). Byte-parity twin of

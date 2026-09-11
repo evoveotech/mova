@@ -65,10 +65,10 @@ final class HeaderRedactionTests: XCTestCase {
         XCTAssertTrue(safe.contains("oura-2H3…"), "three-character prefix should remain: \(safe)")
     }
 
-    /// The `-mova` computed-sibling suffix is brand-agnostic (`DeviceRegistryStore.computedSuffix`), so
+    /// The `-noop` computed-sibling suffix is brand-agnostic (`DeviceRegistryStore.computedSuffix`), so
     /// it must survive the Oura mask exactly as it does the WHOOP one.
     func testTheComputedSiblingMarkerSurvivesForOuraToo() {
-        XCTAssertEqual(LiveState.redactPii("Days: oura-2H3B2405003655-mova=25"), "Days: oura-2H3…-mova=25")
+        XCTAssertEqual(LiveState.redactPii("Days: oura-2H3B2405003655-noop=25"), "Days: oura-2H3…-noop=25")
     }
 
     /// An all-digit serial (this repo's own #2075/#2090 evidence: "2038082631034041") must mask the same
