@@ -42,30 +42,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mova.BuildConfig
-import com.mova.analytics.Baselines
-import com.mova.analytics.BatteryEstimator
-import com.mova.analytics.HRVReadiness
-import com.mova.analytics.ReadinessTier
-import com.mova.ble.LiveState
-import com.mova.ble.PuffinExperiment
-import com.mova.ble.WhoopBleClient
-import com.mova.ble.WhoopModel
-import com.mova.data.DailyMetric
-import com.mova.data.GravitySample
-import com.mova.data.HrSample
-import com.mova.polar.PolarModel
-import com.mova.testcentre.CaptureAccumulator
-import com.mova.testcentre.CaptureKind
-import com.mova.testcentre.DisplayPerformanceMonitor
-import com.mova.testcentre.ReportReviewGate
-import com.mova.testcentre.TestBundleAssembler
-import com.mova.testcentre.TestCentre
-import com.mova.testcentre.TestCentreLayout
-import com.mova.testcentre.TestDomain
-import com.mova.testcentre.TestMode
-import com.mova.testcentre.TestModeRegistry
-import com.mova.testcentre.TestReportFlow
+import com.noop.BuildConfig
+import com.noop.analytics.Baselines
+import com.noop.analytics.BatteryEstimator
+import com.noop.analytics.HRVReadiness
+import com.noop.analytics.ReadinessTier
+import com.noop.ble.LiveState
+import com.noop.ble.PuffinExperiment
+import com.noop.ble.WhoopBleClient
+import com.noop.ble.WhoopModel
+import com.noop.data.DailyMetric
+import com.noop.data.GravitySample
+import com.noop.data.HrSample
+import com.noop.polar.PolarModel
+import com.noop.testcentre.CaptureAccumulator
+import com.noop.testcentre.CaptureKind
+import com.noop.testcentre.DisplayPerformanceMonitor
+import com.noop.testcentre.ReportReviewGate
+import com.noop.testcentre.TestBundleAssembler
+import com.noop.testcentre.TestCentre
+import com.noop.testcentre.TestCentreLayout
+import com.noop.testcentre.TestDomain
+import com.noop.testcentre.TestMode
+import com.noop.testcentre.TestModeRegistry
+import com.noop.testcentre.TestReportFlow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
@@ -590,7 +590,7 @@ private fun TestModeRow(
             // opens, whose own copy already reads "Nothing leaves this phone until you tap Share".
             // Reuses the Share string this screen already carries, so no new copy and no new locales.
             TextButton(onClick = onReport) {
-                Text(uiString(R.string.l10n_test_centre_screen_share_09ca55ca), color = Palette.accent, style = MovaType.body)
+                Text(uiString(R.string.l10n_test_centre_screen_share_09ca55ca), color = Palette.accent, style = NoopType.body)
             }
         }
     }

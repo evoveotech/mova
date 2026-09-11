@@ -22,8 +22,8 @@ class TestReportFlowTest {
 
     @Test
     fun attachToastNamesTheSavedFileAndHasNoEmDash() {
-        val toast = TestReportFlow.Plan.attachToast("mova-sleep-android-v7.3.0-260626-0712.zip")
-        assertTrue(toast.contains("mova-sleep-android-v7.3.0-260626-0712.zip"))
+        val toast = TestReportFlow.Plan.attachToast("noop-sleep-android-v7.3.0-260626-0712.zip")
+        assertTrue(toast.contains("noop-sleep-android-v7.3.0-260626-0712.zip"))
         assertTrue(toast.contains("Attach"))
         assertFalse(toast.contains("\u2014"))
         // The flow no longer opens a GitHub issue composer, so the toast must not walk the user through
