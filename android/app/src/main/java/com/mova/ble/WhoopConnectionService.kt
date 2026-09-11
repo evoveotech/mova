@@ -17,25 +17,24 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import com.mova.MovaApplication
-import com.mova.R
-import com.mova.alarm.SleepWindowWatcher
-import com.mova.alarm.SmartAlarmScheduler
-import com.mova.alarm.SmartAlarmStore
-import com.mova.analytics.BatteryEstimator
-import com.mova.analytics.IllnessWatch
-import com.mova.analytics.RestScorer
-import com.mova.data.DailyMetric
-import com.mova.location.GpsSession
-import com.mova.location.LocationTracker
-import com.mova.notif.BatteryAlertNotifier
-import com.mova.notif.IllnessAlertNotifier
-import com.mova.ui.LiveConsoleReadout
-import com.mova.ui.MovaPrefs
-import com.mova.ui.appLaunchIntent
-import com.mova.widget.StressWidgetProducer
-import com.mova.widget.WidgetSnapshot
-import com.mova.widget.WidgetSnapshotStore
+import com.noop.NoopApplication
+import com.noop.R
+import com.noop.alarm.SleepWindowWatcher
+import com.noop.alarm.SmartAlarmScheduler
+import com.noop.alarm.SmartAlarmStore
+import com.noop.analytics.BatteryEstimator
+import com.noop.analytics.IllnessWatch
+import com.noop.analytics.RestScorer
+import com.noop.data.DailyMetric
+import com.noop.location.GpsSession
+import com.noop.location.LocationTracker
+import com.noop.notif.BatteryAlertNotifier
+import com.noop.notif.IllnessAlertNotifier
+import com.noop.ui.NoopPrefs
+import com.noop.ui.appLaunchIntent
+import com.noop.widget.StressWidgetProducer
+import com.noop.widget.WidgetSnapshot
+import com.noop.widget.WidgetSnapshotStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -476,52 +475,21 @@ class WhoopConnectionService : Service() {
                             nowMs, lastStressScoreAtMs, STRESS_RESCORE_INTERVAL_MS,
                         )
                     ) {
-                        // Stamped BEFORE the placement check and the read, then CORRECTED once the
-                        // outcome is known. Stamping inside the placement branch would leave the gate
-                        // permanently open for anyone WITHOUT the widget, so `hasStressWidget` — which
-                        // crosses into GlanceAppWidgetManager — would run on every emission of a
-                        // collector driven by live heart rate; and a failing pass must not retry on the
-                        // very next sample. Both still hold.
-                        //
-                        // #2120: what did NOT hold is spending the whole interval on an attempt that
-                        // produced nothing. The placement check used to arrive here as a plain Boolean
-                        // that had already collapsed its own failure into `false`, so one Glance hiccup
-                        // read as "no widget" and the curve was skipped; `todayCurve` returns null on a
-                        // blank device id or a caught failure. Either left a placed widget blank for
-                        // fifteen minutes, and the wearer fixed it by opening the app. This now reads
-                        // the placement as a TRI-STATE and rewinds the stamp to a short retry floor for
-                        // both of those, while a settled "no widget" still keeps the full interval.
+                        // Stamped as soon as the interval elapses, BEFORE both the placement check and
+                        // the read. Two reasons, and the first is the one that bites: stamping inside
+                        // the placement branch would leave the gate permanently open for anyone WITHOUT
+                        // the widget, so `hasStressWidget` — which crosses into GlanceAppWidgetManager —
+                        // would run on every emission of a collector driven by live heart rate. The
+                        // second is that a slow or failing pass must not become a retry loop that reads
+                        // the day again on the very next sample.
                         lastStressScoreAtMs = nowMs
-                        // Tri-state: null means the widget host did not answer, which is NOT the same
-                        // as a settled "no widget" and must not spend the interval like one.
-                        val widgetPlaced =
-                            WidgetSnapshotStore.stressWidgetPlacement(this@WhoopConnectionService)
-                        // `!= false` rather than `== true`: an UNANSWERED placement check scores anyway.
-                        // Skipping on unknown meant a device whose Glance check fails persistently never
-                        // scored at all, it just failed faster, and the widget the wearer is looking at
-                        // stayed blank. Pushing a curve nobody displays is harmless, it is stored and
-                        // unread; withholding one from a widget that IS placed is the reported bug.
-                        val curve = if (widgetPlaced != false) {
+                        if (WidgetSnapshotStore.hasStressWidget(this@WhoopConnectionService)) {
                             StressWidgetProducer.todayCurve(
-                                repo, (application as MovaApplication).activeDeviceId,
+                                repo, (application as NoopApplication).activeDeviceId,
                             )
                         } else {
                             null
                         }
-                        lastStressScoreAtMs = StressWidgetProducer.stampAfterAttempt(
-                            nowMs = nowMs,
-                            producedCurve = curve != null,
-                            widgetPlaced = widgetPlaced,
-                            intervalMs = STRESS_RESCORE_INTERVAL_MS,
-                        )
-                        // Published so the periodic worker can see it (#2185). Without this the two
-                        // rescore on the same cadence with no knowledge of each other, and an install
-                        // with background connection on pays two full passes a quarter hour for one
-                        // curve. The stamp is the one the memo logic already computed.
-                        WidgetSnapshotStore.noteStressScored(
-                            this@WhoopConnectionService, lastStressScoreAtMs,
-                        )
-                        curve
                     } else {
                         null
                     }
@@ -849,9 +817,9 @@ class WhoopConnectionService : Service() {
         /** How often this service rescores the widget's stress curve. Matched to the curve's own
          *  half-hour resolution and to the in-app analytics cadence, not to the live HR stream that
          *  drives the collector it sits in. */
-        private val STRESS_RESCORE_INTERVAL_MS = StressWidgetProducer.RESCORE_INTERVAL_MS
+        private const val STRESS_RESCORE_INTERVAL_MS = 15L * 60L * 1000L
 
-        private const val CHANNEL_ID = "mova_strap_connection"
+        private const val CHANNEL_ID = "noop_strap_connection"
         private const val NOTIF_ID = 4201
         const val ACTION_STOP = "com.mova.ble.action.STOP_CONNECTION"
 
