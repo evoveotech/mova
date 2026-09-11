@@ -975,7 +975,6 @@ final class IntelligenceEngine: ObservableObject {
         // #2073: recorded, because a dropped cache leaves no entry to compare and the miss tally would
         // otherwise stay silent on the very case it exists to explain.
         var dayCacheConfigDropped = false
-        var dayCacheConfigMoved = ""
         if dayCacheConfigSig != dayScanCacheConfigSig {
             dayCacheConfigMoved = Self.changedConfigField(previous: dayScanCacheConfigSig,
                                                           current: dayCacheConfigSig)
@@ -1015,7 +1014,7 @@ final class IntelligenceEngine: ObservableObject {
             var dayCacheMissBy: [String: Int] = [:]
             // #2073: a cache dropped wholesale leaves NO entry to compare, so without this the tally would
             // stay silent and the line would read reused=0/21 with nothing saying why.
-            if dayCacheConfigDropped { dayCacheMissBy["configDropped(\(dayCacheConfigMoved))"] = 1 }
+            if dayCacheConfigDropped { dayCacheMissBy["configDropped"] = 1 }
             // #1538: per-phase cost tally. `prep` brackets the nine windowed store reads plus the
             // session matching that sits between them and `analyzeDay`; `score` brackets `analyzeDay`
             // itself. Emitted once per pass beside the reuse line.
