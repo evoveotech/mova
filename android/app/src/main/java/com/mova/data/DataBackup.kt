@@ -260,7 +260,7 @@ object DataBackup {
         // connection (WAL allows concurrent readers). Twin of the Apple writeVerifiedBackupZip.
         sqliteQuickCheckFailure(dbFile)?.let { complaint ->
             throw IOException(
-                "Couldn't export: the MOVA database failed its integrity check, so a backup of it " +
+                "Couldn't export: the NOOP database failed its integrity check, so a backup of it " +
                     "would not restore. Export the WHOOP-format CSV instead to save what's still " +
                     "readable. (SQLite: ${readableComplaint(complaint)})"
             )

@@ -1513,7 +1513,7 @@ fun BackupFailureDialog(message: String, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
-        text = { Text(message, style = MovaType.subhead, color = Palette.textSecondary) },
+        text = { Text(message, style = NoopType.subhead, color = Palette.textSecondary) },
         confirmButton = {
             TextButton(onClick = onDismiss) {
                 Text(uiString(R.string.l10n_components_close_bbfa773e), color = Palette.accent)
@@ -1522,7 +1522,7 @@ fun BackupFailureDialog(message: String, onDismiss: () -> Unit) {
         dismissButton = {
             TextButton(onClick = {
                 val clip = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                clip?.setPrimaryClip(ClipData.newPlainText("MOVA backup error", message))
+                clip?.setPrimaryClip(ClipData.newPlainText("NOOP backup error", message))
                 // Dismiss on copy. Android 13+ shows its own clipboard confirmation, but minSdk here is
                 // 26, and on everything below that a Copy that left the dialog sitting there gave no
                 // sign it had done anything. Dialog buttons conventionally dismiss anyway.
