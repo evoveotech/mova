@@ -1407,51 +1407,29 @@ fun TodayScreen(
                 onOpenDevices = onOpenDevices,
             )
             // WORDMARK (iOS LiquidWordmark parity): a subtle centred "N O O P" @ ~50% opacity, with a
-            // tap easter egg. Shares its row with the Arrange affordance — wordmark centred, Arrange
-            // aligned to the trailing edge — so neither needs its own empty band.
-            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                LiquidWordmark()
-                // One consistent customization affordance for section order and visibility.
-                //
-                // #2008: reported as "not visible". It was not hidden, it was unreadable as a control:
-                // #486 folded it out of its own pinned row onto the wordmark row, and it kept the
-                // TERTIARY text colour, so the one affordance for rearranging Today sat at the dimmest
-                // tier in the palette beside a decorative 50%-opacity wordmark. Nothing said "button".
-                //
-                // The compact row #486 wanted is kept. What changes is that it now reads as a control:
-                // secondary text on a frosted pill, which is the idiom the rest of Today uses for a
-                // tappable surface. iOS has never had this problem, its twin is a proper header button
-                // (`nativeLiquidGlassHeaderButton`) at a fixed control size.
-                TextButton(
-                    onClick = { showLayoutEditor = true },
-                    colors = ButtonDefaults.textButtonColors(contentColor = Palette.textSecondary),
-                    contentPadding = PaddingValues(horizontal = Metrics.space10, vertical = Metrics.space4),
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .clip(RoundedCornerShape(50))
-                        .frostedCardSurface(cornerRadius = 999.dp),
-                ) {
-                    if (scanAffordance > 0.01f) {
-                        Box(modifier = Modifier.graphicsLayer { alpha = scanAffordance }) {
-                            RescanDisc(scanning = liveSnap.scanning, onClick = requestScan)
-                        }
-                    }
-                }
+            // tap easter egg. Still shares its row with the customization control, as #486 intended,
+            // but in a slot of its own rather than underneath it.
+            //
+            // #2110: the wordmark and the control used to share this row as a BOX (#486), wordmark centred
+            // and the control aligned CenterEnd. A Box stacks its children, so nothing reserved space or
+            // shortened the wordmark — the two simply overlapped once the control grew wide enough to reach
+            // the centre. #2010 grew it (icon + label + padding + a frosted pill) and the trailing "P"
+            // disappeared underneath it, worse per locale since the label runs 3 chars in zh to 13 in fr
+            // against the 9 it was eyeballed at.
+            //
+            // A ROW with equal fixed gutters instead of a Box: the leading Spacer mirrors the trailing
+            // control exactly, so the wordmark stays optically centred while owning the space BETWEEN them.
+            // Overlap is now unexpressible at any label width, in any locale, because the two occupy
+            // different slots rather than the same one.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Spacer(Modifier.size(HeaderClusterControl))
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     LiquidWordmark()
                 }
                 CustomizeDisc(onClick = { showLayoutEditor = true })
-            }
-            // The reply to a tap that went nowhere. Wording comes from the BLE layer, the same text
-            // Live and Onboarding show, so this adds no copy of its own.
-            scanHint?.let { hint ->
-                Text(
-                    hint,
-                    style = NoopType.footnote,
-                    color = Palette.textSecondary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                )
             }
         }
         }
@@ -2262,53 +2240,6 @@ private fun TodayCardDismissButton(onClick: () -> Unit, modifier: Modifier = Mod
             contentDescription = null,
             tint = Palette.textTertiary,
             modifier = Modifier.size(14.dp),
-        )
-    }
-}
-
-/**
- * Scan and connect, on the LEADING edge of the wordmark row (#2169).
- *
- * That slot cost nothing to take. The row was a spacer, the wordmark centred in what was left, and the
- * Customize disc; the spacer existed only to balance the disc so the wordmark sat centred. A control
- * there replaces it, and the wordmark stays where it was.
- *
- * Deliberately NOT in the right-hand cluster, which is where this would otherwise belong. #2110
- * measured that: a fifth control there leaves the 28sp day title about 117dp, and "Yesterday" needs
- * about 139dp, so it would ellipsize a title that fits today.
- *
- * Greys out and stops taking taps while a scan is running, which is the same rule the Settings and Live
- * buttons follow. No spinner: the sync chip two controls away is already the thing that reports state.
- */
-@Composable
-private fun RescanDisc(scanning: Boolean, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        modifier = Modifier
-            .size(HeaderClusterControl)
-            .liquidPress(interaction)
-            .clip(CircleShape)
-            // The same translucent-white disc its siblings use: part of the header, not a call to action.
-            .background(Color.White.copy(alpha = if (scanning) 0.08f else 0.16f))
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                enabled = !scanning,
-                onClick = onClick,
-            )
-            .semantics { contentDescription = uiString(R.string.l10n_today_screen_scan_and_connect_40157030) },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            // Bluetooth, not Refresh. Settings can use a circular arrow because the word "Re-scan" is
-            // sitting next to it; here the glyph is the whole affordance, and a circular arrow on a
-            // screen full of numbers reads as "reload my data" rather than "look for my strap". This is
-            // also the icon Live's Scan & Connect button and the onboarding connect steps already use,
-            // so the same action now looks the same everywhere it appears.
-            if (scanning) Icons.Filled.BluetoothSearching else Icons.Filled.Bluetooth,
-            contentDescription = null,
-            tint = Color.White.copy(alpha = if (scanning) 0.45f else 1f),
-            modifier = Modifier.size(16.dp),
         )
     }
 }
