@@ -737,4 +737,36 @@ class UnbondedOffloadProbeTest {
             key!!.startsWith(UNBONDED_OFFLOAD_REFUSED_KEY_PREFIX),
         )
     }
+
+    /**
+     * #1804's budget must reach every consumer, not only the gate.
+     *
+     * `unbondedProbeRetired` used to default `inconclusiveLinksSoFar` to 0, and BOTH consumers in
+     * WhoopBleClient silently took that default while the gate passed the real count. So a strap retired
+     * only by the inconclusive budget, which is exactly the strap #1804 was written for since every one
+     * of its links is a local teardown, reported NOT retired: the handshake stayed suppressed for a probe
+     * that would never run, the harm `unbondedProbeSupersedesHandshake.probeRetired` exists to prevent.
+     *
+     * The parameter is required now, so a consumer cannot omit it in silence. This pins the behaviour the
+     * omission hid.
+     */
+    @Test
+    fun `a spent inconclusive budget retires the probe on its own`() {
+        assertTrue(
+            "every link torn down locally is a retirement, whatever silence and refusal say",
+            unbondedProbeRetired(
+                previouslyRefused = false,
+                silentLinksSoFar = 0,
+                inconclusiveLinksSoFar = UNBONDED_PROBE_MAX_INCONCLUSIVE_LINKS,
+            ),
+        )
+        assertFalse(
+            "one short of the cap is still worth asking",
+            unbondedProbeRetired(
+                previouslyRefused = false,
+                silentLinksSoFar = 0,
+                inconclusiveLinksSoFar = UNBONDED_PROBE_MAX_INCONCLUSIVE_LINKS - 1,
+            ),
+        )
+    }
 }
