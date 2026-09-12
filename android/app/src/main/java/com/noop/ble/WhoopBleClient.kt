@@ -10019,6 +10019,7 @@ class WhoopBleClient(
                 unbondedProbeRetired = unbondedProbeRetired(
                     previouslyRefused = unbondedOffloadPreviouslyRefused(lastDeviceAddress),
                     silentLinksSoFar = unbondedProbeSilentLinks,
+                    inconclusiveLinksSoFar = unbondedProbeInconclusiveLinks,
                 ),
             ))
             return
