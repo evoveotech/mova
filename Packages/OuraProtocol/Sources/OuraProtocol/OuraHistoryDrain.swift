@@ -29,15 +29,9 @@ public struct OuraHistoryDrain: Sendable, Equatable {
     /// power-cycle pause is measured in minutes (13m41s observed on one dead-battery reboot) — nowhere
     /// close to this margin, so it stays generous without risking a false "continuous" read.
     public static let anchorContinuityMaxPauseSeconds: Double = 20
-    /// Minimum wall-clock gap `anchorsAreContinuous` will judge; below this the check declines rather
-    /// than guessing. 10 s, not the original 30: the test above is an ABSOLUTE margin
-    /// (`anchorContinuityMaxPauseSeconds`, 20 s), not a rate, so a few seconds of receipt-latency noise
-    /// inside a 10 s gap still leaves most of that margin — and a genuine power-cycle pause is minutes,
-    /// which cannot hide inside a short gap either (it shows up as the wall gap itself). The 30 s floor
-    /// declined on a real 27 s reconnect (2026-09-12, 268 ticks / 27 s = 9.93/s, ring clock plainly
-    /// continuous) and the old full re-pull fired — a fast relaunch-and-reconnect is the cheapest way
-    /// to produce a stale replay, so it is the case the floor must not exclude (#2097).
-    public static let anchorContinuityMinGapSeconds: Double = 10
+    /// Minimum wall-clock gap `anchorsAreContinuous` will judge; below this a few seconds of receipt-
+    /// latency noise would dominate the rate measurement, so the check declines rather than guessing.
+    public static let anchorContinuityMinGapSeconds: Double = 30
 
     private var minBytesLeftSeen: UInt32 = .max
     private var stallCount = 0
@@ -150,7 +144,7 @@ public struct OuraHistoryDrain: Sendable, Equatable {
     /// the ring's clock having ticked continuously the whole time — i.e. NOT a genuine power-cycle (#2097).
     ///
     /// `OuraHistoryDrain.sawPreResumeData` alone cannot tell a real ring reboot from a second BLE client
-    /// (e.g. the Oura app) having served the ring in between and left MOVA's resume cursor looking stale:
+    /// (e.g. the Oura app) having served the ring in between and left NOOP's resume cursor looking stale:
     /// both produce the identical "a stored sample is older than where we sought" signature. But a real
     /// power-cycle does not reset the ring's free-running tick counter toward zero — it PAUSES it while
     /// the ring is off (measured: a dead-battery reboot lost 13m41s of ticks against wall-clock, bracketed
