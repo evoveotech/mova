@@ -250,12 +250,10 @@ final class IntelligenceEngine: ObservableObject {
         let primarySessionRHRCoverage: PrimarySessionRestingHR.Coverage?
     }
 
-    /// Exact pre-upgrade R-R-derived cells retained only while an unlabelled WHOOP 5 window is withheld.
+    /// Exact pre-upgrade score cells retained only while an unlabelled WHOOP 5 R-R window is withheld.
     private struct LegacyScoreSnapshot {
         let avgHrv: Double
         let recovery: Double?
-        let respRateBpm: Double?
-        let avgSdnn: Double?
         let recoverySource: String?
     }
 
@@ -2186,6 +2184,9 @@ final class IntelligenceEngine: ObservableObject {
         // each analytics-only/backfill decision can emit one `.workouts` line per derived bout. Diagnostic
         // only; this path no longer publishes or reconciles generic workout rows.
         let workoutsTraceActive = TestCentre.active(.workouts)
+        let oldestDay = AnalyticsEngine.dayString(nowLocalMidnight - (maxDays - 1) * 86_400,
+                                                  offsetSec: tzOffset)
+        let newestDay = AnalyticsEngine.dayString(nowLocalMidnight, offsetSec: tzOffset)
         let strictCanonicalAlias = (try? await store.isWhoop5RRSource(deviceId: regActiveId)) ?? true
         let legacySnapshots = await Self.legacyScoreSnapshots(
             store: store, computedId: computedId, from: oldestDay, to: newestDay,
@@ -2193,7 +2194,6 @@ final class IntelligenceEngine: ObservableObject {
             nowLocalMidnight: nowLocalMidnight, now: now, offsetSec: tzOffset,
             maxDays: maxDays, strictCanonicalAlias: strictCanonicalAlias)
         var appliedLegacySnapshots: [String: LegacyScoreSnapshot] = [:]
-        var paceMark = DispatchTime.now().uptimeNanoseconds
         for night in scoredNights {
             await RescoreBackgroundScheduler.paceIfBackgrounded(since: &paceMark)
             // #299: scope the edits to THIS day before folding. A userEdited row / hand-logged nap belongs
@@ -2471,17 +2471,15 @@ final class IntelligenceEngine: ObservableObject {
             }
         }
 
-        // Apply the exact snapshot only after current-score traces and derived series were produced from the
+        // Apply the exact pair only after current-score traces and derived series were produced from the
         // current inputs. A legacy snapshot must not masquerade as a value recalculated against today's
-        // baselines; it only protects persisted R-R-derived cells from a destructive nil overwrite.
+        // baselines; it only protects the two persisted/displayed cells from a destructive nil overwrite.
         var persistedDailies = dailies
         for index in persistedDailies.indices {
             let fresh = persistedDailies[index]
             guard let snapshot = legacySnapshots[fresh.day], fresh.avgHrv == nil,
                   (fresh.totalSleepMin ?? 0) > 0 else { continue }
-            persistedDailies[index] = fresh.with(avgHrv: snapshot.avgHrv, recovery: snapshot.recovery,
-                                                 respRateBpm: snapshot.respRateBpm,
-                                                 avgSdnn: snapshot.avgSdnn)
+            persistedDailies[index] = fresh.with(avgHrv: snapshot.avgHrv, recovery: snapshot.recovery)
             appliedLegacySnapshots[fresh.day] = snapshot
         }
         for index in out.indices {
@@ -2489,7 +2487,7 @@ final class IntelligenceEngine: ObservableObject {
             out[index] = out[index].withLegacyScore(hrv: snapshot.avgHrv, recovery: snapshot.recovery)
         }
 
-        // Persist the computed scores under a dedicated "-mova" source so the WHOLE dashboard
+        // Persist the computed scores under a dedicated "-noop" source so the WHOLE dashboard
         // (Today / Recovery / Strain / Sleep / Trends), not just this screen, reads them. The
         // Repository merges these UNDER any imported "my-whoop" rows, so a real WHOOP import
         // always wins; this only fills the days the strap collected but no import covered.
@@ -2539,34 +2537,17 @@ final class IntelligenceEngine: ObservableObject {
             }
             markerSources = sourceIds
         }
-        do {
-            // Repair only the days actually recomputed. A full-history repair must not erase
-            // older cached scores/provenance whose raw inputs are no longer retained.
-            let dailiesByDay = Dictionary(grouping: persistedDailies, by: \.day)
-            let restPointsByDay = Dictionary(grouping: restPoints, by: \.day)
-            let provenanceByDay = Dictionary(grouping: provenanceByCell.values, by: \.day)
-            let markerPointsByDay = Dictionary(grouping: markerPoints, by: { $0.point.day })
-            let windows = preserveUnscoredHistory
-                ? dailiesByDay.keys.sorted().map { ($0, $0) }
-                : [(oldestDay, newestDay)]
-            for (from, to) in windows {
-                try await store.persistComputedScores(
-                    dailyMetrics: preserveUnscoredHistory
-                        ? dailiesByDay[from, default: []] : persistedDailies,
-                    metricPoints: preserveUnscoredHistory
-                        ? restPointsByDay[from, default: []] : restPoints,
-                    provenance: preserveUnscoredHistory
-                        ? provenanceByDay[from, default: []] : Array(provenanceByCell.values),
-                    deviceId: computedId, from: from, to: to,
-                    replaceMetricKeys: markerKeys,
-                    additionalMetricPoints: preserveUnscoredHistory
-                        ? markerPointsByDay[from, default: []] : markerPoints,
-                    replaceMetricSourceIds: markerSources)
-            }
-        } catch {
-            diagnosticSink?("re-score: daily persistence failed; history repair remains pending", nil)
-            return
-        }
+        try? await store.persistComputedScores(
+            dailyMetrics: persistedDailies,
+            metricPoints: restPoints,
+            provenance: Array(provenanceByCell.values),
+            deviceId: computedId,
+            from: oldestDay,
+            to: newestDay,
+            replaceMetricKeys: markerKeys,
+            additionalMetricPoints: markerPoints,
+            replaceMetricSourceIds: markerSources
+        )
 
         // Now evict only the STALE computed rows in the window , those a prior (e.g. UTC-keyed) run left
         // behind that the current local-keyed run no longer produces. Read the window, diff against the
@@ -2579,7 +2560,7 @@ final class IntelligenceEngine: ObservableObject {
         // covers the window, so eviction runs exactly as before; `persistComputedScores` is guarded the
         // same way, so an empty pass leaves the persisted window untouched. Twin of the Android
         // WhoopDao.replaceComputedScoreWindow empty guard.
-        if !preserveUnscoredHistory && !persistedDailies.isEmpty {
+        if !persistedDailies.isEmpty {
             let freshKeys = Set(persistedDailies.map { $0.day })
             let existingWindow = (try? await store.dailyMetrics(deviceId: computedId, from: oldestDay, to: newestDay)) ?? []
             for stale in existingWindow where !freshKeys.contains(stale.day) {
@@ -3223,6 +3204,44 @@ final class IntelligenceEngine: ObservableObject {
                           skinTempC: nightlySkinTempC)
     }
 
+    /// Resolve conservative legacy snapshots before the computed-window upsert can replace them. The date
+    /// loop reuses the scorer's own day/window arithmetic instead of parsing calendar dates, keeping both
+    /// DST behaviour and today's shortened forward window identical to the scoring read.
+    private static func legacyScoreSnapshots(
+        store: WhoopStore, computedId: String, from: String, to: String,
+        fresh: [DailyMetric], ownerByDay: [String: String],
+        nowLocalMidnight: Int, now: Int, offsetSec: Int, maxDays: Int,
+        strictCanonicalAlias: Bool
+    ) async -> [String: LegacyScoreSnapshot] {
+        let existing = (try? await store.dailyMetrics(deviceId: computedId, from: from, to: to)) ?? []
+        let existingByDay = Dictionary(existing.map { ($0.day, $0) }, uniquingKeysWith: { a, _ in a })
+        var snapshots: [String: LegacyScoreSnapshot] = [:]
+        for day in fresh {
+            guard day.avgHrv == nil, let old = existingByDay[day.day], let oldHrv = old.avgHrv,
+                  let owner = ownerByDay[day.day] else { continue }
+            var dayStart: Int?
+            for offset in 0..<maxDays {
+                let candidate = nowLocalMidnight - offset * 86_400
+                if AnalyticsEngine.dayString(candidate, offsetSec: offsetSec) == day.day {
+                    dayStart = candidate
+                    break
+                }
+            }
+            guard let dayStart else { continue }
+            let readFrom = dayStart - StreamReadCap.lookbackSeconds
+            let readTo = sleepReadWindowEnd(dayStart: dayStart, nowLocalMidnight: nowLocalMidnight, now: now)
+            let alias = strictCanonicalAlias && owner == Repository.whoopSource
+            guard (try? await store.legacyWhoop5RRWithheld(
+                deviceId: owner, from: readFrom, to: readTo,
+                unlabelledAliasOfWhoop5: alias)) == true else { continue }
+            snapshots[day.day] = LegacyScoreSnapshot(
+                avgHrv: oldHrv, recovery: old.recovery,
+                recoverySource: try? await store.scoreInputSource(
+                    deviceId: computedId, day: day.day, key: "recovery"))
+        }
+        return snapshots
+    }
+
     /// Re-score ONLY the recovery composite for a day against a (re-seeded) baseline. Every other field
     /// in `daily` is baseline-independent and already final from pass 1. Returns nil until the HRV
     /// baseline is usable (RecoveryScorer gates on `hrvBaseline.usable`, i.e. ≥ minNightsSeed valid
@@ -3512,15 +3531,14 @@ final class IntelligenceEngine: ObservableObject {
 // is most easily dropped at (they respell every field by name), so StrandTests asserts them directly
 // rather than through a copy that could drift. Nothing outside this module can see them either way.
 extension DailyMetric {
-    /// Rebuild with the exact legacy R-R-derived snapshot while keeping every other freshly-scored cell.
-    func with(avgHrv hrv: Double, recovery r: Double?, respRateBpm resp: Double?,
-              avgSdnn sdnn: Double?) -> DailyMetric {
+    /// Rebuild with the exact legacy HRV/Charge pair while keeping every other freshly-scored cell.
+    func with(avgHrv hrv: Double, recovery r: Double?) -> DailyMetric {
         DailyMetric(day: day, totalSleepMin: totalSleepMin, efficiency: efficiency, deepMin: deepMin,
                     remMin: remMin, lightMin: lightMin, disturbances: disturbances, restingHr: restingHr,
                     avgHrv: hrv, recovery: r, strain: strain, exerciseCount: exerciseCount,
-                    spo2Pct: spo2Pct, skinTempDevC: skinTempDevC, respRateBpm: resp,
+                    spo2Pct: spo2Pct, skinTempDevC: skinTempDevC, respRateBpm: respRateBpm,
                     steps: steps, activeKcalEst: activeKcalEst,
-                    spo2Red: spo2Red, spo2Ir: spo2Ir, avgSdnn: sdnn, skinTempC: skinTempC,
+                    spo2Red: spo2Red, spo2Ir: spo2Ir, avgSdnn: avgSdnn, skinTempC: skinTempC,
                     sleepHrOnly: sleepHrOnly)
     }
 
