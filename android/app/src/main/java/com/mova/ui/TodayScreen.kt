@@ -271,9 +271,6 @@ private data class TodayLiveSnapshot(
      *  most once per connection, so it costs the snapshot nothing. */
     val historyReady: Boolean,
     val historySyncExperimental: Boolean,
-    /** Whether a scan is running, so the header chip can say so and refuse a second tap while it is
-     *  (#2169). Flips twice per scan rather than per tick, so it costs this snapshot nothing. */
-    val scanning: Boolean,
     /** #689/#815: the connect-time GET_DATA_RANGE backlog sample, when known. Set once per connection,
      *  so it adds no per-tick churn to this snapshot. */
     val pagesBehindAtConnect: Int?,
@@ -395,7 +392,6 @@ fun TodayScreen(
                 syncChunksThisSession = s.syncChunksThisSession,
                 historyReady = s.historyReady,
                 historySyncExperimental = s.historySyncExperimental,
-                scanning = s.scanning,
                 pagesBehindAtConnect = s.pagesBehindAtConnect,
                 batteryPct = s.batteryPct,
                 whoop5 = s.whoop5Detected,
@@ -1395,11 +1391,6 @@ fun TodayScreen(
                 lastSyncAt = liveSnap.lastSyncAt,
                 historySyncExperimental = liveSnap.historySyncExperimental,
                 pagesBehindAtConnect = liveSnap.pagesBehindAtConnect,
-                scanning = liveSnap.scanning,
-                // One rule for both affordances: they exist while the strap is away. Connected, the
-                // chip goes back to reporting sync and nothing else, rather than offering a connect to
-                // something already connected.
-                onRescan = if (liveSnap.connected) null else requestScan,
                 onPickDay = { offset -> selectedDayOffset = offset },
                 onQuickActions = onQuickActions,
                 onOpenSettings = onOpenSettings,
@@ -2419,9 +2410,6 @@ private fun LiquidTodayHeader(
     historySyncExperimental: Boolean = false,
     // #689/#815: the connect-time backlog sample, when known.
     pagesBehindAtConnect: Int? = null,
-    // #2169: whether a scan is already running, and how to ask for one.
-    scanning: Boolean = false,
-    onRescan: (() -> Unit)? = null,
     onPickDay: (Int) -> Unit,
     onQuickActions: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -2520,7 +2508,6 @@ private fun LiquidTodayHeader(
                 backfilling = backfilling, chunks = syncChunksThisSession,
                 lastSyncAt = lastSyncAt, historySyncExperimental = historySyncExperimental,
                 pagesBehind = pagesBehindAtConnect,
-                scanning = scanning, onRescan = onRescan,
             )
             // (a) Profile avatar (the photo set in Settings, or the MOVA loop mark) → Settings. Mirrors iOS.
             Box(
@@ -2560,13 +2547,6 @@ private fun SyncStatusChip(
     lastSyncAt: Long?,
     historySyncExperimental: Boolean,
     pagesBehind: Int? = null,
-    // #2169: the chip is the one thing in the header that reports sync state and took no tap at all,
-    // so asking it for a sync is the gesture a reader tries first. Routed through the caller rather
-    // than calling connect() here, because the permission gate has to come first: on Android 12+ a
-    // direct connect() silently does nothing when the Bluetooth permission was denied or revoked (#1).
-    // Null leaves the chip exactly as it was, which is what the other callers of it want.
-    scanning: Boolean = false,
-    onRescan: (() -> Unit)? = null,
 ) {
     // The clock and the translated "now" word are resolved HERE, in the composable that already depends
     // on both, and handed down — so `SyncChipState.resolve` stays a genuinely pure decision that a plain
@@ -2602,7 +2582,6 @@ private fun SyncStatusChip(
                     uiString(R.string.l10n_today_screen_sync_chip_syncing_desc_92daf60c, chunksText)
                 },
                 detail = pagesText,
-                onClick = tap,
             )
         }
         is SyncChipState.Synced -> ChipCapsule(
@@ -2620,16 +2599,7 @@ private fun SyncStatusChip(
 
 /** The shared sync-chip capsule (icon + terse label). Twin of the iOS `SyncStatusChip.chip`. */
 @Composable
-private fun ChipCapsule(
-    icon: ImageVector,
-    text: String,
-    tint: Color,
-    desc: String,
-    detail: String? = null,
-    // #2169: a second way to the same action as the disc, on the one header element that already
-    // reports sync state and took no tap at all. Costs no width, and null leaves the pill inert.
-    onClick: (() -> Unit)? = null,
-) {
+private fun ChipCapsule(icon: ImageVector, text: String, tint: Color, desc: String, detail: String? = null) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -2656,7 +2626,7 @@ private fun ChipCapsule(
             .padding(horizontal = 10.dp),
     ) {
         Icon(icon, contentDescription = desc, tint = tint, modifier = Modifier.size(14.dp))
-        Text(text, style = MovaType.caption, color = tint)
+        Text(text, style = NoopType.caption, color = tint)
         // #689/#815: the optional secondary line (the backlog figure). Dimmer than the count it follows,
         // because the count is the live thing and this is a fixed sample taken at connect. maxLines = 1
         // with ellipsis so a long localisation cannot push the header cluster off a narrow screen
@@ -2664,7 +2634,7 @@ private fun ChipCapsule(
         if (detail != null) {
             Text(
                 detail,
-                style = MovaType.caption,
+                style = NoopType.caption,
                 color = Palette.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
