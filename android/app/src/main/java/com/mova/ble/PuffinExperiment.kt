@@ -18,10 +18,10 @@ import android.content.SharedPreferences
  */
 class PuffinExperiment(
     private val prefs: SharedPreferences,
-    /** MovaPrefs, where the per-strap refusal latch lives. Required, not defaulted: a caller that omitted
+    /** NoopPrefs, where the per-strap refusal latch lives. Required, not defaulted: a caller that omitted
      *  it would silently re-arm into the very state #2135 is about, and [from] is the only construction
      *  site there is, so nothing is served by making it skippable. */
-    private val movaPrefs: SharedPreferences,
+    private val noopPrefs: SharedPreferences,
 ) {
 
     /** True if the user opted in to the WHOOP 5/MG protocol probes (default false). */
@@ -174,6 +174,14 @@ class PuffinExperiment(
                 prefs.all.keys
                     .filter { it.startsWith(UNBONDED_PROBE_INCONCLUSIVE_LINKS_KEY_PREFIX) }
                     .forEach { e.remove(it) }
+                // #2135: and the refusal latch, the one retirement reason a sweep of THIS file cannot
+                // reach. Same prefix rule, same edge, other file, because it is written at connect time
+                // with a device in hand and so cannot live here.
+                val ne = noopPrefs.edit()
+                noopPrefs.all.keys
+                    .filter { it.startsWith(UNBONDED_OFFLOAD_REFUSED_KEY_PREFIX) }
+                    .forEach { ne.remove(it) }
+                ne.apply()
             }
             e.apply()
         }
@@ -190,7 +198,7 @@ class PuffinExperiment(
      *
      * The refusal latch could not move here, being written at connect time with a device in hand, and it
      * is exactly the "retired forever, silently" case this paragraph warns about: #2135. The setter is
-     * now handed `MovaPrefs` as well and sweeps the latch by its own prefix, so both files are reachable
+     * now handed `NoopPrefs` as well and sweeps the latch by its own prefix, so both files are reachable
      * from the one place the intent is unambiguous.
      *
      * Unreadable prefs read as 0 — the probe's other gates bound it, and a prefs failure must not be the
@@ -328,7 +336,7 @@ class PuffinExperiment(
         fun from(context: Context): PuffinExperiment =
             PuffinExperiment(
                 context.getSharedPreferences(PREFS, Context.MODE_PRIVATE),
-                context.getSharedPreferences(com.mova.ui.MovaPrefs.NAME, Context.MODE_PRIVATE),
+                context.getSharedPreferences(com.noop.ui.NoopPrefs.NAME, Context.MODE_PRIVATE),
             )
     }
 }
