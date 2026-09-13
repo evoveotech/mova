@@ -935,7 +935,10 @@ public final class OuraLiveSource: NSObject, ObservableObject {
     /// `OuraHistoryDrain.anchorsAreContinuous`), in which case the stale replay is treated like ordinary
     /// stale data instead (dropped; cursor follows the same forward-only-if-resolving rule as any other
     /// drain) rather than forcing a full re-pull of the ring's entire history.
-    private func commitResumeCursor(drainCompleted: Bool) {
+    ///
+    /// Returns `true` only when the cursor WAS reset to 0 for a reboot — the one outcome that leaves a
+    /// full re-pull pending for `finishDrain` to chain. A stale replay the judge rejected returns `false`.
+    private func commitResumeCursor(drainCompleted: Bool) -> Bool {
         let how = drainCompleted ? "caught up (bytes_left 0)" : "stopped early"
         let resolves = drain.maxStoredRingTime > 0
             && (driver?.unixSeconds(forRingTimestamp: drain.maxStoredRingTime) != nil)
@@ -946,7 +949,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
             log("Oura: history \(how) but the ring served data older than cursor \(resumeCursorAtFetchStart) - clock reset/seek ignored; next connect does a full pull")
             historyCursor = 0
             OuraHistoryCursorStore.save(0, deviceId: deviceId)
-            return
+            return true
         }
         if drain.sawPreResumeData {
             log("Oura: history \(how) but the ring served data older than cursor \(resumeCursorAtFetchStart) - the ring's own SyncTime clock never paused across the gap, so this is a second BLE client's serve position, not a reboot (#2097); discarding the stale replay instead of a full re-pull")
@@ -961,17 +964,6 @@ public final class OuraLiveSource: NSObject, ObservableObject {
             log("Oura: history \(how) (resume cursor unchanged \(historyCursor) [\(describeCursor(historyCursor))])")
         }
         return false
-    }
-
-    /// Whether this drain's `sawPreResumeData` flag should be trusted as a genuine ring reboot, or
-    /// whether the ring's own clock proves otherwise (#2097). Requires BOTH a previous-session anchor
-    /// (persisted by an earlier connect) and an anchor THIS session adopted; either missing means there
-    /// is nothing to compare, so this declines (`false`) and the existing reboot handling stands — the
-    /// safe default when the ring was never anchored before (first pairing) or never got anchored again
-    /// this session (e.g. the drain finished before any 0x13 SyncTime reply resolved).
-    private func syncAnchorsConfirmContinuity() -> Bool {
-        guard let previous = previousSyncAnchor, let current = currentSyncAnchor else { return false }
-        return OuraHistoryDrain.anchorsAreContinuous(previous: previous, current: current)
     }
 
     /// Whether this drain's `sawPreResumeData` flag should be trusted as a genuine ring reboot, or
