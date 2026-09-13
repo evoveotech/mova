@@ -729,6 +729,9 @@ class OuraLiveSource(
      * [OuraHistoryDrain.anchorsAreContinuous]), in which case the stale replay is treated like ordinary
      * stale data instead (dropped; cursor follows the same forward-only-if-resolving rule as any other
      * drain) rather than forcing a full re-pull of the ring's entire history.
+     *
+     * Returns `true` only when the cursor WAS reset to 0 for a reboot — the one outcome that leaves a
+     * full re-pull pending for [finishDrain] to chain. A stale replay the judge rejected returns `false`.
      */
     private fun commitResumeCursor(drainCompleted: Boolean): Boolean {
         val how = if (drainCompleted) "caught up (bytes_left 0)" else "stopped early"
@@ -741,7 +744,7 @@ class OuraLiveSource(
                 " - clock reset/seek ignored; next connect does a full pull")
             historyCursor = 0
             OuraHistoryCursorStore.save(appContext, deviceId, 0)
-            return
+            return true
         }
         if (drain.sawPreResumeData) {
             log("Oura: history $how but the ring served data older than cursor $resumeCursorAtFetchStart" +
@@ -760,20 +763,6 @@ class OuraLiveSource(
             log("Oura: history $how (resume cursor unchanged $historyCursor)")
         }
         return false
-    }
-
-    /**
-     * Whether this drain's `sawPreResumeData` flag should be trusted as a genuine ring reboot, or
-     * whether the ring's own clock proves otherwise (#2097). Requires BOTH a previous-session anchor
-     * (persisted by an earlier connect) and an anchor THIS session adopted; either missing means there
-     * is nothing to compare, so this declines (`false`) and the existing reboot handling stands.
-     */
-    private fun syncAnchorsConfirmContinuity(): Boolean {
-        val prevTicks = previousSyncAnchorTicks ?: return false
-        val prevSeconds = previousSyncAnchorUnixSeconds ?: return false
-        val curTicks = currentSyncAnchorTicks ?: return false
-        val curSeconds = currentSyncAnchorUnixSeconds ?: return false
-        return OuraHistoryDrain.anchorsAreContinuous(prevTicks, prevSeconds, curTicks, curSeconds)
     }
 
     /**
