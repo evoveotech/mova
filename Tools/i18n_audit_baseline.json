@@ -105,7 +105,7 @@
       "Fetching…"
     ],
     [
-      "android/app/src/main/java/com/mova/ui/CoachScreen.kt",
+      "android/app/src/main/java/com/noop/ui/CoachScreen.kt",
       "Only if your server requires one"
     ],
     [
@@ -421,7 +421,7 @@
       "Signal lost — coaching paused."
     ],
     [
-      "android/app/src/main/java/com/mova/ui/LiveWorkoutScreen.kt",
+      "android/app/src/main/java/com/noop/ui/LiveWorkoutScreen.kt",
       "Below Zone 1"
     ],
     [
@@ -685,7 +685,7 @@
       "Unread. ${item.title}. ${item.message}"
     ],
     [
-      "android/app/src/main/java/com/mova/ui/WorkoutsScreen.kt",
+      "android/app/src/main/java/com/noop/ui/WorkoutsScreen.kt",
       "${WorkoutEditing.displaySport(row.sport)}, ${dateLabel(row.startTs)}"
     ],
     [
@@ -1448,34 +1448,6 @@
     ],
     [
       "Strand/Screens/HealthView.swift",
-      "1 more night of wear and we can show your Fitness Age."
-    ],
-    [
-      "Strand/Screens/HealthView.swift",
-      "1 more night of wear, plus your age and sex below, and we can show your Fitness Age."
-    ],
-    [
-      "Strand/Screens/HealthView.swift",
-      "Add your age and sex below and we can show your Fitness Age."
-    ],
-    [
-      "Strand/Screens/HealthView.swift",
-      "At least 1 year older than your age"
-    ],
-    [
-      "Strand/Screens/HealthView.swift",
-      "At least 1 year younger than your age"
-    ],
-    [
-      "Strand/Screens/HealthView.swift",
-      "At least \\(years) years older than your age"
-    ],
-    [
-      "Strand/Screens/HealthView.swift",
-      "At least \\(years) years younger than your age"
-    ],
-    [
-      "Strand/Screens/HealthView.swift",
       "Fitness Age \\(bound)\\(shown), \\(ageDeltaLine(years: years, younger: younger, bound: bound)). Tap to see the trend."
     ],
     [
@@ -1648,11 +1620,7 @@
     ],
     [
       "Strand/Screens/SettingsView.swift",
-      "Deep data is on — open MOVA near your strap and let it sync its motion history (a full first-run sync can take a while). Once a day or two of motion lands, your step estimate and the calibration below fill in."
-    ],
-    [
-      "Strand/Screens/SettingsView.swift",
-      "Marked: \\(phase.displayName)"
+      "Scores your hour-by-hour stress timeline against YOUR own cross-day baseline (how your days usually run, Oura-style) instead of the day's own calm hours. Needs a few worn days; until then it stays on the default. The high-stress cutoff is tuned from a single-subject reference so far, so it's an alternative lens rather than the default. HR-only, and it never feeds recovery or illness scoring. Off by default."
     ],
     [
       "Strand/Screens/SettingsView.swift",
