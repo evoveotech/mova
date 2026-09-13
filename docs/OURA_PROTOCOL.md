@@ -196,7 +196,7 @@ trace).
 **Corrected 2026-09-12: a genuinely factory-reset ring pairs on macOS without issue.** The 2026-07-29
 finding above tested only an already-Oura-app-owned ring; resetting the ring from the official Oura
 app first - clearing whatever bond/pairing state the earlier phone bond left behind - then pairing
-with MOVA on macOS works. So the limitation is specifically **an existing non-Mac bond**, not macOS
+with NOOP on macOS works. So the limitation is specifically **an existing non-Mac bond**, not macOS
 pairing in general: this applies to the §3.7 Advanced-key flow as much as to the §3.2 factory-reset
 one, since the hang is at connect time, before any key is used, but a §3.2 factory-reset performed via
 the Oura app clears it first.

@@ -302,7 +302,7 @@ same rules as everything else here.
 **⚠️ macOS pairing needs a factory-reset ring.** Pairing an Oura ring that is still Bluetooth-bonded
 to a phone (i.e. its only prior bond is with the official Oura app) reproducibly hangs on macOS —
 `connect()` is issued cleanly and no CoreBluetooth callback ever arrives. Factory-resetting the ring
-from the official Oura app first, then pairing with MOVA on macOS, works. Documented in
+from the official Oura app first, then pairing with NOOP on macOS, works. Documented in
 [`docs/OURA_PROTOCOL.md` §3.8](docs/OURA_PROTOCOL.md).
 
 | Input / output | Status |
