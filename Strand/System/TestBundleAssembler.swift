@@ -50,12 +50,6 @@ enum TestBundleAssembler {
     /// exemption `redactEntries` applies via this set.
     private static let rawHexSidecarNames: Set<String> = ["oura-raw.jsonl"]
 
-    /// `oura-raw.jsonl` is the ONE sidecar whose payload is nothing but hex (`OuraRawDumpLine.encode`) —
-    /// `oura-ibihr.jsonl`/`oura-activity.jsonl` encode DECODED numeric fields, so `LiveState.redactHexDump`'s
-    /// byte-run heuristic below never sees a hex blob long enough to false-positive on. Only `raw` needs the
-    /// exemption `redactEntries` applies via this set.
-    private static let rawHexSidecarNames: Set<String> = ["oura-raw.jsonl"]
-
     /// Re-run the redaction sink over every entry. Text entries are decoded as UTF-8, scrubbed via the same
     /// LiveState.redactPii used by the live sink, and re-encoded. A non-UTF-8 entry (none today) passes
     /// through untouched rather than risk corrupting binary. meta.json and report.txt have no PII shapes so
@@ -136,7 +130,7 @@ enum TestBundleAssembler {
     ///
     /// WHY NOT PROPORTIONAL-TO-SIZE (the original rule): it hands the budget to the BULKIEST stream, and for
     /// these sidecars bulk is close to inversely correlated with diagnostic value. Measured on a real export
-    /// (`mova-master-iOS-v9.3.1-260809-0716.zip`, six trimmable sidecars over a 20,863,648-byte budget):
+    /// (`noop-master-iOS-v9.3.1-260809-0716.zip`, six trimmable sidecars over a 20,863,648-byte budget):
     /// `oura-spo2.jsonl` — a per-sample dump whose values are also in the SQLite the same bundle ships —
     /// took **53.9 %**, while `oura-raw.jsonl` got **1.9 %** (388,064 bytes: 8 min 43 s of an 8.4 h night).
     /// The raw sidecar is the UNDECODED wire bytes, the one file in the bundle from which a protocol fact can
