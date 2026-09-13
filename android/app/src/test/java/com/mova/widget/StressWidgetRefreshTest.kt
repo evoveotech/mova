@@ -1,4 +1,4 @@
-package com.mova.widget
+package com.noop.widget
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
