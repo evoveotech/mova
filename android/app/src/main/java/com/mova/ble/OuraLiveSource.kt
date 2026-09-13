@@ -884,7 +884,7 @@ class OuraLiveSource(
             // own endTs) — see its doc comment for why `onset <= mapped.startTs` is the exact test.
             val onset = sleepStart
             val keyed = onset?.let {
-                com.mova.analytics.SleepSessionDedup.safeKeyedStart(it, mapped.startTs, mapped.endTs)
+                com.noop.analytics.SleepSessionDedup.safeKeyedStart(it, mapped.startTs, mapped.endTs)
             }
             val session = if (onsetKeying() && keyed != null) {
                 mapped.copy(startTs = keyed)
