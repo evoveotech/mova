@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.noop.analytics.DaytimeBaselines
 import com.noop.analytics.DaytimeStress
 import com.noop.analytics.HrvFreqDomain
@@ -63,6 +64,7 @@ import com.noop.analytics.StressIndex
 import com.noop.data.DailyMetric
 import com.noop.widget.StressPoint
 import com.noop.widget.StressTrace
+import com.noop.widget.StressWidgetProducer
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -70,9 +72,7 @@ import java.util.Locale
 import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 
 // MARK: - Stress Monitor (ported from Strand/Screens/StressView.swift)
 //
@@ -154,23 +154,11 @@ fun StressScreen(vm: AppViewModel, onBreathe: () -> Unit = {}) {
                 // wrong about this costs one pass, being wrong the other way freezes the screen.
                 if (fingerprint == null || fingerprint != lastHrFingerprint) {
                     lastHrFingerprint = fingerprint
-                    // TWO phases, so the chart is not held behind work it does not use (#2181). The
-                    // scoring pass publishes first and the line can draw; the two optional HRV lenses,
-                    // which live in their own card and include a Lomb-Scargle periodogram over the whole
-                    // day of beats, fill in after. Both phases run on Dispatchers.Default rather than on
-                    // the LaunchedEffect's main thread, which is what made this a frozen screen instead
-                    // of a slow one.
-                    val personal = MovaPrefs.stressPersonalBaseline(context)
-                    val core = runCatching { loadDaytimeCore(vm, personal) }.getOrNull()
-                    daytime = core?.daytime ?: DaytimeStress.Result.EMPTY
-                    val beats = core?.rr.orEmpty()
-                    val lenses = if (beats.isEmpty()) null else runCatching {
-                        withContext(Dispatchers.Default) {
-                            StressIndex.components(beats) to HrvFreqDomain.freqDomain(beats)
-                        }
-                    }.getOrNull()
-                    stressIndex = lenses?.first
-                    freqHrv = lenses?.second
+                    val read = runCatching { loadDaytimeStress(vm, NoopPrefs.stressPersonalBaseline(context)) }
+                        .getOrDefault(DaytimeReadout(DaytimeStress.Result.EMPTY, null, null))
+                    daytime = read.daytime
+                    stressIndex = read.stressIndex
+                    freqHrv = read.freqHrv
                 }
                 delay(StressWidgetProducer.RESCORE_INTERVAL_MS)
             }
@@ -672,8 +660,7 @@ private fun StressDaytimeSection(
                 // at a line that ends at 2pm on an axis running to 4pm wants to know that THIS hour is
                 // the reason, not a sync that has died. Quiet on an ordinary day, when the newest
                 // scored hour is simply the one that has just finished.
-                // The last point actually DRAWN, which is a timeline point now rather than an hour.
-                val lastScored = day.timeline.lastOrNull { it.level != null }?.startTs
+                val lastScored = day.scored.lastOrNull()?.startTs
                 if (lastScored != null &&
                     System.currentTimeMillis() / 1000L - lastScored >= staleTimelineSeconds
                 ) {
@@ -682,7 +669,7 @@ private fun StressDaytimeSection(
                             R.string.l10n_stress_screen_scored_through_1_s_later_hours_fbb7d6c7,
                             pointTimeLabel(lastScored),
                         ),
-                        style = MovaType.footnote,
+                        style = NoopType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
