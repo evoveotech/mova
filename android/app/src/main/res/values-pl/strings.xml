@@ -1035,6 +1035,7 @@
     <string name="l10n_workouts_screen_show_more_more_remaining_remaining_d1662e67">Pokaż więcej %1$s (pozostało %2$s)</string>
     <string name="l10n_workouts_screen_show_more_more_sessions_25bce755">Pokaż %1$s więcej sesji</string>
     <string name="l10n_workouts_screen_started_faa9e7e7">Rozpoczęło się</string>
+    <string name="l10n_workouts_screen_ended_90303d8d">Zakończyło się</string>
     <string name="l10n_workouts_screen_the_average_above_was_edited_the_0a7881f0">Powyższa średnia została edytowana. Wykres, strefy i Wysiłek pozostają z zarejestrowanej sesji.</string>
     <string name="l10n_workouts_screen_these_sessions_have_no_sport_label_53993414">Sesje te nie mają jeszcze etykiety sportowej. Wybierz jedną do połączonej sesji.</string>
     <string name="l10n_workouts_screen_this_session_s_contribution_to_the_fe40ab3d">Udział tej sesji w dziennym Wysiłek zarejestrowany podczas treningu.</string>
@@ -1333,6 +1334,8 @@
     <string name="l10n_components_glowring_value_ac0e87de">wartość świecąca</string>
     <string name="l10n_components_increase_accessibility_0949c0e9">Zwiększ %1$s</string>
     <string name="l10n_components_ringfill_59cd4fb9">Wypełnienie pierścienia</string>
+    <string name="l10n_components_close_bbfa773e">Zamknij</string>
+    <string name="l10n_components_copy_af74f7c5">Kopia</string>
     <string name="l10n_connection_help_allow_nearby_devices_f7c74880">Zezwalaj na urządzenia w pobliżu</string>
     <string name="l10n_connection_help_charge_it_and_put_it_on_31b04814">Energia i załóż</string>
     <string name="l10n_connection_help_close_the_official_whoop_app_768d7d17">Zamknij oficjalną aplikację WHOOP</string>
@@ -1669,7 +1672,20 @@
     <string name="l10n_today_screen_recovery_ea924f72">Regeneracja</string>
     <string name="l10n_today_screen_sync_chip_now_c9bc849a">Teraz</string>
     <string name="l10n_today_screen_sync_chip_live_98aadb37">na żywo</string>
-    <string name="l10n_today_screen_sync_chip_syncing_desc_bfc290e7">Synchronizowanie historii pasków, fragmenty %1$d</string>
+    <string name="l10n_today_screen_sync_chip_syncing_desc_92daf60c">Synchronizowanie historii paska, %1$s</string>
+    <string name="l10n_today_screen_sync_chip_syncing_pages_desc_ad763b39">Synchronizowanie historii paska, %1$s, %2$s</string>
+    <plurals name="sync_chip_chunks_count">
+        <item quantity="one">%1$d fragment</item>
+        <item quantity="few">%1$d fragmenty</item>
+        <item quantity="many">%1$d fragmentów</item>
+        <item quantity="other">%1$d fragmentu</item>
+    </plurals>
+    <plurals name="sync_chip_pages_behind_count">
+        <item quantity="one">%1$d strona zaległości przy połączeniu</item>
+        <item quantity="few">%1$d strony zaległości przy połączeniu</item>
+        <item quantity="many">%1$d stron zaległości przy połączeniu</item>
+        <item quantity="other">%1$d strony zaległości przy połączeniu</item>
+    </plurals>
     <string name="l10n_today_screen_sync_chip_synced_desc_4d255944">Historia paska zsynchronizowana %1$s temu</string>
     <string name="l10n_today_screen_sync_chip_experimental_desc_3de06a70">Połączony; Synchronizacja historii paska jest eksperymentalna w przypadku tego paska</string>
     <string name="l10n_today_screen_recovery_roundtoint_charge_92fbaa5e">%1$s%% Energia</string>
@@ -1922,6 +1938,7 @@
     <string name="recording_chip_detail_history_experimental">Synchronizacja historii jest eksperymentalna w wersji 5.0.</string>
     <string name="recording_chip_detail_connected_no_data">W tej sesji nie ma jeszcze tętna na żywo ani zsynchronizowanej historii.</string>
     <string name="score_state_title_calibrating">Kalibracja</string>
+    <string name="l10n_stress_glance_widget_resumes_in_the_morning_a640b49f">Wznowi się rano</string>
     <string name="score_state_title_needs_strap">Potrzebuje paska</string>
     <string name="score_state_title_last_night">Ostatnia noc · %1$s</string>
     <string name="score_state_title_latest_sleep">Ostatni sen · %1$s</string>
@@ -2374,7 +2391,7 @@
     <string name="today_hr_a11y_sleep_band">pasmo snu %1$s</string>
     <string name="today_hr_a11y_charge_at_wake">Energia po przebudzeniu: %1$d procent</string>
     <string name="today_hr_a11y_effort_now">Aktualny wysiłek: %1$s</string>
-    <string name="today_a11y_separator">, </string>
+    <string name="today_a11y_separator">,</string>
     <string name="today_steps_activity_still">Bez ruchu</string>
     <string name="today_steps_activity_walking">Chód</string>
     <string name="today_steps_activity_running">Bieg</string>
@@ -2640,9 +2657,9 @@
     <string name="ground_truth_duration_size">%1$s · IMU %2$s</string>
     <string name="ground_truth_last_exported">Ostatni eksport: %1$s · można eksportować ponownie</string>
     <string name="ground_truth_coverage">%1$d/%2$d s · %3$.1f%% · brak %4$d s%5$s</string>
-    <string name="ground_truth_coverage_startup"> · rozruch %1$d s</string>
+    <string name="ground_truth_coverage_startup">" · rozruch %1$d s"</string>
     <string name="ground_truth_marker_row">%1$s · %2$s%3$s</string>
-    <string name="ground_truth_marker_note_suffix"> · %1$s</string>
+    <string name="ground_truth_marker_note_suffix">" · %1$s"</string>
     <string name="raw_diag_title">Diagnostyka protokołu 5/MG</string>
     <string name="raw_diag_protocol_probes">Testy protokołu</string>
     <string name="raw_diag_broadcast_hr">Transmituj tętno z opaski</string>
@@ -2707,7 +2724,7 @@
     <string name="coach_clear_conversation_message">To usuwa zapisaną rozmowę z tego urządzenia. Historia Trenera to twoje własne notatki, a nie porada medyczna.</string>
     <string name="coach_clear_action">Wyczyść</string>
     <string name="coach_token_estimate">~%1$d tokenów</string>
-    <string name="coach_token_warning"> · może przekroczyć małe okna kontekstu</string>
+    <string name="coach_token_warning">" · może przekroczyć małe okna kontekstu"</string>
     <string name="coach_morning_brief">Poranne podsumowanie</string>
     <string name="coach_morning_brief_desc">Lokalne powiadomienie z dzisiejszą gotowością + planem treningu, generowane na urządzeniu każdego ranka.</string>
     <string name="coach_morning_brief_off">Wyłączone: nic nie jest generowane ani wysyłane według harmonogramu.</string>
@@ -2748,8 +2765,20 @@
     <string name="widget_hr_name">NOOP Tętno</string>
     <string name="widget_hr_description">Tętno na żywo z ostatnimi trzema godzinami jako wykres.</string>
     <string name="widget_stress_name">NOOP Stres</string>
+    <string name="hosted_card_stress_title">Stres w ciągu dnia</string>
     <string name="widget_stress_description">Dzisiejszy stres jako wykres godzina po godzinie.</string>
     <string name="l10n_today_screen_see_the_charge_trend_9dcbcff7">Zobacz trend Energii</string>
     <string name="l10n_today_screen_every_day_s_score_over_time_a00ea7c7">Wynik każdego dnia w czasie.</string>
     <string name="l10n_app_changelog_a_coach_that_keeps_the_thread_2ee52e0c">Trener, który nie gubi wątku, tętno na ekranie głównym i wykresy, które mniej zakładają</string>
+    <string name="charge_legacy_rr_gap_title">Wcześniejszych uderzeń nie można ocenić</string>
+    <string name="charge_legacy_rr_gap_detail">Ta noc została zarejestrowana, zanim NOOP zaczął oznaczać, z którego kanału WHOOP 5 pochodzi każde uderzenie, więc jej odstępy mieszają dwie różne jednostki i nic zapisanego nie pozwala ich rozróżnić. Noc pozostaje w Twojej historii, a noce zarejestrowane od teraz są oceniane normalnie.</string>
+    <string name="coach_key_rejected_hint">Wklej poprawiony klucz. Twoja rozmowa zostanie zachowana.</string>
+    <string name="coach_key_rejected_placeholder">Wklej swój klucz %1$s</string>
+    <string name="coach_key_rejected_action">Zaktualizuj klucz</string>
+    <string name="coach_consent_on">Włączone: Twój ładunek, odpoczynek, HRV i treningi trafiają do dostawcy, każdy trening ze sportem, czasem, dystansem i tętnem.</string>
+    <string name="coach_consent_off">Wyłączone: coach odpowiada ogólnie i nie wysyła żadnych Twoich danych.</string>
+    <string name="l10n_app_changelog_a_today_screen_you_arrange_yourself_6194ccd0">Ekran Dzisiaj, który układasz sam, stres na ekranie głównym i kopie zapasowe, które same się sprawdzają</string>
+    <string name="l10n_stress_screen_scored_through_1_s_later_hours_fbb7d6c7">Ocenione do %1$s. Późniejsze godziny wymagają więcej pomiarów tętna.</string>
+    <string name="l10n_today_screen_scan_and_connect_40157030">Skanuj i połącz</string>
+    <string name="l10n_health_screen_fitness_age_stops_here_vo_max_383d989a">Wiek sprawności zatrzymuje się tutaj. VO₂max nie.</string>
 </resources>

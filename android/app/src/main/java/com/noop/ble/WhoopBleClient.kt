@@ -287,6 +287,15 @@ data class LiveState(
      *  once empty offloads are SUSTAINED; cleared on connect or once the strap banks real records. Twin of
      *  macOS LiveState.historySyncExperimental. */
     val historySyncExperimental: Boolean = false,
+    /** #689/#815: the strap's ring-buffer page backlog, sampled ONCE from the connect-time
+     *  GET_DATA_RANGE reply and never re-polled mid-offload — the link is already firmware-paced, and
+     *  #377 rules out re-polling for a readout. So this is a figure AT CONNECT, not a live one, and the
+     *  Today sync chip's copy says so rather than letting a static number read as a stalled live one.
+     *  A bounded ring measure (write pointer − read pointer against the ring size), never a percentage:
+     *  the strap never reveals a total record count. Confirmed against real captures on WHOOP 4.0 and
+     *  5.0/MG. null before the first reply this session, or when the frame did not decode. Twin of
+     *  macOS LiveState.pagesBehindAtConnect. */
+    val pagesBehindAtConnect: Int? = null,
     /** #612: TRUE when the WHOOP-4/generic empty-offload streak ([emptySyncTracker]) is currently
      *  SUSTAINED (3+ consecutive completed-but-empty offloads). Not 5/MG-specific and not coupled to HR:
      *  a connected strap that keeps handing over nothing has this true regardless of live-HR status.
@@ -1371,6 +1380,9 @@ class WhoopBleClient(
                 // #580: the 5/MG "history experimental" note is per-link — a fresh connect re-derives it
                 // from the next offload, so it must not outlive the dropped link.
                 historySyncExperimental = false,
+                // #689/#815: the backlog sample is "at connect" by definition, so it must not survive the
+                // link it was taken on — a stale figure under a fresh connection would be a plain lie.
+                pagesBehindAtConnect = null,
                 // #612: the display flag only, not the underlying emptySyncTracker streak (that counter
                 // deliberately survives a reconnect, unchanged existing behaviour).
                 sustainedEmptyOffload = false,
@@ -4154,6 +4166,16 @@ class WhoopBleClient(
     @Volatile
     private var whoopIsActiveDevice = true
 
+    /**
+     * Whether a WHOOP is the ACTIVE device, for readouts that must describe the right band (#2075).
+     *
+     * Read-only view of the flag [setWhoopIsActiveDevice] maintains from the coordinator's own start/stop
+     * closures, which derive it from `SourceIdentity.isWhoop` on the active row. Exposed so a producer on
+     * a hot path can ask without a registry read: the widget push rides a collector driven by live heart
+     * rate, and reading the DB there to answer a battery label would be absurd.
+     */
+    val activeDeviceIsWhoop: Boolean get() = whoopIsActiveDevice
+
     /** The last entry point [whoopConnectAllowed] turned away, so a rotation timer cannot flood the log. */
     private var lastBlockedConnectReason: String? = null
 
@@ -4342,7 +4364,15 @@ class WhoopBleClient(
     fun send(cmd: CommandNumber, payload: ByteArray = byteArrayOf(0), withResponse: Boolean = false) {
         val ch = cmdCharacteristic
         if (gatt == null || ch == null) {
-            log("send(${cmd.name}) ignored — not connected")
+            // Two very different states read identically before this. "not connected" is only true for
+            // the first: the second is a live link whose service discovery has not yet produced the
+            // command characteristic, and calling that a disconnection sent at least one investigation
+            // looking for a dropped link that was never dropped. A diagnostic may only assert what it
+            // can attribute.
+            log(
+                "send(${cmd.name}) ignored — " +
+                    if (gatt == null) "no link" else "link up, command characteristic not ready yet",
+            )
             return
         }
         // WHOOP 5.0/MG uses puffin (CRC16) command framing, not the WHOOP4 frame. The realtime-HR toggle
@@ -6700,7 +6730,7 @@ class WhoopBleClient(
                     // stale backoff timer can't fire and reset+close this connection.
                     cancelPendingReconnect()
                     // #1881: attribute this link to the strap that actually connected, before anything
-                    // persists. Swift twin: `BLEManager.didConnect` -> `adoptSourceIdentity(for:)`.
+                    // persists. Swift twin: `BLEManager.centralManager(_:didConnect:)` -> `adoptSourceIdentity(for:)`.
                     adoptSourceIdentity(runCatching { g.device?.address }.getOrNull())
                     // A successful connect clears the reconnect backoff — the next involuntary drop starts
                     // the 3,6,12…s schedule afresh (iOS didConnect: failedConnectAttempts=0, #48). Reset
@@ -7568,6 +7598,9 @@ class WhoopBleClient(
                             val pagesBehind = com.noop.protocol.DataRange.pagesBehind(frame, cmdOff)
                             if (pagesBehind != null) {
                                 log("Strap backlog pages behind: $pagesBehind (#689 — GET_DATA_RANGE ring backlog, diagnostic only)")
+                                // #815: confirmed on both WHOOP 4.0 and 5.0/MG, so bank it unconditionally.
+                                // The Today sync chip reads this while backfilling is true.
+                                _state.update { it.copy(pagesBehindAtConnect = pagesBehind.toInt()) }
                             } else {
                                 log(
                                     "Strap backlog pages behind: not decodable from this frame (#689 — offsets may " +
@@ -7625,6 +7658,44 @@ class WhoopBleClient(
                                 )
                                 log(line, com.noop.testcentre.TestDomain.UNIVERSAL)
                             }
+                            // #2117: the R-R TRANSPORT picture, beside the clock-drift line and for the
+                            // same reason. A WHOOP 5 window is pinned to one transport, so a window with
+                            // no beat on a scorable channel reads back empty and everything beat-derived
+                            // (HRV, respiratory rate) blanks while heart-rate values carry on. The HRV
+                            // analyzer cannot explain that: handed nothing it honestly says nInput=0, with
+                            // no way to tell "banked nothing" from "banked beats the policy refused".
+                            // These two facts separate those, and the store already has both. Rides EVERY
+                            // export, because the wearer who needs it is the one who did not know to turn
+                            // a mode on. Pure formatter, no behaviour change. Twin of the Apple emit.
+                            if (testCentre.active(com.noop.testcentre.TestDomain.UNIVERSAL)) {
+                                // Three indexed reads, so OFF the BLE callback thread: this is
+                                // observability and must never sit in front of the connection path.
+                                ioScope.launch {
+                                    val rrLine = runCatching {
+                                        // The two MINs only feed a line the formatter suppresses unless
+                                        // this is strict, so a device the policy does not govern stops
+                                        // after the one registry read. Not hypothetical: a 4.0 in a
+                                        // reconnect burst (#1120) runs this repeatedly, and would other-
+                                        // wise fetch them from the store the backfill is writing through,
+                                        // to discard them every time. Twin of the Apple early-out.
+                                        if (!repository.isWhoop5RrSource(deviceId)) {
+                                            null
+                                        } else {
+                                            com.noop.analytics.ConnectionTrace.rrTransportLine(
+                                                strictWhoop5 = true,
+                                                firstRecordedUnix = repository.firstRecordedRrTs(deviceId),
+                                                firstScorableUnix =
+                                                    repository.firstScorableWhoop5RrTs(deviceId),
+                                            )
+                                        }
+                                    }.getOrNull()
+                                    // Silent when it cannot read its inputs: a diagnostic that cannot
+                                    // measure says nothing rather than guessing, so the line is absent.
+                                    if (rrLine != null) {
+                                        log(rrLine, com.noop.testcentre.TestDomain.UNIVERSAL)
+                                    }
+                                }
+                            }
                             // #1164: recompute the "strap has banked records newer than our frontier" flag
                             // so the Today Rest card can show "Pending sync" right after connect (before the
                             // first offload starts), not only after an offload completes. The frontier read
@@ -7642,6 +7713,19 @@ class WhoopBleClient(
                                     val p = !isFutureDatedNewest(newestForPending, wallNowP) &&
                                         (newestForPending - f) > AUTO_CONTINUE_BEHIND_GAP_SECONDS
                                     if (_state.value.historyPendingSync != p) {
+                                        // #2012: say WHY, on the flip only. This half of the Rest
+                                        // "Pending sync" state used to change in total silence.
+                                        log(
+                                            PendingSyncDiagnostic.line(
+                                                pending = p,
+                                                site = PendingSyncDiagnostic.SITE_CONNECT,
+                                                newestUnix = newestForPending,
+                                                frontierUnix = f,
+                                                futureDated = isFutureDatedNewest(newestForPending, wallNowP),
+                                                persistedRows = null,
+                                                thresholdSec = AUTO_CONTINUE_BEHIND_GAP_SECONDS,
+                                            ),
+                                        )
                                         _state.value = _state.value.copy(historyPendingSync = p)
                                     }
                                 }
@@ -8303,13 +8387,13 @@ class WhoopBleClient(
 
         val rr = mutableListOf<Int>()
         if (rrPresent) {
+            val isWhoop5 = connectedFamily == DeviceFamily.WHOOP5
             while (idx + 1 < data.size) {
                 val raw = (data[idx].toInt() and 0xFF) or ((data[idx + 1].toInt() and 0xFF) shl 8)
                 idx += 2
-                // Convert 1/1024 s units to milliseconds (matches the WHOOP store's R-R in ms). ROUNDED,
-                // byte-identical to StandardHeartRate.parse + the Swift twin; plain integer division
-                // truncated, diverging up to ~0.5 ms per interval into RMSSD/HRV. (ryanbr, #1032)
-                rr.add(Math.round(raw / 1024.0 * 1000.0).toInt())
+                // WHOOP 5 sends milliseconds directly on 0x2A37 (non-compliant with BLE spec's
+                // 1/1024-s unit). For other devices, convert per spec.
+                rr.add(if (isWhoop5) raw else Math.round(raw / 1024.0 * 1000.0).toInt())
             }
         }
 
@@ -8339,7 +8423,7 @@ class WhoopBleClient(
 
         // Record it continuously — independent of the realtime stream or which screen is open.
         // Port of BLEManager.parseStandardHR -> collector.ingestStandardHR(hr:rr:at:).
-        ingestStandardHr(hr, rr, contact, (System.currentTimeMillis() / 1000L))
+        ingestStandardHr(hr, rr, contact, (System.currentTimeMillis() / 1000L), connectedFamily)
     }
 
     /** The Test Centre gate, bound once to the app's single "noop_testcentre" prefs file. Lazily built so
@@ -9379,6 +9463,7 @@ class WhoopBleClient(
                         probeRetired = unbondedProbeRetired(
                             previouslyRefused = unbondedOffloadPreviouslyRefused(g.device.address),
                             silentLinksSoFar = unbondedProbeSilentLinks,
+                            inconclusiveLinksSoFar = unbondedProbeInconclusiveLinks,
                         ),
                     )
                 ) {
@@ -9840,10 +9925,13 @@ class WhoopBleClient(
      * Buffer one standard 0x2A37 reading (carries a wall-clock ts directly, no clock ref needed).
      * Auto-flushes ~every 30 readings. Port of `Collector.ingestStandardHR`.
      */
-    private fun ingestStandardHr(hr: Int, rr: List<Int>, contact: StandardHrContact, ts: Long) {
+    private fun ingestStandardHr(hr: Int, rr: List<Int>, contact: StandardHrContact, ts: Long,
+                                 family: DeviceFamily) {
         val shouldFlush = synchronized(collectorLock) {
             if (hr in 30..220) stdHr.add(HrRow(ts, hr))
-            for (r in rr) if (r in 250..3000) stdRr.add(RrRow(ts, r))
+            val source = if (family == DeviceFamily.WHOOP5)
+                com.noop.protocol.RrSourceChannel.WHOOP5_STANDARD else null
+            for (r in rr) if (r in 250..3000) stdRr.add(RrRow(ts, r, source))
             stdContact.add(StandardHrMapping.contactEvent(ts, contact))
             standardHrBufferReachedFlushThreshold(stdHr.size, stdRr.size, stdContact.size)
         }
@@ -9931,6 +10019,7 @@ class WhoopBleClient(
                 unbondedProbeRetired = unbondedProbeRetired(
                     previouslyRefused = unbondedOffloadPreviouslyRefused(lastDeviceAddress),
                     silentLinksSoFar = unbondedProbeSilentLinks,
+                    inconclusiveLinksSoFar = unbondedProbeInconclusiveLinks,
                 ),
             ))
             return
@@ -10567,6 +10656,19 @@ class WhoopBleClient(
                 persistedSensorRows &&
                 (newest - frontier) > AUTO_CONTINUE_BEHIND_GAP_SECONDS
             if (_state.value.historyPendingSync != pending) {
+                // #2012: say WHY, on the flip only (see the connect site).
+                log(
+                    PendingSyncDiagnostic.line(
+                        pending = pending,
+                        site = PendingSyncDiagnostic.SITE_POST_OFFLOAD,
+                        newestUnix = newest,
+                        frontierUnix = frontier,
+                        // Only meaningful with a newest to test; the formatter ignores it without one.
+                        futureDated = newest != null && isFutureDatedNewest(newest, wallNow),
+                        persistedRows = persistedSensorRows,
+                        thresholdSec = AUTO_CONTINUE_BEHIND_GAP_SECONDS,
+                    ),
+                )
                 _state.value = _state.value.copy(historyPendingSync = pending)
             }
             // #266: local only — NOT cached on the instance. A future-dated newest (#1012) makes the
@@ -10724,6 +10826,22 @@ class WhoopBleClient(
 
     @SuppressLint("MissingPermission")
     private fun handleDisconnect(status: Int) {
+        // ALWAYS-ON, and deliberately before every guard below. A link ending is rare-event evidence,
+        // which the house rule keeps out of the Test Centre gate precisely because it is what is missing
+        // when someone reports a problem without one enabled. It was missing anyway: the rich epitaph
+        // below is wrapped in `linkUpSinceMs?.let`, and this method clears that field, so a second pass
+        // for the same drop emits NOTHING. A field export with the Connection domain ON carried three
+        // connects, three reconnects and not one line saying a link had ended or why. The question "what
+        // dropped the connection" was unanswerable from a log that had been asked for specifically to
+        // answer it.
+        //
+        // Counts only: the GATT status, whether we asked for it, and whether a link had been up. No
+        // traffic figures here, because those are what the epitaph guard exists to avoid fabricating for
+        // a link that never existed.
+        log(
+            "link down: ended=" + (if (intentionalDisconnect) "intentional" else "status=$status") +
+                " " + disconnectStatusLabel(status) + " hadLink=" + (linkUpSinceMs != null),
+        )
         val helloWasUnacked = clientHelloWriteAtMs > 0L
         // #1635: a CLIENT_HELLO that was accepted by the stack and never completed leaves no trace at
         // all - the dominant shape in the field capture (14 of 16). Say so before the state is reset.
@@ -11807,6 +11925,16 @@ private val PII_ADOPTED_ID_NOOP_RE = Regex("whoop-([A-Za-z0-9]{3})[A-Za-z0-9-]{3
 private val PII_ADOPTED_ID_RE = Regex("whoop-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}")
 
 /**
+ * #2092: an Oura device id (`oura-<serial>`) is the same #1303 gap as [PII_ADOPTED_ID_RE], for the OTHER
+ * brand. Neither WHOOP rule above matches it, since the prefix isn't "whoop-". Exact same shape (3-char
+ * prefix + "…", matching [com.noop.data.OuraSerialIdentity.logSafe]) and the same `-noop`-suffix
+ * pair, since the computed-sibling suffix is brand-agnostic — an Oura device gets a `oura-<serial>-noop`
+ * sibling the same way a WHOOP strap does.
+ */
+private val PII_OURA_ADOPTED_ID_NOOP_RE = Regex("oura-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}(-noop)")
+private val PII_OURA_ADOPTED_ID_RE = Regex("oura-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}")
+
+/**
  * Builds the 9-byte WHOOP 4.0 SET_ALARM_TIME (cmd 66) payload.
  * Layout: `[0x01] + u32 LE epoch + [0x00, 0x00]` subseconds + `[0x00, 0x00]` haptic-mode field.
  *
@@ -12045,6 +12173,10 @@ internal fun redactStrapLogPii(s: String): String = try {
         // for an adopted id. The -noop form runs before the general one so the sibling suffix survives.
         .replace(PII_ADOPTED_ID_NOOP_RE, "whoop-$1…$2")
         .replace(PII_ADOPTED_ID_RE, "whoop-$1…")
+        // #2092: the Oura twin of the two rules above. Order vs. the WHOOP pair is not load-bearing - the
+        // two prefixes never overlap.
+        .replace(PII_OURA_ADOPTED_ID_NOOP_RE, "oura-$1…$2")
+        .replace(PII_OURA_ADOPTED_ID_RE, "oura-$1…")
         // Last: the name rule keys on literal text no earlier rule produces or consumes, so it neither
         // masks a substitution marker nor depends on one.
         .replace(PII_DEVICE_NAME_RE, "<name>$1")

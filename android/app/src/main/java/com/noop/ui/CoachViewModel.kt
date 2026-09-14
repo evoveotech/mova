@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.noop.NoopApplication
 import com.noop.ai.AiCoach
+import com.noop.ai.AiKeyRejectedException
 import com.noop.ai.AiKeyStore
 import com.noop.ai.AiProvider
 import com.noop.ai.ChatMsg
@@ -19,7 +20,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -218,6 +221,11 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun selectProvider(ctx: Context, p: AiProvider) {
         if (p == _provider.value) return
+        // The message names a provider ("Your OpenAI API key was rejected"), so it cannot survive
+        // switching to a different one: it would be attributing a failure to a provider that never saw
+        // the request. Harmless while nothing rendered it on this card; wrong now that something does.
+        _error.value = null
+        _keyRejected.value = false
         _provider.value = p
         AiKeyStore.saveProvider(ctx, p)
         val resolved = AiKeyStore.readModel(ctx, p)
@@ -252,6 +260,10 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
         val appCtx = ctx.applicationContext
         val p = _provider.value
         val url = _customBaseUrl.value
+        // Clear before trying, not only on success. The setup card renders this now, so without it a
+        // stale message from the previous attempt would sit under a refresh that has just succeeded.
+        _error.value = null
+        _keyRejected.value = false
         _refreshingModels.value = true
         viewModelScope.launch {
             try {
@@ -264,8 +276,16 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
                         selectModel(appCtx, merged.first())
                     }
                 }
-            } catch (_: Exception) {
-                // Best-effort, keep whatever list we already have.
+            } catch (e: Exception) {
+                // Best-effort about the LIST: whatever we already have stays. But a key the provider
+                // turned away is not a list problem, and swallowing it left Refresh looking like it
+                // simply did nothing. Refresh is one of the two places a wrong key shows itself, so it
+                // now says so and opens the field to fix it. Every other failure stays quiet, which is
+                // what "best-effort" was protecting. Mirrors the typed catch in Swift refreshModels.
+                if (e is AiKeyRejectedException) {
+                    _error.value = e.message
+                    _keyRejected.value = true
+                }
             } finally {
                 _refreshingModels.value = false
             }
@@ -287,10 +307,32 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
 
     // MARK: - Key management
 
-    /** Save the user's API key (encrypted at rest). Blank input clears the key instead. */
+    /**
+     * Whether the last failure was the provider turning the stored key away, as opposed to a rate
+     * limit, a server fault or the network.
+     *
+     * It exists because the rejection message tells the wearer to check their key while the screen
+     * offers no way to reach it: the coach shows the chat as soon as ANY key is stored, and a wrong key
+     * is still a stored key, so the only route back was a Disconnect that also throws the conversation
+     * away. This lets the error carry the field with it.
+     *
+     * It QUALIFIES the error rather than standing on its own, and the UI reads it only inside the
+     * branch that renders one. That is deliberate: six separate paths clear the error, and a parallel
+     * flag each of them also had to reset would be one forgotten line away from leaving a key editor
+     * open under no error at all, with the seventh such path bound to forget. Assigned unconditionally
+     * on every failure, so a rejection followed by a rate limit stops claiming to be a rejection.
+     */
+    private val _keyRejected = MutableStateFlow(false)
+    val keyRejected: StateFlow<Boolean> = _keyRejected
+
+    /** Save the user's API key (encrypted at rest). Blank input clears the key instead.
+     *
+     *  Deliberately leaves the transcript alone. Correcting a mistyped key is not a reason to lose the
+     *  conversation, which is what routing this through `disconnect` used to cost. */
     fun saveKey(ctx: Context, key: String) {
         AiKeyStore.save(ctx, key)
         _error.value = null
+        _keyRejected.value = false
         _keyVersion.value += 1
         // #288: do NOT auto-fetch the provider's model list on key-save. For a cloud provider that GET hits
         // the provider the MOMENT a key is saved (leaking IP + request timing + key-validity) — before the
@@ -307,6 +349,7 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
         // clears an already-empty list) but it would be a field claiming something untrue.
         conversationDay = null
         _error.value = null
+        _keyRejected.value = false
         _keyVersion.value += 1
     }
 
@@ -321,6 +364,7 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
         _messages.value = emptyList()
         conversationDay = null
         _error.value = null
+        _keyRejected.value = false
         _keyVersion.value += 1
     }
 
@@ -413,6 +457,8 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
                     _messages.value = _messages.value.filterNot { it.id == placeholderId }
                 }
                 _error.value = e.message ?: "Something went wrong. Please try again."
+                // Typed, never text-matched: the message is localized and the type is not.
+                _keyRejected.value = e is AiKeyRejectedException
             } finally {
                 _sending.value = false
                 // K2: persist once the turn is fully settled (success, mid-stream error, or empty-
@@ -438,8 +484,17 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
         if (_messages.value.isNotEmpty()) return
         val rows = runCatching { coachDao.coachMessages() }.getOrDefault(emptyList())
         if (rows.isEmpty()) return
+        // Recover the day this transcript was last written on FROM THE ROWS. [conversationDay] lives in
+        // memory, so a process restart brought it back null, and `isStaleConversation(null, ...)` is
+        // false by design (nothing sent yet is never stale) — which meant a restored conversation from
+        // any previous day was never retired, by [send] or by anything else (#2087).
+        val lastDay = localEpochDay(rows.maxOf { it.createdAt })
+        // Retire by NOT restoring. The next append replaces the stored rows wholesale, so nothing is
+        // deleted here and a transcript is never destroyed by merely opening the screen.
+        if (isStaleConversation(lastDay, LocalDate.now().toEpochDay())) return
         _messages.value = rows.sortedBy { it.orderIndex }
             .map { ChatMsg(id = it.id, role = it.role, text = it.text) }
+        conversationDay = lastDay
     }
 
     /** Replace the ENTIRE persisted conversation with the current in-memory [_messages]. Called once
@@ -579,6 +634,17 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
          * what's sent. (parity with Swift `maxStoredMessages`)
          */
         private const val MAX_STORED_MESSAGES = 40
+
+        /**
+         * The LOCAL epoch day an epoch-SECONDS instant falls on: the same value
+         * `LocalDate.now().toEpochDay()` yields for "now", for a stored row's `createdAt`.
+         *
+         * Zone is injectable so the rule is pinned without depending on the machine's, and the
+         * conversion goes through the calendar rather than dividing by 86 400, because a local day is
+         * not always 86 400 seconds. Twin of Swift `AICoachEngine.localEpochDay(_:calendar:)`.
+         */
+        internal fun localEpochDay(epochSeconds: Long, zone: ZoneId = ZoneId.systemDefault()): Long =
+            Instant.ofEpochSecond(epochSeconds).atZone(zone).toLocalDate().toEpochDay()
 
         /**
          * True when a transcript last written on [lastEpochDay] should be retired before a question
