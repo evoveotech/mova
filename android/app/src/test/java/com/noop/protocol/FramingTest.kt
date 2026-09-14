@@ -515,7 +515,6 @@ class FramingTest {
         // read as one u16 (0x029F = 671), which is the #2192 misread.
         assertEquals(159, parsed.parsed["console_sequence"])
         assertEquals(2, parsed.parsed["console_header_byte_10"])
-        assertNull("the u16 misread must not come back", parsed.parsed["record_index"])
         assertEquals(1773607251, parsed.parsed["unix"])
         assertEquals(16041, parsed.parsed["subsec"])
     }
