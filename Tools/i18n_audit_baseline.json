@@ -883,6 +883,10 @@
   ],
   "ios": [
     [
+      "NOOPWatchComplications/NOOPWatchComplication.swift",
+      "MOVA"
+    ],
+    [
       "Packages/StrandDesign/Sources/StrandDesign/ChartHover.swift",
       "\\(value), \\(label!)"
     ],
@@ -896,7 +900,7 @@
     ],
     [
       "Strand/Screens/AddDeviceWizard.swift",
-      "The most common cause is the ring was not fully reset in the Oura app, or the Oura app is still running. Reset the ring again, force-quit Oura, then try once more. If it keeps failing, your ring may be a generation NOOP cannot adopt yet. The ring is not bricked: re-pair it in the Oura app to recover it. You can still use file import."
+      "The most common cause is the ring was not fully reset in the Oura app, or the Oura app is still running. Reset the ring again, force-quit Oura, then try once more. If it keeps failing, your ring may be a generation MOVA cannot adopt yet. The ring is not bricked: re-pair it in the Oura app to recover it. You can still use file import."
     ],
     [
       "Strand/Screens/BreathingView.swift",
@@ -1032,7 +1036,7 @@
     ],
     [
       "Strand/Screens/SleepView.swift",
-      "Removes this recorded sleep and recomputes the day without it. NOOP won't re-detect sleep in this window. You can undo for a few seconds after."
+      "Removes this recorded sleep and recomputes the day without it. MOVA won't re-detect sleep in this window. You can undo for a few seconds after."
     ],
     [
       "Strand/Screens/SleepView.swift",
@@ -1072,7 +1076,7 @@
     ],
     [
       "Strand/Screens/TestCentreView.swift",
-      "\\(identity). Logs this to the strap log on each connect, so a Polar bug report shows the model NOOP resolved your strap to."
+      "\\(identity). Logs this to the strap log on each connect, so a Polar bug report shows the model MOVA resolved your strap to."
     ],
     [
       "Strand/Screens/TrendsView.swift",

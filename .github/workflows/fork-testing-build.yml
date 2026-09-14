@@ -190,6 +190,17 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
+      # Phase 1 — Swift packages pre-check (mirrors sync-upstream.ps1 §13c):
+      # build each package with `swift build` before the slower app target. A package
+      # failure here gives a fast, clear error and skips the expensive archive.
+      - name: Build Swift packages
+        run: |
+          for pkg in WhoopProtocol WhoopStore StrandImport StrandAnalytics StrandDesign; do
+            echo "::group::Building $pkg"
+            swift build --package-path "Packages/$pkg"
+            echo "$pkg OK"
+            echo "::endgroup::"
+          done
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate Xcode project
@@ -203,6 +214,18 @@ jobs:
           -derivedDataPath build/dd
           CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
           build
+      # Verify the built app's bundle ID + display name — mirrors sync-upstream.ps1 §13c.
+      - name: Verify bundle ID + display name
+        run: |
+          APP=$(find build/dd/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -type d | head -1)
+          test -n "$APP" || { echo "::error::.app not found"; exit 1; }
+          BUNDLE_ID=$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")
+          DISPLAY_NAME=$(plutil -extract CFBundleDisplayName raw "$APP/Info.plist")
+          echo "Bundle ID:     $BUNDLE_ID"
+          echo "Display name:  $DISPLAY_NAME"
+          [ "$BUNDLE_ID" = "com.evoveo.noop" ] || { echo "::error::Bundle ID is '$BUNDLE_ID', expected 'com.evoveo.noop'"; exit 1; }
+          [ "$DISPLAY_NAME" = "MOVA" ] || { echo "::error::Display name is '$DISPLAY_NAME', expected 'MOVA'"; exit 1; }
+          echo "Bundle ID + display name verified"
       - name: Package sideload .ipa (strip watch, preserve app/widget capabilities) + attach
         env:
           GH_TOKEN: ${{ github.token }}

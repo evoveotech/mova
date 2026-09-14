@@ -6,16 +6,27 @@ on:
 
 jobs:
   build-and-upload:
-    runs-on: macos-latest
+    runs-on: macos-26
     
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install XcodeGen
         run: brew install xcodegen
+
+      # Phase 1 — Swift packages pre-check (mirrors sync-upstream.ps1 §13c):
+      # build each package with `swift build` before the slower archive.
+      - name: Build Swift packages
+        run: |
+          for pkg in WhoopProtocol WhoopStore StrandImport StrandAnalytics StrandDesign; do
+            echo "::group::Building $pkg"
+            swift build --package-path "Packages/$pkg"
+            echo "$pkg OK"
+            echo "::endgroup::"
+          done
 
       - name: Generate Xcode project
         run: xcodegen generate
@@ -44,6 +55,19 @@ jobs:
             PROVISIONING_PROFILE_SPECIFIER="${PROVISIONING_PROFILE_SPECIFIER}" \
             CODE_SIGN_IDENTITY="${CODE_SIGN_IDENTITY}" \
             archive
+
+      # Verify the archived app's bundle ID + display name — mirrors sync-upstream.ps1 §13c.
+      - name: Verify bundle ID + display name
+        run: |
+          APP=$(find build/NOOPiOS.xcarchive/Products/Applications -maxdepth 1 -name '*.app' -type d | head -1)
+          test -n "$APP" || { echo "::error::.app not found in archive"; exit 1; }
+          BUNDLE_ID=$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")
+          DISPLAY_NAME=$(plutil -extract CFBundleDisplayName raw "$APP/Info.plist")
+          echo "Bundle ID:     $BUNDLE_ID"
+          echo "Display name:  $DISPLAY_NAME"
+          [ "$BUNDLE_ID" = "com.evoveo.noop" ] || { echo "::error::Bundle ID is '$BUNDLE_ID', expected 'com.evoveo.noop'"; exit 1; }
+          [ "$DISPLAY_NAME" = "MOVA" ] || { echo "::error::Display name is '$DISPLAY_NAME', expected 'MOVA'"; exit 1; }
+          echo "Bundle ID + display name verified"
 
       - name: Export IPA
         env:

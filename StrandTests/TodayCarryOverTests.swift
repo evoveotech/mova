@@ -155,7 +155,7 @@ final class TodayCarryOverTests: XCTestCase {
         let parse = DateFormatter(); parse.locale = Locale(identifier: "en_US_POSIX")
         parse.dateFormat = "yyyy-MM-dd"
         guard let d = parse.date(from: key) else { return key }
-        let f = DateFormatter(); f.locale = Locale.current
+        let f = DateFormatter(); f.locale = AppLanguage.activeLocale
         f.setLocalizedDateFormatFromTemplate("dMMM")
         return f.string(from: d)
     }

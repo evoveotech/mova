@@ -2,48 +2,21 @@
 #
 # Why this exists: the iOS app is a build-from-source community port (no App Store —
 # NOOP stays anonymous), so it isn't exercised on a device by the maintainer. This job
-# compiles both app targets on every relevant change so a shared-code change can't
-# silently break iOS (or regress macOS). It is anonymity-safe: CODE_SIGNING_ALLOWED=NO,
-# no secrets, no signing identity, no artifacts uploaded — it only checks that it builds.
+# compiles both app targets so a shared-code change can't silently break iOS (or regress
+# macOS). It is anonymity-safe: CODE_SIGNING_ALLOWED=NO, no secrets, no signing identity,
+# no artifacts uploaded — it only checks that it builds.
 # (The shipped macOS .app is still produced and anonymized by hand; this is a compile gate.)
+#
+# Manual-only: triggered from the Actions tab when you want to verify a build. No automatic
+# triggers — macOS runners are billed at 10x Linux, so this only runs on demand. The
+# `pr` input lets you probe a specific PR merged into main without pushing anything.
+#
+# Build definition follows sync-upstream.ps1 §13c:
+#   Phase 1 — Swift packages (fastest pre-check, catches protocol/store/import breakage)
+#   Phase 2 — xcodegen generate → build app target → verify bundle ID + display name
 name: App build (macOS + iOS)
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'Strand/**'
-      # The app-target TESTS, not just the sources they cover. The `Test Strand` step below runs
-      # StrandTests, but a PR touching only those tests matched nothing here, so it built and ran
-      # nothing: one that failed to compile, or simply failed, merged unverified and went red on the
-      # next unrelated PR that happened to touch `Strand/**`, mis-attributing the breakage to whoever
-      # that was.
-      #
-      # This is the only test directory that needs naming, and the reason is layout rather than
-      # oversight: Android's tests sit under `android/**` and the package suites under `Packages/**`,
-      # both already inside their subject's glob, while StrandTests is a SIBLING of `Strand/` instead
-      # of part of it. `project.yml` does not cover it either — the target takes
-      # `sources: [StrandTests]`, a directory, so adding a test file changes no other tracked path.
-      - 'StrandTests/**'
-      - 'StrandiOS/**'
-      - 'StrandiOSShared/**'
-      - 'StrandiOSWidgets/**'
-      - 'Packages/**'
-      - 'project.yml'
-      - '.github/workflows/app-build.yml'
-  # No `push: main` leg. Every change reaches main through a PR, which the trigger above already
-  # gates, so a push run rebuilt content that had just been built - on macOS runners, which GitHub
-  # bills at 10x Linux for a two-runner matrix (macos-15 for the universal macOS leg, macos-26 for
-  # the iOS 26 SDK). A RELEASE pushes straight to main with no PR, but fork-release.yml builds both
-  # Strand and NOOPiOS itself, so that path keeps its own compile gate. The gap this leaves is a
-  # direct non-release push to main; `workflow_dispatch` below covers checking one on demand.
-  # `pr:` builds a PR's MERGE RESULT without pushing anything. Checking "does this PR compile once
-  # merged?" used to mean creating a throwaway `ci/` branch holding main+PR and dispatching at it —
-  # which left a "Compare & pull request" banner behind for every probe, because GitHub keys that
-  # banner off the PUSH EVENT and it outlives the branch the cleanup job deletes. GitHub already
-  # maintains exactly the ref we were hand-building, at refs/pull/<n>/merge, so no branch is needed.
-  #
-  # Leave it blank to build whatever ref you dispatched against, unchanged.
   workflow_dispatch:
     inputs:
       pr:
@@ -58,7 +31,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # ── Phase 1: Swift packages (fastest pre-check) ──────────────────────────────
+  # Mirrors sync-upstream.ps1 §13c Phase 1: build each package with `swift build` before
+  # touching the slower app target. A package failure here gives a fast, clear error and
+  # skips the expensive macOS-runner app build entirely.
+  packages:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.pr && format('refs/pull/{0}/head', inputs.pr) || '' }}
+          fetch-depth: ${{ inputs.pr && '0' || '1' }}
+
+      - name: Merge current main
+        if: inputs.pr != ''
+        run: |
+          git fetch --no-tags origin main
+          git -c user.name=ci -c user.email=ci@local merge --no-edit FETCH_HEAD
+
+      - name: Build Swift packages
+        run: |
+          for pkg in WhoopProtocol WhoopStore StrandImport StrandAnalytics StrandDesign; do
+            echo "::group::Building $pkg"
+            swift build --package-path "Packages/$pkg" 2>&1
+            # swift build exits 0 on success; the loop stops on the first failure because
+            # `set -e` is the shell default in GitHub Actions run blocks.
+            echo "$pkg OK"
+            echo "::endgroup::"
+          done
+
+  # ── Phase 2: App targets (xcodegen + xcodebuild + verify) ─────────────────────
   build:
+    needs: packages
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -74,8 +79,9 @@ jobs:
           # iOS needs the iOS 26 SDK (Liquid Glass's `glassEffect`, landed 2026-07-07) which macos-15's
           # default Xcode doesn't ship — matches the runner fork-testing-build.yml / fork-release.yml
           # already use for their NOOPiOS legs. macos-15 stays correct for the macOS/Strand leg above.
+          # Destination matches sync-upstream.ps1 §13c: a concrete simulator, not a generic one.
           - scheme: NOOPiOS
-            destination: 'generic/platform=iOS Simulator'
+            destination: 'platform=iOS Simulator,name=iPhone 17 Pro Max'
             extra_args: ''
             runner: macos-26
     steps:
@@ -120,6 +126,7 @@ jobs:
         run: >-
           xcodebuild -scheme '${{ matrix.scheme }}' -configuration Debug
           -destination '${{ matrix.destination }}' ${{ matrix.extra_args }}
+          -derivedDataPath build/dd
           CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
           build
 
@@ -133,5 +140,27 @@ jobs:
         run: >-
           xcodebuild -scheme Strand -configuration Debug
           -destination 'platform=macOS'
+          -derivedDataPath build/dd
           CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
           test
+
+      # Verify the built app's bundle ID + display name — mirrors sync-upstream.ps1 §13c.
+      # Catches a project.yml / xcconfig issue that would ship the wrong bundle ID or branding.
+      - name: Verify bundle ID + display name
+        if: matrix.scheme == 'NOOPiOS'
+        run: |
+          APP=$(find build/dd/Build/Products -maxdepth 3 -name '*.app' -type d | head -1)
+          test -n "$APP" || { echo "::error::.app not found"; exit 1; }
+          BUNDLE_ID=$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")
+          DISPLAY_NAME=$(plutil -extract CFBundleDisplayName raw "$APP/Info.plist")
+          echo "Bundle ID:     $BUNDLE_ID"
+          echo "Display name:  $DISPLAY_NAME"
+          if [ "$BUNDLE_ID" != "com.evoveo.noop" ]; then
+            echo "::error::Bundle ID is '$BUNDLE_ID', expected 'com.evoveo.noop'"
+            exit 1
+          fi
+          if [ "$DISPLAY_NAME" != "MOVA" ]; then
+            echo "::error::Display name is '$DISPLAY_NAME', expected 'MOVA'"
+            exit 1
+          fi
+          echo "Bundle ID + display name verified"

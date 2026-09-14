@@ -7,7 +7,6 @@ import org.json.JSONObject
  * Wire DTOs for the hosted sync protocol (see [docs/SYNC_PROTOCOL.md]).
  * All use snake_case column names matching the PostgreSQL schema.
  */
-
 data class SyncAuthResponse(
     val accessToken: String,
     val refreshToken: String,

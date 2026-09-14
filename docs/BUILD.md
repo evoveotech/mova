@@ -270,11 +270,38 @@ shell lives in `StrandiOS/` with shared iOS code in `StrandiOSShared/`.
 
 ### Build & run
 
+The canonical app build definition lives in [`sync-upstream.ps1`](../sync-upstream.ps1) §13c
+(Build verification) and is followed by every pipeline and command that builds the app:
+
+**Phase 1 — Swift packages** (fastest pre-check):
+```bash
+for pkg in WhoopProtocol WhoopStore StrandImport StrandAnalytics StrandDesign; do
+  swift build --package-path "Packages/$pkg"
+done
+```
+
+**Phase 2 — App target** (xcodegen → build → verify):
 ```bash
 cd /path/to/Strand
 xcodegen generate
 
-# build for a connected iPhone (real device — BLE doesn't work in the simulator):
+# Compile verification (simulator, no signing needed):
+xcodebuild \
+  -project Strand.xcodeproj \
+  -scheme NOOPiOS \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' \
+  -configuration Debug \
+  -derivedDataPath build/sync-verify \
+  build
+
+# Verify the built app's identity:
+APP="build/sync-verify/Build/Products/Debug-iphonesimulator/NOOP Staging.app"
+plutil -extract CFBundleIdentifier raw "$APP/Info.plist"   # must be com.evoveo.noop
+plutil -extract CFBundleDisplayName raw "$APP/Info.plist"  # must be MOVA
+```
+
+For a device build (needed for sideloading — BLE doesn't work in the simulator):
+```bash
 xcodebuild \
   -project Strand.xcodeproj \
   -scheme NOOPiOS \

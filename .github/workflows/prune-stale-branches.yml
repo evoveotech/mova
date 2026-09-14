@@ -94,7 +94,7 @@ jobs:
         # so a SHA from this file can still be fetched for a while after its ref is gone — which
         # makes the artifact the difference between "recoverable" and "gone".
         if: always() && hashFiles('deleted-branches.txt') != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: deleted-branches-${{ github.run_number }}
           path: deleted-branches.txt

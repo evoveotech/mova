@@ -1020,9 +1020,36 @@ if (-not (Invoke-BumpBuildNumber)) {
     exit 1
 }
 
+# Stage 2b: Build Swift packages (Phase 1 pre-check — mirrors sync-upstream.ps1 §13c)
+# Build each package with `swift build` before the slower app target. A package failure
+# here gives a fast, clear error and skips the expensive archive.
+function Invoke-BuildSwiftPackages {
+    $packages = @("WhoopProtocol", "WhoopStore", "StrandImport", "StrandAnalytics", "StrandDesign")
+    foreach ($pkg in $packages) {
+        $pkgPath = Join-Path $ProjectDir "Packages/$pkg"
+        if (-not (Test-Path $pkgPath)) { continue }
+        Write-Step "Building $pkg..."
+        $result = & swift build --package-path $pkgPath 2>&1
+        $script:StageExitCode = $LASTEXITCODE
+        if ($script:StageExitCode -ne 0) {
+            Write-Err "$pkg BUILD FAILED (exit $script:StageExitCode)"
+            $errors = $result | Select-String -Pattern "error:" | Select-Object -First 5
+            foreach ($e in $errors) { Write-Err "  $e" }
+            return $result
+        }
+        Write-Ok "$pkg OK"
+    }
+    return $result
+}
+
 # Stage 2: Pre-flight checks
 if (-not (Invoke-Preflight)) {
     Write-Host "`n[BLOCKED] Pre-flight checks failed. Resolve the issues above and retry." -ForegroundColor Red
+    exit 2
+}
+
+# Stage 2b: Build Swift packages (Phase 1 pre-check)
+if (-not (Invoke-AgenticStage -StageName "Build Swift Packages" -Action ${function:Invoke-BuildSwiftPackages})) {
     exit 2
 }
 

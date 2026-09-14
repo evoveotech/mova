@@ -141,12 +141,37 @@ xcodegen generate && xcodebuild -project Strand.xcodeproj -scheme Strand \
   -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
 ```
 
+### Canonical app build definition (sync-upstream.ps1 §13c)
+Every pipeline or command that builds the app follows the two-phase definition in
+[`sync-upstream.ps1`](sync-upstream.ps1) §13c (Build verification):
+
+**Phase 1 — Swift packages** (fastest pre-check, catches protocol/store/import breakage
+before the slower app build):
+```bash
+for pkg in WhoopProtocol WhoopStore StrandImport StrandAnalytics StrandDesign; do
+  swift build --package-path "Packages/$pkg"
+done
+```
+
+**Phase 2 — App target** (xcodegen → build → verify):
+```bash
+xcodegen generate
+xcodebuild -project Strand.xcodeproj -scheme NOOPiOS \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' \
+  -configuration Debug -derivedDataPath build/sync-verify build
+# Verify: bundle ID must be com.evoveo.noop, display name must be MOVA.
+```
+
+Distribution builds (fork-testing-build, fork-release, ios-testflight) build for device
+(`generic/platform=iOS`, Release) instead of the simulator, but still run Phase 1 first
+and verify the bundle ID + display name after building.
+
 ### What each CI job covers — and the gaps
 | Workflow | Covers | Runner | Default state |
 |---|---|---|---|
 | `swift-packages.yml` | TWO jobs. `test`: `swift test` over **`Packages/**`** (WhoopProtocol, WhoopStore, StrandAnalytics, StrandImport, StrandDesign, NoopLocalAccess). `tools`: `swift build` + `swift test` over **`Tools/SleepBench`, `Tools/SleepPSG`, `Tools/Backfill`** — Backfill has no test target, so it is build-only. Path-filtered to those directories. | macos-15 | **active** |
-| `app-build.yml` | Builds the **app targets** (`Strand` macOS + `NOOPiOS` iOS) **and runs `StrandTests`** on the macOS/`Strand` leg only — the iOS leg is compile-only. iOS leg needs **macos-26** (iOS 26 SDK / `glassEffect`). | macos-15 / macos-26 | **disabled** (on-demand) |
-| `android.yml` | `assembleFullDebug` + `testFullDebugUnitTest` | ubuntu | **active**, path-filtered to `android/**` |
+| `app-build.yml` | Phase 1: `swift build` packages. Phase 2: builds **app targets** (`Strand` macOS + `NOOPiOS` iOS) **and runs `StrandTests`** on the macOS/`Strand` leg only — the iOS leg is compile-only + verifies bundle ID/display name. iOS leg needs **macos-26** (iOS 26 SDK / `glassEffect`). | macos-15 / macos-26 | **manual** (workflow_dispatch) |
+| `android.yml` | `assembleFullDebug` + `testFullDebugUnitTest` | ubuntu | **manual** (workflow_dispatch) |
 | `source-hygiene.yml` | Doc comments that bind to nothing (`Tools/doc_comment_lint.py`) | ubuntu | **active** |
 | `i18n-coverage.yml` | Diff-scoped translation gate (`Tools/i18n_audit.py --ci`) | ubuntu | **active** |
 | `tools-python.yml` | `unittest discover` over `Tools/` and `Tools/linux-capture` | ubuntu | **active**, path-filtered |
@@ -156,7 +181,7 @@ xcodegen generate && xcodebuild -project Strand.xcodeproj -scheme Strand \
 **The trap:** `swift-packages` does **NOT** compile the app targets. So if you touch **app-target
 Swift** — anything under `Strand/`, `StrandiOS/`, `StrandiOSShared/`, `StrandiOSWidgets/` (Views,
 `AppModel`, `BLEManager`, `Repository`, `RootTabView`, widget publish, …) — **no default CI validates
-it**, because `app-build.yml` is disabled. A compile error there (e.g. `'self' used before all stored
+it**, because `app-build.yml` is manual-only. A compile error there (e.g. `'self' used before all stored
 properties are initialized`) will pass every green check and still be broken. If you change app-target
 Swift, you MUST build the app yourself: `xcodebuild … build` locally, or run `app-build.yml` on demand.
 
@@ -170,7 +195,7 @@ Swift, you MUST build the app yourself: `xcodebuild … build` locally, or run `
   and a change can break it silently.
 - **App targets** (`Strand`, `NOOPiOS`) need **Xcode on macOS**; `StrandTests` runs only under
   `xcodebuild … test` on macOS — locally, or via `app-build.yml`, which does run it on the `Strand` leg.
-  Since that workflow is **disabled by default**, app-target tests are only as validated as your last
+  Since that workflow is **manual-only**, app-target tests are only as validated as your last
   on-demand dispatch: writing them is not the same as having run them.
 - **BLE behavior cannot be CI- or Linux-tested.** Anything on the CoreBluetooth / offload / live-HR
   path (`Strand/BLE`, `Strand/Collect`, Android `com.noop.ble`) must be **validated on a real strap**;
