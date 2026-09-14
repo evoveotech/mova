@@ -60,6 +60,12 @@ final class AppModel: ObservableObject {
     /// Opt-in AI coach (bring-your-own-key) , the one networked feature, off until the user enables it.
     let coach: AICoachEngine
 
+    /// Re-broadcasts the live strap HR as a standard BLE Heart Rate peripheral (0x180D / 0x2A37) so gym
+    /// kit / Zwift / Peloton can read it. Owned HERE (not in DataSourcesView) so the broadcast survives
+    /// tab switches and navigation — matching Android's AppViewModel-owned HrBroadcaster. The broadcast
+    /// is a pure consumer of `live.$heartRate`; it never writes back into the WHOOP/central path.
+    @Published public private(set) var hrBroadcaster: HrBroadcaster
+
     /// Observable cache over the paired-device registry; `activeDeviceId` drives the source coordinator.
     /// Built lazily once the store opens (see `wireSourceCoordinator`). nil until then , with no generic
     /// strap paired the active id stays "my-whoop", so this never affects the WHOOP startup path.
@@ -233,6 +239,14 @@ final class AppModel: ObservableObject {
         // inert (one UserDefaults bool read) when the mode is off. `live` is captured strongly, as above.
         self.repo.workoutsLog = { [live] line in live.append(log: line, domain: .workouts) }
         self.gpsRecorder.workoutsLog = { [live] line in live.append(log: line, domain: .workouts) }
+        // HR broadcaster: owned here (not in DataSourcesView) so it survives navigation. Bound to `live`
+        // as a pure consumer of $heartRate, and resumed on launch if the user left it on — matching
+        // Android's AppViewModel init block. The log sink forwards to the same strap log the WHOOP path
+        // uses, mirroring Android's `ble.externalLog(it)`.
+        let broadcaster = HrBroadcaster(log: { [live] line in live.append(log: line) })
+        self.hrBroadcaster = broadcaster
+        broadcaster.bind(to: live)
+        if HrBroadcaster.isEnabled { broadcaster.start() }
         // #961: give the read model the user's HRmax + sex so it can backfill a strap-native workout's
         // Effort on display when the stored value is nil (a live/manual session that ended with sparse HR).
         // Seed it now and keep it in step with any profile edit (objectWillChange fires just before a

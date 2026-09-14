@@ -53,29 +53,9 @@ struct DataSourcesView: View {
     // "Broadcast heart rate" (opt-in, OFF by default): make NOOP a standard BLE Heart Rate peripheral
     // (0x180D / 0x2A37) so a gym treadmill / Zwift / Peloton can read the live strap HR NOOP receives.
     // LOCAL Bluetooth only — nothing leaves the device. The toggle is persisted; the broadcaster is owned
-    // here (a pure consumer of LiveState, isolated from the WHOOP/central path).
+    // by AppModel (not this view) so the broadcast survives tab switches and navigation — matching
+    // Android's AppViewModel-owned HrBroadcaster.
     @AppStorage(HrBroadcaster.defaultsKey) private var broadcastHrEnabled = false
-
-    // The broadcaster's diagnostic sink forwards to THIS box, which `onAppear` points at the screen's
-    // `live`. A reference box lets the `@StateObject` capture a stable target at init even though the
-    // `@EnvironmentObject` `live` isn't available until the view runs — so the broadcast-out lifecycle
-    // lines (advertised / who subscribed / why the radio refused) reach the SAME exported strap log the
-    // WHOOP path writes, mirroring Android's `HrBroadcaster(log = { ble.externalLog(it) })`. Every line is
-    // already prefixed "HR-out: " inside HrBroadcaster; privacy-safe (statuses + a subscriber COUNT only).
-    private final class LogSink { weak var live: LiveState? }
-    private let broadcastLogSink: LogSink
-    @StateObject private var hrBroadcaster: HrBroadcaster
-
-    init() {
-        let sink = LogSink()
-        self.broadcastLogSink = sink
-        _hrBroadcaster = StateObject(wrappedValue: HrBroadcaster(log: { [weak sink] line in
-            // HrBroadcaster is @MainActor, so it only ever calls this closure from the main actor — assume
-            // that isolation to forward straight into LiveState (also @MainActor) without an extra runloop
-            // hop, matching Android's synchronous `ble.externalLog(it)`.
-            MainActor.assumeIsolated { sink?.live?.append(log: line) }
-        }))
-    }
 
     var body: some View {
         ScreenScaffold(title: "Data Sources",
@@ -105,17 +85,10 @@ struct DataSourcesView: View {
             }
         }
         .onAppear {
-            // Point the broadcaster's diagnostic sink at this screen's `live` so its broadcast-out
-            // lifecycle lines land in the same exported strap log the WHOOP path uses (issue #421 parity).
-            broadcastLogSink.live = live
-            // Bind the broadcaster to the live HR once, and resume broadcasting if the user left it on.
-            hrBroadcaster.bind(to: live)
-            if broadcastHrEnabled { hrBroadcaster.start() }
-        }
-        .onDisappear {
-            // The broadcast is a foreground convenience tied to this screen's owned object — release the
-            // radio when the screen goes away; toggling it back on (or revisiting) re-starts it.
-            hrBroadcaster.stop()
+            // The broadcaster is owned by AppModel and bound to `live` at app launch. Here we only resume
+            // if the user left it on (e.g. after an app restart that re-creates this view). The broadcast
+            // continues when the user leaves this screen — it's no longer tied to the view's lifetime.
+            if broadcastHrEnabled { model.hrBroadcaster.start() }
         }
         // A single target-aware importer avoids SwiftUI collapsing competing importers on the same screen.
         .fileImporter(isPresented: $showingImporter,
@@ -812,9 +785,9 @@ struct DataSourcesView: View {
     private var broadcastHrCard: some View {
         // Status pill reflects the real broadcast state once it's on: advertising vs starting up.
         let status: StatePill? = broadcastHrEnabled
-            ? StatePill(hrBroadcaster.advertising ? "Broadcasting" : "Starting…",
-                        tone: hrBroadcaster.advertising ? .positive : .warning,
-                        pulsing: !hrBroadcaster.advertising)
+            ? StatePill(model.hrBroadcaster.advertising ? "Broadcasting" : "Starting…",
+                        tone: model.hrBroadcaster.advertising ? .positive : .warning,
+                        pulsing: !model.hrBroadcaster.advertising)
             : nil
         return card(title: String(localized: "Broadcast HR from this phone"), icon: "dot.radiowaves.up.forward",
              tint: DomainTheme.effort.color,
@@ -829,7 +802,7 @@ struct DataSourcesView: View {
             .tint(DomainTheme.effort.color)
             .accessibilityLabel("Broadcast heart rate as a Bluetooth sensor")
             .onChangeCompat(of: broadcastHrEnabled) { on in
-                if on { hrBroadcaster.start() } else { hrBroadcaster.stop() }
+                if on { model.hrBroadcaster.start() } else { model.hrBroadcaster.stop() }
             }
             Text("Acts as a standard Bluetooth heart-rate strap. Pair MOVA from your treadmill, bike or app to see your strap's heart rate there.")
                 .font(StrandFont.footnote)
@@ -846,13 +819,13 @@ struct DataSourcesView: View {
             // Honest live status only while it's on: a warning note if the radio can't run, else either
             // who's reading it or that we're waiting (never a fabricated "connected").
             if broadcastHrEnabled {
-                if let note = hrBroadcaster.statusNote {
+                if let note = model.hrBroadcaster.statusNote {
                     Text(note)
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.statusWarning)
                         .fixedSize(horizontal: false, vertical: true)
-                } else if hrBroadcaster.subscriberCount > 0 {
-                    let n = hrBroadcaster.subscriberCount
+                } else if model.hrBroadcaster.subscriberCount > 0 {
+                    let n = model.hrBroadcaster.subscriberCount
                     // Whole-phrase variants per count so translators never see a stitched plural.
                     Text(n == 1 ? "1 device reading your heart rate"
                                 : "\(n) devices reading your heart rate")
