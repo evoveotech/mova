@@ -1,4 +1,4 @@
-package com.mova.data
+package com.noop.data
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
@@ -39,7 +39,7 @@ import androidx.room.PrimaryKey
  */
 
 /**
- * The user's own exercise vocabulary. MOVA ships **no** exercise catalogue and no exercise→muscle
+ * The user's own exercise vocabulary. NOOP ships **no** exercise catalogue and no exercise→muscle
  * mapping: the name is whatever the user types, and the muscles are the ones they assigned. A closed
  * catalogue silently mis-attributes everything it fails to recognise.
  */
@@ -108,7 +108,7 @@ data class LiftProgramItemRow(
     /** Rep-range low end — the 8 of "8-10". */
     val targetRepsLow: Int? = null,
     val targetRepsHigh: Int? = null,
-    /** Max RPE on the user's own 1-10 scale: the ceiling the session shows grey, and what a set left unrated records. */
+    /** Target RPE on the user's own 1-10 scale. */
     val targetRpe: Double? = null,
     val targetWeightKg: Double? = null,
     /** Intended rest after each set, seconds. */
