@@ -1057,7 +1057,7 @@ private fun FitnessAgeHero(
             if (boundSymbol.isNotEmpty() && vo2max != null) {
                 Text(
                     text = uiString(R.string.l10n_health_screen_fitness_age_stops_here_vo_max_383d989a),
-                    style = MovaType.footnote,
+                    style = NoopType.footnote,
                     color = Palette.textTertiary,
                 )
             }
