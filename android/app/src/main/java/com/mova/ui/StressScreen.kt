@@ -660,7 +660,8 @@ private fun StressDaytimeSection(
                 // at a line that ends at 2pm on an axis running to 4pm wants to know that THIS hour is
                 // the reason, not a sync that has died. Quiet on an ordinary day, when the newest
                 // scored hour is simply the one that has just finished.
-                val lastScored = day.scored.lastOrNull()?.startTs
+                // The last point actually DRAWN, which is a timeline point now rather than an hour.
+                val lastScored = day.timeline.lastOrNull { it.level != null }?.startTs
                 if (lastScored != null &&
                     System.currentTimeMillis() / 1000L - lastScored >= staleTimelineSeconds
                 ) {
