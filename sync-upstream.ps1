@@ -476,6 +476,17 @@ if ($isUpstreamSource) {
 $preMergeHead = git rev-parse HEAD
 Write-Host "  Pre-merge HEAD: $preMergeHead (saved for Coach feature restoration)" -ForegroundColor DarkGray
 
+# Stash any uncommitted changes BEFORE the merge — git merge refuses to proceed
+# if local changes would be overwritten. The previous version only stashed before
+# the rebase (step 7), which left the merge (step 5) vulnerable to dirty-tree aborts.
+$preMergeStash = $false
+$dirtyBeforeMerge = git status --porcelain
+if ($dirtyBeforeMerge) {
+    Write-Host "  Stashing uncommitted changes before merge..." -ForegroundColor Yellow
+    $null = Invoke-GitCommand "git stash" "Failed to stash changes before merge"
+    $preMergeStash = $true
+}
+
 Write-Host "`n[5/14] Merging from $source into main..." -ForegroundColor Yellow
 $null = Invoke-GitCommand "git merge $mergeBranch --allow-unrelated-histories -X theirs -m '$mergeMessage'" "Failed to merge from $source"
 
@@ -530,6 +541,12 @@ if ($isUpstreamSource) {
         Write-Host "Restoring stashed changes..." -ForegroundColor Yellow
         $null = Invoke-GitCommand "git stash pop" "Failed to pop stash"
     }
+}
+
+# Restore pre-merge stash (stashed before step 5 to unblock the merge)
+if ($preMergeStash) {
+    Write-Host "Restoring pre-merge stashed changes..." -ForegroundColor Yellow
+    $null = Invoke-GitCommand "git stash pop" "Failed to pop pre-merge stash"
 }
 
 # ── Fork-specific feature preservation (generic) ─────────────────────────────
@@ -672,7 +689,7 @@ if ($isUpstreamSource -and $preMergeHead) {
         # not just known PRs. New features built in the fork are automatically protected.
         if ($forkModifiedShared) {
             Write-Host "  Checking for partial overwrites (three-way merge)..." -ForegroundColor DarkGray
-            $tmpDir = Join-Path $env:TEMP "noop-3way-merge"
+            $tmpDir = Join-Path ($env:TMPDIR ?? $env:TEMP ?? "/tmp") "noop-3way-merge"
             if (-not (Test-Path $tmpDir)) { New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null }
 
             foreach ($file in $forkModifiedShared) {
@@ -1276,65 +1293,111 @@ if ($isUpstreamSource) {
 # patch landed in the wrong place, or an upstream API change broke fork code),
 # this catches it BEFORE the sync is pushed. A failed build here means the
 # sync is incomplete — do not push.
+#
+# ENFORCED: a failed build exits with a non-zero code so CI/automation does not
+# push, and the "Sync Complete" step (14/14) is never reached. The previous
+# version only printed "DO NOT PUSH" but still fell through to "Sync Complete"
+# and told the user to push — which is how commit 7b58540c4 shipped a broken build.
 if ($isUpstreamSource) {
     Write-Host "`n[13c/14] Build verification..." -ForegroundColor Yellow
 
-    # Regenerate the Xcode project — project.yml changes (bundle IDs, build number,
-    # branding) don't take effect until xcodegen runs.
-    Write-Host "  Running xcodegen generate..." -ForegroundColor DarkGray
-    $xgenOutput = & xcodegen generate 2>&1
-    $xgenExit = $LASTEXITCODE
-    if ($xgenOutput) { Write-Host "  $xgenOutput" -ForegroundColor DarkGray }
-    if ($xgenExit -ne 0) {
-        Write-Host "  xcodegen FAILED (exit $xgenExit) — project.yml may have a syntax error" -ForegroundColor Red
-        Write-Host "  DO NOT PUSH — fix project.yml and re-run xcodegen generate" -ForegroundColor Red
-    } else {
-        Write-Host "  xcodegen succeeded" -ForegroundColor Green
+    $buildFailed = $false
 
-        # Build for simulator — fast, no signing needed, catches compile errors.
-        # Use a temporary derivedDataPath so it doesn't interfere with any
-        # concurrent Xcode session.
-        Write-Host "  Building for iOS Simulator..." -ForegroundColor DarkGray
-        $buildOutput = & xcodebuild -project Strand.xcodeproj -scheme NOOPiOS -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' -configuration Debug -derivedDataPath build/sync-verify build 2>&1
-        $buildExit = $LASTEXITCODE
-
-        # Check the last few lines for the result
-        $buildTail = $buildOutput | Select-Object -Last 5
-        foreach ($line in $buildTail) { Write-Host "  $line" -ForegroundColor DarkGray }
-
-        if ($buildExit -ne 0 -or ($buildOutput -notmatch "\*\* BUILD SUCCEEDED \*\*")) {
-            Write-Host ""
-            Write-Host "  BUILD FAILED — the synced code does not compile." -ForegroundColor Red
-            Write-Host "  DO NOT PUSH — fix compile errors first." -ForegroundColor Red
-            Write-Host "  Common causes: upstream API change not reflected in fork code," -ForegroundColor Yellow
-            Write-Host "  regex patch landed in wrong place, or MOVA branding hit an identifier." -ForegroundColor Yellow
-            Write-Host ""
-            Write-Host "  To see errors: xcodebuild -project Strand.xcodeproj -scheme NOOPiOS \\" -ForegroundColor Yellow
-            Write-Host "    -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' \\" -ForegroundColor Yellow
-            Write-Host "    -configuration Debug -derivedDataPath build/sync-verify build 2>&1 | grep -E 'error:|warning:'" -ForegroundColor Yellow
+    # ── Phase 1: Swift packages (fastest, catches protocol/store/import breakage) ──
+    # The packages are dependencies of the app, so a package build failure will
+    # also fail the app build — but building them first gives a faster, clearer
+    # error when the breakage is in a package (e.g. a missing API in WhoopProtocol).
+    $packages = @("WhoopProtocol", "WhoopStore", "StrandImport", "StrandAnalytics", "StrandDesign")
+    foreach ($pkg in $packages) {
+        $pkgPath = "Packages/$pkg"
+        if (-not (Test-Path $pkgPath)) { continue }
+        Write-Host "  Building $pkg..." -ForegroundColor DarkGray
+        $pkgOutput = & swift build --package-path $pkgPath 2>&1
+        $pkgExit = $LASTEXITCODE
+        if ($pkgExit -ne 0) {
+            Write-Host "  $pkg BUILD FAILED (exit $pkgExit)" -ForegroundColor Red
+            $pkgErrors = $pkgOutput | Select-String -Pattern "error:" | Select-Object -First 5
+            foreach ($e in $pkgErrors) { Write-Host "    $e" -ForegroundColor Red }
+            $buildFailed = $true
+            break
         } else {
-            Write-Host "  BUILD SUCCEEDED — synced code compiles cleanly" -ForegroundColor Green
+            Write-Host "  $pkg OK" -ForegroundColor Green
+        }
+    }
 
-            # Verify the built app's bundle ID — catches a project.yml / xcconfig
-            # issue that would ship the wrong bundle ID to TestFlight.
-            $appPath = "build/sync-verify/Build/Products/Debug-iphonesimulator/NOOP Staging.app"
-            if (Test-Path "$appPath/Info.plist") {
-                $bundleId = & plutil -extract CFBundleIdentifier raw "$appPath/Info.plist" 2>$null
-                $displayName = & plutil -extract CFBundleDisplayName raw "$appPath/Info.plist" 2>$null
-                Write-Host "  Built app bundle ID: $bundleId" -ForegroundColor DarkGray
-                Write-Host "  Built app display name: $displayName" -ForegroundColor DarkGray
-                if ($bundleId -ne "com.evoveo.noop") {
-                    Write-Host ""
-                    Write-Host "  WARNING: bundle ID is '$bundleId', expected 'com.evoveo.noop'" -ForegroundColor Red
-                    Write-Host "  Check Config/BundleIdSecrets.xcconfig and project.yml" -ForegroundColor Red
-                } else {
-                    Write-Host "  Bundle ID verified: com.evoveo.noop" -ForegroundColor Green
-                }
-                if ($displayName -ne "MOVA") {
-                    Write-Host "  WARNING: display name is '$displayName', expected 'MOVA'" -ForegroundColor Yellow
+    # ── Phase 2: Xcode project + app target ──
+    if (-not $buildFailed) {
+        # Regenerate the Xcode project — project.yml changes (bundle IDs, build number,
+        # branding) don't take effect until xcodegen runs.
+        Write-Host "  Running xcodegen generate..." -ForegroundColor DarkGray
+        $xgenOutput = & xcodegen generate 2>&1
+        $xgenExit = $LASTEXITCODE
+        if ($xgenOutput) { Write-Host "  $xgenOutput" -ForegroundColor DarkGray }
+        if ($xgenExit -ne 0) {
+            Write-Host "  xcodegen FAILED (exit $xgenExit) — project.yml may have a syntax error" -ForegroundColor Red
+            Write-Host "  DO NOT PUSH — fix project.yml and re-run xcodegen generate" -ForegroundColor Red
+            $buildFailed = $true
+        } else {
+            Write-Host "  xcodegen succeeded" -ForegroundColor Green
+
+            # Build for simulator — fast, no signing needed, catches compile errors.
+            # Use a temporary derivedDataPath so it doesn't interfere with any
+            # concurrent Xcode session.
+            Write-Host "  Building for iOS Simulator..." -ForegroundColor DarkGray
+            $buildOutput = & xcodebuild -project Strand.xcodeproj -scheme NOOPiOS -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' -configuration Debug -derivedDataPath build/sync-verify build 2>&1
+            $buildExit = $LASTEXITCODE
+
+            # Check the last few lines for the result
+            $buildTail = $buildOutput | Select-Object -Last 5
+            foreach ($line in $buildTail) { Write-Host "  $line" -ForegroundColor DarkGray }
+
+            if ($buildExit -ne 0 -or ($buildOutput -notmatch "\*\* BUILD SUCCEEDED \*\*")) {
+                Write-Host ""
+                Write-Host "  BUILD FAILED — the synced code does not compile." -ForegroundColor Red
+                Write-Host "  DO NOT PUSH — fix compile errors first." -ForegroundColor Red
+                Write-Host "  Common causes: upstream API change not reflected in fork code," -ForegroundColor Yellow
+                Write-Host "  regex patch landed in wrong place, or MOVA branding hit an identifier." -ForegroundColor Yellow
+                Write-Host ""
+                Write-Host "  To see errors: xcodebuild -project Strand.xcodeproj -scheme NOOPiOS \\" -ForegroundColor Yellow
+                Write-Host "    -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' \\" -ForegroundColor Yellow
+                Write-Host "    -configuration Debug -derivedDataPath build/sync-verify build 2>&1 | grep -E 'error:|warning:'" -ForegroundColor Yellow
+                $buildFailed = $true
+            } else {
+                Write-Host "  BUILD SUCCEEDED — synced code compiles cleanly" -ForegroundColor Green
+
+                # Verify the built app's bundle ID — catches a project.yml / xcconfig
+                # issue that would ship the wrong bundle ID to TestFlight.
+                $appPath = "build/sync-verify/Build/Products/Debug-iphonesimulator/NOOP Staging.app"
+                if (Test-Path "$appPath/Info.plist") {
+                    $bundleId = & plutil -extract CFBundleIdentifier raw "$appPath/Info.plist" 2>$null
+                    $displayName = & plutil -extract CFBundleDisplayName raw "$appPath/Info.plist" 2>$null
+                    Write-Host "  Built app bundle ID: $bundleId" -ForegroundColor DarkGray
+                    Write-Host "  Built app display name: $displayName" -ForegroundColor DarkGray
+                    if ($bundleId -ne "com.evoveo.noop") {
+                        Write-Host ""
+                        Write-Host "  WARNING: bundle ID is '$bundleId', expected 'com.evoveo.noop'" -ForegroundColor Red
+                        Write-Host "  Check Config/BundleIdSecrets.xcconfig and project.yml" -ForegroundColor Red
+                    } else {
+                        Write-Host "  Bundle ID verified: com.evoveo.noop" -ForegroundColor Green
+                    }
+                    if ($displayName -ne "MOVA") {
+                        Write-Host "  WARNING: display name is '$displayName', expected 'MOVA'" -ForegroundColor Yellow
+                    }
                 }
             }
         }
+    }
+
+    # ── Enforce: exit on failure so "Sync Complete" is never reached ──
+    if ($buildFailed) {
+        Write-Host ""
+        Write-Host "  *** BUILD VERIFICATION FAILED — SYNC INCOMPLETE ***" -ForegroundColor Red
+        Write-Host "  The synced code does not compile. The sync commits are in local history" -ForegroundColor Red
+        Write-Host "  but MUST NOT be pushed. To undo the sync:" -ForegroundColor Yellow
+        Write-Host "    git reset --hard $preMergeHead" -ForegroundColor Yellow
+        Write-Host "  Then fix the compile errors and re-run this script." -ForegroundColor Yellow
+        Write-Host ""
+        exit 1
     }
 }
 

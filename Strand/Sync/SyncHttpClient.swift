@@ -10,7 +10,7 @@ import Foundation
 /// SCAFFOLDED — not compiled in this environment (no Swift toolchain on
 /// Windows). Must be compiled on macOS with Xcode to verify.
 actor SyncHttpClient {
-    private let auth: SyncAuthManager
+    private var auth: SyncAuthManager
     private let config: SyncConfig
     private let session: URLSession
 
