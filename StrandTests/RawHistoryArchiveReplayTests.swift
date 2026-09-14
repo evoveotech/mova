@@ -103,7 +103,7 @@ final class RawHistoryArchiveReplayTests: XCTestCase {
     /// archive directory + file carry after-first-unlock protection (matching the primary SQLite store),
     /// not iOS's default complete protection which would fail a locked write.
     ///
-    /// The chain this guards, as  set it out in the original report: the reject archive lives
+    /// The chain this guards, as @tigercraft4 set it out in the original report: the reject archive lives
     /// outside the `OpenWhoop` App Support tree, so it never inherited the `StorePaths` downgrade from #222;
     /// `archiveRejectedFrames` has to succeed BEFORE the backfiller acks a historical-data trim; a write that
     /// throws because the phone is locked holds the ack, so the strap re-sends the same chunk indefinitely.
@@ -116,7 +116,7 @@ final class RawHistoryArchiveReplayTests: XCTestCase {
     ///
     /// The iOS gate is INSIDE the test rather than around it. `StrandTests` runs on the macOS scheme, so an
     /// `#if os(iOS)` wrapper deleted this from the macOS report entirely and the missing iOS coverage looked
-    /// like no coverage at all. Skipping with a reason leaves a visible row instead. (, #956)
+    /// like no coverage at all. Skipping with a reason leaves a visible row instead. (@tigercraft4, #956)
     func testArchiveAndDirectoryUseBackgroundReadableProtection() throws {
         #if os(iOS)
         let dir = URL(fileURLWithPath: NSTemporaryDirectory())
