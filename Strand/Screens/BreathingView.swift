@@ -230,11 +230,10 @@ private struct BreathingContent: View {
             on ? tonePlayer.activate() : tonePlayer.deactivate()
         }
         .onAppear {
-            model.startRealtimeHR()
             controllerBox.prepare(model: model, live: live)
             if audioCues { tonePlayer.activate() }
         }
-        .onDisappear { model.stopRealtimeHR(); stop(); controller.stop(); tonePlayer.deactivate() }
+        .onDisappear { stop(); controller.stop(); tonePlayer.deactivate() }
     }
 
     // MARK: - Mode switch

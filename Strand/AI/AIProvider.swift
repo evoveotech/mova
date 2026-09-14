@@ -313,7 +313,7 @@ func performRequest(_ req: URLRequest, session: URLSession) async throws -> [Str
         }
 
         return obj
-    case let status where AICoachError.isKeyRejection(status):
+    case 401, 403:
         throw AICoachError.badKey
     case 429:
         throw AICoachError.rateLimited
@@ -374,7 +374,7 @@ func performStreamingRequest(
                 onLine(payload)
             }
         }
-    case let status where AICoachError.isKeyRejection(status):
+    case 401, 403:
         throw AICoachError.badKey
     case 429:
         throw AICoachError.rateLimited

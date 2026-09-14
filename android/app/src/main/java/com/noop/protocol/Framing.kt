@@ -308,7 +308,7 @@ object Framing {
         // worn frames; see the Swift Whoop5RealtimeTests vector). Other types stay envelope-only until
         // their per-type 5.0 offsets are confirmed on hardware — we don't invent offsets.
         when (name) {
-            "REALTIME_DATA" -> decodeRealtimeWhoop5(frame, parsed, minOf(frame.size, (check.length ?: 0) + 4))
+            "REALTIME_DATA" -> decodeRealtimeWhoop5(frame, parsed)
             "METADATA" -> decodeMetadataWhoop5(frame, parsed)
             "EVENT" -> decodeEventWhoop5(frame, parsed)
             "COMMAND_RESPONSE" -> decodeCommandResponseWhoop5(frame, parsed)
@@ -399,26 +399,16 @@ object Framing {
      * "RTC timestamp … is invalid; not saving data to flash"), which is how the clock-before-history
      * requirement was discovered. Capped at 2 KB (matches the Swift PostHooks console hardening).
      *
-     * The record header carries a wrapping u8 sequence @9, a separate raw header byte @10, unix
-     * u32@12 and subsec u16@16 (batch write time). Byte 9 is NOT the low half of a u16 counter:
-     * on firmware 50.41.1.0, 2,978 CRC-valid night records kept @10 = 2 across nine captured
-     * 255 -> 0 wraps of @9, which a real u16 could not do. Reading the pair as one u16 jumps
-     * 767 -> 512 at every wrap. The console is one continuous stream chunked into fixed-size
-     * pieces and lines split mid-sentence, so reassembly retains ARRIVAL order within one capture,
-     * link, characteristic and channel, checks continuity modulo 256, and never joins across an
-     * unexplained gap: a wrapping sequence cannot be a sort key, and captured EVENT records can sit
-     * between console fragments so a gap does not imply a dropped chunk. Reported by @Trillient
-     * (#2192); the name `console_sequence` also keeps this clear of the unrelated `record_index`
-     * that `histU32(11)` decodes on v18 historical frames.
-     *
-     * Offsets verified across 3 257 real frames from two nights (all one shape:
+     * The record header carries record_index u16@9 (monotonic per-chunk counter — the console is
+     * one continuous stream chunked into fixed-size pieces, and lines split mid-sentence across
+     * frames, so consumers reassemble in record_index order), unix u32@12 and subsec u16@16 (batch
+     * write time). Offsets verified across 3 257 real frames from two nights (all one shape:
      * 76-byte frame, chunk_len u16@18 = 52, channel u8@20 = 1); the Swift twin is
      * `decodeWhoop5ConsoleLogs` in Interpreter.swift (its text key is "log").
      * (#78 fork, real-frame verified)
      */
     private fun decodeConsoleLogsWhoop5(frame: ByteArray, parsed: MutableMap<String, Any?>) {
-        frame.u8(9)?.let { parsed["console_sequence"] = it }
-        frame.u8(10)?.let { parsed["console_header_byte_10"] = it }
+        frame.u16(9)?.let { parsed["record_index"] = it }
         frame.u32(12)?.let { parsed["unix"] = it.toInt() }
         frame.u16(16)?.let { parsed["subsec"] = it }
         val payEnd = frame.size - 4
@@ -455,25 +445,18 @@ object Framing {
      * subseconds@14 (u16), heart_rate@16 (u8), rr_count@17, rr@18.. (u16). Mirrors the Swift
      * parseFrameWhoop5 realtime decode and is covered by the same real-frame test vector.
      */
-    private fun decodeRealtimeWhoop5(frame: ByteArray, parsed: MutableMap<String, Any?>, payloadEnd: Int) {
+    private fun decodeRealtimeWhoop5(frame: ByteArray, parsed: MutableMap<String, Any?>) {
         frame.u32(10)?.let { parsed["timestamp"] = it.toInt() }
         frame.u16(14)?.let { parsed["subseconds"] = it }
         frame.u8(16)?.let { parsed["heart_rate"] = it }
         val rrn = frame.u8(17) ?: 0
         parsed["rr_count"] = rrn
         val rrs = ArrayList<Int>()
-        val rawTicks = ArrayList<Int>()
         for (i in 0 until rrn) {
-            if (18 + i * 2 + 2 > payloadEnd) break
             val v = frame.u16(18 + i * 2)
-            if (v != null && v > 0) {
-                rawTicks.add(v)
-                rrs.add(Whoop5RR.milliseconds(v))
-            }
+            if (v != null && v > 0) rrs.add(v)   // drop 0 ms placeholders, matching 4.0 / Swift
         }
         parsed["rr_intervals"] = rrs
-        parsed["rr_raw_ticks"] = rawTicks
-        parsed["rr_source_channel"] = RrSourceChannel.WHOOP5_REALTIME.code
     }
 
     // MARK: - per-type decoders (Whoop 4.0). Ported from PostHooks.swift + the static field specs.
