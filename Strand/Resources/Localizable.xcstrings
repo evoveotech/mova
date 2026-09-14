@@ -30042,7 +30042,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Armiert den Riemen, um zu deiner Weckzeit zu summen, auch wenn NOOP geschlossen ist. Sendet den genauen Alarmbefehl, den die offizielle App sendet, bestätigtes Summen auf einem echten WHOOP 4.0 (Community-Wire-Capture + On-Device-Test, #535). Halte einen Backup-Alarm für alles, was du wirklich nicht verpassen kannst."
+            "value": "Armiert den Riemen, um zu deiner Weckzeit zu summen, auch wenn MOVA geschlossen ist. Sendet den genauen Alarmbefehl, den die offizielle App sendet, bestätigtes Summen auf einem echten WHOOP 4.0 (Community-Wire-Capture + On-Device-Test, #535). Halte einen Backup-Alarm für alles, was du wirklich nicht verpassen kannst."
           }
         },
         "es": {
@@ -80743,7 +80743,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wie man das liest: HRV, Ruhe HR, Schlafdauer, Atemfrequenz und Hauttemperatur werden vom Band gemessen (Hauttemperatur wird als Abweichung von der eigenen Baseline angezeigt). Workouts ist die Anzahl der Aktivitäten, die du protokolliert hast oder die erkannt wurden. Recovery, Strain und Stress sind die eigenen On-Device-Scores von NOOP, keine klinischen Maßnahmen: Erholung ist eine tägliche Bereitschaft Komposit (HRV, Ruhe HR, Schlaf und Haut-Temper-Trend), Strain ist Herz-Kreislauf-Last von der Herzfrequenz abgeleitet, und Stress ist ein 0-3 autonome Last-Index von Ruhe HR und HRV."
+            "value": "Wie man das liest: HRV, Ruhe HR, Schlafdauer, Atemfrequenz und Hauttemperatur werden vom Band gemessen (Hauttemperatur wird als Abweichung von der eigenen Baseline angezeigt). Workouts ist die Anzahl der Aktivitäten, die du protokolliert hast oder die erkannt wurden. Recovery, Strain und Stress sind die eigenen On-Device-Scores von MOVA, keine klinischen Maßnahmen: Erholung ist eine tägliche Bereitschaft Komposit (HRV, Ruhe HR, Schlaf und Haut-Temper-Trend), Strain ist Herz-Kreislauf-Last von der Herzfrequenz abgeleitet, und Stress ist ein 0-3 autonome Last-Index von Ruhe HR und HRV."
           }
         },
         "es": {
@@ -101582,7 +101582,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP bietet dir drei tägliche Werte (Charge, Effort und Rest), jede auf einer 0-100-Skala. Sie werden aus den rohen Signalen deines Gurts mit veröffentlichten, von Experten begutachteten Sportwissenschaften aufgebaut und vollständig auf deinem Gerät berechnet. Sie sind NICHT die Ergebnisse von WHOOP: Wir haben keine privaten Algorithmen von WHOOP und tun nicht so, als ob. Sie zielen auf die gleichen drei Fragen mit Open Science, so dass sie normalerweise WHOOP in Richtung verfolgen, aber nicht mit Zahl für Zahl übereinstimmen. Und darum geht es."
+            "value": "MOVA bietet dir drei tägliche Werte (Charge, Effort und Rest), jede auf einer 0-100-Skala. Sie werden aus den rohen Signalen deines Gurts mit veröffentlichten, von Experten begutachteten Sportwissenschaften aufgebaut und vollständig auf deinem Gerät berechnet. Sie sind NICHT die Ergebnisse von WHOOP: Wir haben keine privaten Algorithmen von WHOOP und tun nicht so, als ob. Sie zielen auf die gleichen drei Fragen mit Open Science, so dass sie normalerweise WHOOP in Richtung verfolgen, aber nicht mit Zahl für Zahl übereinstimmen. Und darum geht es."
           }
         },
         "es": {
@@ -126309,7 +126309,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lies deine Herzfrequenz, HRV, Blutsauerstoff, Atemfrequenz, Schlaf, Schritte und Energie direkt von Apple Health und schreibe NOOP's Banddaten zurück: Schlafe mit vollen Stadien, kontinuierlicher Herzfrequenz, Workouts und nächtlichen Vitalen. Alles bleibt auf %1$@."
+            "value": "Lies deine Herzfrequenz, HRV, Blutsauerstoff, Atemfrequenz, Schlaf, Schritte und Energie direkt von Apple Health und schreibe MOVA's Banddaten zurück: Schlafe mit vollen Stadien, kontinuierlicher Herzfrequenz, Workouts und nächtlichen Vitalen. Alles bleibt auf %1$@."
           }
         },
         "es": {
@@ -158734,7 +158734,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deshalb beginnt eine Watch-Only-Energie mit \"Kalibrieren\". NOOP benötigt etwa sieben Nächte deiner HRV, um zu erfahren, wie normal für dich aussieht. Bis es sie hat, hält es die Punktzahl zurück, anstatt zu erraten. Sobald die Basislinie festgelegt ist, erscheint deine Energie mit ihrem Vertrauen auf der gleichen 0-100-Skala wie ein Gurt."
+            "value": "Deshalb beginnt eine Watch-Only-Energie mit \"Kalibrieren\". MOVA benötigt etwa sieben Nächte deiner HRV, um zu erfahren, wie normal für dich aussieht. Bis es sie hat, hält es die Punktzahl zurück, anstatt zu erraten. Sobald die Basislinie festgelegt ist, erscheint deine Energie mit ihrem Vertrauen auf der gleichen 0-100-Skala wie ein Gurt."
           }
         },
         "es": {
@@ -159828,7 +159828,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Riemen meldet eine andere Zeit als NOOP sendet, so dass sein Firmware-Alarm nicht zu deiner Weckzeit feuert - normalerweise ein Riemen, dessen Uhr oder Alarm zurückgesetzt wurde. Setze den Riemen in der offiziellen WHOOP-App zurück (oder lade ihn vollständig auf und verbinde ihn wieder), und halte den Uhralarm deines Telefons solange wach, bis es dauert."
+            "value": "Der Riemen meldet eine andere Zeit als MOVA sendet, so dass sein Firmware-Alarm nicht zu deiner Weckzeit feuert - normalerweise ein Riemen, dessen Uhr oder Alarm zurückgesetzt wurde. Setze den Riemen in der offiziellen WHOOP-App zurück (oder lade ihn vollständig auf und verbinde ihn wieder), und halte den Uhralarm deines Telefons solange wach, bis es dauert."
           }
         },
         "es": {
@@ -167045,7 +167045,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schalte Benachrichtigungen für NOOP in den Einstellungen ein, um deine Winddown-Erinnerung zu erhalten."
+            "value": "Schalte Benachrichtigungen für MOVA in den Einstellungen ein, um deine Winddown-Erinnerung zu erhalten."
           }
         },
         "es": {
@@ -175908,7 +175908,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn NOOP die Herzfrequenz aus der optischen Wellenform WHOOP 5/MG v26 rekonstruiert (die Sekunden, in denen das Band keine HR gespeichert hat), verfeinere den Autokorrelationspeak mit einem parabolischen Sublag-Fit, so dass die Schätzung nicht auf etwa 16 bpm-Schritte in der Nähe einer hohen HR quantifiziert wird. Es füllt nur Sekunden, die das Band nie gemeldet hat; es überschreibt niemals eine gespeicherte HR. 5/MG, standardmäßig ausgeschaltet."
+            "value": "Wenn MOVA die Herzfrequenz aus der optischen Wellenform WHOOP 5/MG v26 rekonstruiert (die Sekunden, in denen das Band keine HR gespeichert hat), verfeinere den Autokorrelationspeak mit einem parabolischen Sublag-Fit, so dass die Schätzung nicht auf etwa 16 bpm-Schritte in der Nähe einer hohen HR quantifiziert wird. Es füllt nur Sekunden, die das Band nie gemeldet hat; es überschreibt niemals eine gespeicherte HR. 5/MG, standardmäßig ausgeschaltet."
           }
         },
         "es": {
@@ -176825,7 +176825,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die ganze Nacht ist das Standardmaß von NOOP; Deep Sleep Pools HRV nur über Slow Wave Sleep, lesen niedriger und passend zu WHOOP. Durch das Umschalten werden deine letzten Nächte über das neue Fenster neu bewertet und sofort wirksam, sobald du ein paar Nächte Daten hast."
+            "value": "Die ganze Nacht ist das Standardmaß von MOVA; Deep Sleep Pools HRV nur über Slow Wave Sleep, lesen niedriger und passend zu WHOOP. Durch das Umschalten werden deine letzten Nächte über das neue Fenster neu bewertet und sofort wirksam, sobald du ein paar Nächte Daten hast."
           }
         },
         "es": {
@@ -211252,7 +211252,7 @@
         }
       }
     },
-    "Enables or disables SpO2 or real-steps directly via SetFeatureMode, then re-reads the feature's status. Unvalidated on NOOP's own hardware (OURA_PROTOCOL.md §7.5) — a third-party report is what these buttons exist to test." : {
+    "Enables or disables SpO2 or real-steps directly via SetFeatureMode, then re-reads the feature's status. Unvalidated on MOVA's own hardware (OURA_PROTOCOL.md §7.5) — a third-party report is what these buttons exist to test." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -211263,54 +211263,54 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activa o desactiva SpO2 o pasos reales directamente mediante SetFeatureMode y luego vuelve a leer el estado de la función. Sin validar en el hardware propio de NOOP (OURA_PROTOCOL.md §7.5); estos botones existen para probar un informe de terceros."
+            "value" : "Activa o desactiva SpO2 o pasos reales directamente mediante SetFeatureMode y luego vuelve a leer el estado de la función. Sin validar en el hardware propio de MOVA (OURA_PROTOCOL.md §7.5); estos botones existen para probar un informe de terceros."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Active ou désactive la SpO2 ou les pas réels directement via SetFeatureMode, puis relit le statut de la fonctionnalité. Non validé sur le matériel propre de NOOP (OURA_PROTOCOL.md §7.5) — ces boutons servent à tester un rapport d'un tiers."
+            "value" : "Active ou désactive la SpO2 ou les pas réels directement via SetFeatureMode, puis relit le statut de la fonctionnalité. Non validé sur le matériel propre de MOVA (OURA_PROTOCOL.md §7.5) — ces boutons servent à tester un rapport d'un tiers."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attiva o disattiva SpO2 o passi reali direttamente tramite SetFeatureMode, quindi rilegge lo stato della funzione. Non convalidato sull'hardware proprio di NOOP (OURA_PROTOCOL.md §7.5): questi pulsanti servono a verificare una segnalazione di terze parti."
+            "value" : "Attiva o disattiva SpO2 o passi reali direttamente tramite SetFeatureMode, quindi rilegge lo stato della funzione. Non convalidato sull'hardware proprio di MOVA (OURA_PROTOCOL.md §7.5): questi pulsanti servono a verificare una segnalazione di terze parti."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Włącza lub wyłącza SpO2 albo rzeczywiste kroki bezpośrednio przez SetFeatureMode, a następnie ponownie odczytuje stan funkcji. Niezweryfikowane na własnym sprzęcie NOOP (OURA_PROTOCOL.md §7.5) — te przyciski służą do sprawdzenia doniesienia strony trzeciej."
+            "value" : "Włącza lub wyłącza SpO2 albo rzeczywiste kroki bezpośrednio przez SetFeatureMode, a następnie ponownie odczytuje stan funkcji. Niezweryfikowane na własnym sprzęcie MOVA (OURA_PROTOCOL.md §7.5) — te przyciski służą do sprawdzenia doniesienia strony trzeciej."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ativa ou desativa SpO2 ou passos reais diretamente através de SetFeatureMode e depois volta a ler o estado da funcionalidade. Não validado no hardware próprio da NOOP (OURA_PROTOCOL.md §7.5) — estes botões existem para testar um relatório de terceiros."
+            "value" : "Ativa ou desativa SpO2 ou passos reais diretamente através de SetFeatureMode e depois volta a ler o estado da funcionalidade. Não validado no hardware próprio da MOVA (OURA_PROTOCOL.md §7.5) — estes botões existem para testar um relatório de terceiros."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включает или отключает SpO2 либо реальные шаги напрямую через SetFeatureMode, затем повторно считывает статус функции. Не проверено на собственном оборудовании NOOP (OURA_PROTOCOL.md §7.5) — эти кнопки существуют для проверки стороннего отчёта."
+            "value" : "Включает или отключает SpO2 либо реальные шаги напрямую через SetFeatureMode, затем повторно считывает статус функции. Не проверено на собственном оборудовании MOVA (OURA_PROTOCOL.md §7.5) — эти кнопки существуют для проверки стороннего отчёта."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通过 SetFeatureMode 直接启用或停用血氧（SpO2）或真实步数，然后重新读取该功能的状态。尚未在 NOOP 自己的硬件上验证（OURA_PROTOCOL.md §7.5）——这些按钮的作用就是测试第三方的报告。"
+            "value" : "通过 SetFeatureMode 直接启用或停用血氧（SpO2）或真实步数，然后重新读取该功能的状态。尚未在 MOVA 自己的硬件上验证（OURA_PROTOCOL.md §7.5）——这些按钮的作用就是测试第三方的报告。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "透過 SetFeatureMode 直接啟用或停用血氧（SpO2）或真實步數，然後重新讀取該功能的狀態。尚未在 NOOP 自己的硬體上驗證（OURA_PROTOCOL.md §7.5）——這些按鈕的作用就是測試第三方的報告。"
+            "value" : "透過 SetFeatureMode 直接啟用或停用血氧（SpO2）或真實步數，然後重新讀取該功能的狀態。尚未在 MOVA 自己的硬體上驗證（OURA_PROTOCOL.md §7.5）——這些按鈕的作用就是測試第三方的報告。"
           }
         }
       }
     },
-    "Enables or disables SpO2, real-steps, exercise HR, or the CVA PPG sampler directly via SetFeatureMode, then re-reads the feature's status. Unvalidated on NOOP's own hardware (OURA_PROTOCOL.md §7.5) — a third-party report is what these buttons exist to test. Daytime HR and resting HR are deliberately not offered here: daytime HR has its own dedicated live-HR path, and resting HR has no app-level toggle at all." : {
+    "Enables or disables SpO2, real-steps, exercise HR, or the CVA PPG sampler directly via SetFeatureMode, then re-reads the feature's status. Unvalidated on MOVA's own hardware (OURA_PROTOCOL.md §7.5) — a third-party report is what these buttons exist to test. Daytime HR and resting HR are deliberately not offered here: daytime HR has its own dedicated live-HR path, and resting HR has no app-level toggle at all." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -211321,49 +211321,49 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activa o desactiva SpO2, pasos reales, FC de ejercicio o el muestreador CVA PPG directamente mediante SetFeatureMode y luego vuelve a leer el estado de la función. Sin validar en el hardware propio de NOOP (OURA_PROTOCOL.md §7.5); estos botones existen para probar un informe de terceros. La FC diurna y la FC en reposo no se ofrecen aquí a propósito: la FC diurna tiene su propia ruta de FC en vivo, y la FC en reposo no tiene ningún interruptor a nivel de la app."
+            "value" : "Activa o desactiva SpO2, pasos reales, FC de ejercicio o el muestreador CVA PPG directamente mediante SetFeatureMode y luego vuelve a leer el estado de la función. Sin validar en el hardware propio de MOVA (OURA_PROTOCOL.md §7.5); estos botones existen para probar un informe de terceros. La FC diurna y la FC en reposo no se ofrecen aquí a propósito: la FC diurna tiene su propia ruta de FC en vivo, y la FC en reposo no tiene ningún interruptor a nivel de la app."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Active ou désactive la SpO2, les pas réels, la FC d'exercice ou l'échantillonneur CVA PPG directement via SetFeatureMode, puis relit le statut de la fonctionnalité. Non validé sur le matériel propre de NOOP (OURA_PROTOCOL.md §7.5) — ces boutons servent à tester un rapport d'un tiers. La FC diurne et la FC au repos ne sont volontairement pas proposées ici : la FC diurne dispose de son propre chemin de FC en direct, et la FC au repos n'a aucun interrupteur côté appli."
+            "value" : "Active ou désactive la SpO2, les pas réels, la FC d'exercice ou l'échantillonneur CVA PPG directement via SetFeatureMode, puis relit le statut de la fonctionnalité. Non validé sur le matériel propre de MOVA (OURA_PROTOCOL.md §7.5) — ces boutons servent à tester un rapport d'un tiers. La FC diurne et la FC au repos ne sont volontairement pas proposées ici : la FC diurne dispose de son propre chemin de FC en direct, et la FC au repos n'a aucun interrupteur côté appli."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attiva o disattiva SpO2, passi reali, FC da esercizio o il campionatore CVA PPG direttamente tramite SetFeatureMode, quindi rilegge lo stato della funzione. Non convalidato sull'hardware proprio di NOOP (OURA_PROTOCOL.md §7.5): questi pulsanti servono a verificare una segnalazione di terze parti. La FC diurna e la FC a riposo non sono offerte qui di proposito: la FC diurna ha un proprio percorso HR live dedicato, e la FC a riposo non ha alcun interruttore lato app."
+            "value" : "Attiva o disattiva SpO2, passi reali, FC da esercizio o il campionatore CVA PPG direttamente tramite SetFeatureMode, quindi rilegge lo stato della funzione. Non convalidato sull'hardware proprio di MOVA (OURA_PROTOCOL.md §7.5): questi pulsanti servono a verificare una segnalazione di terze parti. La FC diurna e la FC a riposo non sono offerte qui di proposito: la FC diurna ha un proprio percorso HR live dedicato, e la FC a riposo non ha alcun interruttore lato app."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Włącza lub wyłącza SpO2, rzeczywiste kroki, tętno wysiłkowe albo próbkownik CVA PPG bezpośrednio przez SetFeatureMode, a następnie ponownie odczytuje stan funkcji. Niezweryfikowane na własnym sprzęcie NOOP (OURA_PROTOCOL.md §7.5) — te przyciski służą do sprawdzenia doniesienia strony trzeciej. Tętno dzienne i spoczynkowe są tutaj celowo pominięte: tętno dzienne ma własną, dedykowaną ścieżkę na żywo, a tętno spoczynkowe nie ma w ogóle przełącznika po stronie aplikacji."
+            "value" : "Włącza lub wyłącza SpO2, rzeczywiste kroki, tętno wysiłkowe albo próbkownik CVA PPG bezpośrednio przez SetFeatureMode, a następnie ponownie odczytuje stan funkcji. Niezweryfikowane na własnym sprzęcie MOVA (OURA_PROTOCOL.md §7.5) — te przyciski służą do sprawdzenia doniesienia strony trzeciej. Tętno dzienne i spoczynkowe są tutaj celowo pominięte: tętno dzienne ma własną, dedykowaną ścieżkę na żywo, a tętno spoczynkowe nie ma w ogóle przełącznika po stronie aplikacji."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ativa ou desativa SpO2, passos reais, FC de exercício ou o amostrador CVA PPG diretamente através de SetFeatureMode e depois volta a ler o estado da funcionalidade. Não validado no hardware próprio da NOOP (OURA_PROTOCOL.md §7.5) — estes botões existem para testar um relatório de terceiros. A FC diurna e a FC em repouso não são propositadamente oferecidas aqui: a FC diurna tem o seu próprio percurso de FC em direto, e a FC em repouso não tem qualquer interruptor ao nível da app."
+            "value" : "Ativa ou desativa SpO2, passos reais, FC de exercício ou o amostrador CVA PPG diretamente através de SetFeatureMode e depois volta a ler o estado da funcionalidade. Não validado no hardware próprio da MOVA (OURA_PROTOCOL.md §7.5) — estes botões existem para testar um relatório de terceiros. A FC diurna e a FC em repouso não são propositadamente oferecidas aqui: a FC diurna tem o seu próprio percurso de FC em direto, e a FC em repouso não tem qualquer interruptor ao nível da app."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включает или отключает SpO2, реальные шаги, ЧСС при нагрузке или сэмплер CVA PPG напрямую через SetFeatureMode, затем повторно считывает статус функции. Не проверено на собственном оборудовании NOOP (OURA_PROTOCOL.md §7.5) — эти кнопки существуют для проверки стороннего отчёта. Дневной ЧСС и ЧСС покоя здесь намеренно не предлагаются: у дневного ЧСС есть собственный выделенный путь в реальном времени, а у ЧСС покоя вообще нет переключателя на уровне приложения."
+            "value" : "Включает или отключает SpO2, реальные шаги, ЧСС при нагрузке или сэмплер CVA PPG напрямую через SetFeatureMode, затем повторно считывает статус функции. Не проверено на собственном оборудовании MOVA (OURA_PROTOCOL.md §7.5) — эти кнопки существуют для проверки стороннего отчёта. Дневной ЧСС и ЧСС покоя здесь намеренно не предлагаются: у дневного ЧСС есть собственный выделенный путь в реальном времени, а у ЧСС покоя вообще нет переключателя на уровне приложения."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通过 SetFeatureMode 直接启用或停用血氧（SpO2）、真实步数、运动心率或 CVA PPG 采样器，然后重新读取该功能的状态。尚未在 NOOP 自己的硬件上验证（OURA_PROTOCOL.md §7.5）——这些按钮的作用就是测试第三方的报告。此处特意不提供日间心率和静息心率：日间心率有自己专用的实时心率通路，而静息心率完全没有应用层开关。"
+            "value" : "通过 SetFeatureMode 直接启用或停用血氧（SpO2）、真实步数、运动心率或 CVA PPG 采样器，然后重新读取该功能的状态。尚未在 MOVA 自己的硬件上验证（OURA_PROTOCOL.md §7.5）——这些按钮的作用就是测试第三方的报告。此处特意不提供日间心率和静息心率：日间心率有自己专用的实时心率通路，而静息心率完全没有应用层开关。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "透過 SetFeatureMode 直接啟用或停用血氧（SpO2）、真實步數、運動心率或 CVA PPG 取樣器，然後重新讀取該功能的狀態。尚未在 NOOP 自己的硬體上驗證（OURA_PROTOCOL.md §7.5）——這些按鈕的作用就是測試第三方的報告。此處特意不提供日間心率和靜息心率：日間心率有自己專用的即時心率路徑，而靜息心率完全沒有應用程式層級的開關。"
+            "value" : "透過 SetFeatureMode 直接啟用或停用血氧（SpO2）、真實步數、運動心率或 CVA PPG 取樣器，然後重新讀取該功能的狀態。尚未在 MOVA 自己的硬體上驗證（OURA_PROTOCOL.md §7.5）——這些按鈕的作用就是測試第三方的報告。此處特意不提供日間心率和靜息心率：日間心率有自己專用的即時心率路徑，而靜息心率完全沒有應用程式層級的開關。"
           }
         }
       }
@@ -211890,7 +211890,7 @@
         }
       }
     },
-    "Sends %@ to the ring. Unvalidated on NOOP's own hardware (OURA_PROTOCOL.md §7.5). Mode 0x00 always reverts. Watch the strap log for the follow-up feature-status read." : {
+    "Sends %@ to the ring. Unvalidated on MOVA's own hardware (OURA_PROTOCOL.md §7.5). Mode 0x00 always reverts. Watch the strap log for the follow-up feature-status read." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -211901,54 +211901,54 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envía %@ al anillo. Sin validar en el hardware propio de NOOP (OURA_PROTOCOL.md §7.5). El modo 0x00 siempre revierte el cambio. Consulta el registro de la correa para ver la lectura de estado de función posterior."
+            "value" : "Envía %@ al anillo. Sin validar en el hardware propio de MOVA (OURA_PROTOCOL.md §7.5). El modo 0x00 siempre revierte el cambio. Consulta el registro de la correa para ver la lectura de estado de función posterior."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envoie %@ à la bague. Non validé sur le matériel propre de NOOP (OURA_PROTOCOL.md §7.5). Le mode 0x00 revient toujours à l'état initial. Consultez le journal du bracelet pour la lecture de statut de fonctionnalité qui suit."
+            "value" : "Envoie %@ à la bague. Non validé sur le matériel propre de MOVA (OURA_PROTOCOL.md §7.5). Le mode 0x00 revient toujours à l'état initial. Consultez le journal du bracelet pour la lecture de statut de fonctionnalité qui suit."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Invia %@ all'anello. Non convalidato sull'hardware proprio di NOOP (OURA_PROTOCOL.md §7.5). La modalità 0x00 ripristina sempre lo stato precedente. Controlla il log del cinturino per la successiva lettura dello stato della funzione."
+            "value" : "Invia %@ all'anello. Non convalidato sull'hardware proprio di MOVA (OURA_PROTOCOL.md §7.5). La modalità 0x00 ripristina sempre lo stato precedente. Controlla il log del cinturino per la successiva lettura dello stato della funzione."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wysyła %@ do pierścienia. Niezweryfikowane na własnym sprzęcie NOOP (OURA_PROTOCOL.md §7.5). Tryb 0x00 zawsze przywraca poprzedni stan. Sprawdź dziennik opaski, aby zobaczyć kolejny odczyt stanu funkcji."
+            "value" : "Wysyła %@ do pierścienia. Niezweryfikowane na własnym sprzęcie MOVA (OURA_PROTOCOL.md §7.5). Tryb 0x00 zawsze przywraca poprzedni stan. Sprawdź dziennik opaski, aby zobaczyć kolejny odczyt stanu funkcji."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envia %@ para o anel. Não validado no hardware próprio da NOOP (OURA_PROTOCOL.md §7.5). O modo 0x00 reverte sempre. Consulte o registo da pulseira para a leitura de estado da funcionalidade que se segue."
+            "value" : "Envia %@ para o anel. Não validado no hardware próprio da MOVA (OURA_PROTOCOL.md §7.5). O modo 0x00 reverte sempre. Consulte o registo da pulseira para a leitura de estado da funcionalidade que se segue."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Отправляет %@ на кольцо. Не проверено на собственном оборудовании NOOP (OURA_PROTOCOL.md §7.5). Режим 0x00 всегда возвращает исходное состояние. Смотрите журнал ремешка, чтобы увидеть последующее чтение статуса функции."
+            "value" : "Отправляет %@ на кольцо. Не проверено на собственном оборудовании MOVA (OURA_PROTOCOL.md §7.5). Режим 0x00 всегда возвращает исходное состояние. Смотрите журнал ремешка, чтобы увидеть последующее чтение статуса функции."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "向戒指发送 %@。尚未在 NOOP 自己的硬件上验证（OURA_PROTOCOL.md §7.5）。模式 0x00 总是可以还原。请查看表带日志中随后的功能状态读取记录。"
+            "value" : "向戒指发送 %@。尚未在 MOVA 自己的硬件上验证（OURA_PROTOCOL.md §7.5）。模式 0x00 总是可以还原。请查看表带日志中随后的功能状态读取记录。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "向戒指傳送 %@。尚未在 NOOP 自己的硬體上驗證（OURA_PROTOCOL.md §7.5）。模式 0x00 一律可以復原。請查看錶帶記錄中隨後的功能狀態讀取。"
+            "value" : "向戒指傳送 %@。尚未在 MOVA 自己的硬體上驗證（OURA_PROTOCOL.md §7.5）。模式 0x00 一律可以復原。請查看錶帶記錄中隨後的功能狀態讀取。"
           }
         }
       }
     },
-    "Sends %@ to the ring. Unvalidated on NOOP's own hardware (OURA_PROTOCOL.md §7.5). Watch the strap log for the follow-up feature-status read." : {
+    "Sends %@ to the ring. Unvalidated on MOVA's own hardware (OURA_PROTOCOL.md §7.5). Watch the strap log for the follow-up feature-status read." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -211959,54 +211959,54 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envía %@ al anillo. Sin validar en el hardware propio de NOOP (OURA_PROTOCOL.md §7.5). Consulta el registro de la correa para ver la lectura de estado de función posterior."
+            "value" : "Envía %@ al anillo. Sin validar en el hardware propio de MOVA (OURA_PROTOCOL.md §7.5). Consulta el registro de la correa para ver la lectura de estado de función posterior."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envoie %@ à la bague. Non validé sur le matériel propre de NOOP (OURA_PROTOCOL.md §7.5). Consultez le journal du bracelet pour la lecture de statut de fonctionnalité qui suit."
+            "value" : "Envoie %@ à la bague. Non validé sur le matériel propre de MOVA (OURA_PROTOCOL.md §7.5). Consultez le journal du bracelet pour la lecture de statut de fonctionnalité qui suit."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Invia %@ all'anello. Non convalidato sull'hardware proprio di NOOP (OURA_PROTOCOL.md §7.5). Controlla il log del cinturino per la successiva lettura dello stato della funzione."
+            "value" : "Invia %@ all'anello. Non convalidato sull'hardware proprio di MOVA (OURA_PROTOCOL.md §7.5). Controlla il log del cinturino per la successiva lettura dello stato della funzione."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wysyła %@ do pierścienia. Niezweryfikowane na własnym sprzęcie NOOP (OURA_PROTOCOL.md §7.5). Sprawdź dziennik opaski, aby zobaczyć kolejny odczyt stanu funkcji."
+            "value" : "Wysyła %@ do pierścienia. Niezweryfikowane na własnym sprzęcie MOVA (OURA_PROTOCOL.md §7.5). Sprawdź dziennik opaski, aby zobaczyć kolejny odczyt stanu funkcji."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envia %@ para o anel. Não validado no hardware próprio da NOOP (OURA_PROTOCOL.md §7.5). Consulte o registo da pulseira para a leitura de estado da funcionalidade que se segue."
+            "value" : "Envia %@ para o anel. Não validado no hardware próprio da MOVA (OURA_PROTOCOL.md §7.5). Consulte o registo da pulseira para a leitura de estado da funcionalidade que se segue."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Отправляет %@ на кольцо. Не проверено на собственном оборудовании NOOP (OURA_PROTOCOL.md §7.5). Смотрите журнал ремешка, чтобы увидеть последующее чтение статуса функции."
+            "value" : "Отправляет %@ на кольцо. Не проверено на собственном оборудовании MOVA (OURA_PROTOCOL.md §7.5). Смотрите журнал ремешка, чтобы увидеть последующее чтение статуса функции."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "向戒指发送 %@。尚未在 NOOP 自己的硬件上验证（OURA_PROTOCOL.md §7.5）。请查看表带日志中随后的功能状态读取记录。"
+            "value" : "向戒指发送 %@。尚未在 MOVA 自己的硬件上验证（OURA_PROTOCOL.md §7.5）。请查看表带日志中随后的功能状态读取记录。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "向戒指傳送 %@。尚未在 NOOP 自己的硬體上驗證（OURA_PROTOCOL.md §7.5）。請查看錶帶記錄中隨後的功能狀態讀取。"
+            "value" : "向戒指傳送 %@。尚未在 MOVA 自己的硬體上驗證（OURA_PROTOCOL.md §7.5）。請查看錶帶記錄中隨後的功能狀態讀取。"
           }
         }
       }
     },
-    "Sends a SetFeatureMode write for SpO2 or real-steps, then re-reads the feature's status. Unvalidated on NOOP's own hardware (OURA_PROTOCOL.md §7.5) — a third-party report is what this button exists to test. Mode “off” always reverts." : {
+    "Sends a SetFeatureMode write for SpO2 or real-steps, then re-reads the feature's status. Unvalidated on MOVA's own hardware (OURA_PROTOCOL.md §7.5) — a third-party report is what this button exists to test. Mode “off” always reverts." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -212017,63 +212017,63 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envía una escritura SetFeatureMode para SpO2 o pasos reales y vuelve a leer el estado de la función. Sin validar en el hardware propio de NOOP (OURA_PROTOCOL.md §7.5); este botón existe para probar un informe de terceros. El modo \"desactivado\" siempre revierte el cambio."
+            "value" : "Envía una escritura SetFeatureMode para SpO2 o pasos reales y vuelve a leer el estado de la función. Sin validar en el hardware propio de MOVA (OURA_PROTOCOL.md §7.5); este botón existe para probar un informe de terceros. El modo \"desactivado\" siempre revierte el cambio."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envoie une écriture SetFeatureMode pour la SpO2 ou les pas réels, puis relit le statut de la fonctionnalité. Non validé sur le matériel propre de NOOP (OURA_PROTOCOL.md §7.5) — ce bouton sert à tester un rapport d'un tiers. Le mode « désactivé » revient toujours à l'état initial."
+            "value" : "Envoie une écriture SetFeatureMode pour la SpO2 ou les pas réels, puis relit le statut de la fonctionnalité. Non validé sur le matériel propre de MOVA (OURA_PROTOCOL.md §7.5) — ce bouton sert à tester un rapport d'un tiers. Le mode « désactivé » revient toujours à l'état initial."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Invia una scrittura SetFeatureMode per SpO2 o passi reali, quindi rilegge lo stato della funzione. Non convalidato sull'hardware proprio di NOOP (OURA_PROTOCOL.md §7.5): questo pulsante serve a verificare una segnalazione di terze parti. La modalità \"off\" ripristina sempre lo stato precedente."
+            "value" : "Invia una scrittura SetFeatureMode per SpO2 o passi reali, quindi rilegge lo stato della funzione. Non convalidato sull'hardware proprio di MOVA (OURA_PROTOCOL.md §7.5): questo pulsante serve a verificare una segnalazione di terze parti. La modalità \"off\" ripristina sempre lo stato precedente."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wysyła zapis SetFeatureMode dla SpO2 lub rzeczywistych kroków, a następnie ponownie odczytuje stan funkcji. Niezweryfikowane na własnym sprzęcie NOOP (OURA_PROTOCOL.md §7.5) — ten przycisk służy do sprawdzenia doniesienia strony trzeciej. Tryb „off” zawsze przywraca poprzedni stan."
+            "value" : "Wysyła zapis SetFeatureMode dla SpO2 lub rzeczywistych kroków, a następnie ponownie odczytuje stan funkcji. Niezweryfikowane na własnym sprzęcie MOVA (OURA_PROTOCOL.md §7.5) — ten przycisk służy do sprawdzenia doniesienia strony trzeciej. Tryb „off” zawsze przywraca poprzedni stan."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envia uma escrita SetFeatureMode para SpO2 ou passos reais e volta a ler o estado da funcionalidade. Não validado no hardware próprio da NOOP (OURA_PROTOCOL.md §7.5) — este botão existe para testar um relatório de terceiros. O modo \"desligado\" reverte sempre."
+            "value" : "Envia uma escrita SetFeatureMode para SpO2 ou passos reais e volta a ler o estado da funcionalidade. Não validado no hardware próprio da MOVA (OURA_PROTOCOL.md §7.5) — este botão existe para testar um relatório de terceiros. O modo \"desligado\" reverte sempre."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Отправляет запись SetFeatureMode для SpO2 или реальных шагов, затем повторно считывает статус функции. Не проверено на собственном оборудовании NOOP (OURA_PROTOCOL.md §7.5) — эта кнопка существует для проверки стороннего отчёта. Режим «выкл.» всегда возвращает исходное состояние."
+            "value" : "Отправляет запись SetFeatureMode для SpO2 или реальных шагов, затем повторно считывает статус функции. Не проверено на собственном оборудовании MOVA (OURA_PROTOCOL.md §7.5) — эта кнопка существует для проверки стороннего отчёта. Режим «выкл.» всегда возвращает исходное состояние."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "发送针对血氧（SpO2）或真实步数的 SetFeatureMode 写入，然后重新读取该功能的状态。尚未在 NOOP 自己的硬件上验证（OURA_PROTOCOL.md §7.5）——此按钮的作用就是测试第三方的报告。“关闭”模式总是可以还原。"
+            "value" : "发送针对血氧（SpO2）或真实步数的 SetFeatureMode 写入，然后重新读取该功能的状态。尚未在 MOVA 自己的硬件上验证（OURA_PROTOCOL.md §7.5）——此按钮的作用就是测试第三方的报告。“关闭”模式总是可以还原。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "傳送針對血氧（SpO2）或真實步數的 SetFeatureMode 寫入，然後重新讀取該功能的狀態。尚未在 NOOP 自己的硬體上驗證（OURA_PROTOCOL.md §7.5）——此按鈕的作用就是測試第三方的報告。「關閉」模式一律可以復原。"
+            "value" : "傳送針對血氧（SpO2）或真實步數的 SetFeatureMode 寫入，然後重新讀取該功能的狀態。尚未在 MOVA 自己的硬體上驗證（OURA_PROTOCOL.md §7.5）——此按鈕的作用就是測試第三方的報告。「關閉」模式一律可以復原。"
           }
         }
       }
     },
-    "This night was recorded before NOOP labelled which WHOOP 5 transport each heartbeat came from, so its intervals mix two different units with nothing stored to tell them apart. The night stays in your history, and nights recorded from now on score normally." : { "localizations" : {
-        "de": {"stringUnit": {"state": "translated", "value": "Diese Nacht wurde aufgezeichnet, bevor NOOP festhielt, über welchen WHOOP-5-Übertragungsweg jeder Herzschlag kam. Ihre Intervalle mischen deshalb zwei verschiedene Einheiten, und es ist nichts gespeichert, was sie unterscheidbar macht. Die Nacht bleibt in deinem Verlauf, und ab jetzt aufgezeichnete Nächte werden normal bewertet."}},
-        "es": {"stringUnit": {"state": "translated", "value": "Esta noche se registró antes de que NOOP etiquetara de qué transporte de WHOOP 5 procedía cada latido, así que sus intervalos mezclan dos unidades distintas y no hay nada guardado que permita distinguirlas. La noche permanece en tu historial y las noches registradas a partir de ahora se puntúan con normalidad."}},
-        "fr": {"stringUnit": {"state": "translated", "value": "Cette nuit a été enregistrée avant que NOOP n'indique de quel transport WHOOP 5 provenait chaque battement. Ses intervalles mêlent donc deux unités différentes, sans rien d'enregistré pour les distinguer. La nuit reste dans votre historique, et les nuits enregistrées à partir de maintenant sont évaluées normalement."}},
-        "it": {"stringUnit": {"state": "translated", "value": "Questa notte è stata registrata prima che NOOP indicasse da quale trasporto WHOOP 5 provenisse ogni battito, quindi i suoi intervalli mescolano due unità diverse e non è memorizzato nulla che permetta di distinguerle. La notte resta nella tua cronologia e le notti registrate da ora in poi vengono valutate normalmente."}},
-        "pl": {"stringUnit": {"state": "translated", "value": "Ta noc została zarejestrowana, zanim NOOP zaczął oznaczać, z którego kanału WHOOP 5 pochodzi każde uderzenie, więc jej odstępy mieszają dwie różne jednostki i nic zapisanego nie pozwala ich rozróżnić. Noc pozostaje w Twojej historii, a noce zarejestrowane od teraz są oceniane normalnie."}},
-        "pt-PT": {"stringUnit": {"state": "translated", "value": "Esta noite foi registada antes de o NOOP identificar de que transporte WHOOP 5 vinha cada batimento, por isso os seus intervalos misturam duas unidades diferentes e não há nada guardado que permita distingui-las. A noite mantém-se no teu histórico e as noites registadas a partir de agora são pontuadas normalmente."}},
-        "ru": {"stringUnit": {"state": "translated", "value": "Эта ночь была записана до того, как NOOP начал отмечать, по какому каналу WHOOP 5 пришёл каждый удар, поэтому её интервалы смешивают две разные единицы, и ничего не сохранено, что позволило бы их различить. Ночь остаётся в вашей истории, а ночи, записанные с этого момента, оцениваются как обычно."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "这一夜是在 NOOP 标记每次心跳来自哪条 WHOOP 5 传输通道之前记录的，因此其间隔混合了两种不同的单位，而且没有保存任何可以区分它们的信息。该夜仍保留在你的历史记录中，从现在起记录的夜晚会正常评分。"}},
-        "zh-Hant": {"stringUnit": {"state": "translated", "value": "這一夜是在 NOOP 標記每次心跳來自哪條 WHOOP 5 傳輸通道之前記錄的，因此其間隔混合了兩種不同的單位，而且沒有儲存任何可以區分它們的資訊。該夜仍保留在你的歷史記錄中，從現在起記錄的夜晚會正常評分。"}}
+    "This night was recorded before MOVA labelled which WHOOP 5 transport each heartbeat came from, so its intervals mix two different units with nothing stored to tell them apart. The night stays in your history, and nights recorded from now on score normally." : { "localizations" : {
+        "de": {"stringUnit": {"state": "translated", "value": "Diese Nacht wurde aufgezeichnet, bevor MOVA festhielt, über welchen WHOOP-5-Übertragungsweg jeder Herzschlag kam. Ihre Intervalle mischen deshalb zwei verschiedene Einheiten, und es ist nichts gespeichert, was sie unterscheidbar macht. Die Nacht bleibt in deinem Verlauf, und ab jetzt aufgezeichnete Nächte werden normal bewertet."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Esta noche se registró antes de que MOVA etiquetara de qué transporte de WHOOP 5 procedía cada latido, así que sus intervalos mezclan dos unidades distintas y no hay nada guardado que permita distinguirlas. La noche permanece en tu historial y las noches registradas a partir de ahora se puntúan con normalidad."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Cette nuit a été enregistrée avant que MOVA n'indique de quel transport WHOOP 5 provenait chaque battement. Ses intervalles mêlent donc deux unités différentes, sans rien d'enregistré pour les distinguer. La nuit reste dans votre historique, et les nuits enregistrées à partir de maintenant sont évaluées normalement."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Questa notte è stata registrata prima che MOVA indicasse da quale trasporto WHOOP 5 provenisse ogni battito, quindi i suoi intervalli mescolano due unità diverse e non è memorizzato nulla che permetta di distinguerle. La notte resta nella tua cronologia e le notti registrate da ora in poi vengono valutate normalmente."}},
+        "pl": {"stringUnit": {"state": "translated", "value": "Ta noc została zarejestrowana, zanim MOVA zaczął oznaczać, z którego kanału WHOOP 5 pochodzi każde uderzenie, więc jej odstępy mieszają dwie różne jednostki i nic zapisanego nie pozwala ich rozróżnić. Noc pozostaje w Twojej historii, a noce zarejestrowane od teraz są oceniane normalnie."}},
+        "pt-PT": {"stringUnit": {"state": "translated", "value": "Esta noite foi registada antes de o MOVA identificar de que transporte WHOOP 5 vinha cada batimento, por isso os seus intervalos misturam duas unidades diferentes e não há nada guardado que permita distingui-las. A noite mantém-se no teu histórico e as noites registadas a partir de agora são pontuadas normalmente."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Эта ночь была записана до того, как MOVA начал отмечать, по какому каналу WHOOP 5 пришёл каждый удар, поэтому её интервалы смешивают две разные единицы, и ничего не сохранено, что позволило бы их различить. Ночь остаётся в вашей истории, а ночи, записанные с этого момента, оцениваются как обычно."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "这一夜是在 MOVA 标记每次心跳来自哪条 WHOOP 5 传输通道之前记录的，因此其间隔混合了两种不同的单位，而且没有保存任何可以区分它们的信息。该夜仍保留在你的历史记录中，从现在起记录的夜晚会正常评分。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "這一夜是在 MOVA 標記每次心跳來自哪條 WHOOP 5 傳輸通道之前記錄的，因此其間隔混合了兩種不同的單位，而且沒有儲存任何可以區分它們的資訊。該夜仍保留在你的歷史記錄中，從現在起記錄的夜晚會正常評分。"}}
     } },
     "Paste the corrected key. Your conversation is kept." : { "localizations" : {
         "de": {"stringUnit": {"state": "translated", "value": "Füge den korrigierten Schlüssel ein. Deine Unterhaltung bleibt erhalten."}},

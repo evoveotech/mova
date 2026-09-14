@@ -16,7 +16,7 @@ struct SyncConfig {
 }
 
 enum SyncProtocol {
-    static let versionHeader = "NOOP-Sync-Version"
+    static let versionHeader = "MOVA-Sync-Version"
     static let version = "1.0"
     static let maxBatchSize = 5_000
     static let maxPageSize = 5_000
