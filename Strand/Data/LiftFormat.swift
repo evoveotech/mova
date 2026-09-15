@@ -63,7 +63,7 @@ enum LiftFormat {
     }
 
     /// Parse a typed number, accepting both "7.5" and the comma decimal separator "7,5" that most of
-    /// MOVA's shipped locales use on their keyboards. Returns nil for anything else.
+    /// NOOP's shipped locales use on their keyboards. Returns nil for anything else.
     static func number(_ text: String) -> Double? {
         let cleaned = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
         guard !cleaned.isEmpty else { return nil }
@@ -72,9 +72,7 @@ enum LiftFormat {
 
     // MARK: - Durations
 
-    /// A rest period as "2:00" / "45s" — minutes and seconds, which is how rest is spoken about: a program
-    /// line's rest, a finished set's measured rest. A clock that is RUNNING (the bar, the session sheet)
-    /// is written `ActiveWorkoutClock.clock` instead, as the Lock Screen writes it.
+    /// A rest period as "2:00" / "45s" — minutes and seconds, which is how rest is spoken about.
     static func duration(_ seconds: Int) -> String {
         guard seconds >= 60 else { return "\(seconds)s" }
         return String(format: "%d:%02d", seconds / 60, seconds % 60)

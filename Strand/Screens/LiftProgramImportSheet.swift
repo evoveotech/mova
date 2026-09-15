@@ -29,14 +29,14 @@ struct LiftProgramImportSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: MovaMetrics.gap) {
+                VStack(alignment: .leading, spacing: NoopMetrics.gap) {
                     if let parsed {
                         preview(parsed)
                     } else {
                         intro
                     }
                     if let failure {
-                        MovaCard {
+                        NoopCard {
                             Text(failure)
                                 .font(StrandFont.footnote)
                                 .foregroundStyle(StrandPalette.statusCritical)
@@ -44,7 +44,7 @@ struct LiftProgramImportSheet: View {
                         }
                     }
                 }
-                .padding(MovaMetrics.screenPadding)
+                .padding(NoopMetrics.screenPadding)
             }
             .background(StrandPalette.surfaceBase)
             .navigationTitle("Import a program")
@@ -79,13 +79,13 @@ struct LiftProgramImportSheet: View {
     }()
 
     private var intro: some View {
-        VStack(alignment: .leading, spacing: MovaMetrics.gap) {
-            MovaCard {
+        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+            NoopCard {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Fill it in on a computer")
                         .font(StrandFont.headline)
                         .foregroundStyle(StrandPalette.textPrimary)
-                    Text("Download the template from the MOVA repository, fill in one row per exercise, then bring the file here. Excel, Numbers, Google Sheets and LibreOffice all work — .xlsx or .csv.")
+                    Text("Download the template from the NOOP repository, fill in one row per exercise, then bring the file here. Excel, Numbers, Google Sheets and LibreOffice all work — .xlsx or .csv.")
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -102,14 +102,14 @@ struct LiftProgramImportSheet: View {
                 Label("Choose a file", systemImage: "doc.badge.plus")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.movaPrimary)
+            .buttonStyle(.noopPrimary)
         }
     }
 
     private func preview(_ result: LiftProgramImportResult) -> some View {
-        VStack(alignment: .leading, spacing: MovaMetrics.gap) {
+        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             ForEach(Array(result.programs.enumerated()), id: \.offset) { _, program in
-                MovaCard {
+                NoopCard {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(program.name)
                             .font(StrandFont.headline)
@@ -133,7 +133,7 @@ struct LiftProgramImportSheet: View {
             }
 
             if !result.warnings.isEmpty {
-                MovaCard {
+                NoopCard {
                     VStack(alignment: .leading, spacing: 6) {
                         // No count in the heading: the warnings are listed directly beneath it, so
                         // the number adds nothing — and it dodges plural agreement in ten languages.
@@ -163,17 +163,16 @@ struct LiftProgramImportSheet: View {
             } label: {
                 Label("Choose a different file", systemImage: "arrow.triangle.2.circlepath")
             }
-            .buttonStyle(MovaButtonStyle(.secondary))
+            .buttonStyle(NoopButtonStyle(.secondary))
         }
     }
 
-    /// "3 x 10 · 50 kg · RPE ≤8 · 90s", skipping whatever the sheet left blank.
+    /// "3 x 10 · 50 kg · 90s", skipping whatever the sheet left blank.
     private func summary(_ line: ImportedProgramLine) -> String {
         var parts: [String] = []
         if let sets = line.targetSets, let reps = line.targetReps { parts.append("\(sets) x \(reps)") }
         else if let sets = line.targetSets { parts.append("\(sets) x") }
         if let kg = line.targetWeightKg { parts.append(LiftFormat.trim(kg) + " kg") }
-        if let rpe = line.targetMaxRpe { parts.append("RPE ≤" + LiftFormat.trim(rpe)) }
         if let rest = line.restSec { parts.append("\(rest)s") }
         return parts.joined(separator: " · ")
     }
@@ -243,7 +242,7 @@ struct LiftProgramImportSheet: View {
                     targetSets: line.targetSets,
                     // The sheet plans ONE rep count, which is what the editor plans too; the range's
                     // high end stays nil rather than inventing a spread nobody typed.
-                    targetRepsLow: line.targetReps, targetRepsHigh: nil, targetRpe: line.targetMaxRpe,
+                    targetRepsLow: line.targetReps, targetRepsHigh: nil, targetRpe: nil,
                     targetWeightKg: line.targetWeightKg,
                     restSec: line.restSec, note: line.note)
             }

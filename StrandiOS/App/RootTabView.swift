@@ -276,16 +276,19 @@ struct RootTabView: View {
                     .padding(.horizontal, 14)
                     // Clear the floating tab bar with the same constant every screen uses, or the
                     // session bar sits on top of the tab labels.
-                    .padding(.bottom, MovaMetrics.tabBarClearance)
+                    .padding(.bottom, NoopMetrics.tabBarClearance)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .animation(.easeInOut(duration: 0.25), value: liftSession.isActive)
-        // A session left running by a previous launch is back before this view exists
-        // (`LiftSessionController.resumeSaved`, from `StrandiOSApp.init`), as the BAR — not as a sheet
-        // thrown in the user's face; they open it when they want it.
         .sheet(isPresented: $liftSession.isPresented) {
             LiftSessionView { }
+        }
+        // A session left running by a previous launch comes back as the BAR, not as a sheet thrown
+        // in the user's face — they open it when they want it.
+        .task {
+            guard !liftSession.isActive, let snapshot = LiftSessionPersistence.load() else { return }
+            liftSession.resume(from: snapshot)
         }
     }
 
@@ -599,7 +602,7 @@ struct RootTabView: View {
 private enum MoreDestination: Hashable {
     case insightsHub, intelligence, coach, insights, explore, compare
     case live, workouts, liftLog, health, labBook, stress, breathe, intervals, rhythm
-    case fusedRecord, appleHealth, miBand, dataSources, backupSync, shortcutsExport, movaLimitations
+    case fusedRecord, appleHealth, miBand, dataSources, backupSync, shortcutsExport, noopLimitations
     case alarms, automations, testCentre, siriShortcuts, powerSaving, settings
 
     @ViewBuilder var destination: some View {
