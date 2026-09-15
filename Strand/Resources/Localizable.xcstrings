@@ -9947,6 +9947,18 @@
             "state": "translated",
             "value": "%lld 天前"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 天前"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 天前"
+          }
         }
       }
     },
@@ -22162,6 +22174,18 @@
             "state": "translated",
             "value": "一眼看盡 MOVA 自有評分的經典檢視。相同的資料，不同的視角。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一眼看尽 NOOP 自有评分的经典视图。相同的数据，不同的视角。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一眼看盡 NOOP 自有評分的經典檢視。相同的資料，不同的視角。"
+          }
         }
       }
     },
@@ -24018,6 +24042,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Показатель ночной ВСР по методу наименьшего значимого изменения Plews/Altini, только для чтения: показывает, находится ли ваша 7-ночная норма ВСР выше, внутри или ниже вашего личного нормального диапазона. Больше он ничего не меняет — кольцо Заряда одинаково при включённой и выключенной настройке. Это черновое, раннее тестирование, ещё не проверенное на разнообразных реальных данных (n=1)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对你每夜 HRV 的只读 Plews/Altini 最小有意义变化解读：显示你的 7 夜 HRV 基线处于个人正常区间之上、之内还是之下。它不改变其他任何内容，无论开启与否，能量环都完全相同。这属于粗略的早期测试，尚未针对多样的真实数据验证（n=1）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "對你每夜 HRV 的唯讀 Plews/Altini 最小有意義變化解讀：顯示你的 7 夜 HRV 基線處於個人正常區間之上、之內還是之下。它不改變其他任何內容，無論開啟與否，能量環都完全相同。這屬於粗略的早期測試，尚未針對多樣的真實資料驗證（n=1）。"
+          }
+        }
+      }
+    },
+    "A read-only export of the decoded sensor streams NOOP already stores. Works on any strap. Nothing is written to your device, and nothing is uploaded.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein schreibgeschützter Export der dekodierten Sensor-Streams, die NOOP bereits speichert. Funktioniert mit jedem Strap. Nichts wird auf dein Gerät geschrieben, nichts hochgeladen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una exportación de solo lectura de los flujos de sensores decodificados que NOOP ya almacena. Funciona con cualquier pulsera. No se escribe nada en tu dispositivo y no se sube nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un export en lecture seule des flux de capteurs décodés que NOOP stocke déjà. Fonctionne avec n'importe quel bracelet. Rien n'est écrit sur votre appareil, et rien n'est téléversé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un'esportazione in sola lettura degli stream dei sensori decodificati che NOOP già memorizza. Funziona con qualsiasi fascia, niente viene scritto sul tuo dispositivo e niente viene caricato."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma exportação de leitura apenas dos fluxos de sensores descodificados que o NOOP já armazena. Funciona em qualquer bracelete. Nada é gravado no teu dispositivo e nada é carregado."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспорт только для чтения декодированных потоков датчиков, которые NOOP уже хранит. Работает с любым браслетом. На устройство ничего не записывается, никуда ничего не загружается."
           }
         },
         "zh-Hans": {
@@ -28265,6 +28341,58 @@
         }
       }
     },
+    "Adds a simple fluid log with a daily goal that adjusts to your effort. Tap to add a sip, cup or bottle and watch a progress ring fill. On %@ only. Nothing is synced.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fügt ein einfaches Flüssigkeitsprotokoll mit einem Tagesziel hinzu, das sich deiner Belastung anpasst. Tippe, um einen Schluck, eine Tasse oder eine Flasche zu erfassen, und sieh zu, wie sich der Fortschrittsring füllt. Nur auf %@. Nichts wird synchronisiert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade un registro simple de líquidos con una meta diaria que se ajusta a tu esfuerzo. Toca para añadir un sorbo, taza o botella y mira cómo se llena un anillo de progreso. Solo en %@. No se sincroniza nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoute un journal de liquides simple avec un objectif quotidien qui s'adapte à votre effort. Touchez pour ajouter une gorgée, une tasse ou une bouteille et regardez un anneau de progression se remplir. Sur %@ uniquement. Rien n'est synchronisé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiunge un semplice registro dei liquidi con un obiettivo giornaliero che si adatta al tuo sforzo. Tocca per aggiungere un sorso, una tazza o una bottiglia e guarda riempirsi l'anello di avanzamento. Solo su %@, niente viene sincronizzato."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adiciona um registo simples e fluido com um objetivo diário que se ajusta ao teu esforço. Toque para adicionar um gole, copo ou garrafa e observe o enchimento do anel de progresso. Apenas em %@. Nada está sincronizado."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавляет простой журнал жидкости с дневной целью, которая подстраивается под ваше усилие. Нажмите, чтобы добавить глоток, чашку или бутылку, и смотрите, как заполняется кольцо прогресса. Только на %@. Ничего не синхронизируется."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将你的 Oura 应用凭据添加到 OuraSecrets.xcconfig 以启用此功能。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將你的 Oura 應用程式憑證加入 OuraSecrets.xcconfig 以啟用此功能。"
+          }
+        }
+      }
+    },
     "Adds a fluid log and an effort-adjusted daily goal. Log a sip, cup or bottle to fill your progress ring. Data stays on this device.": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Adds a fluid log and an effort-adjusted daily goal. Log a sip, cup or bottle to fill your progress ring. Data stays on this device."}}, "de": {"stringUnit": {"state": "translated", "value": "Fügt ein Trinkprotokoll und ein Tagesziel hinzu, das sich deiner Belastung anpasst. Erfasse einen Schluck, eine Tasse oder eine Flasche, um den Fortschrittsring zu füllen. Die Daten bleiben auf diesem Gerät."}}, "es": {"stringUnit": {"state": "translated", "value": "Añade un registro de líquidos y una meta diaria ajustada a tu esfuerzo. Registra un sorbo, taza o botella para llenar el anillo de progreso. Los datos permanecen en este dispositivo."}}, "fr": {"stringUnit": {"state": "translated", "value": "Ajoute un journal de boissons et un objectif quotidien adapté à votre effort. Enregistrez une gorgée, une tasse ou une bouteille pour remplir votre anneau de progression. Les données restent sur cet appareil."}}, "it": {"stringUnit": {"state": "translated", "value": "Aggiunge un registro dei liquidi e un obiettivo giornaliero adattato al tuo sforzo. Registra un sorso, una tazza o una bottiglia per riempire l’anello di avanzamento. I dati restano su questo dispositivo."}}, "pl": {"stringUnit": {"state": "translated", "value": "Dodaje dziennik płynów i dzienny cel dostosowany do Twojego wysiłku. Zapisz łyk, filiżankę lub butelkę, aby wypełnić pierścień postępu. Dane pozostają na tym urządzeniu."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Adiciona um registo de líquidos e um objetivo diário ajustado ao teu esforço. Regista um gole, copo ou garrafa para preencher o anel de progresso. Os dados ficam neste dispositivo."}}, "ru": {"stringUnit": {"state": "translated", "value": "Добавляет журнал жидкости и дневную цель с учётом нагрузки. Запишите глоток, чашку или бутылку, чтобы заполнить кольцо прогресса. Данные остаются на этом устройстве."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "添加饮水记录和根据消耗调整的每日目标。记录一口、一杯或一瓶水来填满进度环。数据保留在此设备上。"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "新增飲水記錄和根據消耗調整的每日目標。記錄一口、一杯或一瓶水來填滿進度環。資料保留在此裝置上。"}}}},
     "Also imports water from Apple Health when connected and allowed to read water data. Drinks logged in MOVA are not written to Apple Health.": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Also imports water from Apple Health when connected and allowed to read water data. Drinks logged in MOVA are not written to Apple Health."}}, "de": {"stringUnit": {"state": "translated", "value": "Importiert auch Wasser aus Apple Health, wenn die Verbindung besteht und der Lesezugriff auf Wasserdaten erlaubt ist. In MOVA erfasste Getränke werden nicht in Apple Health geschrieben."}}, "es": {"stringUnit": {"state": "translated", "value": "También importa agua de Apple Health cuando está conectado y tiene permiso para leer los datos de agua. Las bebidas registradas en MOVA no se escriben en Apple Health."}}, "fr": {"stringUnit": {"state": "translated", "value": "Importe aussi l’eau depuis Apple Health lorsque la connexion est active et que la lecture des données d’eau est autorisée. Les boissons enregistrées dans MOVA ne sont pas écrites dans Apple Health."}}, "it": {"stringUnit": {"state": "translated", "value": "Importa anche l’acqua da Apple Health quando è connesso e la lettura dei dati sull’acqua è consentita. Le bevande registrate in MOVA non vengono scritte in Apple Health."}}, "pl": {"stringUnit": {"state": "translated", "value": "Importuje też wodę z Apple Health po połączeniu i uzyskaniu zgody na odczyt danych o wodzie. Napoje zapisane w MOVA nie są zapisywane w Apple Health."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Também importa água do Apple Health quando está ligado e tem permissão para ler dados de água. As bebidas registadas no MOVA não são gravadas no Apple Health."}}, "ru": {"stringUnit": {"state": "translated", "value": "Также импортирует воду из Apple Health при подключении и разрешении на чтение данных о воде. Напитки, записанные в MOVA, не записываются в Apple Health."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "连接 Apple Health 并获得读取饮水数据的权限后，也会导入其中的饮水记录。在 MOVA 中记录的饮品不会写入 Apple Health。"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "連接 Apple Health 並取得讀取飲水資料的權限後，也會匯入其中的飲水記錄。在 MOVA 中記錄的飲品不會寫入 Apple Health。"}}}},
     "Adds a water-log card to your dashboard": {
@@ -32064,6 +32192,18 @@
             "state": "translated",
             "value": "Устанавливается на самом браслете экспериментальной командой 5/MG. Пробуждение с браслета на 5/MG у нас пока не подтверждено (подтверждено только на WHOOP 4.0), поэтому оставьте резервный будильник для всего, что действительно нельзя пропустить."
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用实验性的 5/MG 命令在手环上设置。我们尚未确认 5/MG 上由手环驱动的唤醒（仅在 WHOOP 4.0 上确认过），因此对于绝不能错过的事项请保留备用闹钟。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用實驗性的 5/MG 指令在手環上設定。我們尚未確認 5/MG 上由手環驅動的喚醒（僅在 WHOOP 4.0 上確認過），因此對於絕不能錯過的事項請保留備用鬧鐘。"
+          }
         }
       }
     },
@@ -32103,6 +32243,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Устанавливается на самом браслете, поэтому он может завибрировать в час пробуждения, даже если телефон спит или NOOP закрыт. Отправляет ровно ту команду будильника, что и официальное приложение; вибрация подтверждена на настоящем WHOOP 4.0 (перехват трафика сообществом + проверка на устройстве, #535). Оставьте резервный будильник для всего, что действительно нельзя пропустить."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直接在手环上设置，因此即使手机休眠或 NOOP 已关闭，它也能在你的起床时间震动。发送与官方应用完全相同的闹钟命令，已在真实的 WHOOP 4.0 上确认可以震动（社区抓包 + 设备实测，#535）。对于绝不能错过的事项请保留备用闹钟。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直接在手環上設定，因此即使手機休眠或 NOOP 已關閉，它也能在你的起床時間震動。傳送與官方應用程式完全相同的鬧鐘指令，已在真實的 WHOOP 4.0 上確認可以震動（社群封包擷取 + 裝置實測，#535）。對於絕不能錯過的事項請保留備用鬧鐘。"
           }
         }
       }
@@ -32182,7 +32334,59 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Armé sur la sangle elle-même, il peut bourdonner à votre réveil même si votre téléphone est endormi ou MOVA est fermé. Envoie la commande d'alarme exacte que l'application officielle envoie, confirmé bourdonnement sur un vrai WHOOP 4.0 (prise de fil communautaire + test sur l'appareil, #535). Gardez une alarme de secours pour tout ce que vous ne pouvez vraiment pas manquer."
+            "value": "Bras la sangle pour bourdonner à votre réveil, même si NOOP est fermé. Envoie la commande d'alarme exacte que l'application officielle envoie, confirmé bourdonnement sur un vrai WHOOP 4.0 (prise de fil communautaire + test sur l'appareil, #535). Gardez une alarme de secours pour tout ce que vous ne pouvez vraiment pas manquer."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arma a pega para vibrar na hora de acordar, mesmo que o NOOP esteja fechado. Envia o comando de alarme exato que a aplicação oficial envia, zumbido confirmado num WHOOP 4.0 real (captura de fio da comunidade + teste no dispositivo, #535). Mantenha um alarme de reserva para qualquer coisa que não possa realmente perder."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzbraja pasek, aby brzęczał w momencie przebudzenia, nawet jeśli NOOP jest zamknięty. Wysyła dokładną komendę alarmową wysyłaną przez oficjalną aplikację, potwierdzone brzęczenie na prawdziwym WHOOP 4.0 (przechwytywanie połączeń społecznościowych + test na urządzeniu, #535). Zachowaj alarm zapasowy na wypadek wszystkiego, czego naprawdę nie możesz przegapić."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настраивает браслет на вибрацию в час пробуждения, даже если NOOP закрыт. Отправляет ровно ту команду будильника, что и официальное приложение; вибрация подтверждена на настоящем WHOOP 4.0 (перехват трафика сообществом + проверка на устройстве, #535). Оставьте резервный будильник для всего, что действительно нельзя пропустить."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置手环在你的起床时间震动，即使 NOOP 已关闭。发送与官方应用完全相同的闹钟命令，已在真实的 WHOOP 4.0 上确认可以震动（社区抓包 + 设备实测，#535）。对于绝不能错过的事项请保留备用闹钟。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定手環在你的起床時間震動，即使 NOOP 已關閉。傳送與官方應用程式完全相同的鬧鐘指令，已在真實的 WHOOP 4.0 上確認可以震動（社群封包擷取 + 裝置實測，#535）。對於絕不能錯過的事項請保留備用鬧鐘。"
+          }
+        }
+      }
+    },
+    "Arms the strap to buzz at your wake time, even if NOOP is closed. Still experimental on WHOOP 4.0, so keep a backup alarm until you've confirmed it wakes you.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stellt den Strap scharf, damit er zu deiner Aufwachzeit vibriert, selbst wenn NOOP geschlossen ist. Auf WHOOP 4.0 noch experimentell, also halte einen Ersatzwecker bereit, bis du bestätigt hast, dass es dich weckt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Programa la pulsera para vibrar a tu hora de despertar, aunque NOOP esté cerrado. Aún es experimental en WHOOP 4.0, así que mantén una alarma de respaldo hasta confirmar que te despierta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arme le bracelet pour vibrer à votre heure de réveil, même si NOOP est fermé. Encore expérimental sur WHOOP 4.0, donc gardez une alarme de secours jusqu'à ce que vous ayez confirmé qu'elle vous réveille."
           }
         },
         "it": {
@@ -47496,7 +47700,59 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La Charge évalue votre VFC par rapport à votre valeur de référence personnelle (~55%%), votre fréquence cardiaque au repos (~20%%), la qualité de votre repos (~15%%), votre respiration (~5%%) et l'écart de température cutanée (~5%%). L'Effort est une charge cardiovasculaire de 0 à %lld calculée à partir du temps passé dans les zones de fréquence cardiaque. Le Repos est déterminé selon le mouvement et la fréquence cardiaque. Tout est calculé ici à partir des données brutes du bracelet. Cela fonctionne pour chaque jour où MOVA a collecté des flux bruts."
+            "value": "La Charge évalue votre VFC par rapport à votre valeur de référence personnelle (~55%%), votre fréquence cardiaque au repos (~20%%), la qualité de votre repos (~15%%), votre respiration (~5%%) et l'écart de température cutanée (~5%%). L'Effort est une charge cardiovasculaire de 0 à %lld calculée à partir du temps passé dans les zones de fréquence cardiaque. Le Repos est déterminé selon le mouvement et la fréquence cardiaque. Tout est calculé ici à partir des données brutes du bracelet. Cela fonctionne pour chaque jour où NOOP a collecté des flux bruts."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga pondera a tua VFC em relação à sua linha de base pessoal (~55%%), frequência cardíaca em repouso (~20%%), qualidade do descanso (~15%%), respiração (~5%%) e desvio da temperatura da pele (~5%%). O esforço é uma carga cardiovascular de 0-%lld de tempo em zonas de frequência cardíaca. O descanso baseia-se no movimento e na frequência cardíaca. Tudo é calculado aqui a partir dos dados brutos da bracelete. Funciona para qualquer dia em que o NOOP tenha recolhido streams em bruto."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energia porównuje Twój HRV z Twoim osobistym poziomem bazowym (~55%%), tętnem spoczynkowym (~20%%), jakością odpoczynku (~15%%), oddychaniem (~5%%) i odchyleniem temperatury skóry (~5%%). Wysiłek to obciążenie układu krążenia 0-%lld od czasu w strefach tętna. Odpoczynek jest inscenizowany na podstawie ruchu i tętna. Wszystko jest tutaj obliczane na podstawie surowych danych paska. Działa każdego dnia NOOP zbiera surowe strumienie."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заряд сопоставляет вашу ВСР с личной нормой (~55%%), пульс в покое (~20%%), качество отдыха (~15%%), дыхание (~5%%) и отклонение температуры кожи (~5%%). Усилие — это сердечно-сосудистая нагрузка 0–%lld по времени в зонах пульса. Отдых размечается по движению и пульсу. Всё вычисляется здесь по сырым данным браслета. Работает для любого дня, за который NOOP собрал сырые потоки."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量将你的 HRV 与个人基线（约 55%%）、静息心率（约 20%%）、休息质量（约 15%%）、呼吸（约 5%%）和皮肤温度偏差（约 5%%）加权计算。消耗是根据心率区间时长得出的 0-%lld 心血管负荷。休息由体动和心率分期得出。一切都在本地依据手环的原始数据计算。只要 NOOP 采集到原始数据流，任何一天都适用。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能量將你的 HRV 與個人基線（約 55%%）、靜息心率（約 20%%）、休息品質（約 15%%）、呼吸（約 5%%）和皮膚溫度偏差（約 5%%）加權計算。消耗是根據心率區間時長得出的 0-%lld 心血管負荷。休息由體動和心率分期得出。一切都在本機依據手環的原始資料計算。只要 NOOP 採集到原始資料流，任何一天都適用。"
+          }
+        }
+      }
+    },
+    "Charge weighs your HRV against your personal baseline (~55%%), resting heart rate (~20%%), rest quality (~15%%), respiration (~5%%) and skin-temperature deviation (~5%%). Effort is a 0–%@ cardiovascular load from time in heart-rate zones. Rest is staged from movement and heart rate. Everything is computed here from the strap's raw data. It works for any day NOOP collected raw streams.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Energie gewichtet deine HRV gegenüber deiner persönlichen Basislinie (~55%%), Ruheherzfrequenz (~20%%), Erholungsqualität (~15%%), Atmung (~5%%) und Hauttemperatur-Abweichung (~5%%). Belastung ist eine kardiovaskuläre Last von 0–%@ aus der Zeit in Herzfrequenzzonen. Erholung wird aus Bewegung und Herzfrequenz in Schlafphasen eingeteilt. Alles wird hier aus den Rohdaten des Straps berechnet. Es funktioniert für jeden Tag, an dem NOOP Roh-Streams gesammelt hat."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga compara tu VFC con tu línea base personal (~55%%), la frecuencia cardíaca en reposo (~20%%), la calidad del descanso (~15%%), la respiración (~5%%) y la desviación de la temperatura de la piel (~5%%). Esfuerzo es una carga cardiovascular de 0 a %@ según el tiempo en zonas de frecuencia cardíaca. Descanso se clasifica por fases a partir del movimiento y la frecuencia cardíaca. Todo se calcula aquí con los datos crudos de la pulsera. Funciona para cualquier día en que NOOP recopiló datos crudos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La charge pondère votre VFC par rapport à votre référence personnelle (~55%%), votre fréquence cardiaque au repos (~20%%), la qualité du repos (~15%%), la respiration (~5%%) et l'écart de température cutanée (~5%%). L'effort est une charge cardiovasculaire de 0 à %@ basée sur le temps passé dans les zones de fréquence cardiaque. Le repos est réparti en phases à partir du mouvement et de la fréquence cardiaque. Tout est calculé ici à partir des données brutes du bracelet. Cela fonctionne pour tout jour où NOOP a collecté des flux bruts."
           }
         },
         "it": {
@@ -84125,6 +84381,18 @@
             "state": "translated",
             "value": "如何解讀：HRV、靜息心率、睡眠時長、呼吸頻率和皮膚溫度均由手環測量（皮膚溫度顯示為相對你自身基線的偏差）。鍛鍊是你記錄或被偵測到的活動次數。恢復、強度和壓力是 MOVA 自有的裝置端評分，並非臨床指標：恢復是每日就緒度綜合值（HRV、靜息心率、睡眠和皮膚溫度趨勢），強度是由心率推導的心血管負荷，壓力是由靜息心率和 HRV 得出的 0-3 自主神經負荷指數。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如何解读：HRV、静息心率、睡眠时长、呼吸频率和皮肤温度均由手环测量（皮肤温度显示为相对你自身基线的偏差）。锻炼是你记录或被检测到的活动次数。恢复、强度和压力是 NOOP 自有的设备端评分，并非临床指标：恢复是每日就绪度综合值（HRV、静息心率、睡眠和皮肤温度趋势），强度是由心率推导的心血管负荷，压力是由静息心率和 HRV 得出的 0-3 自主神经负荷指数。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如何解讀：HRV、靜息心率、睡眠時長、呼吸頻率和皮膚溫度均由手環測量（皮膚溫度顯示為相對你自身基線的偏差）。鍛鍊是你記錄或被偵測到的活動次數。恢復、強度和壓力是 NOOP 自有的裝置端評分，並非臨床指標：恢復是每日就緒度綜合值（HRV、靜息心率、睡眠和皮膚溫度趨勢），強度是由心率推導的心血管負荷，壓力是由靜息心率和 HRV 得出的 0-3 自主神經負荷指數。"
+          }
         }
       }
     },
@@ -105078,7 +105346,59 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "MOVA vous donne trois scores quotidiens (charge, effort et repos), chacun sur une échelle de 0-100. Ils sont construits à partir des signaux bruts de votre sangle en utilisant la science du sport publiée et évaluée par des pairs, et calculés entièrement sur votre appareil. Ce ne sont pas les scores de WHOOP: nous n'avons pas les algorithmes privés de WHOOP et ne prétendons pas. Ils visent les mêmes trois questions en utilisant la science ouverte, donc ils vont généralement suivre WHOOP dans la direction, mais ne vont pas correspondre nombre-pour-numéro. Et c'est le problème."
+            "value": "NOOP vous donne trois scores quotidiens (charge, effort et repos), chacun sur une échelle de 0-100. Ils sont construits à partir des signaux bruts de votre sangle en utilisant la science du sport publiée et évaluée par des pairs, et calculés entièrement sur votre appareil. Ce ne sont pas les scores de WHOOP: nous n'avons pas les algorithmes privés de WHOOP et ne prétendons pas. Ils visent les mêmes trois questions en utilisant la science ouverte, donc ils vont généralement suivre WHOOP dans la direction, mais ne vont pas correspondre nombre-pour-numéro. Et c'est le problème."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O NOOP oferece três pontuações diárias (Carga, Esforço e Descanso), cada uma numa escala de 0 a 100. São criadas a partir dos sinais brutos da tua bracelete, utilizando ciência desportiva publicada e revista por pares, e computadas inteiramente no teu dispositivo. NÃO são pontuações WHOOP: não temos os algoritmos privados WHOOP e não pretendemos ter. Visam as mesmas três questões utilizando a ciência aberta, pelo que geralmente rastrearão a direção do WHOOP, mas não combinarão número a número. E esse é o ponto."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP daje trzy dzienne wyniki (Energia, Wysiłek i Odpoczynek), każdy w skali 0-100. Są one tworzone na podstawie surowych sygnałów Twojego paska na podstawie opublikowanych, recenzowanych wyników badań sportowych i obliczane w całości na Twoim urządzeniu. NIE są to wyniki WHOOP: nie mamy prywatnych algorytmów WHOOP i nie udajemy, że je mamy. Mają na celu te same trzy pytania, korzystając z otwartej nauki, więc zazwyczaj śledzą kierunek WHOOP, ale nie dopasowują liczby do liczby. I o to właśnie chodzi."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP даёт три ежедневные оценки (Заряд, Усилие и Отдых), каждая по шкале 0–100. Они строятся по сырым сигналам вашего браслета на основе опубликованной, прошедшей рецензирование спортивной науки и вычисляются целиком на вашем устройстве. Это НЕ оценки WHOOP: у нас нет закрытых алгоритмов WHOOP, и мы не притворяемся, что есть. Они отвечают на те же три вопроса средствами открытой науки, поэтому обычно совпадают с оценками WHOOP по направлению, но не сходятся число в число. В этом и смысл."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP 为你提供三项每日评分（能量、消耗和休息），每项均为 0-100 分。它们基于你手环的原始信号，采用公开发表的同行评审运动科学方法，完全在你的设备上计算。它们不是 WHOOP 的评分：我们没有 WHOOP 的私有算法，也不会假装有。它们用开放科学回答同样的三个问题，因此通常在趋势方向上与 WHOOP 一致，但不会逐个数字吻合。这正是重点所在。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP 為你提供三項每日評分（能量、消耗和休息），每項均為 0-100 分。它們基於你手環的原始訊號，採用公開發表的同儕審查運動科學方法，完全在你的裝置上計算。它們不是 WHOOP 的評分：我們沒有 WHOOP 的私有演算法，也不會假裝有。它們用開放科學回答同樣的三個問題，因此通常在趨勢方向上與 WHOOP 一致，但不會逐個數字吻合。這正是重點所在。"
+          }
+        }
+      }
+    },
+    "NOOP gives you three daily scores (Charge, Effort and Rest), each on a 0–100 scale. They're built from your strap's raw signals using published, peer-reviewed sport science, and computed entirely on your device. They are NOT WHOOP's scores: we don't have WHOOP's private algorithms and don't pretend to. They aim at the same three questions using open science, so they'll usually track WHOOP's in direction, but won't match number-for-number. And that's the point.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP gibt dir drei Tageswerte (Energie, Belastung und Erholung), jeweils auf einer Skala von 0–100. Sie entstehen aus den Rohsignalen deines Straps mit veröffentlichter, begutachteter Sportwissenschaft und werden vollständig auf deinem Gerät berechnet. Es sind NICHT WHOOPs Werte: Wir haben WHOOPs private Algorithmen nicht und tun auch nicht so. Sie zielen mit offener Wissenschaft auf dieselben drei Fragen, folgen WHOOPs Werten also meist in der Richtung, stimmen aber nicht Zahl für Zahl überein. Und genau das ist der Punkt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP te da tres puntuaciones diarias (Carga, Esfuerzo y Descanso), cada una en una escala de 0 a 100. Se construyen a partir de las señales en bruto de tu pulsera usando ciencia del deporte publicada y revisada por pares, y se calculan completamente en tu dispositivo. NO son las puntuaciones de WHOOP: no tenemos los algoritmos privados de WHOOP y no pretendemos tenerlos. Apuntan a las mismas tres preguntas usando ciencia abierta, así que normalmente seguirán la dirección de las de WHOOP, pero no coincidirán número a número. Y esa es la idea."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP vous donne trois scores quotidiens (Charge, Effort et Repos), chacun sur une échelle de 0 à 100. Ils sont construits à partir des signaux bruts de votre bracelet en utilisant une science du sport publiée et évaluée par des pairs, et calculés entièrement sur votre appareil. Ce ne sont PAS les scores de WHOOP : nous n'avons pas les algorithmes privés de WHOOP et ne prétendons pas les avoir. Ils visent les mêmes trois questions en utilisant une science ouverte, donc ils suivront généralement la direction de ceux de WHOOP, mais ne correspondront pas chiffre pour chiffre. Et c'est bien là tout l'intérêt."
           }
         },
         "it": {
@@ -125659,13 +125979,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在你的手环同步且 MOVA 为当天评分之后发布，而非你跨过阈值的那一秒。每天最多一次。"
+            "value": "在你的手环同步且 NOOP 为当天评分之后发布，而非你跨过阈值的那一秒。每天最多一次。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在你的手環同步且 MOVA 為當天評分之後發布，而非你跨過閾值的那一秒。每天最多一次。"
+            "value": "在你的手環同步且 NOOP 為當天評分之後發布，而非你跨過閾值的那一秒。每天最多一次。"
           }
         }
       }
@@ -130422,6 +130742,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "直接從 Apple 健康讀取你的心率、HRV、血氧、呼吸頻率、睡眠、步數和能量消耗，並將 MOVA 的手環資料寫回：包含完整階段的睡眠、連續心率、鍛鍊和每夜生理指標。一切都保留在 %@ 上。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直接从 Apple 健康读取你的心率、HRV、血氧、呼吸频率、睡眠、步数和能量消耗，并将 NOOP 的手环数据写回：包含完整阶段的睡眠、连续心率、锻炼和每夜生理指标。一切都保留在 %@ 上。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直接從 Apple 健康讀取你的心率、HRV、血氧、呼吸頻率、睡眠、步數和能量消耗，並將 NOOP 的手環資料寫回：包含完整階段的睡眠、連續心率、鍛鍊和每夜生理指標。一切都保留在 %@ 上。"
           }
         }
       }
@@ -163232,7 +163564,59 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "C'est pourquoi une charge basée uniquement sur la montre commence par « Calibration en cours ». MOVA a besoin d'environ sept nuits de votre VFC pour apprendre ce qui est normal pour vous. Tant qu'il ne les a pas, il retient le score plutôt que de deviner. Une fois la référence établie, votre charge apparaît avec sa confiance, sur la même échelle de 0 à 100 que celle d'un bracelet."
+            "value": "C'est pourquoi une charge basée uniquement sur la montre commence par « Calibration en cours ». NOOP a besoin d'environ sept nuits de votre VFC pour apprendre ce qui est normal pour vous. Tant qu'il ne les a pas, il retient le score plutôt que de deviner. Une fois la référence établie, votre charge apparaît avec sa confiance, sur la même échelle de 0 à 100 que celle d'un bracelet."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "É por isso que uma carga apenas para relógio começa “A calibrar”. O NOOP precisa de cerca de sete noites do teu HRV para saber como é normal para ti. Até os ter, retém a pontuação em vez de adivinhar. Assim que a linha de base estiver definida, o teu Carga aparecerá com confiança, na mesma escala de 0 a 100 de uma bracelete."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dlatego Energia przeznaczony tylko do oglądania rozpoczyna się od „Kalibracji”. NOOP potrzebuje około siedmiu nocy Twojego HRV, aby dowiedzieć się, jak wygląda normalność w Twoim przypadku. Dopóki ich nie ma, raczej wstrzymuje wynik niż zgaduje. Po ustawieniu linii bazowej Twój Energia pojawi się pewnie, w tej samej skali 0-100, co pasek."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поэтому Заряд, построенный только по часам, сначала показывает «Калибровку». NOOP нужно около семи ночей вашей ВСР, чтобы понять, что для вас нормально. Пока их нет, он не показывает оценку, вместо того чтобы гадать. Как только норма определена, ваш Заряд появляется вместе с его достоверностью, по той же шкале 0–100, что и у браслета."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这就是为什么仅用手表时，能量一开始显示“校准中”。NOOP 需要约七夜的 HRV 数据来了解你的正常水平。在此之前它宁可不给分数，也不猜测。基线确定后，你的能量会带着置信度显示出来，与手环采用同样的 0-100 量表。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這就是為什麼僅用手錶時，能量一開始顯示「校準中」。NOOP 需要約七夜的 HRV 資料來了解你的正常水準。在此之前它寧可不給分數，也不猜測。基線確定後，你的能量會帶著信賴度顯示出來，與手環採用同樣的 0-100 量表。"
+          }
+        }
+      }
+    },
+    "That's why a watch-only Charge starts out “Calibrating”. NOOP needs about seven nights of your HRV to learn what normal looks like for you. Until it has them it withholds the score rather than guess. Once the baseline is set, your Charge appears with its confidence, on the same 0–100 scale as a strap's.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deshalb startet eine Nur-Uhr-Energie als „Kalibrierung“. NOOP braucht etwa sieben Nächte deiner HRV, um zu lernen, was für dich normal ist. Bis dahin hält es den Wert zurück, statt zu raten. Sobald die Basislinie steht, erscheint deine Energie mit ihrer Konfidenz, auf derselben Skala von 0–100 wie bei einem Strap."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por eso una Carga solo con reloj empieza en “Calibrando”. NOOP necesita unas siete noches de tu VFC para aprender qué es normal para ti. Hasta tenerlas, retiene la puntuación en vez de adivinar. Una vez fijada la línea base, tu Carga aparece con su confianza, en la misma escala de 0–100 que la de una pulsera."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C'est pourquoi une charge basée uniquement sur la montre commence par « Calibration en cours ». NOOP a besoin d'environ sept nuits de votre VFC pour apprendre ce qui est normal pour vous. Tant qu'il ne les a pas, il retient le score plutôt que de deviner. Une fois la référence établie, votre charge apparaît avec sa confiance, sur la même échelle de 0 à 100 que celle d'un bracelet."
           }
         },
         "it": {
@@ -163547,6 +163931,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Кадр перезагрузки WHOOP 4.0 не подтверждён — обычный перезапуск игнорируется (#235). Отправляйте каждый вариант и следите И за журналом браслета, И за самим браслетом. «нет отключения за 12 с» означает, что браслет проигнорировал кадр. Строка «связь потеряна» означает, что кадр дошёл до браслета, — но одна лишь потеря связи ещё не перезагрузка: при настоящей перезагрузке датчик браслета также гаснет на несколько секунд, поэтому если подсветка не погасла, это был просто обрыв соединения, а не перезагрузка. Ничего не разрушается — ваши данные сохраняются. Пожалуйста, поделитесь журналом, чтобы мы могли определить настоящий кадр."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WHOOP 4.0 的重启帧尚未确认——普通的“重新启动”会被忽略（#235）。请逐个发送候选帧，同时观察手环日志和手环本身。“12 秒内未断开”表示手环忽略了该帧。出现“链路断开”一行表示该帧到达了手环——但仅凭链路断开并不等于重启：真正的重启还会让手环的传感器灯熄灭几秒，所以如果灯一直亮着，那只是连接断开，而非重启。此操作无破坏性——你的数据会保留。请分享日志，以便我们确定真正的帧。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WHOOP 4.0 的重新啟動訊框尚未確認——普通的「重新啟動」會被忽略（#235）。請逐個傳送候選訊框，同時觀察手環日誌和手環本身。「12 秒內未斷線」表示手環忽略了該訊框。出現「連線中斷」一行表示該訊框到達了手環——但僅憑連線中斷並不等於重新啟動：真正的重新啟動還會讓手環的感測器燈熄滅幾秒，所以如果燈一直亮著，那只是連線中斷，而非重新啟動。此操作無破壞性——你的資料會保留。請分享日誌，以便我們確定真正的訊框。"
+          }
+        }
+      }
+    },
+    "The WHOOP MG has ECG electrodes in its clasp. This unlocks a gated, hand-run probe on the Devices screen that asks the strap to start its ECG subsystem and logs whatever comes back. MG only — a plain WHOOP 5.0 has no electrodes, and NOOP will refuse to send unless your strap identifies itself as an MG. Nobody has confirmed a strap honours these commands, so it may simply do nothing. Turn on “Record puffin frames to a file” below first if you want a complete byte-level capture to share.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der WHOOP MG hat EKG-Elektroden im Verschluss. Das schaltet auf dem Bildschirm „Geräte“ eine abgesicherte, von Hand gestartete Probe frei, die den Strap auffordert, sein EKG-Subsystem zu starten, und alles protokolliert, was zurückkommt. Nur MG — ein einfacher WHOOP 5.0 hat keine Elektroden, und NOOP sendet nur, wenn sich dein Strap als MG ausweist. Niemand hat bestätigt, dass ein Strap diese Befehle befolgt, es kann also schlicht nichts passieren. Schalte zuerst unten „Puffin-Frames in eine Datei aufzeichnen“ ein, wenn du eine vollständige Aufzeichnung auf Byte-Ebene zum Teilen möchtest."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El WHOOP MG tiene electrodos de ECG en el cierre. Esto desbloquea en la pantalla «Dispositivos» una sonda restringida y de ejecución manual que pide a la pulsera que inicie su subsistema de ECG y registra todo lo que llegue. Solo MG: una WHOOP 5.0 normal no tiene electrodos, y NOOP se negará a enviar a menos que tu pulsera se identifique como MG. Nadie ha confirmado que una pulsera obedezca estos comandos, así que puede que simplemente no haga nada. Activa antes «Graba fotogramas puffin en un archivo», más abajo, si quieres una captura completa a nivel de bytes para compartir."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le WHOOP MG possède des électrodes ECG dans son fermoir. Cela débloque, sur l'écran « Appareils », une sonde restreinte et lancée à la main qui demande au bracelet de démarrer son sous-système ECG et journalise tout ce qui revient. MG uniquement — un WHOOP 5.0 ordinaire n'a pas d'électrodes, et NOOP refusera d'envoyer si votre bracelet ne s'identifie pas comme un MG. Personne n'a confirmé qu'un bracelet honore ces commandes, il se peut donc qu'il ne se passe rien. Activez d'abord « Enregistrer les trames puffin dans un fichier » ci-dessous si vous voulez une capture complète au niveau des octets à partager."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il WHOOP MG ha elettrodi ECG nella chiusura. Questo sblocca, nella schermata «Dispositivi», una sonda vincolata ed eseguita a mano che chiede alla fascia di avviare il suo sottosistema ECG e registra tutto ciò che torna indietro. Solo MG — un normale WHOOP 5.0 non ha elettrodi e NOOP si rifiuterà di inviare se la fascia non si identifica come MG. Nessuno ha confermato che una fascia rispetti questi comandi, quindi potrebbe semplicemente non fare nulla. Attiva prima «Registra i frame puffin in un file» qui sotto se vuoi un'acquisizione completa a livello di byte da condividere."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O WHOOP MG tem elétrodos de ECG no fecho. Isto desbloqueia, no ecrã «Dispositivos», uma sonda restrita e executada à mão que pede à bracelete para iniciar o seu subsistema de ECG e regista tudo o que voltar. Apenas MG — um WHOOP 5.0 normal não tem elétrodos, e o NOOP recusa enviar a menos que a tua bracelete se identifique como MG. Ninguém confirmou que uma bracelete cumpra estes comandos, por isso pode simplesmente não fazer nada. Ativa primeiro «Gravar frames de papagaios-do-mar num ficheiro», abaixo, se quiseres uma captura completa ao nível dos bytes para partilhar."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У WHOOP MG есть электроды ЭКГ в застёжке. Это открывает на экране «Устройства» ограниченную пробу, запускаемую вручную: она просит браслет запустить подсистему ЭКГ и записывает всё, что придёт в ответ. Только MG — у обычного WHOOP 5.0 электродов нет, и NOOP откажется отправлять команды, если браслет не идентифицирует себя как MG. Никто не подтвердил, что браслет выполняет эти команды, поэтому может просто ничего не произойти. Сначала включите ниже «Записывать пакеты данных puffin в файл», если хотите получить полную побайтовую запись, которой можно поделиться."
           }
         },
         "zh-Hans": {
@@ -164685,6 +165121,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "手環回報的時間與 MOVA 傳送的時間始終不一致，因此它的韌體鬧鐘不會在你的起床時間響起——通常是手環的時鐘或鬧鐘被重設了。請在官方 WHOOP 應用程式中重設手環（或將其充滿電後重新連線），在此之前請以手機的「時鐘」鬧鐘作為起床提醒。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手环报告的时间与 NOOP 发送的时间始终不一致，因此它的固件闹钟不会在你的起床时间响起——通常是手环的时钟或闹钟被重置了。请在官方 WHOOP 应用中重置手环（或将其充满电后重新连接），在此之前请以手机的“时钟”闹钟作为起床提醒。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手環回報的時間與 NOOP 傳送的時間始終不一致，因此它的韌體鬧鐘不會在你的起床時間響起——通常是手環的時鐘或鬧鐘被重設了。請在官方 WHOOP 應用程式中重設手環（或將其充滿電後重新連線），在此之前請以手機的「時鐘」鬧鐘作為起床提醒。"
           }
         }
       }
@@ -171931,7 +172379,59 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activez les notifications pour MOVA dans Paramètres pour obtenir votre rappel de liquidation."
+            "value": "Activez les notifications pour NOOP dans Paramètres pour obtenir votre rappel de liquidation."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ative as notificações NOOP em Definições para receber o teu lembrete de encerramento."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Włącz powiadomienia dla NOOP w Ustawieniach, aby otrzymać przypomnienie o odpoczynku."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включите уведомления для NOOP в Настройках, чтобы получать напоминание о подготовке ко сну."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在“设置”中为 NOOP 打开通知，以接收放松提醒。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在「設定」中為 NOOP 開啟通知，以接收放鬆提醒。"
+          }
+        }
+      }
+    },
+    "Turn on the wind-down reminder below to land at your wake time rested.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schalte unten die Runterkommen-Erinnerung ein, um ausgeruht bei deiner Aufwachzeit zu landen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa el recordatorio de relajación de abajo para llegar descansado a tu hora de despertar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activez le rappel de détente ci-dessous pour arriver reposé à l'heure de réveil."
           }
         },
         "it": {
@@ -180996,7 +181496,59 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lorsque MOVA reconstitue la fréquence cardiaque à partir de la forme d'onde optique WHOOP 5/MG v26 (les secondes où la sangle n'a pas de HR), raffiner le pic d'autocorrélation avec un sous-lag parabolique afin que l'estimation ne soit pas quantifiée à environ 16 bpm pas près d'un HR élevé. Il ne remplit que des secondes que la sangle n'a jamais signalé; il ne remplace jamais un HR stocké. 5/MG seulement, désactivé par défaut."
+            "value": "Lorsque NOOP reconstitue la fréquence cardiaque à partir de la forme d'onde optique WHOOP 5/MG v26 (les secondes où la sangle n'a pas de HR), raffiner le pic d'autocorrélation avec un sous-lag parabolique afin que l'estimation ne soit pas quantifiée à environ 16 bpm pas près d'un HR élevé. Il ne remplit que des secondes que la sangle n'a jamais signalé; il ne remplace jamais un HR stocké. 5/MG seulement, désactivé par défaut."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando o NOOP reconstrói a frequência cardíaca a partir da forma de onda ótica do WHOOP 5/MG v26 (os segundos em que a bracelete não armazenou qualquer FC), refine o pico de autocorrelação com um ajuste de sublag parabólico para que a estimativa não seja quantizada em passos de aproximadamente 16 bpm perto de uma FC elevada. Preenche apenas segundos que a bracelete nunca reportou; nunca substitui um HR armazenado. Apenas 5/MG, desativado por defeito."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiedy NOOP rekonstruuje tętno na podstawie fali optycznej WHOOP 5/MG v26 (sekundy, w których pasek nie zapisuje HR), doprecyzuj pik autokorelacji za pomocą parabolicznego dopasowania z sub-opóźnieniem, aby oszacowanie nie było kwantyzowane do około 16 kroków bpm w pobliżu wysokiego HR. Wypełnia tylko sekundy, o których pasek nigdy nie raportował; nigdy nie zastępuje zapisanego HR. Tylko 5/MG, domyślnie wyłączone."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когда NOOP восстанавливает пульс по оптическому сигналу v26 WHOOP 5/MG (за секунды, для которых браслет не сохранил пульс), уточнять пик автокорреляции параболической подгонкой внутри задержки, чтобы оценка не квантовалась шагами примерно по 16 уд/мин при высоком пульсе. Заполняются только секунды, которые браслет никогда не передавал; сохранённый пульс никогда не перезаписывается. Только 5/MG, по умолчанию выключено."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当 NOOP 从 WHOOP 5/MG 的 v26 光学波形重建心率时（手环未存储心率的那些秒），用抛物线亚延迟拟合来细化自相关峰值，使估计值在高心率附近不再被量化为约 16 bpm 的台阶。它只填补手环从未上报的秒数，绝不覆盖已存储的心率。仅限 5/MG，默认关闭。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "當 NOOP 從 WHOOP 5/MG 的 v26 光學波形重建心率時（手環未儲存心率的那些秒），用拋物線次延遲擬合來細化自相關峰值，使估計值在高心率附近不再被量化為約 16 bpm 的階梯。它只填補手環從未回報的秒數，絕不覆蓋已儲存的心率。僅限 5/MG，預設關閉。"
+          }
+        }
+      }
+    },
+    "When a fresh, non-exercise HRV dip is detected while you're still, NOOP offers a one-minute guided breath: a single confirming buzz and a dismissible card. Never an alarm, never a diagnosis.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn ein frischer HRV-Abfall ohne Training erkannt wird, während du still bist, bietet NOOP eine einminütige geführte Atmung an: ein einzelnes bestätigendes Vibrieren und eine wegwischbare Karte. Nie ein Alarm, nie eine Diagnose."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando se detecta una caída reciente de VFC sin ejercicio mientras estás en reposo, NOOP te ofrece un minuto de respiración guiada: una sola vibración de confirmación y una tarjeta que puedes descartar. Nunca una alarma, nunca un diagnóstico."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand une baisse récente de la VFC hors exercice est détectée pendant que vous êtes immobile, NOOP propose une minute de respiration guidée : une seule vibration de confirmation et une carte que vous pouvez ignorer. Jamais une alarme, jamais un diagnostic."
           }
         },
         "it": {
@@ -216788,6 +217340,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "手環會自行持續儲存資料，因此不會遺失任何內容——MOVA 只是減少與它通訊的頻率，幫助它撐到你能充電的時候。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手环会自行持续存储数据，因此不会丢失任何内容——NOOP 只是减少与它通信的频率，帮助它撑到你能充电的时候。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手環會自行持續儲存資料，因此不會遺失任何內容——NOOP 只是減少與它通訊的頻率，幫助它撐到你能充電的時候。"
           }
         }
       }
