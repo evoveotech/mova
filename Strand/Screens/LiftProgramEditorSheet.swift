@@ -113,7 +113,7 @@ struct LiftProgramEditorSheet: View {
 
             if items.isEmpty {
                 NoopCard {
-                    Text("No exercises yet. Add the first one below — you can type any name you like; MOVA remembers it for next time.")
+                    Text("No exercises yet. Add the first one below — you can type any name you like; NOOP remembers it for next time.")
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -201,9 +201,6 @@ struct LiftProgramEditorSheet: View {
         }
         if let kg = item.targetWeightKg {
             parts.append(LiftFormat.weight(kg, system: unitSystem))
-        }
-        if let rpe = item.targetRpe {
-            parts.append(String(localized: "max RPE \(LiftFormat.trim(rpe))"))
         }
         if let rest = item.restSec {
             parts.append(String(localized: "\(LiftFormat.duration(rest)) rest"))

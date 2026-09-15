@@ -28,20 +28,6 @@ import WhoopStore
 
 public enum LiftMetrics {
 
-    // MARK: - Performed or not
-
-    /// Whether a set was performed, from its rep count. A set with ZERO reps was not: that is how a
-    /// finished session keeps the sets the user discards, so Edit sets can still fill them in, and it is
-    /// what a user types for a planned set they skipped. Every figure leaves such a set out, since
-    /// counting it would add a set nobody did. A set with no rep count (nil) still counts: it was done,
-    /// the number just was not typed. `WhoopStore.liftSetCounts` and `lastLiftSets` apply the same rule
-    /// in SQL. One function per platform, so the parity ledger pairs the twins unambiguously.
-    ///
-    /// The Kotlin twin is `LiftMetrics.isPerformed`.
-    public static func isPerformed(reps: Int?) -> Bool {
-        reps != 0
-    }
-
     // MARK: - Volume load (tonnage)
 
     /// Σ (weight × reps) over WORKING sets, in kilograms. Nil when nothing countable was logged.
@@ -52,8 +38,6 @@ public enum LiftMetrics {
     ///
     /// Good for: tracking progression WITHIN one exercise across weeks. Not comparable between
     /// exercises — 100 kg of leg press is not 100 kg of squat — and not comparable between people.
-    ///
-    /// The Kotlin twin is `LiftMetrics.volumeLoadKg`.
     public static func volumeLoadKg(_ sets: [LiftSetRow]) -> Double? {
         let total = sets.reduce(into: 0.0) { sum, s in
             guard !s.isWarmup, let w = s.weightKg, let r = s.reps, w > 0, r > 0 else { return }
@@ -71,8 +55,6 @@ public enum LiftMetrics {
     /// the app that puts a leg day and a run on one comparable scale.
     ///
     /// Nil when the session was not rated — a skipped rating must never be read as an effortless 0.
-    ///
-    /// The Kotlin twin is `LiftMetrics.sessionLoad`.
     public static func sessionLoad(sessionRpe: Double?, durationSec: Int) -> Double? {
         guard let rpe = sessionRpe, rpe > 0, durationSec > 0 else { return nil }
         return rpe * (Double(durationSec) / 60.0)
@@ -91,8 +73,6 @@ public enum LiftMetrics {
     ///
     /// A single rep returns the weight itself — the formula's own +3.3% at one rep is an artefact of
     /// the fit, not a claim that a single you just completed was really 3% heavier.
-    ///
-    /// The Kotlin twin is `LiftMetrics.estimatedOneRepMaxKg`.
     public static func estimatedOneRepMaxKg(weightKg: Double?, reps: Int?) -> Double? {
         guard let w = weightKg, let r = reps, w > 0, r > 0, r <= oneRepMaxRepCeiling else { return nil }
         guard r > 1 else { return w }
@@ -127,14 +107,11 @@ public enum LiftMetrics {
     }
 
     /// One summary per exercise, in the order the exercises were first performed — which is the
-    /// order they were done in, not alphabetical, because that is how a session reads back. A set that
-    /// was not performed (`isPerformed`) appears nowhere, and neither does an exercise with only such sets.
-    ///
-    /// The Kotlin twin is `LiftMetrics.perExercise`.
+    /// order they were done in, not alphabetical, because that is how a session reads back.
     public static func perExercise(_ sets: [LiftSetRow]) -> [ExerciseSummary] {
         var order: [String] = []
         var grouped: [String: [LiftSetRow]] = [:]
-        for s in sets.sorted(by: { $0.ord < $1.ord }) where isPerformed(reps: s.reps) {
+        for s in sets.sorted(by: { $0.ord < $1.ord }) {
             if grouped[s.exercise] == nil { order.append(s.exercise) }
             grouped[s.exercise, default: []].append(s)
         }
@@ -193,11 +170,9 @@ public enum LiftMetrics {
     /// what makes a set count biologically. Doing that would compare a smaller number against
     /// reference doses derived from UNFILTERED working-set counts — quietly changing the scale.
     /// `unratedSets` is surfaced so a mean computed from three of twelve sets is visibly thin.
-    ///
-    /// The Kotlin twin is `LiftMetrics.rpeProfile`.
     public static func rpeProfile(_ sets: [LiftSetRow],
                                   threshold: Double = hardSetRpeThreshold) -> RpeProfile {
-        let working = sets.filter { !$0.isWarmup && isPerformed(reps: $0.reps) }
+        let working = sets.filter { !$0.isWarmup }
         let rated = working.compactMap(\.rpe)
         let mean = rated.isEmpty ? nil : rated.reduce(0, +) / Double(rated.count)
         return RpeProfile(mean: mean,
@@ -232,16 +207,13 @@ public enum LiftMetrics {
     /// operationalisation, so the credit and the doses have to move together or the comparison
     /// silently stops meaning anything.
     ///
-    /// Warm-ups and sets never performed (`isPerformed`) are excluded; nothing else is. An unclassified
-    /// exercise (nil primary) contributes to volume and session load but claims no muscle it was never
-    /// assigned.
-    ///
-    /// The Kotlin twin is `LiftMetrics.muscleCounts`.
+    /// Warm-ups are excluded; nothing else is. An unclassified exercise (nil primary) contributes to
+    /// volume and session load but claims no muscle it was never assigned.
     public static func muscleCounts(_ sets: [LiftSetRow]) -> MuscleCounts {
         var fractional: [LiftMuscle: Double] = [:]
         var direct: [LiftMuscle: Int] = [:]
         var indirect: [LiftMuscle: Int] = [:]
-        for s in sets where !s.isWarmup && isPerformed(reps: s.reps) {
+        for s in sets where !s.isWarmup {
             if let p = s.primaryMuscle {
                 direct[p, default: 0] += 1
                 fractional[p, default: 0] += LiftMuscle.directSetCredit
