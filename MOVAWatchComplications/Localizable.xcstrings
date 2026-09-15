@@ -692,6 +692,18 @@
             "state" : "translated",
             "value" : "能量資料已過期，上次同步 %@。請在 iPhone 上開啟 MOVA。"
           }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "能量数据已过期，上次同步 %@。请在 iPhone 上打开 NOOP。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "能量資料已過期，上次同步 %@。請在 iPhone 上開啟 NOOP。"
+          }
         }
       }
     },
@@ -1258,6 +1270,18 @@
             "state" : "translated",
             "value" : "MOVA · 在 iPhone 上開啟"
           }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOOP · 在 iPhone 上打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOOP · 在 iPhone 上開啟"
+          }
         }
       }
     },
@@ -1357,6 +1381,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MOVA。%@、%@、%@。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOOP。%@、%@、%@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOOP。%@、%@、%@。"
           }
         }
       }
@@ -1476,6 +1512,18 @@
             "state" : "translated",
             "value" : "MOVA。暫無資料，請在 iPhone 上開啟 MOVA 進行同步。"
           }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOOP。暂无数据，请在 iPhone 上打开 NOOP 进行同步。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOOP。暫無資料，請在 iPhone 上開啟 NOOP 進行同步。"
+          }
         }
       }
     },
@@ -1593,6 +1641,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MOVA。評分已過期，上次同步 %@。請在 iPhone 上開啟 MOVA 以重新整理。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOOP。评分已过期，上次同步 %@。请在 iPhone 上打开 NOOP 以刷新。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOOP。評分已過期，上次同步 %@。請在 iPhone 上開啟 NOOP 以重新整理。"
           }
         }
       }
@@ -1712,6 +1772,18 @@
             "state" : "translated",
             "value" : "無資料，請在 iPhone 上開啟 MOVA"
           }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无数据，请在 iPhone 上打开 NOOP"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無資料，請在 iPhone 上開啟 NOOP"
+          }
         }
       }
     },
@@ -1829,6 +1901,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開啟 MOVA"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 NOOP"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 NOOP"
           }
         }
       }
