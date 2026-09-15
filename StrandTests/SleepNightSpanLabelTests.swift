@@ -2,7 +2,7 @@ import XCTest
 import WhoopStore
 @testable import Strand
 
-/// #2199: the night caption repeated a date.  reported it three times, on Android.
+/// #2199: the night caption repeated a date. @bartmuskala reported it three times, on Android.
 ///
 /// The carousel is keyed by the night's WAKE day, so each row is one wake date and the rows are
 /// unique by construction. A night that BEGINS after midnight has its onset on that same wake date,
