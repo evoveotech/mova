@@ -739,10 +739,7 @@ final class AppModel: ObservableObject {
     /// so that it cannot mark unscored data as scored — so gating on the fingerprint here would be asking
     /// a question whose answer is already known to be "yes, there is work".
     func runDeferredRescoreIfOwed() async {
-        await intelligence.runSleepWearRescoreIfNeeded()
-        // A pass already running here holds the owed mark itself and settles it when it finishes; forcing
-        // another would only queue a second full pass behind it.
-        guard RescoreBackgroundScheduler.isRescoreOwed, !intelligence.computing else { return }
+        guard RescoreBackgroundScheduler.isRescoreOwed else { return }
         // #2238: force only when the debt is UNPROVEN — an interrupted pass, whose watermark was
         // deliberately never advanced. A pass that COMPLETED and was merely outvoted by a token recorded
         // mid-pass did advance it, so asking the fingerprint is a real question with a real answer, and a
