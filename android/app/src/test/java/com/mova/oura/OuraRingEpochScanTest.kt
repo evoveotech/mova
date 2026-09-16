@@ -1,4 +1,4 @@
-package com.mova.oura
+package com.noop.oura
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
