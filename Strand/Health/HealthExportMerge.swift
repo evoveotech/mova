@@ -3,15 +3,13 @@ import WhoopStore
 
 // MARK: - Apple Health export row precedence (#2264)
 //
-// The vitals write-back unions two sources for the same day: MOVA's COMPUTED dailies and any rows a
+// The vitals write-back unions two sources for the same day: NOOP's COMPUTED dailies and any rows a
 // WHOOP CSV import produced, with imported taking precedence to match the dashboard. That precedence is
 // right, and the wholesale replacement it was written as is not.
 //
 // `WhoopImporter` never sets `avgSdnn` - a CSV carries no raw R-R to derive it from - so on any day an
-// import covers, the replacement drops a computed SDNN that was already correct. The export then fell
-// back to `avgHrv`, which for a strap row is RMSSD, and wrote it under `heartRateVariabilitySDNN`. That
-// fallback is gone (the export now writes no HRV for a day without an SDNN), so the carry-across below is
-// what keeps such a day exporting at all.
+// import covers, the replacement drops a computed SDNN that was already correct. The export then falls
+// back to `avgHrv`, which for a strap row is RMSSD, and writes it under `heartRateVariabilitySDNN`.
 //
 // The result is a REGRESSION of data that was right: a re-scored night exports a correctly-labelled SDNN
 // until an import lands on that day, after which the same night exports RMSSD under the SDNN label, with
