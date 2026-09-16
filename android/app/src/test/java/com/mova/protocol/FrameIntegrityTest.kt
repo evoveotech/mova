@@ -1,7 +1,7 @@
-package com.mova.protocol
+package com.noop.protocol
 
-import com.mova.data.StreamBatch
-import com.mova.ingest.CaptureImporter
+import com.noop.data.StreamBatch
+import com.noop.ingest.CaptureImporter
 import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
