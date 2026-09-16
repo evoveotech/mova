@@ -1,4 +1,4 @@
-package com.mova.analytics
+package com.noop.analytics
 
 import java.time.LocalDate
 import kotlin.math.floor
