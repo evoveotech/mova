@@ -5,7 +5,7 @@ it to a MOVA-operated hosted backend that acts as a secondary store. That missio
 what belongs in the app. This page names the WHOOP-app features that stay **out of scope** — and the
 local equivalents that stay **in scope** — so a parity proposal has a standing answer before a PR is
 opened. It does not change the constraints stated in [AGENTS.md](../AGENTS.md), the
-[Contributing guide](CONTRIBUTING.md), or the [Disclaimer](../README.md#disclaimer); it maps them onto specific
+[Contributing guide](CONTRIBUTING.md), or the [Disclaimer](../DISCLAIMER.md); it maps them onto specific
 features so the boundary is discoverable.
 
 ## The constraints this follows from
@@ -43,7 +43,7 @@ on-device from MOVA's own data and make no medical claim.
   — never an alert, never a health warning, never "possible arrhythmia" language, and never feeding a
   downstream gate. This mirrors the physiological-signal rule in
   [AGENTS.md](../AGENTS.md): an unproven derivation lands as instrumentation, not a shipped feature.
-- **Local notifications from MOVA's own metrics** — charge, alarm, sync state — computed on-device.
+- **Local notifications from NOOP's own metrics** — charge, alarm, sync state — computed on-device.
 - **Local export / import / reporting** — your data leaves only when *you* export it, including the
   explicit, default-off standing export described below.
 - **Offline insights and explainers** that need no cloud identity.
