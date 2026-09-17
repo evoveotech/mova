@@ -3,8 +3,8 @@ import SwiftUI
 import AppIntents
 import StrandDesign
 
-/// Surfaces MOVA's already-registered App Intents (see StrandiOS/System/MOVAAppIntents.swift) in the
-/// UI so users discover them. `MOVAShortcuts` auto-registers "Sync Strap", "Buzz Strap" and "Mark a Moment" with
+/// Surfaces NOOP's already-registered App Intents (see StrandiOS/System/NOOPAppIntents.swift) in the
+/// UI so users discover them. `NOOPShortcuts` auto-registers "Sync Strap", "Buzz Strap" and "Mark a Moment" with
 /// Siri/Spotlight/Shortcuts, but nothing in-app advertised them — this is the iOS analogue of the
 /// Mac's strap-double-tap-runs-a-Shortcut feature. Apple's `SiriTipView`/`ShortcutsLink` (iOS 16+)
 /// do exactly that: tip the user on the spoken phrase and deep-link into the Shortcuts app, scoped to
