@@ -286,7 +286,7 @@ final class Repository: ObservableObject {
     /// Every namespace the Workouts list reads a row out of, in read order, duplicates collapsed.
     ///
     /// Why this exists: the list unions many device ids while `deleteWorkout` deleted from exactly ONE,
-    /// the active strap. A row banked under any other namespace (a retained strap, a computed `-mova`
+    /// the active strap. A row banked under any other namespace (a retained strap, a computed `-noop`
     /// sibling, Apple Health, an imported lifting session or activity file) was therefore VISIBLE BUT
     /// UNDELETABLE: the delete reported nothing, the reload re-read the row from the namespace the delete
     /// never touched, and it came straight back. Reported as workouts that ignore the delete button
@@ -314,7 +314,7 @@ final class Repository: ObservableObject {
     /// A `.manual` row, the only class the delete button is offered for, is written under a strap id, so
     /// this set is what a delete actually needs.
     nonisolated static func deletableWorkoutNamespaces(rawIds: [String]) -> [String] {
-        (rawIds + rawIds.map { $0.hasSuffix("-mova") ? $0 : $0 + "-mova" })
+        (rawIds + rawIds.map { $0.hasSuffix("-noop") ? $0 : $0 + "-noop" })
             .reduce(into: [String]()) { acc, id in
                 if !acc.contains(id) { acc.append(id) }
             }
@@ -2793,7 +2793,7 @@ final class Repository: ObservableObject {
         // dedup below only collapses strap-vs-Apple twins, not a row present in two strap namespaces).
         var rows: [WorkoutRow] = []
         // Every namespace in one list, shared with `deleteWorkout` so the two cannot disagree about where a
-        // row lives. Covers each raw id, its computed `-mova` sibling, Apple Health, imported lifting
+        // row lives. Covers each raw id, its computed `-noop` sibling, Apple Health, imported lifting
         // sessions (Hevy / Liftosaur) and imported activity FILES (#29: FIT / GPX / TCX, or a successful
         // file import never appears here at all). HR is reconciled from the strap trace at the end.
         for id in Self.workoutNamespaces(rawIds: rawPhysiologyReadIds(store: store)) {
