@@ -1176,6 +1176,10 @@
     ],
     [
       "Strand/Screens/BreathingView.swift",
+      "%.0f / %.0fs"
+    ],
+    [
+      "Strand/Screens/BreathingView.swift",
       "%.1f br/min"
     ],
     [
@@ -1491,18 +1495,6 @@
       "Your WHOOP 5.0/MG sends a strap-computed SpO₂ percentage (the @82 candidate byte) every second — an 8-night independent validation tracked it at corr +0.99 against the WHOOP app, but two nights on the original test device moved the OPPOSITE direction, so device/firmware variance is unresolved. An Oura ring's own SpO₂ reading runs high on the wire (over 100% on a fifth to a half of samples on a clean night); this instead surfaces the ring's mean with each sample capped at 100% first, which has matched the Oura app's own displayed value on every full night checked against it so far, though only a few nights. Turning this on surfaces whichever applies to your device as \\\"strap estimate (unverified)\\\" in the Blood Oxygen tile when no calibrated import exists. It never feeds recovery or illness scoring. WHOOP 4.0 has no @82 stream, so this does nothing there."
     ],
     [
-      "Strand/Screens/SettingsView.swift",
-      "\\(name) is larger than the \\(cap) NOOP restores without asking. That limit guards against a malicious archive expanding to fill this \\(Platform.deviceNoun) — a backup you exported yourself is not that. Restoring it needs the space the database will take. You'll be asked to choose the file again."
-    ],
-    [
-      "Strand/Screens/SleepDebtLedgerCard.swift",
-      "Add about \\(mag) to your base sleep target tonight. Meeting that complete sleep need clears the displayed debt; recent shortfalls carry forward at a reduced weight."
-    ],
-    [
-      "Strand/Screens/SleepDebtLedgerCard.swift",
-      "You've effectively met your current sleep need across \\(span)."
-    ],
-    [
       "Strand/Screens/SleepModel.swift",
       "\\(Night.spanFmt.string(from: onsetDay)) → \\(Night.dateFmt.string(from: wakeDay))"
     ],
@@ -1700,23 +1692,7 @@
     ],
     [
       "Strand/Screens/WorkoutSelectionScreen.swift",
-      "Choose a workout"
-    ],
-    [
-      "Strand/Screens/WorkoutSelectionScreen.swift",
-      "Pick an activity to begin recording heart rate, effort, peak, and average."
-    ],
-    [
-      "Strand/Screens/WorkoutSelectionScreen.swift",
-      "Search workouts"
-    ],
-    [
-      "Strand/Screens/WorkoutSelectionScreen.swift",
       "\\(sport.name) workout, \\(labels.joined(separator: \", \"))"
-    ],
-    [
-      "Strand/Screens/WorkoutsView.swift",
-      " · filtered"
     ],
     [
       "Strand/Screens/WorkoutsView.swift",
