@@ -1026,7 +1026,7 @@ final class AppModel: ObservableObject {
         // A session under a minute is a start/stop the wearer did not mean to keep, and it was the thing
         // that made deletion feel broken: the list filled with 5-30 second entries (#2278). Discarded HERE,
         // at save, rather than retained and pruned later, which is the whole difference between dropping
-        // something that never had training data in it and deleting a wearer's history. MOVA has no server
+        // something that never had training data in it and deleting a wearer's history. NOOP has no server
         // and no cloud copy, so a later prune would be irreversible; this is not, because nothing with real
         // data is ever removed.
         //
