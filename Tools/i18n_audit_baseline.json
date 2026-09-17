@@ -1011,6 +1011,14 @@
       "%.\\(decimals)f"
     ],
     [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Date of birth"
+    ],
+    [
+      "Strand/Screens/AddDeviceWizard.swift",
+      "Newer WHOOP band with live data and history sync"
+    ],
+    [
       "Strand/Screens/AddDeviceWizard.swift",
       "Newer WHOOP band with live data and history sync"
     ],
@@ -1093,6 +1101,78 @@
     [
       "Strand/Screens/BreathingView.swift",
       "%.0f / %.0fs"
+    ],
+    [
+      "Strand/Screens/AutomationsView.swift",
+      "A buzz confirms a workout starting and saving."
+    ],
+    [
+      "Strand/Screens/AutomationsView.swift",
+      "An early \\\"recharge tonight\\\" heads-up when the strap has about a day of estimated runtime left, at most once per discharge cycle. Turn off to keep only the 15% warning."
+    ],
+    [
+      "Strand/Screens/AutomationsView.swift",
+      "Breathing pacer"
+    ],
+    [
+      "Strand/Screens/AutomationsView.swift",
+      "Buzz each inhale and exhale during a breathing or resonance session."
+    ],
+    [
+      "Strand/Screens/AutomationsView.swift",
+      "Buzz on each interval change."
+    ],
+    [
+      "Strand/Screens/AutomationsView.swift",
+      "Choose which in-session cues buzz your wrist during a breathing session, timer, or workout."
+    ],
+    [
+      "Strand/Screens/AutomationsView.swift",
+      "Coaching buzzes during a live workout session."
+    ],
+    [
+      "Strand/Screens/AutomationsView.swift",
+      "Haptics"
+    ],
+    [
+      "Strand/Screens/AutomationsView.swift",
+      "Interval timer"
+    ],
+    [
+      "Strand/Screens/AutomationsView.swift",
+      "Live Session cues"
+    ],
+    [
+      "Strand/Screens/AutomationsView.swift",
+      "Predictive runtime warning"
+    ],
+    [
+      "Strand/Screens/AutomationsView.swift",
+      "Suppress auto-nudges overnight (10pm-7am)."
+    ],
+    [
+      "Strand/Screens/AutomationsView.swift",
+      "Workout start & end"
+    ],
+    [
+      "Strand/Screens/BackupSyncView.swift",
+      "Backups will be saved inside NOOP. Open the Files app → On My iPhone → NOOP → Backups to see them, or drag that folder into iCloud Drive to read it on your Mac. To use a different folder later, tap Change folder."
+    ],
+    [
+      "Strand/Screens/BackupSyncView.swift",
+      "NOOP didn't get a folder back from the picker. If the Open button won't do anything, tap \\\"Use NOOP's own folder\\\" below to back up inside NOOP instead — you can read those backups from the Files app."
+    ],
+    [
+      "Strand/Screens/BackupSyncView.swift",
+      "No folder selected"
+    ],
+    [
+      "Strand/Screens/BackupSyncView.swift",
+      "Using NOOP's folder"
+    ],
+    [
+      "Strand/Screens/BackupSyncView.swift",
+      "\\(name) is larger than the \\(cap) NOOP restores without asking. You can still restore it from Settings → Backup & restore → Import, which will ask you to confirm."
     ],
     [
       "Strand/Screens/BreathingView.swift",
@@ -1209,6 +1289,34 @@
     [
       "Strand/Screens/FullDayChartView.swift",
       "Zoomed in. Drag to pan · hold to read"
+    ],
+    [
+      "Strand/Screens/HealthView.swift",
+      "1 more night of wear and we can show your Fitness Age."
+    ],
+    [
+      "Strand/Screens/HealthView.swift",
+      "1 more night of wear, plus your age and sex below, and we can show your Fitness Age."
+    ],
+    [
+      "Strand/Screens/HealthView.swift",
+      "Add your age and sex below and we can show your Fitness Age."
+    ],
+    [
+      "Strand/Screens/HealthView.swift",
+      "At least 1 year older than your age"
+    ],
+    [
+      "Strand/Screens/HealthView.swift",
+      "At least 1 year younger than your age"
+    ],
+    [
+      "Strand/Screens/HealthView.swift",
+      "At least \\(years) years older than your age"
+    ],
+    [
+      "Strand/Screens/HealthView.swift",
+      "At least \\(years) years younger than your age"
     ],
     [
       "Strand/Screens/HealthView.swift",
@@ -1384,6 +1492,38 @@
     ],
     [
       "Strand/Screens/SettingsView.swift",
+      "Deep data is on — open NOOP near your strap and let it sync its motion history (a full first-run sync can take a while). Once a day or two of motion lands, your step estimate and the calibration below fill in."
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "Marked: \\(phase.displayName)"
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "Marker wasn't saved. Keep frame recording on and try again."
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "Needs the full encrypted bond: close the official WHOOP app and pair the strap to NOOP first (a live-HR-only link can't carry a config write)."
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "No WHOOP 5/MG deep buffers or phase markers have been recorded yet."
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "One tap writes the key; NOOP then reads it back off the strap and reports the value it actually stores — the write's own \\\"success\\\" is not treated as proof."
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "Open NOOP near the strap and let WHOOP 5/MG history finish syncing. The step estimate and calibration fill in once enough stored motion has arrived; the legacy R22 experiment is not required."
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "Saved to \\(url.lastPathComponent). Your database is \\(size), over the \\(cap) NOOP restores without asking — the backup is complete and valid, and restoring it will ask you to confirm once."
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
       "Scores your hour-by-hour stress timeline against YOUR own cross-day baseline (how your days usually run, Oura-style) instead of the day's own calm hours. Needs a few worn days; until then it stays on the default. The high-stress cutoff is tuned from a single-subject reference so far, so it's an alternative lens rather than the default. HR-only, and it never feeds recovery or illness scoring. Off by default."
     ],
     [
@@ -1400,11 +1540,19 @@
     ],
     [
       "Strand/Screens/SettingsView.swift",
+      "The ECG gate needs an iPhone or Android. A Mac can't form the encrypted bond a 5/MG requires."
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
       "Trend chart style"
     ],
     [
       "Strand/Screens/SettingsView.swift",
       "WHOOP 5.0 / MG · motion → steps"
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "Waiting for your strap to identify itself as an MG. Only a WHOOP MG has ECG electrodes, so NOOP won't write this key to anything else."
     ],
     [
       "Strand/Screens/SettingsView.swift",
@@ -1415,8 +1563,24 @@
       "Your WHOOP 5.0/MG sends a strap-computed SpO₂ percentage (the @82 candidate byte) every second — an 8-night independent validation tracked it at corr +0.99 against the WHOOP app, but two nights on the original test device moved the OPPOSITE direction, so device/firmware variance is unresolved. An Oura ring's own SpO₂ reading runs high on the wire (over 100% on a fifth to a half of samples on a clean night); this instead surfaces the ring's mean with each sample capped at 100% first, which has matched the Oura app's own displayed value on every full night checked against it so far, though only a few nights. Turning this on surfaces whichever applies to your device as \\\"strap estimate (unverified)\\\" in the Blood Oxygen tile when no calibrated import exists. It never feeds recovery or illness scoring. WHOOP 4.0 has no @82 stream, so this does nothing there."
     ],
     [
+      "Strand/Screens/SettingsView.swift",
+      "\\(name) is larger than the \\(cap) NOOP restores without asking. That limit guards against a malicious archive expanding to fill this \\(Platform.deviceNoun) — a backup you exported yourself is not that. Restoring it needs the space the database will take. You'll be asked to choose the file again."
+    ],
+    [
+      "Strand/Screens/SleepDebtLedgerCard.swift",
+      "Add about \\(mag) to your base sleep target tonight. Meeting that complete sleep need clears the displayed debt; recent shortfalls carry forward at a reduced weight."
+    ],
+    [
+      "Strand/Screens/SleepDebtLedgerCard.swift",
+      "You've effectively met your current sleep need across \\(span)."
+    ],
+    [
       "Strand/Screens/SleepModel.swift",
       "\\(Night.spanFmt.string(from: onsetDay)) → \\(Night.dateFmt.string(from: wakeDay))"
+    ],
+    [
+      "Strand/Screens/SleepView.swift",
+      "Oura"
     ],
     [
       "Strand/Screens/SleepView.swift",
@@ -1496,19 +1660,15 @@
     ],
     [
       "Strand/Screens/StressView.swift",
+      "Daily 0-3 proxy"
+    ],
+    [
+      "Strand/Screens/StressView.swift",
       "Today's value is your recorded daily stress score (0-3)."
     ],
     [
       "Strand/Screens/TestCentreView.swift",
-      "Backfill skin-temp absolutes"
-    ],
-    [
-      "Strand/Screens/TestCentreView.swift",
       "Backfilling…"
-    ],
-    [
-      "Strand/Screens/TestCentreView.swift",
-      "Clear legacy R22 flags on strap"
     ],
     [
       "Strand/Screens/TestCentreView.swift",
@@ -1517,14 +1677,6 @@
     [
       "Strand/Screens/TestCentreView.swift",
       "Connected live"
-    ],
-    [
-      "Strand/Screens/TestCentreView.swift",
-      "Gate off"
-    ],
-    [
-      "Strand/Screens/TestCentreView.swift",
-      "Gate on"
     ],
     [
       "Strand/Screens/TestCentreView.swift",
@@ -1553,10 +1705,6 @@
     [
       "Strand/Screens/TestCentreView.swift",
       "Rows drained (session)"
-    ],
-    [
-      "Strand/Screens/TestCentreView.swift",
-      "Send legacy R22 enable sequence"
     ],
     [
       "Strand/Screens/TestCentreView.swift",
@@ -1612,7 +1760,23 @@
     ],
     [
       "Strand/Screens/WorkoutSelectionScreen.swift",
+      "Choose a workout"
+    ],
+    [
+      "Strand/Screens/WorkoutSelectionScreen.swift",
+      "Pick an activity to begin recording heart rate, effort, peak, and average."
+    ],
+    [
+      "Strand/Screens/WorkoutSelectionScreen.swift",
+      "Search workouts"
+    ],
+    [
+      "Strand/Screens/WorkoutSelectionScreen.swift",
       "\\(sport.name) workout, \\(labels.joined(separator: \", \"))"
+    ],
+    [
+      "Strand/Screens/WorkoutsView.swift",
+      " · filtered"
     ],
     [
       "Strand/Screens/WorkoutsView.swift",
