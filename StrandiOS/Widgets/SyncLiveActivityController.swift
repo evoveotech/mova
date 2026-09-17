@@ -42,11 +42,6 @@ final class SyncLiveActivityController {
     private static let finalShownFor: TimeInterval = 8
     private static let chunkMinInterval: TimeInterval = 2
 
-    /// Asked before a foreground sync STARTS a banner; true holds it back. The Lift Log sets it for the
-    /// length of a gym session, whose own banner is the one on the Lock Screen. A banner the Sync Strap
-    /// shortcut started still updates and ends as before.
-    var holdsBackNewBanner: () -> Bool = { false }
-
     private init() {}
 
     func attach(to live: LiveState) {
@@ -112,7 +107,7 @@ final class SyncLiveActivityController {
             return
         }
         // Only the foreground may start one. A background automatic sync stays silent, honestly.
-        guard UIApplication.shared.applicationState == .active, !holdsBackNewBanner() else { return }
+        guard UIApplication.shared.applicationState == .active else { return }
         startedAt = Date()
         request(state: state(syncing(live)))
     }
@@ -150,11 +145,11 @@ final class SyncLiveActivityController {
         // Each refusal names its gate. These are rare-event lines (one per attempted start), so they stay
         // always-on rather than behind a Test Centre domain.
         guard authInfo.areActivitiesEnabled else {
-            live?.append(log: "Sync activity: not started — Live Activities are off for MOVA in iOS Settings")
+            live?.append(log: "Sync activity: not started — Live Activities are off for NOOP in iOS Settings")
             return
         }
         guard UnitPrefs.syncLiveActivityEnabled() else {
-            live?.append(log: "Sync activity: not started — \"Strap sync\" is off in MOVA Settings → Live notifications")
+            live?.append(log: "Sync activity: not started — \"Strap sync in Dynamic Island\" is off in NOOP Settings")
             return
         }
         if let activity { push(activity, state); return }

@@ -92,7 +92,7 @@ struct BuzzStrapIntent: AppIntent {
 /// running in a background-launched app is refused by ActivityKit.
 struct SyncStrapIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "Sync Strap"
-    static var description = IntentDescription("Pull your WHOOP strap's stored history into MOVA now.")
+    static var description = IntentDescription("Pull your WHOOP strap's stored history into NOOP now.")
     static var openAppWhenRun = false
 
     @MainActor
@@ -100,9 +100,9 @@ struct SyncStrapIntent: LiveActivityIntent {
         switch await AppModel.startStrapSyncFromShortcut() {
         case .started:               return .result(dialog: "Syncing your strap.")
         case .alreadyRunning:        return .result(dialog: "Your strap is already syncing.")
-        case .willSyncWhenConnected: return .result(dialog: "MOVA is connecting to your strap and will sync as soon as it's ready.")
-        case .strapNotReady:         return .result(dialog: "Your strap isn't connected to MOVA yet, so the sync didn't start.")
-        case .notStarted:            return .result(dialog: "MOVA couldn't start the sync. Open MOVA to see the strap log.")
+        case .willSyncWhenConnected: return .result(dialog: "NOOP is connecting to your strap and will sync as soon as it's ready.")
+        case .strapNotReady:         return .result(dialog: "Your strap isn't connected to NOOP yet, so the sync didn't start.")
+        case .notStarted:            return .result(dialog: "NOOP couldn't start the sync. Open NOOP to see the strap log.")
         }
     }
 }
