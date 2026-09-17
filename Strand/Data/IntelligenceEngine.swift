@@ -873,8 +873,7 @@ final class IntelligenceEngine: ObservableObject {
         // also counts every minute the process spent suspended mid-pass. One overnight pass suspended by a
         // sleeping phone banked 19 003 s, which then deferred every background re-score after it.
         let reScoreStart = DispatchTime.now().uptimeNanoseconds
-        let reScoreCPUStart = RescoreBackgroundScheduler.processCPUSeconds()
-        let reScoreExpiriesAtStart = RescoreBackgroundScheduler.assertionExpiries
+        computing = true
         // #1538: the pass is now past every gate and will do real work. Mark it started durably, so that a
         // process killed mid-pass leaves evidence a LATER process can read — the killed process itself gets
         // no chance to record anything. Cleared beside the watermark at the end; persistence failures
