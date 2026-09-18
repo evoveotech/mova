@@ -120,6 +120,23 @@ public final class OuraLiveSource: NSObject, ObservableObject {
     /// Cleared on `stop()` so a previously-paired ring's readings never bleed into a different one.
     @Published public private(set) var featureStatuses: [Int: OuraFeatureStatus] = [:]
 
+    /// Where the ring's session is, for the Live console (#2305). `LiveState.connected` is one flag every
+    /// live source writes into and, for the ring, is only raised by the first live HR push — so under a
+    /// ring the console could only ever read WHOOP state or nothing, and "connected, authenticating" was
+    /// indistinguishable from "connected and dead" (#2303, #2304). This names the phase the ring is
+    /// actually in. `.authenticated` is `auth OK` reached — the stream itself is `LiveState.streamingLiveHR`.
+    public enum LinkPhase: Equatable, Sendable {
+        case disconnected
+        case connecting
+        case authenticating
+        case authenticated
+    }
+    @Published public private(set) var linkPhase: LinkPhase = .disconnected
+
+    /// Set by `reconnect()` while a CONNECTED link is being cancelled on the user's request, so the
+    /// ensuing `didDisconnectPeripheral` reconnects immediately instead of on the involuntary-drop backoff.
+    private var pendingUserReconnectID: UUID?
+
     // MARK: - BLE UUIDs (from the platform-pure OuraGatt facts)
 
     /// The Oura base service (gen3/4/5). `OuraGatt` keeps the raw strings so the package stays
@@ -1613,14 +1630,6 @@ public final class OuraLiveSource: NSObject, ObservableObject {
         intentionalDisconnect = false
         standingConnectAt = nil   // an explicit connect supersedes any standing one
         linkPhase = .connecting   // every branch below is an attempt to reach the ring (scan, defer, connect)
-        // Before the radio is up a retrieve answers nothing even for a ring this phone has been bonded to
-        // for weeks, and the branch below would read that as "never seen" and arm a scan (#2433). Park the
-        // intent instead: `centralManagerDidUpdateState` asks again once the answer means something.
-        guard central.state == .poweredOn else {
-            pendingConnectID = id
-            log("Oura: connect to \(id) deferred - Bluetooth not powered on (state=\(central.state.rawValue))")
-            return
-        }
         let p = seenPeripherals[id] ?? central.retrievePeripherals(withIdentifiers: [id]).first
         guard let p else {
             // Never seen by this Mac/iPhone yet -> remember it and scan; didDiscover connects on sight.

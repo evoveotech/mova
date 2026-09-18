@@ -59,6 +59,18 @@ struct LiveView: View {
         )
     }
 
+    /// Whether the ACTIVE registry device is an Oura ring (#2305) — the ring-only affordances below.
+    private var activeIsOura: Bool {
+        LiveConsoleReadout.activeIsOura(
+            devices: model.deviceRegistry?.devices ?? [],
+            activeId: model.deviceRegistry?.activeDeviceId,
+        )
+    }
+
+    /// The live ring's link phase, mirrored off the Oura source (#2305). Meaningful only under
+    /// `activeIsOura`; `.disconnected` otherwise.
+    private var ringPhase: OuraLiveSource.LinkPhase { model.ouraLinkPhase }
+
     /// A trusted WHOOP link, for the console readouts and the bond-only controls.
     ///
     /// Gated on the active device actually BEING a WHOOP (#2075). `LiveState` is one object that every
@@ -290,14 +302,14 @@ struct LiveView: View {
         card {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .center, spacing: NoopMetrics.space6) {
-                    LiveHeartReadout(activeIsWhoop: activeIsWhoop, hrMax: model.profile.hrMax)
+                    LiveHeartReadout(activeIsWhoop: activeIsWhoop, activeIsOura: activeIsOura, hrMax: model.profile.hrMax)
                         .frame(minWidth: 260, maxWidth: 340)
                     Divider().overlay(StrandPalette.hairline)
                     LivePhysiology(activeIsWhoop: activeIsWhoop)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 VStack(alignment: .leading, spacing: 18) {
-                    LiveHeartReadout(activeIsWhoop: activeIsWhoop, hrMax: model.profile.hrMax)
+                    LiveHeartReadout(activeIsWhoop: activeIsWhoop, activeIsOura: activeIsOura, hrMax: model.profile.hrMax)
                     Divider().overlay(StrandPalette.hairline)
                     LivePhysiology(activeIsWhoop: activeIsWhoop)
                 }
@@ -707,7 +719,7 @@ struct LiveView: View {
     /// Disconnect (a stopped ring source would not reconnect for the night; Devices is where a ring is
     /// deactivated).
     private var ringControls: some View {
-        VStack(alignment: .leading, spacing: MovaMetrics.rowSpacing) {
+        VStack(alignment: .leading, spacing: NoopMetrics.rowSpacing) {
             Text(LiveRingCopy.status(ringPhase, streaming: ringStreaming))
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textSecondary)
@@ -720,13 +732,13 @@ struct LiveView: View {
     /// coordinator, so it can only reach the ring that is the live source. Enabled in every phase: a ring
     /// parked in `.authenticating` (#2303) is exactly the case this exists for.
     private var ringReconnectButton: some View {
-        MovaButton("Reconnect ring", systemImage: "arrow.clockwise",
+        NoopButton("Reconnect ring", systemImage: "arrow.clockwise",
                    kind: .primary, fullWidth: true) {
             model.reconnectOuraRing()
         }
     }
 
-    // The connect / buzz / disconnect controls, all routed through the unified MOVA button system:
+    // The connect / buzz / disconnect controls, all routed through the unified NOOP button system:
     // a filled primary for the lead Scan action, a secondary surface for Buzz, and the destructive
     // role for Disconnect — sentence-case, single line, optical-centred at controlHeight.
     private var scanButton: some View {
@@ -854,6 +866,8 @@ private struct LiveHeaderStats: View {
 private struct LiveHeartReadout: View {
     /// Resolved by the parent (#2075); this leaf does not re-derive it.
     let activeIsWhoop: Bool
+    /// Resolved by the parent (#2305), same reason.
+    let activeIsOura: Bool
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var live: LiveState
     let hrMax: Int
