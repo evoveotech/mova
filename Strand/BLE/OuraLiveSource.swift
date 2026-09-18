@@ -2969,7 +2969,6 @@ extension OuraLiveSource: @preconcurrency CBCentralManagerDelegate {
         clearAuthWatchdog()   // a fresh session starts with a clean escalation count
         authEscalations = 0
         authToggleInFlight = false
-        liveHRArmedThisSession = false
         loggedFirstHR = false
         droppedFirstLiveHR = false
         loggedFirstTemp = false
