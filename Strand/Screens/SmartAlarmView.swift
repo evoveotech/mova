@@ -478,7 +478,7 @@ struct SmartAlarmView: View {
         guard let next = nextStrapAlarm() else { return nil }
         let formatter = DateFormatter()
         // `AppLanguage.activeLocale`, not `.current`: the app language is an in-app setting, so a reader
-        // running MOVA in German on an English device must get German weekday words here, while keeping
+        // running NOOP in German on an English device must get German weekday words here, while keeping
         // their device's 24-hour convention. The same reason every other formatter in the app uses it.
         formatter.locale = AppLanguage.activeLocale
         formatter.setLocalizedDateFormatFromTemplate("EEEE jj:mm")
