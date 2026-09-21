@@ -421,6 +421,18 @@ struct TestCentreView: View {
                 }
                 .tint(StrandPalette.accent)
 
+                // Packed-notification A/B (OURA_PROTOCOL.md s2.3). Takes effect at the NEXT connect only;
+                // nothing is written until then and nothing persists on the ring.
+                Toggle(isOn: $ouraNotifyMaskFull) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Oura notification mask ff (experimental)").font(StrandFont.body)
+                        Text("Sends the official app\u{2019}s SetNotification mask (1c 01 ff) instead of NOOP\u{2019}s 3f at the next connect. The ring packs ~10 packets per notification for the official app and one for NOOP (9\u{00D7} slower drains); this is the first candidate switch. Off by default; the next connect after turning it off is back on 3f. Watch the strap log for \u{201C}-> notify_all(ff)\u{201D} and compare notification sizes in the raw capture.")
+                            .font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .tint(StrandPalette.accent)
+
                 Divider().overlay(StrandPalette.hairline)
                 ouraUserInfoWriteBlock
 
