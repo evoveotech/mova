@@ -700,6 +700,25 @@ final class IntelligenceEngine: ObservableObject {
         }
     }
 
+    /// Upgrade repair for nights rejected by an unmatched WRIST_OFF, including history older than
+    /// the normal 21-day window. Reuses the full-history scoring path, including edited/dismissed
+    /// sleep protection and dependent daily metrics. Pending survives a busy, failed or killed pass.
+    static let sleepWearRescoreFlagKey = "intelligence.sleepWearRescore.v1.done"
+    private var sleepWearRescoreRunning = false
+
+    func runSleepWearRescoreIfNeeded(historyDays: Int = 4000) async {
+        guard !UserDefaults.standard.bool(forKey: Self.sleepWearRescoreFlagKey),
+              !sleepWearRescoreRunning, !computing, !Task.isCancelled,
+              !RescoreBackgroundScheduler.isBackgrounded else { return }
+        // Launch and scene activation can overlap while the store handle is being awaited.
+        sleepWearRescoreRunning = true
+        defer { sleepWearRescoreRunning = false }
+        await analyzeRecent(maxDays: historyDays, triggerLabel: "sleep-wear-history-repair",
+                            preserveUnscoredHistory: true) {
+            UserDefaults.standard.set(true, forKey: Self.sleepWearRescoreFlagKey)
+        }
+    }
+
     /// UserDefaults flag guarding the one-shot #547 implausible-timestamp DB heal (below). Set once the
     /// heal completes so it never re-runs.
     static let timestampHealFlagKey = "intelligence.timestampHeal.v547.done"
@@ -759,7 +778,8 @@ final class IntelligenceEngine: ObservableObject {
     /// Personal baselines (HRV / resting HR) are folded from the imported history, so even the first
     /// live night can be scored against your norm.
     func analyzeRecent(maxDays: Int = 21, force: Bool = true, skipIfUnchanged: Bool = false,
-                       triggerLabel: String? = nil) async {
+                       triggerLabel: String? = nil, preserveUnscoredHistory: Bool = false,
+                       onPersisted: (() -> Void)? = nil) async {
         // #899-A: a concurrent pass already holds the lock. A NON-forced idle tick is safe to drop (the
         // in-flight pass already covers the same window). But a FORCED call is a real update path (a
         // post-backfill rescore after a sync) , dropping it would leave a freshly-synced night unscored
@@ -890,7 +910,11 @@ final class IntelligenceEngine: ObservableObject {
                 // Carry THIS pass's window into the re-pass: a heal firing during a wide one-shot pass
                 // must re-score the same width, not the default 21 days (Kotlin re-passes with the same
                 // maxDays; keep the platforms in lockstep).
-                Task { await self.analyzeRecent(maxDays: maxDays, force: true) }
+                Task {
+                    await self.analyzeRecent(maxDays: maxDays, force: true,
+                                             preserveUnscoredHistory: preserveUnscoredHistory,
+                                             onPersisted: onPersisted)
+                }
             }
         }
 
@@ -2542,17 +2566,30 @@ final class IntelligenceEngine: ObservableObject {
             }
             markerSources = sourceIds
         }
-        try? await store.persistComputedScores(
-            dailyMetrics: persistedDailies,
-            metricPoints: restPoints,
-            provenance: Array(provenanceByCell.values),
-            deviceId: computedId,
-            from: oldestDay,
-            to: newestDay,
-            replaceMetricKeys: markerKeys,
-            additionalMetricPoints: markerPoints,
-            replaceMetricSourceIds: markerSources
-        )
+        do {
+            // Repair only the days actually recomputed. A full-history repair must not erase
+            // older cached scores/provenance whose raw inputs are no longer retained.
+            let windows = preserveUnscoredHistory
+                ? Set(persistedDailies.map { $0.day }).sorted().map { ($0, $0) }
+                : [(oldestDay, newestDay)]
+            for (from, to) in windows {
+                try await store.persistComputedScores(
+                    dailyMetrics: preserveUnscoredHistory
+                        ? persistedDailies.filter { $0.day >= from && $0.day <= to } : persistedDailies,
+                    metricPoints: preserveUnscoredHistory
+                        ? restPoints.filter { $0.day >= from && $0.day <= to } : restPoints,
+                    provenance: preserveUnscoredHistory
+                        ? provenanceByCell.values.filter { $0.day >= from && $0.day <= to } : Array(provenanceByCell.values),
+                    deviceId: computedId, from: from, to: to,
+                    replaceMetricKeys: markerKeys,
+                    additionalMetricPoints: preserveUnscoredHistory
+                        ? markerPoints.filter { $0.point.day >= from && $0.point.day <= to } : markerPoints,
+                    replaceMetricSourceIds: markerSources)
+            }
+        } catch {
+            diagnosticSink?("re-score: daily persistence failed; history repair remains pending", nil)
+            return
+        }
 
         // Now evict only the STALE computed rows in the window , those a prior (e.g. UTC-keyed) run left
         // behind that the current local-keyed run no longer produces. Read the window, diff against the
@@ -2565,7 +2602,7 @@ final class IntelligenceEngine: ObservableObject {
         // covers the window, so eviction runs exactly as before; `persistComputedScores` is guarded the
         // same way, so an empty pass leaves the persisted window untouched. Twin of the Android
         // WhoopDao.replaceComputedScoreWindow empty guard.
-        if !persistedDailies.isEmpty {
+        if !preserveUnscoredHistory && !persistedDailies.isEmpty {
             let freshKeys = Set(persistedDailies.map { $0.day })
             let existingWindow = (try? await store.dailyMetrics(deviceId: computedId, from: oldestDay, to: newestDay)) ?? []
             for stale in existingWindow where !freshKeys.contains(stale.day) {
@@ -3021,9 +3058,7 @@ final class IntelligenceEngine: ObservableObject {
             diagnosticSink?("re-score: debt NOT settled — a newer re-score was recorded while this pass "
                             + "was running, so the mark stays and another pass will run (#1681)", nil)
         }
-        // New-data debt does not invalidate the repair writes that just succeeded (#2606).
-        // Cancellation and persistence failures still leave the repair flags unset.
-        if !Task.isCancelled { onPersisted?() }
+        if !Task.isCancelled && !pendingForcedRescore { onPersisted?() }
     }
 
     /// UserDefaults key for the #836 idle-tick gate: the complete raw-analysis fingerprint the last completed
