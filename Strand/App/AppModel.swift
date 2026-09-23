@@ -1792,22 +1792,22 @@ final class AppModel: ObservableObject {
     ///
     /// A double tap rather than a single one because a strap takes knocks against bars and benches all
     /// session, and two deliberate taps are not something a rack does by accident.
-    var strapDoubleTapOverride: (() -> Void)?
+    var strapDoubleTapOverride: (@MainActor () -> Void)?
 
     private func handleDoubleTap() {
         let now = Date()
         let since = now.timeIntervalSince(lastDoubleTapAt)
         guard since > 1.2 else {   // debounce repeats
-            live.append(log: String(format: "Double-tap ignored: %.1f s after the previous one (debounce 1.2 s)", since))
+            live.append(log: Self.stamped(String(format: "Double-tap ignored: %.1f s after the previous one (debounce 1.2 s)", since)))
             return
         }
         lastDoubleTapAt = now
         if let override = strapDoubleTapOverride {
-            live.append(log: "Double-tap → Lift Log: next")
+            live.append(log: Self.stamped("Double-tap → Lift Log: next"))
             override()
             return
         }
-        live.append(log: "Double-tap → \(behavior.doubleTapAction.label)")
+        live.append(log: Self.stamped("Double-tap → \(behavior.doubleTapAction.label)"))
         runMacAction(behavior.doubleTapAction, shortcut: behavior.doubleTapShortcut)
     }
 
