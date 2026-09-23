@@ -33,7 +33,7 @@ final class AppModel: ObservableObject {
         let f = DateFormatter(); f.dateFormat = "HH:mm:ss"; return f
     }()
 
-    /// One of our own strap-log lines, stamped like the lines around it. MOVA's log takes each line's time from
+    /// One of our own strap-log lines, stamped like the lines around it. NOOP's log takes each line's time from
     /// whoever writes it, and the Lift Log's lines arrived without one: all 98 of them in Utku's 22 Sep session,
     /// so the moment a tap or a step happened had to be inferred from the neighbouring lines. A diagnostic says
     /// when it happened.
@@ -1792,22 +1792,22 @@ final class AppModel: ObservableObject {
     ///
     /// A double tap rather than a single one because a strap takes knocks against bars and benches all
     /// session, and two deliberate taps are not something a rack does by accident.
-    var strapDoubleTapOverride: (() -> Void)?
+    var strapDoubleTapOverride: (@MainActor () -> Void)?
 
     private func handleDoubleTap() {
         let now = Date()
         let since = now.timeIntervalSince(lastDoubleTapAt)
         guard since > 1.2 else {   // debounce repeats
-            live.append(log: String(format: "Double-tap ignored: %.1f s after the previous one (debounce 1.2 s)", since))
+            live.append(log: Self.stamped(String(format: "Double-tap ignored: %.1f s after the previous one (debounce 1.2 s)", since)))
             return
         }
         lastDoubleTapAt = now
         if let override = strapDoubleTapOverride {
-            live.append(log: "Double-tap → Lift Log: next")
+            live.append(log: Self.stamped("Double-tap → Lift Log: next"))
             override()
             return
         }
-        live.append(log: "Double-tap → \(behavior.doubleTapAction.label)")
+        live.append(log: Self.stamped("Double-tap → \(behavior.doubleTapAction.label)"))
         runMacAction(behavior.doubleTapAction, shortcut: behavior.doubleTapShortcut)
     }
 
