@@ -15,26 +15,19 @@ import Foundation
 /// and how soon a new number reaches it, is unchanged. This is the rule Android's connection notification has
 /// followed since #216: re-post only when a rendered field changes.
 ///
-/// Pure and platform-free so `StrandTests` covers it: `StrandTests` runs on macOS and cannot exercise
-/// ActivityKit, so the rule has to live outside the controller to be unit tested at all. (The controller
-/// itself IS compiled in CI, by `app-build.yml`'s `NOOPiOS` leg.)
+/// Pure and platform-free so `StrandTests` covers it: the controller it serves lives in the iOS app target,
+/// which no CI job compiles (`AGENTS.md`).
 enum LiveHRBannerPushPolicy {
 
     /// The shortest time between two pushes, as before: well under ActivityKit's update budget.
     static let minimumSpacing: TimeInterval = 2
 
     /// `shown` is what the banner was last pushed with (nil when this controller has pushed nothing yet, so the
-    /// first update always goes out), `next` what it would show now, and `reading` its heart rate. `sinceLastPush`
-    /// is how long ago the last push was; `staleAfter` is the stale date each push carries. An unchanged banner is
-    /// re-pushed once half of that has passed, so it never reaches its stale date while the strap is connected.
-    ///
-    /// The number giving way to the dash, or coming back, is pushed at once, whatever the spacing. It is often the
-    /// last thing that happens: a strap taken off the wrist sends WRIST_OFF and then nothing, so no later tick
-    /// retries a push skipped for spacing, and a tester's banner kept "91" for minutes after the strap came off
-    /// (24 Sep 2026) until iOS's stale date drew the dash.
-    static func due<Content: Equatable>(shown: Content?, next: Content, reading: KeyPath<Content, Int?>,
-                                        sinceLastPush: TimeInterval, staleAfter: TimeInterval) -> Bool {
-        if let shown, (shown[keyPath: reading] == nil) != (next[keyPath: reading] == nil) { return true }
+    /// first update always goes out), `next` what it would show now. `sinceLastPush` is how long ago the last
+    /// push was; `staleAfter` is the stale date each push carries. An unchanged banner is re-pushed once half of
+    /// that has passed, so it never reaches its stale date while the strap is connected.
+    static func due<Content: Equatable>(shown: Content?, next: Content, sinceLastPush: TimeInterval,
+                                        staleAfter: TimeInterval) -> Bool {
         guard sinceLastPush > minimumSpacing else { return false }
         return shown != next || sinceLastPush >= staleAfter / 2
     }
