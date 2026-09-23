@@ -4,29 +4,30 @@ import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.mova.MovaApplication
-import com.mova.alarm.SmartAlarmScheduler
-import com.mova.alarm.SmartAlarmStore
-import com.mova.alarm.WindDownScheduler
-import com.mova.alarm.WindDownStore
-import com.mova.analytics.Baselines
-import com.mova.analytics.IllnessSignalEngine
-import com.mova.analytics.IllnessWatch
-import com.mova.analytics.IntelligenceEngine
-import com.mova.analytics.DayCycleIntelligenceIntegration
-import com.mova.analytics.CircadianEngine
-import com.mova.analytics.V5HealthSignals
-import com.mova.analytics.RegistryDayOwnerSource
-import com.mova.analytics.RestScorer
-import com.mova.analytics.RouteMath
-import com.mova.analytics.SleepMark
-import com.mova.analytics.SleepMarkType
-import com.mova.analytics.Sport
-import com.mova.analytics.Calories
-import com.mova.analytics.StrainScorer
-import com.mova.analytics.UserProfile
-import com.mova.analytics.WorkoutSport
-import com.mova.location.GpsSession
+import com.noop.NoopApplication
+import com.noop.alarm.SmartAlarmScheduler
+import com.noop.alarm.SmartAlarmStore
+import com.noop.alarm.WindDownScheduler
+import com.noop.alarm.WindDownStore
+import com.noop.analytics.Baselines
+import com.noop.analytics.IllnessSignalEngine
+import com.noop.analytics.IllnessWatch
+import com.noop.analytics.IntelligenceEngine
+import com.noop.analytics.IntelligencePersistence
+import com.noop.analytics.DayCycleIntelligenceIntegration
+import com.noop.analytics.CircadianEngine
+import com.noop.analytics.V5HealthSignals
+import com.noop.analytics.RegistryDayOwnerSource
+import com.noop.analytics.RestScorer
+import com.noop.analytics.RouteMath
+import com.noop.analytics.SleepMark
+import com.noop.analytics.SleepMarkType
+import com.noop.analytics.Sport
+import com.noop.analytics.Calories
+import com.noop.analytics.StrainScorer
+import com.noop.analytics.UserProfile
+import com.noop.analytics.WorkoutSport
+import com.noop.location.GpsSession
 import kotlinx.coroutines.Job
 import com.mova.ble.HrBroadcaster
 import com.mova.ble.LiveState
@@ -1144,17 +1145,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     MovaPrefs.setTsHealPending(appContext, false)
                 }
             }.onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
-            // One-shot on-upgrade Effort rescore (#313): recompute strain from source across the FULL
-            // history once, so any deep-history rows an older build left on the 0–21 axis regenerate on
-            // the 0–100 axis. Also replays pre-fix sleep after missing WRIST_ON events. Both flags
-            // are set only after the full pass returns; cancellation/failure retries next launch.
+            // One-shot shared Effort and sleep-wear repair: recompute strain from source across the FULL
+            // history and replay pre-fix sleep once. Either pending flag triggers one pass; both flags
+            // are set only after persistence returns. Cached-only days are preserved, changing Effort's
+            // old broad-window write behavior. Cancellation/failure retries next launch.
             runCatching {
                 IntelligenceEngine.runEffortRescoreIfNeeded(
                     repo = repository,
                     profile = currentProfile(),
                     importedDeviceId = deviceId,
                     maxHROverride = profileStore.hrMaxOverride.takeIf { it > 0 }?.toDouble(),
-                    flagGet = { NoopPrefs.effortRescoreDone(appContext) && NoopPrefs.sleepWearRescoreDone(appContext) },
+                    flagGet = {
+                        !IntelligencePersistence.historyRepairIsPending(
+                            effortDone = NoopPrefs.effortRescoreDone(appContext),
+                            sleepWearDone = NoopPrefs.sleepWearRescoreDone(appContext),
+                        )
+                    },
                     flagSet = {
                         NoopPrefs.setEffortRescoreDone(appContext)
                         NoopPrefs.setSleepWearRescoreDone(appContext)
