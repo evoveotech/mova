@@ -56,6 +56,7 @@ struct DataSourcesView: View {
     // by AppModel (not this view) so the broadcast survives tab switches and navigation — matching
     // Android's AppViewModel-owned HrBroadcaster.
     @AppStorage(HrBroadcaster.defaultsKey) private var broadcastHrEnabled = false
+    @AppStorage(PuffinExperiment.broadcastHrKey) private var strapBroadcastHrEnabled = false
 
     var body: some View {
         ScreenScaffold(title: "Data Sources",
@@ -905,7 +906,20 @@ struct DataSourcesView: View {
              tint: StrandPalette.accent,
              status: StatePill(label, tone: tone, pulsing: live.connected && !live.bonded),
              subtitle: String(localized: "Pairs directly with your strap over Bluetooth: no WHOOP app, no cloud.")) {
-            EmptyView()
+            Toggle(isOn: $strapBroadcastHrEnabled) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Broadcast heart rate from the strap")
+                        .font(StrandFont.subhead)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                    Text("Broadcasts the strap's own live heart rate over Bluetooth.")
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                }
+            }
+            .toggleStyle(.switch)
+            .tint(StrandPalette.accent)
+            .accessibilityLabel("Broadcast heart rate from the strap")
+            .onChangeCompat(of: strapBroadcastHrEnabled) { model.ble.setBroadcastHr($0) }
         }
     }
 
