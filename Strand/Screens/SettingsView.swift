@@ -1987,7 +1987,8 @@ struct SettingsView: View {
         }
     }
 
-    /// SpO2 candidate display (#103/queue-11a) — split out of `fiveMGCard` (2026-08-23): the toggle's
+    /// SpO2 candidate display (#103/queue-11a) — split out of the WHOOP 5/MG research card
+    /// `fiveMGCard` (2026-08-23; #1709 removed that card's call site and #2417 its body): the toggle's
     /// own copy has covered Oura since `89c8533b` ("Blood Oxygen: strap estimate (WHOOP 5/MG, Oura)"),
     /// but it stayed nested inside the WHOOP-5/MG-only card, gated by `showFiveMGControls` — so an
     /// Oura-only install (no WHOOP 5/MG ever connected) could never reach it. `metricSeries` confirmed
