@@ -1262,20 +1262,6 @@ private struct LiveLogCard: View {
 
     @EnvironmentObject private var live: LiveState
     @EnvironmentObject private var model: AppModel
-    /// Backgrounded, nothing is on screen to keep current, and a `LiveState` publish still re-evaluates this
-    /// body because an `ObservableObject` invalidates every observer on ANY published change, not only the
-    /// property a view reads. So what is cut is the COST of that re-evaluation, which is what the CPU limit
-    /// measures: roughly fifteen built rows instead of five thousand, and none at all here.
-    ///
-    /// Not free, to be exact about what remains: the header, the `Divider` and the `NavigationLink` are still
-    /// built per line, and `NavigationLink(destination:)` constructs `TestCentreView()` eagerly, which
-    /// evaluates its `@State` defaults (three `UserDefaults` reads). Microseconds against the five thousand
-    /// `Text` views this removes, but the place to look first if a background cost survives this.
-    ///
-    /// Gated on `.background` rather than `!= .active` deliberately: `.inactive` is also when iOS takes the
-    /// app-switcher snapshot, and blanking the log there would be visible for no benefit. The kill needs
-    /// sustained non-frontmost CPU, which is `.background`.
-    @Environment(\.scenePhase) private var scenePhase
     @AppStorage(CardAppearancePrefs.opacityKey) private var cardOpacityPercent = CardAppearancePrefs.defaultPercent
     private var cardOpacity: Double { max(0, min(1, Double(cardOpacityPercent) / 100)) }
 
@@ -1375,7 +1361,7 @@ private struct LiveLogCard: View {
             // which button someone pressed changed what a triager received.
             let extra = await DebugDataDiagnostics.dynamicLines(repo: model.repo)
             FileExport.exportText(live.exportableLogText(extraHeaderLines: extra),
-                                  suggestedName: FileExport.timestampedName("mova-strap-log", ext: "txt"))
+                                  suggestedName: FileExport.timestampedName("noop-strap-log", ext: "txt"))
         }
     }
 }
