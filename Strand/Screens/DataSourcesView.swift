@@ -58,6 +58,27 @@ struct DataSourcesView: View {
     @AppStorage(HrBroadcaster.defaultsKey) private var broadcastHrEnabled = false
     @AppStorage(PuffinExperiment.broadcastHrKey) private var strapBroadcastHrEnabled = false
 
+    // The broadcaster's diagnostic sink forwards to THIS box, which `onAppear` points at the screen's
+    // `live`. A reference box lets the `@StateObject` capture a stable target at init even though the
+    // `@EnvironmentObject` `live` isn't available until the view runs — so the broadcast-out lifecycle
+    // lines (advertised / who subscribed / why the radio refused) reach the SAME exported strap log the
+    // WHOOP path writes, mirroring Android's `HrBroadcaster(log = { ble.externalLog(it) })`. Every line is
+    // already prefixed "HR-out: " inside HrBroadcaster; privacy-safe (statuses + a subscriber COUNT only).
+    private final class LogSink { weak var live: LiveState? }
+    private let broadcastLogSink: LogSink
+    @StateObject private var hrBroadcaster: HrBroadcaster
+
+    init() {
+        let sink = LogSink()
+        self.broadcastLogSink = sink
+        _hrBroadcaster = StateObject(wrappedValue: HrBroadcaster(log: { [weak sink] line in
+            // HrBroadcaster is @MainActor, so it only ever calls this closure from the main actor — assume
+            // that isolation to forward straight into LiveState (also @MainActor) without an extra runloop
+            // hop, matching Android's synchronous `ble.externalLog(it)`.
+            MainActor.assumeIsolated { sink?.live?.append(log: line) }
+        }))
+    }
+
     var body: some View {
         ScreenScaffold(title: "Data Sources",
                        subtitle: "Everything stays on \(Platform.deviceNounPhrase). Bring your history in once, then it's yours.",
