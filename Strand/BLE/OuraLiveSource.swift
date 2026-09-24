@@ -1623,6 +1623,14 @@ public final class OuraLiveSource: NSObject, ObservableObject {
         intentionalDisconnect = false
         standingConnectAt = nil   // an explicit connect supersedes any standing one
         linkPhase = .connecting   // every branch below is an attempt to reach the ring (scan, defer, connect)
+        // Before the radio is up a retrieve answers nothing even for a ring this phone has been bonded to
+        // for weeks, and the branch below would read that as "never seen" and arm a scan (#2433). Park the
+        // intent instead: `centralManagerDidUpdateState` asks again once the answer means something.
+        guard central.state == .poweredOn else {
+            pendingConnectID = id
+            log("Oura: connect to \(id) deferred - Bluetooth not powered on (state=\(central.state.rawValue))")
+            return
+        }
         let p = seenPeripherals[id] ?? central.retrievePeripherals(withIdentifiers: [id]).first
         guard let p else {
             // Never seen by this Mac/iPhone yet -> remember it and scan; didDiscover connects on sight.
