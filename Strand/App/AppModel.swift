@@ -318,16 +318,6 @@ final class AppModel: ObservableObject {
             Task { await self.refreshRRTransportFacts() }
         }.store(in: &hrCancellables)
 
-        // #2117: bank the device's R-R transport facts whenever a link comes up. Shell-independent on
-        // purpose: the classic Today already reads these three for its own note, but the Liquid shell is
-        // the iOS default, and the wearer this explains is the one whose HRV silently went blank there.
-        // Two indexed MINs plus one registry read, once per connect, so it is cheap enough not to gate.
-        live.$connected.sink { [weak self] isConnected in
-            // The disconnect path clears via `clearBiometrics`, so only a link coming UP refreshes.
-            guard isConnected, let self else { return }
-            Task { await self.refreshRRTransportFacts() }
-        }.store(in: &hrCancellables)
-
         // Physical-input + wear hooks (fired live by FrameRouter).
         live.onDoubleTap = { [weak self] in self?.handleDoubleTap() }
         live.onWristChange = { [weak self] worn in self?.handleWristChange(worn) }
