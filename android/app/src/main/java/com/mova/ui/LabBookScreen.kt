@@ -227,11 +227,8 @@ fun LabBookScreen(vm: AppViewModel) {
                     Text(uiString(R.string.l10n_lab_book_screen_import_readings_7ad0d28f), style = MovaType.headline, color = Palette.textPrimary, modifier = Modifier.weight(1f))
                 }
                 Text(
-                    uiString(R.string.l10n_lab_book_screen_bring_in_a_markers_csv_date_1090bec2) +
-                        " fold onto your existing markers; anything else comes in as a custom marker. " +
-                        "Rows that can't be read are skipped and counted, never guessed. Everything " +
-                        "you import stays on this phone.",
-                    style = MovaType.subhead,
+                    uiString(R.string.l10n_lab_book_screen_bring_in_a_markers_csv_date_1090bec2),
+                    style = NoopType.subhead,
                     color = Palette.textSecondary,
                 )
                 PrimaryActionButton(
@@ -260,10 +257,8 @@ fun LabBookScreen(vm: AppViewModel) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(uiString(R.string.l10n_lab_book_screen_keep_your_own_numbers_here_1ca6c8ed), style = MovaType.headline, color = Palette.textPrimary)
                         Text(
-                            uiString(R.string.l10n_lab_book_screen_type_in_a_blood_pressure_reading_c276d418) +
-                                " It stays on this phone, and over time you'll see how it lines up with your sleep, " +
-                                "heart rate and recovery.",
-                            style = MovaType.subhead,
+                            uiString(R.string.l10n_lab_book_screen_type_in_a_blood_pressure_reading_c276d418),
+                            style = NoopType.subhead,
                             color = Palette.textSecondary,
                         )
                     }
@@ -288,11 +283,8 @@ fun LabBookScreen(vm: AppViewModel) {
         item {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                uiString(R.string.l10n_lab_book_screen_lab_book_is_a_private_notebook_d07380ca) +
-                    " you enter. It doesn't test, read, diagnose, or advise. Your records never leave this phone; " +
-                    "there's no account or cloud, so it isn't \"HIPAA-covered.\" Always rely on your doctor or " +
-                    "pharmacist to interpret results.",
-                style = MovaType.footnote,
+                uiString(R.string.l10n_lab_book_screen_lab_book_is_a_private_notebook_d07380ca),
+                style = NoopType.footnote,
                 color = Palette.textTertiary,
             )
             Text(
@@ -492,8 +484,7 @@ private fun CorrelationResult(
     val n = pairs.size
     when {
         signal == null -> Text(
-            uiString(R.string.l10n_lab_book_screen_pick_a_wearable_signal_resting_hr_8d8b01a2) +
-                " marker. NOOP averages the signal over the ${window.phrase} before each reading.",
+            uiString(R.string.l10n_lab_book_screen_pick_a_wearable_signal_resting_hr_8d8b01a2, window.phrase),
             style = NoopType.subhead,
             color = Palette.textTertiary,
         )
@@ -521,9 +512,8 @@ private fun CorrelationResult(
                 }
                 Text(insightSentence(markerName, signal.title, r), style = MovaType.subhead, color = Palette.textSecondary)
                 Text(
-                    uiString(R.string.l10n_lab_book_screen_n_readings_used_strengthword_r_directionword_298baf9e, n, strengthWord(r), directionWord(r)) +
-                        "sitting side by side. It's not a medical finding, and it shows association, not cause.",
-                    style = MovaType.footnote,
+                    uiString(R.string.l10n_lab_book_screen_n_readings_used_strengthword_r_directionword_298baf9e, n, strengthWord(r), directionWord(r)),
+                    style = NoopType.footnote,
                     color = Palette.textTertiary,
                 )
             }

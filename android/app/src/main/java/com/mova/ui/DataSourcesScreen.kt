@@ -534,10 +534,8 @@ fun DataSourcesScreen(vm: AppViewModel) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(uiString(R.string.l10n_data_sources_screen_auto_sync_periodically_5f3041e8), style = MovaType.subhead, color = Palette.textPrimary)
                         Text(
-                            uiString(R.string.l10n_data_sources_screen_re_pull_new_health_connect_data_3e9c3914) +
-                                " time you open NOOP, if it's been longer than the interval below. " +
-                                "Read-only; never overwrites strap data.",
-                            style = MovaType.footnote,
+                            uiString(R.string.l10n_data_sources_screen_re_pull_new_health_connect_data_3e9c3914),
+                            style = NoopType.footnote,
                             color = Palette.textTertiary,
                         )
                     }
@@ -575,9 +573,12 @@ fun DataSourcesScreen(vm: AppViewModel) {
                         )
                     }
                     Text(
-                        uiString(R.string.l10n_data_sources_screen_last_sync_b793ffab) + " " + if (hcLastSync == 0L) "not yet"
-                        else DateUtils.getRelativeTimeSpanString(hcLastSync).toString(),
-                        style = MovaType.footnote,
+                        uiString(
+                            R.string.l10n_data_sources_screen_last_sync_b793ffab,
+                            if (hcLastSync == 0L) "not yet"
+                            else DateUtils.getRelativeTimeSpanString(hcLastSync).toString(),
+                        ),
+                        style = NoopType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -591,11 +592,8 @@ fun DataSourcesScreen(vm: AppViewModel) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(uiString(R.string.l10n_data_sources_screen_share_back_to_health_connect_1d578f4a), style = MovaType.subhead, color = Palette.textPrimary)
                         Text(
-                            uiString(R.string.l10n_data_sources_screen_write_the_metrics_noop_computes_from_439940c2) +
-                                " respiratory rate, heart rate, steps, active energy and sleep) into " +
-                                "Health Connect so other apps can use them. Only NOOP's own values are " +
-                                "shared. Imported data is never echoed back.",
-                            style = MovaType.footnote,
+                            uiString(R.string.l10n_data_sources_screen_write_the_metrics_noop_computes_from_439940c2),
+                            style = NoopType.footnote,
                             color = Palette.textTertiary,
                         )
                     }
@@ -637,9 +635,8 @@ fun DataSourcesScreen(vm: AppViewModel) {
                             color = Palette.accent,
                         )
                         else -> Text(   // HC_WB_OK
-                            uiString(R.string.l10n_data_sources_screen_last_shared_6bf8389c) +
-                                DateUtils.getRelativeTimeSpanString(hcWbStatus.atMs).toString(),
-                            style = MovaType.footnote,
+                            uiString(R.string.l10n_data_sources_screen_last_shared_6bf8389c, DateUtils.getRelativeTimeSpanString(hcWbStatus.atMs).toString()),
+                            style = NoopType.footnote,
                             color = Palette.textTertiary,
                         )
                     }
