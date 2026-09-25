@@ -23683,6 +23683,12 @@
             "value": "Una lettura classica, a colpo d'occhio, dei punteggi di MOVA. Stessi dati, prospettiva diversa."
           }
         },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una lettura classica, a colpo d'occhio, dei punteggi di NOOP. Stessi dati, prospettiva diversa."
+          }
+        },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
@@ -33603,6 +33609,12 @@
             "value": "Armé sur la sangle elle-même avec la commande expérimentale 5/MG. Un réveil à sangle est toujours non confirmé sur 5/MG de notre côté (confirmé uniquement sur WHOOP 4.0), donc gardez une alarme de sauvegarde pour tout ce que vous ne pouvez vraiment pas manquer."
           }
         },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impostata direttamente sulla fascia con il comando sperimentale per 5/MG. Da parte nostra, la sveglia attivata dalla fascia non è ancora confermata su 5/MG (confermata solo su WHOOP 4.0), quindi tieni una sveglia di riserva per tutto ciò che non puoi assolutamente perdere."
+          }
+        },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
@@ -33653,6 +33665,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Armé sur la sangle elle-même, il peut bourdonner à votre réveil même si votre téléphone est endormi ou NOOP est fermé. Envoie la commande d'alarme exacte que l'application officielle envoie, confirmé bourdonnement sur un vrai WHOOP 4.0 (prise de fil communautaire + test sur l'appareil, #535). Gardez une alarme de secours pour tout ce que vous ne pouvez vraiment pas manquer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impostata direttamente sulla fascia, così può vibrare all'orario di sveglia anche se il telefono è in standby o NOOP è chiuso. Invia esattamente lo stesso comando sveglia dell'app ufficiale, con vibrazione confermata su un vero WHOOP 4.0 (cattura del traffico dalla community + test sul dispositivo, #535). Tieni una sveglia di riserva per tutto ciò che non puoi assolutamente perdere."
           }
         },
         "pt-PT": {
@@ -33763,6 +33781,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bras la sangle pour bourdonner à votre réveil, même si NOOP est fermé. Envoie la commande d'alarme exacte que l'application officielle envoie, confirmé bourdonnement sur un vrai WHOOP 4.0 (prise de fil communautaire + test sur l'appareil, #535). Gardez une alarme de secours pour tout ce que vous ne pouvez vraiment pas manquer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imposta la fascia per vibrare all'orario di sveglia, anche se NOOP è chiuso. Invia esattamente lo stesso comando sveglia dell'app ufficiale, con vibrazione confermata su un vero WHOOP 4.0 (cattura del traffico dalla community + test sul dispositivo, #535). Tieni una sveglia di riserva per tutto ciò che non puoi assolutamente perdere."
           }
         },
         "pt-PT": {
@@ -48781,6 +48805,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "La Charge évalue votre VFC par rapport à votre valeur de référence personnelle (~55%%), votre fréquence cardiaque au repos (~20%%), la qualité de votre repos (~15%%), votre respiration (~5%%) et l'écart de température cutanée (~5%%). L'Effort est une charge cardiovasculaire de 0 à %lld calculée à partir du temps passé dans les zones de fréquence cardiaque. Le Repos est déterminé selon le mouvement et la fréquence cardiaque. Tout est calculé ici à partir des données brutes du bracelet. Cela fonctionne pour chaque jour où NOOP a collecté des flux bruts."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carica pesa la tua HRV rispetto alla tua linea di base personale (~55%%), la frequenza cardiaca a riposo (~20%%), la qualità del riposo (~15%%), la respirazione (~5%%) e la deviazione della temperatura della pelle (~5%%). Sforzo è un carico cardiovascolare su scala 0-%lld basato sul tempo trascorso nelle zone di frequenza cardiaca. Riposo viene suddiviso in fasi in base a movimento e frequenza cardiaca. Tutto viene calcolato qui dai dati grezzi della fascia. Funziona per ogni giorno in cui NOOP ha raccolto flussi grezzi."
           }
         },
         "pt-PT": {
@@ -70282,6 +70312,12 @@
             "value": "Ogni metrica è un'approssimazione non convalidata. Non usare MOVA per diagnosticare, curare o prendere decisioni sulla salute. Consulta sempre un professionista qualificato."
           }
         },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogni metrica è un'approssimazione non convalidata. Non usare NOOP per diagnosticare, curare o prendere decisioni sulla salute. Consulta sempre un professionista qualificato."
+          }
+        },
         "ru": {
           "stringUnit": {
             "state": "translated",
@@ -85266,6 +85302,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Come leggerlo: HRV, FC a riposo, durata del sonno, frequenza respiratoria e temperatura della pelle sono misurate dalla fascia (la temperatura della pelle è mostrata come deviazione dalla tua linea di base). Allenamenti è il numero di attività che hai registrato o che sono state rilevate. Recupero, Carico e Stress sono punteggi di MOVA calcolati sul dispositivo, non misure cliniche: Recupero è un indice composito giornaliero di prontezza (HRV, FC a riposo, sonno e andamento della temperatura della pelle), Carico è il carico cardiovascolare derivato dalla frequenza cardiaca e Stress è un indice di carico autonomico 0-3 basato su FC a riposo e HRV."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Come leggerlo: HRV, FC a riposo, durata del sonno, frequenza respiratoria e temperatura della pelle sono misurate dalla fascia (la temperatura della pelle è mostrata come deviazione dalla tua linea di base). Allenamenti è il numero di attività che hai registrato o che sono state rilevate. Recupero, Carico e Stress sono punteggi di NOOP calcolati sul dispositivo, non misure cliniche: Recupero è un indice composito giornaliero di prontezza (HRV, FC a riposo, sonno e andamento della temperatura della pelle), Carico è il carico cardiovascolare derivato dalla frequenza cardiaca e Stress è un indice di carico autonomico 0-3 basato su FC a riposo e HRV."
           }
         },
         "pt-PT": {
@@ -106265,6 +106307,12 @@
             "value": "NOOP vous donne trois scores quotidiens (charge, effort et repos), chacun sur une échelle de 0-100. Ils sont construits à partir des signaux bruts de votre sangle en utilisant la science du sport publiée et évaluée par des pairs, et calculés entièrement sur votre appareil. Ce ne sont pas les scores de WHOOP: nous n'avons pas les algorithmes privés de WHOOP et ne prétendons pas. Ils visent les mêmes trois questions en utilisant la science ouverte, donc ils vont généralement suivre WHOOP dans la direction, mais ne vont pas correspondre nombre-pour-numéro. Et c'est le problème."
           }
         },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP ti fornisce tre punteggi giornalieri (Carica, Sforzo e Riposo), ciascuno su una scala 0-100. Sono calcolati dai segnali grezzi della tua fascia usando scienza dello sport pubblicata e sottoposta a revisione paritaria, interamente sul tuo dispositivo. NON sono i punteggi di WHOOP: non abbiamo gli algoritmi privati di WHOOP e non fingiamo di averli. Rispondono alle stesse tre domande con scienza aperta, quindi di solito seguono la stessa direzione di quelli di WHOOP, ma non coincidono numero per numero. Ed è proprio questo il punto."
+          }
+        },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
@@ -106434,6 +106482,12 @@
           }
         },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP è un progetto non ufficiale: non è affiliato, approvato né sponsorizzato da WHOOP, Inc. \"WHOOP\" è un loro marchio, usato solo per indicare l'hardware con cui funziona NOOP."
+          }
+        },
+        "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "MOVA è un progetto personale e aperto: non è l'app WHOOP e non è affiliato a WHOOP. Legge una fascia di tua proprietà, sul tuo dispositivo. Consideralo un lavoro in corso capace, più che un prodotto finito."
@@ -106613,6 +106667,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "MOVA è gratuito e fornito \"così com'è\", senza alcuna garanzia. La responsabilità è limitata nella misura massima consentita dalla legge applicabile nel tuo caso, e nulla qui elimina le tutele che la tua legge locale non ci consente di eliminare."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP è gratuito e fornito \"così com'è\", senza alcuna garanzia. La responsabilità è limitata nella misura massima consentita dalla legge applicabile nel tuo caso, e nulla qui elimina le tutele che la tua legge locale non ci consente di eliminare."
           }
         },
         "ru": {
@@ -107969,7 +108029,59 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "MOVA communique avec le micrologiciel de votre bracelet via un protocole non officiel, cartographié de manière indépendante. Il subsiste un risque résiduel pour l'appareil, ses données et sa connexion aux services officiels. Vous assumez ce risque."
+            "value": "NOOP communique avec le micrologiciel de votre bracelet via un protocole non officiel, cartographié de manière indépendante. Il subsiste un risque résiduel pour l'appareil, ses données et sa connexion aux services officiels. Vous assumez ce risque."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP comunica con il firmware della tua fascia tramite un protocollo non ufficiale, mappato in modo indipendente. Esiste un rischio residuo per il dispositivo, i suoi dati e la sua connessione ai servizi ufficiali. Ti assumi tu questo rischio."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP взаимодействует с прошивкой вашего браслета по неофициальному, самостоятельно изученному протоколу. Остаётся некоторый риск для устройства, его данных и связи с официальными сервисами. Вы принимаете этот риск на себя."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP 通过非官方的独立逆向协议与您的手环固件进行通信。这可能对设备本身、内部数据以及其与官方服务的连接产生潜在风险。您必须自行承担该风险。"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O NOOP comunica com o firmware da tua bracelete através de um protocolo não oficial, mapeado de forma independente. Existe um risco residual para o dispositivo, os teus dados e a ligação aos serviços oficiais. Assumes esse risco."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP komunikuje się z oprogramowaniem Twojego paska za pośrednictwem nieoficjalnego, niezależnie mapowanego protokołu. Istnieje ryzyko resztkowe dla urządzenia, jego danych i połączenia z oficjalnymi usługami. Zakładasz to ryzyko."
+          }
+        }
+      }
+    },
+    "NOOP taps your strap so an alert lands on your wrist instead of your screen. No need to reach for it. Everything stays on %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP tippt deinen Strap an, damit ein Hinweis auf deinem Handgelenk landet statt auf deinem Bildschirm. Kein Griff zum Telefon nötig. Alles bleibt auf %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP hace vibrar tu pulsera para que la alerta llegue a tu muñeca en lugar de a tu pantalla. No hace falta coger el teléfono. Todo permanece en %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP sollicite votre bracelet pour qu'une alerte arrive à votre poignet plutôt qu'à votre écran. Pas besoin de le chercher. Tout reste sur %@."
           }
         },
         "it": {
@@ -126618,6 +126730,12 @@
             "value": "Arriva dopo che la fascia si sincronizza e MOVA calcola il punteggio della giornata — non nell'esatto secondo in cui lo superi. Al massimo una volta al giorno."
           }
         },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arriva dopo che la fascia si sincronizza e NOOP calcola il punteggio della giornata — non nell'esatto secondo in cui lo superi. Al massimo una volta al giorno."
+          }
+        },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
@@ -131336,6 +131454,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leggi frequenza cardiaca, HRV, ossigeno nel sangue, frequenza respiratoria, sonno, passi ed energia direttamente da Apple Health, e riscrivi lì i dati della fascia di MOVA: sonno con tutte le fasi, frequenza cardiaca continua, allenamenti e parametri vitali notturni. Tutto resta su %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leggi frequenza cardiaca, HRV, ossigeno nel sangue, frequenza respiratoria, sonno, passi ed energia direttamente da Apple Health, e riscrivi lì i dati della fascia di NOOP: sonno con tutte le fasi, frequenza cardiaca continua, allenamenti e parametri vitali notturni. Tutto resta su %@."
           }
         },
         "pt-PT": {
@@ -164255,6 +164379,12 @@
             "value": "C'est pourquoi une charge basée uniquement sur la montre commence par « Calibration en cours ». NOOP a besoin d'environ sept nuits de votre VFC pour apprendre ce qui est normal pour vous. Tant qu'il ne les a pas, il retient le score plutôt que de deviner. Une fois la référence établie, votre charge apparaît avec sa confiance, sur la même échelle de 0 à 100 que celle d'un bracelet."
           }
         },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ecco perché una Carica solo da orologio parte da “Calibrazione”. NOOP ha bisogno di circa sette notti della tua HRV per capire cosa è normale per te. Finché non le ha, non mostra il punteggio invece di tirare a indovinare. Una volta stabilita la linea di base, la tua Carica appare con il suo livello di affidabilità, sulla stessa scala 0-100 di quella di una fascia."
+          }
+        },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
@@ -165523,6 +165653,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "La fascia continua a segnalare un orario diverso da quello inviato da MOVA, quindi la sveglia del firmware non suonerà all'orario di sveglia — di solito si tratta di una fascia il cui orologio o la cui sveglia si sono reimpostati. Reimposta la fascia nell'app ufficiale WHOOP (oppure caricala completamente e ricollegala) e usa la sveglia dell'app Orologio del telefono finché non funziona."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La fascia continua a segnalare un orario diverso da quello inviato da NOOP, quindi la sveglia del firmware non suonerà all'orario di sveglia — di solito si tratta di una fascia il cui orologio o la cui sveglia si sono reimpostati. Reimposta la fascia nell'app ufficiale WHOOP (oppure caricala completamente e ricollegala) e usa la sveglia dell'app Orologio del telefono finché non funziona."
           }
         },
         "pt-PT": {
@@ -172814,6 +172950,12 @@
             "value": "Activez les notifications pour NOOP dans Paramètres pour obtenir votre rappel de liquidation."
           }
         },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attiva le notifiche per NOOP in Impostazioni per ricevere il promemoria di rilassamento serale."
+          }
+        },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
@@ -174331,7 +174473,59 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Utiliser MOVA peut enfreindre les conditions d'utilisation de WHOOP"
+            "value": "Utiliser NOOP peut enfreindre les conditions d'utilisation de WHOOP"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'uso di NOOP potrebbe violare i Termini di servizio di WHOOP"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Использование NOOP может нарушать условия использования WHOOP"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 NOOP 可能违反 WHOOP 的服务条款"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A utilização do NOOP pode violar os Termos de Serviço do WHOOP"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Korzystanie z NOOP może naruszyć Warunki świadczenia usług WHOOP"
+          }
+        }
+      }
+    },
+    "Using NOOP on iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP auf dem iPhone nutzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar NOOP en el iPhone"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser NOOP sur iPhone"
           }
         },
         "it": {
@@ -181769,6 +181963,12 @@
             "value": "Lorsque NOOP reconstitue la fréquence cardiaque à partir de la forme d'onde optique WHOOP 5/MG v26 (les secondes où la sangle n'a pas de HR), raffiner le pic d'autocorrélation avec un sous-lag parabolique afin que l'estimation ne soit pas quantifiée à environ 16 bpm pas près d'un HR élevé. Il ne remplit que des secondes que la sangle n'a jamais signalé; il ne remplace jamais un HR stocké. 5/MG seulement, désactivé par défaut."
           }
         },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando NOOP ricostruisce la frequenza cardiaca dalla forma d'onda ottica v26 di WHOOP 5/MG (i secondi in cui la fascia non ha memorizzato la FC), affina il picco di autocorrelazione con un fit parabolico sub-lag, così la stima non viene quantizzata a passi di circa 16 bpm vicino a una FC elevata. Riempie solo i secondi che la fascia non ha mai riportato; non sovrascrive mai una FC memorizzata. Solo 5/MG, disattivato per impostazione predefinita."
+          }
+        },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
@@ -182766,6 +182966,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notte intera è la misura predefinita di MOVA; Sonno profondo aggrega la HRV solo sul sonno a onde lente, con valori più bassi e in linea con WHOOP. Cambiare ricalcola i punteggi delle notti recenti sulla nuova finestra e ha effetto subito, non appena hai qualche notte di dati."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notte intera è la misura predefinita di NOOP; Sonno profondo aggrega la HRV solo sul sonno a onde lente, con valori più bassi e in linea con WHOOP. Cambiare ricalcola i punteggi delle notti recenti sulla nuova finestra e ha effetto subito, non appena hai qualche notte di dati."
           }
         },
         "ru": {
@@ -217416,6 +217622,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "La fascia continua a memorizzare i dati da sola, quindi non si perde nulla — MOVA comunica con lei meno spesso per farla durare finché non puoi caricarla."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La fascia continua a memorizzare i dati da sola, quindi non si perde nulla — NOOP comunica con lei meno spesso per farla durare finché non puoi caricarla."
           }
         },
         "pt-PT": {
