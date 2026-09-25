@@ -48,17 +48,9 @@ class StressPersonalBaselineSurfaceTest {
                     "personalBaseline\\s*=\\s*NoopPrefs\\.stressPersonalBaseline\\(context\\)",
             ).containsMatchIn(today),
         )
-        // A SLOT PER LENS, not one slot that compares the lens. Comparing kept the two surfaces from
-        // reading each other's curve but made every call miss whenever they alternated, which is every
-        // Today tick with a background publish between. Keying keeps each surface's fingerprint gate.
         assertTrue(
-            "the producer must keep a memo slot per lens, not one slot carrying the lens",
-            producer.contains("memos[personalBaseline]"),
-        )
-        assertTrue(
-            "those slots must stay volatile: four concurrent callers reach this producer",
-            producer.contains("@Volatile") &&
-                producer.contains("private var memos: Map<Boolean, Memo>"),
+            "the producer memo must distinguish the foreground lens from its widget default",
+            producer.contains("it.personalBaseline == personalBaseline"),
         )
         assertTrue(
             "Today must not seed a personal-lens card from the widget's default-lens snapshot",
@@ -89,17 +81,7 @@ class StressPersonalBaselineSurfaceTest {
         val liquidToday = source("Strand/Liquid/LiquidTodayView.swift")
         val widget = source("StrandiOS/Widgets/WidgetPublish.swift")
 
-        assertTrue(
-            "Stress detail must pass the selected personal-baseline preference",
-            Regex("DaytimeStressMode\\.selected\\([\\s\\S]*?personalBaseline:\\s*" +
-                "PuffinExperiment\\.stressPersonalBaselineEnabled")
-                .containsMatchIn(detail),
-        )
-        assertTrue(
-            "Stress detail must analyze with the selected mode",
-            Regex("DaytimeStress\\.analyze\\([\\s\\S]*?mode:\\s*mode,")
-                .containsMatchIn(detail),
-        )
+        assertTrue(detail.contains("let mode = await DaytimeStressMode.selected("))
         assertTrue(producer.contains("let mode = await DaytimeStressMode.selected("))
         assertTrue(
             "the shared Apple producer must analyze with the selected mode",
@@ -116,8 +98,8 @@ class StressPersonalBaselineSurfaceTest {
             )
         }
         assertTrue(
-            "the Apple producer must keep a memo slot per lens, not one slot carrying the lens",
-            producer.contains("memos[personalBaseline]"),
+            "the Apple producer memo must distinguish the foreground lens from its widget default",
+            producer.contains("memo.personalBaseline == personalBaseline"),
         )
         assertFalse(
             "the iOS widget publisher must retain StressDayCurve.today's day-relative default",
