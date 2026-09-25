@@ -4,7 +4,7 @@ import Foundation
 ///
 /// Everything NOOP stages in temp lives under one folder it owns, and the sweep removes only what is
 /// inside that folder. It used to stage files flat and sweep every sibling whose name began `noop-`,
-/// on the stated premise that "the temp dir is MOVA's private sandbox".
+/// on the stated premise that "the temp dir is NOOP's private sandbox".
 ///
 /// That premise holds on iOS and does not hold on macOS. `Strand.entitlements` does declare
 /// `com.apple.security.app-sandbox`, but entitlements only apply to a signed build, and the
@@ -21,7 +21,7 @@ enum NoopScratch {
 
     /// The folder NOOP owns inside the temporary directory, named for the running bundle.
     ///
-    /// Not a plain "MOVA". Everything inside this folder is removed by [purge] WITHOUT being matched by
+    /// Not a plain "NOOP". Everything inside this folder is removed by [purge] WITHOUT being matched by
     /// name, on the grounds that NOOP put it there, so the name has to be one nothing else will have
     /// taken. A short one would not be: macOS filesystems are case-insensitive by default, so `NOOP`
     /// and `noop` are the same directory, and the very report behind this change had a process writing
