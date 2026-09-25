@@ -639,6 +639,12 @@
             "value": "Carica non aggiornata, ultima sincronizzazione %@. Apri MOVA su iPhone."
           }
         },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carica non aggiornata, ultima sincronizzazione %@. Apri NOOP su iPhone."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1217,6 +1223,12 @@
             "value": "MOVA · apri su iPhone"
           }
         },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP · apri su iPhone"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1326,7 +1338,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "MOVA. %@, %@, %@."
+            "value": "NOOP. %@, %@, %@."
           }
         },
         "pl": {
@@ -1459,6 +1471,12 @@
             "value": "MOVA. Ancora nessun dato, apri MOVA sul tuo iPhone per sincronizzare."
           }
         },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP. Ancora nessun dato, apri NOOP sul tuo iPhone per sincronizzare."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1587,6 +1605,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "MOVA. Punteggi non aggiornati, ultima sincronizzazione %@. Apri MOVA su iPhone per aggiornare."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP. Punteggi non aggiornati, ultima sincronizzazione %@. Apri NOOP su iPhone per aggiornare."
           }
         },
         "pl": {
@@ -1719,6 +1743,12 @@
             "value": "Nessun dato, apri MOVA su iPhone"
           }
         },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun dato, apri NOOP su iPhone"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1847,6 +1877,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apri MOVA"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri NOOP"
           }
         },
         "pl": {
