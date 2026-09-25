@@ -1,6 +1,6 @@
-package com.mova.data
+package com.noop.data
 
-import com.mova.protocol.RrSourceChannel
+import com.noop.protocol.RrSourceChannel
 
 /**
  * Beats a redrain stored a second time, recognised by the record they came in rather than by their
