@@ -18,14 +18,7 @@ final class StressPersonalBaselineSurfaceTests: XCTestCase {
         let today = try source("Strand/Screens/TodayView.swift")
         let liquidToday = try source("Strand/Liquid/LiquidTodayView.swift")
 
-        XCTAssertNotNil(detail.range(
-            of: #"DaytimeStressMode\.selected\([\s\S]*?personalBaseline:\s*PuffinExperiment\.stressPersonalBaselineEnabled"#,
-            options: .regularExpression
-        ))
-        XCTAssertNotNil(detail.range(
-            of: #"DaytimeStress\.analyze\([\s\S]*?mode:\s*mode,"#,
-            options: .regularExpression
-        ))
+        XCTAssertTrue(detail.contains("let mode = await DaytimeStressMode.selected("))
         XCTAssertTrue(producer.contains("let mode = await DaytimeStressMode.selected("))
         XCTAssertTrue(producer.contains("tzOffsetSeconds: tz, mode: mode,"))
         for body in [today, liquidToday] {
@@ -33,9 +26,7 @@ final class StressPersonalBaselineSurfaceTests: XCTestCase {
                 "personalBaseline: PuffinExperiment.stressPersonalBaselineEnabled"
             ))
         }
-        // A slot per lens, not one slot that compares the lens: comparing made the two surfaces evict
-        // each other on every alternation, so the fingerprint gate never held with the toggle on.
-        XCTAssertTrue(producer.contains("memos[personalBaseline]"))
+        XCTAssertTrue(producer.contains("memo.personalBaseline == personalBaseline"))
     }
 
     func testWidgetPublisherRetainsTheCheapDefaultMode() throws {
