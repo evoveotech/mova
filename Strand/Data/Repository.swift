@@ -3022,7 +3022,9 @@ final class Repository: ObservableObject {
             // #10: the GPS route lives in RouteStore keyed by the natural key (startTs + sport), NOT in the
             // DB row. Copy it only after the replacement row is durable. Keep the old copy until the old
             // DB row is successfully retired, so a delete failure preserves both complete versions.
-            let oldRoute = RouteStore.load(startTs: old.startTs, sport: old.sport)
+            // WITH points: this re-stores under a new natural key, and `load` hands back a drawable route
+            // only, so a plain load here would drop the recorded measurements on every edit.
+            let oldRoute = RouteStore.loadWithPoints(startTs: old.startTs, sport: old.sport)
             if let route = oldRoute {
                 RouteStore.store(route, startTs: row.startTs, sport: row.sport)
             }
