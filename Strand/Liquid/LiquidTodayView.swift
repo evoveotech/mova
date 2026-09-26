@@ -2571,7 +2571,7 @@ private struct LiquidLiveHR: View {
                                  tint: tint, height: 92, animated: animated)
                 }
                 .frame(height: 92)
-                .clipShape(RoundedRectangle(cornerRadius: MovaMetrics.space2, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: NoopMetrics.space2, style: .continuous))
                 .contentShape(Rectangle())
                 .overlay { scrubReadout }
                 .onContinuousHover(coordinateSpace: .local) { phase in
@@ -2628,24 +2628,26 @@ private struct LiquidLiveHR: View {
     private var scrubReadout: some View {
         GeometryReader { geometry in
             if let scrubX, series.count >= 2 {
-                // The renderer's own mapping, not a copy of it: a private inset or span floor here would
-                // agree by inspection and then drift the crosshair off the curve the moment either moved.
-                let plot = LiquidRender.ThreadPlot(size: geometry.size, values: series)
-                let index = plot.nearestIndex(toX: Double(scrubX))
                 let width = geometry.size.width
-                let x = CGFloat(plot.x(index))
-                let y = CGFloat(plot.y(series[index]))
+                let plotWidth = max(1, width - 20)
+                let index = min(series.count - 1, max(0,
+                    Int(((scrubX - 10) / plotWidth * CGFloat(series.count - 1)).rounded())))
+                let x = 10 + CGFloat(index) * plotWidth / CGFloat(series.count - 1)
+                let minimum = series.min() ?? 0
+                let span = max(10, (series.max() ?? minimum) - minimum)
+                let y = geometry.size.height - 10 - CGFloat((series[index] - minimum) / span)
+                    * (geometry.size.height - 20)
                 Path { path in
                     path.move(to: CGPoint(x: x, y: 0))
                     path.addLine(to: CGPoint(x: x, y: geometry.size.height))
                 }
-                .stroke(tint, lineWidth: MovaMetrics.hairlineWidth)
+                .stroke(tint, lineWidth: NoopMetrics.hairlineWidth)
                 Circle().fill(tint).frame(width: 8, height: 8).position(x: x, y: y)
                 (Text("\(Int(series[index].rounded()))").font(StrandFont.captionNumber)
                     + Text(" bpm").font(StrandFont.caption))
                     .foregroundStyle(StrandPalette.textPrimary)
-                    .padding(.horizontal, MovaMetrics.space2)
-                    .padding(.vertical, MovaMetrics.space1)
+                    .padding(.horizontal, NoopMetrics.space2)
+                    .padding(.vertical, NoopMetrics.space1)
                     .background(StrandPalette.surfaceBase.opacity(0.9), in: Capsule())
                     .position(x: min(max(x, 48), max(48, width - 48)), y: 15)
             }
