@@ -136,8 +136,8 @@ object LogExport {
 
             val dynamic = com.mova.testcentre.AndroidDiagnostics.dynamicLines(context)
             val header = buildString {
-                appendLine("MOVA strap log (scheduled debug export)")
-                appendLine("App:     ${BuildConfig.VERSION_NAME} (${BuildConfig.TIER}) build ${BuildConfig.VERSION_CODE}")
+                appendLine("NOOP strap log (scheduled debug export)")
+                appendLine(com.noop.testcentre.AndroidDiagnostics.appIdentityLine)
                 // #453: the rolling BODY is scrubbed by WhoopBleClient.log(), but these HEADER lines never pass
                 // through it - and they carry device ids, which embed a BLE address for a re-added or second
                 // strap. Same redactor, so one export cannot be safe while the other leaks.
@@ -251,8 +251,8 @@ object LogExport {
         mirrorToRollingBuffer(logText)
         val dynamic = com.mova.testcentre.AndroidDiagnostics.dynamicLines(context)
         val header = buildString {
-            appendLine("MOVA strap log")
-            appendLine("App:     ${BuildConfig.VERSION_NAME} (${BuildConfig.TIER}) build ${BuildConfig.VERSION_CODE}")
+            appendLine("NOOP strap log")
+            appendLine(com.noop.testcentre.AndroidDiagnostics.appIdentityLine)
             // #453: the rolling BODY is scrubbed by WhoopBleClient.log(), but these HEADER lines never pass
             // through it - and they carry device ids, which embed a BLE address for a re-added or second
             // strap. Same redactor, so one export cannot be safe while the other leaks.
