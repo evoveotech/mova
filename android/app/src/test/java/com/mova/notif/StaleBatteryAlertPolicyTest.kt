@@ -1,4 +1,4 @@
-package com.mova.notif
+package com.noop.notif
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

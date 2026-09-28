@@ -1,4 +1,4 @@
-package com.mova.notif
+package com.noop.notif
 
 import android.content.Context
 import androidx.work.CoroutineWorker
@@ -6,7 +6,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.mova.MovaApplication
+import com.noop.NoopApplication
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
@@ -30,7 +30,7 @@ class StaleBatteryWorker(
 
     override suspend fun doWork(): Result {
         runCatching {
-            val app = applicationContext as MovaApplication
+            val app = applicationContext as NoopApplication
             // The SUSPEND registry accessor, not `app.activeDeviceId`: that property resolves through
             // `runBlocking` on first access, and in a worker cold start this IS the first access, so
             // reading it here would block the coroutine's thread inside a suspend function.
@@ -56,14 +56,14 @@ class StaleBatteryWorker(
     }
 
     companion object {
-        private const val WORK = "mova.staleBattery"
+        private const val WORK = "noop.staleBattery"
 
         /** Battery moves slowly and the warning is about hours of silence, so a half hour is ample. */
         const val INTERVAL_MINUTES = 30L
 
         /**
-         * KEEP, not REPLACE, for the reason [com.mova.widget.StressWidgetRefresh] documents: replacing on
-         * every launch restarts the period, so someone who opens MOVA often would never reach a run.
+         * KEEP, not REPLACE, for the reason [com.noop.widget.StressWidgetRefresh] documents: replacing on
+         * every launch restarts the period, so someone who opens NOOP often would never reach a run.
          */
         fun ensureScheduled(context: Context) {
             val request = PeriodicWorkRequestBuilder<StaleBatteryWorker>(
