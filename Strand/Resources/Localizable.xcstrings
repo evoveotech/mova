@@ -17163,60 +17163,60 @@
         }
       }
     },
-    "%lld%% when MOVA last heard from it, %@ ago. Charge it before tonight.": {
+    "%lld%% when NOOP last heard from it, %@ ago. Charge it before tonight.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld%% beim letzten Kontakt von MOVA, vor %@. Lade es vor heute Nacht auf."
+            "value": "%lld%% beim letzten Kontakt von NOOP, vor %@. Lade es vor heute Nacht auf."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld%% en el último contacto de MOVA, hace %@. Cárgalo antes de esta noche."
+            "value": "%lld%% en el último contacto de NOOP, hace %@. Cárgalo antes de esta noche."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld%% lors du dernier contact de MOVA, il y a %@. Rechargez-le avant ce soir."
+            "value": "%lld%% lors du dernier contact de NOOP, il y a %@. Rechargez-le avant ce soir."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld%% all'ultimo contatto di MOVA, %@ fa. Ricaricalo prima di stanotte."
+            "value": "%lld%% all'ultimo contatto di NOOP, %@ fa. Ricaricalo prima di stanotte."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld%% przy ostatnim kontakcie MOVA, %@ temu. Naładuj go przed wieczorem."
+            "value": "%lld%% przy ostatnim kontakcie NOOP, %@ temu. Naładuj go przed wieczorem."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld%% no último contacto do MOVA, há %@. Carrega-o antes desta noite."
+            "value": "%lld%% no último contacto do NOOP, há %@. Carrega-o antes desta noite."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld%% при последнем контакте MOVA, %@ назад. Зарядите его до ночи."
+            "value": "%lld%% при последнем контакте NOOP, %@ назад. Зарядите его до ночи."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "MOVA 上次连接时为 %lld%%，在 %@前。请在今晚之前充电。"
+            "value": "NOOP 上次连接时为 %lld%%，在 %@前。请在今晚之前充电。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "MOVA 上次連線時為 %lld%%，在 %@前。請在今晚之前充電。"
+            "value": "NOOP 上次連線時為 %lld%%，在 %@前。請在今晚之前充電。"
           }
         }
       }
