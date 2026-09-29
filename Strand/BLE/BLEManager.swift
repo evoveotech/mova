@@ -4461,36 +4461,49 @@ public final class BLEManager: NSObject, ObservableObject {
         ecgMayBeRunning = true      // latched BEFORE the sends, so a mid-sequence drop still leaves Stop offered
         beginEcgProbeRun(clearingSteps: true)
         log("ECG probe: starting the ECG turn-on sequence on an MG (experimental, unvalidated instrumentation)")
-        // Clear a historical drain BEFORE asking for a realtime trace. OpenStrap Edge's prepare step
-        // sends ABORT_HISTORICAL_TRANSMITS (20) ahead of the wrist selector, and the reason is
-        // mechanical rather than protocol-deep: an offload already in flight is competing for the same
-        // link, so a filtered trace requested underneath one can be acked and still never arrive. That
-        // is indistinguishable, from this side, from `acceptedButSilent` — which is the verdict this
-        // probe has been returning.
-        //
-        // Conditioned on `backfilling` rather than sent unconditionally, which keeps the 5/MG allowlist
-        // clause for opcode 20 exactly as it is: it admits the opcode only while an offload is actually
-        // running, so a default install still cannot form these bytes. When nothing is draining there is
-        // nothing to clear and the abort would be noise.
-        //
-        // Deliberately NOT recorded as a probe Step. Steps feed the verdict, and a FAILURE here (an
-        // abort the firmware declines) would classify the run as `commandRefused` and mask the ECG
-        // outcome the run exists to establish. `abortBackfill`'s own log carries the diagnostic.
-        //
-        // Through `abortBackfill()` rather than writing opcode 20 here, which is the whole point: that
-        // function sends the same `[0x00]` body the allowlist admits AND calls `exitBackfilling`. The
-        // raw send alone would stop the strap while leaving `backfilling` true on this side, so the
-        // session would sit waiting for records that are never coming — the stuck sync the opcode
-        // exists to prevent.
-        if backfilling {
-            log("ECG probe: an offload is in flight and would compete with the realtime trace; aborting it first")
-            abortBackfill()
-        }
         sendEcgCommand(.toggleLabradorFiltered, arg: 1)
         sendEcgCommand(.toggleLabradorRawSave, arg: 1)
         ecgSendAbortHistorical()
         sendEcgCommand(.toggleLabradorDataGeneration, arg: Whoop5Ecg.ControlSignal.start.rawValue)
         scheduleEcgProbeVerdict(after: BLEManager.ecgProbeCaptureWindow)
+    }
+
+    /// The START list's first member: ABORT_HISTORICAL_TRANSMITS (20), immediately ahead of `124`.
+    ///
+    /// Unconditional, because that is where it sits in the sequence — not a conditional tidy-up. An
+    /// offload in flight competes for the same link, so a filtered trace requested underneath one can be
+    /// acked and still never arrive, which from this side is indistinguishable from `acceptedButSilent`
+    /// — the verdict this probe has been returning. Sending it only when `backfilling` happened to be
+    /// true left the common case (no drain running, the strap still holding whatever a previous run left
+    /// behind) without the clear the sequence calls for.
+    ///
+    /// Two routes, because the local bookkeeping differs and only one of them is safe to skip:
+    ///
+    ///   • Draining: through `abortBackfill()`, which sends the same `[0x00]` body AND calls
+    ///     `exitBackfilling`. The raw send alone would stop the strap while leaving `backfilling` true on
+    ///     this side, so the session would sit waiting for records that are never coming — the stuck sync
+    ///     the opcode exists to prevent.
+    ///   • Not draining: the bare send. There is no session to tear down, and `abortBackfill()` would
+    ///     refuse it outright (`guard backfilling`).
+    ///
+    /// Deliberately NOT recorded as a probe Step. Steps feed the verdict, and a FAILURE here (an abort
+    /// the firmware declines) would classify the run as `commandRefused` and mask the ECG outcome the run
+    /// exists to establish. Its own log line carries the diagnostic instead.
+    private func ecgSendAbortHistorical() {
+        if backfilling {
+            log("ECG probe: → ABORT_HISTORICAL_TRANSMITS (20) — an offload is in flight and would compete "
+                + "with the realtime trace, so the local session is torn down with it")
+            abortBackfill()
+            return
+        }
+        // The allowlist admits opcode 20 while `backfilling` OR while this override is set, exactly as
+        // `ecgStopOverride` widens it for the OFF path. Set for the length of one synchronous call, so
+        // nothing outside this line can form these bytes.
+        ecgAbortOverride = true
+        defer { ecgAbortOverride = false }
+        log("ECG probe: → ABORT_HISTORICAL_TRANSMITS (20) — no offload in flight; sent because it is the "
+            + "START list's first member, not as a tidy-up")
+        send(.abortHistoricalTransmits, payload: [0x00], writeType: .withResponse)
     }
 
     /// The START list's first member: ABORT_HISTORICAL_TRANSMITS (20), immediately ahead of `124`.
@@ -4690,25 +4703,7 @@ public final class BLEManager: NSObject, ObservableObject {
     private func noteEcgProbeCandidate(_ frame: [UInt8]) {
         guard frame.count >= 12, let packet = Whoop5Ecg.r17FromFrame(frame) else { return }
         ecgProbePacketsSeen += 1
-        // A TERMINAL frame is kept even past the cap, and ends the run on a grace period rather than on
-        // the frame itself. Both halves come from #891: the result, average HR and reason mask populate
-        // only on that frame, so the old flat cap kept seconds 1 to 12 and discarded the one frame that
-        // carried the answer; and the variability field reads 0xffff for several seconds after it, so
-        // stopping on the frame would pin the unset value as the reading's own.
-        if let grace = Whoop5EcgProbe.terminalGraceSeconds(isTerminal: packet.isTerminal,
-                                                           alreadyExtended: ecgProbeTerminalExtended) {
-            ecgProbeTerminalExtended = true
-            // Re-arm rather than cancel: bumping the token strands the pending verdict timer, which is
-            // the same mechanism a second user tap already uses.
-            ecgProbeRunToken &+= 1
-            log("ECG probe: terminal frame (state=\(packet.classifierState) progress="
-                + "\(packet.progress.raw)) — listening \(grace)s more before the verdict")
-            scheduleEcgProbeVerdict(after: TimeInterval(grace))
-        }
-        guard Whoop5EcgProbe.retainsCandidate(linesKept: ecgProbeCandidates.count,
-                                              terminalLinesKept: ecgProbeTerminalLinesKept,
-                                              isTerminal: packet.isTerminal) else { return }
-        if packet.isTerminal { ecgProbeTerminalLinesKept += 1 }
+        guard ecgProbeCandidates.count < BLEManager.ecgProbeMaxCandidates else { return }
         // The classifier byte is logged as a NUMBER, never as its token name: a strap log is a shareable
         // artefact, and no line in it should read like a clinical finding. The decoder maps the value
         // offline; the raw byte is lossless.

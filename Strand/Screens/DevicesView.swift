@@ -1494,7 +1494,7 @@ private struct FeatureFlagProbeSheets: ViewModifier {
 /// The wrist selection is deliberately a second, independent confirmation rather than a button inside
 /// the start flow: `SELECT_WRIST` writes strap state that survives a disconnect. The right/left mapping
 /// is no longer a guess (right=1/left=2, from the official parser and the firmware constructor), but a
-/// persistent write MOVA has not verified on its own hardware still costs a deliberate extra tap.
+/// persistent write NOOP has not verified on its own hardware still costs a deliberate extra tap.
 private struct EcgProbeSheets: ViewModifier {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var live: LiveState
@@ -1596,7 +1596,7 @@ private struct EcgWristSheet: View {
                 .font(StrandFont.subhead)
                 .foregroundStyle(StrandPalette.statusWarning)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("Which value means “left” and which means “right” comes from WHOOP's own app and the strap firmware, not from a strap MOVA has tested. You can send it again with the other choice at any time, and it changes nothing about your recorded data.")
+            Text("Which value means “left” and which means “right” comes from WHOOP's own app and the strap firmware, not from a strap NOOP has tested. You can send it again with the other choice at any time, and it changes nothing about your recorded data.")
                 .font(StrandFont.caption)
                 .foregroundStyle(StrandPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
