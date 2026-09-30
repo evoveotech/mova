@@ -1968,19 +1968,22 @@ final class IntelligenceEngine: ObservableObject {
         }
 
         markPostLoopPhase("dayReplay")
-        // ── Seed the baseline from the UNION of imported nightly history + the values just computed.
-        // THIS is the BLE-only recovery fix: the "-noop" nightly avgHrv/restingHr finally feed the
-        // baseline so a strap-only user crosses Baselines.minNightsSeed and recovery lights up.
-        // IMPORTED values win per day: write them first, then fill ONLY days the import doesn't cover
-        // (Swift has no putIfAbsent , `dict[day] == nil` is true only when the KEY is absent, so a day
-        // imported with a nil avgHrv stays imported, not overwritten by the computed value).
-        var histHrvByDay: [String: Double?] = [:]
-        var histRhrByDay: [String: Double?] = [:]
-        var histRespByDay: [String: Double?] = [:]
-        for d in hist {
-            histHrvByDay[d.day] = d.avgHrv
-            histRhrByDay[d.day] = d.restingHr.map(Double.init)
-            histRespByDay[d.day] = d.respRateBpm
+        // ── Charge baselines (#2525). Each baseline is folded from the wearer's OWN nights over the last
+        // `ChargeBaselines.windowDays` calendar days, counted back from today; imported vendor nights only
+        // SEED it until the own nights alone would be trusted, then drop out (see `ChargeBaselines`). This
+        // is still the BLE-only recovery fix: the "-noop" nightly avgHrv/restingHr feed the baseline so a
+        // strap-only user crosses Baselines.minNightsSeed and recovery lights up.
+        //
+        // Before #2525 the own nights came from this pass's scan window while `hist` (every imported row,
+        // however old) was folded in full, so the import kept about a third of the weight for good. The
+        // window is the scan window's own 21 days, so the own nights are exactly this pass's fresh values
+        // (a full-history repair pass scores more days; the window trims it to the same 21), and a wearer
+        // with no import folds the same nights as before.
+        let oldestDay = AnalyticsEngine.dayString(nowLocalMidnight - (maxDays - 1) * 86_400,
+                                                  offsetSec: tzOffset)
+        let newestDay = AnalyticsEngine.dayString(nowLocalMidnight, offsetSec: tzOffset)
+        func importedNights(_ value: (DailyMetric) -> Double?) -> [(day: String, value: Double?)] {
+            hist.map { (day: $0.day, value: value($0)) }
         }
         func ownNights(_ byDay: [String: Double?]) -> [(day: String, value: Double?)] {
             byDay.map { (day: $0.key, value: $0.value) }
@@ -1989,7 +1992,7 @@ final class IntelligenceEngine: ObservableObject {
         // Which SOURCE measured each night's respiration — the input `Baselines.deviceEraEpoch` (#459)
         // needs, and respiration is a metric that requires it: a WHOOP export reports its OWN measured rate
         // (~16.1 for this history) while an Oura ring reports the rate its firmware measured (~14.6), and
-        // MOVA's own RSA estimate is a third method again. Pooling them in one baseline turns a strap SWITCH
+        // NOOP's own RSA estimate is a third method again. Pooling them in one baseline turns a strap SWITCH
         // into a ~3σ illness-ward step against a ~0.52 bpm spread — a device artifact scored as physiology,
         // which is exactly the failure #459 named for HRV (Oura RMSSD ~120-155 ms vs WHOOP ~72-112 ms).
         //
@@ -2001,14 +2004,14 @@ final class IntelligenceEngine: ObservableObject {
         var respSourceByDay: [String: String] = [:]
         for (day, owner) in resolvedScoreOwnerByDay { respSourceByDay[day] = owner }
         let respCandidateDays = Set(hist.map(\.day)).union(nightlyRespByDay.keys).sorted()
-        // rhr/resp/skin honour the Charge-wide recalibration epoch (mova.recoveryBaselineEpoch); 0 = no-op,
+        // rhr/resp/skin honour the Charge-wide recalibration epoch (noop.recoveryBaselineEpoch); 0 = no-op,
         // so the manual Recalibrate re-anchors the whole Charge build-up (HRV + resting HR + resp + skin)
         // together. The respiration baseline is additionally scoped to the CURRENT device era.
         // `deviceEraEpoch` returns 0.0 for a single-brand history — every WHOOP-origin id (import, strap,
-        // the "-mova" computed sibling, the Apple/HC riders) buckets to one brand — so a WHOOP-only user is
+        // the "-noop" computed sibling, the Apple/HC riders) buckets to one brand — so a WHOOP-only user is
         // unaffected; `max` keeps whichever cut is LATER, since both mean "ignore nights before this".
         // KNOWN GAP, and pre-existing: the bucket is per BRAND, so it does not separate an imported WHOOP
-        // vendor rate from MOVA's own RSA estimate on WHOOP nights; since #2525 the two meet only while the
+        // vendor rate from NOOP's own RSA estimate on WHOOP nights; since #2525 the two meet only while the
         // import seeds. #459's primitive is likewise still unwired for the HRV and resting-HR baselines it
         // was written for; that is #459's own scope, not this change's.
         let recoveryEpoch = Baselines.recoveryBaselineEpoch()
@@ -2186,9 +2189,6 @@ final class IntelligenceEngine: ObservableObject {
         // each analytics-only/backfill decision can emit one `.workouts` line per derived bout. Diagnostic
         // only; this path no longer publishes or reconciles generic workout rows.
         let workoutsTraceActive = TestCentre.active(.workouts)
-        let oldestDay = AnalyticsEngine.dayString(nowLocalMidnight - (maxDays - 1) * 86_400,
-                                                  offsetSec: tzOffset)
-        let newestDay = AnalyticsEngine.dayString(nowLocalMidnight, offsetSec: tzOffset)
         let strictCanonicalAlias = (try? await store.isWhoop5RRSource(deviceId: regActiveId)) ?? true
         let legacySnapshots = await Self.legacyScoreSnapshots(
             store: store, computedId: computedId, from: oldestDay, to: newestDay,
