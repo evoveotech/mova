@@ -1,6 +1,6 @@
-package com.mova.analytics
+package com.noop.analytics
 
-import com.mova.data.DailyMetric
+import com.noop.data.DailyMetric
 
 /*
  * ChargeBaselines.kt — which nights the Charge baselines are folded from (#2525).
@@ -16,7 +16,7 @@ import com.mova.data.DailyMetric
  *     day) count. The window is the scan window's own 21 days, so a wearer with no import folds exactly the
  *     nights the 21-day pass always folded; what changes is that an imported night ages out like an own
  *     one, and that a full-history repair pass folds the same 21 days instead of the whole history.
- *   - The wearer's own (MOVA-computed) nights are the baseline. Imported vendor nights only SEED it: they
+ *   - The wearer's own (NOOP-computed) nights are the baseline. Imported vendor nights only SEED it: they
  *     take part while the own nights alone would not yet make a trusted baseline (`handoffNights`, the
  *     model's own `minNightsTrust`), and drop out entirely once they would. The two sources are different
  *     algorithms, so they are never mixed past the cold start.
@@ -56,7 +56,7 @@ object ChargeBaselines {
      * Build one metric's Charge history from the imported and own nights (#2525).
      *
      * [imported] are imported vendor nights as `(day, value)`; a null value is a night the import covers
-     * without that metric. [own] are MOVA-computed nights, same shape. A repeated day keeps its last value in
+     * without that metric. [own] are NOOP-computed nights, same shape. A repeated day keeps its last value in
      * either list. [anchorDay] is the `yyyy-MM-dd` day the window ends on (the scoring pass's local today).
      * [cfg] counts the valid own nights exactly as the fold will. [baselineEpoch] is the epoch (seconds) the
      * caller's fold will drop earlier nights by: the manual recalibration epoch, or a later device-era cut.
@@ -134,7 +134,7 @@ object ChargeBaselines {
 
     /**
      * Resolve HRV, resting-HR and respiration baselines from stored rows: [imported] are the imported vendor
-     * rows, [own] the MOVA-computed ("-mova") rows. HRV folds on [hrvEpoch], resting HR and respiration on
+     * rows, [own] the NOOP-computed ("-noop") rows. HRV folds on [hrvEpoch], resting HR and respiration on
      * [recoveryEpoch], exactly as the engine does. The engine additionally cuts respiration at a device-era
      * boundary (#459), which needs a per-night source the stored rows do not carry; the two agree for every
      * single-brand history. Swift twin: `ChargeBaselines.resolve`.
