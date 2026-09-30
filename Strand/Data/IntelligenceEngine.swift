@@ -3121,7 +3121,7 @@ final class IntelligenceEngine: ObservableObject {
         // #137: an activity-file ride ranks BELOW whole-day imports (priority 3 vs 2), so a full-day
         // WHOOP CSV/cloud import keeps ownership of a day it has HR for; the ride only wins a day that
         // nothing else covers (a strap-less day). Kotlin RegistryDayOwnerSource mirrors this ordering.
-        let ranked: [(id: String, priority: Int)] = liveDevices.map { d in
+        let ranked: [(id: String, priority: Int)] = devices.map { d in
             let isImport = d.sourceKind == .cloudImport || d.sourceKind == .fileImport
             let priority: Int
             if d.id == activeId { priority = 0 }
