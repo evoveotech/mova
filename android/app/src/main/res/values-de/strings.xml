@@ -2870,7 +2870,7 @@
     <string name="l10n_settings_screen_bold_19e07430">Fett</string>
     <string name="l10n_settings_screen_softer_9edfeba1">Weicher</string>
     <string name="oura_notify_mask_full_title">Oura-Benachrichtigungsmaske ff (experimentell)</string>
-    <string name="oura_notify_mask_full_desc">Sendet beim nächsten Verbinden die SetNotification-Maske der offiziellen App (1c 01 ff) statt NOOPs 3f. Der Ring packt für die offizielle App ~10 Pakete in eine Benachrichtigung, für MOVA nur eines (9× langsameres Auslesen); das ist der erste Kandidat für den Schalter. Standardmäßig aus; die erste Verbindung nach dem Ausschalten läuft wieder mit 3f. Im Strap-Protokoll auf „-> notify_all(ff)“ achten und die Benachrichtigungsgrößen in der Rohaufzeichnung vergleichen.</string>
+    <string name="oura_notify_mask_full_desc">Sendet beim nächsten Verbinden die SetNotification-Maske der offiziellen App (1c 01 ff) statt MOVAs 3f. Der Ring packt für die offizielle App ~10 Pakete in eine Benachrichtigung, für MOVA nur eines (9× langsameres Auslesen); das ist der erste Kandidat für den Schalter. Standardmäßig aus; die erste Verbindung nach dem Ausschalten läuft wieder mit 3f. Im Strap-Protokoll auf „-> notify_all(ff)“ achten und die Benachrichtigungsgrößen in der Rohaufzeichnung vergleichen.</string>
     <string name="data_sources_whoop_live_subtitle">Koppelt sich direkt über Bluetooth mit deinem Strap: keine WHOOP-App, keine Cloud. Der Strap kann seine Herzfrequenz außerdem als Standard-Bluetooth-Sensor senden.</string>
     <string name="data_sources_band_broadcast_description">Sendet die eigene Live-Herzfrequenz des Straps über Bluetooth für Garmin, Zwift oder Fitnessgeräte.</string>
     <string name="whoop4_direct_broadcast_explainer">Dein WHOOP 4.0 kann die Herzfrequenz direkt übertragen. Öffne Datenquellen und verwende „Herzfrequenz vom Band übertragen“ für Zwift, Peloton, Garmin oder Fitnessgeräte. Bei Bedarf kannst du alternativ „HF von diesem Telefon übertragen“ verwenden.</string>
@@ -2892,12 +2892,12 @@
     <string name="today_customize_live_session_availability">Erscheint heute, wenn Live Sessions in den Einstellungen aktiviert sind oder eine Session aktiv ist.</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Today nach Ihren Wünschen, Herzfrequenz für jede App und Italienisch</string>
     <string name="sleep_debt_from_whoop">Von WHOOP</string>
-    <string name="coupled_screen_classic_one_glance_read_mova_s">Ein klassischer Überblick über NOOPs eigene Werte auf einen Blick. Gleiche Daten, andere Perspektive.</string>
+    <string name="coupled_screen_classic_one_glance_read_mova_s">Ein klassischer Überblick über MOVAs eigene Werte auf einen Blick. Gleiche Daten, andere Perspektive.</string>
     <string name="workouts_screen_active_calories">Aktive Kalorien</string>
     <string name="workouts_screen_active_calorie_heatmap_last_13_weeks">Heatmap der aktiven Kalorien, letzte 13 Wochen</string>
     <string name="workouts_screen_add_workout">Workout hinzufügen</string>
     <string name="compare_screen_add_metric">Metrik hinzufügen</string>
-    <string name="smart_alarm_screen_armed_strap_itself_so_can_buzz">Bewaffnet auf dem gurt selbst, so dass es zu ihrer wachzeit summen kann, auch wenn ihr telefon schläft oder xnoopx geschlossen ist. Sendet den genauen Alarmbefehl, den die offizielle App sendet, bestätigtes Summen auf einem echten WHOOP 4.0 (Community-Wire-Capture + On-Device-Test, #535). Halte einen Backup-Alarm für alles, was du wirklich nicht verpassen kannst.</string>
+    <string name="smart_alarm_screen_armed_strap_itself_so_can_buzz">Bewaffnet auf dem gurt selbst, so dass es zu ihrer wachzeit summen kann, auch wenn ihr telefon schläft oder xmovax geschlossen ist. Sendet den genauen Alarmbefehl, den die offizielle App sendet, bestätigtes Summen auf einem echten WHOOP 4.0 (Community-Wire-Capture + On-Device-Test, #535). Halte einen Backup-Alarm für alles, was du wirklich nicht verpassen kannst.</string>
     <string name="health_screen_awaiting_strap">Warte auf Strap</string>
     <string name="live_workout_screen_below_zone_1">Unter Zone 1</string>
     <string name="settings_screen_browse_files">Dateien durchsuchen</string>
@@ -3057,4 +3057,17 @@
 
 
 
+    <string name="l10n_notifications_settings_screen_apps_on_this_phone_that_can_6b7ae956">Apps auf diesem Telefon, die Benachrichtigungen senden können. MOVA entdeckt sie, sobald sie dich benachrichtigen – wähle sie unten einzeln aus.</string>
+    <string name="l10n_notifications_settings_screen_search_apps_ca3ce8f3">Apps suchen</string>
+    <string name="l10n_notifications_settings_screen_scan_again_f6ab55dd">Erneut scannen</string>
+    <string name="l10n_notifications_settings_screen_no_apps_discovered_post_a_notification_0ca6e7bc">Noch keine Apps entdeckt. Sende eine Benachrichtigung von einer App und scanne erneut.</string>
+    <string name="l10n_notifications_settings_screen_also_buzz_for_apps_not_listed_e60214ec">Vibriert auch für Apps, die nicht oben aufgelistet sind. MOVA entdeckt Apps, sobald sie dich benachrichtigen – eine App, die nie in der Liste oben erschien, vibriert damit ebenfalls. Kann viel sein; Ruhezeiten und „Nur vibrieren, wenn getragen“ gelten weiterhin.</string>
+    <string name="l10n_notifications_settings_screen_notification_access_is_on_for_this_af3ffc72">Der Benachrichtigungszugriff ist für diese App aktiv. Alarme am Handgelenk können ankommen.</string>
+    <string name="l10n_notifications_settings_screen_notification_access_is_off_for_this_b27ba957">Der Benachrichtigungszugriff ist für diese App deaktiviert. Öffne die Einstellungen unten und aktiviere MOVA, sonst können keine Alarme am Handgelenk ankommen.</string>
+    <string name="l10n_notifications_settings_screen_when_all_other_apps_is_every_bf6e5671">Wenn Alle anderen Apps aktiviert ist, vibriert dein Handgelenk für jede App, also sind die einzelnen Schalter unten deaktiviert. Deaktiviere es, um Apps einzeln auszuwählen.</string>
+    <string name="l10n_notifications_settings_screen_other_apps_notifications_8bcd3596">Benachrichtigungen anderer Apps</string>
+    <string name="l10n_notifications_settings_screen_installed_apps_c21260b2">Installierte Apps</string>
+    <string name="l10n_notifications_settings_screen_app_notifications_00e65fd6">App-Benachrichtigungen</string>
+    <string name="l10n_notifications_settings_screen_choose_apps_72d037f2">Apps auswählen</string>
+    <string name="l10n_notifications_settings_screen_scanning_installed_04ab2344">Installierte Apps werden gescannt…</string>
 </resources>
