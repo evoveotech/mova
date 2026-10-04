@@ -12,13 +12,13 @@ import UniformTypeIdentifiers
 // sheet opened by hand.
 //
 // This exposes the SAME renderer to Shortcuts, so an automation can take the file and hand it to
-// whichever app the wearer already uses. MOVA gains no account, no credential and no network call:
+// whichever app the wearer already uses. NOOP gains no account, no credential and no network call:
 // the file leaves only when the wearer's own automation moves it, exactly like the share sheet.
 // Issue #2679 records why a direct Strava API client is a separate scope decision rather than this.
 //
 // It reads `RouteStore` (the UserDefaults side-store, since `WorkoutRow` has no route column on
 // Apple) rather than the database, so it needs no store handle and cannot contend with a running
-// sync. An App Intent declared in the app target runs in MOVA's own process, so the plain
+// sync. An App Intent declared in the app target runs in NOOP's own process, so the plain
 // `UserDefaults` suite `RouteStore` writes is readable here.
 
 /// Why an export can fail. Only one case: a route either carries the per-point measurements an
@@ -28,7 +28,7 @@ enum RouteExportIntentError: Swift.Error, CustomLocalizedStringResourceConvertib
     case noExportableRoute
 
     var localizedStringResource: LocalizedStringResource {
-        "MOVA has no recorded route with GPS measurements to export yet."
+        "NOOP has no recorded route with GPS measurements to export yet."
     }
 }
 
@@ -42,11 +42,9 @@ enum RouteExportFormatChoice: String, AppEnum, CaseIterable {
 
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Route Format")
 
-    // FIT carries a session summary that GPX has no element for, and the parts of it this path cannot
-    // supply are named here rather than left for a wearer to discover in Strava. See the `render` call.
     static var caseDisplayRepresentations: [RouteExportFormatChoice: DisplayRepresentation] = [
         .gpx: DisplayRepresentation(title: "GPX"),
-        .fit: DisplayRepresentation(title: "FIT", subtitle: "Route and GPS distance, without the heart-rate and calorie summary"),
+        .fit: DisplayRepresentation(title: "FIT"),
     ]
 
     var exporterFormat: RouteExporter.Format { self == .gpx ? .gpx : .fit }
@@ -76,14 +74,6 @@ struct ExportWorkoutRouteIntent: AppIntent {
             // than asking the wearer to pick GPX again.
             throw RouteExportIntentError.noExportableRoute
         }
-        // `energyKcal`, `avgHr` and `maxHr` are deliberately NOT passed, and GPX is unaffected either
-        // way: `buildGpx` takes none of them, so a GPX from here is byte-identical to the share sheet's.
-        // FIT does carry them as session fields, and the share sheet supplies them from the `WorkoutRow`.
-        // This path has no row, and copying them into `RouteStore` to get them would plant a second copy
-        // of a fact the database owns: the edit and merge paths re-store a route without touching them,
-        // and a later offload fills heart rate for a window after the route was saved. A stored snapshot
-        // would then disagree with the workout, which is the failure the project forbids outright. So the
-        // FIT written here is a route plus its GPS distance, and the format picker says so.
         let data = RouteExporter.render(
             format.exporterFormat,
             route: newest.points.map { RoutePoint(lat: $0.lat, lon: $0.lon) },
@@ -91,9 +81,9 @@ struct ExportWorkoutRouteIntent: AppIntent {
             endTs: newest.endTs,
             sport: newest.sport,
             distanceM: newest.distanceM)
-        // Named by the workout's start, matching the share sheet's `mova-route-<startTs>.<ext>` so the
+        // Named by the workout's start, matching the share sheet's `noop-route-<startTs>.<ext>` so the
         // same session exports to the same filename whichever path produced it.
-        let name = "mova-route-\(newest.startTs).\(format.rawValue)"
+        let name = "noop-route-\(newest.startTs).\(format.rawValue)"
         // `.data` rather than a guessed media type: GPX and FIT have no system `UTType`, and the
         // receiving app keys off the extension. Declaring something more specific would be asserting
         // a type the system does not actually know.
