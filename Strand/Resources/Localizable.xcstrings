@@ -11880,18 +11880,6 @@
             "state": "translated",
             "value": "%lld 天前"
           }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 天前"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 天前"
-          }
         }
       }
     },
