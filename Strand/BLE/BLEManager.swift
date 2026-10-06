@@ -6976,9 +6976,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
             return
         }
 
-        switch Whoop4BondAck.classify(didBond: didBond,
-                                      encryptedBond: state.encryptedBond,
-                                      samePeripheralAsBond: lastBondedPeripheralUUID == peripheral.identifier) {
+        switch Whoop4BondAck.classify(didBond: didBond, encryptedBond: state.encryptedBond) {
         case .firstBond:
             didBond = true
             state.bonded = true
