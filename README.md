@@ -86,7 +86,11 @@ Pre-built apps you can run right now:
 
 Prefer to build it yourself? See [`docs/BUILD.md`](docs/BUILD.md).
 
-Everything runs **offline by default** — nothing about you leaves the device unless you switch on a feature that sends it. MOVA makes only four kinds of network request, all described in [`docs/PRIVACY_SECURITY.md`](docs/PRIVACY_SECURITY.md): the optional **AI Coach** (off until you add your own API key), a once-a-day check for a newer release, which sends nothing about you and never installs anything, Android's default-off Experimental one-way **push** to an endpoint you own, and the opt-in **hosted sync** to MOVA's own backend (off until you create an account — TLS, per-user isolation, right-to-erasure; see [`docs/SYNC_PROTOCOL.md`](docs/SYNC_PROTOCOL.md)). Turn the check off in Settings → About and it makes no request at all. Without an account, MOVA still operates no server, account, or telemetry service on your behalf.
+Strap collection and analytics work **offline**. NOOP operates no server, account or telemetry service.
+The release check is **on by default** and sends no health data; turn off **Check automatically**
+in Settings → About to stop automatic checks. Optional features can send data when configured.
+See the canonical [network and privacy inventory](docs/PRIVACY_SECURITY.md#11-network-paths-canonical-inventory)
+for their defaults, destinations and payloads, including platform services such as Apple's route map.
 
 ---
 
@@ -536,11 +540,10 @@ to MOVA's own backend (accounts, TLS, per-user isolation, right-to-erasure — s
 [`docs/SYNC_PROTOCOL.md`](docs/SYNC_PROTOCOL.md)); details in
 [`docs/PRIVACY_SECURITY.md`](docs/PRIVACY_SECURITY.md).
 
-The app makes three kinds of network request unrelated to your sync account: the optional
-**AI Coach** (off until you add your own key), and a once-a-day read of the latest release number so a
-sideloaded install can tell you an update exists — on by default, switchable off in Settings → About,
-and it never installs anything. Both are detailed in
-[`docs/PRIVACY_SECURITY.md`](docs/PRIVACY_SECURITY.md).
+The [canonical network inventory](docs/PRIVACY_SECURITY.md#11-network-paths-canonical-inventory)
+explains what each feature sends and how to control it. The default-on release check sends no
+health data and never installs an update. AI requests can include health summaries with your
+consent; exports and platform services have their own boundaries.
 
 ---
 
