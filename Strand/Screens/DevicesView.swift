@@ -203,7 +203,7 @@ private struct DevicesContent: View {
                                      && DeviceFamily.isWhoop5Registry(model: device.model,
                                                                       brand: device.brand))
                         ? live.packSocPct : nil,
-                    // Firmware version for the ACTIVE strap. It's a STABLE property (MOVA can't change a
+                    // Firmware version for the ACTIVE strap. It's a STABLE property (NOOP can't change a
                     // strap's firmware), so prefer the live handshake value but fall back to the last-known
                     // persisted firmware (written on connect in FrameRouter) when the live value is momentarily
                     // nil — mid-handshake, or a connection that hasn't re-read GET_HELLO/REPORT_VERSION_INFO
