@@ -3658,7 +3658,7 @@ struct TodayView: View {
             // freezing). We don't silently swap in another day's curve here; the honest empty state is the
             // parity-matched fix. The wording lives in `hrEmptyTitle` / `hrEmptyDetail`, which say what was
             // found rather than why. Mirrors the Android HeartRateTrendCard empty branch.
-            VStack(alignment: .leading, spacing: MovaMetrics.gap) {
+            VStack(alignment: .leading, spacing: NoopMetrics.gap) {
                 SectionHeader("Heart Rate", overline: "\(selectedDayOverline)")
                 ChartCard(
                     title: "Beats per minute",
