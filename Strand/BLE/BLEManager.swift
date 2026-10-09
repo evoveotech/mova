@@ -4544,7 +4544,19 @@ public final class BLEManager: NSObject, ObservableObject {
     /// Clear the probe result (dialog dismissed).
     public func clearEcgProbe() { state.ecgProbe = nil }
 
+    /// `keepingEvidence` carries a capture's collected R17 lines, packet count and start time into the
+    /// STOP run that follows it, instead of clearing them with the steps.
+    ///
+    /// Without it the stop discards exactly what this probe exists to retain. The reading completes at
+    /// 38 to 39 s (#891) while the sheet still reads "waiting", so the natural next action is to stop a
+    /// session the user can tell has finished — and that wiped every candidate line, the terminal frame
+    /// among them. The 30 s window hid this by rendering the verdict before most people got there.
+    ///
+    /// The START TIME travels with the packets on purpose. The report states "packets seen in Ns", so
+    /// keeping a count from a 47 s capture under a 30 s stop window would attribute those packets to a
+    /// span that did not collect them.
     private func beginEcgProbeRun(clearingSteps: Bool,
+                                  keepingEvidence: Bool = false,
                                   window: TimeInterval = BLEManager.ecgProbeWindow) {
         if clearingSteps {
             ecgProbeSteps = []
@@ -4554,7 +4566,7 @@ public final class BLEManager: NSObject, ObservableObject {
             }
         }
         ecgProbeRunToken &+= 1
-        ecgProbeStartedAt = Date()
+        if !keepingEvidence { ecgProbeStartedAt = Date() }
         ecgProbeTerminalExtended = false
         ecgProbeTerminalLinesKept = 0
         ecgProbeDeadline = Date().addingTimeInterval(window)
