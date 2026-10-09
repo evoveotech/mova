@@ -1,8 +1,8 @@
-package com.mova.widget
+package com.noop.widget
 
-import com.mova.data.PairedDeviceRow
-import com.mova.data.WhoopDao
-import com.mova.data.WhoopRepository
+import com.noop.data.PairedDeviceRow
+import com.noop.data.WhoopDao
+import com.noop.data.WhoopRepository
 import java.io.File
 import java.lang.reflect.Proxy
 import java.time.ZoneId
@@ -140,7 +140,7 @@ class StressWidgetStoredGateTest {
 
     /**
      * Source tripwires for the two gates that cannot be reached from a JVM test: the worker's is behind
-     * a Context and a MovaApplication, the screen's is inside a Compose LaunchedEffect. Both compile
+     * a Context and a NoopApplication, the screen's is inside a Compose LaunchedEffect. Both compile
      * perfectly well with the narrow witness, which is how they came to disagree with the read.
      */
     @Test fun everyStressGateUsesTheUnionWitness() {
@@ -150,8 +150,8 @@ class StressWidgetStoredGateTest {
             ?: error("could not locate the repo root from ${userDir.absolutePath}")
         fun source(path: String) = File(root, path).readText()
 
-        val screen = source("android/app/src/main/java/com/mova/ui/StressScreen.kt")
-        val worker = source("android/app/src/main/java/com/mova/widget/StressWidgetRefresh.kt")
+        val screen = source("android/app/src/main/java/com/noop/ui/StressScreen.kt")
+        val worker = source("android/app/src/main/java/com/noop/widget/StressWidgetRefresh.kt")
 
         assertTrue(
             "the screen's periodic re-read gate must use the union witness",
@@ -162,8 +162,8 @@ class StressWidgetStoredGateTest {
             worker.contains("StressWidgetRefresh.storedFingerprint("),
         )
         for (path in listOf(
-            "android/app/src/main/java/com/mova/ui/StressScreen.kt",
-            "android/app/src/main/java/com/mova/widget/StressWidgetRefresh.kt",
+            "android/app/src/main/java/com/noop/ui/StressScreen.kt",
+            "android/app/src/main/java/com/noop/widget/StressWidgetRefresh.kt",
         )) {
             assertFalse(
                 "$path guards a union read, so it must not gate on hrFingerprintWindow",
