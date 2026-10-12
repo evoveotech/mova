@@ -77,8 +77,8 @@
           "th": {"stringUnit": {"state": "translated", "value": "หน้ากากประกาศอูรา ff (ทดลอง)"}}
         } },
         "Sends the official app’s SetNotification mask (1c 01 ff) instead of MOVA’s 3f at the next connect. The ring packs ~10 packets per notification for the official app and one for MOVA (9× slower drains); this is the first candidate switch. Off by default; the next connect after turning it off is back on 3f. Watch the strap log for “-> notify_all(ff)” and compare notification sizes in the raw capture.": { "localizations": {
-          "de": {"stringUnit": {"state": "translated", "value": "Sendet beim nächsten Verbinden die SetNotification-Maske der offiziellen App (1c 01 ff) statt NOOPs 3f. Der Ring packt für die offizielle App ~10 Pakete in eine Benachrichtigung, für MOVA nur eines (9× langsameres Auslesen); das ist der erste Kandidat für den Schalter. Standardmäßig aus; die erste Verbindung nach dem Ausschalten läuft wieder mit 3f. Im Strap-Protokoll auf „-> notify_all(ff)“ achten und die Benachrichtigungsgrößen in der Rohaufzeichnung vergleichen."}}, "es": {"stringUnit": {"state": "translated", "value": "Envía la máscara SetNotification de la aplicación oficial (1c 01 ff) en lugar del 3f de MOVA en la próxima conexión. El anillo agrupa ~10 paquetes por notificación para la aplicación oficial y uno para MOVA (descarga 9× más lenta); este es el primer interruptor candidato. Desactivado por defecto; la conexión siguiente a desactivarlo vuelve a 3f. Busca «-> notify_all(ff)» en el registro de la pulsera y compara los tamaños de notificación en la captura sin procesar."}}, "fr": {"stringUnit": {"state": "translated", "value": "Envoie le masque SetNotification de l’application officielle (1c 01 ff) au lieu du 3f de MOVA à la prochaine connexion. La bague regroupe ~10 paquets par notification pour l’application officielle et un seul pour MOVA (vidage 9× plus lent) ; c’est le premier commutateur candidat. Désactivé par défaut ; la connexion suivant la désactivation repasse en 3f. Surveillez « -> notify_all(ff) » dans le journal du bracelet et comparez la taille des notifications dans la capture brute."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Envia a máscara SetNotification da aplicação oficial (1c 01 ff) em vez do 3f do MOVA na próxima ligação. O anel agrupa ~10 pacotes por notificação para a aplicação oficial e um para o MOVA (descarga 9× mais lenta); este é o primeiro candidato a interruptor. Desligado por predefinição; a ligação seguinte após desligar volta a 3f. Procure «-> notify_all(ff)» no registo da pulseira e compare os tamanhos das notificações na captura em bruto."}}, "it": {"stringUnit": {"state": "translated", "value": "Alla prossima connessione invia la maschera SetNotification dell’app ufficiale (1c 01 ff) invece del 3f di MOVA. L’anello impacchetta ~10 pacchetti per notifica per l’app ufficiale e uno solo per MOVA (scarico 9× più lento); questo è il primo interruttore candidato. Disattivato per impostazione predefinita; la connessione successiva alla disattivazione torna a 3f. Cerca «-> notify_all(ff)» nel registro del cinturino e confronta le dimensioni delle notifiche nella cattura grezza."}}, "pl": {"stringUnit": {"state": "translated", "value": "Przy następnym połączeniu wysyła maskę SetNotification oficjalnej aplikacji (1c 01 ff) zamiast 3f używanego przez MOVA. Pierścień pakuje ~10 pakietów w jedno powiadomienie dla oficjalnej aplikacji, a dla MOVA tylko jeden (9× wolniejsze zrzuty); to pierwszy kandydat na przełącznik. Domyślnie wyłączone; pierwsze połączenie po wyłączeniu wraca do 3f. Szukaj „-> notify_all(ff)” w dzienniku opaski i porównaj rozmiary powiadomień w surowym przechwyceniu."}}, "ru": {"stringUnit": {"state": "translated", "value": "При следующем подключении отправляет маску SetNotification официального приложения (1c 01 ff) вместо 3f, которую использует MOVA. Для официального приложения кольцо упаковывает ~10 пакетов в одно уведомление, для MOVA — только один (выгрузка в 9× медленнее); это первый кандидат на переключатель. По умолчанию выключено; первое подключение после выключения снова использует 3f. Ищите «-> notify_all(ff)» в журнале браслета и сравните размеры уведомлений в сырой записи."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "下次连接时发送官方应用的 SetNotification 掩码（1c 01 ff），而不是 MOVA 的 3f。戒指为官方应用把约 10 个数据包打包进一条通知，为 MOVA 只发一个（读取慢 9 倍）；这是第一个候选开关。默认关闭；关闭后的下一次连接恢复为 3f。请在腕带日志中查看“-> notify_all(ff)”，并在原始捕获中比较通知大小。"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "下次連線時傳送官方應用程式的 SetNotification 遮罩（1c 01 ff），而非 MOVA 的 3f。戒指為官方應用程式把約 10 個封包打包進一則通知，為 MOVA 只送一個（讀取慢 9 倍）；這是第一個候選開關。預設關閉；關閉後的下一次連線恢復為 3f。請在腕帶記錄中查看「-> notify_all(ff)」，並在原始擷取中比較通知大小。"}},
-          "th": {"stringUnit": {"state": "translated", "value": "ส่งหน้ากากแจ้งการใช้งานอย่างเป็นทางการ (SetNotification mask) (1c 01 ff) แทน NOOP – s 3f ในการเชื่อมต่อครั้งต่อไป. แหวนบรรจุแพ็คเก็ตละ ~10 แพ็คเก็ตสำหรับการแจ้งการใช้งานอย่างเป็นทางการ และหนึ่งสำหรับ NOOP (9× ลดช้ากว่า); นี่คือสวิตช์ผู้สมัครคนแรก. ปิดโดยปรับปรุง; การเชื่อมต่อต่อไปหลังจากปิดมันจะกลับมาใน 3f. ดูบันทึกสายรัดสำหรับ  – -> notify_all(ff)  –  และเปรียบเทียบขนาดการแจ้งความหมายในภาพถ่ายสด"}}
+          "de": {"stringUnit": {"state": "translated", "value": "Sendet beim nächsten Verbinden die SetNotification-Maske der offiziellen App (1c 01 ff) statt MOVAs 3f. Der Ring packt für die offizielle App ~10 Pakete in eine Benachrichtigung, für MOVA nur eines (9× langsameres Auslesen); das ist der erste Kandidat für den Schalter. Standardmäßig aus; die erste Verbindung nach dem Ausschalten läuft wieder mit 3f. Im Strap-Protokoll auf „-> notify_all(ff)“ achten und die Benachrichtigungsgrößen in der Rohaufzeichnung vergleichen."}}, "es": {"stringUnit": {"state": "translated", "value": "Envía la máscara SetNotification de la aplicación oficial (1c 01 ff) en lugar del 3f de MOVA en la próxima conexión. El anillo agrupa ~10 paquetes por notificación para la aplicación oficial y uno para MOVA (descarga 9× más lenta); este es el primer interruptor candidato. Desactivado por defecto; la conexión siguiente a desactivarlo vuelve a 3f. Busca «-> notify_all(ff)» en el registro de la pulsera y compara los tamaños de notificación en la captura sin procesar."}}, "fr": {"stringUnit": {"state": "translated", "value": "Envoie le masque SetNotification de l’application officielle (1c 01 ff) au lieu du 3f de MOVA à la prochaine connexion. La bague regroupe ~10 paquets par notification pour l’application officielle et un seul pour MOVA (vidage 9× plus lent) ; c’est le premier commutateur candidat. Désactivé par défaut ; la connexion suivant la désactivation repasse en 3f. Surveillez « -> notify_all(ff) » dans le journal du bracelet et comparez la taille des notifications dans la capture brute."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Envia a máscara SetNotification da aplicação oficial (1c 01 ff) em vez do 3f do MOVA na próxima ligação. O anel agrupa ~10 pacotes por notificação para a aplicação oficial e um para o MOVA (descarga 9× mais lenta); este é o primeiro candidato a interruptor. Desligado por predefinição; a ligação seguinte após desligar volta a 3f. Procure «-> notify_all(ff)» no registo da pulseira e compare os tamanhos das notificações na captura em bruto."}}, "it": {"stringUnit": {"state": "translated", "value": "Alla prossima connessione invia la maschera SetNotification dell’app ufficiale (1c 01 ff) invece del 3f di MOVA. L’anello impacchetta ~10 pacchetti per notifica per l’app ufficiale e uno solo per MOVA (scarico 9× più lento); questo è il primo interruttore candidato. Disattivato per impostazione predefinita; la connessione successiva alla disattivazione torna a 3f. Cerca «-> notify_all(ff)» nel registro del cinturino e confronta le dimensioni delle notifiche nella cattura grezza."}}, "pl": {"stringUnit": {"state": "translated", "value": "Przy następnym połączeniu wysyła maskę SetNotification oficjalnej aplikacji (1c 01 ff) zamiast 3f używanego przez MOVA. Pierścień pakuje ~10 pakietów w jedno powiadomienie dla oficjalnej aplikacji, a dla MOVA tylko jeden (9× wolniejsze zrzuty); to pierwszy kandydat na przełącznik. Domyślnie wyłączone; pierwsze połączenie po wyłączeniu wraca do 3f. Szukaj „-> notify_all(ff)” w dzienniku opaski i porównaj rozmiary powiadomień w surowym przechwyceniu."}}, "ru": {"stringUnit": {"state": "translated", "value": "При следующем подключении отправляет маску SetNotification официального приложения (1c 01 ff) вместо 3f, которую использует MOVA. Для официального приложения кольцо упаковывает ~10 пакетов в одно уведомление, для MOVA — только один (выгрузка в 9× медленнее); это первый кандидат на переключатель. По умолчанию выключено; первое подключение после выключения снова использует 3f. Ищите «-> notify_all(ff)» в журнале браслета и сравните размеры уведомлений в сырой записи."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "下次连接时发送官方应用的 SetNotification 掩码（1c 01 ff），而不是 MOVA 的 3f。戒指为官方应用把约 10 个数据包打包进一条通知，为 MOVA 只发一个（读取慢 9 倍）；这是第一个候选开关。默认关闭；关闭后的下一次连接恢复为 3f。请在腕带日志中查看“-> notify_all(ff)”，并在原始捕获中比较通知大小。"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "下次連線時傳送官方應用程式的 SetNotification 遮罩（1c 01 ff），而非 MOVA 的 3f。戒指為官方應用程式把約 10 個封包打包進一則通知，為 MOVA 只送一個（讀取慢 9 倍）；這是第一個候選開關。預設關閉；關閉後的下一次連線恢復為 3f。請在腕帶記錄中查看「-> notify_all(ff)」，並在原始擷取中比較通知大小。"}},
+          "th": {"stringUnit": {"state": "translated", "value": "ส่งหน้ากากแจ้งการใช้งานอย่างเป็นทางการ (SetNotification mask) (1c 01 ff) แทน MOVA s 3f ในการเชื่อมต่อครั้งต่อไป. แหวนบรรจุแพ็คเก็ตละ ~10 แพ็คเก็ตสำหรับการแจ้งการใช้งานอย่างเป็นทางการ และหนึ่งสำหรับ NOOP (9× ลดช้ากว่า); นี่คือสวิตช์ผู้สมัครคนแรก. ปิดโดยปรับปรุง; การเชื่อมต่อต่อไปหลังจากปิดมันจะกลับมาใน 3f. ดูบันทึกสายรัดสำหรับ  – -> notify_all(ff)  –  และเปรียบเทียบขนาดการแจ้งความหมายในภาพถ่ายสด"}}
         } },
         "Over-reports R-R, so no value is shown": { "localizations": {
           "de": {"stringUnit": {"state": "translated", "value": "Meldet zu viele RR-Intervalle, daher kein Wert"}}, "es": {"stringUnit": {"state": "translated", "value": "Cuenta de más los intervalos R-R, por eso no se muestra"}}, "fr": {"stringUnit": {"state": "translated", "value": "Surestime les intervalles R-R, donc aucune valeur"}}, "it": {"stringUnit": {"state": "translated", "value": "Conta troppi intervalli R-R, quindi nessun valore"}}, "pl": {"stringUnit": {"state": "translated", "value": "Zawyża liczbę interwałów R-R, więc nie pokazujemy wartości"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Conta intervalos R-R a mais, por isso não há valor"}}, "ru": {"stringUnit": {"state": "translated", "value": "Завышает число интервалов R-R, поэтому значение не показано"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "R-R 间期计数偏多，因此不显示数值"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "R-R 間期計數偏多，因此不顯示數值"}},
@@ -8395,7 +8395,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ · algumas séries esparsas alargadas"
+            "value": "%@ · algumas séries escassas alargadas"
           }
         },
         "ru": {
@@ -13378,7 +13378,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld dias · %2$@ · algumas séries esparsas alargadas"
+            "value": "%1$lld dias · %2$@ · algumas séries escassas alargadas"
           }
         },
         "ru": {
@@ -16401,7 +16401,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld leituras · esparsas, ampliadas para %2$@"
+            "value": "%1$lld leituras · escassas, ampliadas para %2$@"
           }
         },
         "ru": {
@@ -17201,7 +17201,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld sessões · esparsas, ampliadas para %2$@"
+            "value": "%1$lld sessões · escassas, ampliadas para %2$@"
           }
         },
         "ru": {
@@ -20567,7 +20567,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 dia · %@ · algumas séries esparsas ampliadas"
+            "value": "1 dia · %@ · algumas séries escassas ampliadas"
           }
         },
         "ru": {
@@ -31676,7 +31676,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adicionar cochilo"
+            "value": "Adicionar sesta"
           }
         },
         "ru": {
@@ -35797,7 +35797,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Armado na própria pega, para que possa vibrar na hora de acordar, mesmo que o telefone esteja em modo de espera ou o MOVA esteja fechado. Envia o comando de alarme exato que a aplicação oficial envia, zumbido confirmado num WHOOP 4.0 real (captura de fio da comunidade + teste no dispositivo, #535). Mantenha um alarme de reserva para qualquer coisa que não possa realmente perder."
+            "value": "Armado na própria bracelete, para que possa vibrar na hora de acordar, mesmo que o telefone esteja em modo de espera ou o MOVA esteja fechado. Envia o comando de alarme exato que a aplicação oficial envia, zumbido confirmado num WHOOP 4.0 real (captura de fio da comunidade + teste no dispositivo, #535). Mantenha um alarme de reserva para qualquer coisa que não possa realmente perder."
           }
         },
         "pl": {
@@ -35856,7 +35856,25 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O alarme foi armado na pulseira com um comando experimental 5/MG. Foram comunicados despertares pela pulseira em 5.0 e MG, mas não são garantidos. Mantém um alarme de reserva para tudo o que não podes perder."
+            "value": "Armado na própria bracelete, para que possa vibrar na hora de acordar, mesmo que o telefone esteja em modo de espera ou o MOVA esteja fechado. Enviámos o mesmo comando de alarme que a aplicação oficial envia, mas um despertar acionado por bracelete ainda não foi confirmado da nossa parte, por isso, mantenha um alarme de reserva por enquanto."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Активируется прямо на браслете, поэтому он может завибрировать в момент пробуждения, даже если ваш телефон спит или MOVA закрыт. Мы отправляем ту же команду будильника, что и официальное приложение, но пробуждение через браслет пока не подтверждено с нашей стороны, поэтому пока держите резервный будильник."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在手环本身上设定，因此即使你的手机处于睡眠状态或 MOVA 已关闭，它也能在你的起床时间震动。我们发送的是与官方应用相同的闹钟指令，但由手环驱动的唤醒尚未在我们这边得到确认，因此目前请保留一个备用闹钟。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在手環本身上設定，因此即使你的手機處於睡眠狀態或 MOVA 已關閉，它也能在你的起床時間震動。我們發送的是與官方應用程式相同的鬧鐘指令，但由手環驅動的喚醒尚未在我們這邊得到確認，因此目前請保留一個備用鬧鐘。"
           }
         },
         "pl": {
@@ -35915,7 +35933,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arma a pega para vibrar na hora de acordar, mesmo que o MOVA esteja fechado. Envia o comando de alarme exato que a aplicação oficial envia, zumbido confirmado num WHOOP 4.0 real (captura de fio da comunidade + teste no dispositivo, #535). Mantenha um alarme de reserva para qualquer coisa que não possa realmente perder."
+            "value": "Arma a bracelete para vibrar na hora de acordar, mesmo que o MOVA esteja fechado. Envia o comando de alarme exato que a aplicação oficial envia, zumbido confirmado num WHOOP 4.0 real (captura de fio da comunidade + teste no dispositivo, #535). Mantenha um alarme de reserva para qualquer coisa que não possa realmente perder."
           }
         },
         "pl": {
@@ -35973,7 +35991,25 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Armado na própria pega, para que possa vibrar na hora de acordar, mesmo que o telefone esteja em modo de espera ou o MOVA esteja fechado. Envia o comando de alarme exato que a aplicação oficial envia, zumbido confirmado num WHOOP 4.0 real (captura de fio da comunidade + teste no dispositivo, #535). Mantenha um alarme de reserva para qualquer coisa que não possa realmente perder."
+            "value": "Arma a bracelete para vibrar na hora de acordar, mesmo que o MOVA esteja fechado. Ainda experimental no WHOOP 4.0, por isso mantenha um alarme de reserva até confirmar que o acorda."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Активирует вибрацию браслета в момент пробуждения, даже если MOVA закрыт. На WHOOP 4.0 это всё ещё экспериментальная функция, поэтому держите резервный будильник, пока не убедитесь, что она вас будит."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设定手环在你的起床时间震动，即使 MOVA 已关闭。在 WHOOP 4.0 上仍属实验性，因此在你确认它能叫醒你之前，请保留一个备用闹钟。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定手環在你的起床時間震動，即使 MOVA 已關閉。在 WHOOP 4.0 上仍屬實驗性，因此在你確認它能叫醒你之前，請保留一個備用鬧鐘。"
           }
         },
         "pl": {
@@ -37848,7 +37884,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Detecção automática de treinos"
+            "value": "Deteção automática de treinos"
           }
         },
         "ru": {
@@ -39637,6 +39673,64 @@
         "th": {"stringUnit": {"state": "translated", "value": "BPM"}}
       }
     },
+    "Band Sleep State": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlafstatus des Bands"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estado de sueño de la pulsera"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "État de sommeil du bracelet"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stato del sonno della fascia"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stan snu opaski"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estado de sono da bracelete"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Состояние сна по браслету"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手环端睡眠状态"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手環端睡眠狀態"
+          }
+        }
+      }
+    },
     "Back": {
       "localizations": {
         "de": {
@@ -40268,7 +40362,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cópia de segurança exportado"
+            "value": "Cópia de segurança exportada"
           }
         },
         "ru": {
@@ -40327,7 +40421,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Falha no cópia de segurança - selecione novamente a pasta e tente novamente."
+            "value": "Falha na cópia de segurança - selecione novamente a pasta e tente novamente."
           }
         },
         "ru": {
@@ -40386,7 +40480,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Falha no cópia de segurança: %@"
+            "value": "Falha na cópia de segurança: %@"
           }
         },
         "ru": {
@@ -40504,7 +40598,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cópia de segurança importado"
+            "value": "Cópia de segurança importada"
           }
         },
         "ru": {
@@ -45462,7 +45556,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pega de transmissão HR (Garmin/ANT)"
+            "value": "Bracelete de transmissão HR (Garmin/ANT)"
           }
         },
         "pl": {
@@ -45922,7 +46016,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "A construir a partir da tua pega"
+            "value": "A construir a partir da tua bracelete"
           }
         },
         "ru": {
@@ -53312,7 +53406,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escolha um cópia de segurança"
+            "value": "Escolha uma cópia de segurança"
           }
         },
         "ru": {
@@ -55366,7 +55460,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El coach usa tu propia clave de API. Elige un proveedor, pega una clave y selecciona un modelo. Tu clave se guarda de forma segura en el Llavero y nunca sale de %@ salvo en la solicitud que tú haces."
+            "value": "El coach usa tu propia clave de API. Elige un proveedor, bracelete una clave y selecciona un modelo. Tu clave se guarda de forma segura en el Llavero y nunca sale de %@ salvo en la solicitud que tú haces."
           }
         },
         "fr": {
@@ -55432,7 +55526,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El Entrenador usa tu propia clave de API. Elige un proveedor, pega una clave y elige un modelo. Tu clave se almacena de forma segura en el Llavero de macOS y nunca sale de tu Mac salvo como la solicitud que tú haces."
+            "value": "El Entrenador usa tu propia clave de API. Elige un proveedor, bracelete una clave y elige un modelo. Tu clave se almacena de forma segura en el Llavero de macOS y nunca sale de tu Mac salvo como la solicitud que tú haces."
           }
         },
         "fr": {
@@ -57162,7 +57256,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ligue a pega para tinais de zumbido"
+            "value": "Ligue a bracelete para sinais de vibração"
           }
         },
         "ru": {
@@ -57700,7 +57794,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ligue a tua pega para o taco de feltro. A varredura acompanha-o com um zumbido na inspiração e dois na expiração."
+            "value": "Ligue a tua bracelete para o sinal tátil. A varredura acompanha-o com um zumbido na inspiração e dois na expiração."
           }
         },
         "ru": {
@@ -60805,7 +60899,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível restaurar este cópia de segurança."
+            "value": "Não foi possível restaurar esta cópia de segurança."
           }
         },
         "ru": {
@@ -60864,7 +60958,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível fazer o cópia de segurança em segurança agora. As alterações recentes ainda estão no registo de gravação antecipada."
+            "value": "Não foi possível fazer a cópia de segurança em segurança agora. As alterações recentes ainda estão no registo de gravação antecipada."
           }
         },
         "ru": {
@@ -63201,7 +63295,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cópia de segurança automático diário"
+            "value": "Cópia de segurança automática diária"
           }
         },
         "ru": {
@@ -68426,7 +68520,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toque duas vezes na pega para desencadear uma ação em %@. (A bracelete expõe um único gesto de duplo toque.)"
+            "value": "Toque duas vezes na bracelete para desencadear uma ação em %@. (A bracelete expõe um único gesto de duplo toque.)"
           }
         },
         "ru": {
@@ -89063,7 +89157,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "So liest du das: HRV, Ruhe-HF, Schlafdauer, Atemfrequenz und Hauttemperatur werden vom Strap gemessen (Hauttemperatur wird als Abweichung von deiner eigenen Basislinie angezeigt). Workouts ist die Zahl der Aktivitäten, die du erfasst hast oder die erkannt wurden. Erholung, Belastung und Stress sind NOOPs eigene Werte auf dem Gerät, keine klinischen Messungen: Erholung ist ein täglicher Bereitschafts-Kompositwert (HRV, Ruhe-HF, Schlaf und Hauttemperatur-Trend), Belastung ist die aus der Herzfrequenz abgeleitete kardiovaskuläre Last, und Stress ist ein 0–3-Index der autonomen Belastung aus Ruhe-HF und HRV."
+            "value": "So liest du das: HRV, Ruhe-HF, Schlafdauer, Atemfrequenz und Hauttemperatur werden vom Strap gemessen (Hauttemperatur wird als Abweichung von deiner eigenen Basislinie angezeigt). Workouts ist die Zahl der Aktivitäten, die du erfasst hast oder die erkannt wurden. Erholung, Belastung und Stress sind MOVAs eigene Werte auf dem Gerät, keine klinischen Messungen: Erholung ist ein täglicher Bereitschafts-Kompositwert (HRV, Ruhe-HF, Schlaf und Hauttemperatur-Trend), Belastung ist die aus der Herzfrequenz abgeleitete kardiovaskuläre Last, und Stress ist ein 0–3-Index der autonomen Belastung aus Ruhe-HF und HRV."
           }
         },
         "es": {
@@ -92470,7 +92564,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "A importação substitui tudo o que está atualmente em %@. Os teus dados antigos são mantidos num ficheiro secundário, apenas para garantir. O MOVA precisa de ser reiniciado para que uma importação entre em vigor. O Export CSV grava um zip em formato WHOOP dos teus dias, sono, treinos e diário que reimporta para MOVA no Mac, iPhone ou Android. As linhas computadas no dispositivo são marcadas como APPROXIMATE na coluna Origem; o cópia de segurança completo permanece no caminho de restauro sem perdas."
+            "value": "A importação substitui tudo o que está atualmente em %@. Os teus dados antigos são mantidos num ficheiro secundário, apenas para garantir. O MOVA precisa de ser reiniciado para que uma importação entre em vigor. O Export CSV grava um zip em formato WHOOP dos teus dias, sono, treinos e diário que reimporta para MOVA no Mac, iPhone ou Android. As linhas computadas no dispositivo são marcadas como APPROXIMATE na coluna Origem; a cópia de segurança completa permanece no caminho de restauro sem perdas."
           }
         },
         "ru": {
@@ -96899,7 +96993,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Último cópia de segurança: %@"
+            "value": "Última cópia de segurança: %@"
           }
         },
         "ru": {
@@ -97200,7 +97294,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ontem à noite, %@. A noite de hoje chega depois de ter dormido com a pega."
+            "value": "Ontem à noite, %@. A noite de hoje chega depois de ter dormido com a bracelete."
           }
         },
         "ru": {
@@ -100328,7 +100422,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O RH em direto funciona. Liberte a pega para desbloquear o buzz, os alarmes e a sincronização"
+            "value": "O RH em direto funciona. Liberte a bracelete para desbloquear o buzz, os alarmes e a sincronização"
           }
         },
         "ru": {
@@ -101716,7 +101810,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bloquear o Mac quando eu tirar a pega"
+            "value": "Bloquear o Mac quando eu tirar a bracelete"
           }
         },
         "ru": {
@@ -102843,7 +102937,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Registado como um cochilo. Errado? Toque em Editar para ajustar os teus horários de deitar e acordar."
+            "value": "Registado como uma sesta. Errado? Toque em Editar para ajustar os teus horários de deitar e acordar."
           }
         },
         "ru": {
@@ -107804,7 +107898,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mín–máx normalizado · série esparsa alargada para além de %1$@ · %2$@"
+            "value": "Mín–máx normalizado · série escassa alargada para além de %1$@ · %2$@"
           }
         },
         "ru": {
@@ -109172,7 +109266,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mova todos os teus dados MOVA para outra máquina. A exportação guarda tudo (histórico, sono, treinos, definições) num único ficheiro que pode copiar; import substitui os dados de %@ por um cópia de segurança."
+            "value": "Mova todos os teus dados MOVA para outra máquina. A exportação guarda tudo (histórico, sono, treinos, definições) num único ficheiro que pode copiar; import substitui os dados de %@ por uma cópia de segurança."
           }
         },
         "ru": {
@@ -109238,7 +109332,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mova todos os teus dados MOVA para outra máquina. A exportação guarda tudo, histórico, sono, treinos, definições, num único ficheiro que pode copiar; a importação substitui os dados deste Mac por um cópia de segurança."
+            "value": "Mova todos os teus dados MOVA para outra máquina. A exportação guarda tudo, histórico, sono, treinos, definições, num único ficheiro que pode copiar; a importação substitui os dados deste Mac por uma cópia de segurança."
           }
         },
         "ru": {
@@ -113514,7 +113608,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cochilo(s)"
+            "value": "Sesta(s)"
           }
         },
         "ru": {
@@ -113573,7 +113667,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cochilos"
+            "value": "Sestas"
           }
         },
         "ru": {
@@ -113992,7 +114086,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Precisa da pega. Não há dados para hoje. A tua bracelete foi usada e ligada durante a noite?"
+            "value": "Precisa da bracelete. Não há dados para hoje. A tua bracelete foi usada e ligada durante a noite?"
           }
         },
         "ru": {
@@ -115538,7 +115632,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nenhum cópia de segurança ainda."
+            "value": "Nenhuma cópia de segurança ainda."
           }
         },
         "ru": {
@@ -115597,7 +115691,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nenhum cópia de segurança encontrado"
+            "value": "Nenhuma cópia de segurança encontrada"
           }
         },
         "ru": {
@@ -117385,7 +117479,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nenhum cochilo registado neste dia."
+            "value": "Nenhuma sesta registada neste dia."
           }
         },
         "ru": {
@@ -117627,7 +117721,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ainda não há noites com dados de sono. O teu livro-razão é preenchido à medida que usa a pega para dormir."
+            "value": "Ainda não há noites com dados de sono. O teu registo é preenchido à medida que usa a bracelete para dormir."
           }
         },
         "ru": {
@@ -118689,7 +118783,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nenhuma pega conectada. Coloque o teu WHOOP por perto e toque em Digitalizar novamente para emparelhar."
+            "value": "Nenhuma bracelete conectada. Coloque o teu WHOOP por perto e toque em Digitalizar novamente para emparelhar."
           }
         },
         "ru": {
@@ -120132,7 +120226,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não há dados suficientes de batida limpa para travar o ritmo hoje. Tente novamente descansado, sentado imóvel com a pega bem ajustada. Para já, vamos definir um ritmo de 5,5 br/min (coerência)."
+            "value": "Não há dados suficientes de batida limpa para travar o ritmo hoje. Tente novamente descansado, sentado imóvel com a bracelete bem ajustada. Para já, vamos definir um ritmo de 5,5 br/min (coerência)."
           }
         },
         "ru": {
@@ -123757,7 +123851,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Os cópia de seguranças mais antigos para além deste número são removidos, os mais antigos em primeiro lugar (≈ este número de dias). Se os dados estiverem corrompidos, restaure os mais recentes."
+            "value": "As cópias de segurança mais antigas para além deste número são removidas, as mais antigas em primeiro lugar (≈ este número de dias). Se os dados estiverem corrompidos, restaure os mais recentes."
           }
         },
         "pl": {
@@ -125316,7 +125410,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abra o Cópia de segurança e sincronização numa pasta"
+            "value": "Abra a Cópia de segurança e sincronização numa pasta"
           }
         },
         "ru": {
@@ -129116,7 +129210,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pega tu clave de API de %@"
+            "value": "Bracelete tu clave de API de %@"
           }
         },
         "fr": {
@@ -130704,7 +130798,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escolha quando o cochilo começou e terminou. O MOVA organiza-o a partir dos teus dados como uma sessão própria, separada da noite de sono."
+            "value": "Escolha quando a sesta começou e terminou. O MOVA organiza-a a partir dos teus dados como uma sessão própria, separada da noite de sono."
           }
         },
         "ru": {
@@ -133513,7 +133607,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Coloque a pega primeiro. O fluxo profundo ocorre apenas no pulso."
+            "value": "Coloque a bracelete primeiro. O fluxo profundo ocorre apenas no pulso."
           }
         },
         "ru": {
@@ -136507,7 +136601,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lies deine Herzfrequenz, HRV, deinen Blutsauerstoff, deine Atemfrequenz, deinen Schlaf, deine Schritte und Energie direkt aus Apple Health und schreibe NOOPs strap-basierte Metriken zurück. Alles bleibt auf %@."
+            "value": "Lies deine Herzfrequenz, HRV, deinen Blutsauerstoff, deine Atemfrequenz, deinen Schlaf, deine Schritte und Energie direkt aus Apple Health und schreibe MOVAs strap-basierte Metriken zurück. Alles bleibt auf %@."
           }
         },
         "es": {
@@ -140033,7 +140127,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "A recuperação, pontuação de carga do MOVA, é liderada pela variabilidade da frequência cardíaca medida em relação à sua linha de base pessoal. Uma bracelete torácica transmite dados de batimento a batimento de forma densa durante toda a noite, para que possa aprender esta linha de base rapidamente. Em vez disso, um Apple Watch faz uma amostragem da VFC, uma mão cheia de leituras durante o dia e durante a noite, pelo que o sinal é real, mas mais esparso."
+            "value": "A recuperação, pontuação de carga do MOVA, é liderada pela variabilidade da frequência cardíaca medida em relação à sua linha de base pessoal. Uma bracelete torácica transmite dados de batimento a batimento de forma densa durante toda a noite, para que possa aprender esta linha de base rapidamente. Em vez disso, um Apple Watch faz uma amostragem da VFC, uma mão cheia de leituras durante o dia e durante a noite, pelo que o sinal é real, mas mais escasso."
           }
         },
         "ru": {
@@ -140877,7 +140971,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descansoante"
+            "value": "Restante"
           }
         },
         "ru": {
@@ -142169,7 +142263,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Substitua todos os dados atuais pelo cópia de segurança %@? Isto não pode ser desfeito."
+            "value": "Substitua todos os dados atuais pela cópia de segurança %@? Isto não pode ser desfeito."
           }
         },
         "ru": {
@@ -142228,7 +142322,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Substituir todos os dados atuais pelo cópia de segurança de %@? Isto não pode ser desfeito."
+            "value": "Substituir todos os dados atuais pela cópia de segurança de %@? Isto não pode ser desfeito."
           }
         },
         "ru": {
@@ -142346,7 +142440,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Substitua os dados deste dispositivo por um dos cópia de seguranças da tua pasta. Isto substitui os dados atuais, por isso faça uma cópia de segurança primeiro se não tiver a certeza."
+            "value": "Substitua os dados deste dispositivo por uma das cópias de segurança da tua pasta. Isto substitui os dados atuais, por isso faça uma cópia de segurança primeiro se não tiver a certeza."
           }
         },
         "ru": {
@@ -145063,7 +145157,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descansoaurador"
+            "value": "Restaurador"
           }
         },
         "ru": {
@@ -145122,7 +145216,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sono Descansoaurador"
+            "value": "Sono Restaurador"
           }
         },
         "ru": {
@@ -145181,7 +145275,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descansoaurar"
+            "value": "Restaurar"
           }
         },
         "ru": {
@@ -145240,7 +145334,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descansoaurar cópia de segurança %@"
+            "value": "Restaurar cópia de segurança %@"
           }
         },
         "ru": {
@@ -145299,7 +145393,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descansoaurar cópia de segurança de %@"
+            "value": "Restaurar cópia de segurança de %@"
           }
         },
         "ru": {
@@ -145358,7 +145452,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descansoaurar a partir de um cópia de segurança…"
+            "value": "Restaurar a partir de uma cópia de segurança…"
           }
         },
         "ru": {
@@ -145476,7 +145570,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descansoaurar este cópia de segurança?"
+            "value": "Restaurar esta cópia de segurança?"
           }
         },
         "ru": {
@@ -145535,7 +145629,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descansoaurar para hoje"
+            "value": "Restaurar para hoje"
           }
         },
         "ru": {
@@ -145594,7 +145688,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descansoaurado"
+            "value": "Restaurado"
           }
         },
         "ru": {
@@ -147282,7 +147376,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Executa o fluxo contínuo de HRV apenas durante a janela de horário de silêncio (22h00 às 07h00 por defeito), reduzindo aproximadamente para metade o custo da bateria. As leituras de stress diurno serão mais esparsas. Nota: a captura contínua de VFC em segundo plano (incluindo sestas diurnas) é colocada em pausa fora desta janela. Para leituras diurnas de VFC a pedido (incluindo sestas), utilize o botão \"Fazer uma leitura de VFC\" no ecrã Em direto."
+            "value": "Executa o fluxo contínuo de HRV apenas durante a janela de horário de silêncio (22h00 às 07h00 por defeito), reduzindo aproximadamente para metade o custo da bateria. As leituras de stress diurno serão mais escassas. Nota: a captura contínua de VFC em segundo plano (incluindo sestas diurnas) é colocada em pausa fora desta janela. Para leituras diurnas de VFC a pedido (incluindo sestas), utilize o botão \"Fazer uma leitura de VFC\" no ecrã Em direto."
           }
         },
         "pl": {
@@ -147341,7 +147435,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Executa o stream apenas durante o horário de silêncio (das 22h às 7h por defeito), reduzindo aproximadamente para metade o custo da bateria. As leituras do Stress Diurno serão mais esparsas, uma vez que o Stress lê esta transmissão em direto."
+            "value": "Executa o stream apenas durante o horário de silêncio (das 22h às 7h por defeito), reduzindo aproximadamente para metade o custo da bateria. As leituras do Stress Diurno serão mais escassas, uma vez que o Stress lê esta transmissão em direto."
           }
         },
         "ru": {
@@ -149076,7 +149170,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guarde um cópia de segurança completo numa pasta à sua escolha - aponte-o para o Google Drive, iCloud ou Dropbox para tincronização fora do dispositivo."
+            "value": "Guarde uma cópia de segurança completa numa pasta à sua escolha - aponte-a para o Google Drive, iCloud ou Dropbox para sincronização fora do dispositivo."
           }
         },
         "ru": {
@@ -149554,7 +149648,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardei um cópia de segurança na tua pasta."
+            "value": "Guardei uma cópia de segurança na tua pasta."
           }
         },
         "ru": {
@@ -157309,7 +157403,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Livro-razão da dívida do sono"
+            "value": "Registo da dívida de sono"
           }
         },
         "ru": {
@@ -158684,7 +158778,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esparso, ampliado para leituras %1$@ · %2$lld"
+            "value": "Escassas, ampliadas para %1$@ · %2$lld leituras"
           }
         },
         "ru": {
@@ -163241,7 +163335,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pega conectada"
+            "value": "Bracelete conectada"
           }
         },
         "ru": {
@@ -169868,7 +169962,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esse ficheiro não é um cópia de segurança MOVA. Não se parece com uma base de dados SQLite."
+            "value": "Esse ficheiro não é uma cópia de segurança MOVA. Não se parece com uma base de dados SQLite."
           }
         },
         "ru": {
@@ -171946,7 +172040,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O despertador acima vibra no teu pulso a partir do firmware da própria bracelete. Não pode fazer soar um alarme alto. Também agendamos uma notificação de cópia de segurança no horário de ativação, mas uma aplicação transferida por sideload não pode soar uma ativação garantida neste dispositivo (que precisa de uma permissão de alerta crítico que esta compilação não tem), pelo que o modo Foco ou silencioso ainda pode silenciá-lo. Mantenha o alarme de relógio integrado do teu telemóvel como o teu verdadeiro cópia de segurança. O smart wake baseado no telefone do MOVA (deteção de sono leve) está disponível na aplicação Android."
+            "value": "O despertador acima vibra no teu pulso a partir do firmware da própria bracelete. Não pode fazer soar um alarme alto. Também agendamos uma notificação de cópia de segurança no horário de ativação, mas uma aplicação transferida por sideload não pode soar uma ativação garantida neste dispositivo (que precisa de uma permissão de alerta crítico que esta compilação não tem), pelo que o modo Foco ou silencioso ainda pode silenciá-lo. Mantenha o alarme de relógio integrado do teu telemóvel como a tua verdadeira cópia de segurança. O smart wake baseado no telefone do MOVA (deteção de sono leve) está disponível na aplicação Android."
           }
         },
         "ru": {
@@ -172064,7 +172158,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ainda não existem cópia de seguranças MOVA na tua pasta. Utilize Faça cópia de segurança agora primeiro."
+            "value": "Ainda não existem cópias de segurança MOVA na tua pasta. Utilize Faça cópia de segurança agora primeiro."
           }
         },
         "ru": {
@@ -173998,7 +174092,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este não é um cópia de segurança MOVA desta aplicação. Falta a contabilidade de migração que um cópia de segurança MOVA carrega (parece um cópia de segurança do Android ou a base de dados de outra aplicação) e restaurá-lo deixaria a tua loja paralisada. Para mover o teu histórico entre plataformas, exporte o CSV no formato WHOOP no outro dispositivo (Definições → Exportar dados) e importe-o para aqui ou importe a tua exportação original do WHOOP/Apple Health."
+            "value": "Esta não é uma cópia de segurança MOVA desta aplicação. Falta a contabilidade de migração que uma cópia de segurança MOVA carrega (parece uma cópia de segurança do Android ou a base de dados de outra aplicação) e restaurá-la deixaria a tua loja paralisada. Para mover o teu histórico entre plataformas, exporte o CSV no formato WHOOP no outro dispositivo (Definições → Exportar dados) e importe-o para aqui ou importe a tua exportação original do WHOOP/Apple Health."
           }
         },
         "ru": {
@@ -175891,7 +175985,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dica: escolha uma pasta no iCloud Drive e os teus cópia de seguranças serão sincronizados com todos os teus dispositivos Apple automaticamente, sem necessidade de configuração de conta."
+            "value": "Dica: escolha uma pasta no iCloud Drive e as tuas cópias de segurança serão sincronizadas com todos os teus dispositivos Apple automaticamente, sem necessidade de configuração de conta."
           }
         },
         "ru": {
@@ -177054,7 +177148,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "A noite de hoje chega depois de ter dormido com a pega."
+            "value": "A noite de hoje chega depois de ter dormido com a bracelete."
           }
         },
         "ru": {
@@ -190075,7 +190169,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Por que razão isto é registado como um cochilo"
+            "value": "Por que razão isto é registado como uma sesta"
           }
         },
         "ru": {
@@ -190494,7 +190588,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ligue as ações do MOVA num Back-Tap, numa automação de foco ou num atalho mais longo. Por exemplo, toque duas vezes na parte de trás do teu iPhone para movimentar a pega."
+            "value": "Ligue as ações do MOVA num Back-Tap, numa automação de foco ou num atalho mais longo. Por exemplo, toque duas vezes na parte de trás do teu iPhone para fazer vibrar a bracelete."
           }
         },
         "ru": {
@@ -225910,7 +226004,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aktiviert oder deaktiviert SpO2 oder Echte Schritte direkt per SetFeatureMode und liest danach den Funktionsstatus erneut. Auf NOOPs eigener Hardware nicht validiert (OURA_PROTOCOL.md §7.5) — diese Buttons dienen dazu, einen Bericht eines Drittanbieters zu testen."
+            "value" : "Aktiviert oder deaktiviert SpO2 oder Echte Schritte direkt per SetFeatureMode und liest danach den Funktionsstatus erneut. Auf MOVAs eigener Hardware nicht validiert (OURA_PROTOCOL.md §7.5) — diese Buttons dienen dazu, einen Bericht eines Drittanbieters zu testen."
           }
         },
         "es" : {
@@ -225969,7 +226063,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aktiviert oder deaktiviert SpO2, Echte Schritte, Trainings-HF oder den CVA-PPG-Sampler direkt per SetFeatureMode und liest danach den Funktionsstatus erneut. Auf NOOPs eigener Hardware nicht validiert (OURA_PROTOCOL.md §7.5) — diese Buttons dienen dazu, einen Bericht eines Drittanbieters zu testen. Tages-HF und Ruhe-HF werden hier bewusst nicht angeboten: Tages-HF hat einen eigenen Live-HF-Pfad, und Ruhe-HF hat überhaupt keinen App-seitigen Schalter."
+            "value" : "Aktiviert oder deaktiviert SpO2, Echte Schritte, Trainings-HF oder den CVA-PPG-Sampler direkt per SetFeatureMode und liest danach den Funktionsstatus erneut. Auf MOVAs eigener Hardware nicht validiert (OURA_PROTOCOL.md §7.5) — diese Buttons dienen dazu, einen Bericht eines Drittanbieters zu testen. Tages-HF und Ruhe-HF werden hier bewusst nicht angeboten: Tages-HF hat einen eigenen Live-HF-Pfad, und Ruhe-HF hat überhaupt keinen App-seitigen Schalter."
           }
         },
         "es" : {
@@ -226559,7 +226653,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sendet %@ an den Ring. Auf NOOPs eigener Hardware nicht validiert (OURA_PROTOCOL.md §7.5). Modus 0x00 stellt immer den ursprünglichen Zustand wieder her. Achte im Strap-Log auf das anschließende Feature-Status-Lesen."
+            "value" : "Sendet %@ an den Ring. Auf MOVAs eigener Hardware nicht validiert (OURA_PROTOCOL.md §7.5). Modus 0x00 stellt immer den ursprünglichen Zustand wieder her. Achte im Strap-Log auf das anschließende Feature-Status-Lesen."
           }
         },
         "es" : {
@@ -226618,7 +226712,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sendet %@ an den Ring. Auf NOOPs eigener Hardware nicht validiert (OURA_PROTOCOL.md §7.5). Achte im Strap-Log auf das anschließende Feature-Status-Lesen."
+            "value" : "Sendet %@ an den Ring. Auf MOVAs eigener Hardware nicht validiert (OURA_PROTOCOL.md §7.5). Achte im Strap-Log auf das anschließende Feature-Status-Lesen."
           }
         },
         "es" : {
@@ -226677,7 +226771,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sendet einen SetFeatureMode-Schreibbefehl für SpO2 oder Echte Schritte und liest den Funktionsstatus danach erneut. Auf NOOPs eigener Hardware nicht validiert (OURA_PROTOCOL.md §7.5) — dieser Button dient dazu, einen Bericht eines Drittanbieters zu testen. Modus „aus“ stellt immer den ursprünglichen Zustand wieder her."
+            "value" : "Sendet einen SetFeatureMode-Schreibbefehl für SpO2 oder Echte Schritte und liest den Funktionsstatus danach erneut. Auf MOVAs eigener Hardware nicht validiert (OURA_PROTOCOL.md §7.5) — dieser Button dient dazu, einen Bericht eines Drittanbieters zu testen. Modus „aus“ stellt immer den ursprünglichen Zustand wieder her."
           }
         },
         "es" : {
@@ -226745,7 +226839,7 @@
     } },
     "Paste the corrected key. Your conversation is kept." : { "localizations" : {
         "de": {"stringUnit": {"state": "translated", "value": "Füge den korrigierten Schlüssel ein. Deine Unterhaltung bleibt erhalten."}},
-        "es": {"stringUnit": {"state": "translated", "value": "Pega la clave corregida. Tu conversación se conserva."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Bracelete la clave corregida. Tu conversación se conserva."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Collez la clé corrigée. Votre conversation est conservée."}},
         "it": {"stringUnit": {"state": "translated", "value": "Incolla la chiave corretta. La tua conversazione viene mantenuta."}},
         "pl": {"stringUnit": {"state": "translated", "value": "Wklej poprawiony klucz. Twoja rozmowa zostanie zachowana."}},
@@ -227187,31 +227281,31 @@
           "de": {"stringUnit": {"state": "translated", "value": "Schlüssel aktualisieren"}}, "es": {"stringUnit": {"state": "translated", "value": "Actualizar clave"}}, "fr": {"stringUnit": {"state": "translated", "value": "Mettre à jour la clé"}}, "it": {"stringUnit": {"state": "translated", "value": "Aggiorna chiave"}}, "pl": {"stringUnit": {"state": "translated", "value": "Zaktualizuj klucz"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Atualizar chave"}}, "ru": {"stringUnit": {"state": "translated", "value": "Обновить ключ"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "更新密钥"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "更新密鑰"}},
           "th": {"stringUnit": {"state": "translated", "value": "คีย์ปรับปรุง"}}
         } },
-        "%lld hours excluded — you were moving.": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "%lld Stunden ausgeschlossen — du warst in Bewegung."}}, "es": {"stringUnit": {"state": "translated", "value": "Se excluyeron %lld horas porque estabas en movimiento."}}, "fr": {"stringUnit": {"state": "translated", "value": "%lld heures exclues — vous étiez en mouvement."}}, "it": {"stringUnit": {"state": "translated", "value": "%lld ore escluse — eri in movimento."}}, "pl": {"stringUnit": {"state": "translated", "value": "Wykryty ruch — wykluczone godziny: %lld."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Foram excluídas %lld horas — estiveste em movimento."}}, "ru": {"stringUnit": {"state": "translated", "value": "Движение: исключённые часы — %lld."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "因你当时在活动，已排除 %lld 小时。"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "因你當時在活動，已排除 %lld 小時。"}}, "th": {"stringUnit": {"state": "translated", "value": "%lld นาทียกเว้น  –  คุณกำลังย้าย"}}}},
-        "1 hour excluded — you were moving.": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "1 Stunde ausgeschlossen — du warst in Bewegung."}}, "es": {"stringUnit": {"state": "translated", "value": "Se excluyó 1 hora porque estabas en movimiento."}}, "fr": {"stringUnit": {"state": "translated", "value": "1 heure exclue — vous étiez en mouvement."}}, "it": {"stringUnit": {"state": "translated", "value": "1 ora esclusa — eri in movimento."}}, "pl": {"stringUnit": {"state": "translated", "value": "Wykluczono 1 godzinę — wykryto ruch."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Foi excluída 1 hora — estiveste em movimento."}}, "ru": {"stringUnit": {"state": "translated", "value": "Исключён 1 час — вы двигались."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "因你当时在活动，已排除 1 小时。"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "因你當時在活動，已排除 1 小時。"}}, "th": {"stringUnit": {"state": "translated", "value": "1 ชั่วโมงยกเว้น  –  คุณกำลังย้าย"}}}},
-        "Autonomic load across your waking day": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Autonome Belastung im Verlauf deines wachen Tages"}}, "es": {"stringUnit": {"state": "translated", "value": "Carga autonómica durante las horas de vigilia"}}, "fr": {"stringUnit": {"state": "translated", "value": "Charge autonome au fil de votre journée éveillée"}}, "it": {"stringUnit": {"state": "translated", "value": "Carico autonomico durante le ore di veglia"}}, "pl": {"stringUnit": {"state": "translated", "value": "Obciążenie autonomiczne w ciągu dnia"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Carga autonómica ao longo do teu dia acordado"}}, "ru": {"stringUnit": {"state": "translated", "value": "Вегетативная нагрузка в течение дня бодрствования"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "清醒时段的自主神经负荷"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "清醒時段的自主神經負荷"}}, "th": {"stringUnit": {"state": "translated", "value": "อัตโนมัติในการใช้งานตลอดวันที่ตื่น"}}}},
-        "The line is each waking hour's 0-3 proxy, scored against your personal daytime baseline (how your own days usually run). The bar below splits your day into calm, moderate and high stress time.": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Die Linie zeigt den 0–3-Näherungswert jeder Wachstunde, bewertet anhand deiner persönlichen Tages-Baseline (wie deine Tage normalerweise verlaufen). Der Balken darunter teilt deinen Tag in ruhige, mäßige und hohe Stresszeiten."}}, "es": {"stringUnit": {"state": "translated", "value": "La línea muestra el indicador de 0 a 3 de cada hora de vigilia, comparado con tu referencia diurna personal (cómo suelen transcurrir tus días). La barra inferior divide el día en periodos de estrés bajo, moderado y alto."}}, "fr": {"stringUnit": {"state": "translated", "value": "La ligne représente l'indice 0–3 de chaque heure éveillée, évalué par rapport à votre référence diurne personnelle (le déroulement habituel de vos journées). La barre ci-dessous répartit votre journée en périodes de stress faible, modéré et élevé."}}, "it": {"stringUnit": {"state": "translated", "value": "La linea mostra l'indicatore da 0 a 3 per ogni ora di veglia, valutato rispetto al tuo riferimento diurno personale (l'andamento abituale delle tue giornate). La barra sottostante divide la giornata in periodi di stress basso, moderato e alto."}}, "pl": {"stringUnit": {"state": "translated", "value": "Linia pokazuje wskaźnik 0–3 dla każdej godziny czuwania, oceniany względem Twojej osobistej dziennej linii bazowej (typowego przebiegu Twoich dni). Pasek poniżej dzieli dzień na okresy niskiego, umiarkowanego i wysokiego stresu."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "A linha mostra o indicador de 0–3 de cada hora de vigília, avaliado em relação à tua linha de base diurna pessoal (como os teus dias costumam decorrer). A barra abaixo divide o teu dia em períodos de stress baixo, moderado e elevado."}}, "ru": {"stringUnit": {"state": "translated", "value": "Линия показывает показатель 0–3 за каждый час бодрствования относительно вашей личной дневной нормы (обычного хода ваших дней). Полоса ниже делит день на периоды низкого, умеренного и высокого стресса."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "折线显示每个清醒小时的 0–3 指标，并以你的个人日间基线（你平时一天的状态）为基准评分。下方的条形将你的一天划分为低、中、高压力时段。"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "折線顯示每個清醒小時的 0–3 指標，並以你的個人日間基線（你平時一天的狀態）為基準評分。下方的長條將你的一天劃分為低、中、高壓力時段。"}}, "th": {"stringUnit": {"state": "translated", "value": "ราคาคือ 0 - 3 ตัวแทนของแต่ละชั่วโมงที่ตื่นขึ้น โดยประกอบกับระดับเบื้องต้นในช่วงกลางวันของคุณ (วิธีการที่คุณใช้งานในวันส่วนตัว) บาร์ด้านล่างแบ่งวันของคุณออกเป็นเวลาสงบ เต็มสติ และเครียดสูง"}}}},
-        "End session": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Sitzung beenden"}}, "es": {"stringUnit": {"state": "translated", "value": "Finalizar sesión"}}, "fr": {"stringUnit": {"state": "translated", "value": "Terminer la session"}}, "it": {"stringUnit": {"state": "translated", "value": "Termina sessione"}}, "pl": {"stringUnit": {"state": "translated", "value": "Zakończ sesję"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Encerrar sessão"}}, "ru": {"stringUnit": {"state": "translated", "value": "Завершить сессию"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "结束监测"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "結束監測"}}, "th": {"stringUnit": {"state": "translated", "value": "จบการประชุม"}}}},
-        "Use MOVA's own folder (browse in Files)": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "NOOPs eigenen Ordner verwenden (in Dateien durchsuchen)"}}, "es": {"stringUnit": {"state": "translated", "value": "Usar la carpeta propia de MOVA (explorar en Archivos)"}}, "fr": {"stringUnit": {"state": "translated", "value": "Utiliser le dossier de MOVA (parcourir dans Fichiers)"}}, "it": {"stringUnit": {"state": "translated", "value": "Usa la cartella di MOVA (sfoglia in File)"}}, "pl": {"stringUnit": {"state": "translated", "value": "Użyj własnego folderu MOVA (przeglądaj w Plikach)"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Usar a pasta própria do MOVA (explorar em Ficheiros)"}}, "ru": {"stringUnit": {"state": "translated", "value": "Использовать собственную папку MOVA (открыть в «Файлах»)"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "使用 MOVA 自己的文件夹（在“文件”中浏览）"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "使用 MOVA 自己的檔案夾（在「檔案」中瀏覽）"}}, "th": {"stringUnit": {"state": "translated", "value": "ใช้โฟลเดอร์ของ NOOP ของตนเอง (ดูในไฟล์)"}}}},
-        "Generate now": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Jetzt erstellen"}}, "es": {"stringUnit": {"state": "translated", "value": "Generar ahora"}}, "fr": {"stringUnit": {"state": "translated", "value": "Générer maintenant"}}, "it": {"stringUnit": {"state": "translated", "value": "Genera ora"}}, "pl": {"stringUnit": {"state": "translated", "value": "Wygeneruj teraz"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Gerar agora"}}, "ru": {"stringUnit": {"state": "translated", "value": "Сгенерировать сейчас"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "立即生成"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "立即生成"}}, "th": {"stringUnit": {"state": "translated", "value": "สร้างตอนนี้"}}}},
-        "Generating…": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Wird erstellt…"}}, "es": {"stringUnit": {"state": "translated", "value": "Generando…"}}, "fr": {"stringUnit": {"state": "translated", "value": "Génération…"}}, "it": {"stringUnit": {"state": "translated", "value": "Generazione…"}}, "pl": {"stringUnit": {"state": "translated", "value": "Generowanie…"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "A gerar…"}}, "ru": {"stringUnit": {"state": "translated", "value": "Генерация…"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "生成中…"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "生成中…"}}, "th": {"stringUnit": {"state": "translated", "value": "สร้าง..."}}}},
-        "YOUR BANDS": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "DEINE BÄNDER"}}, "es": {"stringUnit": {"state": "translated", "value": "TUS PULSERAS"}}, "fr": {"stringUnit": {"state": "translated", "value": "VOS BRACELETS"}}, "it": {"stringUnit": {"state": "translated", "value": "LE TUE FASCE"}}, "pl": {"stringUnit": {"state": "translated", "value": "TWOJE PASKI"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "AS TUAS BRACELETES"}}, "ru": {"stringUnit": {"state": "translated", "value": "ВАШИ БРАСЛЕТЫ"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "你的手环"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "你的手環"}}, "th": {"stringUnit": {"state": "translated", "value": "บังด์ของคุณ"}}}},
-        "REMOVED": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "ENTFERNT"}}, "es": {"stringUnit": {"state": "translated", "value": "ELIMINADOS"}}, "fr": {"stringUnit": {"state": "translated", "value": "RETIRÉS"}}, "it": {"stringUnit": {"state": "translated", "value": "RIMOSSI"}}, "pl": {"stringUnit": {"state": "translated", "value": "USUNIĘTE"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "REMOVIDOS"}}, "ru": {"stringUnit": {"state": "translated", "value": "УДАЛЁННЫЕ"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "已移除"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "已移除"}}, "th": {"stringUnit": {"state": "translated", "value": "ยกออก"}}}},
-        "one strap": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "ein Band"}}, "es": {"stringUnit": {"state": "translated", "value": "una pulsera"}}, "fr": {"stringUnit": {"state": "translated", "value": "un bracelet"}}, "it": {"stringUnit": {"state": "translated", "value": "una fascia"}}, "pl": {"stringUnit": {"state": "translated", "value": "jeden pasek"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "uma bracelete"}}, "ru": {"stringUnit": {"state": "translated", "value": "один браслет"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "一个手环"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "一個手環"}}, "th": {"stringUnit": {"state": "translated", "value": "สายเดียว"}}}},
-        "Number": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Zahl"}}, "es": {"stringUnit": {"state": "translated", "value": "Número"}}, "fr": {"stringUnit": {"state": "translated", "value": "Nombre"}}, "it": {"stringUnit": {"state": "translated", "value": "Numero"}}, "pl": {"stringUnit": {"state": "translated", "value": "Liczba"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Número"}}, "ru": {"stringUnit": {"state": "translated", "value": "Число"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "数值"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "數值"}}, "th": {"stringUnit": {"state": "translated", "value": "จำนวน"}}}},
-        "Yes/No": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Ja/Nein"}}, "es": {"stringUnit": {"state": "translated", "value": "Sí/No"}}, "fr": {"stringUnit": {"state": "translated", "value": "Oui/Non"}}, "it": {"stringUnit": {"state": "translated", "value": "Sì/No"}}, "pl": {"stringUnit": {"state": "translated", "value": "Tak/Nie"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Sim/Não"}}, "ru": {"stringUnit": {"state": "translated", "value": "Да/Нет"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "是/否"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "是/否"}}, "th": {"stringUnit": {"state": "translated", "value": "ใช่ / ไม่"}}}},
-        "HRV (rMSSD)": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Herzfrequenzvariabilität (rMSSD)"}}, "es": {"stringUnit": {"state": "translated", "value": "VFC (rMSSD)"}}, "fr": {"stringUnit": {"state": "translated", "value": "VFC (rMSSD)"}}, "it": {"stringUnit": {"state": "translated", "value": "Variabilità della frequenza cardiaca (rMSSD)"}}, "pl": {"stringUnit": {"state": "translated", "value": "Zmienność rytmu serca (rMSSD)"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "VFC (rMSSD)"}}, "ru": {"stringUnit": {"state": "translated", "value": "ВСР (rMSSD)"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "心率变异性（rMSSD）"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "心率變異性（rMSSD）"}}, "th": {"stringUnit": {"state": "translated", "value": "HRV (rMSSD)"}}}},
-        "Recovery & strain": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Erholung & Anstrengung"}}, "es": {"stringUnit": {"state": "translated", "value": "Recuperación y esfuerzo"}}, "fr": {"stringUnit": {"state": "translated", "value": "Récupération et effort"}}, "it": {"stringUnit": {"state": "translated", "value": "Recupero e sforzo"}}, "pl": {"stringUnit": {"state": "translated", "value": "Regeneracja i wysiłek"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Recuperação e esforço"}}, "ru": {"stringUnit": {"state": "translated", "value": "Восстановление и усилие"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "恢复与负荷"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "恢復與負荷"}}, "th": {"stringUnit": {"state": "translated", "value": "การฟื้นตัว & ความเหนื่อยล้า"}}}},
-        "Stress (on-device)": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Stress (auf dem Gerät)"}}, "es": {"stringUnit": {"state": "translated", "value": "Estrés (en el dispositivo)"}}, "fr": {"stringUnit": {"state": "translated", "value": "Stress (sur l'appareil)"}}, "it": {"stringUnit": {"state": "translated", "value": "Stress (sul dispositivo)"}}, "pl": {"stringUnit": {"state": "translated", "value": "Stres (na urządzeniu)"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Stress (no dispositivo)"}}, "ru": {"stringUnit": {"state": "translated", "value": "Стресс (на устройстве)"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "压力（设备端）"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "壓力（裝置端）"}}, "th": {"stringUnit": {"state": "translated", "value": "ความเครียดของร่างกาย (บนเครื่อง)"}}}},
-        "Workout detection": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Workout-Erkennung"}}, "es": {"stringUnit": {"state": "translated", "value": "Detección de entrenamientos"}}, "fr": {"stringUnit": {"state": "translated", "value": "Détection des entraînements"}}, "it": {"stringUnit": {"state": "translated", "value": "Rilevamento allenamenti"}}, "pl": {"stringUnit": {"state": "translated", "value": "Wykrywanie treningów"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Deteção de treinos"}}, "ru": {"stringUnit": {"state": "translated", "value": "Определение тренировок"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "运动识别"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "運動識別"}}, "th": {"stringUnit": {"state": "translated", "value": "การตรวจสอบการออกกำลังกาย"}}}},
-        "Blood oxygen (SpO₂ %)": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Blutsauerstoff (SpO₂ %)"}}, "es": {"stringUnit": {"state": "translated", "value": "Oxígeno en sangre (SpO₂ %)"}}, "fr": {"stringUnit": {"state": "translated", "value": "Oxygène sanguin (SpO₂ %)"}}, "it": {"stringUnit": {"state": "translated", "value": "Ossigeno nel sangue (SpO₂ %)"}}, "pl": {"stringUnit": {"state": "translated", "value": "Tlen we krwi (SpO₂ %)"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Oxigénio no sangue (SpO₂ %)"}}, "ru": {"stringUnit": {"state": "translated", "value": "Кислород в крови (SpO₂ %)"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "血氧（SpO₂ %）"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "血氧（SpO₂ %）"}}, "th": {"stringUnit": {"state": "translated", "value": "สารออกซิเจนในเลือด (SpO2 %)"}}}},
-        "ECG": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "EKG"}}, "es": {"stringUnit": {"state": "translated", "value": "ECG"}}, "fr": {"stringUnit": {"state": "translated", "value": "ECG"}}, "it": {"stringUnit": {"state": "translated", "value": "ECG"}}, "pl": {"stringUnit": {"state": "translated", "value": "EKG"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "ECG"}}, "ru": {"stringUnit": {"state": "translated", "value": "ЭКГ"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "心电图"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "心電圖"}}, "th": {"stringUnit": {"state": "translated", "value": "ECG"}}}},
-        "Beat-to-beat variation": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Schlag-zu-Schlag-Variation"}}, "es": {"stringUnit": {"state": "translated", "value": "Variación latido a latido"}}, "fr": {"stringUnit": {"state": "translated", "value": "Variation battement à battement"}}, "it": {"stringUnit": {"state": "translated", "value": "Variazione battito per battito"}}, "pl": {"stringUnit": {"state": "translated", "value": "Zmienność międzyuderzeniowa"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Variação batimento a batimento"}}, "ru": {"stringUnit": {"state": "translated", "value": "Изменчивость интервалов между ударами"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "逐搏变化"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "逐搏變化"}}, "th": {"stringUnit": {"state": "translated", "value": "ความแตกต่างจากจังหวะต่อจังหวะ"}}}},
-        "Extra or skipped beats": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Zusätzliche oder ausgelassene Schläge"}}, "es": {"stringUnit": {"state": "translated", "value": "Latidos extra u omitidos"}}, "fr": {"stringUnit": {"state": "translated", "value": "Battements supplémentaires ou manqués"}}, "it": {"stringUnit": {"state": "translated", "value": "Battiti extra o mancanti"}}, "pl": {"stringUnit": {"state": "translated", "value": "Dodatkowe lub wypadające uderzenia"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Batimentos extra ou omitidos"}}, "ru": {"stringUnit": {"state": "translated", "value": "Дополнительные или пропущенные удары"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "额外或漏搏"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "額外或漏搏"}}, "th": {"stringUnit": {"state": "translated", "value": "เสริมบีทเพิ่ม หรือพลาด"}}}},
-        "Custom colour": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Eigene Farbe"}}, "es": {"stringUnit": {"state": "translated", "value": "Color personalizado"}}, "fr": {"stringUnit": {"state": "translated", "value": "Couleur personnalisée"}}, "it": {"stringUnit": {"state": "translated", "value": "Colore personalizzato"}}, "pl": {"stringUnit": {"state": "translated", "value": "Własny kolor"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Cor personalizada"}}, "ru": {"stringUnit": {"state": "translated", "value": "Свой цвет"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "自定义颜色"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "自訂顏色"}}, "th": {"stringUnit": {"state": "translated", "value": "สีตามสั่ง"}}}},
-        "Date of birth": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Geburtsdatum"}}, "es": {"stringUnit": {"state": "translated", "value": "Fecha de nacimiento"}}, "fr": {"stringUnit": {"state": "translated", "value": "Date de naissance"}}, "it": {"stringUnit": {"state": "translated", "value": "Data di nascita"}}, "pl": {"stringUnit": {"state": "translated", "value": "Data urodzenia"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Data de nascimento"}}, "ru": {"stringUnit": {"state": "translated", "value": "Дата рождения"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "出生日期"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "出生日期"}}, "th": {"stringUnit": {"state": "translated", "value": "วันเกิด"}}}},
-        "Day cycle": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Tageszyklus"}}, "es": {"stringUnit": {"state": "translated", "value": "Ciclo diario"}}, "fr": {"stringUnit": {"state": "translated", "value": "Cycle journalier"}}, "it": {"stringUnit": {"state": "translated", "value": "Ciclo giornaliero"}}, "pl": {"stringUnit": {"state": "translated", "value": "Cykl dobowy"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Ciclo diário"}}, "ru": {"stringUnit": {"state": "translated", "value": "Суточный цикл"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "每日周期"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "每日週期"}}, "th": {"stringUnit": {"state": "translated", "value": "รอบวัน"}}}},
-        "Raw on-device stages": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Rohe Phasen vom Gerät"}}, "es": {"stringUnit": {"state": "translated", "value": "Fases sin procesar del dispositivo"}}, "fr": {"stringUnit": {"state": "translated", "value": "Stades bruts de l'appareil"}}, "it": {"stringUnit": {"state": "translated", "value": "Fasi grezze dal dispositivo"}}, "pl": {"stringUnit": {"state": "translated", "value": "Surowe fazy z urządzenia"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Estágios brutos do dispositivo"}}, "ru": {"stringUnit": {"state": "translated", "value": "Исходные стадии с устройства"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "设备端原始睡眠阶段"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "裝置端原始睡眠階段"}}, "th": {"stringUnit": {"state": "translated", "value": "ขั้นตอนบนเครื่องสด"}}}},
+        "%lld hours excluded — you were moving.": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "%lld Stunden ausgeschlossen — du warst in Bewegung."}}, "es": {"stringUnit": {"state": "translated", "value": "Se excluyeron %lld horas porque estabas en movimiento."}}, "fr": {"stringUnit": {"state": "translated", "value": "%lld heures exclues — vous étiez en mouvement."}}, "it": {"stringUnit": {"state": "translated", "value": "%lld ore escluse — eri in movimento."}}, "pl": {"stringUnit": {"state": "translated", "value": "Wykryty ruch — wykluczone godziny: %lld."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Foram excluídas %lld horas — estiveste em movimento."}}, "ru": {"stringUnit": {"state": "translated", "value": "Движение: исключённые часы — %lld."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "因你当时在活动，已排除 %lld 小时。"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "因你當時在活動，已排除 %lld 小時。"}}}},
+        "1 hour excluded — you were moving.": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "1 Stunde ausgeschlossen — du warst in Bewegung."}}, "es": {"stringUnit": {"state": "translated", "value": "Se excluyó 1 hora porque estabas en movimiento."}}, "fr": {"stringUnit": {"state": "translated", "value": "1 heure exclue — vous étiez en mouvement."}}, "it": {"stringUnit": {"state": "translated", "value": "1 ora esclusa — eri in movimento."}}, "pl": {"stringUnit": {"state": "translated", "value": "Wykluczono 1 godzinę — wykryto ruch."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Foi excluída 1 hora — estiveste em movimento."}}, "ru": {"stringUnit": {"state": "translated", "value": "Исключён 1 час — вы двигались."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "因你当时在活动，已排除 1 小时。"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "因你當時在活動，已排除 1 小時。"}}}},
+        "Autonomic load across your waking day": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Autonome Belastung im Verlauf deines wachen Tages"}}, "es": {"stringUnit": {"state": "translated", "value": "Carga autonómica durante las horas de vigilia"}}, "fr": {"stringUnit": {"state": "translated", "value": "Charge autonome au fil de votre journée éveillée"}}, "it": {"stringUnit": {"state": "translated", "value": "Carico autonomico durante le ore di veglia"}}, "pl": {"stringUnit": {"state": "translated", "value": "Obciążenie autonomiczne w ciągu dnia"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Carga autonómica ao longo do teu dia acordado"}}, "ru": {"stringUnit": {"state": "translated", "value": "Вегетативная нагрузка в течение дня бодрствования"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "清醒时段的自主神经负荷"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "清醒時段的自主神經負荷"}}}},
+        "The line is each waking hour's 0-3 proxy, scored against your personal daytime baseline (how your own days usually run). The bar below splits your day into calm, moderate and high stress time.": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Die Linie zeigt den 0–3-Näherungswert jeder Wachstunde, bewertet anhand deiner persönlichen Tages-Baseline (wie deine Tage normalerweise verlaufen). Der Balken darunter teilt deinen Tag in ruhige, mäßige und hohe Stresszeiten."}}, "es": {"stringUnit": {"state": "translated", "value": "La línea muestra el indicador de 0 a 3 de cada hora de vigilia, comparado con tu referencia diurna personal (cómo suelen transcurrir tus días). La barra inferior divide el día en periodos de estrés bajo, moderado y alto."}}, "fr": {"stringUnit": {"state": "translated", "value": "La ligne représente l'indice 0–3 de chaque heure éveillée, évalué par rapport à votre référence diurne personnelle (le déroulement habituel de vos journées). La barre ci-dessous répartit votre journée en périodes de stress faible, modéré et élevé."}}, "it": {"stringUnit": {"state": "translated", "value": "La linea mostra l'indicatore da 0 a 3 per ogni ora di veglia, valutato rispetto al tuo riferimento diurno personale (l'andamento abituale delle tue giornate). La barra sottostante divide la giornata in periodi di stress basso, moderato e alto."}}, "pl": {"stringUnit": {"state": "translated", "value": "Linia pokazuje wskaźnik 0–3 dla każdej godziny czuwania, oceniany względem Twojej osobistej dziennej linii bazowej (typowego przebiegu Twoich dni). Pasek poniżej dzieli dzień na okresy niskiego, umiarkowanego i wysokiego stresu."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "A linha mostra o indicador de 0–3 de cada hora de vigília, avaliado em relação à tua linha de base diurna pessoal (como os teus dias costumam decorrer). A barra abaixo divide o teu dia em períodos de stress baixo, moderado e elevado."}}, "ru": {"stringUnit": {"state": "translated", "value": "Линия показывает показатель 0–3 за каждый час бодрствования относительно вашей личной дневной нормы (обычного хода ваших дней). Полоса ниже делит день на периоды низкого, умеренного и высокого стресса."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "折线显示每个清醒小时的 0–3 指标，并以你的个人日间基线（你平时一天的状态）为基准评分。下方的条形将你的一天划分为低、中、高压力时段。"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "折線顯示每個清醒小時的 0–3 指標，並以你的個人日間基線（你平時一天的狀態）為基準評分。下方的長條將你的一天劃分為低、中、高壓力時段。"}}}},
+        "End session": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Sitzung beenden"}}, "es": {"stringUnit": {"state": "translated", "value": "Finalizar sesión"}}, "fr": {"stringUnit": {"state": "translated", "value": "Terminer la session"}}, "it": {"stringUnit": {"state": "translated", "value": "Termina sessione"}}, "pl": {"stringUnit": {"state": "translated", "value": "Zakończ sesję"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Encerrar sessão"}}, "ru": {"stringUnit": {"state": "translated", "value": "Завершить сессию"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "结束监测"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "結束監測"}}}},
+        "Use MOVA's own folder (browse in Files)": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "MOVAs eigenen Ordner verwenden (in Dateien durchsuchen)"}}, "es": {"stringUnit": {"state": "translated", "value": "Usar la carpeta propia de MOVA (explorar en Archivos)"}}, "fr": {"stringUnit": {"state": "translated", "value": "Utiliser le dossier de MOVA (parcourir dans Fichiers)"}}, "it": {"stringUnit": {"state": "translated", "value": "Usa la cartella di MOVA (sfoglia in File)"}}, "pl": {"stringUnit": {"state": "translated", "value": "Użyj własnego folderu MOVA (przeglądaj w Plikach)"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Usar a pasta própria do MOVA (explorar em Ficheiros)"}}, "ru": {"stringUnit": {"state": "translated", "value": "Использовать собственную папку MOVA (открыть в «Файлах»)"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "使用 MOVA 自己的文件夹（在“文件”中浏览）"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "使用 MOVA 自己的檔案夾（在「檔案」中瀏覽）"}}}},
+        "Generate now": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Jetzt erstellen"}}, "es": {"stringUnit": {"state": "translated", "value": "Generar ahora"}}, "fr": {"stringUnit": {"state": "translated", "value": "Générer maintenant"}}, "it": {"stringUnit": {"state": "translated", "value": "Genera ora"}}, "pl": {"stringUnit": {"state": "translated", "value": "Wygeneruj teraz"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Gerar agora"}}, "ru": {"stringUnit": {"state": "translated", "value": "Сгенерировать сейчас"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "立即生成"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "立即生成"}}}},
+        "Generating…": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Wird erstellt…"}}, "es": {"stringUnit": {"state": "translated", "value": "Generando…"}}, "fr": {"stringUnit": {"state": "translated", "value": "Génération…"}}, "it": {"stringUnit": {"state": "translated", "value": "Generazione…"}}, "pl": {"stringUnit": {"state": "translated", "value": "Generowanie…"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "A gerar…"}}, "ru": {"stringUnit": {"state": "translated", "value": "Генерация…"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "生成中…"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "生成中…"}}}},
+        "YOUR BANDS": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "DEINE BÄNDER"}}, "es": {"stringUnit": {"state": "translated", "value": "TUS PULSERAS"}}, "fr": {"stringUnit": {"state": "translated", "value": "VOS BRACELETS"}}, "it": {"stringUnit": {"state": "translated", "value": "LE TUE FASCE"}}, "pl": {"stringUnit": {"state": "translated", "value": "TWOJE PASKI"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "AS TUAS BRACELETES"}}, "ru": {"stringUnit": {"state": "translated", "value": "ВАШИ БРАСЛЕТЫ"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "你的手环"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "你的手環"}}}},
+        "REMOVED": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "ENTFERNT"}}, "es": {"stringUnit": {"state": "translated", "value": "ELIMINADOS"}}, "fr": {"stringUnit": {"state": "translated", "value": "RETIRÉS"}}, "it": {"stringUnit": {"state": "translated", "value": "RIMOSSI"}}, "pl": {"stringUnit": {"state": "translated", "value": "USUNIĘTE"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "REMOVIDOS"}}, "ru": {"stringUnit": {"state": "translated", "value": "УДАЛЁННЫЕ"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "已移除"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "已移除"}}}},
+        "one strap": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "ein Band"}}, "es": {"stringUnit": {"state": "translated", "value": "una pulsera"}}, "fr": {"stringUnit": {"state": "translated", "value": "un bracelet"}}, "it": {"stringUnit": {"state": "translated", "value": "una fascia"}}, "pl": {"stringUnit": {"state": "translated", "value": "jeden pasek"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "uma bracelete"}}, "ru": {"stringUnit": {"state": "translated", "value": "один браслет"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "一个手环"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "一個手環"}}}},
+        "Number": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Zahl"}}, "es": {"stringUnit": {"state": "translated", "value": "Número"}}, "fr": {"stringUnit": {"state": "translated", "value": "Nombre"}}, "it": {"stringUnit": {"state": "translated", "value": "Numero"}}, "pl": {"stringUnit": {"state": "translated", "value": "Liczba"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Número"}}, "ru": {"stringUnit": {"state": "translated", "value": "Число"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "数值"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "數值"}}}},
+        "Yes/No": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Ja/Nein"}}, "es": {"stringUnit": {"state": "translated", "value": "Sí/No"}}, "fr": {"stringUnit": {"state": "translated", "value": "Oui/Non"}}, "it": {"stringUnit": {"state": "translated", "value": "Sì/No"}}, "pl": {"stringUnit": {"state": "translated", "value": "Tak/Nie"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Sim/Não"}}, "ru": {"stringUnit": {"state": "translated", "value": "Да/Нет"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "是/否"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "是/否"}}}},
+        "HRV (rMSSD)": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Herzfrequenzvariabilität (rMSSD)"}}, "es": {"stringUnit": {"state": "translated", "value": "VFC (rMSSD)"}}, "fr": {"stringUnit": {"state": "translated", "value": "VFC (rMSSD)"}}, "it": {"stringUnit": {"state": "translated", "value": "Variabilità della frequenza cardiaca (rMSSD)"}}, "pl": {"stringUnit": {"state": "translated", "value": "Zmienność rytmu serca (rMSSD)"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "VFC (rMSSD)"}}, "ru": {"stringUnit": {"state": "translated", "value": "ВСР (rMSSD)"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "心率变异性（rMSSD）"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "心率變異性（rMSSD）"}}}},
+        "Recovery & strain": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Erholung & Anstrengung"}}, "es": {"stringUnit": {"state": "translated", "value": "Recuperación y esfuerzo"}}, "fr": {"stringUnit": {"state": "translated", "value": "Récupération et effort"}}, "it": {"stringUnit": {"state": "translated", "value": "Recupero e sforzo"}}, "pl": {"stringUnit": {"state": "translated", "value": "Regeneracja i wysiłek"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Recuperação e esforço"}}, "ru": {"stringUnit": {"state": "translated", "value": "Восстановление и усилие"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "恢复与负荷"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "恢復與負荷"}}}},
+        "Stress (on-device)": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Stress (auf dem Gerät)"}}, "es": {"stringUnit": {"state": "translated", "value": "Estrés (en el dispositivo)"}}, "fr": {"stringUnit": {"state": "translated", "value": "Stress (sur l'appareil)"}}, "it": {"stringUnit": {"state": "translated", "value": "Stress (sul dispositivo)"}}, "pl": {"stringUnit": {"state": "translated", "value": "Stres (na urządzeniu)"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Stress (no dispositivo)"}}, "ru": {"stringUnit": {"state": "translated", "value": "Стресс (на устройстве)"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "压力（设备端）"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "壓力（裝置端）"}}}},
+        "Workout detection": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Workout-Erkennung"}}, "es": {"stringUnit": {"state": "translated", "value": "Detección de entrenamientos"}}, "fr": {"stringUnit": {"state": "translated", "value": "Détection des entraînements"}}, "it": {"stringUnit": {"state": "translated", "value": "Rilevamento allenamenti"}}, "pl": {"stringUnit": {"state": "translated", "value": "Wykrywanie treningów"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Deteção de treinos"}}, "ru": {"stringUnit": {"state": "translated", "value": "Определение тренировок"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "运动识别"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "運動識別"}}}},
+        "Blood oxygen (SpO₂ %)": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Blutsauerstoff (SpO₂ %)"}}, "es": {"stringUnit": {"state": "translated", "value": "Oxígeno en sangre (SpO₂ %)"}}, "fr": {"stringUnit": {"state": "translated", "value": "Oxygène sanguin (SpO₂ %)"}}, "it": {"stringUnit": {"state": "translated", "value": "Ossigeno nel sangue (SpO₂ %)"}}, "pl": {"stringUnit": {"state": "translated", "value": "Tlen we krwi (SpO₂ %)"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Oxigénio no sangue (SpO₂ %)"}}, "ru": {"stringUnit": {"state": "translated", "value": "Кислород в крови (SpO₂ %)"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "血氧（SpO₂ %）"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "血氧（SpO₂ %）"}}}},
+        "ECG": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "EKG"}}, "es": {"stringUnit": {"state": "translated", "value": "ECG"}}, "fr": {"stringUnit": {"state": "translated", "value": "ECG"}}, "it": {"stringUnit": {"state": "translated", "value": "ECG"}}, "pl": {"stringUnit": {"state": "translated", "value": "EKG"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "ECG"}}, "ru": {"stringUnit": {"state": "translated", "value": "ЭКГ"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "心电图"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "心電圖"}}}},
+        "Beat-to-beat variation": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Schlag-zu-Schlag-Variation"}}, "es": {"stringUnit": {"state": "translated", "value": "Variación latido a latido"}}, "fr": {"stringUnit": {"state": "translated", "value": "Variation battement à battement"}}, "it": {"stringUnit": {"state": "translated", "value": "Variazione battito per battito"}}, "pl": {"stringUnit": {"state": "translated", "value": "Zmienność międzyuderzeniowa"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Variação batimento a batimento"}}, "ru": {"stringUnit": {"state": "translated", "value": "Изменчивость интервалов между ударами"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "逐搏变化"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "逐搏變化"}}}},
+        "Extra or skipped beats": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Zusätzliche oder ausgelassene Schläge"}}, "es": {"stringUnit": {"state": "translated", "value": "Latidos extra u omitidos"}}, "fr": {"stringUnit": {"state": "translated", "value": "Battements supplémentaires ou manqués"}}, "it": {"stringUnit": {"state": "translated", "value": "Battiti extra o mancanti"}}, "pl": {"stringUnit": {"state": "translated", "value": "Dodatkowe lub wypadające uderzenia"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Batimentos extra ou omitidos"}}, "ru": {"stringUnit": {"state": "translated", "value": "Дополнительные или пропущенные удары"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "额外或漏搏"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "額外或漏搏"}}}},
+        "Custom colour": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Eigene Farbe"}}, "es": {"stringUnit": {"state": "translated", "value": "Color personalizado"}}, "fr": {"stringUnit": {"state": "translated", "value": "Couleur personnalisée"}}, "it": {"stringUnit": {"state": "translated", "value": "Colore personalizzato"}}, "pl": {"stringUnit": {"state": "translated", "value": "Własny kolor"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Cor personalizada"}}, "ru": {"stringUnit": {"state": "translated", "value": "Свой цвет"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "自定义颜色"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "自訂顏色"}}}},
+        "Date of birth": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Geburtsdatum"}}, "es": {"stringUnit": {"state": "translated", "value": "Fecha de nacimiento"}}, "fr": {"stringUnit": {"state": "translated", "value": "Date de naissance"}}, "it": {"stringUnit": {"state": "translated", "value": "Data di nascita"}}, "pl": {"stringUnit": {"state": "translated", "value": "Data urodzenia"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Data de nascimento"}}, "ru": {"stringUnit": {"state": "translated", "value": "Дата рождения"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "出生日期"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "出生日期"}}}},
+        "Day cycle": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Tageszyklus"}}, "es": {"stringUnit": {"state": "translated", "value": "Ciclo diario"}}, "fr": {"stringUnit": {"state": "translated", "value": "Cycle journalier"}}, "it": {"stringUnit": {"state": "translated", "value": "Ciclo giornaliero"}}, "pl": {"stringUnit": {"state": "translated", "value": "Cykl dobowy"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Ciclo diário"}}, "ru": {"stringUnit": {"state": "translated", "value": "Суточный цикл"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "每日周期"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "每日週期"}}}},
+        "Raw on-device stages": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Rohe Phasen vom Gerät"}}, "es": {"stringUnit": {"state": "translated", "value": "Fases sin procesar del dispositivo"}}, "fr": {"stringUnit": {"state": "translated", "value": "Stades bruts de l'appareil"}}, "it": {"stringUnit": {"state": "translated", "value": "Fasi grezze dal dispositivo"}}, "pl": {"stringUnit": {"state": "translated", "value": "Surowe fazy z urządzenia"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Estágios brutos do dispositivo"}}, "ru": {"stringUnit": {"state": "translated", "value": "Исходные стадии с устройства"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "设备端原始睡眠阶段"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "裝置端原始睡眠階段"}}}},
         "Oura": {"shouldTranslate": false}
   },
   "version": "1.0"
