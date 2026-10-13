@@ -28,7 +28,7 @@ import android.provider.Settings
 object NotifierAppDiscovery {
 
     /** Same prefs file the wrist-alert settings use (see NotifPrefs in NotificationsSettingsScreen). */
-    private const val FILE = "noop_notif_prefs"
+    private const val FILE = "mova_notif_prefs"
     private const val KEY_DISCOVERED = "notif.discoveredPackages"
 
     /**
