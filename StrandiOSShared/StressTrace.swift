@@ -94,29 +94,6 @@ public enum StressTrace {
                      movingHours: series.filter(\.moving).count)
     }
 
-    /// Prints a stress level to one decimal using the same arithmetic as Android.
-    ///
-    /// `String(format: "%.1f")` rounds exact halves to even, while Kotlin's `roundToInt` rounds
-    /// them away from zero. Building the tenths explicitly keeps values such as 0.25, 1.25 and 2.25
-    /// identical on both platforms, and also keeps the decimal separator independent of locale.
-    public static func formatLevel(_ value: Double) -> String {
-        let domainTenths = Int((domainMax * 10).rounded(.toNearestOrAwayFromZero))
-        let tenths = min(max(Int((value * 10).rounded(.toNearestOrAwayFromZero)), 0), domainTenths)
-        return "\(tenths / 10).\(tenths % 10)"
-    }
-
-    /// Prints the LF/HF ratio to one decimal with the same tenths arithmetic as `formatLevel`.
-    ///
-    /// The two platforms disagreed through their printf-family formatters in OPPOSITE directions —
-    /// Java's `%.1f` rounds half UP where C's rounds half to EVEN — so an exact quotient such as
-    /// 9/4 spelled "2.3" on Android and "2.2" here. A ratio has no domain ceiling, so only the
-    /// floor is braced; band powers cannot go negative, but the brace keeps the two surfaces
-    /// identical rather than trusting that.
-    public static func formatRatio(_ value: Double) -> String {
-        let tenths = max(Int((value * 10).rounded(.toNearestOrAwayFromZero)), 0)
-        return "\(tenths / 10).\(tenths % 10)"
-    }
-
     /// The one placement rule, shared so a dot and its vertex cannot land apart.
     private static func place(ts: Int64, level: Double, t0: Int64, span: CGFloat,
                               width: CGFloat, height: CGFloat) -> Pt {

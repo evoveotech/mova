@@ -397,6 +397,8 @@ data class DataFreshness(
     val earliestDay: String? = null,
     val latestDay: String? = null,
 ) {
+    val hasAnyHistory: Boolean get() = importedDays > 0 || computedDays > 0 || appleDays > 0
+
     companion object {
         val EMPTY = DataFreshness()
     }
@@ -578,20 +580,7 @@ class WhoopRepository(
                 // Counts stay separate; the canonical observation owns this key's order and provenance.
                 dao.promoteWhoop5RrSource(row.deviceId, row.ts, row.rrMs, row.seq, row.ord!!, row.srcChannel)
             }
-            if (rrIds[index] == -1L && row.srcChannel == RrSourceChannel.WHOOP4_HISTORICAL.code) {
-                dao.promoteWhoop4HistoricalRr(row.deviceId, row.ts, row.rrMs, row.seq, row.ord!!)
-            }
         }
-        // #2371: mark the strap's 500 ms fill beats in this batch's window. The batch's heart rate was written
-        // above, so the same-second rate the rule reads is already in the table. Only a batch that carries a
-        // 500 ms WHOOP 5 beat pays for the statement. iOS runs the same statement from `WhoopStore.insert`.
-        val fillTs = rrRows.filter {
-            it.rrMs == 500 && (it.srcChannel == RrSourceChannel.WHOOP5_HISTORICAL.code ||
-                it.srcChannel == RrSourceChannel.WHOOP5_STANDARD.code)
-        }.map { it.ts }
-        val fillFrom = fillTs.minOrNull()
-        val fillTo = fillTs.maxOrNull()
-        if (fillFrom != null && fillTo != null) dao.flagWhoop5RrFill(deviceId, fillFrom, fillTo)
         val evIds = if (streams.events.isEmpty()) emptyList() else
             dao.insertEvents(streams.events.map { EventRow(deviceId, it.ts, it.kind, it.payloadJSON) })
         val batIds = if (streams.battery.isEmpty()) emptyList() else
@@ -806,12 +795,6 @@ class WhoopRepository(
 
     fun computedDailyUnionFlow(activeStrapId: String, from: String, to: String): Flow<List<DailyMetric>> =
         unionDaysFlow(computedSourceIds(activeStrapId).map { dao.dailyMetricsRangeFlow(it, from, to) })
-
-    /** Imported-only daily rows over the same active-and-canonical union, the twin of
-     *  [computedDailyUnionFlow]. The Charge baselines (#2525) read the two buckets apart, because their rule
-     *  needs to know which nights are imported; [daysMergedFlow] has already blended them. */
-    fun importedDailyUnionFlow(activeStrapId: String, from: String, to: String): Flow<List<DailyMetric>> =
-        unionDaysFlow(importedSourceIds(activeStrapId).map { dao.dailyMetricsRangeFlow(it, from, to) })
 
     fun metricSeriesComputedUnionFlow(
         activeStrapId: String,
@@ -1123,15 +1106,6 @@ class WhoopRepository(
         dao.deleteMetricSeries(deviceId, key)
     suspend fun upsertJournal(rows: List<JournalEntry>) = dao.upsertJournal(rows)
     suspend fun upsertWorkouts(rows: List<WorkoutRow>) = dao.upsertWorkouts(rows)
-
-    /**
-     * Persist analytics-derived fields onto workouts the user already logged. This is deliberately
-     * append/update-only: unlike the retired detected-row reconciliation, an empty or interrupted pass
-     * performs no DAO call and can never delete grandfathered `sport="detected"` history (#2187).
-     */
-    suspend fun persistWorkoutBackfills(rows: List<WorkoutRow>) {
-        if (rows.isNotEmpty()) dao.upsertWorkouts(rows)
-    }
     suspend fun upsertAppleDaily(rows: List<AppleDaily>) = dao.upsertAppleDaily(rows)
 
     // MARK: - Live Sessions (silent guardian, v22). The runner banks the row at start (endTs null) and
@@ -1170,42 +1144,6 @@ class WhoopRepository(
         List<HrSample> =
         if (deviceIds.isEmpty()) emptyList()
         else mergeHrByTs(deviceIds.map { dao.hrSamples(it, from, to, limit) })
-
-    /** Count and newest timestamp of measured HR per source [hrSamplesUnion] reads, as one opaque string:
-     *  an index-only witness of whether a window's heart rate changed, without fetching a row.
-     *
-     * A fingerprint narrower than the read it guards is worse than none: it would serve a cached result
-     * after a backfill landed rows under an alias id, which is exactly the id set [hrSamplesUnion] exists
-     * to cover (#908, a re-added strap banking under its own fresh id). So this walks the same ids rather
-     * than the bare [activeDeviceId].
-     *
-     * Cost is one COUNT plus one MAX per id via [hrFingerprintWindow], index range walks that materialise
-     * no rows, against the full per-day row fetches a caller would otherwise repeat. Compared only to
-     * itself, so the format carries no contract beyond equality. One caller does persist a value
-     * ([com.noop.widget.StressWidgetRefresh.storedFingerprint], whose worker has no process memory
-     * between wakes), and a stored value only ever compares equal to one written in the same format, so
-     * changing the format costs one extra scoring pass and can never produce a false hit. The Swift
-     * `Repository.hrFingerprintUnion` is a twin in ROLE only, encoding the same facts differently; there
-     * is no byte-identity contract between them and no oracle asserting one.
-     *
-     * The single union witness for every caller (#2566): the cycle load cache in
-     * [com.noop.analytics.PhysiologicalStepCycleEngine], the daytime stress lens memo in
-     * [com.noop.ui.selectedDaytimeStressMode], and all three stress gates standing in front of a union
-     * read (#2710) — [com.noop.widget.StressWidgetProducer]'s memo, the Stress screen's periodic
-     * re-read, and [com.noop.widget.StressWidgetRefresh.storedFingerprint]'s stored value. Two of these
-     * that were free to disagree is what #2566 removed, so route a new caller here rather than adding
-     * another.
-     */
-    suspend fun hrUnionFingerprint(activeDeviceId: String, from: Long, to: Long): String {
-        // An explicit loop rather than joinToString: the per-id read suspends and that builder's lambda
-        // is not a suspend function.
-        val parts = ArrayList<String>()
-        for (id in rawWhoopSourceIds(activeDeviceId)) {
-            val (count, maxTs) = hrFingerprintWindow(id, from, to)
-            parts += "$id=$count:$maxTs"
-        }
-        return parts.joinToString(",")
-    }
 
     /**
      * HR samples over every registered WHOOP plus canonical "my-whoop", deduped by timestamp with the
@@ -1415,43 +1353,17 @@ class WhoopRepository(
             dao.legacyWhoop5RrWithheld(deviceId, from, to)
     }
 
-    /** Diagnostic export keeps all WHOOP transports, both Oura beat channels and legacy values without
-     * scoring selection. Existing quarantine and Oura SpO2-IBI exclusions still apply. */
+    /** Diagnostic export keeps all WHOOP transports and legacy values without scoring selection.
+     * Existing quarantine and Oura SpO2-IBI exclusions still apply. */
     suspend fun rawRrIntervalsForDevice(deviceId: String, from: Long, to: Long,
                                         limit: Int = DEFAULT_LIMIT): List<RrInterval> =
-        dao.rawRrIntervals(deviceId, from, to, limit)
+        dao.rrIntervals(deviceId, from, to, limit)
 
     suspend fun rrIntervalsForDevice(deviceId: String, from: Long, to: Long,
                                      limit: Int = DEFAULT_LIMIT,
                                      unlabelledAliasOfWhoop5: Boolean = false): List<RrInterval> = transactor.run {
-        // A WHOOP 4 reads its labelled type-47 history OR its unlabelled standard-BLE feed, never both
-        // spliced together: they overlap, and the pair over-counts coverage the same way two Oura
-        // channels did.
-        //
-        // A ring record served twice is stored twice: each connection anchors on its own SyncTime, so
-        // the second copy lands a second or two off the first and misses the row key instead of
-        // colliding with it (#2456). Collapsed HERE rather than at one scorer, so every SCORING reader
-        // agrees: the damage shows up as a coverage over-count, and coverage is computed from this read.
-        //
-        // `rawRrIntervalsForDevice` above deliberately does NOT collapse and still shows both copies.
-        // That is the point of a raw export, and it is the evidence the duplication was diagnosed from,
-        // so a diagnostic export and the app can legitimately disagree on beat counts.
-        OuraRedrainCollapse.withoutRedrainedRuns(
-            when {
-                isWhoop5RrSource(deviceId, unlabelledAliasOfWhoop5) ->
-                    dao.whoop5RrIntervals(deviceId, from, to, limit)
-                isWhoop4RrSource(deviceId) || dao.hasWhoop4HistoricalRrSource(deviceId) ->
-                    dao.whoop4RrIntervals(deviceId, from, to, limit)
-                else -> dao.rrIntervals(deviceId, from, to, limit)
-            }
-        )
-    }
-
-    /** Whether the device registry CONFIRMS this owner is a WHOOP 4, so its type-47 history is scorable. */
-    private suspend fun isWhoop4RrSource(deviceId: String): Boolean {
-        val owner = dao.pairedDevice(deviceId)
-        return com.noop.protocol.DeviceFamily.confirmedRegistryFamily(owner?.model, owner?.brand) ==
-            com.noop.protocol.DeviceFamily.WHOOP4
+        if (isWhoop5RrSource(deviceId, unlabelledAliasOfWhoop5)) dao.whoop5RrIntervals(deviceId, from, to, limit)
+        else dao.rrIntervals(deviceId, from, to, limit)
     }
 
     /** R-R beats over active strap + canonical history. Exact duplicate beats are removed with the
@@ -1535,27 +1447,20 @@ class WhoopRepository(
     suspend fun stepActivityClassLatestUnion(activeDeviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT):
         Int? = latestActivityClass(importedSourceIds(activeDeviceId).map { dao.stepSamples(it, from, to, limit) })
 
+    /** Delete a computed source's [sport] workouts in [from, to] (makes re-detection idempotent). (#78) */
+    suspend fun deleteComputedWorkouts(deviceId: String, sport: String, from: Long, to: Long) =
+        dao.deleteWorkoutsBySport(deviceId, sport, from, to)
+
     // MARK: - Workout editing (manual add/edit · relabel · dismiss · delete) (#107)
     //
     // Mirrors macOS Repository's workout-editing surface. Manual workouts live under the strap source
-    // ([strapDeviceId], source "manual") , the same place live-tracked sessions land. Grandfathered
-    // detected bouts live under "<strapDeviceId>-noop" with sport "detected"; the engine no longer
-    // creates or reconciles them, but their durable dismissal path remains supported.
+    // ([strapDeviceId], source "manual") , the same place live-tracked sessions land. Detected bouts
+    // live under "<strapDeviceId>-noop" with sport "detected" and are wiped + re-derived each engine
+    // run, so a durable dismissal is recorded in the independent `dismissedWorkout` table.
 
     /** Dismissed detected-bout markers for the computed source of [strapDeviceId]. */
     suspend fun dismissedDetected(strapDeviceId: String = "my-whoop"): List<DismissedWorkout> =
         dao.dismissedWorkouts(computedDeviceId(strapDeviceId))
-
-    /**
-     * Dismissed detected-bout markers across the same active + archived + canonical WHOOP union used by
-     * raw telemetry and workout reads. A rejection recorded before a strap remove/re-add must keep
-     * suppressing the corresponding suggestion after the active namespace changes.
-     */
-    suspend fun dismissedDetectedUnion(activeDeviceId: String): List<DismissedWorkout> =
-        rawWhoopSourceIds(activeDeviceId)
-            .map { computedDeviceId(it) }
-            .flatMap { dao.dismissedWorkouts(it) }
-            .distinctBy { Triple(it.deviceId, it.startTs, it.endTs) }
 
     /** Deleted-sleep tombstones for BOTH the imported and computed sources of [strapDeviceId] (#33/#65).
      *
@@ -1582,11 +1487,10 @@ class WhoopRepository(
     /**
      * Persist a retroactive / edited manual workout under the strap source. [replacing] is the row the
      * edit started from:
-     *  - editing a grandfathered DETECTED bout writes the manual replacement first, then records its
-     *    legacy dismissal marker and deletes the original. A failed replacement write therefore leaves
-     *    the user's existing history intact;
-     *  - editing a MANUAL row whose PRIMARY KEY moved writes the replacement first, then retires the
-     *    stale row. A failed write therefore preserves the original. deviceId is part of that key,
+     *  - editing a DETECTED bout replaces it with this manual row , the detected original is dismissed
+     *    durably so the re-detector doesn't bring it back (else both would show);
+     *  - editing a MANUAL row whose PRIMARY KEY moved deletes the stale row first (the
+     *    (deviceId, startTs, sport) PK upsert would otherwise orphan it). deviceId is part of that key,
      *    so a row stored under a re-paired strap's active id counts as moved even when startTs and sport
      *    are untouched: the edit lands on the "my-whoop" seed while the original stays put, and
      *    `workoutsUnion` reads [activeDeviceId, "my-whoop"] keeping the FIRST row per (startTs, sport),
@@ -1596,50 +1500,43 @@ class WhoopRepository(
      */
     suspend fun saveManualWorkout(row: WorkoutRow, replacing: WorkoutRow? = null) {
         if (replacing != null && replacing.source.lowercase().endsWith("-noop")) {
-            dao.upsertWorkouts(listOf(row))
             dismissDetected(replacing)
-            return
-        }
-        if (replacing != null && supersedesStoredRow(replacing, row)) {
-            // A failed insert must not erase history. If the later delete fails, retaining both rows is
-            // safer and recoverable; the caller can retry the edit.
-            dao.upsertWorkouts(listOf(row))
+        } else if (replacing != null && supersedesStoredRow(replacing, row)) {
             dao.deleteWorkoutByKey(replacing.deviceId, replacing.startTs, replacing.sport)
-            return
         }
         dao.upsertWorkouts(listOf(row))
     }
 
     /**
-     * Re-label a grandfathered detected bout: write a manual strap row with the chosen [sport], then retain
-     * the legacy dismissal marker and delete the detected original. Writing first preserves history on a
-     * failed upsert; the marker keeps the decision durable if deletion fails or the manual copy is removed.
-     * (#107/#2187)
+     * Re-label a detected bout: copy it to a manual strap row with the chosen [sport], then delete the
+     * detected original. Survives analyzeRecent , the engine re-derives only sport="detected" rows AND
+     * skips any re-derived bout overlapping a real strap workout, which this copy now is , so the same
+     * session is never re-created as a duplicate. (#107)
      */
     suspend fun relabelDetected(row: WorkoutRow, sport: String, strapDeviceId: String = "my-whoop") {
         val trimmed = sport.trim()
         if (trimmed.isEmpty()) return
         val manual = row.copy(deviceId = strapDeviceId, sport = trimmed, source = "manual")
         dao.upsertWorkouts(listOf(manual))
-        dismissDetected(row)
+        dao.deleteWorkoutsBySport(computedDeviceId(strapDeviceId), "detected", row.startTs, row.startTs)
     }
 
     /**
-     * Dismiss a grandfathered DETECTED bout the user says isn't a workout: retain its durable marker for
-     * historical compatibility and suggestion suppression, then delete the current row so it disappears
-     * now. No-op when the row isn't a detected bout. (#107/#2187)
+     * Dismiss a DETECTED bout the user says isn't a workout: record a durable marker (so a re-detect
+     * that recreates the same PK stays hidden) AND delete the current row so it disappears now.
+     * No-op when the row isn't a detected bout. (#107)
      */
     suspend fun dismissDetected(row: WorkoutRow) {
         if (!row.source.lowercase().endsWith("-noop")) return
-        // Marker carries the bout's [startTs, endTs] span; the suggestion path preserves its historical
-        // half-open overlap semantics even though the analytics engine no longer creates generic rows.
+        // Marker carries the bout's [startTs, endTs] span so a re-detected bout whose boundary drifts
+        // still overlaps it and stays hidden (matches macOS dismissed-span semantics).
         dao.insertDismissed(listOf(DismissedWorkout(row.deviceId, row.startTs, row.endTs)))
         dao.deleteWorkoutsBySport(row.deviceId, row.sport, row.startTs, row.startTs)
     }
 
     /**
-     * Delete ONE workout. A grandfathered detected bout also retains a durable dismissal marker;
-     * everything else is removed by its exact natural key. (#107/#2187)
+     * Delete ONE workout. A detected bout is dismissed durably (so it doesn't come back on the next
+     * re-detect); everything else is removed by its exact natural key. (#107)
      */
     suspend fun deleteWorkout(row: WorkoutRow) {
         if (row.source.lowercase().endsWith("-noop")) { dismissDetected(row); return }
@@ -2108,8 +2005,8 @@ class WhoopRepository(
 
     /** ALL imported sleep BLOCKS across every registered WHOOP (active first, archived included,
      *  canonical last), keeping every session
-     *  per day (a nap + a main night both survive) and collapsing near-identical nights
-     *  recorded under different union ids, active strap FIRST so it keeps the surviving copy. The
+     *  per day (a nap + a main night both survive) and dropping only EXACT-duplicate (startTs, endTs)
+     *  blocks recorded under both union ids , active strap FIRST so it keeps the surviving copy. The
      *  Sleep tab's chevron walk reads this instead of the single canonical id, so a night recorded under
      *  a re-added strap's fresh id still surfaces (the downstream per-day imported-wins split is the
      *  caller's, exactly as before). Mirrors Swift Repository.unionSleepSessions. */
@@ -2118,38 +2015,12 @@ class WhoopRepository(
         dedupSleepBlocks(rawWhoopSourceIds(deviceId).flatMap { dao.sleepSessions(it, from, to, limit) })
 
     /** The COMPUTED ("-noop") twin of [sleepSessionsUnion]: all computed sleep blocks across the computed
-     *  union ids, near-identical nights collapsed (active's computed sibling first). Mirrors Swift
+     *  union ids, exact-duplicate blocks dropped (active's computed sibling first). Mirrors Swift
      *  Repository.unionComputedSleepSessions. */
     suspend fun computedSleepSessionsUnion(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT):
         List<SleepSession> {
         val ids = rawWhoopSourceIds(deviceId).map { "$it-noop" }
         return dedupSleepBlocks(ids.flatMap { dao.sleepSessions(it, from, to, limit) })
-    }
-
-    /**
-     * ALL sleep sessions across every registered WHOOP (active first, archived included, canonical
-     * last) over the last [days], imported [sleepSessionsUnion] merged with the computed
-     * [computedSleepSessionsUnion] twin: a computed session is kept only when its LOCAL wake-day (the
-     * same `AnalyticsEngine.dayString` keyer `mergeSleep` uses) is NOT already covered by an imported
-     * session that day — no richness exception, unlike `mergeSleepRichness`/[sleepSessionsMerged].
-     * Sorted by [SleepSession.effectiveStartTs] ascending, so the caller's `.lastOrNull()` is the most
-     * recent night. Robust to a stale/wrong [deviceId] (e.g. no strap currently connected) because
-     * [rawWhoopSourceIds] enumerates every registered WHOOP regardless of which id is passed in.
-     * Mirrors Swift `Repository.allSleepSessions(days:)` exactly.
-     */
-    suspend fun allSleepSessionsUnion(deviceId: String, days: Int = 4000): List<SleepSession> {
-        val now = System.currentTimeMillis() / 1000L
-        val lo = now - days * 86_400L
-        val hi = now + 86_400L
-        val imported = sleepSessionsUnion(deviceId, lo, hi)
-        val computed = computedSleepSessionsUnion(deviceId, lo, hi)
-        fun endDay(s: SleepSession): String {
-            val offsetSec = (java.util.TimeZone.getDefault().getOffset(s.endTs * 1000) / 1000).toLong()
-            return com.noop.analytics.AnalyticsEngine.dayString(s.endTs, offsetSec)
-        }
-        val importedDays = imported.mapTo(HashSet(), ::endDay)
-        val computedKept = computed.filter { endDay(it) !in importedDays }
-        return (imported + computedKept).sortedBy { it.effectiveStartTs }
     }
 
     /** Workouts over every registered WHOOP (active first, archived retained) plus canonical "my-whoop",
@@ -2160,8 +2031,8 @@ class WhoopRepository(
     suspend fun workoutsUnion(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT): List<WorkoutRow> =
         dedupWorkoutsByKey(rawWhoopSourceIds(deviceId).flatMap { dao.workouts(it, from, to, limit) })
 
-    /** The COMPUTED ("-noop") twin of [workoutsUnion], including grandfathered detected sessions retained
-     *  under "<importedDeviceId>-noop", across the computed union ids. */
+    /** The COMPUTED ("-noop") twin of [workoutsUnion] for detected workouts (the engine writes detected
+     *  sessions under "<importedDeviceId>-noop"), across the computed union ids. */
     suspend fun detectedWorkoutsUnion(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT): List<WorkoutRow> =
         dedupWorkoutsByKey(rawWhoopSourceIds(deviceId).map { "$it-noop" }
             .flatMap { dao.workouts(it, from, to, limit) })
@@ -2554,28 +2425,14 @@ class WhoopRepository(
             return byDay.values.sortedBy { it.day }
         }
 
-        /** Keep the active source's copy of a night when another source recorded nearly the same interval.
-         *  A majority of BOTH intervals must overlap, preserving a short nap inside a long night.
-         *  Separate blocks from one source remain distinct, including split sleeps.
+        /** Drop sleep blocks sharing an identical (startTs, endTs) , the same physical night recorded
+         *  under two #814 union ids , keeping the FIRST seen (the callers pass active-strap-first lists,
+         *  so the active copy survives). Genuinely distinct blocks (a nap + a main night) are preserved.
          *  Pure companion form so the JVM tests exercise it without Room ([ResolverUnionTest]). Mirrors
          *  Swift Repository.dedupBlocks. (#1008) */
         internal fun dedupSleepBlocks(sessions: List<SleepSession>): List<SleepSession> {
             val seen = HashSet<Pair<Long, Long>>()
-            val kept = ArrayList<SleepSession>()
-            for (session in sessions) {
-                if (!seen.add(session.startTs to session.endTs)) continue
-                val duplicate = kept.any { other ->
-                    if (session.deviceId == other.deviceId) return@any false
-                    val overlap = minOf(session.endTs, other.endTs) -
-                        maxOf(session.effectiveStartTs, other.effectiveStartTs)
-                    val duration = session.endTs - session.effectiveStartTs
-                    val otherDuration = other.endTs - other.effectiveStartTs
-                    duration > 0 && otherDuration > 0 &&
-                        overlap > duration / 2 && overlap > otherDuration / 2
-                }
-                if (!duplicate) kept.add(session)
-            }
-            return kept
+            return sessions.filter { seen.add(it.startTs to it.endTs) }
         }
 
         /** True when [replacing] is stored under a DIFFERENT primary key than the row about to be written,
@@ -2874,7 +2731,7 @@ class WhoopRepository(
             for (list in lists) for (beat in list) {
                 byBeat.putIfAbsent(BeatKey(beat.ts, beat.rrMs, beat.seq), beat)
             }
-            if (byBeat.values.any { it.srcChannel in 5..7 || it.srcChannel == 8 }) {
+            if (byBeat.values.any { it.srcChannel in 5..7 }) {
                 // Kotlin's stable sort preserves owner precedence and captured within-second order.
                 return byBeat.values.sortedBy { it.ts }
             }

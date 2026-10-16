@@ -50,55 +50,7 @@ enum CoachBriefScheduler {
     static let notificationCategoryId = "coach-brief"
     private static let requestIdPrefix = "coach-brief-"
 
-    /// The Coach master switch, under the same `noop.` key Android writes and `RootTabView` binds.
-    ///
-    /// Read through `object(forKey:)` rather than `bool(forKey:)` because this pref defaults to TRUE and
-    /// `bool(forKey:)` answers FALSE for a key that was never written. Taking the shorter spelling here
-    /// would have disabled the Coach for every install that had never opened the toggle, which is exactly
-    /// the population whose behaviour must not change.
-    static var coachMasterEnabled: Bool {
-        guard UserDefaults.standard.object(forKey: "noop.coachEnabled") != nil else { return true }
-        return UserDefaults.standard.bool(forKey: "noop.coachEnabled")
-    }
-
-    /// Tear down whatever the brief has left lying around when the Coach master switch goes off.
-    ///
-    /// Gating `isEnabled` alone stops the NEXT brief being generated, which is the network half, but it
-    /// leaves the LAST one on the wearer's home screen: the widget renders whatever was last published,
-    /// so AI output would go on being displayed after the AI was switched off. Mirrors what
-    /// `setEnabled(false)` already does for the brief's own flag, and what Android's `reschedule` does
-    /// when it sees the master switch is off.
-    ///
-    /// Deliberately one-directional. Re-arming is not done here because this type is armed by
-    /// `activateIfEnabled`, which `CoachView` calls when it appears -- a route that is reachable again the
-    /// moment the switch goes back on, since the tab returns with it. Android re-arms on the flip instead,
-    /// because there the brief is armed from app start rather than from the Coach screen.
-    static func applyMasterSwitch(_ on: Bool) {
-        guard !on else { return }
-        cancel()
-        // A brief already DELIVERED sits in Notification Centre until the wearer clears it, and tapping it
-        // routes to Coach. Same leak as the widget, one surface over: AI output still on display, and in
-        // this case still interactive, after the AI was switched off. Pending requests go too, so nothing
-        // already queued can arrive afterwards.
-        let centre = UNUserNotificationCenter.current()
-        centre.getDeliveredNotifications { delivered in
-            let ids = delivered.map(\.request.identifier).filter { $0.hasPrefix(requestIdPrefix) }
-            guard !ids.isEmpty else { return }
-            centre.removeDeliveredNotifications(withIdentifiers: ids)
-        }
-        centre.getPendingNotificationRequests { pending in
-            let ids = pending.map(\.identifier).filter { $0.hasPrefix(requestIdPrefix) }
-            guard !ids.isEmpty else { return }
-            centre.removePendingNotificationRequests(withIdentifiers: ids)
-        }
-        #if os(iOS)
-        publishToWidget(nil)
-        #endif
-    }
-
-    /// Whether the daily brief should run. Both gates, so the brief's own default-off flag keeps its
-    /// meaning while the master switch can veto it outright.
-    static var isEnabled: Bool { coachMasterEnabled && UserDefaults.standard.bool(forKey: K.enabled) }
+    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: K.enabled) }
 
     /// Time-of-day to generate, minutes since local midnight. Clamped to a valid minute. Default 07:00.
     static var timeMinutes: Int {
@@ -126,6 +78,17 @@ enum CoachBriefScheduler {
     // MARK: - K10: Widget-facing API (App Group, iOS only)
 
     #if os(iOS)
+    /// The stored brief text for the widget (App Group), or nil before the first successful generation.
+    /// The widget extension reads this — it can't see the app's `UserDefaults.standard`.
+    static var widgetBriefText: String? {
+        UserDefaults(suiteName: WidgetSnapshot.suiteName)?.string(forKey: K.widgetBriefKey)
+    }
+
+    /// Wall-clock date the widget brief was generated, so the widget can show honest staleness.
+    static var widgetBriefDate: Date? {
+        UserDefaults(suiteName: WidgetSnapshot.suiteName)?.object(forKey: K.widgetBriefDateKey) as? Date
+    }
+
     /// Publish (or clear) the brief into the App Group so the widget extension can read it. Called
     /// from `catchUpIfDue` / `generateNow` after a successful generation, and from `setEnabled(false)`
     /// to clear the widget when the user turns the feature off.
@@ -225,31 +188,6 @@ enum CoachBriefScheduler {
 
     // MARK: - Due check + generation
 
-    /// Whether a generation attempt is already running, so only one can be in flight at a time.
-    ///
-    /// `lastRun` is written only AFTER a successful generation, deliberately, so a failure retries at the
-    /// next wake rather than marking the day done. That leaves the day guard open across a suspension:
-    /// a caller reads `lastRun`, `await generateBrief()` suspends, and a second caller reaching the same
-    /// guard still sees yesterday's value. Two call sites now arm the schedule (Coach's own `.task` and
-    /// the scene-phase entry), so a cold launch straight onto the Coach tab could run two generations at
-    /// once, paying for two provider calls and posting two brief notifications for the same day.
-    ///
-    /// Claiming is what makes the day guard hold across that await. MainActor-isolated because the two
-    /// callers arrive on different executors: `activateIfEnabled` starts an unstructured `Task` with no
-    /// isolation, while the BGTask handler runs its worker on the MainActor.
-    @MainActor private static var generationInFlight = false
-
-    /// Take the single generation slot, or report that another attempt already holds it.
-    @MainActor private static func claimGeneration() -> Bool {
-        guard !generationInFlight else { return false }
-        generationInFlight = true
-        return true
-    }
-
-    /// Give the generation slot back. Always called immediately after the attempt, before either outcome
-    /// is branched on, so a failed generation releases it exactly like a successful one.
-    @MainActor private static func releaseGeneration() { generationInFlight = false }
-
     /// If today's brief is due (we're at/after the chosen time and haven't generated today), generate it
     /// once: store the text, mark today done, and post the notification. Covers macOS launches where the
     /// time passed while the app wasn't open, and the iOS foreground/BGTask paths.
@@ -268,12 +206,7 @@ enum CoachBriefScheduler {
         guard nowMinutes >= timeMinutes else { return true }                                  // not yet time today
         guard UserDefaults.standard.string(forKey: K.lastRun) != dayKey(now) else { return true } // already ran today
 
-        // One attempt at a time; see `generationInFlight` for why the day guard alone is not enough.
-        guard await claimGeneration() else { return true }
-        let generated = await generateBrief()
-        await releaseGeneration()
-
-        guard let text = generated else {
+        guard let text = await generateBrief() else {
             // No key/consent/network, or the provider returned nothing. Never mark the day done, so the
             // next wake (BGTask retry, or the next foreground open) tries again. Post a low-key retry
             // notification rather than silently doing nothing — the PRD's "unavailable, tap to retry".
@@ -384,12 +317,12 @@ enum CoachBriefScheduler {
     /// iOS BGTask identifier, derived from the running bundle id so it tracks `BUNDLE_ID_PREFIX` and
     /// matches the iOS target's `BGTaskSchedulerPermittedIdentifiers` (Info.plist / project.yml).
     static let bgTaskIdentifier = (Bundle.main.bundleIdentifier ?? "com.noopapp.noop") + ".coachbrief"
-    private static var logBackgroundFailure: ((String) -> Void)?
 
     /// Register the BGTask handler. MUST be called from the app's launch (before launch finishes) — call
-    /// this from `StrandiOSApp.init()` with the app-owned Coach and strap log.
-    static func register(generateBrief: @escaping () async -> String?, log: @escaping (String) -> Void) {
-        logBackgroundFailure = log
+    /// this from `StrandiOSApp.init()` with `{ [weak coach] in await coach?.generateBrief() }`. Safe to
+    /// leave uncalled: `submitBackgroundRequest()` then fails gracefully and the foreground catch-up
+    /// (`activateIfEnabled`, called from Coach's `.task`) still generates on next open.
+    static func register(generateBrief: @escaping () async -> String?) {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: bgTaskIdentifier, using: nil) { task in
             let completion = TaskCompletionGuard(task: task)
             let worker = Task { @MainActor in
@@ -431,11 +364,7 @@ enum CoachBriefScheduler {
     private static func submitBackgroundRequest() {
         let request = BGAppRefreshTaskRequest(identifier: bgTaskIdentifier)
         request.earliestBeginDate = Date(timeIntervalSinceNow: secondsToNextOccurrence(timeMinutes))
-        do {
-            try BGTaskScheduler.shared.submit(request)
-        } catch {
-            logBackgroundFailure?("coach brief: background request refused (\(error.localizedDescription))")
-        }
+        try? BGTaskScheduler.shared.submit(request)
     }
     #endif
 }
