@@ -1,4 +1,4 @@
-# Sync Upstream Repository - Local PowerShell Script
+﻿# Sync Upstream Repository - Local PowerShell Script
 # This script replicates the GitHub Actions workflow for syncing upstream changes
 
 $ErrorActionPreference = "Stop"
@@ -618,7 +618,7 @@ if ($isUpstreamSource -and $preMergeHead) {
                     Write-Host "  RESTORING (deleted by merge): $file" -ForegroundColor Yellow
                     $dir = Split-Path $file -Parent
                     if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-                    $null = Invoke-GitCommand "git show '${preMergeHead}:${file}' > '$file' 2>`$null" "Failed to restore $file"
+                    $null = Invoke-GitCommand "git restore --source '$preMergeHead' --worktree -- '$file'" "Failed to restore $file"
                     if (Test-Path $file) {
                         $restoredFiles += $file
                     } else {
@@ -642,7 +642,7 @@ if ($isUpstreamSource -and $preMergeHead) {
                     Write-Host "  RESTORING (shared file deleted): $file" -ForegroundColor Yellow
                     $dir = Split-Path $file -Parent
                     if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-                    $null = Invoke-GitCommand "git show '${preMergeHead}:${file}' > '$file' 2>`$null" "Failed to restore $file"
+                    $null = Invoke-GitCommand "git restore --source '$preMergeHead' --worktree -- '$file'" "Failed to restore $file"
                     if (Test-Path $file) {
                         $restoredFiles += $file
                         Write-Host "    Restored fork version — review for lost upstream changes" -ForegroundColor DarkYellow
@@ -660,7 +660,7 @@ if ($isUpstreamSource -and $preMergeHead) {
                     -and $postMergeBlob -eq $upstreamBlob -and $forkBlob -ne $upstreamBlob) {
                     # Post-merge matches upstream but fork had different content → overwritten.
                     Write-Host "  RESTORING (fork changes overwritten by -X theirs): $file" -ForegroundColor Yellow
-                    $null = Invoke-GitCommand "git show '${preMergeHead}:${file}' > '$file' 2>`$null" "Failed to restore $file"
+                    $null = Invoke-GitCommand "git restore --source '$preMergeHead' --worktree -- '$file'" "Failed to restore $file"
                     $restoredFiles += $file
                     Write-Host "    Restored fork version — review for lost upstream changes" -ForegroundColor DarkYellow
                 }
@@ -689,7 +689,10 @@ if ($isUpstreamSource -and $preMergeHead) {
         # not just known PRs. New features built in the fork are automatically protected.
         if ($forkModifiedShared) {
             Write-Host "  Checking for partial overwrites (three-way merge)..." -ForegroundColor DarkGray
-            $tmpDir = Join-Path ($env:TMPDIR ?? $env:TEMP ?? "/tmp") "noop-3way-merge"
+            $tmpBase = $env:TMPDIR
+            if (-not $tmpBase) { $tmpBase = $env:TEMP }
+            if (-not $tmpBase) { $tmpBase = "/tmp" }
+            $tmpDir = Join-Path $tmpBase "noop-3way-merge"
             if (-not (Test-Path $tmpDir)) { New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null }
 
             foreach ($file in $forkModifiedShared) {
@@ -1009,7 +1012,7 @@ if ($isUpstreamSource) {
         if ($content -notmatch [regex]::Escape('if IOSDiagnostics.capture().isSideloaded == true {')) {
             $sideloadPattern = '(?m)^([ \t]*)iosDiagnosticsRow\r?\n[ \t]*iphoneExpectations\r?\n'
             if ($content -match $sideloadPattern) {
-                $content = [regex]::Replace($content, $sideloadPattern, {
+                $content = ([regex]$sideloadPattern).Replace($content, [System.Text.RegularExpressions.MatchEvaluator]{
                     param($m)
                     $indent = $m.Groups[1].Value
                     -join @(
@@ -1038,7 +1041,7 @@ if ($isUpstreamSource) {
         if ($content -notmatch [regex]::Escape('showsGitHubDistributionLinks')) {
             $aboutCardPattern = '(?m)^([ \t]*)private var aboutCard: some View \{'
             if ($content -match $aboutCardPattern) {
-                $content = [regex]::Replace($content, $aboutCardPattern, {
+                $content = ([regex]$aboutCardPattern).Replace($content, [System.Text.RegularExpressions.MatchEvaluator]{
                     param($m)
                     $indent = $m.Groups[1].Value
                     -join @(
@@ -1080,12 +1083,12 @@ if ($isUpstreamSource) {
             $startPattern = '(?m)^([ \t]*)// Check for updates — a single, user-initiated read of GitHub''s public releases API\.'
             $endPattern = '(?m)^([ \t]*)\.accessibilityLabel\("Project home and source code on GitHub"\)'
             if ($content -match $startPattern -and $content -match $endPattern) {
-                $content = [regex]::Replace($content, $startPattern, {
+                $content = ([regex]$startPattern).Replace($content, [System.Text.RegularExpressions.MatchEvaluator]{
                     param($m)
                     $indent = $m.Groups[1].Value
                     "${indent}if showsGitHubDistributionLinks {`n${indent}// Check for updates — a single, user-initiated read of GitHub's public releases API."
                 }, 1)
-                $content = [regex]::Replace($content, $endPattern, {
+                $content = ([regex]$endPattern).Replace($content, [System.Text.RegularExpressions.MatchEvaluator]{
                     param($m)
                     $indent = $m.Groups[1].Value
                     "${indent}.accessibilityLabel(`"Project home and source code on GitHub`")`n${indent}}"
@@ -1242,21 +1245,26 @@ if ($isUpstreamSource) {
     # always checked regardless of what code changes were made, because they
     # are the minimum infrastructure that defines this as a fork build.
     $coreMarkers = @(
-        @{ File = "Config/BundleIdSecrets.xcconfig"; Pattern = "BUNDLE_ID_PREFIX = com\.evoveo"; Desc = "evoveo prefix in BundleIdSecrets.xcconfig" }
-        @{ File = "Config/BundleIdSecrets.xcconfig"; Pattern = "DEVELOPMENT_TEAM = V64Y34CXW2"; Desc = "development team in BundleIdSecrets.xcconfig" }
+        @{ File = "Config/BundleIdSecrets.xcconfig"; Pattern = "BUNDLE_ID_PREFIX = com\.evoveo"; Desc = "evoveo prefix in BundleIdSecrets.xcconfig"; OptionalLocal = $true }
+        @{ File = "Config/BundleIdSecrets.xcconfig"; Pattern = "DEVELOPMENT_TEAM = V64Y34CXW2"; Desc = "development team in BundleIdSecrets.xcconfig"; OptionalLocal = $true }
         @{ File = "project.yml"; Pattern = "BUNDLE_ID_PREFIX"; Desc = "BUNDLE_ID_PREFIX setting in project.yml" }
         @{ File = "project.yml"; Pattern = "CFBundleDisplayName: MOVA"; Desc = "MOVA display name in project.yml" }
         @{ File = "testflight-build.ps1"; Pattern = "TestFlight"; Desc = "TestFlight build script exists" }
-        @{ File = "exportOptions.plist"; Pattern = "com\.evoveo\.noop"; Desc = "evoveo bundle ID in exportOptions.plist" }
+        @{ File = "exportOptions.plist"; Pattern = "APPLE_DEVELOPER_TEAM_ID"; Desc = "developer team placeholder in exportOptions.plist" }
         @{ File = "sync-upstream.ps1"; Pattern = "three-way merge"; Desc = "generic fork-preservation in sync script" }
     )
     foreach ($marker in $coreMarkers) {
-        $totalCount++
         if (-not (Test-Path $marker.File)) {
+            if ($marker.OptionalLocal) {
+                Write-Host "  SKIP: $($marker.File) not found (gitignored local file) — $($marker.Desc)" -ForegroundColor DarkYellow
+                continue
+            }
+            $totalCount++
             Write-Host "  MISSING FILE: $($marker.File) ($($marker.Desc))" -ForegroundColor Red
             $missingMarkers += $marker
             continue
         }
+        $totalCount++
         $content = Get-Content $marker.File -Raw -ErrorAction SilentlyContinue
         if ($content -and ($content -match $marker.Pattern)) {
             $presentCount++
@@ -1303,11 +1311,27 @@ if ($isUpstreamSource) {
 
     $buildFailed = $false
 
+    # Build verification needs the Apple toolchain (swift, xcodegen, xcodebuild),
+    # which only exists on macOS. Detect it up front so other platforms report a
+    # clean skip instead of crashing on a missing command.
+    $hasSwift = [bool](Get-Command swift -ErrorAction SilentlyContinue)
+    $hasXcodeTools = (Get-Command xcodegen -ErrorAction SilentlyContinue) -and
+                     (Get-Command xcodebuild -ErrorAction SilentlyContinue)
+    if (-not $hasSwift -and -not $hasXcodeTools) {
+        Write-Host "  SKIPPED — no Apple toolchain on this machine (swift/xcodegen/xcodebuild not found)." -ForegroundColor Yellow
+        Write-Host "  Build verification requires macOS; the sync commits are local and UNVERIFIED." -ForegroundColor Yellow
+        Write-Host "  Let the macOS CI workflow (or a Mac) build before pushing." -ForegroundColor Yellow
+    }
+
     # ── Phase 1: Swift packages (fastest, catches protocol/store/import breakage) ──
     # The packages are dependencies of the app, so a package build failure will
     # also fail the app build — but building them first gives a faster, clearer
     # error when the breakage is in a package (e.g. a missing API in WhoopProtocol).
     $packages = @("WhoopProtocol", "WhoopStore", "StrandImport", "StrandAnalytics", "StrandDesign")
+    if (-not $hasSwift) {
+        Write-Host "  Skipping Swift package builds — 'swift' not found on this machine." -ForegroundColor Yellow
+        $packages = @()
+    }
     foreach ($pkg in $packages) {
         $pkgPath = "Packages/$pkg"
         if (-not (Test-Path $pkgPath)) { continue }
@@ -1326,7 +1350,9 @@ if ($isUpstreamSource) {
     }
 
     # ── Phase 2: Xcode project + app target ──
-    if (-not $buildFailed) {
+    if (-not $buildFailed -and -not $hasXcodeTools) {
+        Write-Host "  Skipping Xcode build — 'xcodegen'/'xcodebuild' not found on this machine." -ForegroundColor Yellow
+    } elseif (-not $buildFailed) {
         # Regenerate the Xcode project — project.yml changes (bundle IDs, build number,
         # branding) don't take effect until xcodegen runs.
         Write-Host "  Running xcodegen generate..." -ForegroundColor DarkGray
