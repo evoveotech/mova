@@ -121,8 +121,6 @@ private struct StressMovingMarksShape: Shape {
 
 struct StressWidgetView: View {
     let entry: StressEntry
-    private let scaleWidth: CGFloat = 14
-    private let scaleGap: CGFloat = 6
 
     /// Resolved on read, so a curve scored for a day that is over is dropped rather than drawn. Measured
     /// from `entry.date` rather than `Date()` because WidgetKit renders an entry at ITS date, which is
@@ -153,7 +151,7 @@ struct StressWidgetView: View {
                 .foregroundStyle(StrandPalette.textPrimary)
 
             HStack(alignment: .lastTextBaseline, spacing: 4) {
-                Text(latest.map { StressTrace.formatLevel($0) } ?? "—")
+                Text(latest.map { String(format: "%.1f", $0) } ?? "—")
                     .font(.system(size: 30, weight: .bold, design: .rounded))
                     .foregroundStyle(StrandPalette.textPrimary)
                 if latest != nil {
@@ -170,7 +168,7 @@ struct StressWidgetView: View {
                         .formatted(date: .omitted, time: .shortened)
                     HStack(spacing: 4) {
                         Text("Peak")
-                        Text(verbatim: StressTrace.formatLevel(peak) + " · " + peakTime)
+                        Text(verbatim: String(format: "%.1f", peak) + " · " + peakTime)
                     }
                     .font(.system(size: 11))
                     .foregroundStyle(StrandPalette.textPrimary)
@@ -182,7 +180,7 @@ struct StressWidgetView: View {
             }
 
             if stats != nil {
-                HStack(alignment: .top, spacing: scaleGap) {
+                HStack(alignment: .top, spacing: 6) {
                     // The scale sits on the LEFT, where the Stress screen puts it. (The heart-rate
                     // widget puts its scale on the right, which is right for a trace whose numbers are
                     // read off the end.) Fixed rather than derived, because that is what the domain is:
@@ -196,12 +194,10 @@ struct StressWidgetView: View {
                             if index < ticks.count - 1 { Spacer(minLength: 0) }
                         }
                     }
-                    .frame(width: scaleWidth)
                     StressCurveChart(series: series, ramp: rampGradient,
                                      fillTint: steady, dotTint: tense)
                 }
                 StressTimeAxis(series: series)
-                    .padding(.leading, scaleWidth + scaleGap)
             }
 
             Spacer(minLength: 0)
@@ -213,7 +209,7 @@ struct StressWidgetView: View {
                     // needed a new entry in ten locales to say what these two already say.
                     if let stats {
                         HStack(spacing: 0) {
-                            Text("avg \(StressTrace.formatLevel(stats.mean))")
+                            Text("avg \(String(format: "%.1f", stats.mean))")
                             Text(verbatim: " · ")
                             Text("Updated \(updated, format: .dateTime.hour().minute())")
                         }
@@ -238,12 +234,12 @@ struct StressWidgetView: View {
     /// here would ship to every locale with the gate green.
     private var accessibilityText: String {
         guard let latest else { return String(localized: "Stress, no reading today") }
-        let now = StressTrace.formatLevel(latest)
+        let now = String(format: "%.1f", latest)
         guard let stats, let peak = stats.peak.level else {
             return String(localized: "Stress \(now) of 3")
         }
-        let peakText = StressTrace.formatLevel(peak)
-        let meanText = StressTrace.formatLevel(stats.mean)
+        let peakText = String(format: "%.1f", peak)
+        let meanText = String(format: "%.1f", stats.mean)
         return String(localized: "Stress \(now) of 3, average \(meanText), peak \(peakText)")
     }
 }

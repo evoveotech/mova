@@ -24,11 +24,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -76,7 +74,7 @@ import com.noop.ai.CustomAiAuthHeader
  * Palette / StatePill / SegmentedPillControl), dark Material3.
  */
 @Composable
-fun CoachScreen(vm: CoachViewModel = viewModel(), onOpenSettings: () -> Unit = {}) {
+fun CoachScreen(vm: CoachViewModel = viewModel()) {
     val context = LocalContext.current
     val keyVersion by vm.keyVersion.collectAsStateWithLifecycle()
     val provider by vm.provider.collectAsStateWithLifecycle()
@@ -109,7 +107,7 @@ fun CoachScreen(vm: CoachViewModel = viewModel(), onOpenSettings: () -> Unit = {
         if (!configured) {
             CoachSetup(vm = vm)
         } else {
-            CoachChat(vm = vm, onOpenSettings = onOpenSettings)
+            CoachChat(vm = vm)
         }
     }
 }
@@ -266,12 +264,12 @@ private fun CoachSetup(vm: CoachViewModel) {
 // MARK: - Chat (key saved)
 
 @Composable
-private fun CoachChat(vm: CoachViewModel, onOpenSettings: () -> Unit) {
+private fun CoachChat(vm: CoachViewModel) {
     val context = LocalContext.current
     val messages by vm.messages.collectAsStateWithLifecycle()
     val sending by vm.sending.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
-    // Also controls the editor's rejection hint when the wearer opens Update key manually.
+    // Only ever read inside the error branch below — see CoachViewModel.keyRejected.
     val keyRejected by vm.keyRejected.collectAsStateWithLifecycle()
     val provider by vm.provider.collectAsStateWithLifecycle()
     val model by vm.model.collectAsStateWithLifecycle()
@@ -286,7 +284,6 @@ private fun CoachChat(vm: CoachViewModel, onOpenSettings: () -> Unit) {
     // half-typed question is not lost while fixing the key, and cleared on save so a secret does not
     // sit in composition state after it has been stored.
     var keyFix by remember { mutableStateOf("") }
-    var showKeyEditor by remember { mutableStateOf(false) }
 
     // Refresh the contextual chips whenever the chat empties (so a fresh sync updates them) and
     // once on first show. Best-effort; the VM falls back to the generic set on any failure.
@@ -313,71 +310,28 @@ private fun CoachChat(vm: CoachViewModel, onOpenSettings: () -> Unit) {
     }
 
     // K2 + K5 ordering matters and both gate on an EMPTY transcript, so this is ONE coroutine,
-    // sequential: restore whatever the prior launch persisted FIRST, retire it if it belongs to an
-    // earlier day, THEN surface a brief the scheduled notification already generated (if any) — so K5
-    // never overwrites K2's restore, and never appends a duplicate brief onto a transcript K2 just
-    // repopulated.
+    // sequential: restore whatever the prior launch persisted FIRST, THEN surface a brief the
+    // scheduled notification already generated (if any) — so K5 never overwrites K2's restore, and
+    // never appends a duplicate brief onto a transcript K2 just repopulated.
     LaunchedEffect(Unit) {
         vm.loadPersistedMessagesIfNeeded()
-        // The load runs once per PROCESS, so on a process kept alive overnight it returns without
-        // re-checking the day and leaves yesterday's chat in memory, which K5 then refuses to replace.
-        // Retiring here is what lets today's brief reach the screen at all (#2087).
-        vm.retireStaleConversationIfNeeded()
-        // loadBriefSettings is NOT called here any more: it only populates the brief's UI state, which
-        // CoachSettingsScreen owns since #2243, and consumeScheduledBriefIfAny reads storage directly.
+        vm.loadBriefSettings(context)
         vm.consumeScheduledBriefIfAny(context)
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
 
-        // Active-provider strip. The consent toggle, the coach instructions and the morning brief
-        // moved to CoachSettingsScreen (#2243) so this tab is the conversation; what stays is the one
-        // line saying which model is answering, and the way through to the rest.
-        //
-        // Connection management stays HERE rather than moving with settings. Keeping it on the
-        // conversation screen on both platforms also keeps that one split identical,
-        // which is the part worth keeping identical. The two settings screens do NOT hold the same
-        // cards: see CoachSettingsScreen's own note on the two Gemini/signals opt-ins.
+        // Active-provider strip + reset-key affordance.
         NoopCard(padding = 14.dp, tint = Palette.chargeColor) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // The pill takes the flexible space (ellipsizing a long model id); the actions
-                // keep their intrinsic single-line width so they can never be squeezed into a vertical
-                // stack (#1074).
+                // The pill takes the flexible space (ellipsizing a long model id); the Disconnect keeps
+                // its intrinsic single-line width so it can never be squeezed into a vertical stack (#1074).
                 StatePill(
                     title = uiString(R.string.l10n_coach_screen_provider_displayname_model_8b39f761, provider.displayName, model),
                     tone = StrandTone.Accent, showsDot = true,
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(8.dp))
-                val settingsInteraction = remember { MutableInteractionSource() }
-                Icon(
-                    Icons.Filled.Tune,
-                    contentDescription = uiString(R.string.coach_settings),
-                    tint = Palette.textSecondary,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .liquidPress(settingsInteraction)
-                        .clickable(interactionSource = settingsInteraction, indication = null) { onOpenSettings() }
-                        .padding(6.dp)
-                        .size(20.dp),
-                )
-                Spacer(Modifier.width(4.dp))
-                val keyInteraction = remember { MutableInteractionSource() }
-                Icon(
-                    Icons.Filled.Edit,
-                    contentDescription = uiString(R.string.coach_key_rejected_action),
-                    tint = Palette.textSecondary,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .liquidPress(keyInteraction)
-                        .clickable(interactionSource = keyInteraction, indication = null) {
-                            showKeyEditor = !showKeyEditor
-                            if (!showKeyEditor) keyFix = ""
-                        }
-                        .padding(6.dp)
-                        .size(20.dp),
-                )
-                Spacer(Modifier.width(4.dp))
                 val disconnectInteraction = remember { MutableInteractionSource() }
                 Text(
                     uiString(R.string.l10n_coach_screen_disconnect_ed28e068),
@@ -410,6 +364,39 @@ private fun CoachChat(vm: CoachViewModel, onOpenSettings: () -> Unit) {
                 },
             )
         }
+
+        // Data-access consent, off by default; no metrics are sent until this is on.
+        //
+        // The ON line NAMES what a session carries, rather than saying "workouts" and leaving the
+        // reader to guess how much that is. It used to mean a count and an effort figure; since #2033
+        // it means the sport, how long, how far and how hard, per session. That is a materially
+        // different disclosure and the toggle is the only place someone is asked to agree to it, so it
+        // says so instead of making them read a PR to find out. Localised rather than inline, which the
+        // i18n baseline also wanted: an English literal here reached every locale untranslated.
+        val consent by vm.consent.collectAsStateWithLifecycle()
+        NoopCard(padding = 14.dp, tint = Palette.chargeColor) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(uiString(R.string.l10n_coach_screen_let_the_coach_use_my_data_405d1188), style = NoopType.subhead, color = Palette.textPrimary)
+                    Text(
+                        if (consent) uiString(R.string.coach_consent_on)
+                        else uiString(R.string.coach_consent_off),
+                        style = NoopType.footnote, color = Palette.textTertiary,
+                    )
+                }
+                androidx.compose.material3.Switch(
+                    checked = consent,
+                    onCheckedChange = { vm.setConsent(context, it) },
+                )
+            }
+        }
+
+        // Editable system prompt, inline in the settings, collapsed by default. Edits persist and
+        // take effect on the next message (the engine reads the stored prompt fresh per send).
+        CoachInstructions(vm = vm)
+
+        // K5: the scheduled morning-brief notification.
+        MorningBriefCard(vm = vm)
 
         // Transcript or empty-state with suggested prompts.
         if (messages.isEmpty()) {
@@ -446,34 +433,30 @@ private fun CoachChat(vm: CoachViewModel, onOpenSettings: () -> Unit) {
                 color = Palette.statusCritical,
                 modifier = Modifier.semantics { contentDescription = uiString(R.string.l10n_coach_screen_coach_error_error_ad9c8c46, errorMsg) },
             )
-        }
-        if (keyRejected || showKeyEditor) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (keyRejected) {
+            // A rejected key is the one failure the wearer can act on from here, and the message
+            // already tells them to: "Check the key and try again". Until this, the screen offered
+            // nowhere to check it. The field is rendered INSIDE the error branch, never on its own
+            // flag, so it cannot outlive the message that justifies it.
+            if (keyRejected) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         uiString(R.string.coach_key_rejected_hint),
                         style = NoopType.footnote,
                         color = Palette.textSecondary,
                     )
-                }
-                CoachKeyField(
-                    value = keyFix,
-                    onValueChange = { keyFix = it },
-                    placeholder = uiString(R.string.coach_key_rejected_placeholder, provider.displayName),
-                )
-                CoachPrimaryButton(
-                    label = uiString(R.string.coach_key_rejected_action),
-                    enabled = keyFix.isNotBlank(),
-                    onClick = {
-                        vm.saveKey(context, keyFix)
-                        keyFix = ""
-                        showKeyEditor = false
-                    },
-                )
-                if (showKeyEditor && !keyRejected) {
-                    TextButton(onClick = { showKeyEditor = false; keyFix = "" }) {
-                        Text(stringResource(R.string.l10n_coach_screen_cancel_77dfd213))
-                    }
+                    CoachKeyField(
+                        value = keyFix,
+                        onValueChange = { keyFix = it },
+                        placeholder = uiString(R.string.coach_key_rejected_placeholder, provider.displayName),
+                    )
+                    CoachPrimaryButton(
+                        label = uiString(R.string.coach_key_rejected_action),
+                        enabled = keyFix.isNotBlank(),
+                        onClick = {
+                            vm.saveKey(context, keyFix)
+                            keyFix = ""
+                        },
+                    )
                 }
             }
         }
@@ -530,6 +513,134 @@ private fun CoachChat(vm: CoachViewModel, onOpenSettings: () -> Unit) {
 
         // Privacy note repeated under the input so it's always on screen.
         PrivacyNote(local = provider == AiProvider.CUSTOM)
+    }
+}
+
+/**
+ * K5: the scheduled morning-brief notification settings — enable switch, time-of-day chip, and an
+ * explicit "Generate now" action. Mirrors the daily-debug-export settings row shape
+ * ([DebugExportScheduler]) and the Swift twin's `morningBriefBar`.
+ */
+@Composable
+private fun MorningBriefCard(vm: CoachViewModel) {
+    val context = LocalContext.current
+    val enabled by vm.briefEnabled.collectAsStateWithLifecycle()
+    val minutes by vm.briefMinutes.collectAsStateWithLifecycle()
+    val generating by vm.briefGenerating.collectAsStateWithLifecycle()
+    val status by vm.briefStatus.collectAsStateWithLifecycle()
+
+    NoopCard(padding = 14.dp, tint = Palette.chargeColor) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(R.string.coach_morning_brief), style = NoopType.subhead, color = Palette.textPrimary)
+                    Text(
+                        if (enabled)
+                            stringResource(R.string.coach_morning_brief_desc)
+                        else stringResource(R.string.coach_morning_brief_off),
+                        style = NoopType.footnote, color = Palette.textTertiary,
+                    )
+                }
+                androidx.compose.material3.Switch(
+                    checked = enabled,
+                    onCheckedChange = { vm.setBriefEnabled(context, it) },
+                )
+            }
+            if (enabled) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.coach_morning_brief_time), style = NoopType.subhead, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+                    TimeChip(
+                        minutes = minutes,
+                        accessibilityLabel = "Morning brief time",
+                        onPicked = { vm.setBriefMinutes(context, it) },
+                    )
+                }
+                Text(
+                    stringResource(R.string.coach_morning_brief_best_effort),
+                    style = NoopType.caption, color = Palette.textTertiary,
+                )
+                CoachPrimaryButton(
+                    label = if (generating) stringResource(R.string.coach_generating) else stringResource(R.string.coach_generate_now),
+                    enabled = !generating,
+                    onClick = { vm.generateBriefNow(context) },
+                )
+                if (status != null) {
+                    Text(status.orEmpty(), style = NoopType.footnote, color = Palette.textTertiary)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Editable system prompt, the instructions that frame the coach. Collapsed by default; expanding
+ * reveals a multi-line field bound to the view model (edits persist to [NoopPrefs] and take effect on
+ * the next message) plus a Reset-to-default control. Inline in the settings, not a separate sheet.
+ */
+@Composable
+private fun CoachInstructions(vm: CoachViewModel) {
+    val context = LocalContext.current
+    val prompt by vm.systemPrompt.collectAsStateWithLifecycle()
+    val hasCustom by vm.hasCustomPrompt.collectAsStateWithLifecycle()
+    var expanded by remember { mutableStateOf(false) }
+
+    val headerInteraction = remember { MutableInteractionSource() }
+    NoopCard(padding = 14.dp, tint = Palette.chargeColor) {
+        Column(verticalArrangement = Arrangement.spacedBy(if (expanded) 10.dp else 0.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .liquidPress(headerInteraction)
+                    .clickable(interactionSource = headerInteraction, indication = null) { expanded = !expanded }
+                    .semantics {
+                        contentDescription = if (expanded) "Collapse coach instructions" else "Edit coach instructions"
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(uiString(R.string.l10n_coach_screen_coach_instructions_28a07975), style = NoopType.subhead, color = Palette.textPrimary)
+                    Text(
+                        if (hasCustom) "Customised. Your edited instructions frame every reply."
+                        else "Edit how the coach thinks and talks. Takes effect on your next message.",
+                        style = NoopType.footnote, color = Palette.textTertiary,
+                    )
+                }
+                Icon(
+                    Icons.Filled.ArrowDropDown,
+                    contentDescription = null,
+                    tint = Palette.textTertiary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+
+            if (expanded) {
+                OutlinedTextField(
+                    value = prompt,
+                    onValueChange = { vm.setSystemPrompt(context, it) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 140.dp, max = 260.dp)
+                        .semantics { contentDescription = uiString(R.string.l10n_coach_screen_coach_instructions_editor_b8f3ad31) },
+                    textStyle = NoopType.body,
+                    singleLine = false,
+                    colors = coachFieldColors(),
+                    shape = RoundedCornerShape(14.dp),
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(
+                        onClick = { vm.resetSystemPrompt(context) },
+                        enabled = hasCustom,
+                    ) {
+                        Text(
+                            uiString(R.string.l10n_coach_screen_reset_to_default_39c90eb7),
+                            style = NoopType.footnote,
+                            color = if (hasCustom) Palette.accent else Palette.textTertiary,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -687,7 +798,7 @@ private fun SuggestedPrompts(prompts: List<String>, onPick: (String) -> Unit) {
 // MARK: - Model dropdown
 
 @Composable
-internal fun ModelDropdown(
+private fun ModelDropdown(
     models: List<String>,
     selected: String,
     onSelect: (String) -> Unit,
@@ -808,7 +919,7 @@ private fun CustomModelDialog(
 // MARK: - Refresh models (fetch live list)
 
 @Composable
-internal fun RefreshModelsButton(
+private fun RefreshModelsButton(
     refreshing: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
@@ -878,7 +989,7 @@ private fun CoachKeyField(
 // MARK: - Buttons
 
 @Composable
-internal fun CoachPrimaryButton(label: String, enabled: Boolean, onClick: () -> Unit) {
+private fun CoachPrimaryButton(label: String, enabled: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     val bg = if (enabled) Palette.accent else Palette.accent.copy(alpha = Palette.disabledOpacity)
     val interaction = remember { MutableInteractionSource() }
@@ -1130,7 +1241,7 @@ private fun PrivacyNote(local: Boolean = false) {
 // MARK: - Shared field colors (dark, design-system tinted)
 
 @Composable
-internal fun coachFieldColors() = OutlinedTextFieldDefaults.colors(
+private fun coachFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedTextColor = Palette.textPrimary,
     unfocusedTextColor = Palette.textPrimary,
     disabledTextColor = Palette.textTertiary,

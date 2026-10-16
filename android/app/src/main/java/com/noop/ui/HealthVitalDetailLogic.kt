@@ -1,15 +1,9 @@
 package com.noop.ui
 
 import com.noop.analytics.Baselines
-import com.noop.analytics.StepsDetailBucket
-import com.noop.analytics.StepsDetailDensity
-import com.noop.analytics.StepsDetailGranularity
-import com.noop.analytics.StepsDetailRange
-import com.noop.analytics.StepsDetailReading
 import com.noop.data.Vo2MaxEstimator
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.format.ResolverStyle
 import java.util.Locale
 
 /** One windowed reading behind a vital's detail chart: its day ("YYYY-MM-DD"), the value, and the RAW
@@ -120,8 +114,7 @@ internal fun vitalBaseline(key: String, readings: List<VitalReading>): Double? {
 }
 
 /**
- * Whether this screen draws BARS rather than a line. Steps are the one domain override; every other
- * vital keeps the user's chart-style setting unchanged.
+ * Whether this screen draws BARS rather than a line: the user's chart-style setting, and nothing else.
  *
  * #2011 chose bars per METRIC instead, forcing them for the daily scores because a line asserts continuity
  * between points and a daily score never travelled between its readings. The reasoning holds, but the rule
@@ -129,15 +122,16 @@ internal fun vitalBaseline(key: String, readings: List<VitalReading>): Double? {
  * bars anyway. It also left the inverse broken in the other direction, where a chosen `BAR` still got lines
  * here for every metric outside those three.
  *
- * Steps are discrete counts and their shared density contract requires daily, weekly or monthly bars.
- * For every other metric Trends already applies the same preference ([TrendsScreen] reads it too), so a
- * detail chart reached from a Today ring agrees with the trend chart rather than contradicting it.
+ * The setting is the setting. Trends already applies it to every metric ([TrendsScreen] reads the same
+ * preference), so a detail chart reached from a Today ring now agrees with the trend chart for the same
+ * metric rather than contradicting it.
  *
- * No source-specific key participates: the Android detail key represents the fachliche steps metric after
- * source resolution, so WHOOP, imports and estimates all receive the same chart contract.
+ * That leaves #2011's argument attached to the DEFAULT rather than to an override, which is where it can be
+ * acted on visibly: if bars really are the honest shape for a daily score, the default belongs on bars, in
+ * the picker, where the setting and the chart say the same thing. Overriding a user silently is not the
+ * same claim and should not be made on its behalf.
  */
-internal fun vitalChartIsBars(key: String, style: TrendChartStyle): Boolean =
-    key == "steps_est" || style == TrendChartStyle.BAR
+internal fun vitalChartIsBars(style: TrendChartStyle): Boolean = style == TrendChartStyle.BAR
 
 /**
  * One slot per DAY across the window, rather than one per reading.
@@ -206,10 +200,7 @@ internal fun mergeStepsReadings(
     est: Map<String, VitalReading>,
 ): List<VitalReading> =
     (real.keys + imported.keys + est.keys).toSortedSet()
-        .mapNotNull { day ->
-            listOf(real[day], imported[day], est[day])
-                .firstOrNull { it != null && it.value.isFinite() && it.value >= 0.0 }
-        }
+        .mapNotNull { d -> real[d] ?: imported[d] ?: est[d] }
 
 /** #616: per-day precedence merge for a metric with disjoint stores (first non-null per day wins),
  *  ascending. The N-store generalisation of [mergeStepsReadings]; calories reuse it as the two-store
@@ -250,19 +241,15 @@ internal fun vitalReadingRows(
         )
     }
 
-/** Include the weekday so a recovery reading can be matched to a training day without counting dates.
- *  Keep Today/Yesterday as context, and format the calendar date in the device's active locale. */
-internal fun vitalReadingDateLabel(
-    day: String,
-    today: LocalDate = LocalDate.now(),
-    locale: Locale = Locale.getDefault(),
-): String {
+/** "9 Jun" for a "YYYY-MM-DD" reading day (today / yesterday read as words to match the hero "as of"
+ *  line); the verbatim string if it doesn't parse. Locale.US month, matching [asOfLabel]. */
+internal fun vitalReadingDateLabel(day: String): String {
     val date = runCatching { LocalDate.parse(day) }.getOrNull() ?: return day
-    val dated = date.format(DateTimeFormatter.ofPattern("EEE d MMM", locale))
+    val today = LocalDate.now()
     return when (date) {
-        today -> "Today · ${date.format(DateTimeFormatter.ofPattern("EEE", locale))}"
-        today.minusDays(1) -> "Yesterday · ${date.format(DateTimeFormatter.ofPattern("EEE", locale))}"
-        else -> dated
+        today -> "Today"
+        today.minusDays(1) -> "Yesterday"
+        else -> date.format(DateTimeFormatter.ofPattern("d MMM", Locale.US))
     }
 }
 
@@ -277,100 +264,6 @@ internal enum class VitalDetailRange(val label: String, val days: Long?) {
     ALL("ALL", null),
 }
 
-/** Android-facing view of the shared steps projection. Every chart-facing surface consumes this one
- * bucket list; the daily readings table deliberately continues to consume [VitalReading] instead. */
-internal data class StepsDetailUiSeries(
-    val buckets: List<StepsDetailBucket>,
-    val granularity: StepsDetailGranularity,
-    val points: List<Pair<String, Double>>,
-    val selectionLabels: List<String>,
-    val accessibilitySummary: String,
-)
-
-private fun VitalDetailRange.stepsRange(): StepsDetailRange = when (this) {
-    VitalDetailRange.WEEK -> StepsDetailRange.WEEK
-    VitalDetailRange.TWO_WEEK -> StepsDetailRange.TWO_WEEKS
-    VitalDetailRange.THREE_WEEK -> StepsDetailRange.THREE_WEEKS
-    VitalDetailRange.MONTH -> StepsDetailRange.MONTH
-    VitalDetailRange.THREE_MONTH -> StepsDetailRange.THREE_MONTHS
-    VitalDetailRange.SIX_MONTH -> StepsDetailRange.SIX_MONTHS
-    VitalDetailRange.YEAR -> StepsDetailRange.YEAR
-    VitalDetailRange.ALL -> StepsDetailRange.ALL
-}
-
-/** Project the already source-resolved daily readings through P1's calendar contract. */
-internal fun projectStepsDetail(
-    readings: List<VitalReading>,
-    range: VitalDetailRange,
-    resolveString: (Int, Array<out Any>) -> String = ::uiString,
-): StepsDetailUiSeries {
-    val sharedRange = range.stepsRange()
-    val buckets = StepsDetailDensity.project(
-        readings.map { StepsDetailReading(day = it.day, value = it.value) },
-        sharedRange,
-    )
-    val granularity = sharedRange.granularity()
-    val points = buckets.map { it.displayDay to it.mean.toDouble() }
-    val labels = buckets.map { bucket -> stepsBucketLabel(bucket.displayDay, granularity, resolveString) }
-    val accessibility = if (buckets.isEmpty()) {
-        resolveString(com.noop.R.string.steps_no_data, emptyArray())
-    } else {
-        resolveString(com.noop.R.string.steps_chart_summary, arrayOf(buckets.size, labels.zip(buckets).joinToString(
-            separator = "; ",
-        ) { (label, bucket) ->
-            "$label, ${stepsBucketValueLabel(bucket.mean.toDouble(), granularity, resolveString)}"
-        }))
-    }
-    return StepsDetailUiSeries(buckets, granularity, points, labels, accessibility)
-}
-
-internal fun stepsBucketValueLabel(
-    value: Double,
-    granularity: StepsDetailGranularity,
-    resolveString: (Int, Array<out Any>) -> String = ::uiString,
-): String =
-    if (granularity == StepsDetailGranularity.DAILY) {
-        resolveString(com.noop.R.string.steps_value, arrayOf(java.text.NumberFormat.getIntegerInstance().format(value.toInt())))
-    } else {
-        resolveString(com.noop.R.string.steps_mean_value, arrayOf(java.text.NumberFormat.getIntegerInstance().format(value.toInt())))
-    }
-
-private fun stepsBucketLabel(
-    day: String,
-    granularity: StepsDetailGranularity,
-    resolveString: (Int, Array<out Any>) -> String,
-): String {
-    val parsed = strictLocalDay(day) ?: return day
-    return when (granularity) {
-        StepsDetailGranularity.DAILY -> parsed.format(DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()))
-        StepsDetailGranularity.WEEKLY ->
-            resolveString(com.noop.R.string.steps_week_of, arrayOf(parsed.format(DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()))))
-        StepsDetailGranularity.MONTHLY -> parsed.format(DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault()))
-    }
-}
-
-private val STRICT_LOCAL_DAY = DateTimeFormatter.ISO_LOCAL_DATE.withResolverStyle(ResolverStyle.STRICT)
-
-private fun strictLocalDay(text: String): LocalDate? =
-    if (!text.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))) null
-    else runCatching { LocalDate.parse(text, STRICT_LOCAL_DAY) }.getOrNull()
-
-/** Calendar-window the raw table without ever substituting a number-of-readings fallback. Malformed day
- * keys remain visible in the table, as required by the projection contract, but never enter buckets. */
-internal fun filterStepReadings(
-    readings: List<VitalReading>,
-    range: VitalDetailRange,
-): List<VitalReading> {
-    val validValues = readings.filter { it.value.isFinite() && it.value >= 0.0 }
-    val windowDays = range.days ?: return validValues
-    val anchor = validValues.mapNotNull { strictLocalDay(it.day) }.maxOrNull()
-        ?: return validValues.filter { strictLocalDay(it.day) == null }
-    val cutoff = anchor.minusDays(windowDays - 1)
-    return validValues.filter { reading ->
-        strictLocalDay(reading.day)?.let { !it.isBefore(cutoff) && !it.isAfter(anchor) } ?: true
-    }
-}
-
 /** Days spanned by a vital's history: last point's day minus first point's day in epoch days (0 for
  *  a single day or unparseable bounds). Points arrive oldest-first from buildVitalDetail. */
 internal fun vitalHistorySpanDays(points: List<Pair<String, Double>>): Long {
@@ -379,7 +272,7 @@ internal fun vitalHistorySpanDays(points: List<Pair<String, Double>>): Long {
     return (last.toEpochDay() - first.toEpochDay()).coerceAtLeast(0L)
 }
 
-/** #943 (ryanbr): which range chips have anything NEW to show. filterVitalReadings windows off the
+/** #943 (ryanbr): which range chips have anything NEW to show. filterVitalPoints windows off the
  *  LATEST reading, so with under a week of history every window returned the identical full point set
  *  and all six chips drew the same line (a week of data stretched full-width under a "1Y" label). A
  *  range only differs from its predecessor once the data span EXCEEDS the predecessor's window, so the
@@ -417,8 +310,24 @@ internal fun unlockedVitalRanges(spanDays: Long): List<VitalDetailRange> {
     return unlocked
 }
 
-/** Latest-relative window used by the vital chart, reading count, and source-carrying table.
- * Unparseable latest dates fall back to the last window-sized set of readings. */
+internal fun filterVitalPoints(
+    points: List<Pair<String, Double>>,
+    range: VitalDetailRange,
+): List<Pair<String, Double>> {
+    val windowDays = range.days ?: return points
+    val latestDate = points.lastOrNull()?.first?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        ?: return points.takeLast(windowDays.toInt())
+    val cutoff = latestDate.minusDays(windowDays - 1)
+    val filtered = points.filter { (day, _) ->
+        runCatching { LocalDate.parse(day) }.getOrNull()?.let { !it.isBefore(cutoff) } ?: false
+    }
+    return filtered.ifEmpty { points.takeLast(windowDays.toInt()) }
+}
+
+/** [filterVitalPoints] for the source-carrying [VitalReading] list — the SAME latest-relative window, so
+ *  the readings table and the chart always agree on which readings are in view (task #8). Kept as a twin
+ *  of the point filter (identical windowing) rather than shared-generic to preserve the pinned-test shape
+ *  of [filterVitalPoints]. */
 internal fun filterVitalReadings(
     readings: List<VitalReading>,
     range: VitalDetailRange,

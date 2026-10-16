@@ -95,8 +95,7 @@ private const val HR_CARD_PADDING_DP = 28f
 
 /** The bpm scale column plus its gap. Same reasoning: one number, read by both. Two copies of a layout
  *  constant is how a chart and its axis end up a few pixels out of step. */
-private const val HR_SCALE_WIDTH_DP = 28f
-private const val HR_SCALE_COLUMN_DP = HR_SCALE_WIDTH_DP + 6f
+private const val HR_SCALE_COLUMN_DP = 34f
 
 /**
  * The height the trace BITMAP is drawn at.
@@ -163,7 +162,7 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
             if (snap.heartRateStale) "" else " " + uiString(R.string.l10n_today_screen_sync_chip_live_98aadb37)
         val hrSpoken = snap.heartRate
             ?.let {
-                "$hrLabel " + uiString(R.string.l10n_today_screen_value_bpm_complete_ab58df4e, it.toString(), liveSuffix)
+                "$hrLabel " + uiString(R.string.l10n_today_screen_value_bpm_8f3a90c3, it.toString()) + liveSuffix
             }
             ?: hrLabel
 
@@ -208,7 +207,7 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
             Spacer(GlanceModifier.height(8.dp))
             HrTraceImage(snap, dark, widthDp = size.width.value, stats = stats,
                          modifier = GlanceModifier.defaultWeight())
-            HrTimeAxis(snap, dark, hasScale = stats != null && stats.max > stats.min)
+            HrTimeAxis(snap, dark)
         }
 
         if (snap.updatedAtMs > 0) {
@@ -320,7 +319,7 @@ private fun HrTraceImage(
             // the bottom, which is what makes it a SCALE. Stacked from the top with fixed gaps they were
             // just three numbers near the chart, aligned to nothing.
             Column(
-                modifier = GlanceModifier.width(HR_SCALE_WIDTH_DP.dp).fillMaxHeight(),
+                modifier = GlanceModifier.fillMaxHeight(),
                 horizontalAlignment = Alignment.Horizontal.End,
             ) {
                 val ticks = HrTrace.bpmTicks(stats)
@@ -353,7 +352,7 @@ private fun HrTraceImage(
  * times would suggest a span that was never sampled.
  */
 @Composable
-private fun HrTimeAxis(snap: WidgetSnapshot, dark: Boolean, hasScale: Boolean) {
+private fun HrTimeAxis(snap: WidgetSnapshot, dark: Boolean) {
     val ticks = HrTrace.timeTicks(snap.hrSeries)
     if (ticks.isEmpty()) return
     // Under a minute of history names one instant, and one label pinned to the left edge reads as a
@@ -369,6 +368,5 @@ private fun HrTimeAxis(snap: WidgetSnapshot, dark: Boolean, hasScale: Boolean) {
             )
             if (i < ticks.size - 1) Spacer(GlanceModifier.defaultWeight())
         }
-        if (hasScale) Spacer(GlanceModifier.width(HR_SCALE_COLUMN_DP.dp))
     }
 }

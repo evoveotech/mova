@@ -24,7 +24,6 @@ import com.noop.data.OuraStreamMapping
 import com.noop.data.StreamBatch
 import com.noop.data.StreamPersistence
 import com.noop.oura.OuraAuth
-import com.noop.oura.OuraAuthWatchdog
 import com.noop.oura.OuraCommand
 import com.noop.oura.OuraDriver
 import com.noop.oura.OuraDriverPhase
@@ -41,8 +40,6 @@ import com.noop.oura.OuraOuterFrame
 import com.noop.oura.OuraReassembler
 import com.noop.oura.OuraRingGen
 import com.noop.oura.OuraSleepSession
-import com.noop.oura.OuraSpO2Channel
-import com.noop.oura.channel
 import com.noop.oura.OuraSleepSessionMapping
 import com.noop.oura.OuraTransition
 import com.noop.oura.OuraWearState
@@ -137,11 +134,6 @@ class OuraLiveSource(
     /** #1284 residual 3 (default OFF): read live at persist — when true, an Oura hypnogram night is keyed on
      *  its rounded 0x49 onset (stable per-night anchor) instead of the end-anchored first-code time. */
     private val onsetKeying: () -> Boolean = { false },
-    /** Packed-notification A/B (default OFF): read once per connect — when true the session's SetNotification
-     *  is the official app's `ff` instead of `3f` (OURA_PROTOCOL.md s2.3). The next connect re-reads it, so
-     *  switching the toggle off restores the default with nothing left on the ring. Twin of Swift's
-     *  `notifyMaskFull`. */
-    private val notifyMaskFull: () -> Boolean = { false },
     /** Diagnostic sink for the connect/auth/stream lifecycle - the SAME exportable strap log (#421).
      *  Every line is prefixed "Oura: ". Statuses / UUIDs / counts only, NEVER a device address. Default
      *  no-op keeps existing call sites compiling and tests silent. */
@@ -217,19 +209,6 @@ class OuraLiveSource(
     /** The live adopt outcome (see [AdoptPhase]). The wizard observes this to leave its Adopting step. Reset
      *  to [AdoptPhase.Idle] on every connect/stop/disconnect so a stale outcome never drives a transition. */
     val adoptPhase: StateFlow<AdoptPhase> = _adoptPhase.asStateFlow()
-
-    /**
-     * Where the ring's session is, for the Live console (#2305). `LiveState.connected` is one flag every
-     * live source writes into and, for the ring, is only raised by the first live HR push — so under a
-     * ring the console could only ever read WHOOP state or nothing, and "connected, authenticating" was
-     * indistinguishable from "connected and dead" (#2303, #2304). This names the phase the ring is actually
-     * in. [LinkPhase.AUTHENTICATED] is `auth OK` reached — the stream itself is `LiveState.streamingLiveHR`.
-     * Swift twin: `OuraLiveSource.LinkPhase` / `linkPhase`.
-     */
-    enum class LinkPhase { DISCONNECTED, CONNECTING, AUTHENTICATING, AUTHENTICATED }
-
-    private val _linkPhase = MutableStateFlow(LinkPhase.DISCONNECTED)
-    val linkPhase: StateFlow<LinkPhase> = _linkPhase.asStateFlow()
 
     // MARK: - Live wear/charge indicator (#628 twin) — On wrist / Off wrist / charging
     //
@@ -330,14 +309,8 @@ class OuraLiveSource(
      *  stop/disconnect. These are last-night values from the history fetch, not live pushes, but we still
      *  only want one log line, not one per sample. Twin of [loggedFirstHr]. */
     private var loggedFirstTemp = false
-    /** Logs the FIRST SpO2 sample decoded this session, PER CHANNEL. Twin of [loggedFirstTemp], except
-     *  that `.spo2` carries two quantities three orders of magnitude apart ([OuraSpO2Channel]), and one
-     *  latch across both reported whichever the drain served first: the same ring printed `value 93
-     *  (raw)` on one reconnect and `value 101144 (dc_raw)` on the next. A reporter read the second as a
-     *  percentage and filed a defect against SpO2 that was never wrong. One latch per channel, so each
-     *  line names one quantity and a session that only ever saw perfusion says so instead of implying a
-     *  percentage arrived. Twin of Swift's `loggedFirstSpo2` set. */
-    private val loggedFirstSpo2 = mutableSetOf<OuraSpO2Channel>()
+    /** Logs the FIRST SpO2 sample decoded this session only. Twin of [loggedFirstTemp]. */
+    private var loggedFirstSpo2 = false
     /** The 0x13 SyncTime reply parked because nothing yet available could disambiguate its unit (ticks vs
      *  seconds x10): the resume cursor was 0 (fresh pair / post-reboot full pull) or so stale the ring's
      *  clock had run past the window. Retried against the drain's maxSeenRingTime as the first batch lands
@@ -454,36 +427,6 @@ class OuraLiveSource(
     /** Cached characteristics, resolved in onServicesDiscovered. */
     private var writeChar: BluetoothGattCharacteristic? = null
     private var notifyChar: BluetoothGattCharacteristic? = null
-
-    // MARK: - Auth watchdog (#2304)
-
-    /** When the most recent `get_nonce` of this session went out; null once the nonce arrived. */
-    private var authNonceRequestedAt: Long? = null
-    /** Escalations already taken this session (0 → resend → toggle → drop). Reset per connection. */
-    private var authEscalations = 0
-    /**
-     * CCCD callbacks still expected from the watchdog's off/on toggle: 2 while the disable is in flight,
-     * 1 while the re-enable is, 0 outside a toggle. [onDescriptorWrite] counts them down so the
-     * re-enable re-sends `get_nonce` instead of replaying [OuraTransition.Ready]. Swift twin:
-     * `authToggleInFlight` (Swift reads `isNotifying` on the callback; Android's descriptor callback
-     * carries no reliable value, hence the count).
-     */
-    private var authToggleCccdPending = 0
-    /** Consecutive sessions the watchdog dropped for silence, printed on the drop line. Reset by any nonce. */
-    private var silentSessionsInARow = 0
-    /**
-     * Whether the Bluetooth stack accepted the most recent write (`writeCharacteristic` returned
-     * `BluetoothStatusCodes.SUCCESS` on API 33+, `true` below). Printed raw on the watchdog's evidence
-     * line — every Oura write is WRITE_TYPE_NO_RESPONSE and nothing else records the return, so "the ring
-     * ignored `get_nonce`" and "the stack never sent it" otherwise produce the identical `→ get_nonce`.
-     * The Apple side prints `CBPeripheral.canSendWriteWithoutResponse` on the same line for the
-     * same reason. That is CoreBluetooth's send-capacity flag rather than a write's return value,
-     * so the two are counterparts in intent and not the same reading, and neither is a declaration
-     * of ours to resolve.
-     */
-    private var lastWriteAccepted: Boolean? = null
-    /** The nonce timer. One-shot; re-posted by [authWatchdogRunnable] after an escalation. */
-    private val authWatchdogRunnable = Runnable { authWatchdogFired() }
 
     /** Periodic live-HR re-engage: daytime HR auto-reverts after ~20 s, so while streaming we re-send the
      *  enable+subscribe every ~15 s (OURA_PROTOCOL.md s5.7). The token lets stop() cancel it. */
@@ -634,8 +577,8 @@ class OuraLiveSource(
      * the real sleep end by 10–43 min). A COLLECTION, not a single slot: a drain can carry an overnight
      * AND a daytime nap, and keeping only the latest let the nap's 0x49 clobber the overnight's before
      * its burst finalized (overnight then fell back to its +4 h write time, 2026-07-17 capture). Each
-     * burst matches its OWN by ring-time proximity. Bounded (oldest dropped past the cap); kept across
-     * reconnects, cleared on teardown ([clearsSleepWindowStash]). Twin of Swift's recentSleepWindows049.
+     * burst matches its OWN by ring-time proximity. Bounded (oldest dropped past the cap). Twin of Swift's
+     * recentSleepWindows049.
      */
     private val recentSleepWindows049 = ArrayList<Triple<Long, Int, Int>>()
 
@@ -777,46 +720,6 @@ class OuraLiveSource(
             chainedDrainPasses = 0   // healthy full completion re-arms the cap for future backlogs
         }
     }
-    /**
-     * Bank an interrupted drain's progress before the link and its anchor go away (#2443).
-     *
-     * The resume cursor is committed only when a drain ENDS, so a link that dropped (or a stop())
-     * partway through threw the drain's progress away: the next connect refetched from the old cursor
-     * and the ring re-served everything the interrupted drain had already stored. Those copies resolve
-     * under the NEXT session's SyncTime anchor, so they land a second or two off the first copy and MISS
-     * `rrInterval`'s (deviceId, ts, rrMs, seq) key instead of colliding with it. The beats are stored
-     * twice, the night's R-R coverage goes above 1, and the night's HRV is refused. A reported night had
-     * 1,753 of its 4,346 records served twice.
-     *
-     * Commits what the drain did bank, under the same rules `finishDrain` applies to a drain that
-     * stopped early: forward-only, only when the candidate resolves under the anchor, and through the
-     * #2097 reboot judge. Nothing new decides the cursor here.
-     *
-     * Call AFTER the hypnogram flush, so a burst still assembling banks against the cursor it belongs
-     * to, and BEFORE the driver is torn down, because the commit asks the driver to resolve the
-     * candidate ring time and a stopped driver has no anchor left to resolve it with.
-     *
-     * Never makes the #2097 REBOOT judgement. That judgement resets the cursor to 0 and re-pulls the
-     * ring's whole history, and it declines to trust continuity when this session never adopted an
-     * anchor, which is the ordinary state of a drain cut short before a 0x13 reply resolved. Deferring
-     * it to a drain that actually finishes costs nothing, because a genuine reboot still serves
-     * pre-resume data on the next drain; making it here would answer "no evidence" with a full re-pull,
-     * and by this issue's own mechanism every re-served record would then double-store.
-     *
-     * This NARROWS the window rather than closing the hole: a redrain of an already completed night
-     * stores the same beats twice by the same route with no cursor involved, so the durable fix is a
-     * dedup that survives an anchor shift. Tracked on #2443. Twin of Swift's
-     * `commitInterruptedDrainCursor`.
-     */
-    private fun commitInterruptedDrainCursor() {
-        val d = driver ?: return
-        if (d.phase != OuraDriverPhase.FetchingHistory) return
-        if (drain.maxStoredRingTime <= 0) return
-        // Never make the #2097 REBOOT judgement here; see the note above.
-        if (drain.sawPreResumeData) return
-        commitResumeCursor(drainCompleted = false)
-    }
-
 
     /**
      * Commit the durable resume cursor at drain end. Only a cursor that (a) moved forward, (b) is
@@ -1075,13 +978,9 @@ class OuraLiveSource(
     /**
      * Anchor from the 0x13 SyncTime response (ringverse: the ring's clock counter when it processed
      * our SyncTime, paired with host wall-clock at receipt). The tick unit is disambiguated against a
-     * known ring-time (raw ticks vs seconds×10: exactly one must be plausible, or, on a ring under ~5 days
-     * of clock where both are, exactly one must sit within an hour of the floor). At connect the only
-     * reference is the resume cursor, which is 0 on a fresh pair and may be far staler than the ring's
-     * clock; rather than discard the reply, PARK it and retry once history starts landing (2026-09-02/03
-     * captures). The retry's floor (`drain.maxSeenRingTime`) is fed by records that land AFTER the reply,
-     * so it may sit a few ticks past it — the candidate rule allows that trail; the old rule did not, and
-     * adopted ×10 on a young ring (#2239). Still adopts NOTHING on ambiguity — an honest missing anchor
+     * known-earlier ring-time. At connect the only reference is the resume cursor, which is 0 on a fresh
+     * pair and may be far staler than the ring's clock; rather than discard the reply, PARK it and retry
+     * once history starts landing (2026-09-02/03 captures). Still adopts NOTHING on ambiguity — an honest missing anchor
      * beats a guessed one. Kotlin twin of Swift's handleSyncTimeResponse.
      */
     private fun handleSyncTimeResponse(d: OuraDriver, resp: com.noop.oura.SyncTimeResponse) {
@@ -1172,52 +1071,14 @@ class OuraLiveSource(
         // is never the intentional-teardown case, so clear the suppression flag.
         reconnectAddress = address
         intentionalDisconnect = false
-        _linkPhase.value = LinkPhase.CONNECTING   // every branch below is an attempt to reach the ring
         val device = seen[address] ?: runCatching { adapter?.getRemoteDevice(address) }.getOrNull()
         if (device == null) { pendingConnectAddress = address; return }
         connectToDevice(device)
     }
 
-    /**
-     * The user asked for the ring to be reconnected, from the Live console (#2305). Until now there was NO
-     * user-facing ring reconnect anywhere: [connect] is only reached from the coordinator on activation,
-     * and the only "connect" button a ring user could find on the Live screen was the WHOOP one — which is
-     * what the #2303 reporter tapped, and which ran a full 5/MG handshake under an active ring. This is
-     * the ring's own affordance: drop whatever link exists and connect again, through the same
-     * [connectToDevice] every activation uses (it already tears the prior GATT down first, so no second
-     * GATT ever runs). Nothing new goes to the ring. Also clears a needs-pairing latch — a user reconnect
-     * is the documented way out of that dead end — and never scans past a known ring. Kotlin twin of the
-     * Swift `reconnect()`.
-     */
-    fun reconnect() {
-        _needsPairing.value = null
-        intentionalDisconnect = false
-        failedReconnectAttempts = 0
-        handler.removeCallbacks(reconnectRunnable)
-        handler.removeCallbacks(retry133Runnable)
-        val device = lastDevice
-        val address = reconnectAddress
-        when {
-            device != null -> {
-                log("Oura: reconnect requested - dropping the current link, if any, and connecting again")
-                _linkPhase.value = LinkPhase.CONNECTING
-                connectToDevice(device)
-            }
-            address != null -> {
-                log("Oura: reconnect requested")
-                connect(address)
-            }
-            else -> {
-                log("Oura: reconnect requested - no known ring, scanning")
-                scan()
-            }
-        }
-    }
-
     private fun connectToDevice(device: BluetoothDevice) {
         lastDevice = device   // remembered so a status-133 disconnect can auto-retry the same ring
         log("Oura: connecting to ${device.address}")
-        _linkPhase.value = LinkPhase.CONNECTING
         // Tear down any prior link first so we never run two GATTs for this source.
         gatt?.let { runCatching { it.disconnect(); it.close() } }
         // A fresh driver per connection: the app key is session-scoped (the proof handshake re-runs on
@@ -1229,26 +1090,16 @@ class OuraLiveSource(
         // actually sends (raw bytes per kind, decoded MET for 0x50) so the layouts can be validated
         // against real captures. It can never leak a value into scoring: OuraStreamMapping drops
         // TierB/ActivityInfo unconditionally - the Tier-discipline gate that matters lives there, not here.
-        // Packed-notification A/B: the mask is decided here, once per session, and named on its own line
-        // ONLY when it is not the default - the `-> notify_all(ff)` write line then confirms it went out.
-        val notificationMask = if (notifyMaskFull()) OuraCommands.NOTIFICATION_MASK_FULL else OuraCommands.NOTIFICATION_MASK_DEFAULT
-        if (notificationMask != OuraCommands.NOTIFICATION_MASK_DEFAULT) {
-            log("Oura: SetNotification mask %02x this session (packed-notification A/B, Test Centre) - default is %02x"
-                .format(notificationMask, OuraCommands.NOTIFICATION_MASK_DEFAULT))
-        }
         driver = OuraDriver(ringGen = ringGen, authKey = authKey(), allowTierB = true,
-                            allowKeyInstall = adoptIntent, notificationMask = notificationMask)
+                            allowKeyInstall = adoptIntent)
         reassembler.reset()
         pendingInstallKey = null       // a new connection starts with no install in flight
         _adoptPhase.value = AdoptPhase.Idle   // a stale outcome must never drive the wizard's transition
         resetWear()   // #628: fresh session — clear any stale worn/charging badge
         // A fresh session: reset the one-shot streaming/anchor state, and never replay a stale-anchor guess.
         reachedStreaming = false
-        clearAuthWatchdog()   // a fresh session starts with a clean escalation count
-        authEscalations = 0
-        authToggleCccdPending = 0
         loggedFirstTemp = false
-        loggedFirstSpo2.clear()
+        loggedFirstSpo2 = false
         loggedAnchor = false
         pendingSyncTime = null
         loggedTierBKinds.clear()
@@ -1266,8 +1117,7 @@ class OuraLiveSource(
         handler.removeCallbacks(chainedDrainRunnable)
         hypnogramAssembler.reset()        // never replay a half-accumulated burst from a dead session
         pendingUnanchoredBursts.clear()
-        // Kept across the reconnect: the burst that pairs with a stashed 0x49 can arrive on this link.
-        if (clearsSleepWindowStash(SleepWindowStashBoundary.LINK_BOUNDARY)) recentSleepWindows049.clear()
+        recentSleepWindows049.clear()
         recentPersistedSessionWindows.clear()
         greenIbiAmpCount = 0
         greenIbiAmpLengths.clear()
@@ -1317,7 +1167,6 @@ class OuraLiveSource(
         handler.removeCallbacks(retry133Runnable)
         stopScan()
         pendingConnectAddress = null
-        _linkPhase.value = LinkPhase.DISCONNECTED
         cancelReengage()
         cancelHistoryFetch()
         handler.removeCallbacks(batchQuietRunnable)
@@ -1331,8 +1180,6 @@ class OuraLiveSource(
         hypnogramAssembler.flush()?.let { persistHypnogramBurst(it) }
         drainPendingAnchorEvents()
         dropUnanchoredHypnogramBursts()
-        commitInterruptedDrainCursor()   // #2443: bank the drain's progress before the anchor goes
-        if (clearsSleepWindowStash(SleepWindowStashBoundary.TEARDOWN)) recentSleepWindows049.clear()
         // #1526 follow-up, twin of the Swift `stop()` call: cancelling the re-engage does NOT stop the
         // ring. That is the "just stop poking it" assumption #1526's captures falsified -- daytime-HR
         // left in mode 0x01 kept pushing green 0x80 all night, and the ring's ~20 s auto-revert never
@@ -1353,15 +1200,13 @@ class OuraLiveSource(
         reassembler.reset()
         loggedFirstHr = false      // a later reconnect should log its first sample again
         loggedFirstTemp = false
-        loggedFirstSpo2.clear()
+        loggedFirstSpo2 = false
         loggedAnchor = false
         pendingSyncTime = null
         loggedTierBKinds.clear()
         loggedFeatureStatuses.clear()
         loggedProductInfo.clear()
         reachedStreaming = false
-        clearAuthWatchdog()
-        authToggleCccdPending = 0
         // A stop MID-install is an honest failure (no ack will come); a stop after streaming leaves the
         // completed Streaming outcome intact so the wizard's success transition is not undone.
         if (_adoptPhase.value == AdoptPhase.InstallingKey) _adoptPhase.value = AdoptPhase.Failed
@@ -1480,18 +1325,14 @@ class OuraLiveSource(
                     retried133 = false   // a real connection clears the one-shot 133 retry guard
                     failedReconnectAttempts = 0   // a real connection clears the reconnect backoff (#912)
                     log("Oura: connected (status=$status) - discovering services")
-                    _linkPhase.value = LinkPhase.AUTHENTICATING   // link up; discovery + the nonce handshake follow
                     g.discoverServices()
                 }
                 BluetoothProfile.STATE_DISCONNECTED -> {
                     log("Oura: disconnected (status=$status)")
-                    _linkPhase.value = LinkPhase.DISCONNECTED
                     loggedFirstHr = false   // a reconnect should log its first sample again
                     _batteryPct.value = null
                     resetWear()             // #628: the wear badge must not survive the link dropping
                     cancelReengage()
-                    clearAuthWatchdog()     // a link that drops mid-handshake takes this path, never the escalation
-                    authToggleCccdPending = 0
                     cancelHistoryFetch()
                     handler.removeCallbacks(batchQuietRunnable)
                     handler.removeCallbacks(chainedDrainRunnable)
@@ -1503,10 +1344,9 @@ class OuraLiveSource(
                     hypnogramAssembler.flush()?.let { persistHypnogramBurst(it) }
                     drainPendingAnchorEvents()
                     dropUnanchoredHypnogramBursts()
-                    commitInterruptedDrainCursor()   // #2443: bank progress before the anchor goes
                     reassembler.reset()
                     loggedFirstTemp = false
-                    loggedFirstSpo2.clear()
+                    loggedFirstSpo2 = false
                     loggedAnchor = false
                     pendingSyncTime = null
                     loggedTierBKinds.clear()
@@ -1573,27 +1413,6 @@ class OuraLiveSource(
             status: Int,
         ) = guardedCallback("descriptor-write") {
             if (descriptor.uuid != CCCD) return@guardedCallback
-            // The auth watchdog's off/on toggle (#2304) lands here twice — the disable, then the
-            // re-enable — and must NOT replay Ready: the driver is still Authenticating, so the only thing
-            // to do on the re-enable is ask for the nonce again on the freshly re-established
-            // subscription. The Ready replay below is for the first enable of a session only.
-            if (authToggleCccdPending > 0) {
-                authToggleCccdPending -= 1
-                if (status != BluetoothGatt.GATT_SUCCESS) {
-                    // Attributable only as "the CCCD write did not succeed"; the running nonce clock takes
-                    // the session to the drop step, which is the honest outcome for a toggle that failed.
-                    log("Oura: WARNING auth toggle CCCD write status=$status - leaving the nonce clock to the drop step")
-                    authToggleCccdPending = 0
-                    return@guardedCallback
-                }
-                if (authToggleCccdPending == 1) {
-                    log("Oura: notifications disabled for the auth toggle - re-enabling in ${AUTH_TOGGLE_GAP_MS / 1000.0}s")
-                } else {
-                    log("Oura: notifications re-enabled (CCCD write status=$status) after the auth toggle - re-sending get_nonce")
-                    resendAuthNonce()
-                }
-                return@guardedCallback
-            }
             if (status == BluetoothGatt.GATT_SUCCESS) {
                 log("Oura: notifications enabled (CCCD write status=$status) - beginning auth")
                 // Notifications are live: tell the driver we are Ready. It returns the enable-notify +
@@ -1667,9 +1486,6 @@ class OuraLiveSource(
         val d = driver ?: return@guardedCallback
         val commands = d.nextStep(transition)
         for (cmd in commands) write(cmd)
-        // Ready is the step that writes `get_nonce`; from here the session waits on the ring, and nothing
-        // else is armed until `auth OK`. Start the clock on that wait (#2304).
-        if (transition == OuraTransition.Ready && d.phase == OuraDriverPhase.Authenticating) armAuthWatchdog()
         when (d.phase) {
             OuraDriverPhase.Streaming -> {
                 // The driver returns to Streaming after EACH history-fetch pass completes, so gate all the
@@ -1677,7 +1493,6 @@ class OuraLiveSource(
                 // must run exactly once per connection, not on every history summary.
                 if (!reachedStreaming) {
                     reachedStreaming = true
-                    _linkPhase.value = LinkPhase.AUTHENTICATED
                     // Re-auth after an install (or a normal auth) reached the stream: adoption is complete.
                     // The OK ack already persisted the key; nothing is left in flight.
                     _adoptPhase.value = AdoptPhase.Streaming
@@ -1783,7 +1598,6 @@ class OuraLiveSource(
             // Re-auth with the freshly-installed key. The driver returns enable-notify + get-nonce; the
             // nonce response then flows through the normal routeSecure -> advance path to streaming.
             for (cmd in d.keyInstallAcknowledged()) write(cmd)
-            if (d.phase == OuraDriverPhase.Authenticating) armAuthWatchdog()
         } else {
             log("Oura: the ring did not accept the key (status=${status ?: "none"}) - cannot adopt this ring")
             announceNeedsPairing(KEY_INSTALL_MESSAGE)
@@ -1814,14 +1628,13 @@ class OuraLiveSource(
         val bytes = ByteArray(cmd.bytes.size) { cmd.bytes[it].toByte() }
         log("Oura: → ${cmd.label}")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val rc = g.writeCharacteristic(ch, bytes, BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE)
-            lastWriteAccepted = rc == android.bluetooth.BluetoothStatusCodes.SUCCESS
+            g.writeCharacteristic(ch, bytes, BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE)
         } else {
             @Suppress("DEPRECATION")
             run {
                 ch.writeType = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
                 ch.value = bytes
-                lastWriteAccepted = g.writeCharacteristic(ch)
+                g.writeCharacteristic(ch)
             }
         }
     }
@@ -1938,11 +1751,7 @@ class OuraLiveSource(
     /** Route a 0x2F secure sub-frame to the driver and turn its result into a transition or live events. */
     private fun routeSecure(d: OuraDriver, secure: com.noop.oura.OuraSecureFrame) = guardedCallback("secure-route") {
         when (val routing = d.handleSecureFrame(secure)) {
-            is OuraDriver.SecureRouting.Nonce -> {
-                clearAuthWatchdog()   // the ring answered: the healthy path, and the watchdog's only exit
-                silentSessionsInARow = 0
-                advance(OuraTransition.NonceReceived(routing.nonce))
-            }
+            is OuraDriver.SecureRouting.Nonce -> advance(OuraTransition.NonceReceived(routing.nonce))
             is OuraDriver.SecureRouting.AuthStatus -> {
                 log("Oura: auth status = ${routing.status.name}")
                 advance(OuraTransition.AuthCompleted(routing.status))
@@ -2112,11 +1921,9 @@ class OuraLiveSource(
                 }
             }
             is OuraEvent.Spo2 -> {
-                if (loggedFirstSpo2.add(e.value.channel)) {
-                    log(
-                        "Oura: " +
-                            OuraSpO2Channel.firstDecodedLogLine(e.value.value, e.value.unit),
-                    )
+                if (!loggedFirstSpo2) {
+                    loggedFirstSpo2 = true
+                    log("Oura: first SpO2 decoded (last night) - value ${e.value.value} (${e.value.unit})")
                 }
                 enqueueAnchoredOrPark(e, e.value.ringTimestamp, d)
             }
@@ -2355,130 +2162,6 @@ class OuraLiveSource(
         handler.removeCallbacks(reengageRunnable)
     }
 
-    // MARK: - Auth watchdog (#2304)
-
-    /**
-     * Start (or restart) the nonce clock: called on every `get_nonce` write of the session — the Ready
-     * step, the post-install re-auth, and the watchdog's own re-sends — so each wait is measured from the
-     * request it belongs to. One-shot; [authWatchdogFired] re-posts it after an escalation. Kotlin twin
-     * of the Swift `armAuthWatchdog`.
-     */
-    private fun armAuthWatchdog() {
-        handler.removeCallbacks(authWatchdogRunnable)
-        authNonceRequestedAt = System.currentTimeMillis()
-        handler.postDelayed(authWatchdogRunnable, OuraAuthWatchdog.NONCE_TIMEOUT_MS)
-    }
-
-    /** The nonce arrived, or the session ended: nothing left to watch. */
-    private fun clearAuthWatchdog() {
-        handler.removeCallbacks(authWatchdogRunnable)
-        authNonceRequestedAt = null
-    }
-
-    /** Ask the driver for the `get_nonce` again (only while it is still Authenticating) and restart the
-     *  clock on it. A driver that has moved on returns null and the watchdog stays cleared. */
-    private fun resendAuthNonce() {
-        val d = driver
-        val cmd = d?.authNonceRetryCommand()
-        if (cmd == null) { clearAuthWatchdog(); return }
-        write(cmd)
-        armAuthWatchdog()
-    }
-
-    /**
-     * The nonce timer expired with no nonce (#2304). Print the one line that says what was not answered
-     * — always-on, because this is exactly the rare-event evidence a report without Test Centre lacks —
-     * then take the next bounded step from [OuraAuthWatchdog]: re-send once, toggle the subscription and
-     * re-send once, then drop the link and let the ordinary reconnect backoff take over. Never
-     * [announceNeedsPairing]: silence is not an auth verdict, and the "re-pair it in the Oura app" dead
-     * end is reserved for an explicit non-success status. Kotlin twin of the Swift `authWatchdogFired`.
-     */
-    private fun authWatchdogFired(): Unit = guardedCallback("auth-watchdog") {
-        val d = driver
-        val requestedAt = authNonceRequestedAt
-        val g = gatt
-        // Only a session still waiting on the nonce has anything to escalate. A driver that moved on (the
-        // nonce landed between the post and this running, a stop, a disconnect) is left alone.
-        if (d == null || d.phase != OuraDriverPhase.Authenticating || requestedAt == null || g == null) {
-            clearAuthWatchdog()
-            return@guardedCallback
-        }
-        val elapsedMs = System.currentTimeMillis() - requestedAt
-        val silent = "Oura: no auth nonce ${elapsedMs / 1000}s after get_nonce - ring silent on the notify channel " +
-            "(last write accepted by the stack=$lastWriteAccepted)"
-        when (OuraAuthWatchdog.step(elapsedMs, authEscalations)) {
-            OuraAuthWatchdog.Step.WAIT -> {
-                // Fired early (clock adjustment / re-arm race): wait out the remainder, no escalation.
-                val remaining = (OuraAuthWatchdog.NONCE_TIMEOUT_MS - elapsedMs).coerceAtLeast(500L)
-                handler.postDelayed(authWatchdogRunnable, remaining)
-            }
-            OuraAuthWatchdog.Step.RESEND_NONCE -> {
-                authEscalations = 1
-                log("$silent - re-sending get_nonce (1/3)")
-                resendAuthNonce()
-            }
-            OuraAuthWatchdog.Step.TOGGLE_NOTIFY -> {
-                authEscalations = 2
-                val notify = notifyChar
-                val cccd = notify?.getDescriptor(CCCD)
-                if (notify == null || cccd == null) {
-                    // No subscription handle to toggle: nothing to re-establish, so go straight to the last
-                    // step rather than pretend a toggle happened.
-                    log("$silent - no notify characteristic to toggle, dropping the link (3/3)")
-                    authEscalations = 3
-                    clearAuthWatchdog()
-                    g.disconnect()
-                    return@guardedCallback
-                }
-                log("$silent - toggling the notify subscription and re-sending get_nonce (2/3)")
-                authToggleCccdPending = 2
-                writeCccd(g, notify, cccd, enabled = false)
-                // The re-enable's callback ([onDescriptorWrite]) re-sends `get_nonce` and re-arms the clock;
-                // until then the clock keeps running from THIS moment so a toggle the ring never acknowledges
-                // still reaches the drop step instead of parking the session again.
-                armAuthWatchdog()
-                handler.postDelayed({
-                    val g2 = gatt ?: return@postDelayed
-                    if (authToggleCccdPending != 1) return@postDelayed   // disconnected, or the disable never acked
-                    writeCccd(g2, notify, cccd, enabled = true)
-                }, AUTH_TOGGLE_GAP_MS)
-            }
-            OuraAuthWatchdog.Step.DROP_LINK -> {
-                authEscalations = 3
-                silentSessionsInARow += 1
-                log("$silent - dropping the link; the ordinary reconnect takes over (3/3, silent session " +
-                    "$silentSessionsInARow in a row)")
-                clearAuthWatchdog()
-                authToggleCccdPending = 0
-                // NOT an intentional teardown: `intentionalDisconnect` stays false and `reconnectAddress`
-                // stays set, so onConnectionStateChange(DISCONNECTED) schedules the normal backoff (#912).
-                g.disconnect()
-            }
-        }
-    }
-
-    /** One CCCD write for the watchdog's toggle — the same enable path [setUpNotifications] takes, plus
-     *  its disable twin, across API levels. */
-    private fun writeCccd(
-        g: BluetoothGatt,
-        notify: BluetoothGattCharacteristic,
-        cccd: BluetoothGattDescriptor,
-        enabled: Boolean,
-    ) = guardedCallback("auth-toggle") {
-        g.setCharacteristicNotification(notify, enabled)
-        val value = if (enabled) BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-                    else BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            g.writeDescriptor(cccd, value)
-        } else {
-            @Suppress("DEPRECATION")
-            run {
-                cccd.value = value
-                g.writeDescriptor(cccd)
-            }
-        }
-    }
-
     // MARK: - Honest fallback
 
     /**
@@ -2525,10 +2208,6 @@ class OuraLiveSource(
         val WRITE_UUID: UUID = UUID.fromString(OuraGatt.writeCharacteristicUUID)
         val NOTIFY_UUID: UUID = UUID.fromString(OuraGatt.notifyCharacteristicUUID)
 
-        /** Settle time between disabling and re-enabling the notify subscription on the watchdog's
-         *  TOGGLE_NOTIFY step — open_ring's value for the same CCCD round-trip. Swift: `authToggleGap`. */
-        const val AUTH_TOGGLE_GAP_MS = 2_500L
-
         /** The standard client-characteristic-configuration descriptor (0x2902). */
         private val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
 
@@ -2572,21 +2251,6 @@ class OuraLiveSource(
             }
             return best
         }
-
-        /**
-         * Whether [recentSleepWindows049] is cleared at [boundary]. Pure, so the policy is testable without a
-         * ring. Twin of Swift's `clearsSleepWindowStash(at:)`.
-         *
-         * A reconnect must KEEP it (2026-09-21 and 2026-09-24 captures): the ring writes its 0x49 window and
-         * its SleepNet phase records seconds apart (12 s on 09-24), so a fetch that catches up between them
-         * delivers the 0x49 on one fetch and the burst on the next. When the link drops in between, the next
-         * fetch runs on a new connection, and clearing the stash there left the burst unpaired: it persisted
-         * `[no-0x49-onset]` 16 min before the ring's own onset and superseded the anchored row. Pairing is
-         * already safe without the clear, since [closestSleepWindow049] matches by ring-time proximity
-         * (10 min). A teardown still clears it: the next session may be a different ring on a different clock.
-         */
-        internal fun clearsSleepWindowStash(boundary: SleepWindowStashBoundary): Boolean =
-            boundary == SleepWindowStashBoundary.TEARDOWN
 
         /** The SetAuthKey-response OUTER opcode (`0x25`) and its OK status byte (`0x00`). The ring replies
          *  `25 01 00` to a successful `0x24` key install (OURA_PROTOCOL.md s3.2). */
@@ -2719,12 +2383,4 @@ object OuraSyncAnchorStore {
                 .apply()
         }
     }
-}
-
-/** Where an Oura session ends, for the 0x49 stash (twin of Swift's `SleepWindowStashBoundary`). */
-internal enum class SleepWindowStashBoundary {
-    /** The link dropped or re-formed; the same ring, the same process, the same ring clock. */
-    LINK_BOUNDARY,
-    /** A deliberate teardown ([OuraLiveSource.stop]: device switch, removal, disable). */
-    TEARDOWN,
 }
