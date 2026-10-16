@@ -55,7 +55,6 @@ import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Sensors
@@ -126,7 +125,6 @@ import com.noop.analytics.Baselines
 import com.noop.analytics.DayCycleMode
 import com.noop.analytics.HrZoneSet
 import com.noop.analytics.HrZones
-import com.noop.analytics.ProfileWeightSync
 import com.noop.analytics.UserProfile
 import com.noop.analytics.Zones
 import com.noop.R
@@ -140,8 +138,6 @@ import com.noop.ble.WhoopModel
 import com.noop.data.DataBackup
 import com.noop.ingest.RawSensorExport
 import com.noop.ingest.WhoopCsvExporter
-import com.noop.testcentre.TestCentre
-import com.noop.testcentre.TestDomain
 import com.noop.update.UpdateCheck
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -225,27 +221,6 @@ class ProfileStore(private val prefs: SharedPreferences) {
     var weightKg: Double
         get() = prefs.getFloat(KEY_WEIGHT, 75f).toDouble().coerceIn(WEIGHT_MIN, WEIGHT_MAX)
         set(v) = prefs.edit().putFloat(KEY_WEIGHT, v.coerceIn(WEIGHT_MIN, WEIGHT_MAX).toFloat()).apply()
-
-    /**
-     * Opt-in "Use weight from Health Connect", OFF by default. When ON, every Health Connect import
-     * copies the newest Health Connect weight into [weightKg] ([HealthConnectWeightSync]) and Settings
-     * locks the weight stepper. Android only: Apple platforms have no Health Connect. Deliberately NOT
-     * in the `.noopbak` whitelist, like the other install-specific toggles: a restored device needs its
-     * own Health Connect grant before this means anything, and there is no Swift twin to keep equal.
-     */
-    var useHealthConnectWeight: Boolean
-        get() = prefs.getBoolean(KEY_USE_HC_WEIGHT, false)
-        set(v) = prefs.edit().putBoolean(KEY_USE_HC_WEIGHT, v).apply()
-
-    /**
-     * ISO day of the Health Connect reading last copied into [weightKg]; null before the first sync.
-     * Provenance for the Settings caption only, never a value input. Not backed up, as above.
-     */
-    var healthConnectWeightDay: String?
-        get() = prefs.getString(KEY_HC_WEIGHT_DAY, null)
-        set(v) = prefs.edit().apply {
-            if (v == null) remove(KEY_HC_WEIGHT_DAY) else putString(KEY_HC_WEIGHT_DAY, v)
-        }.apply()
 
     var heightCm: Double
         get() = prefs.getFloat(KEY_HEIGHT, 178f).toDouble().coerceIn(HEIGHT_MIN, HEIGHT_MAX)
@@ -437,7 +412,7 @@ class ProfileStore(private val prefs: SharedPreferences) {
     }
 
     companion object {
-        internal const val PREFS = "noop_profile"
+        private const val PREFS = "noop_profile"
         /** Date of birth as epoch millis — the #146 source of truth for [age]. */
         private const val KEY_DOB = "date_of_birth"
         /** Pre-#146 age key, now kept mirrored from the DOB so the `.noopbak` whitelist (Int age)
@@ -445,10 +420,6 @@ class ProfileStore(private val prefs: SharedPreferences) {
         private const val KEY_AGE = "age"
         private const val KEY_SEX = "sex"
         private const val KEY_WEIGHT = "weight_kg"
-        private const val KEY_USE_HC_WEIGHT = "use_health_connect_weight"
-        private const val KEY_HC_WEIGHT_DAY = "health_connect_weight_day"
-        /** Keys a background Health Connect import may rewrite while Settings is open. */
-        internal val HEALTH_CONNECT_WEIGHT_KEYS = setOf(KEY_WEIGHT, KEY_USE_HC_WEIGHT, KEY_HC_WEIGHT_DAY)
         private const val KEY_HEIGHT = "height_cm"
         private const val KEY_WAIST = "waist_cm"
         private const val KEY_HRMAX = "hr_max_override"
@@ -539,9 +510,6 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val live by vm.live.collectAsStateWithLifecycle()
-    // #2338: the read-only advertising-name probe result. Its own flow on the BLE client rather than a
-    // LiveState field, matching the other opcode probes.
-    val advertisingNameProbe by vm.advertisingNameProbe.collectAsStateWithLifecycle()
 
     // The profile store is stable for the lifetime of this screen; a version counter
     // forces recomposition after each mutating write (SharedPreferences isn't reactive).
@@ -567,19 +535,6 @@ fun SettingsScreen(
         }
         expPrefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { expPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }
-
-    // "Use weight from Health Connect": the importer rewrites the profile weight after every sync, and
-    // the periodic auto-sync can land while this screen is open. Same mechanism as above, so the weight
-    // row and its "From Health Connect" caption follow the write instead of waiting for a re-entry.
-    DisposableEffect(Unit) {
-        val profilePrefs = context.getSharedPreferences(ProfileStore.PREFS, Context.MODE_PRIVATE)
-        // Held strongly for the effect's lifetime, for the same weak-listener reason as above.
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == null || key in ProfileStore.HEALTH_CONNECT_WEIGHT_KEYS) rev++
-        }
-        profilePrefs.registerOnSharedPreferenceChangeListener(listener)
-        onDispose { profilePrefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
 
     var backupBusy by remember { mutableStateOf(false) }
@@ -743,8 +698,6 @@ fun SettingsScreen(
     }
     val distanceUnitSystem = UnitPrefs.resolveDistance(unitSystem, distanceSystemRaw)
     var clockFormat by remember { mutableStateOf(ClockPrefs.preference(context)) }   // #1821
-    // #2346: gauge numeral weight, mirrored locally so the pill is live; AppearancePrefs is the store.
-    var gaugeNumerals by remember { mutableStateOf(AppearancePrefs.gaugeNumerals) }
     var temperatureRaw by remember {
         mutableStateOf(NoopPrefs.of(context).getString(NoopPrefs.KEY_TEMPERATURE_UNIT, "") ?: "")
     }
@@ -777,9 +730,6 @@ fun SettingsScreen(
     // In-app quiet motion (#941), default OFF. The process-wide preference observer in NoopMotion makes
     // this take effect on every currently composed looping surface as soon as the switch is flipped.
     var quietMotion by remember { mutableStateOf(NoopPrefs.quietMotion(context)) }
-    // Ring vs vessel gauges on Today (#2311 follow-up), default ON (rings). Unlike quietMotion directly
-    // above, this one is NOT live: Today reads it on entry, like the other Today-screen display toggles.
-    var todayRingGauges by remember { mutableStateOf(NoopPrefs.todayRingGauges(context)) }
     // HRV window (#141) — whole-night vs deep-sleep (WHOOP-style). NOT display-only: it changes the computed
     // avgHrv, so a switch clears the analyze watermark to force a re-score + re-baseline on the next pass.
     var hrvWindow by remember { mutableStateOf(UnitPrefs.hrvWindow(context)) }
@@ -1022,9 +972,6 @@ fun SettingsScreen(
                     )
                 }
                 SettingsRowDivider()
-                // With "Use weight from Health Connect" ON the synced reading owns the value, so the
-                // stepper is locked rather than letting a manual edit be overwritten on the next sync.
-                val weightFromHc = profile.useHealthConnectWeight
                 SettingsFormRow(label = uiString(R.string.l10n_settings_screen_weight_69c0b815)) {
                     // Imperial mode steps in whole pounds and stores the kg equivalent; metric steps in
                     // 0.5 kg. The profile is always SI — only the entry unit changes.
@@ -1034,7 +981,6 @@ fun SettingsScreen(
                             value = "%.0f".format(lb),
                             unit = "lb",
                             accessibility = "Weight, ${lb.roundToInt()} pounds",
-                            enabled = !weightFromHc,
                             onMinus = { mutate { profile.weightKg = (lb - 1) / UnitFormatter.POUNDS_PER_KILOGRAM } },
                             onPlus = { mutate { profile.weightKg = (lb + 1) / UnitFormatter.POUNDS_PER_KILOGRAM } },
                         )
@@ -1043,39 +989,11 @@ fun SettingsScreen(
                             value = "%.1f".format(profile.weightKg),
                             unit = "kg",
                             accessibility = "Weight in kilograms",
-                            enabled = !weightFromHc,
                             onMinus = { mutate { profile.weightKg -= 0.5 } },
                             onPlus = { mutate { profile.weightKg += 0.5 } },
                         )
                     }
                 }
-                if (weightFromHc) {
-                    val syncedDay = profile.healthConnectWeightDay
-                    Text(
-                        text = if (syncedDay != null) {
-                            uiString(
-                                R.string.l10n_settings_screen_weight_from_health_connect_caption_5ca6ea7d,
-                                ProfileWeightSync.captionDate(syncedDay),
-                            )
-                        } else {
-                            uiString(R.string.l10n_settings_screen_weight_from_health_connect_none_dd3f4884)
-                        },
-                        style = NoopType.caption,
-                        color = Palette.textTertiary,
-                    )
-                }
-                SettingsRowDivider()
-                SettingsToggleRow(
-                    title = uiString(R.string.l10n_settings_screen_use_weight_from_health_connect_c1fe3e2a),
-                    detail = uiString(R.string.l10n_settings_screen_use_weight_from_health_connect_detail_40238f8a),
-                    checked = weightFromHc,
-                    onCheckedChange = { on ->
-                        mutate { profile.useHealthConnectWeight = on }
-                        // Apply the stored Health Connect weight now instead of waiting for the next
-                        // import; the same write the post-import hook does.
-                        if (on) scope.launch { HealthConnectWeightSync.syncFromRepository(context, vm.repo); mutate {} }
-                    },
-                )
                 SettingsRowDivider()
                 SettingsFormRow(label = uiString(R.string.l10n_settings_screen_height_3f608b49)) {
                     // Imperial mode steps in whole inches and stores the cm equivalent; metric steps in cm.
@@ -1520,27 +1438,6 @@ fun SettingsScreen(
                 )
             }
             SettingsRowDivider()
-            // #2346: how heavy the numeral over a gauge is drawn. A reporter found the Today gauges "too
-            // much in your face"; bold display numerals are the house style on BOTH platforms, so this is
-            // a preference rather than a defect and Bold stays the default. Only the WEIGHT is offered:
-            // the size is pinned to the iOS ratio and is not a per-platform knob. Twin of the Apple row.
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_gauge_numbers_db0d45e3)) {
-                SegmentedPillControl(
-                    items = listOf(GaugeNumeralStyle.BOLD, GaugeNumeralStyle.SOFT),
-                    selection = gaugeNumerals,
-                    label = {
-                        when (it) {
-                            GaugeNumeralStyle.BOLD -> uiString(R.string.l10n_settings_screen_bold_19e07430)
-                            GaugeNumeralStyle.SOFT -> uiString(R.string.l10n_settings_screen_softer_9edfeba1)
-                        }
-                    },
-                    onSelect = {
-                        gaugeNumerals = it
-                        AppearancePrefs.setGaugeNumerals(context, it)
-                    },
-                )
-            }
-            SettingsRowDivider()
             // Theme presets — one-tap bundles coordinating accent + chart world + backdrop + card opacity.
             // Derived (no stored value): tweaking any control below flips this to Custom.
             SettingsFormRow(label = uiString(R.string.l10n_settings_screen_preset)) {
@@ -1689,20 +1586,6 @@ fun SettingsScreen(
                 onCheckedChange = {
                     quietMotion = it
                     NoopPrefs.setQuietMotion(context, it)
-                },
-            )
-
-            // Which gauge Today draws (#2311 follow-up). Sits with the display toggles rather than in an
-            // experimental section: neither option is a prototype, one replaced the other. Like the
-            // day-cycle background below, the pref is read when Today is entered.
-            SettingsRowDivider()
-            SettingsToggleRow(
-                title = uiString(R.string.l10n_settings_screen_ring_gauges_on_today_7a532de2),
-                detail = uiString(R.string.l10n_settings_screen_off_returns_the_liquid_vessels_6bb9236e),
-                checked = todayRingGauges,
-                onCheckedChange = {
-                    todayRingGauges = it
-                    NoopPrefs.setTodayRingGauges(context, it)
                 },
             )
 
@@ -1868,18 +1751,6 @@ fun SettingsScreen(
             title = uiString(R.string.l10n_settings_screen_bottom_bar_f84098a9),
             blurb = uiString(R.string.l10n_settings_screen_how_the_navigation_bar_looks_f186b099),
         ) {
-            // The Coach tab's master switch. It sits in this section because the tab is where a wearer
-            // meets the feature, but it is NOT tab chrome: switching it off disables the AI itself, takes
-            // the Today launcher card with it, and cancels the daily brief (which otherwise keeps calling
-            // a provider from the background and posting notifications, with no UI attached to reveal that
-            // it is still running). The saved provider key is kept, so this is a flip and not a re-setup.
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_ai_coach_130c3eab)) {
-                Switch(
-                    checked = BottomBarStyleStore.coachEnabled,
-                    onCheckedChange = { BottomBarStyleStore.setCoachEnabled(context, it) },
-                )
-            }
-            SettingsRowDivider()
             // #1836: which bottom-bar layout to draw. Default OFF — the shipped reserved slot. The
             // overlay lets a screen's own backdrop show through the bar's glass, which is what it was
             // built for, but it is app-shell layout no test can judge, so it ships switchable.
@@ -2112,11 +1983,8 @@ fun SettingsScreen(
                     )
                     live.batteryPct?.let { pct ->
                         StatePill(
-                            title = uiString(
-                                R.string.l10n_settings_screen_battery_pct_roundtoint_e02e2891,
-                                pct.roundToInt(),
-                                if (live.charging == true) " · " + uiString(R.string.l10n_live_screen_charging_5f99fe21) else "",
-                            ),
+                            title = uiString(R.string.l10n_settings_screen_battery_pct_roundtoint_e02e2891, pct.roundToInt()) +
+                                if (live.charging == true) " · Charging" else "",
                             tone = batteryTone(pct),
                             showsDot = false,
                         )
@@ -2145,74 +2013,6 @@ fun SettingsScreen(
                     )
                 }
 
-                // #2338: the section is shown for a 5/MG too, where it used to be absent entirely. A
-                // second-hand band arrives carrying the previous owner's name, and a section that is not
-                // rendered cannot say why it can do nothing about it.
-                //
-                // The SECTION renders for any connected 5/MG; only the CONTROLS sit behind Test Centre
-                // Connection. Gating the whole thing put it back to invisible on a default install,
-                // which is the state that had this reported as "you cannot change it" rather than "not
-                // supported yet" — the regression this split exists to prevent.
-                //
-                // The controls are gated because opcode 140 has never been confirmed on this family and
-                // the payload shape is mirrored from the 4.0 form rather than observed. Reversible
-                // (rename again), which is what the BLE contract asks, and the read-only check beside it
-                // is how you find out whether the write landed.
-                val fiveMgRenameUnlocked = TestCentre.from(context).active(TestDomain.CONNECTION)
-                if (live.connected && live.whoop5Detected) {
-                    var nameDraft5 by remember(live.advertisingName) { mutableStateOf(live.advertisingName ?: "") }
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(uiString(R.string.l10n_settings_screen_strap_name_350de547), style = NoopType.subhead, color = Palette.textPrimary)
-                        Text(
-                            uiString(
-                                if (fiveMgRenameUnlocked) R.string.l10n_settings_screen_experimental_on_a_whoop_5_0_711d5341
-                                else R.string.l10n_settings_screen_renaming_is_not_supported_on_a_02f7af2c,
-                            ),
-                            style = NoopType.footnote,
-                            color = Palette.textTertiary,
-                        )
-                        if (fiveMgRenameUnlocked) {
-                            OutlinedTextField(
-                                value = nameDraft5,
-                                onValueChange = { nameDraft5 = it.take(24) },
-                                singleLine = true,
-                                placeholder = { Text(uiString(R.string.l10n_settings_screen_whoop_a3650379), style = NoopType.body, color = Palette.textTertiary) },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedTextColor = Palette.textPrimary,
-                                    unfocusedTextColor = Palette.textPrimary,
-                                    focusedBorderColor = Palette.accent,
-                                    unfocusedBorderColor = Palette.hairline,
-                                    cursorColor = Palette.accent,
-                                    focusedContainerColor = Palette.surfaceInset,
-                                    unfocusedContainerColor = Palette.surfaceInset,
-                                ),
-                            )
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                NoopButton(
-                                    text = uiString(R.string.l10n_settings_screen_rename_d3f4cb89),
-                                    leadingIcon = Icons.Filled.Edit,
-                                    kind = NoopButtonKind.Primary,
-                                    enabled = live.bonded && nameDraft5.isNotBlank(),
-                                    onClick = { vm.ble.renameStrap(nameDraft5) },
-                                )
-                                // Read-only: GET_ADVERTISING_NAME(141), nothing is written. This is how you
-                                // check whether the write above did anything at all.
-                                NoopButton(
-                                    text = uiString(R.string.l10n_settings_screen_check_current_name_read_only_acb2f01a),
-                                    leadingIcon = Icons.Filled.Search,
-                                    kind = NoopButtonKind.Secondary,
-                                    enabled = live.bonded,
-                                    onClick = { vm.ble.probeAdvertisingName() },
-                                )
-                            }
-                            (live.renameStatus ?: advertisingNameProbe)?.let {
-                                Text(it, style = NoopType.footnote, color = Palette.textSecondary)
-                            }
-                        }
-                    }
-                }
-
                 // Rename the strap's BLE advertising name (WHOOP 4.0 only). Writes the name to the strap
                 // firmware (cmd 77); it reboots to apply, so the new name shows on the next connect. Handy
                 // for a second-hand band stuck on the previous owner's name. Reversible.
@@ -2221,7 +2021,8 @@ fun SettingsScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(uiString(R.string.l10n_settings_screen_strap_name_350de547), style = NoopType.subhead, color = Palette.textPrimary)
                         Text(
-                            uiString(R.string.l10n_settings_screen_rename_your_strap_s_bluetooth_name_6032668b),
+                            uiString(R.string.l10n_settings_screen_rename_your_strap_s_bluetooth_name_6032668b) +
+                                " reboots to apply, then reconnects with the new name.",
                             style = NoopType.footnote,
                             color = Palette.textTertiary,
                         )
@@ -2541,7 +2342,9 @@ fun SettingsScreen(
                                 color = Palette.textPrimary,
                             )
                             Text(
-                                uiString(R.string.l10n_settings_screen_runs_the_continuous_hrv_stream_only_3fed47c5),
+                                uiString(R.string.l10n_settings_screen_runs_the_continuous_hrv_stream_only_3fed47c5) +
+                                " Note: continuous background HRV capture (including daytime naps) is paused outside this window. " +
+                                "For on-demand daytime HRV readings (including naps), use the \"Take an HRV reading\" button on the Live screen.",
                                 style = NoopType.footnote,
                                 color = Palette.textTertiary,
                             )
@@ -2626,7 +2429,8 @@ fun SettingsScreen(
                 }
 
                 // "WHOOP 4.0 vs 5.0/MG — what each can read and why" (FI-2 / #490). Shown to BOTH model
-                // owners, so either generation's supported features and protocol differences are clear.
+                // owners, so a 4.0 user understands their strap is fully supported (and why the firmware
+                // broadcast-out is 5/MG-only while NOOP's own re-broadcast in Data Sources works on a 4.0).
                 val modelComparisonInteraction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
@@ -3130,7 +2934,10 @@ fun SettingsScreen(
                     )
                 }
                 Text(
-                    uiString(R.string.l10n_settings_screen_a_transparent_cardiorespiratory_recipe_that_recovers_eebe00c2),
+                    uiString(R.string.l10n_settings_screen_a_transparent_cardiorespiratory_recipe_that_recovers_eebe00c2) +
+                        " V1 staging, and is now the default. It only changes how already-detected nights are " +
+                        "split into stages (detection and scores are unchanged); turn it off to fall back to " +
+                        "V1. Takes effect on the next nights staged.",
                     style = NoopType.caption,
                     color = Palette.textTertiary,
                 )
@@ -3166,7 +2973,12 @@ fun SettingsScreen(
                     )
                 }
                 Text(
-                    uiString(R.string.l10n_settings_screen_reviews_each_scored_wake_block_for_537924ea),
+                    uiString(R.string.l10n_settings_screen_reviews_each_scored_wake_block_for_537924ea) +
+                        " change in body position) instead of just a heart-rate rise. A wake block with no " +
+                        "locomotion and a stable posture -- a hot night, a brief turn-over -- is folded back " +
+                        "into light sleep; a real get-up is left alone. Self-checks how much motion detail " +
+                        "your strap actually recorded and stays off on a night that's too sparse to trust " +
+                        "(older WHOOP 4.0 firmware, mainly). Off by default; takes effect on the next nights staged.",
                     style = NoopType.caption,
                     color = Palette.textTertiary,
                 )
@@ -3373,7 +3185,7 @@ fun SettingsScreen(
                 SettingsRowDivider()
                 SettingsToggleRow(
                     title = uiString(R.string.l10n_settings_screen_auto_detect_workouts_bed4cf2a),
-                    detail = "After a sync, NOOP looks over your recent heart rate for a sustained, raised stretch that looks like exercise and offers to save it. It only ever suggests. Nothing is saved until you tap Save, and you can dismiss any suggestion. Turning this off stops future suggestions; workouts already in your history remain. Deliberately conservative, so the odd workout may be missed. On this phone only.",
+                    detail = "After a sync, NOOP looks over your recent heart rate for a sustained, raised stretch that looks like exercise and offers to save it. It only ever suggests. Nothing is saved until you tap Save, and you can dismiss any suggestion. Deliberately conservative, so the odd workout may be missed. On this phone only.",
                     checked = autoDetectWorkouts,
                     onCheckedChange = {
                         autoDetectWorkouts = it
@@ -3710,7 +3522,8 @@ fun SettingsScreen(
                 SettingsNoteRow(
                     icon = Icons.Filled.Info,
                     iconTint = Palette.textTertiary,
-                    text = uiString(R.string.l10n_settings_screen_importing_overwrites_everything_currently_on_this_297b76ae),
+                    text = uiString(R.string.l10n_settings_screen_importing_overwrites_everything_currently_on_this_297b76ae) +
+                        " Export CSV writes a WHOOP-format zip of your days, sleeps, workouts and journal that re-imports into NOOP on Android or Mac. On-device computed rows are marked APPROXIMATE in its Source column; the .noopbak backup stays the lossless restore path.",
                 )
 
                 // #644: .noopbak is a plain ZIP, not an encrypted container — anyone who gets the file
