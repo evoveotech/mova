@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -7,7 +7,7 @@ import org.junit.Test
  * Unit tests for [zoneCoachBuzzLoops], the pure HR-zone coaching buzz decision behind
  * AppViewModel.coachZone. Mirrors macOS AppModel.coachZone: a triple-buzz on climbing into Zone 5,
  * a single buzz on recovering to Zone 1 (when enabled), and nothing otherwise.
- * Reimplemented from @cbarrado's PR #350.
+ * Reimplemented from the PR #350.
  */
 class ZoneCoachTest {
 

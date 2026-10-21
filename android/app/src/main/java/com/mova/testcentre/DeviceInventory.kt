@@ -1,4 +1,4 @@
-package com.noop.testcentre
+package com.mova.testcentre
 
 /** One registry row, reduced to what the inventory prints — see [deviceInventoryLines]. */
 internal data class InventoryRow(

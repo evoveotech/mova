@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.data.WorkoutRow
+import com.mova.data.WorkoutRow
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -31,7 +31,7 @@ class AutoWorkoutNudgeSourceTest {
     @Test fun savedRowsIncludeEveryPlatformSourceFamily() {
         val rows = mergeAutoDetectSavedRows(
             whoopRows = listOf(row("whoop-active", 100L)),
-            computedRows = listOf(row("whoop-archived-noop", 300L, sport = "detected")),
+            computedRows = listOf(row("whoop-archived-mova", 300L, sport = "detected")),
             appleRows = listOf(row("apple-health", 500L)),
             healthConnectRows = listOf(row("health-connect", 700L)),
             liftingRows = listOf(row("lifting", 900L)),
@@ -44,7 +44,7 @@ class AutoWorkoutNudgeSourceTest {
     @Test fun shadowLabelsComeFromTheCrossSourceDeduplicatedRealSet() {
         val strap = row("manual", 100L, 200L, avgHr = 145, maxHr = 170)
         val mirroredApple = row("apple-health", 105L, 195L)
-        val legacyDetected = row("whoop-archived-noop", 300L, 400L, sport = "detected")
+        val legacyDetected = row("whoop-archived-mova", 300L, 400L, sport = "detected")
         val activityFile = row("activity-file", 500L, 600L, sport = "Cycling")
         val saved = mergeAutoDetectSavedRows(
             whoopRows = listOf(strap),

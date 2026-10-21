@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.Baselines
+import com.mova.analytics.Baselines
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull

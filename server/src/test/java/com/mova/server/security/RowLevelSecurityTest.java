@@ -1,7 +1,7 @@
-package com.noop.server.security;
+package com.mova.server.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.noop.server.BaseIntegrationTest;
+import com.mova.server.BaseIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Proves PostgreSQL row-level security (V13) enforces per-user isolation at the
  * database layer, independent of the application's {@code WHERE user_id = ?}
  * filter. Uses a direct (non-pooled) JDBC connection with {@code SET ROLE
- * noop_app} (a non-superuser role subject to RLS) so the role switch does not
+ * mova_app} (a non-superuser role subject to RLS) so the role switch does not
  * pollute the HikariCP connection pool. Superusers bypass RLS, so the role
  * switch is essential.
  */
@@ -36,7 +36,7 @@ class RowLevelSecurityTest extends BaseIntegrationTest {
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate jdbc;
 
-    private static final String JDBC_URL = "jdbc:postgresql://localhost:5432/noop";
+    private static final String JDBC_URL = "jdbc:postgresql://localhost:5432/mova";
 
     /** Unique-per-run address — the test DB is persistent, so fixed emails collide
      *  with earlier runs ("Email already registered" → 400). */
@@ -57,7 +57,7 @@ class RowLevelSecurityTest extends BaseIntegrationTest {
     void rls_blocksCrossUserAccess_atDatabaseLayer() throws Exception {
         // User A uploads a device row via the app (pooled connection, GUC set by
         // TenantAwareDataSource).
-        String emailA = uniqueEmail("rls-a@noop.app");
+        String emailA = uniqueEmail("rls-a@mova.app");
         String tokenA = registerAndGetToken(emailA);
         UUID userA = jdbc.queryForObject(
                 "SELECT id FROM user_account WHERE email = ?", UUID.class, emailA);
@@ -71,7 +71,7 @@ class RowLevelSecurityTest extends BaseIntegrationTest {
                 .andExpect(status().isOk());
 
         // User B uploads a device row.
-        String emailB = uniqueEmail("rls-b@noop.app");
+        String emailB = uniqueEmail("rls-b@mova.app");
         String tokenB = registerAndGetToken(emailB);
         UUID userB = jdbc.queryForObject(
                 "SELECT id FROM user_account WHERE email = ?", UUID.class, emailB);
@@ -84,9 +84,9 @@ class RowLevelSecurityTest extends BaseIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content(uploadB))
                 .andExpect(status().isOk());
 
-        // Use a direct (non-pooled) connection as noop_app to verify RLS.
-        try (Connection conn = DriverManager.getConnection(JDBC_URL, "noop", "noop")) {
-            conn.createStatement().execute("SET ROLE noop_app");
+        // Use a direct (non-pooled) connection as mova_app to verify RLS.
+        try (Connection conn = DriverManager.getConnection(JDBC_URL, "mova", "mova")) {
+            conn.createStatement().execute("SET ROLE mova_app");
 
             // No tenant GUC: 0 rows (safe default).
             conn.createStatement().execute("SET app.current_user_id = ''");
@@ -121,13 +121,13 @@ class RowLevelSecurityTest extends BaseIntegrationTest {
         UUID userA = UUID.randomUUID();
         UUID userB = UUID.randomUUID();
         jdbc.update("INSERT INTO user_account (id, email) VALUES (?, ?) ON CONFLICT DO NOTHING",
-                userA, uniqueEmail("rls-insert-a@noop.app"));
+                userA, uniqueEmail("rls-insert-a@mova.app"));
         jdbc.update("INSERT INTO user_account (id, email) VALUES (?, ?) ON CONFLICT DO NOTHING",
-                userB, uniqueEmail("rls-insert-b@noop.app"));
+                userB, uniqueEmail("rls-insert-b@mova.app"));
 
-        // As noop_app with tenant = user A, try to insert a row owned by user B.
-        try (Connection conn = DriverManager.getConnection(JDBC_URL, "noop", "noop")) {
-            conn.createStatement().execute("SET ROLE noop_app");
+        // As mova_app with tenant = user A, try to insert a row owned by user B.
+        try (Connection conn = DriverManager.getConnection(JDBC_URL, "mova", "mova")) {
+            conn.createStatement().execute("SET ROLE mova_app");
             conn.createStatement().execute("SET app.current_user_id = '" + userA + "'");
             assertThrows(Exception.class, () -> conn.createStatement().execute(
                     "INSERT INTO device (user_id, id, name, first_seen, last_seen) " +

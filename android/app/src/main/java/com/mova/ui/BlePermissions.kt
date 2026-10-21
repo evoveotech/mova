@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.Manifest
 import android.content.pm.PackageManager

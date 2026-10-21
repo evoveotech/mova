@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

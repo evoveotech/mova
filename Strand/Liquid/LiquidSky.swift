@@ -1,5 +1,5 @@
 //  LiquidSky.swift
-//  NOOP · Liquid design language
+//  MOVA · Liquid design language
 //
 //  The time-of-day sky: a gradient that flows continuously through the day's
 //  keyframes, a quiet starfield, and two subtle sheets of light. No objects,
@@ -86,7 +86,7 @@ struct LiquidSky: View {
     /// no gate of its own — a second call site would have been silently ungated. `paused:` makes the
     /// frame loop stand down from inside, so the gate travels with the view.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ObservedObject private var motion = NoopMotionState.shared
+    @ObservedObject private var motion = MovaMotionState.shared
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 20.0,

@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 /**
  * Result of importing an external data source (WHOOP export, Apple Health export, or
@@ -18,7 +18,7 @@ data class ImportSummary(
     val message: String,
     /**
      * #1617: per-metric-column counts from the parsed daily rows, in the cross-platform label order —
-     * see `com.noop.ingest.importColumnCoverage`. Empty for importers that do not produce daily
+     * see `com.mova.ingest.importColumnCoverage`. Empty for importers that do not produce daily
      * physiological rows, in which case the trace emits no coverage line at all rather than a row of
      * zeroes that would read as "everything is missing".
      */

@@ -1,8 +1,8 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
-import com.noop.analytics.FusionSource
-import com.noop.data.DailyMetric
+import com.mova.R
+import com.mova.analytics.FusionSource
+import com.mova.data.DailyMetric
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -294,9 +294,9 @@ class TodayExplainabilityTest {
     // ── COMPONENT 4 — provenance ─────────────────────────────────────────────────────────────────────
 
     @Test
-    fun dayOwner_noopComputedSibling_mapsToOnDevice() {
-        assertEquals(FusionSource.NOOP_COMPUTED, dayOwnerSource("my-whoop-noop"))
-        assertEquals(res(R.string.today_source_on_device), provenanceBadgeLabel(dayOwnerSource("my-whoop-noop")))
+    fun dayOwner_movaComputedSibling_mapsToOnDevice() {
+        assertEquals(FusionSource.MOVA_COMPUTED, dayOwnerSource("my-whoop-mova"))
+        assertEquals(res(R.string.today_source_on_device), provenanceBadgeLabel(dayOwnerSource("my-whoop-mova")))
     }
 
     @Test
@@ -327,7 +327,7 @@ class TodayExplainabilityTest {
     // ── COMPONENT 4 — PER-METRIC provenance (provenanceDisplayLabel) ─────────────────────────────────────
     //
     // The Today rings each badge their OWN metric's real merge winner, resolved field-by-field per
-    // WhoopRepository.mergeDaily (imported WHOOP > NOOP-computed > Apple Health). `provenanceDisplayLabel`
+    // WhoopRepository.mergeDaily (imported WHOOP > MOVA-computed > Apple Health). `provenanceDisplayLabel`
     // is the PURE raw-source-id → label mapper that the per-ring badge uses. It must mirror the Swift
     // `provenanceDisplayLabel(rawSource:deviceId:)` EXACTLY: the computed sibling reads "On-device", the
     // imported strap source reads "Whoop", Apple Health reads "Apple Health", and any OTHER source keeps
@@ -335,8 +335,8 @@ class TodayExplainabilityTest {
 
     @Test
     fun perMetric_computedSibling_readsOnDevice() {
-        // The "$deviceId-noop" sibling is a score NOOP computed on THIS device from the raw strap stream.
-        assertEquals(res(R.string.today_source_on_device), provenanceDisplayLabel("my-whoop-noop"))
+        // The "$deviceId-mova" sibling is a score MOVA computed on THIS device from the raw strap stream.
+        assertEquals(res(R.string.today_source_on_device), provenanceDisplayLabel("my-whoop-mova"))
     }
 
     @Test
@@ -375,20 +375,20 @@ class TodayExplainabilityTest {
 
     @Test
     fun perMetric_honoursACustomStrapDeviceId() {
-        // The deviceId is parameterised (mirrors Swift's repo.deviceId): a custom strap id and its "-noop"
+        // The deviceId is parameterised (mirrors Swift's repo.deviceId): a custom strap id and its "-mova"
         // sibling still resolve to "Whoop" / "On-device", and the FIXED "my-whoop" import still reads "Whoop".
-        assertEquals(res(R.string.today_source_on_device), provenanceDisplayLabel("strap-42-noop", deviceId = "strap-42"))
+        assertEquals(res(R.string.today_source_on_device), provenanceDisplayLabel("strap-42-mova", deviceId = "strap-42"))
         assertEquals(res(R.string.today_source_whoop), provenanceDisplayLabel("strap-42", deviceId = "strap-42"))
         assertEquals(res(R.string.today_source_whoop), provenanceDisplayLabel("my-whoop", deviceId = "strap-42"))
     }
 
     @Test
     fun perMetric_crossStrapComputedSibling_stillReadsOnDevice() {
-        // A "-noop" sibling banked under a DIFFERENT strap id (the user re-paired straps) is still a
-        // score NOOP computed on-device. The resolver matches the "-noop" suffix, not the exact
-        // "$deviceId-noop" — otherwise these rows would fall through to the raw id verbatim.
-        assertEquals(res(R.string.today_source_on_device), provenanceDisplayLabel("whoop5-C0FF-noop", deviceId = "my-whoop"))
-        assertEquals(res(R.string.today_source_on_device), provenanceDisplayLabel("my-whoop-noop", deviceId = "strap-42"))
+        // A "-mova" sibling banked under a DIFFERENT strap id (the user re-paired straps) is still a
+        // score MOVA computed on-device. The resolver matches the "-mova" suffix, not the exact
+        // "$deviceId-mova" — otherwise these rows would fall through to the raw id verbatim.
+        assertEquals(res(R.string.today_source_on_device), provenanceDisplayLabel("whoop5-C0FF-mova", deviceId = "my-whoop"))
+        assertEquals(res(R.string.today_source_on_device), provenanceDisplayLabel("my-whoop-mova", deviceId = "strap-42"))
     }
 
     @Test
@@ -400,7 +400,7 @@ class TodayExplainabilityTest {
         assertEquals(res(R.string.today_source_fitbit), todayScoreProviderLabel(ScoreInputProvider("fitbit-import")))
         assertEquals(res(R.string.today_source_garmin), todayScoreProviderLabel(ScoreInputProvider("garmin-import")))
         assertEquals(res(R.string.today_source_mi_band), todayScoreProviderLabel(ScoreInputProvider("xiaomi-band")))
-        for (brand in com.noop.data.DeviceBrandCatalog.all.map { it.brand }) {
+        for (brand in com.mova.data.DeviceBrandCatalog.all.map { it.brand }) {
             assertEquals(DisplayText.Dynamic(brand), todayScoreProviderLabel(ScoreInputProvider("device-$brand", brand)))
         }
     }

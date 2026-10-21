@@ -1,8 +1,8 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.WorkoutsTrace
-import com.noop.data.DismissedWorkout
-import com.noop.data.WorkoutRow
+import com.mova.analytics.WorkoutsTrace
+import com.mova.data.DismissedWorkout
+import com.mova.data.WorkoutRow
 import kotlin.math.roundToInt
 
 /*
@@ -22,13 +22,13 @@ object WorkoutEditing {
 
     /**
      * Classify a row's origin from its `source`. Order matters: the computed detected source
-     * "<id>-noop" also contains "whoop", so the "-noop" suffix is checked FIRST — otherwise a
+     * "<id>-mova" also contains "whoop", so the "-mova" suffix is checked FIRST — otherwise a
      * detected bout would read as an imported WHOOP row and become un-dismissable.
      */
     fun classify(source: String): WorkoutSource {
         val s = source.lowercase()
         return when {
-            s.endsWith("-noop") -> WorkoutSource.DETECTED // BEFORE whoop: "my-whoop-noop" contains "whoop"
+            s.endsWith("-mova") -> WorkoutSource.DETECTED // BEFORE whoop: "my-whoop-mova" contains "whoop"
             s == "manual" -> WorkoutSource.MANUAL
             s == "lifting" -> WorkoutSource.LIFTING       // imported Hevy / Liftosaur strength session
             s == "activity-file" -> WorkoutSource.ACTIVITY_FILE // imported GPX / TCX / FIT activity file
@@ -130,7 +130,7 @@ object WorkoutEditing {
     /** The set of [sportKey]s for the named catalogue (Running, Cycling, … Padel, Other). Used ONLY by the
      *  TRACE path to decide whether a key is a known, non-PII catalogue sport. Mirrors Swift catalogSportKeys. */
     private val catalogSportKeys: Set<String> =
-        com.noop.analytics.WorkoutSport.all.map { sportKey(it.name) }.toSet()
+        com.mova.analytics.WorkoutSport.all.map { sportKey(it.name) }.toSet()
 
     /**
      * PRIVACY (TRACE PATH ONLY): a redaction-safe sport key for the Workouts test-mode trace. [sportKey]

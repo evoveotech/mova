@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -7,7 +7,7 @@ import org.junit.Test
  * Which hosted cards open with a bare section header, and therefore must not wear a top-rounded clip.
  *
  * #2109: the Today host clipped every card slot to the card radius, on the premise that every hosted card
- * fills its slot with a `NoopCard`. Six do not. They open with a bare `SectionHeader`, whose text sits at
+ * fills its slot with a `MovaCard`. Six do not. They open with a bare `SectionHeader`, whose text sits at
  * the slot's top-left, exactly where an 18dp corner cuts hardest, so the overline lost its first glyph and
  * "LAST NIGHT" rendered as "AST NIGHT".
  *

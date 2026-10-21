@@ -1,7 +1,7 @@
 import SwiftUI
 import StrandDesign
 
-// MARK: - NOOPWatch — the watchOS glance app
+// MARK: - MOVAWatch — the watchOS glance app
 //
 // The iPhone is the brain. M1 already computes Charge / Effort / Rest with confidence and provenance;
 // this watch app ONLY displays the latest snapshot the phone pushes over WatchConnectivity. It never
@@ -16,7 +16,7 @@ import StrandDesign
 // Both are created once here and handed to the glance as environment objects so the view stays pure.
 
 @main
-struct NOOPWatchApp: App {
+struct MOVAWatchApp: App {
     // Created once for the app's lifetime. The store activates WCSession on init so a snapshot the
     // phone sent while the app was backgrounded is delivered as soon as we come up.
     @StateObject private var store = WatchScoreStore()
@@ -39,12 +39,12 @@ struct NOOPWatchApp: App {
         }
     }
 
-    // Normally the glance. In DEBUG only, a NOOP_DEMO_SCREEN env var can root the app directly at one of
+    // Normally the glance. In DEBUG only, a MOVA_DEMO_SCREEN env var can root the app directly at one of
     // the active features so each can be screenshotted on the simulator (which can't tap to navigate).
     // Compiled out of release builds.
     @ViewBuilder private var rootView: some View {
         #if DEBUG
-        switch ProcessInfo.processInfo.environment["NOOP_DEMO_SCREEN"] {
+        switch ProcessInfo.processInfo.environment["MOVA_DEMO_SCREEN"] {
         case "breathe":   WatchBreatheView()
         case "workout":   WatchWorkoutView()
         case "intervals": WatchIntervalView()

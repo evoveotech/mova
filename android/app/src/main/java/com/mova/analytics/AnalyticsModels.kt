@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /*
  * AnalyticsModels.kt — shared on-device analytics value types.
@@ -13,12 +13,12 @@ package com.noop.analytics
  *
  * Naming notes (clash avoidance):
  *   - The analytics-internal detected-sleep type is [DetectedSleep] so it does NOT
- *     clash with the Room entity com.noop.data.SleepSession.
+ *     clash with the Room entity com.mova.data.SleepSession.
  *   - HR-zone display types ([HrZone]/[HrZoneSet]/[TimeInZone]) live in HrZones.kt.
  *   - HRV result type ([HrvAnalyzer.HrvResult]) lives in HrvAnalyzer.kt.
  *
  * All `ts` / `start` / `end` are wall-clock unix SECONDS (Long) to match the
- * com.noop.data layer; the Swift source uses Int seconds.
+ * com.mova.data layer; the Swift source uses Int seconds.
  *
  * All derived intensity / energy / sleep-stage outputs are APPROXIMATE and not
  * medical advice (see the per-analyzer Swift headers).
@@ -74,7 +74,7 @@ data class StageSegment(
  * A detected sleep session (in-bed span) with APPROXIMATE staging.
  *
  * Named [DetectedSleep] (NOT SleepSession) to avoid clashing with the Room
- * entity com.noop.data.SleepSession. Mirrors Swift `SleepSession` (the analytics
+ * entity com.mova.data.SleepSession. Mirrors Swift `SleepSession` (the analytics
  * shape in SleepStager.swift), one-to-one.
  */
 data class DetectedSleep(
@@ -252,14 +252,14 @@ data class ProfileBaselines(
 /**
  * The full analysis result for one day. Mirrors Swift `AnalyticsEngine.DayResult`.
  *
- * NOTE: [daily] is the Room entity com.noop.data.DailyMetric (cache shape, with
+ * NOTE: [daily] is the Room entity com.mova.data.DailyMetric (cache shape, with
  * recovery/strain/sleep rolled up). The detected sleep sessions are the analytics
- * [DetectedSleep] shape; persistence to com.noop.data.SleepSession rows is wired
+ * [DetectedSleep] shape; persistence to com.mova.data.SleepSession rows is wired
  * by the caller (the engine port maps DetectedSleep → SleepSession when upserting).
  */
 data class DayResult(
     /** DailyMetric in the Room cache shape (recovery/strain/sleep rolled up). */
-    val daily: com.noop.data.DailyMetric,
+    val daily: com.mova.data.DailyMetric,
     /** Detected sleep sessions (rich, with stage segments). */
     val sleepSessions: List<DetectedSleep>,
     /** Detected workout/exercise sessions. */
@@ -277,7 +277,7 @@ data class DayResult(
     /**
      * Wear-gated mean in-bed skin temperature (°C) for this night, or null when no worn in-bed
      * samples were available. Baseline-INDEPENDENT (like avgHrv): the caller seeds a personal
-     * skin-temp baseline from these nightly means and re-derives [com.noop.data.DailyMetric.skinTempDevC]
+     * skin-temp baseline from these nightly means and re-derives [com.mova.data.DailyMetric.skinTempDevC]
      * in a second pass. APPROXIMATE. (PR #85)
      */
     val nightlySkinTempC: Double? = null,

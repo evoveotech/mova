@@ -1,8 +1,8 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.GravitySample
-import com.noop.data.HrSample
-import com.noop.data.StepSample
+import com.mova.data.GravitySample
+import com.mova.data.HrSample
+import com.mova.data.StepSample
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -18,7 +18,7 @@ import kotlin.math.sqrt
  * signal families that are already decoded and stored, no raw IMU:
  *   1. HR profile over the window (mean/peak/%HRR, HR variability shape) — [HrSample].
  *   2. Activity-class tick composition — [StepSample.activityClass] (0 still / 1 walk / 2 run,
- *      community finding #316) — the on-device per-tick gait classifier, rolled up to a window.
+ *      finding #316) — the on-device per-tick gait classifier, rolled up to a window.
  *   3. Gravity-derived posture/motion variance — the SAME per-record L2 gravity-delta intensity
  *      [WorkoutDetector.activitySeries] already computes for detection, re-used here as a shape
  *      signal rather than a threshold gate.

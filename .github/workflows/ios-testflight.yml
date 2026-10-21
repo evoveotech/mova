@@ -17,7 +17,7 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      # Phase 1 — Swift packages pre-check (mirrors sync-upstream.ps1 §13c):
+      # Phase 1 — Swift packages pre-check (mirrors the canonical build definition):
       # build each package with `swift build` before the slower archive.
       - name: Build Swift packages
         run: |
@@ -35,7 +35,7 @@ jobs:
         run: |
           xcodebuild -resolvePackageDependencies \
             -project Strand.xcodeproj \
-            -scheme NOOPiOS \
+            -scheme MOVAiOS \
             -destination 'generic/platform=iOS'
 
       - name: Build iOS app
@@ -46,26 +46,26 @@ jobs:
         run: |
           xcodebuild \
             -project Strand.xcodeproj \
-            -scheme NOOPiOS \
+            -scheme MOVAiOS \
             -destination 'generic/platform=iOS' \
             -configuration Release \
-            -archivePath build/NOOPiOS.xcarchive \
+            -archivePath build/MOVAiOS.xcarchive \
             DEVELOPMENT_TEAM="${DEVELOPER_TEAM}" \
             CODE_SIGN_STYLE=Manual \
             PROVISIONING_PROFILE_SPECIFIER="${PROVISIONING_PROFILE_SPECIFIER}" \
             CODE_SIGN_IDENTITY="${CODE_SIGN_IDENTITY}" \
             archive
 
-      # Verify the archived app's bundle ID + display name — mirrors sync-upstream.ps1 §13c.
+      # Verify the archived app's bundle ID + display name — canonical build definition.
       - name: Verify bundle ID + display name
         run: |
-          APP=$(find build/NOOPiOS.xcarchive/Products/Applications -maxdepth 1 -name '*.app' -type d | head -1)
+          APP=$(find build/MOVAiOS.xcarchive/Products/Applications -maxdepth 1 -name '*.app' -type d | head -1)
           test -n "$APP" || { echo "::error::.app not found in archive"; exit 1; }
           BUNDLE_ID=$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")
           DISPLAY_NAME=$(plutil -extract CFBundleDisplayName raw "$APP/Info.plist")
           echo "Bundle ID:     $BUNDLE_ID"
           echo "Display name:  $DISPLAY_NAME"
-          [ "$BUNDLE_ID" = "com.evoveo.noop" ] || { echo "::error::Bundle ID is '$BUNDLE_ID', expected 'com.evoveo.noop'"; exit 1; }
+          [ "$BUNDLE_ID" = "com.evoveo.mova" ] || { echo "::error::Bundle ID is '$BUNDLE_ID', expected 'com.evoveo.mova'"; exit 1; }
           [ "$DISPLAY_NAME" = "MOVA" ] || { echo "::error::Display name is '$DISPLAY_NAME', expected 'MOVA'"; exit 1; }
           echo "Bundle ID + display name verified"
 
@@ -95,7 +95,7 @@ jobs:
           PLIST
           xcodebuild \
             -exportArchive \
-            -archivePath build/NOOPiOS.xcarchive \
+            -archivePath build/MOVAiOS.xcarchive \
             -exportPath build/export \
             -exportOptionsPlist /tmp/exportOptions.plist
 

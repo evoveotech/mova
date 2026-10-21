@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.data.DailyMetric
+import com.mova.data.DailyMetric
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -31,7 +31,7 @@ class SleepCarriedStampTest {
             transform(d)?.takeIf { it.isFinite() }?.let { d.day to it }
         }
         val series = points.map { it.second }
-        val fresh = com.noop.analytics.Baselines.freshestCarried(points, todayKey)
+        val fresh = com.mova.analytics.Baselines.freshestCarried(points, todayKey)
         val latestDay = if (fresh != null && fresh.first != todayKey) fresh.first else null
         return Metric(fresh?.second, latestDay, if (series.isEmpty()) null else series.average(), series)
     }

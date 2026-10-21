@@ -1,4 +1,4 @@
-package com.noop.server.sync.metrics;
+package com.mova.server.sync.metrics;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -13,12 +13,12 @@ import java.util.concurrent.ConcurrentMap;
  * for scraping by Prometheus/Grafana.
  *
  * Metrics:
- *   - noop_sync_upload_total{table} — counter of upload calls
- *   - noop_sync_upload_rows_total{table} — counter of rows uploaded
- *   - noop_sync_pull_total{table} — counter of pull calls
- *   - noop_sync_pull_rows_total{table} — counter of rows pulled
- *   - noop_sync_upload_duration_seconds{table} — timer for upload latency
- *   - noop_sync_pull_duration_seconds{table} — timer for pull latency
+ *   - mova_sync_upload_total{table} — counter of upload calls
+ *   - mova_sync_upload_rows_total{table} — counter of rows uploaded
+ *   - mova_sync_pull_total{table} — counter of pull calls
+ *   - mova_sync_pull_rows_total{table} — counter of rows pulled
+ *   - mova_sync_upload_duration_seconds{table} — timer for upload latency
+ *   - mova_sync_pull_duration_seconds{table} — timer for pull latency
  */
 @Component
 public class SyncMetrics {
@@ -37,30 +37,30 @@ public class SyncMetrics {
 
     public void recordUpload(String table, int rowCount, long durationNanos) {
         uploadCounters.computeIfAbsent(table, t ->
-                Counter.builder("noop_sync_upload_total")
+                Counter.builder("mova_sync_upload_total")
                         .tag("table", t)
                         .register(registry)).increment();
         uploadRowCounters.computeIfAbsent(table, t ->
-                Counter.builder("noop_sync_upload_rows_total")
+                Counter.builder("mova_sync_upload_rows_total")
                         .tag("table", t)
                         .register(registry)).increment(rowCount);
         uploadTimers.computeIfAbsent(table, t ->
-                Timer.builder("noop_sync_upload_duration_seconds")
+                Timer.builder("mova_sync_upload_duration_seconds")
                         .tag("table", t)
                         .register(registry)).record(java.time.Duration.ofNanos(durationNanos));
     }
 
     public void recordPull(String table, int rowCount, long durationNanos) {
         pullCounters.computeIfAbsent(table, t ->
-                Counter.builder("noop_sync_pull_total")
+                Counter.builder("mova_sync_pull_total")
                         .tag("table", t)
                         .register(registry)).increment();
         pullRowCounters.computeIfAbsent(table, t ->
-                Counter.builder("noop_sync_pull_rows_total")
+                Counter.builder("mova_sync_pull_rows_total")
                         .tag("table", t)
                         .register(registry)).increment(rowCount);
         pullTimers.computeIfAbsent(table, t ->
-                Timer.builder("noop_sync_pull_duration_seconds")
+                Timer.builder("mova_sync_pull_duration_seconds")
                         .tag("table", t)
                         .register(registry)).record(java.time.Duration.ofNanos(durationNanos));
     }

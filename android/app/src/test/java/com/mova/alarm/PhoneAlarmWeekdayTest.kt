@@ -1,4 +1,4 @@
-package com.noop.alarm
+package com.mova.alarm
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -6,7 +6,7 @@ import org.junit.Test
 import java.util.Calendar
 
 /**
- * Day and time selection for the PHONE smart alarm (distinct from com.noop.ui.SmartAlarmWeekdayTest,
+ * Day and time selection for the PHONE smart alarm (distinct from com.mova.ui.SmartAlarmWeekdayTest,
  * which covers the STRAP alarm).
  *
  * Covers [SmartAlarmScheduler.nextDeadline], which is the whole of the scheduling decision — `arm` wraps

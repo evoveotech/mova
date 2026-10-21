@@ -1,17 +1,17 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.BatteryEstimator
-import com.noop.analytics.ConnectionReadout
-import com.noop.analytics.DisplayReadout
-import com.noop.analytics.ImportReadout
-import com.noop.analytics.SleepReadout
-import com.noop.analytics.StepsReadout
-import com.noop.analytics.TestReadout
-import com.noop.analytics.WorkoutsReadout
-import com.noop.data.GravitySample
-import com.noop.data.HrSample
-import com.noop.testcentre.TestDomain
-import com.noop.testcentre.TestMode
+import com.mova.analytics.BatteryEstimator
+import com.mova.analytics.ConnectionReadout
+import com.mova.analytics.DisplayReadout
+import com.mova.analytics.ImportReadout
+import com.mova.analytics.SleepReadout
+import com.mova.analytics.StepsReadout
+import com.mova.analytics.TestReadout
+import com.mova.analytics.WorkoutsReadout
+import com.mova.data.GravitySample
+import com.mova.data.HrSample
+import com.mova.testcentre.TestDomain
+import com.mova.testcentre.TestMode
 import java.util.Locale
 import kotlin.math.roundToInt
 

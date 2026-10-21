@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.media.ExifInterface
 import org.junit.Assert.assertEquals

@@ -31,7 +31,7 @@ Enable PostgreSQL **row-level security (RLS)** on every per-user data table
   returns NULL → no rows match → **deny by default**.
 - `FORCE ROW LEVEL SECURITY` is set on every table so even the table owner is
   subject to RLS.
-- A non-superuser role `noop_app` (NOBYPASSRLS) is created for the app to connect
+- A non-superuser role `mova_app` (NOBYPASSRLS) is created for the app to connect
   as in production. Superusers bypass RLS, so the bootstrap/migration role must
   NOT be used for app queries.
 
@@ -59,7 +59,7 @@ authenticated user.
   data) — the safe default.
 - An insert that assigns a row to a different user is rejected by `WITH CHECK`.
 - Every `getConnection()` incurs one `SET` statement (negligible overhead).
-- Production must connect as `noop_app` (non-superuser), not the
+- Production must connect as `mova_app` (non-superuser), not the
   bootstrap/migration role. The deployment config must reflect this.
 
 ## Verification

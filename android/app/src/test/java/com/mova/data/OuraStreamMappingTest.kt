@@ -1,14 +1,14 @@
-package com.noop.data
+package com.mova.data
 
-import com.noop.oura.OuraEvent
-import com.noop.oura.OuraHR
-import com.noop.oura.OuraHRV
-import com.noop.oura.OuraIBI
-import com.noop.oura.OuraMotionEvent
-import com.noop.oura.OuraSleepPhase
-import com.noop.oura.OuraSleepStage
-import com.noop.oura.OuraSpO2
-import com.noop.oura.OuraTemp
+import com.mova.oura.OuraEvent
+import com.mova.oura.OuraHR
+import com.mova.oura.OuraHRV
+import com.mova.oura.OuraIBI
+import com.mova.oura.OuraMotionEvent
+import com.mova.oura.OuraSleepPhase
+import com.mova.oura.OuraSleepStage
+import com.mova.oura.OuraSpO2
+import com.mova.oura.OuraTemp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -284,7 +284,7 @@ class OuraStreamMappingTest {
     fun batteryIsNotPersistedAsAStreamRow() {
         // Battery has no ring timestamp; it flows via the live onBattery path, never a faked-ts row.
         val s = OuraStreamMapping.streams(
-            listOf(OuraEvent.Battery(com.noop.oura.OuraBattery(percent = 88))),
+            listOf(OuraEvent.Battery(com.mova.oura.OuraBattery(percent = 88))),
             anchor,
         )
         assertTrue(s.battery.isEmpty())
@@ -370,18 +370,18 @@ class OuraStreamMappingTest {
         val s = OuraStreamMapping.streams(
             listOf(
                 OuraEvent.TierB(
-                    com.noop.oura.OuraTierBSummary(
+                    com.mova.oura.OuraTierBSummary(
                         tag = 0x7E, ringTimestamp = 100, rawPayload = intArrayOf(1, 2, 3),
                         kind = "real_steps",
                     ),
                 ),
                 OuraEvent.ActivityInfo(
-                    com.noop.oura.OuraActivityInfo(ringTimestamp = 100, state = 0x41, met = listOf(1.8, 1.9)),
+                    com.mova.oura.OuraActivityInfo(ringTimestamp = 100, state = 0x41, met = listOf(1.8, 1.9)),
                 ),
                 // 0x7E/0x7F real_steps_features: decoded but Tier-B - must never mint a `steps` row
                 // either. Ground truth showed no field is a count; they are model inputs (s6.13).
                 OuraEvent.RealStepsFields(
-                    com.noop.oura.OuraRealStepsFields(tag = 0x7E, ringTimestamp = 100, fields = (0..13).toList()),
+                    com.mova.oura.OuraRealStepsFields(tag = 0x7E, ringTimestamp = 100, fields = (0..13).toList()),
                 ),
             ),
             anchor,
@@ -398,7 +398,7 @@ class OuraStreamMappingTest {
     // MARK: - 0x6A sleep_period_info -> respiration instrumentation
 
     private fun sleepPeriod(bpm: Double, ringTimestamp: Long = 100) = OuraEvent.SleepPeriodInfo(
-        com.noop.oura.OuraSleepPeriodInfo(
+        com.mova.oura.OuraSleepPeriodInfo(
             ringTimestamp = ringTimestamp, averageHrBpm = 53.0, hrTrend = -0.625, mzci = 3.75,
             dzci = 1.75, breathsPerMin = bpm, breathVariability = 4.625,
             motionCount = 0, sleepState = 1, cv = 0.25,

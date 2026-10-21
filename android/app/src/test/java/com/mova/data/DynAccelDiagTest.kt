@@ -1,7 +1,7 @@
-package com.noop.data
+package com.mova.data
 
-import com.noop.protocol.DeviceFamily
-import com.noop.protocol.extractHistoricalStreams
+import com.mova.protocol.DeviceFamily
+import com.mova.protocol.extractHistoricalStreams
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

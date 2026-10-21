@@ -1,7 +1,7 @@
-package com.noop.server.auth;
+package com.mova.server.auth;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.noop.server.BaseIntegrationTest;
+import com.mova.server.BaseIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * ({@code DELETE /api/v1/account}). Proves GDPR Art. 17 behavior:
  * <ul>
  *   <li>Account becomes {@code DELETED}.</li>
- *   <li>PII (email) is anonymized to {@code deleted-<uuid>@erased.noop.app}.</li>
+ *   <li>PII (email) is anonymized to {@code deleted-<uuid>@erased.mova.app}.</li>
  *   <li>All sessions (refresh tokens) are revoked.</li>
  *   <li>A {@code USER}-actor audit row is written.</li>
  *   <li>The per-user envelope-encryption DEK is removed (cryptographic erasure).</li>
@@ -48,11 +48,11 @@ class AccountApiTest extends BaseIntegrationTest {
 
     @Test
     void deleteAccount_softDeletes_anonymizesPii_revokesSessions_writesAudit_removesDek() throws Exception {
-        String[] tokens = registerAndGetTokens("erase-me@noop.app");
+        String[] tokens = registerAndGetTokens("erase-me@mova.app");
         String accessToken = tokens[0];
         String refreshToken = tokens[1];
         UUID userId = jdbc.queryForObject(
-                "SELECT id FROM user_account WHERE email = 'erase-me@noop.app'", UUID.class);
+                "SELECT id FROM user_account WHERE email = 'erase-me@mova.app'", UUID.class);
 
         // Insert a DEK so we can prove it gets removed.
         jdbc.update("INSERT INTO user_encryption_key (user_id, wrapped_dek, dek_iv, kek_version, created_at) " +
@@ -73,7 +73,7 @@ class AccountApiTest extends BaseIntegrationTest {
         // 2. PII is anonymized.
         String email = jdbc.queryForObject(
                 "SELECT email FROM user_account WHERE id = ?", String.class, userId);
-        assertTrue(email.startsWith("deleted-") && email.endsWith("@erased.noop.app"),
+        assertTrue(email.startsWith("deleted-") && email.endsWith("@erased.mova.app"),
                 "email must be anonymized, got: " + email);
 
         // 3. Sessions are revoked (refresh token no longer works).
@@ -97,7 +97,7 @@ class AccountApiTest extends BaseIntegrationTest {
 
     @Test
     void deleteAccount_idempotent_secondCallDoesNotThrow() throws Exception {
-        String[] tokens = registerAndGetTokens("erase-twice@noop.app");
+        String[] tokens = registerAndGetTokens("erase-twice@mova.app");
         String accessToken = tokens[0];
 
         // First deletion succeeds.

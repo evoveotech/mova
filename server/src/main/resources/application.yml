@@ -11,12 +11,12 @@ server:
 
 spring:
   application:
-    name: noop-server
+    name: mova-server
 
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/noop}
-    username: ${DB_USERNAME:noop}
-    password: ${DB_PASSWORD:noop}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/mova}
+    username: ${DB_USERNAME:mova}
+    password: ${DB_PASSWORD:mova}
     hikari:
       maximum-pool-size: ${DB_POOL_MAX:50}
       minimum-idle: ${DB_POOL_MIN:10}
@@ -60,7 +60,7 @@ management:
       enabled: true
   metrics:
     tags:
-      application: noop-server
+      application: mova-server
     distribution:
       percentiles-histogram:
         http.server.requests: true
@@ -74,10 +74,10 @@ springdoc:
     path: /swagger-ui.html
     operationsSorter: method
     tagsSorter: alpha
-  packages-to-scan: com.noop.server
+  packages-to-scan: com.mova.server
   paths-to-match: /api/v1/**
 
-noop:
+mova:
   jwt:
     secret: ${JWT_SECRET:?JWT_SECRET environment variable is required}
     access-token-ttl-minutes: ${JWT_ACCESS_TTL_MINUTES:15}
@@ -86,7 +86,7 @@ noop:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:8080}
   logging:
     json-enabled: ${JSON_LOGS_ENABLED:false}
-  env: ${NOOP_ENV:dev}
+  env: ${MOVA_ENV:dev}
   sync:
     max-batch-size: 5000
     default-page-size: 1000
@@ -123,8 +123,8 @@ noop:
     # KeyManagementService bean instead (see ADR-015). Accepts base64 (32 bytes),
     # hex (64 chars), or a passphrase (SHA-256'd). Leave empty for the insecure
     # dev default (logged loudly at startup).
-    master-key: ${NOOP_ENCRYPTION_MASTER_KEY:}
-    enabled: ${NOOP_ENCRYPTION_ENABLED:true}
+    master-key: ${MOVA_ENCRYPTION_MASTER_KEY:}
+    enabled: ${MOVA_ENCRYPTION_ENABLED:true}
   maintenance:
     token-cleanup-interval-ms: ${TOKEN_CLEANUP_INTERVAL_MS:3600000}
     mv-refresh-interval-ms: ${MV_REFRESH_INTERVAL_MS:300000}

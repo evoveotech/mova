@@ -1,6 +1,6 @@
-package com.noop.ingest
+package com.mova.ingest
 
-import com.noop.analytics.LabMarkerCategory
+import com.mova.analytics.LabMarkerCategory
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

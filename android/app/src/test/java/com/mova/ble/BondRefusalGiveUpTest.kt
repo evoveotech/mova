@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -9,7 +9,7 @@ import org.junit.Test
 /**
  * Pins the #747 / #750 bond-refusal give-up: a strap that keeps REFUSING the encrypted bond
  * (INSUFFICIENT_AUTHENTICATION/_ENCRYPTION, no genuine bond between) eventually trips a give-up that
- * (a) pauses auto-reconnect so NOOP stops hammering it (#747) and (b) writes a one-line epitaph carrying
+ * (a) pauses auto-reconnect so MOVA stops hammering it (#747) and (b) writes a one-line epitaph carrying
  * only an opaque, HASHED id (no MAC, no serial; #750). Pure value type, no BLE seam. Mirrors the Swift
  * BondRefusalGiveUpTests.
  */
@@ -145,7 +145,7 @@ class BondRefusalGiveUpTest {
         val g = BondRefusalGiveUp.stalePairingGuide()
         assertTrue(g, g.contains("Open Settings → Bluetooth, find your WHOOP, and Forget / Unpair it."))
         assertTrue(g, g.contains("Tap the band repeatedly until its LEDs flash blue (pairing mode)."))
-        assertTrue(g, g.startsWith("Your strap connects but never finishes pairing with NOOP"))
+        assertTrue(g, g.startsWith("Your strap connects but never finishes pairing with MOVA"))
     }
 
     /**

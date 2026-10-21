@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -97,7 +97,7 @@ class WhoopDatabaseMigrationChainTest {
         var root = java.io.File(System.getProperty("user.dir") ?: ".").canonicalFile
         var source: String? = null
         repeat(4) {
-            val f = java.io.File(root, "android/app/src/main/java/com/noop/data/WhoopDatabase.kt")
+            val f = java.io.File(root, "android/app/src/main/java/com/mova/data/WhoopDatabase.kt")
             if (f.isFile && source == null) source = f.readText()
             root = root.parentFile ?: root
         }

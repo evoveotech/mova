@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.GravitySample
+import com.mova.data.GravitySample
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.sqrt

@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.StepSample
+import com.mova.data.StepSample
 
 /**
  * Wrap-aware step derivation from the strap's cumulative `step_motion_counter@57`, shared by the daily

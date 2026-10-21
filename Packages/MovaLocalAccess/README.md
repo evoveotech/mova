@@ -1,19 +1,19 @@
-# NoopLocalAccess
+# MovaLocalAccess
 
-`noop-local-access` exposes bounded, read-only NOOP health data locally. It has no network or
+`mova-local-access` exposes bounded, read-only MOVA health data locally. It has no network or
 write/control path.
 
-Use MCP over stdio with `noop-local-access mcp`, or query one tool directly as JSON:
+Use MCP over stdio with `mova-local-access mcp`, or query one tool directly as JSON:
 
 ```sh
-noop-local-access query health_snapshot --days 14
-noop-local-access query metric_series --key hrv --days 90
-noop-local-access query data_freshness
-noop-local-access query sleep_summary --days 30
-noop-local-access query workout_summary --days 90
+mova-local-access query health_snapshot --days 14
+mova-local-access query metric_series --key hrv --days 90
+mova-local-access query data_freshness
+mova-local-access query sleep_summary --days 30
+mova-local-access query workout_summary --days 90
 ```
 
-Set `NOOP_DB_PATH` to select a database, or pass `--db-path PATH`. Query results are written to
+Set `MOVA_DB_PATH` to select a database, or pass `--db-path PATH`. Query results are written to
 stdout; diagnostics are written to stderr. Query usage errors exit 64 and runtime/database errors
 exit 1.
 

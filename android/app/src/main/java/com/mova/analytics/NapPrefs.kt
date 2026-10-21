@@ -1,11 +1,11 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import android.content.Context
 
 /**
  * NapPrefs — the small on-device pref surface for on-device short-nap detection (reimplemented from
- * @cbarrado's PR #569 under NoopApp identity). Single toggle plus the conservative thresholds, all
- * opt-in / manual-first (the feature defaults OFF). SharedPreferences-backed via the shared "noop_prefs"
+ * the PR #569 under MovaApp identity). Single toggle plus the conservative thresholds, all
+ * opt-in / manual-first (the feature defaults OFF). SharedPreferences-backed via the shared "mova_prefs"
  * store, single-user, on-device — nothing here leaves the device.
  *
  * Kept tiny and dependency-free (Context only) so the BLE-layer hook can read [config] without pulling in
@@ -14,9 +14,9 @@ import android.content.Context
  */
 object NapPrefs {
 
-    private const val PREFS = "noop_prefs"
-    private const val KEY_ENABLED = "noop.napDetectionEnabled"
-    private const val KEY_HIGH_WATER = "noop.napHighWaterTs"
+    private const val PREFS = "mova_prefs"
+    private const val KEY_ENABLED = "mova.napDetectionEnabled"
+    private const val KEY_HIGH_WATER = "mova.napHighWaterTs"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

@@ -1,4 +1,4 @@
-package com.noop.server.admin.controller;
+package com.mova.server.admin.controller;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;

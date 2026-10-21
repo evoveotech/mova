@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.SleepSession
+import com.mova.data.SleepSession
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -27,7 +27,7 @@ class ManualNapTest {
 
     /** A manually-added nap as `addManualNap` writes it: own row, userEdited=true, no adjusted onset. */
     private fun manualNap(start: Long, end: Long) = SleepSession(
-        deviceId = "my-whoop-noop",
+        deviceId = "my-whoop-mova",
         startTs = start,
         endTs = end,
         userEdited = true,
@@ -35,7 +35,7 @@ class ManualNapTest {
     )
 
     private fun detected(start: Long, end: Long) = SleepSession(
-        deviceId = "my-whoop-noop",
+        deviceId = "my-whoop-mova",
         startTs = start,
         endTs = end,
     )
@@ -110,7 +110,7 @@ class ManualNapTest {
         // Edit a detected nap [48600,50400] → corrected onset 48000 via startTsAdjusted, wake 51000. The
         // guard must test overlap against the EFFECTIVE window [48000,51000], dropping a re-detect inside it.
         val editedNap = SleepSession(
-            deviceId = "my-whoop-noop", startTs = 48_600, endTs = 51_000,
+            deviceId = "my-whoop-mova", startTs = 48_600, endTs = 51_000,
             userEdited = true, startTsAdjusted = 48_000,
         )
         assertEquals(48_000L, editedNap.effectiveStartTs)

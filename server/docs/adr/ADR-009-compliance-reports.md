@@ -6,7 +6,7 @@
 
 ## Context
 
-Organizations using NOOP's cloud server need compliance reports for GDPR, HIPAA, SOC2, and CCPA frameworks. These reports summarize data access, user rights actions, security controls, and audit trail integrity over a configurable period. Additionally, compliance officers need to export the audit log as CSV for external audits.
+Organizations using MOVA's cloud server need compliance reports for GDPR, HIPAA, SOC2, and CCPA frameworks. These reports summarize data access, user rights actions, security controls, and audit trail integrity over a configurable period. Additionally, compliance officers need to export the audit log as CSV for external audits.
 
 ## Decision
 

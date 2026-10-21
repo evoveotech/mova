@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - NoopMotion — the "Design Reset" motion set (WHOOP design language, 2026-06-22)
+// MARK: - MovaMotion — the "Design Reset" motion set (WHOOP design language, 2026-06-22)
 //
 // The house motion language for the WHOOP-flavoured redesign: smooth, snappy, almost no
 // bounce. Beauty is in the restraint — type, spacing and a single confident settle, NOT
@@ -17,10 +17,10 @@ import SwiftUI
 // to their final frame instantly, with no offset, scale or counting.
 //
 // This complements `StrandMotion` (the physiological breathe/pulse set) rather than
-// replacing it: where StrandMotion leans organic, NoopMotion leans crisp and mechanical,
+// replacing it: where StrandMotion leans organic, MovaMotion leans crisp and mechanical,
 // matching the white-on-near-black WHOOP target.
 
-public enum NoopMotion {
+public enum MovaMotion {
 
     // MARK: Springs — smooth, snappy, minimal bounce
 
@@ -62,7 +62,7 @@ public enum NoopMotion {
 // `Strand/Liquid` and so could only reach the liquid layer. Everything else that never settles —
 // the day-cycle atmosphere drift, the guardian breath, the connection halo — kept running, and a
 // user in Low Power Mode still paid for it. The Android half (#911) had already put its gate in
-// `com.noop.ui.NoopMotion`, one process-wide monitor read through `rememberPoseStill()`; this is
+// `com.mova.ui.MovaMotion`, one process-wide monitor read through `rememberPoseStill()`; this is
 // that same shape on Apple, moved down into StrandDesign so the design system's own surfaces can
 // reach it too (`LiquidPowerMonitor` in the app target could not).
 //
@@ -70,25 +70,25 @@ public enum NoopMotion {
 //   1. `@Environment(\.accessibilityReduceMotion)` — the system-wide setting. Supplied by the call
 //      site, because only a View can read the environment.
 //   2. Low Power Mode — the OS-level "stop discretionary work" signal.
-//   3. "Reduce motion in NOOP" — an in-app preference, default OFF, for people who want the app
+//   3. "Reduce motion in MOVA" — an in-app preference, default OFF, for people who want the app
 //      quiet without putting the whole phone in battery saver.
 
-/// "Reduce motion in NOOP" (opt-in, default OFF): pose every looping animation still and stop the
+/// "Reduce motion in MOVA" (opt-in, default OFF): pose every looping animation still and stop the
 /// decorative motion sensor, without requiring system Low Power Mode or system Reduce Motion.
 /// Toggled from Settings → Appearance.
 ///
 /// **Apple-only for now — there is no Kotlin twin yet, and no parity to claim.** Android's
 /// `rememberPoseStill()` reads two signals (system Reduce Motion ‖ battery saver); this third one is
 /// tracked as #941. The KEY STRING is the cross-platform contract, so it is fixed here and Android must
-/// adopt `"noop.quietMotion"` verbatim when it lands — a `.noopbak` round-trip carries the setting by
+/// adopt `"mova.quietMotion"` verbatim when it lands — a `.movabak` round-trip carries the setting by
 /// key, not by symbol name.
 public enum QuietMotionPrefs {
-    /// The `@AppStorage` / `UserDefaults` key shared by the Settings toggle and `NoopMotionState`.
-    public static let enabledKey = "noop.quietMotion"
+    /// The `@AppStorage` / `UserDefaults` key shared by the Settings toggle and `MovaMotionState`.
+    public static let enabledKey = "mova.quietMotion"
 }
 
 /// Publishes the two motion signals that have no SwiftUI environment key — Low Power Mode and the
-/// in-app "Reduce motion in NOOP" preference — so any view can pose its looping animation still.
+/// in-app "Reduce motion in MOVA" preference — so any view can pose its looping animation still.
 ///
 /// A singleton with ONE `NotificationCenter` observer rather than a per-view `DisposableEffect`,
 /// for the reason #911 gives on the Android side: the liquid primitives alone have dozens of call
@@ -99,14 +99,14 @@ public enum QuietMotionPrefs {
 /// simulator seeded with a real 746 MB store, the default Today screen sitting idle costs ~18% of a
 /// CPU core in BOTH Debug and Release, and 0.0% once the live surfaces pose still.
 @MainActor
-public final class NoopMotionState: ObservableObject {
-    public static let shared = NoopMotionState()
+public final class MovaMotionState: ObservableObject {
+    public static let shared = MovaMotionState()
 
     /// System Low Power Mode / battery saver. Live: `.NSProcessInfoPowerStateDidChange` means
     /// toggling the setting takes effect without a relaunch.
     @Published public private(set) var isLowPower: Bool
 
-    /// The in-app "Reduce motion in NOOP" preference. Kept in step with `UserDefaults` so a
+    /// The in-app "Reduce motion in MOVA" preference. Kept in step with `UserDefaults` so a
     /// non-SwiftUI reader (the motion sensor) and the `@AppStorage` toggle never disagree.
     @Published public private(set) var quietMotion: Bool
 
@@ -138,7 +138,7 @@ public final class NoopMotionState: ObservableObject {
     ///
     /// ```swift
     /// @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// @ObservedObject private var motion = NoopMotionState.shared
+    /// @ObservedObject private var motion = MovaMotionState.shared
     /// private var poseStill: Bool { motion.poseStill(reduceMotion) }
     /// ```
     @inline(__always)
@@ -157,7 +157,7 @@ public final class NoopMotionState: ObservableObject {
 // Animates a numeric value counting up (or down) to its latest value whenever `value`
 // changes, and on first appear (from 0 → value). Driven by a custom `Animatable` modifier
 // so it works on the iOS 16 / macOS 13 floor (no TimelineView spring / PhaseAnimator needed)
-// and rides whatever animation the environment supplies — by default `NoopMotion.value`.
+// and rides whatever animation the environment supplies — by default `MovaMotion.value`.
 //
 // Reduce Motion → the final value is shown instantly, with no tick.
 
@@ -190,12 +190,12 @@ public struct CountUpText: View {
     ///   - format: maps the (interpolated) number to its display string — round, clamp, add units here.
     ///   - font: the text font (e.g. `StrandFont.display(72)`).
     ///   - color: the text colour (e.g. `StrandPalette.textPrimary`).
-    ///   - animation: the count-up curve. Defaults to `NoopMotion.value`.
+    ///   - animation: the count-up curve. Defaults to `MovaMotion.value`.
     public init(value: Double,
                 format: @escaping (Double) -> String,
                 font: Font,
                 color: Color,
-                animation: Animation = NoopMotion.value) {
+                animation: Animation = MovaMotion.value) {
         self.value = value
         self.format = format
         self.font = font
@@ -276,14 +276,14 @@ private struct StaggeredAppear: ViewModifier {
         let shown = hasAppeared || reduceMotion
         content
             .opacity(isVisible ? (shown ? 1 : 0) : 1)
-            .offset(y: (isVisible && !shown) ? NoopMotion.riseOffset : 0)
+            .offset(y: (isVisible && !shown) ? MovaMotion.riseOffset : 0)
             .onAppear {
                 guard isVisible, !hasAppeared else { return }
                 if reduceMotion {
                     hasAppeared = true                  // no animation, no delay
                 } else {
-                    let delay = Double(max(0, index)) * NoopMotion.stagger
-                    withAnimation(NoopMotion.card.delay(delay)) {
+                    let delay = Double(max(0, index)) * MovaMotion.stagger
+                    withAnimation(MovaMotion.card.delay(delay)) {
                         hasAppeared = true
                     }
                 }
@@ -333,8 +333,8 @@ private struct SoftCardTransition: ViewModifier {
 
 public extension View {
     /// Applies the house card insert/remove transition (`opacity` + tiny `scale`), wired to
-    /// Reduce Motion automatically. Drive the change with `NoopMotion.card`, e.g.
-    /// `withAnimation(NoopMotion.card) { cards.append(...) }`.
+    /// Reduce Motion automatically. Drive the change with `MovaMotion.card`, e.g.
+    /// `withAnimation(MovaMotion.card) { cards.append(...) }`.
     func softCardTransition() -> some View {
         modifier(SoftCardTransition())
     }
@@ -343,7 +343,7 @@ public extension View {
 // MARK: - Preview
 
 #if DEBUG
-private struct NoopMotionDemo: View {
+private struct MovaMotionDemo: View {
     @State private var score: Double = 72
     @State private var revealKey = 0
     @State private var cards: [Int] = [0, 1, 2]
@@ -362,7 +362,7 @@ private struct NoopMotionDemo: View {
                                 color: StrandPalette.textPrimary)
                         .tracking(StrandFont.displayTracking(72))
                     Button("Roll the number") {
-                        withAnimation(NoopMotion.value) {
+                        withAnimation(MovaMotion.value) {
                             score = Double(Int.random(in: 12...99))
                         }
                     }
@@ -383,7 +383,7 @@ private struct NoopMotionDemo: View {
                             }
                             .foregroundStyle(StrandPalette.textPrimary)
                             .padding(.horizontal, 16).padding(.vertical, 12)
-                            .background(NoopPanelSurface(cornerRadius: 14))
+                            .background(MovaPanelSurface(cornerRadius: 14))
                             .staggeredAppear(index: i)
                         }
                     }
@@ -404,16 +404,16 @@ private struct NoopMotionDemo: View {
                                 .foregroundStyle(StrandPalette.textPrimary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(16)
-                                .background(NoopPanelSurface(cornerRadius: 14))
+                                .background(MovaPanelSurface(cornerRadius: 14))
                                 .softCardTransition()
                         }
                     }
                     HStack {
                         Button("Add") {
-                            withAnimation(NoopMotion.card) { cards.append((cards.max() ?? -1) + 1) }
+                            withAnimation(MovaMotion.card) { cards.append((cards.max() ?? -1) + 1) }
                         }
                         Button("Remove") {
-                            withAnimation(NoopMotion.card) { if !cards.isEmpty { cards.removeLast() } }
+                            withAnimation(MovaMotion.card) { if !cards.isEmpty { cards.removeLast() } }
                         }
                     }
                     .foregroundStyle(StrandPalette.accent)
@@ -428,5 +428,5 @@ private struct NoopMotionDemo: View {
     }
 }
 
-#Preview("NoopMotion") { NoopMotionDemo() }
+#Preview("MovaMotion") { MovaMotionDemo() }
 #endif

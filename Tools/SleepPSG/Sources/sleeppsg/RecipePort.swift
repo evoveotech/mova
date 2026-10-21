@@ -100,7 +100,7 @@ struct RecipeConfig: Equatable {
             "rem":   ["deep": 0.005, "rem": 0.88, "light": 0.10, "awake": 0.015],
             "light": ["deep": 0.06, "rem": 0.06, "light": 0.85, "awake": 0.03],
             // THE AWAKE ROW IS THE ONE LINE THAT LEGITIMATELY DIFFERS BETWEEN BRANCHES. PR #987 zeroes
-            // wake→deep and wake→rem; this fork's `main` carries it and upstream's does not until the PR
+            // wake→deep and wake→rem; this branch's `main` carries it and the reference branch does not until the PR
             // merges. `RecipeConfig.shipped` must always describe `SleepStagerV2` AS COMPILED on this
             // branch — `PortValidation` is what enforces that, and it will fail loudly on the wrong value.
             // `Variants.pr987` reads this row and offers the other one, so the #987 comparison works from

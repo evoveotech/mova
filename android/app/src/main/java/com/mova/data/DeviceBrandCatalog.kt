@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import java.text.Normalizer
 
@@ -9,7 +9,7 @@ import java.text.Normalizer
  * twin of Packages/WhoopStore/Sources/WhoopStore/DeviceBrandCatalog.swift.
  *
  * Adding a recognised brand is ONE row in [all]: the wizard's brand labelling ([brandGuess]), the
- * experimental-tier gate ([com.noop.ble.ExperimentalBrand]), and the source routing all derive from here
+ * experimental-tier gate ([com.mova.ble.ExperimentalBrand]), and the source routing all derive from here
  * instead of re-listing the advertised-name tokens per call site.
  */
 data class DeviceBrandSpec(
@@ -24,7 +24,7 @@ data class DeviceBrandSpec(
     val sourceKind: SourceKind,
     /** The registry id prefix for a device of this brand ("huami", "oura", "garmin", "strap"). */
     val idPrefix: String,
-    /** Whether this brand can stream LIVE heart rate at all in NOOP. false for Oura (no open live stream) —
+    /** Whether this brand can stream LIVE heart rate at all in MOVA. false for Oura (no open live stream) —
      *  the wizard routes those to import instead of pretending to connect. */
     val canStreamLiveHR: Boolean,
     /** True for the opt-in EXPERIMENTAL tier (Amazfit / Mi Band / Garmin / Oura); false for the shipped

@@ -1,12 +1,12 @@
-package com.noop.server.admin.service;
+package com.mova.server.admin.service;
 
-import com.noop.server.admin.dto.AdminAccountInfo;
-import com.noop.server.admin.dto.AdminAuthResponse;
-import com.noop.server.admin.dto.AdminInfo;
-import com.noop.server.admin.dto.AdminLoginRequest;
-import com.noop.server.admin.entity.AdminAccount;
-import com.noop.server.admin.repository.AdminAccountRepository;
-import com.noop.server.admin.repository.AdminRoleAssignmentRepository;
+import com.mova.server.admin.dto.AdminAccountInfo;
+import com.mova.server.admin.dto.AdminAuthResponse;
+import com.mova.server.admin.dto.AdminInfo;
+import com.mova.server.admin.dto.AdminLoginRequest;
+import com.mova.server.admin.entity.AdminAccount;
+import com.mova.server.admin.repository.AdminAccountRepository;
+import com.mova.server.admin.repository.AdminRoleAssignmentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -30,10 +30,10 @@ public class AdminAuthService {
     private final PasswordEncoder passwordEncoder;
     private final AdminJwtService adminJwtService;
 
-    @Value("${noop.admin.login-rate-limit-max:5}")
+    @Value("${mova.admin.login-rate-limit-max:5}")
     private int loginRateLimitMax;
 
-    @Value("${noop.admin.login-rate-limit-window-minutes:5}")
+    @Value("${mova.admin.login-rate-limit-window-minutes:5}")
     private int loginRateLimitWindowMinutes;
 
     private final ConcurrentMap<String, LoginAttemptTracker> loginAttempts = new ConcurrentHashMap<>();
@@ -87,8 +87,8 @@ public class AdminAuthService {
                 .build();
         admin = adminRepo.save(admin);
         // Assign SUPER_ADMIN role
-        com.noop.server.admin.entity.AdminRoleAssignment assignment =
-                com.noop.server.admin.entity.AdminRoleAssignment.builder()
+        com.mova.server.admin.entity.AdminRoleAssignment assignment =
+                com.mova.server.admin.entity.AdminRoleAssignment.builder()
                         .adminId(admin.getId())
                         .roleName("SUPER_ADMIN")
                         .build();
@@ -119,8 +119,8 @@ public class AdminAuthService {
                 .status("ACTIVE")
                 .build();
         admin = adminRepo.save(admin);
-        com.noop.server.admin.entity.AdminRoleAssignment assignment =
-                com.noop.server.admin.entity.AdminRoleAssignment.builder()
+        com.mova.server.admin.entity.AdminRoleAssignment assignment =
+                com.mova.server.admin.entity.AdminRoleAssignment.builder()
                         .adminId(admin.getId())
                         .roleName(assignedRole)
                         .build();

@@ -1,6 +1,6 @@
-package com.noop.server.admin.repository;
+package com.mova.server.admin.repository;
 
-import com.noop.server.admin.entity.AdminAccount;
+import com.mova.server.admin.entity.AdminAccount;
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;
 import java.util.UUID;

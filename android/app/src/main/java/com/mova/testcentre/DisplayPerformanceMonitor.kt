@@ -1,11 +1,11 @@
-package com.noop.testcentre
+package com.mova.testcentre
 
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Debug
 import android.view.Choreographer
-import com.noop.analytics.DisplayMetrics
-import com.noop.analytics.DisplayTrace
+import com.mova.analytics.DisplayMetrics
+import com.mova.analytics.DisplayTrace
 
 /**
  * The app-layer frame-time / hitch / memory monitor for the Display & Performance test mode (Kotlin twin
@@ -36,12 +36,12 @@ object DisplayPerformanceMonitor {
 
     /**
      * CAPTURE-D (#797): a provider of the on-device DATA VOLUME, wired by the Test Centre screen to
-     * [com.noop.data.WhoopRepository.dataVolumeSnapshot]. When set, [emitDataVolume] emits ONE upfront
+     * [com.mova.data.WhoopRepository.dataVolumeSnapshot]. When set, [emitDataVolume] emits ONE upfront
      * `dataVolume` line so an import-driven-lag report shows the read-set the screens render over, not only
      * frame stats. null leaves the line unemitted (e.g. a test with no store). Mirrors the Swift
      * DisplayPerformanceMonitor.dataVolumeProvider.
      */
-    var dataVolumeProvider: (suspend () -> com.noop.analytics.DataVolume?)? = null
+    var dataVolumeProvider: (suspend () -> com.mova.analytics.DataVolume?)? = null
 
     private var lastFrameNanos: Long = 0
     private val windowDurationsMs = ArrayList<Double>()

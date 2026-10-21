@@ -9,7 +9,7 @@ import SwiftUI
 // wiring stay identical across call sites.
 
 /// Full-width rounded search field with native Liquid Glass on iOS 26+.
-public struct NoopLiquidGlassSearchField: View {
+public struct MovaLiquidGlassSearchField: View {
     @Binding private var text: String
     private let prompt: String
     private let accessibilityPrompt: String
@@ -27,7 +27,7 @@ public struct NoopLiquidGlassSearchField: View {
     }
 
     public var body: some View {
-        HStack(spacing: NoopMetrics.space2) {
+        HStack(spacing: MovaMetrics.space2) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(StrandPalette.textSecondary)
@@ -56,8 +56,8 @@ public struct NoopLiquidGlassSearchField: View {
                 .accessibilityLabel(Text("Clear search"))
             }
         }
-        .padding(.horizontal, NoopMetrics.space4)
-        .padding(.vertical, NoopMetrics.space3)
+        .padding(.horizontal, MovaMetrics.space4)
+        .padding(.vertical, MovaMetrics.space3)
         .nativeLiquidGlassSearchChrome()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(accessibilityPrompt))
@@ -78,10 +78,10 @@ public extension View {
         if #available(iOS 26.0, *) {
             self.glassEffect(.regular.interactive(), in: Capsule())
         } else {
-            self.noopStandardSearchChrome()
+            self.movaStandardSearchChrome()
         }
         #else
-        self.noopStandardSearchChrome()
+        self.movaStandardSearchChrome()
         #endif
     }
 
@@ -124,9 +124,9 @@ public extension View {
     }
 
     @ViewBuilder
-    private func noopStandardSearchChrome() -> some View {
+    private func movaStandardSearchChrome() -> some View {
         self.background(
-            NoopPanelSurface(cornerRadius: NoopVisualStyle.pillRadius, elevated: false)
+            MovaPanelSurface(cornerRadius: MovaVisualStyle.pillRadius, elevated: false)
         )
     }
 }

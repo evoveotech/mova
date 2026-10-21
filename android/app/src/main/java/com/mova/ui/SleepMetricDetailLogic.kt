@@ -1,9 +1,9 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.compose.ui.graphics.Color
-import com.noop.analytics.RestScorer
-import com.noop.analytics.SleepDebt
-import com.noop.data.DailyMetric
+import com.mova.analytics.RestScorer
+import com.mova.analytics.SleepDebt
+import com.mova.data.DailyMetric
 import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.max

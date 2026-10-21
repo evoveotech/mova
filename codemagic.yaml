@@ -1,4 +1,4 @@
-# CodeMagic CI/CD configuration for NOOP iOS app
+# CodeMagic CI/CD configuration for MOVA iOS app
 # This file builds the iOS app and uploads to TestFlight
 #
 # Required environment variable group "appstore_credentials" in CodeMagic UI:
@@ -12,17 +12,17 @@ workflows:
   ios-build:
     name: iOS Build and TestFlight Upload
     integrations:
-      app_store_connect: NOOP iOS
+      app_store_connect: MOVA iOS
     environment:
       groups:
         - appstore_credentials
       vars:
-        BUNDLE_ID: "com.evoveo.noop"
+        BUNDLE_ID: "com.evoveo.mova"
         XCODE_SCHEME: "StrandiOS"
       xcode: latest
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: com.evoveo.noop
+        bundle_identifier: com.evoveo.mova
     triggering:
       events:
         - push

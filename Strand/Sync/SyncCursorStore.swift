@@ -6,7 +6,7 @@ import Foundation
 /// timestamp; tokens are in Keychain via `SyncAuthManager`).
 struct SyncCursorStore {
     private let defaults = UserDefaults.standard
-    private let prefix = "noop_sync_hw_"
+    private let prefix = "mova_sync_hw_"
 
     /// Returns the last `upTo` for the table, or 0 for a full pull.
     func getHighwater(_ table: String) -> Int64 {

@@ -79,7 +79,7 @@ final class PpgHrTests: XCTestCase {
 
     func testLowHrWithRecordRateArtifactDoesNotSnapTo60() {
         // A true ~50 bpm pulse PLUS a per-record sawtooth that resets every `fs` samples — the
-        // record-rate artifact ryanbr flagged (#194). The sawtooth autocorrelates at lag = fs (60 bpm)
+        // record-rate artifact legacy flagged (#194). The sawtooth autocorrelates at lag = fs (60 bpm)
         // and is DISCONTINUOUS at record boundaries; without the boundary-gated notch the estimator
         // would snap a sleeping HR to 60. It must recover ~50.
         let f = 50.0 / 60.0

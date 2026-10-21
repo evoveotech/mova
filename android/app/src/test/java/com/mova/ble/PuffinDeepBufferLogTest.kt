@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,7 +23,7 @@ class PuffinDeepBufferLogTest {
 
     @Test
     fun rejectsSmallType2FRecord() {
-        // The ~124-B type-0x2F frame is the 1 Hz rollup NOOP already decodes — below the size gate.
+        // The ~124-B type-0x2F frame is the 1 Hz rollup MOVA already decodes — below the size gate.
         val f = ByteArray(124).also { it[8] = 0x2F.toByte() }
         assertFalse(PuffinDeepBufferLog.isDeepBuffer(f))
     }

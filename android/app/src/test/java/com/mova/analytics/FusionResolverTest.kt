@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -202,7 +202,7 @@ class FusionResolverTest {
         // Three sources; the winner's value must be exactly the value that source supplied.
         val inputs = listOf(
             FusionInput(FusionSource.APPLE_HEALTH, 55.0),
-            FusionInput(FusionSource.NOOP_COMPUTED, 53.0),
+            FusionInput(FusionSource.MOVA_COMPUTED, 53.0),
             FusionInput(FusionSource.WHOOP_IMPORT, 52.0),
         )
         val point = FusionResolver.resolve("rhr", inputs)

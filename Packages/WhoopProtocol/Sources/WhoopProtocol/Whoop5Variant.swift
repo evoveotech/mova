@@ -9,10 +9,10 @@ import Foundation
 // means a capability gate (ECG, and later BP) can never accidentally change how a frame is parsed.
 //
 // Pure: no CoreBluetooth, no I/O. The app layer supplies the two strings (see below) and this
-// decides. The Kotlin twin is com.noop.protocol.Whoop5Variant — keep them byte-identical.
+// decides. The Kotlin twin is com.mova.protocol.Whoop5Variant — keep them byte-identical.
 //
 // Provenance: the serial prefixes and the 5.0 hardware-revision string are protocol FACTS
-// (uncopyrightable), corroborated by community reverse-engineering discussed in #520. They are
+// (uncopyrightable), corroborated by protocol research discussed in #520. They are
 // read from the standard BLE Device Information Service, not from any WHOOP code.
 
 /// Which WHOOP 5-generation hardware a connection is talking to.

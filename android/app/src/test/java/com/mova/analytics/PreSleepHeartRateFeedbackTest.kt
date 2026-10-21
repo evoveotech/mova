@@ -1,7 +1,7 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.JournalEntry
-import com.noop.protocol.HrSample
+import com.mova.data.JournalEntry
+import com.mova.protocol.HrSample
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull

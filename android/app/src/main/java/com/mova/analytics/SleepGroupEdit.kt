@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.SleepSession
+import com.mova.data.SleepSession
 
 /**
  * Applying a hand-corrected bed/wake window to a BRIDGED night — every fragment of it, not just one.

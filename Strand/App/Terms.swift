@@ -2,16 +2,16 @@ import Foundation
 
 /// The Terms of Use the first-run gate presents. Bump `currentVersion` when the terms MATERIALLY
 /// change (risk / liability / medical / affiliation wording) to re-prompt every user for a fresh
-/// acknowledgment; leave it for typo fixes. Mirrored on Android by `NoopPrefs.TERMS_VERSION`. The
-/// full text lives in `TERMS.md`, shipped with NOOP.
+/// acknowledgment; leave it for typo fixes. Mirrored on Android by `MovaPrefs.TERMS_VERSION`. The
+/// full text lives in this file — the `points` list below is the agreement shown in-app.
 enum Terms {
     static let currentVersion = "2.0"
 
     /// The load-bearing points the user must accept on first launch — the plain-English summary of
-    /// `TERMS.md` §1–§6. Kept identical to the Android `Terms.points`. Each is (headline, body).
+    /// The §1–§6 points below. Kept identical to the Android `Terms.points`. Each is (headline, body).
     /// Wrapped in `String(localized:)` (the `RhythmView.points` pattern) so the gate is localized
     /// like the rest of the app (PR #984); the English wording is the key, and the binding text
-    /// stays `TERMS.md` — a translation here is a courtesy, not the agreement.
+    /// stays this file's English text — a translation here is a courtesy, not the agreement.
     static let points: [(String, String)] = [
         (String(localized: "Independent: not affiliated with WHOOP"),
          String(localized: "MOVA is an unofficial project: not affiliated with, endorsed by, or sponsored by WHOOP, Inc. \"WHOOP\" is their trademark, used only to name the hardware MOVA works with.")),
@@ -29,7 +29,7 @@ enum Terms {
     /// kept as separate, conspicuous consents rather than one blanket box so each is a distinct, knowing
     /// acknowledgment — the load-bearing ones being the non-affiliation attestation and the liability
     /// waiver. Mirrors the Android `Terms.attestations`. The English wording is the binding key (like
-    /// `points`); `TERMS.md` is the full text.
+    /// `points`); the English text here is the agreement.
     /// NOTE: the exact legal phrasing here should be reviewed by a solicitor before this ships publicly.
     static let attestations: [String] = [
         String(localized: "I am not a WHOOP employee, contractor, or affiliate, and I am not using MOVA on WHOOP's behalf."),

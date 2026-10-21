@@ -1,4 +1,4 @@
-package com.noop.server.sync.filter;
+package com.mova.server.sync.filter;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -35,10 +35,10 @@ public class SyncProtocolFilter extends OncePerRequestFilter {
     public static final String SYNC_VERSION_HEADER = "NOOP-Sync-Version";
     public static final String MOVA_VERSION_HEADER = "MOVA-Sync-Version";
 
-    @Value("${noop.sync.supported-versions:1.0}")
+    @Value("${mova.sync.supported-versions:1.0}")
     private List<String> supportedVersions;
 
-    @Value("${noop.sync.max-upload-bytes:4194304}")
+    @Value("${mova.sync.max-upload-bytes:4194304}")
     private long maxUploadBytes;
 
     @Override

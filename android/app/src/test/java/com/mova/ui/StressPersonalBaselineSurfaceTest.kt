@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import java.io.File
 import org.junit.Assert.assertFalse
@@ -24,9 +24,9 @@ class StressPersonalBaselineSurfaceTest {
 
     @Test
     fun `android detail and Today resolve and analyze the same selected lens`() {
-        val detail = source("android/app/src/main/java/com/noop/ui/StressScreen.kt")
-        val producer = source("android/app/src/main/java/com/noop/widget/StressWidgetProducer.kt")
-        val today = source("android/app/src/main/java/com/noop/ui/TodayScreen.kt")
+        val detail = source("android/app/src/main/java/com/mova/ui/StressScreen.kt")
+        val producer = source("android/app/src/main/java/com/mova/widget/StressWidgetProducer.kt")
+        val today = source("android/app/src/main/java/com/mova/ui/TodayScreen.kt")
 
         assertTrue(
             "Stress detail must use the shared foreground mode resolver",
@@ -45,7 +45,7 @@ class StressPersonalBaselineSurfaceTest {
             "Today must pass the user's selected personal-baseline preference",
             Regex(
                 "StressWidgetProducer\\.todayCurve\\([\\s\\S]*?" +
-                    "personalBaseline\\s*=\\s*NoopPrefs\\.stressPersonalBaseline\\(context\\)",
+                    "personalBaseline\\s*=\\s*MovaPrefs\\.stressPersonalBaseline\\(context\\)",
             ).containsMatchIn(today),
         )
         // A SLOT PER LENS, not one slot that compares the lens. Comparing kept the two surfaces from
@@ -62,16 +62,16 @@ class StressPersonalBaselineSurfaceTest {
         )
         assertTrue(
             "Today must not seed a personal-lens card from the widget's default-lens snapshot",
-            today.contains("if (NoopPrefs.stressPersonalBaseline(context)) return@LaunchedEffect"),
+            today.contains("if (MovaPrefs.stressPersonalBaseline(context)) return@LaunchedEffect"),
         )
     }
 
     @Test
     fun `android background widget callers retain the cheap default lens`() {
         val backgroundCallers = listOf(
-            "android/app/src/main/java/com/noop/ui/AppViewModel.kt",
-            "android/app/src/main/java/com/noop/ble/WhoopConnectionService.kt",
-            "android/app/src/main/java/com/noop/widget/StressWidgetRefresh.kt",
+            "android/app/src/main/java/com/mova/ui/AppViewModel.kt",
+            "android/app/src/main/java/com/mova/ble/WhoopConnectionService.kt",
+            "android/app/src/main/java/com/mova/widget/StressWidgetRefresh.kt",
         )
         for (path in backgroundCallers) {
             assertFalse(

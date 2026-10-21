@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
@@ -17,8 +17,8 @@ import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import com.noop.data.HrRow
-import com.noop.data.StreamBatch
+import com.mova.data.HrRow
+import com.mova.data.StreamBatch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -378,7 +378,7 @@ class HuamiHrSource(
 
     private fun announceNeedsPairing() {
         if (_needsPairing.value != null) return
-        val msg = "This band needs a pairing handshake NOOP can't do yet. Live data isn't available - try " +
+        val msg = "This band needs a pairing handshake MOVA can't do yet. Live data isn't available - try " +
             "exporting from the Zepp app and importing the file instead."
         _needsPairing.value = msg
         log("Huami: $msg")

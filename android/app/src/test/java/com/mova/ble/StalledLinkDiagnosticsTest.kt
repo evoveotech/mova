@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -340,7 +340,7 @@ class StalledLinkDiagnosticsTest {
     private fun clientSource(): String {
         var root = java.io.File(System.getProperty("user.dir") ?: ".").canonicalFile
         repeat(4) {
-            val f = java.io.File(root, "android/app/src/main/java/com/noop/ble/WhoopBleClient.kt")
+            val f = java.io.File(root, "android/app/src/main/java/com/mova/ble/WhoopBleClient.kt")
             if (f.isFile) return f.readText()
             root = root.parentFile ?: root
         }
@@ -489,7 +489,7 @@ class StalledLinkDiagnosticsTest {
         var root = java.io.File(System.getProperty("user.dir") ?: ".").canonicalFile
         val src = run {
             repeat(4) {
-                val f = java.io.File(root, "android/app/src/main/java/com/noop/ble/StandardHrSource.kt")
+                val f = java.io.File(root, "android/app/src/main/java/com/mova/ble/StandardHrSource.kt")
                 if (f.isFile) return@run f.readText()
                 root = root.parentFile ?: root
             }

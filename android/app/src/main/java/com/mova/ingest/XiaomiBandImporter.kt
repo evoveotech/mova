@@ -1,13 +1,13 @@
-package com.noop.ingest
+package com.mova.ingest
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
-import com.noop.data.DailyMetric
-import com.noop.data.ImportSummary
-import com.noop.data.MetricSeriesRow
-import com.noop.data.SleepSession
-import com.noop.data.WhoopRepository
+import com.mova.data.DailyMetric
+import com.mova.data.ImportSummary
+import com.mova.data.MetricSeriesRow
+import com.mova.data.SleepSession
+import com.mova.data.WhoopRepository
 import org.json.JSONObject
 import java.io.File
 import java.io.InputStream
@@ -15,7 +15,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.zip.ZipInputStream
-import com.noop.analytics.SleepStageVocabulary
+import com.mova.analytics.SleepStageVocabulary
 
 /**
  * Imports a **Xiaomi Smart Band (Mi Band)** history from the Mi Fitness app's on-device
@@ -43,7 +43,7 @@ object XiaomiBandImporter {
     const val SOURCE_LABEL = "Xiaomi Smart Band"
     const val DEFAULT_DEVICE_ID = "xiaomi-band"
 
-    /** Day-rollup tables, keyed by NOOP day. `goal_day` is skipped (targets, not measurements). */
+    /** Day-rollup tables, keyed by MOVA day. `goal_day` is skipped (targets, not measurements). */
     private val DAY_TABLES = listOf(
         "steps_day", "calories_day", "heart_rate_day", "sleep_day",
         "stress_day", "spo2_day", "intensity_day", "valid_stand_day", "vitality",

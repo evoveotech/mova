@@ -38,8 +38,8 @@ import Foundation
 // message types (device_info, event, hrv, monitoring, etc.). Those are skipped gracefully, never fatal.
 //
 // Conceptually adapted from the public FIT spec and the structure of roznet/FitFileParser,
-// FitnessKit/FitDataProtocol (MIT) and muktihari/fit (BSD); NOOP's own clean implementation — no
-// upstream code vendored.
+// FitnessKit/FitDataProtocol (MIT) and muktihari/fit (BSD); MOVA's own clean implementation — no
+// vendored code.
 //
 // SECURITY: every read is bounds-checked against the buffer. Field/record counts are capped. A
 // declared dataSize larger than the buffer is clamped. Semicircle→degree and FIT-epoch→Date conversions

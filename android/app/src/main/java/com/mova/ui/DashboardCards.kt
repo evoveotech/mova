@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
 import androidx.annotation.StringRes
@@ -19,7 +19,7 @@ import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.json.JSONArray
-import com.noop.R
+import com.mova.R
 
 // MARK: - "Your cards" customisable dashboard (WHOOP "My Dashboard") — Kotlin twin of DashboardCards.swift
 //
@@ -95,7 +95,7 @@ enum class DashboardCard(
 /**
  * Display-only persistence for the "Your cards" dashboard selection. Holds an ORDERED list of the enabled
  * cards as a JSON-encoded array of ids; a card not in the list is hidden. Stored in SharedPreferences under
- * "today.dashboardCards", the same mechanism every other Android preference uses ([NoopPrefs]).
+ * "today.dashboardCards", the same mechanism every other Android preference uses ([MovaPrefs]).
  * SharedPreferences isn't reactive, so the Today screen reads this once into remembered state (like the
  * other prefs) and re-reads on the recomposition the editor's write triggers. Mirrors the iOS
  * DashboardCardPrefs (@AppStorage "today.dashboardCards", JSON-array form).
@@ -105,11 +105,11 @@ object DashboardCardPrefs {
 
     /** The enabled cards in display order. An empty/unset value yields the default selection. */
     fun enabled(context: Context): List<DashboardCard> =
-        decodeEnabled(NoopPrefs.of(context).getString(KEY_SELECTION, null))
+        decodeEnabled(MovaPrefs.of(context).getString(KEY_SELECTION, null))
 
     /** Persist the enabled cards in order. Disabled cards are simply omitted from the stored string. */
     fun setEnabled(context: Context, cards: List<DashboardCard>) {
-        NoopPrefs.of(context).edit().putString(KEY_SELECTION, encode(cards)).apply()
+        MovaPrefs.of(context).edit().putString(KEY_SELECTION, encode(cards)).apply()
     }
 
     /** Encode an ordered list of enabled cards into the stored JSON-array string (matches the iOS form). */

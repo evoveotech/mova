@@ -1,5 +1,5 @@
-package com.noop.widget
-import com.noop.ui.uiString
+package com.mova.widget
+import com.mova.ui.uiString
 
 import androidx.compose.ui.res.stringResource
 import android.content.Context
@@ -33,15 +33,15 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import com.noop.R
-import com.noop.ui.MainActivity
+import com.mova.R
+import com.mova.ui.MainActivity
 import java.text.DateFormat
 import java.util.Date
-import com.noop.analytics.ClockFormat
-import com.noop.ui.ClockPrefs
+import com.mova.analytics.ClockFormat
+import com.mova.ui.ClockPrefs
 
 /** Compact home-screen widget: Rest, Charge and Effort icon cells plus live HR and strap battery. */
-class NoopCompactGlanceWidget : GlanceAppWidget() {
+class MovaCompactGlanceWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val snap = runCatching { WidgetSnapshotStore.load(context) }.getOrDefault(WidgetSnapshot())
@@ -56,7 +56,7 @@ class NoopCompactGlanceWidget : GlanceAppWidget() {
         throwable: Throwable,
     ) {
         runCatching {
-            val rv = android.widget.RemoteViews(context.packageName, R.layout.noop_widget_error)
+            val rv = android.widget.RemoteViews(context.packageName, R.layout.mova_widget_error)
             android.appwidget.AppWidgetManager.getInstance(context).updateAppWidget(appWidgetId, rv)
         }
     }
@@ -101,21 +101,21 @@ private fun CompactWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
             verticalAlignment = Alignment.Bottom,
         ) {
             CompactScoreCell(
-                label = uiString(R.string.l10n_noop_compact_glance_widget_rest_cbaaa181),
+                label = uiString(R.string.l10n_mova_compact_glance_widget_rest_cbaaa181),
                 iconRes = R.drawable.ic_widget_rest,
                 pct = snap.restPct,
                 color = snap.restPct?.let { compactBandColor(it, dark) } ?: textSecondary,
                 modifier = GlanceModifier.defaultWeight(),
             )
             CompactScoreCell(
-                label = uiString(R.string.l10n_noop_compact_glance_widget_charge_49a8cb83),
+                label = uiString(R.string.l10n_mova_compact_glance_widget_charge_49a8cb83),
                 iconRes = R.drawable.ic_widget_charge,
                 pct = snap.recoveryPct,
                 color = snap.recoveryPct?.let { compactBandColor(it, dark) } ?: textSecondary,
                 modifier = GlanceModifier.defaultWeight(),
             )
             CompactScoreCell(
-                label = uiString(R.string.l10n_noop_compact_glance_widget_effort_660752e7),
+                label = uiString(R.string.l10n_mova_compact_glance_widget_effort_660752e7),
                 iconRes = R.drawable.ic_widget_effort,
                 pct = snap.effortPct,
                 color = snap.effortPct?.let { compactEffortColor(dark) } ?: textSecondary,
@@ -126,7 +126,7 @@ private fun CompactWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
         // Same glyph-in-the-text problem as the standard widget: TalkBack gets a bare number with no
         // name and no unit. The battery Image below has carried a contentDescription all along; this
         // line never did. (#1799)
-        val hrLabel = uiString(R.string.l10n_noop_compact_glance_widget_heart_rate_410aa15c)
+        val hrLabel = uiString(R.string.l10n_mova_compact_glance_widget_heart_rate_410aa15c)
         // Live-marked, not stale-marked, for the reason spelled out on the standard widget: the dimming
         // below is colour-only, and "live" already exists in every locale so this needs no new copy.
         val liveSuffix =
@@ -144,7 +144,7 @@ private fun CompactWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
             Spacer(modifier = GlanceModifier.width(10.dp))
             Image(
                 provider = ImageProvider(R.drawable.ic_widget_strap_battery),
-                contentDescription = uiString(R.string.l10n_noop_compact_glance_widget_strap_battery_a6c7f09c),
+                contentDescription = uiString(R.string.l10n_mova_compact_glance_widget_strap_battery_a6c7f09c),
                 modifier = GlanceModifier.width(14.dp).height(14.dp),
                 colorFilter = ColorFilter.tint(textPrimary),
             )
@@ -163,7 +163,7 @@ private fun CompactWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
                         ClockFormat.hourMinutePattern(ClockPrefs.uses24Hour(androidx.glance.LocalContext.current)),
                         java.util.Locale.getDefault(),
                     ).format(Date(snap.updatedAtMs))
-                else -> "Open NOOP to connect"
+                else -> "Open MOVA to connect"
             },
             style = TextStyle(color = textSecondary, fontSize = 11.sp),
         )

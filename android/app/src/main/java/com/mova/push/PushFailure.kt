@@ -1,7 +1,7 @@
-package com.noop.push
+package com.mova.push
 
 import android.content.Context
-import com.noop.R
+import com.mova.R
 import java.io.EOFException
 import java.io.IOException
 import java.io.InterruptedIOException

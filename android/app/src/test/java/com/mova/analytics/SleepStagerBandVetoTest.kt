@@ -1,9 +1,9 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.GravitySample
-import com.noop.data.HrSample
-import com.noop.testcentre.CaptureAccumulator
-import com.noop.testcentre.TestDomain
+import com.mova.data.GravitySample
+import com.mova.data.HrSample
+import com.mova.testcentre.CaptureAccumulator
+import com.mova.testcentre.TestDomain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -14,7 +14,7 @@ import kotlin.math.ceil
 /**
  * Pins the band sleep_state WAKE-veto ([SleepStager.applyBandStateWakeVeto]).
  *
- * NOOP's EEG-free cardiorespiratory stager over-calls WAKE. WHOOP's OWN per-second sleep-state band
+ * MOVA's EEG-free cardiorespiratory stager over-calls WAKE. WHOOP's OWN per-second sleep-state band
  * (banked as `sleepStateJSON`) is an independent scored signal; letting its explicit "asleep"
  * ([SleepStager.bandStateAsleep]) verdict VETO an INTERIOR wake epoch recovers most of that spurious
  * wake with near-zero downside. These tests pin

@@ -1,4 +1,4 @@
-package com.noop.alarm
+package com.mova.alarm
 
 import android.content.BroadcastReceiver
 import android.content.Context

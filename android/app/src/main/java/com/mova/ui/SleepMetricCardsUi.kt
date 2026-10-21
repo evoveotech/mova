@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,8 +40,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.noop.analytics.SleepDebtLedger
-import com.noop.data.SleepSession
+import com.mova.analytics.SleepDebtLedger
+import com.mova.data.SleepSession
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -173,11 +173,11 @@ internal fun SleepDebtLedgerHostCard(m: SleepModel) {
     val ledger = m.sleepDebtLedger
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader("Sleep-debt ledger", overline = "Last 14 nights", trailing = "tonight's target")
-        NoopCard(padding = Metrics.cardPadding, tint = Palette.restColor) {
+        MovaCard(padding = Metrics.cardPadding, tint = Palette.restColor) {
             if (ledger.nightCount == 0) {
                 Text(
                     uiString(R.string.l10n_sleep_screen_no_nights_with_sleep_data_yet_fa71b6b3),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textTertiary,
                 )
             } else {
@@ -186,7 +186,7 @@ internal fun SleepDebtLedgerHostCard(m: SleepModel) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             debtHeadline(ledger),
-                            style = NoopType.tileValueLarge,
+                            style = MovaType.tileValueLarge,
                             color = debtBalanceColor(ledger),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -194,14 +194,14 @@ internal fun SleepDebtLedgerHostCard(m: SleepModel) {
                         )
                         Text(
                             debtTag(ledger),
-                            style = NoopType.captionNumber,
+                            style = MovaType.captionNumber,
                             color = debtBalanceColor(ledger),
                         )
                     }
                     // Plain-English read.
                     Text(
                         debtRead(ledger),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textSecondary,
                     )
                     // Per-night diverging delta bars (surplus up, deficit down).
@@ -353,7 +353,7 @@ internal fun StagesHostCard(m: SleepModel) {
                 } else {
                     Text(
                         uiString(R.string.l10n_sleep_screen_no_stage_breakdown_for_this_night_b74bf9c3),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textTertiary,
                     )
                 }
@@ -375,7 +375,7 @@ internal fun StagesVsTypicalHostCard(m: SleepModel) {
     val s = m.stages
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader("Stages vs typical", overline = "Selected night", trailing = "marker = your mean")
-        NoopCard(tint = Palette.restColor) {
+        MovaCard(tint = Palette.restColor) {
             Column(verticalArrangement = Arrangement.spacedBy(Metrics.space14)) {
                 StageRow("Deep", last = s.deep, typical = m.typicalDeepMin, color = Palette.sleepDeep)
                 SleepHairline()
@@ -409,11 +409,11 @@ private fun StageRow(label: String, last: Double, typical: Double?, color: Color
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.space6)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Overline(label, modifier = Modifier.weight(1f))
-            Text(durationText(last), style = NoopType.captionNumber, color = Palette.textPrimary)
+            Text(durationText(last), style = MovaType.captionNumber, color = Palette.textPrimary)
             if (deltaText.isNotEmpty()) {
                 Text(
                     deltaText,
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = if (last >= (typical ?: last)) Palette.statusPositive else Palette.statusWarning,
                     modifier = Modifier.padding(start = Metrics.space8),
                 )
@@ -622,7 +622,7 @@ private fun TrendLegend(items: List<Pair<String, Color>>) {
                         .clip(RoundedCornerShape(Metrics.cornerPill))
                         .background(color),
                 )
-                Text(label, style = NoopType.footnote, color = Palette.textTertiary)
+                Text(label, style = MovaType.footnote, color = Palette.textTertiary)
             }
         }
     }
@@ -641,7 +641,7 @@ internal fun DateAxisRow(days: List<String>) {
         labels.forEach { label ->
             Text(
                 text = label,
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
@@ -654,7 +654,7 @@ internal fun DateAxisRow(days: List<String>) {
 // MARK: - SleepChartCard / SleepChartFooter (local — mirror the macOS SleepChartCard the screen used)
 
 /**
- * The chart container the macOS screen leaned on: a NoopCard with a header (overline-
+ * The chart container the macOS screen leaned on: a MovaCard with a header (overline-
  * style title + subtitle + trailing read-out), the chart body, then a footer row of
  * label/value pairs. Kept local so the shared component set stays minimal.
  */
@@ -667,15 +667,15 @@ internal fun SleepChartCard(
     tint: Color? = null,
     chart: @Composable () -> Unit,
 ) {
-    NoopCard(padding = Metrics.cardPadding, tint = tint) {
+    MovaCard(padding = Metrics.cardPadding, tint = tint) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space14)) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(title, style = NoopType.headline, color = Palette.textPrimary)
-                    Text(subtitle, style = NoopType.footnote, color = Palette.textSecondary)
+                    Text(title, style = MovaType.headline, color = Palette.textPrimary)
+                    Text(subtitle, style = MovaType.footnote, color = Palette.textSecondary)
                 }
                 if (trailing != null) {
-                    Text(trailing, style = NoopType.chartValue, color = Palette.textPrimary)
+                    Text(trailing, style = MovaType.chartValue, color = Palette.textPrimary)
                 }
             }
             chart()
@@ -695,7 +695,7 @@ private fun SleepChartFooter(items: List<Pair<String, String>>) {
                 // pushing the row taller and clipping against the card edge (#406). Hold them to one line.
                 Text(
                     value,
-                    style = NoopType.captionNumber,
+                    style = MovaType.captionNumber,
                     color = Palette.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -732,14 +732,14 @@ private fun SparkTile(
     } else {
         modifier.heightIn(min = Metrics.tileHeight)
     }
-    NoopCard(modifier = clickMod, padding = Metrics.space14) {
+    MovaCard(modifier = clickMod, padding = Metrics.space14) {
         // fillMaxHeight so the weight-spacer can pin the sparkline to the card bottom once the
         // MetricGrid row bounds the height (Row height(IntrinsicSize.Max) + tile fillMaxHeight()).
         Column(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
             Overline(label)
             Text(
                 value,
-                style = NoopType.tileValue,
+                style = MovaType.tileValue,
                 color = accent,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -747,7 +747,7 @@ private fun SparkTile(
             if (caption != null) {
                 Text(
                     caption,
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                     // Full card width now, so the "-3% vs typical" caption fits; ellipsis stays as a
                     // safety net for extreme localized strings.
@@ -822,16 +822,16 @@ internal fun HoursVsNeededCard(m: SleepModel) {
         else -> Palette.textTertiary
     }
 
-    NoopCard(padding = Metrics.cardPadding, tint = Palette.restColor) {
+    MovaCard(padding = Metrics.cardPadding, tint = Palette.restColor) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space14)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Overline("Sleep")
-                    Text(uiString(R.string.l10n_sleep_screen_hours_vs_needed_500a0aca), style = NoopType.headline, color = Palette.textPrimary)
+                    Text(uiString(R.string.l10n_sleep_screen_hours_vs_needed_500a0aca), style = MovaType.headline, color = Palette.textPrimary)
                 }
-                Text(trendArrow, style = NoopType.title2, color = arrowColor)
+                Text(trendArrow, style = MovaType.title2, color = arrowColor)
                 Spacer(Modifier.width(Metrics.space6))
-                Text(uiString(R.string.l10n_sleep_screen_score_roundtoint_a2d1cc99, score.roundToInt()), style = NoopType.chartValue, color = Palette.restColor)
+                Text(uiString(R.string.l10n_sleep_screen_score_roundtoint_a2d1cc99, score.roundToInt()), style = MovaType.chartValue, color = Palette.restColor)
             }
 
             // Gradient progress bar: slept / needed.
@@ -877,7 +877,7 @@ internal fun HoursVsNeededCard(m: SleepModel) {
                 ).forEach { (lbl, v) ->
                     Column(modifier = Modifier.weight(1f)) {
                         Overline(lbl, color = Palette.textTertiary)
-                        Text(v, style = NoopType.captionNumber, color = Palette.textPrimary)
+                        Text(v, style = MovaType.captionNumber, color = Palette.textPrimary)
                     }
                 }
             }
@@ -889,7 +889,7 @@ internal fun HoursVsNeededCard(m: SleepModel) {
 private fun SleepLegendDot(label: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space4)) {
         Box(modifier = Modifier.size(Metrics.space6).clip(RoundedCornerShape(50)).background(color))
-        Text(label, style = NoopType.footnote, color = Palette.textTertiary)
+        Text(label, style = MovaType.footnote, color = Palette.textTertiary)
     }
 }
 
@@ -897,7 +897,7 @@ private fun SleepLegendDot(label: String, color: Color) {
 
 /**
  * A SIMPLE standalone "Consistency" score card for the Today host — mirrors the [HoursVsNeededCard]
- * presentation (a NoopCard header with a trend arrow + big % + a sparkline), NOT the rich scatter
+ * presentation (a MovaCard header with a trend arrow + big % + a sparkline), NOT the rich scatter
  * [SleepConsistencyCard] (which needs raw sessions). Renders `m.consistency` (latest / typical / series) —
  * the SAME shared SleepModel metric the Sleep tab's Night-detail tile reads (bedtime-onset spread, honouring
  * the imported-consistency preference, byte-identical to iOS `SleepModel.consistency`), so the number and the
@@ -924,18 +924,18 @@ internal fun ConsistencyHostCard(m: SleepModel) {
     }
     // The simple host card summarizes the trend via the arrow + sparkline rather than a "vs typical"
     // caption (mirrors the Android HoursVsNeeded host presentation, which carries no caption literal).
-    NoopCard(padding = Metrics.cardPadding, tint = Palette.restColor) {
+    MovaCard(padding = Metrics.cardPadding, tint = Palette.restColor) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space14)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Overline("Sleep")
-                    Text(uiString(R.string.l10n_sleep_screen_consistency_0ea7b95e), style = NoopType.headline, color = Palette.textPrimary)
+                    Text(uiString(R.string.l10n_sleep_screen_consistency_0ea7b95e), style = MovaType.headline, color = Palette.textPrimary)
                 }
-                Text(trendArrow, style = NoopType.title2, color = arrowColor)
+                Text(trendArrow, style = MovaType.title2, color = arrowColor)
                 Spacer(Modifier.width(Metrics.space6))
                 Text(
                     if (latest != null) uiString(R.string.l10n_sleep_screen_score_roundtoint_a2d1cc99, latest.roundToInt()) else "—",
-                    style = NoopType.chartValue,
+                    style = MovaType.chartValue,
                     color = Palette.restColor,
                 )
             }
@@ -1012,16 +1012,16 @@ internal fun SleepConsistencyCard(
         return String.format(Locale.US, "%02d:00", norm.toInt())
     }
 
-    NoopCard(padding = Metrics.cardPadding, tint = Palette.restColor) {
+    MovaCard(padding = Metrics.cardPadding, tint = Palette.restColor) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space14)) {
             // Header: title + trend-score.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Overline("Schedule")
-                    Text(uiString(R.string.l10n_sleep_screen_bedtime_wake_time_b2a22c32), style = NoopType.headline, color = Palette.textPrimary)
-                    Text(uiString(R.string.l10n_sleep_screen_sleep_window_over_recent_nights_cc5fd9b8), style = NoopType.footnote, color = Palette.textSecondary)
+                    Text(uiString(R.string.l10n_sleep_screen_bedtime_wake_time_b2a22c32), style = MovaType.headline, color = Palette.textPrimary)
+                    Text(uiString(R.string.l10n_sleep_screen_sleep_window_over_recent_nights_cc5fd9b8), style = MovaType.footnote, color = Palette.textSecondary)
                 }
-                Text(uiString(R.string.l10n_sleep_screen_consistencypct_roundtoint_b23a9d40, consistencyPct.roundToInt()), style = NoopType.chartValue, color = Palette.restColor)
+                Text(uiString(R.string.l10n_sleep_screen_consistencypct_roundtoint_b23a9d40, consistencyPct.roundToInt()), style = MovaType.chartValue, color = Palette.restColor)
             }
 
             // Canvas chart — clipped so bars never bleed outside the 160dp box. The nightly
@@ -1104,7 +1104,7 @@ internal fun SleepConsistencyCard(
                     timings.lastOrNull()?.label.orEmpty(),
                 )
                 xLabels.forEach { lbl ->
-                    Text(lbl, style = NoopType.footnote, color = Palette.textTertiary, modifier = Modifier.weight(1f))
+                    Text(lbl, style = MovaType.footnote, color = Palette.textTertiary, modifier = Modifier.weight(1f))
                 }
             }
 
@@ -1122,7 +1122,7 @@ internal fun SleepConsistencyCard(
                 ).forEach { (lbl, v) ->
                     Column(modifier = Modifier.weight(1f)) {
                         Overline(lbl, color = Palette.textTertiary)
-                        Text(v, style = NoopType.captionNumber, color = Palette.textPrimary)
+                        Text(v, style = MovaType.captionNumber, color = Palette.textPrimary)
                     }
                 }
             }

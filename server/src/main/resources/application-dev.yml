@@ -1,8 +1,8 @@
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/noop_dev
-    username: noop
-    password: noop
+    url: jdbc:postgresql://localhost:5432/mova_dev
+    username: mova
+    password: mova
 
   jpa:
     properties:
@@ -12,5 +12,5 @@ spring:
 
 logging:
   level:
-    com.noop: DEBUG
+    com.mova: DEBUG
     org.springframework.security: DEBUG

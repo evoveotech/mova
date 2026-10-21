@@ -1,4 +1,4 @@
-package com.noop.server.common;
+package com.mova.server.common;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;

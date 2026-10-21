@@ -1,7 +1,7 @@
-package com.noop.ai
+package com.mova.ai
 
-import com.noop.analytics.StressIndex
-import com.noop.data.RrInterval
+import com.mova.analytics.StressIndex
+import com.mova.data.RrInterval
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull

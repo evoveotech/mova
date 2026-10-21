@@ -1,10 +1,10 @@
-package com.noop.data
+package com.mova.data
 
 import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import com.noop.push.PushDao
+import com.mova.push.PushDao
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
@@ -71,7 +71,7 @@ abstract class WhoopDatabase : RoomDatabase() {
     fun pushDao(): PushDao = PushDao(this)
 
     companion object {
-        const val DB_NAME = "noop_whoop.db"
+        const val DB_NAME = "mova_whoop.db"
         /** Room schema version — MUST equal the `@Database(version = …)` above. Surfaced in the backup
          *  manifest (#1410) so an export states its schema. Bump both together on a migration. */
         const val SCHEMA_VERSION = 39
@@ -283,7 +283,7 @@ abstract class WhoopDatabase : RoomDatabase() {
          * than silently wiping non-resendable strap history.
          *
          * The SQL is exposed as the [LAB_MARKER_MIGRATION_SQL] constants (below) so a plain-JVM unit
-         * test ([com.noop.data.LabMarkerMigrationTest]) can pin this shape WITHOUT needing Robolectric
+         * test ([com.mova.data.LabMarkerMigrationTest]) can pin this shape WITHOUT needing Robolectric
          * or a fake SupportSQLiteDatabase. Edit the constants and the migration changes in lockstep.
          */
         internal val LAB_MARKER_CREATE_SQL =
@@ -326,7 +326,7 @@ abstract class WhoopDatabase : RoomDatabase() {
          * path: a mismatch throws loudly rather than silently wiping non-resendable history.
          *
          * The SQL is exposed as [SLEEP_MOTION_STATE_MIGRATION_SQL] so a plain-JVM unit test
-         * ([com.noop.data.SleepMotionStateMigrationTest]) can pin this shape without Robolectric.
+         * ([com.mova.data.SleepMotionStateMigrationTest]) can pin this shape without Robolectric.
          */
         internal val SLEEP_MOTION_STATE_MIGRATION_SQL: List<String> = listOf(
             "ALTER TABLE `sleepSession` ADD COLUMN `motionJSON` TEXT",
@@ -355,7 +355,7 @@ abstract class WhoopDatabase : RoomDatabase() {
          * rather than silently wiping non-resendable history.
          *
          * The SQL is exposed as [STEP_ACTIVITY_CLASS_MIGRATION_SQL] so a plain-JVM unit test
-         * ([com.noop.data.StepActivityClassMigrationTest]) can pin this shape without Robolectric.
+         * ([com.mova.data.StepActivityClassMigrationTest]) can pin this shape without Robolectric.
          */
         internal val STEP_ACTIVITY_CLASS_MIGRATION_SQL: List<String> = listOf(
             "ALTER TABLE `stepSample` ADD COLUMN `activityClass` INTEGER",
@@ -381,7 +381,7 @@ abstract class WhoopDatabase : RoomDatabase() {
          * silently wiping non-resendable strap history.
          *
          * The SQL is exposed as [JOURNAL_NUMERIC_MIGRATION_SQL] so a plain-JVM unit test
-         * ([com.noop.data.JournalNumericMigrationTest]) can pin this shape without Robolectric.
+         * ([com.mova.data.JournalNumericMigrationTest]) can pin this shape without Robolectric.
          */
         internal val JOURNAL_NUMERIC_MIGRATION_SQL: List<String> = listOf(
             "ALTER TABLE `journal` ADD COLUMN `numericValue` REAL",
@@ -479,7 +479,7 @@ abstract class WhoopDatabase : RoomDatabase() {
          * Already-offloaded R-R survives (the strap trims acked history and won't re-send it). The rebuilt
          * table's column order + PK MUST match Room's generated schema for [RrInterval] exactly
          * (deviceId, ts, rrMs, seq, synced; PK deviceId, ts, rrMs, seq) or the no-destructive-fallback open
-         * would throw. Exposed as [RR_SEQ_MIGRATION_SQL] and pinned by [com.noop.data.RrSeqMigrationTest].
+         * would throw. Exposed as [RR_SEQ_MIGRATION_SQL] and pinned by [com.mova.data.RrSeqMigrationTest].
          * NOTE: this only stops FUTURE equal-beat drops; beats already dropped under the old key are
          * unrecoverable, so it does not retroactively correct historical HRV.
          */
@@ -503,7 +503,7 @@ abstract class WhoopDatabase : RoomDatabase() {
          * v18 -> v19: Oura/WHOOP efficiency-unit HEAL, the Room twin of the Swift WhoopStore v26
          * `v26-efficiency-heal` GRDB migration (#376). UPDATE-only, NO schema change: the Oura API
          * importer and (pre-fix) the WHOOP CSV importer wrote a 0-100 integer efficiency straight into
-         * `sleepSession.efficiency` / `dailyMetric.efficiency`, but NOOP's own sleep pipeline stores that
+         * `sleepSession.efficiency` / `dailyMetric.efficiency`, but MOVA's own sleep pipeline stores that
          * shared column as a 0-1 FRACTION everywhere it computes it (asleep ÷ in-bed) — same column, two
          * scales for rows written before the importer fix. Divides `efficiency` by 100 for every row
          * where it's > 1.5 — a threshold no genuine fraction can exceed (the column's convention caps at
@@ -526,7 +526,7 @@ abstract class WhoopDatabase : RoomDatabase() {
          * SECOND must renumber. Coordinate before merging both.
          *
          * The SQL is exposed as [EFFICIENCY_HEAL_MIGRATION_SQL] so a plain-JVM unit test
-         * ([com.noop.data.EfficiencyHealMigrationTest]) can pin this shape without Robolectric.
+         * ([com.mova.data.EfficiencyHealMigrationTest]) can pin this shape without Robolectric.
          */
         internal val EFFICIENCY_HEAL_MIGRATION_SQL: List<String> = listOf(
             "UPDATE `sleepSession` SET `efficiency` = `efficiency` / 100.0 WHERE `efficiency` > 1.5",
@@ -603,7 +603,7 @@ abstract class WhoopDatabase : RoomDatabase() {
             }
         }
 
-        /** Metric-level provenance for NOOP-computed scores. Additive and intentionally independent
+        /** Metric-level provenance for MOVA-computed scores. Additive and intentionally independent
          *  from dayOwnership, whose resolver semantics remain unchanged. */
         internal val SCORE_INPUT_PROVENANCE_MIGRATION_SQL: List<String> = listOf(
             "CREATE TABLE IF NOT EXISTS `scoreInputProvenance` (`deviceId` TEXT NOT NULL, " +
@@ -651,7 +651,7 @@ abstract class WhoopDatabase : RoomDatabase() {
          *
          * `extractHistoricalStreams` is a narrow funnel — a field the decoder produces but the funnel
          * does not name is computed and dropped one line later. That drop is PERMANENT: the strap trims
-         * its banked history as soon as NOOP acks the offload, so those seconds are not re-fetchable.
+         * its banked history as soon as MOVA acks the offload, so those seconds are not re-fetchable.
          *
          *   gravitySample.dynAccel     `dynamic_acceleration@41` (f32 g), the strap's OWN gravity-removed
          *                              motion magnitude, stored BESIDE the 1 Hz vector the motion spine
@@ -677,7 +677,7 @@ abstract class WhoopDatabase : RoomDatabase() {
          * The columns are appended by ALTER TABLE, which places them LAST — matching the entity field
          * order (each new field is declared after the existing ones), so a migrated schema and a
          * freshly-created one agree. The CREATE TABLE column order matches [V18AuxSampleEntity]'s field
-         * order and the GRDB schema, so a `.noopbak` round-trips.
+         * order and the GRDB schema, so a `.movabak` round-trips.
          *
          * INSTRUMENTATION ONLY. Nothing reads these: no analytic, no score, no gate, no UI.
          *
@@ -734,7 +734,7 @@ abstract class WhoopDatabase : RoomDatabase() {
          * source, no channel to name), so historical Oura rows keep their old inflated coverage. Not
          * backfillable: the channel was never recorded.
          *
-         * Values are [com.noop.protocol.RrSourceChannel.code] (1 green / 2 spo2 / 3 ibiAmplitude), a
+         * Values are [com.mova.protocol.RrSourceChannel.code] (1 green / 2 spo2 / 3 ibiAmplitude), a
          * DURABLE wire format shared with Swift `RRSourceChannel`. INTEGER rather than a text label
          * because `rrInterval` is the highest-volume table in the schema (~60k rows a night) and this
          * column rides every one.
@@ -868,7 +868,7 @@ abstract class WhoopDatabase : RoomDatabase() {
          * INTEGER NOT NULL, steps INTEGER NOT NULL (all Kotlin non-null, no SQL DEFAULT), composite
          * PRIMARY KEY (deviceId, ts) in declaration order. SCHEMA-ONLY twin: the Apple-Health IMPORT that
          * fills it is iOS-only (HealthKit has no Android analogue), so Android carries the table for
-         * `.noopbak` byte-parity but no importer writes it — as it already does for [AppleDaily]. No
+         * `.movabak` byte-parity but no importer writes it — as it already does for [AppleDaily]. No
          * destructive fallback (see the class doc). Exposed as [APPLE_STEP_HOUR_MIGRATION_SQL] so a
          * plain-JVM unit test can pin the shape without Robolectric.
          */

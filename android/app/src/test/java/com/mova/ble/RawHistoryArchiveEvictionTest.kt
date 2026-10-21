@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -88,25 +88,25 @@ class RawHistoryArchiveEvictionTest {
         val empty = whoop5Frame(22, payloadByte = 0)
         assertTrue(
             "the header and CRC bytes are non-zero but the PAYLOAD region is all zero",
-            RawHistoryArchive.hasZeroPayload(empty, com.noop.protocol.DeviceFamily.WHOOP5),
+            RawHistoryArchive.hasZeroPayload(empty, com.mova.protocol.DeviceFamily.WHOOP5),
         )
         // A single populated byte in an otherwise-empty buffer is exactly what this archive is for.
         val oneByte = empty.copyOf().also { it[21 + 40] = 1 }
         assertFalse(
             "'mostly zero' must NOT count as empty — one non-zero byte makes it informative",
-            RawHistoryArchive.hasZeroPayload(oneByte, com.noop.protocol.DeviceFamily.WHOOP5),
+            RawHistoryArchive.hasZeroPayload(oneByte, com.mova.protocol.DeviceFamily.WHOOP5),
         )
         // The last payload byte, immediately before the CRC trailer, is inside the region.
         val lastByte = empty.copyOf().also { it[it.size - 5] = 1 }
-        assertFalse(RawHistoryArchive.hasZeroPayload(lastByte, com.noop.protocol.DeviceFamily.WHOOP5))
+        assertFalse(RawHistoryArchive.hasZeroPayload(lastByte, com.mova.protocol.DeviceFamily.WHOOP5))
         // A payload region too short to judge is never called empty.
         assertFalse(RawHistoryArchive.hasZeroPayload(
-            whoop5Frame(22, payloadByte = 0, payloadBytes = 8), com.noop.protocol.DeviceFamily.WHOOP5))
+            whoop5Frame(22, payloadByte = 0, payloadBytes = 8), com.mova.protocol.DeviceFamily.WHOOP5))
         assertFalse(RawHistoryArchive.hasZeroPayload(
-            byteArrayOf(0xAA.toByte(), 1), com.noop.protocol.DeviceFamily.WHOOP5))
+            byteArrayOf(0xAA.toByte(), 1), com.mova.protocol.DeviceFamily.WHOOP5))
         // The header length is family-aware: the puffin envelope is 4 bytes longer.
-        assertEquals(21, RawHistoryArchive.payloadStart(com.noop.protocol.DeviceFamily.WHOOP5))
-        assertEquals(17, RawHistoryArchive.payloadStart(com.noop.protocol.DeviceFamily.WHOOP4))
+        assertEquals(21, RawHistoryArchive.payloadStart(com.mova.protocol.DeviceFamily.WHOOP5))
+        assertEquals(17, RawHistoryArchive.payloadStart(com.mova.protocol.DeviceFamily.WHOOP4))
     }
 
     /**
@@ -170,10 +170,10 @@ class RawHistoryArchiveEvictionTest {
     @Test fun versionByteReadsTheRightIndexPerFamily() {
         // WHOOP 4 = frame[5]; WHOOP 5 = frame[9] (puffin envelope 4 B longer).
         val w4 = byteArrayOf(0xAA.toByte(), 1, 0, 0, 47, 19, 0, 0)
-        assertEquals(19, RawHistoryArchive.versionByte(w4, com.noop.protocol.DeviceFamily.WHOOP4))
+        assertEquals(19, RawHistoryArchive.versionByte(w4, com.mova.protocol.DeviceFamily.WHOOP4))
         val w5 = byteArrayOf(0xAA.toByte(), 1, 0, 0, 0, 0, 0, 0, 47, 20, 0)
-        assertEquals(20, RawHistoryArchive.versionByte(w5, com.noop.protocol.DeviceFamily.WHOOP5))
+        assertEquals(20, RawHistoryArchive.versionByte(w5, com.mova.protocol.DeviceFamily.WHOOP5))
         // Too short → sentinel bucket, never crashes.
-        assertEquals(-1, RawHistoryArchive.versionByte(byteArrayOf(0xAA.toByte(), 1), com.noop.protocol.DeviceFamily.WHOOP4))
+        assertEquals(-1, RawHistoryArchive.versionByte(byteArrayOf(0xAA.toByte(), 1), com.mova.protocol.DeviceFamily.WHOOP4))
     }
 }

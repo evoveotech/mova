@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.foundation.background
@@ -43,9 +43,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.noop.analytics.SleepEditGuard
-import com.noop.analytics.SleepGroupEdit
-import com.noop.data.SleepSession
+import com.mova.analytics.SleepEditGuard
+import com.mova.analytics.SleepGroupEdit
+import com.mova.data.SleepSession
 import java.time.LocalDate
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -53,7 +53,7 @@ import java.util.Date
 import java.util.Locale
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import com.noop.analytics.ClockFormat
+import com.mova.analytics.ClockFormat
 
 // Sleep window row + night navigation / edit / delete controls.
 // Extracted from SleepScreen.kt (behavioral no-op; pure UI code-motion).
@@ -74,7 +74,7 @@ internal fun SleepWindowRow(onsetTs: Long, wakeTs: Long) {
     val woke = clockTimeLabel(wakeTs, is24h)
     // A frosted Rest-tinted card (was a flat surfaceRaised block) so the window row sits in the
     // same colour world as the rest of the screen. Bevel treatment — content unchanged.
-    NoopCard(
+    MovaCard(
         modifier = Modifier.semantics(mergeDescendants = true) {
             contentDescription = uiString(R.string.l10n_sleep_screen_fell_asleep_at_asleep_woke_at_80465b2d, asleep, woke)
         },
@@ -111,7 +111,7 @@ private fun SleepTime(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
         )
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space2)) {
             Overline(label, color = Palette.textTertiary)
-            Text(value, style = NoopType.number(22f), color = Palette.textPrimary, maxLines = 1)
+            Text(value, style = MovaType.number(22f), color = Palette.textPrimary, maxLines = 1)
         }
     }
 }
@@ -199,7 +199,7 @@ internal fun NightNavHeader(
             containerColor = Palette.surfaceRaised,
             titleContentColor = Palette.textPrimary,
             textContentColor = Palette.textSecondary,
-            title = { Text(uiString(R.string.l10n_sleep_screen_adjust_sleep_times_1e325561), style = NoopType.headline) },
+            title = { Text(uiString(R.string.l10n_sleep_screen_adjust_sleep_times_1e325561), style = MovaType.headline) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(Metrics.space6)) {
                     Row(
@@ -214,7 +214,7 @@ internal fun NightNavHeader(
                         Column(modifier = Modifier.weight(1f)) {
                             Overline("Bedtime", color = Palette.textTertiary)
                             Spacer(Modifier.height(Metrics.space4))
-                            Text(bedText, style = NoopType.headline, color = Palette.textPrimary)
+                            Text(bedText, style = MovaType.headline, color = Palette.textPrimary)
                         }
                         Icon(Icons.Filled.Edit, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(20.dp))
                     }
@@ -230,7 +230,7 @@ internal fun NightNavHeader(
                         Column(modifier = Modifier.weight(1f)) {
                             Overline("Wake-up", color = Palette.textTertiary)
                             Spacer(Modifier.height(Metrics.space4))
-                            Text(wakeText, style = NoopType.headline, color = Palette.textPrimary)
+                            Text(wakeText, style = MovaType.headline, color = Palette.textPrimary)
                         }
                         Icon(Icons.Filled.Edit, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(20.dp))
                     }
@@ -248,7 +248,7 @@ internal fun NightNavHeader(
                 ) {
                     Text(
                         uiString(R.string.l10n_sleep_screen_save_efc007a3),
-                        style = NoopType.body,
+                        style = MovaType.body,
                         color = if (validated != null) Palette.accent else Palette.textTertiary,
                     )
                 }
@@ -260,7 +260,7 @@ internal fun NightNavHeader(
                 }) {
                     Text(
                         uiString(R.string.l10n_sleep_screen_cancel_77dfd213),
-                        style = NoopType.body,
+                        style = MovaType.body,
                         color = Palette.textSecondary,
                     )
                 }
@@ -446,22 +446,22 @@ internal fun NightNavHeader(
             containerColor = Palette.surfaceRaised,
             titleContentColor = Palette.textPrimary,
             textContentColor = Palette.textSecondary,
-            title = { Text(uiString(R.string.l10n_sleep_screen_move_this_sleep_438dd3b5), style = NoopType.headline) },
+            title = { Text(uiString(R.string.l10n_sleep_screen_move_this_sleep_438dd3b5), style = MovaType.headline) },
             text = {
                 Text(
                     uiString(R.string.l10n_sleep_screen_this_moves_the_night_to_a_fac2fb46),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     onUpdateTimes(session, pendingTimes.first, pendingTimes.second)
                     pendingDisjointTimes = null
-                }) { Text(uiString(R.string.l10n_sleep_screen_move_anyway_19ee824d), style = NoopType.subhead, color = Palette.statusWarning) }
+                }) { Text(uiString(R.string.l10n_sleep_screen_move_anyway_19ee824d), style = MovaType.subhead, color = Palette.statusWarning) }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDisjointTimes = null }) {
-                    Text(uiString(R.string.l10n_sleep_screen_cancel_77dfd213), style = NoopType.subhead, color = Palette.textSecondary)
+                    Text(uiString(R.string.l10n_sleep_screen_cancel_77dfd213), style = MovaType.subhead, color = Palette.textSecondary)
                 }
             },
         )
@@ -494,9 +494,9 @@ internal fun NightNavHeader(
                     .padding(vertical = Metrics.selectorPadding, horizontal = Metrics.selectorPadding),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(nightLabel, style = NoopType.caption, color = Palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(nightLabel, style = MovaType.caption, color = Palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (dateLabel != null) {
-                    Text(dateLabel, style = NoopType.captionNumber, color = Palette.accentHover, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(dateLabel, style = MovaType.captionNumber, color = Palette.accentHover, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             IconButton(onClick = { if (canGoNewer) onNavigate(offset - 1) }, enabled = canGoNewer) {
@@ -510,7 +510,7 @@ internal fun NightNavHeader(
         ) {
             Text(
                 timeLabel ?: clock ?: "—",
-                style = NoopType.captionNumber,
+                style = MovaType.captionNumber,
                 color = Palette.accent,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -557,7 +557,7 @@ internal fun NightNavHeader(
         if (!canGoOlder) {
             Text(
                 uiString(R.string.l10n_sleep_screen_no_earlier_night_stored_yet_earlier_ab637d4c),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
@@ -566,14 +566,14 @@ internal fun NightNavHeader(
     }
 
     // Confirm before removing the night — the same on-brand AlertDialog the time-edit chooser
-    // uses (surfaceRaised, Noop type tokens), not a bare Material default. (#281)
+    // uses (surfaceRaised, Mova type tokens), not a bare Material default. (#281)
     if (showDeleteConfirm && session != null) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             containerColor = Palette.surfaceRaised,
             titleContentColor = Palette.textPrimary,
             textContentColor = Palette.textSecondary,
-            title = { Text(uiString(R.string.l10n_sleep_screen_delete_this_sleep_session_c347b909), style = NoopType.headline) },
+            title = { Text(uiString(R.string.l10n_sleep_screen_delete_this_sleep_session_c347b909), style = MovaType.headline) },
             text = {
                 // A detected night is tombstoned so it won't re-detect; a userEdited/nap row writes no
                 // tombstone, so its copy drops that (false) promise. Mirrors the undo banner. (#65)
@@ -583,7 +583,7 @@ internal fun NightNavHeader(
                     } else {
                         uiString(R.string.sleep_delete_recorded_body)
                     },
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                 )
             },
             confirmButton = {
@@ -591,12 +591,12 @@ internal fun NightNavHeader(
                     showDeleteConfirm = false
                     onDeleteSession(session)
                 }) {
-                    Text(uiString(R.string.l10n_sleep_screen_delete_f6fdbe48), style = NoopType.headline, color = Palette.statusCritical)
+                    Text(uiString(R.string.l10n_sleep_screen_delete_f6fdbe48), style = MovaType.headline, color = Palette.statusCritical)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text(uiString(R.string.l10n_sleep_screen_cancel_77dfd213), style = NoopType.subhead, color = Palette.textTertiary)
+                    Text(uiString(R.string.l10n_sleep_screen_cancel_77dfd213), style = MovaType.subhead, color = Palette.textTertiary)
                 }
             },
         )

@@ -1,6 +1,6 @@
-package com.noop.analytics.agreement
+package com.mova.analytics.agreement
 
-import com.noop.analytics.HrvFreqDomain
+import com.mova.analytics.HrvFreqDomain
 import org.json.JSONArray
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -12,16 +12,16 @@ import kotlin.math.abs
  * Frequency-domain HRV agreement — the CONVENTION-ROBUST LF/HF ratio. Feeds gold NN windows through
  * [HrvFreqDomain.freqDomainRaw] and compares the LF/HF ratio to an independent scipy Lomb-Scargle
  * reference (hrv_freq_cases.json). Absolute LF/HF band POWERS are NOT compared: scipy's periodogram
- * normalisation differs from noop's hand-rolled Lomb-Scargle (ms^2), so absolute powers are not on the
+ * normalisation differs from mova's hand-rolled Lomb-Scargle (ms^2), so absolute powers are not on the
  * same scale — but the LF/HF RATIO cancels the normalisation, so it is the meaningful cross-check.
  *
- * This confirms noop's LF/HF is in the right ballpark (Task-Force bands, correct spectral shape), within
+ * This confirms mova's LF/HF is in the right ballpark (Task-Force bands, correct spectral shape), within
  * a tolerance that reflects the residual windowing/detrend differences between the two implementations.
  * Local fixture; skips when absent.
  */
 class HrvFreqAgreementTest {
 
-    private val path: String = (System.getProperty("noop.hrvGoldFixtures")
+    private val path: String = (System.getProperty("mova.hrvGoldFixtures")
         ?: "C:/Users/DavidGillot/Projects/whoop/whoop data/datasets/agreement-fixtures") + "/hrv_freq_cases.json"
 
     @Test

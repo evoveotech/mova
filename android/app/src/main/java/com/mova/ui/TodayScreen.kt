@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -153,35 +153,35 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import com.noop.R
-import com.noop.ai.AiKeyStore
-import com.noop.analytics.Baselines
-import com.noop.analytics.BatteryEstimator
-import com.noop.analytics.ChargeDriver
-import com.noop.analytics.ChargeDriverLabel
-import com.noop.analytics.ChargeDriverUnit
-import com.noop.analytics.ChargeDriverVerdict
-import com.noop.analytics.DayCycleMode
-import com.noop.analytics.DayCycleIntelligenceIntegration
-import com.noop.analytics.HydrationGoal
-import com.noop.analytics.HydrationStore
-import com.noop.analytics.ReadinessEngine
-import com.noop.analytics.ScoreConfidence
-import com.noop.analytics.SleepMark
-import com.noop.analytics.SleepMarkType
-import com.noop.analytics.StepsEstimateEngine
-import com.noop.analytics.StrainScorer
-import com.noop.ble.WhoopModel
-import com.noop.data.DailyMetric
-import com.noop.protocol.Whoop5RR
-import com.noop.widget.StressPoint
-import com.noop.widget.StressWidgetProducer
-import com.noop.widget.WidgetSnapshotStore
-import com.noop.data.HrBucket
-import com.noop.data.SleepSession
-import com.noop.data.WhoopRepository
-import com.noop.data.WorkoutRow
-import com.noop.ingest.HealthConnectImporter
+import com.mova.R
+import com.mova.ai.AiKeyStore
+import com.mova.analytics.Baselines
+import com.mova.analytics.BatteryEstimator
+import com.mova.analytics.ChargeDriver
+import com.mova.analytics.ChargeDriverLabel
+import com.mova.analytics.ChargeDriverUnit
+import com.mova.analytics.ChargeDriverVerdict
+import com.mova.analytics.DayCycleMode
+import com.mova.analytics.DayCycleIntelligenceIntegration
+import com.mova.analytics.HydrationGoal
+import com.mova.analytics.HydrationStore
+import com.mova.analytics.ReadinessEngine
+import com.mova.analytics.ScoreConfidence
+import com.mova.analytics.SleepMark
+import com.mova.analytics.SleepMarkType
+import com.mova.analytics.StepsEstimateEngine
+import com.mova.analytics.StrainScorer
+import com.mova.ble.WhoopModel
+import com.mova.data.DailyMetric
+import com.mova.protocol.Whoop5RR
+import com.mova.widget.StressPoint
+import com.mova.widget.StressWidgetProducer
+import com.mova.widget.WidgetSnapshotStore
+import com.mova.data.HrBucket
+import com.mova.data.SleepSession
+import com.mova.data.WhoopRepository
+import com.mova.data.WorkoutRow
+import com.mova.ingest.HealthConnectImporter
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -255,7 +255,7 @@ private val LIQUID_HERO_RADIUS: Dp = 26.dp
 private val LIQUID_PURPLE: Color = Color(red = 0x9b / 255f, green = 0x7b / 255f, blue = 0xff / 255f, alpha = 1f)
 
 /**
- * The minimal, stable slice of the BLE [com.noop.ble.LiveState] the Today top-level body reads. Pulled out
+ * The minimal, stable slice of the BLE [com.mova.ble.LiveState] the Today top-level body reads. Pulled out
  * so a per-second heart-rate tick, which the body does not display numerically, produces an EQUAL value
  * and skips recomposing the whole dashboard (the redesign's scroll-jank fix). `hrStreaming` collapses the
  * ticking bpm to "is a live stream present" (the only thing the recording light needs); all other fields
@@ -455,7 +455,7 @@ fun TodayScreen(
     val displayMetric = remember(today, historicalMetric, selectedDayOffset) {
         if (selectedDayOffset == 0) today ?: historicalMetric else historicalMetric
     }
-    val dayCycleMode = NoopPrefs.dayCycleMode(LocalContext.current)
+    val dayCycleMode = MovaPrefs.dayCycleMode(LocalContext.current)
     // Steps alone use the physiological sleep-onset cycle. Every other field stays on the dashboard's
     // existing logical-day row; past-day navigation continues to show the persisted historical cycle row.
     val stepResolvedDisplayMetric = remember(displayMetric, activeDayCycle, selectedDayOffset, dayCycleMode) {
@@ -575,9 +575,9 @@ fun TodayScreen(
         // Read each pinned card from the SAME source its own detail screen reads, the proven path that
         // already shows real numbers there (and the resolution iOS's exploreSeries uses). Stress is derived
         // from the imported strap data (StressScreen reads "my-whoop"); Fitness age + Vitality are
-        // NOOP-COMPUTED weekly scores the IntelligenceEngine writes under "<activeStrapId>-noop". Read them
-        // through the computed UNION (active strap's sibling + canonical "my-whoop-noop"), the same helper
-        // HealthScreen uses — a hardcoded "my-whoop-noop" misses a live-BLE strap's "whoop-<mac>-noop" (#349).
+        // MOVA-COMPUTED weekly scores the IntelligenceEngine writes under "<activeStrapId>-mova". Read them
+        // through the computed UNION (active strap's sibling + canonical "my-whoop-mova"), the same helper
+        // HealthScreen uses — a hardcoded "my-whoop-mova" misses a live-BLE strap's "whoop-<mac>-mova" (#349).
         // Take the latest value (series are day-ascending), null → the card shows a dash, never a fabricated number.
         // #753: build the SAME StressModel the detail screen (StressScreen) shows and take `model.score`,
         // rather than the stress series' last banked row. StressModel.build prefers today's stored stress row
@@ -645,10 +645,10 @@ fun TodayScreen(
                 // samples + rated just loaded, so there is no extra Room read. estimateTrace returns the SAME
                 // Estimate the badge shows, so no displayed number changes. Gated zero-cost when the mode is off
                 // (one SharedPreferences bool read) and routed to the .battery-tagged strap log via externalLog.
-                if (com.noop.testcentre.TestCentre.from(context)
-                        .active(com.noop.testcentre.TestDomain.BATTERY)) {
+                if (com.mova.testcentre.TestCentre.from(context)
+                        .active(com.mova.testcentre.TestDomain.BATTERY)) {
                     for (line in BatteryEstimator.estimateTrace(samples, rated).second) {
-                        viewModel.ble.externalLog(line, com.noop.testcentre.TestDomain.BATTERY)
+                        viewModel.ble.externalLog(line, com.mova.testcentre.TestDomain.BATTERY)
                     }
                 }
                 BatteryEstimator.estimate(samples, rated)?.let { est ->
@@ -670,7 +670,7 @@ fun TodayScreen(
 
     // #616: ONE calorie definition across the card, the Key-Metrics tile and the detail — resolve per day,
     // IMPORTED-FIRST (the phone's Apple/Health-Connect activeKcal, the figure these surfaces already showed),
-    // falling back to NOOP's on-device HR estimate (activeKcalEst) only for days the phone didn't cover.
+    // falling back to MOVA's on-device HR estimate (activeKcalEst) only for days the phone didn't cover.
     // Keyed by day; `caloriesByDay` feeds the SELECTED-day value the dashboard card + Key-Metrics tile both
     // read — day-scoped like every other card, and like steps.
     var caloriesByDay by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
@@ -706,14 +706,14 @@ fun TodayScreen(
     // local-only HydrationStore series) against the pure HydrationGoal (sex baseline + today's Effort bump).
     // Both are loaded off the main thread and re-read as the day's data grows; SharedPreferences isn't
     // reactive, so the toggle is read once into local state.
-    val hydrationEnabled = remember { NoopPrefs.hydrationTracking(context) }
+    val hydrationEnabled = remember { MovaPrefs.hydrationTracking(context) }
     // Day-cycle scene backdrop (#698). Default ON. When off, Today drops the SceneScreenBackground and
     // the scaffold paints the plain dark surface canvas instead. SharedPreferences isn't reactive, so
     // this is read once into local state (mirrors iOS @AppStorage in TodayView).
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
+    val showDayCycleBackground = remember { MovaPrefs.showDayCycleBackground(context) }
     // "Sky behind cards" (opt-in, default OFF): extend the day-cycle sky behind the WHOLE scroll so the
     // Card-transparency slider reveals it under every card (no effect when the scene is off). Read once.
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
+    val skyBehindCards = remember { MovaPrefs.skyBehindCards(context) }
     var hydrationTotalMl by remember { mutableStateOf(0.0) }
     // #989: `days` only changes on a data refresh, which a hydration write never causes, so the card sat
     // stale after logging a drink until an unrelated sync landed. Keying on the store's mutationSeq too
@@ -762,7 +762,7 @@ fun TodayScreen(
     // The journal widget's own opt-out (default ON). Read here too so its reorderable section emits no
     // item when disabled — an always-present zero-height slot would leave a blank draggable gap. Same
     // remember-once idiom the card uses; a resume/recompose re-reads it. (#656)
-    val journalReminderOn = remember { NoopPrefs.journalReminderEnabled(context) }
+    val journalReminderOn = remember { MovaPrefs.journalReminderEnabled(context) }
     // S4: the Synthesis card collapses to a one-liner that expands on tap (default collapsed). Mirrors iOS.
     var synthesisExpanded by remember { mutableStateOf(false) }
     // S5: the Key Metrics grid caps at the first METRICS_COLLAPSED_CAP tiles behind a "Show all metrics"
@@ -865,7 +865,7 @@ fun TodayScreen(
 
     // Steps for the selected day from imported Apple Health / Health Connect data, the Today Steps
     // tile's fallback when the strap itself didn't bank an on-device count. A WHOOP 4.0 DOES count
-    // steps (in the official WHOOP app), but NOOP can't yet read them off the strap over Bluetooth, so
+    // steps (in the official WHOOP app), but MOVA can't yet read them off the strap over Bluetooth, so
     // on a 4.0 the tile shows your imported steps instead of "No Data". Reloads as the day selector
     // moves. On-device WHOOP 5/MG steps still take precedence. (#150)
     var importedStepsForDay by remember { mutableStateOf<Int?>(null) }
@@ -885,7 +885,7 @@ fun TodayScreen(
         )
     }
 
-    // On-device steps ESTIMATE for the selected day (key "steps_est", computed "-noop" source). The
+    // On-device steps ESTIMATE for the selected day (key "steps_est", computed "-mova" source). The
     // Steps tile prefers a REAL step count (strap @57 counter / imported Health Connect); only when a
     // day has NEITHER does it fall back to this estimate, shown with an "est." caption so it's never read
     // as a measured count. resolvedSeries reads the computed source for the my-whoop key, exactly like
@@ -967,10 +967,10 @@ fun TodayScreen(
 
     // Provenance (COMPONENT 4): the REAL per-metric merge winner for the selected day's three hero scores,
     // keyed by metric key ("recovery" / "strain" / "sleep_performance"); each value is the RAW source id the resolver
-    // returned (e.g. "my-whoop", "my-whoop-noop", "apple-health"). resolvedSeries applies the SAME
-    // imported-WHOOP > NOOP-computed > Apple-Health precedence the dashboard merge uses field-by-field
+    // returned (e.g. "my-whoop", "my-whoop-mova", "apple-health"). resolvedSeries applies the SAME
+    // imported-WHOOP > MOVA-computed > Apple-Health precedence the dashboard merge uses field-by-field
     // (WhoopRepository.mergeDaily), then computed rows resolve through durable input provenance so the
-    // card-level badge names the sensor/import providers rather than where NOOP ran the math.
+    // card-level badge names the sensor/import providers rather than where MOVA ran the math.
     var providerByMetric by remember { mutableStateOf<Map<String, ScoreInputProvider>>(emptyMap()) }
     LaunchedEffect(days, selectedDayKey, viewModel.activeStrapId) {
         val resolved = mutableMapOf<String, ScoreInputProvider>()
@@ -1022,7 +1022,7 @@ fun TodayScreen(
                 hr = todayHr,
                 maxHR = effMaxHR,
                 restingHR = restingHr,
-                method = NoopPrefs.effortMethod(context),
+                method = MovaPrefs.effortMethod(context),
                 sex = profileStore.sex,
             )
         } else {
@@ -1046,7 +1046,7 @@ fun TodayScreen(
         // Thread the persisted "Recalibrate HRV baseline" epoch (0 = none) so N folds the SAME
         // epoch-aware history the recovery engine folds — otherwise a post-recalibration user's pre-epoch
         // nights inflate the count past the seed gate and the score side wrongly reads NeedsStrap (Bug B).
-        val hrvEpoch = NoopPrefs.of(context).getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble()
+        val hrvEpoch = MovaPrefs.of(context).getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble()
         recoveryCalibrationNights(days, displayMetric?.recovery != null, hrvEpoch)
     } else {
         null
@@ -1094,7 +1094,7 @@ fun TodayScreen(
     }
     // PER-FIELD SpO₂ / skin-temp carries, the twin of lastVitalsDay for the two fields its predicate does
     // NOT check. The on-device engine writes spo2Pct = null (only raw spo2Red/spo2Ir), so every computed
-    // "-noop" row lacks a percentage; only imported rows carry one. A whole-row carry (lastScoredRecoveryDay
+    // "-mova" row lacks a percentage; only imported rows carry one. A whole-row carry (lastScoredRecoveryDay
     // or lastVitalsDay) therefore lands on a row with null spo2Pct/skinTempDevC and the Blood Oxygen /
     // Skin Temp cards read "No Data" even though an imported row holds a real reading. Resolving the two
     // fields independently (last strictly-prior row with the field non-null) mirrors iOS
@@ -1265,7 +1265,7 @@ fun TodayScreen(
             recentWorkouts = viewModel.repo.fillWorkoutHrFromStrap(
                 recentUnion,
                 strapDeviceId = viewModel.deviceId,
-                effortMethod = NoopPrefs.effortMethod(context),
+                effortMethod = MovaPrefs.effortMethod(context),
             ),
             whoopDays = days.size,
             whoopWorkouts = whoopWorkouts.size,
@@ -1380,7 +1380,7 @@ fun TodayScreen(
         // #486: header + wordmark + Arrange fold into ONE compact top cluster. Previously the decorative
         // "N O O P" wordmark and the pinned "Arrange" affordance were each their own full-width list item,
         // so the scaffold's 12dp rowSpacing left two near-empty sky bands stacked under the header ("empty
-        // space below NOOP"). Grouping them here removes those section gaps: the wordmark hangs 2dp under
+        // space below MOVA"). Grouping them here removes those section gaps: the wordmark hangs 2dp under
         // the title, and Arrange rides the SAME row as the wordmark (wordmark dead-centre, Arrange trailing)
         // instead of claiming its own band.
         Column(
@@ -1464,7 +1464,7 @@ fun TodayScreen(
             scanHint?.let { hint ->
                 Text(
                     hint,
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textSecondary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
@@ -1546,7 +1546,7 @@ fun TodayScreen(
                         scoreState,
                         restartCause = ScoreState.calibrationRestartCause(
                             ScoreState.recalibrationDay(
-                                NoopPrefs.of(context).getLong(Baselines.hrvBaselineEpochKey, 0L),
+                                MovaPrefs.of(context).getLong(Baselines.hrvBaselineEpochKey, 0L),
                             ),
                         )?.localized(),
                     )
@@ -1702,7 +1702,7 @@ fun TodayScreen(
                                     )
                                     Text(
                                         uiString(R.string.l10n_today_screen_no_cardio_load_yet_effort_builds_e952006c),
-                                        style = NoopType.footnote,
+                                        style = MovaType.footnote,
                                         color = Palette.textTertiary,
                                     )
                                 }
@@ -2110,7 +2110,7 @@ private fun WorkoutInProgressCard(
 
     // liquidPress on the whole tappable "return to workout" card (same interactionSource on clickable + press).
     val interaction = remember { MutableInteractionSource() }
-    NoopCard(
+    MovaCard(
         tint = Palette.metricRose,
         // Combine into ONE actionable element so TalkBack reads "Workout in progress, $sport, $elapsed,
         // Return to workout" as a single Button, not five stops; the decorative dot is omitted by clearing
@@ -2135,7 +2135,7 @@ private fun WorkoutInProgressCard(
                 Spacer(Modifier.width(Metrics.space8))
                 Text(
                     uiString(R.string.l10n_today_screen_workout_in_progress_af2322c9),
-                    style = NoopType.overline,
+                    style = MovaType.overline,
                     color = Palette.metricRose,
                 )
                 // A frozen clock alone is ambiguous with a STALLED one, so say which it is. Reuses the
@@ -2144,17 +2144,17 @@ private fun WorkoutInProgressCard(
                     Spacer(Modifier.width(Metrics.space8))
                     Text(
                         uiString(R.string.workout_action_paused),
-                        style = NoopType.overline,
+                        style = MovaType.overline,
                         color = Palette.textSecondary,
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                Text(elapsed, style = NoopType.number(15f), color = Palette.textPrimary)
+                Text(elapsed, style = MovaType.number(15f), color = Palette.textPrimary)
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     sportLabel,
-                    style = NoopType.headline,
+                    style = MovaType.headline,
                     color = Palette.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -2170,7 +2170,7 @@ private fun WorkoutInProgressCard(
                         containerColor = Palette.accent, contentColor = Palette.surfaceBase,
                     ),
                 ) {
-                    Text(uiString(R.string.l10n_today_screen_return_to_workout_30dc5509), style = NoopType.captionNumber)
+                    Text(uiString(R.string.l10n_today_screen_return_to_workout_30dc5509), style = MovaType.captionNumber)
                     Spacer(Modifier.width(Metrics.space6))
                     Icon(
                         Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -2219,7 +2219,7 @@ private fun LiveSessionEntryCard(onOpen: () -> Unit) {
     // liquidPress on the whole tappable card (same interactionSource on clickable + press), matching the
     // workout-in-progress card above. Merged semantics so TalkBack reads one Button, not four stops.
     val interaction = remember { MutableInteractionSource() }
-    NoopCard(
+    MovaCard(
         tint = teal,
         modifier = Modifier
             .liquidPress(interaction)
@@ -2244,13 +2244,13 @@ private fun LiveSessionEntryCard(onOpen: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Metrics.space8),
                 ) {
-                    Text(title, style = NoopType.headline, color = Palette.textPrimary)
+                    Text(title, style = MovaType.headline, color = Palette.textPrimary)
                     StatePill(uiString(R.string.today_beta), tone = StrandTone.Accent, showsDot = false)
                 }
-                Text(detail, style = NoopType.footnote, color = Palette.textTertiary)
+                Text(detail, style = MovaType.footnote, color = Palette.textTertiary)
             }
             if (running) {
-                Text(elapsed, style = NoopType.number(15f), color = Palette.textPrimary)
+                Text(elapsed, style = MovaType.number(15f), color = Palette.textPrimary)
             }
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -2433,13 +2433,13 @@ private fun ScoreInfoButton(
 }
 
 /**
- * One-time "New here?" card pointing first-run users at the scoring guide. A NoopCard in the Today
+ * One-time "New here?" card pointing first-run users at the scoring guide. A MovaCard in the Today
  * flow, never a dialog, with a primary "See how it works" action and a ✕ dismiss; both set the
  * seen-flag at the call site so the card never returns. Copy verbatim from the approved source.
  */
 @Composable
 private fun ScoringGuideIntroCard(onOpen: () -> Unit, onDismiss: () -> Unit) {
-    NoopCard {
+    MovaCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -2449,7 +2449,7 @@ private fun ScoringGuideIntroCard(onOpen: () -> Unit, onDismiss: () -> Unit) {
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(Modifier.width(8.dp))
-                Text(uiString(R.string.l10n_today_screen_new_here_b81f2e17), style = NoopType.headline, color = Palette.textPrimary)
+                Text(uiString(R.string.l10n_today_screen_new_here_b81f2e17), style = MovaType.headline, color = Palette.textPrimary)
                 Spacer(Modifier.weight(1f))
                 IconButton(
                     onClick = onDismiss,
@@ -2467,12 +2467,12 @@ private fun ScoringGuideIntroCard(onOpen: () -> Unit, onDismiss: () -> Unit) {
             }
             Text(
                 uiString(R.string.l10n_today_screen_see_how_charge_effort_and_rest_80243197),
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onOpen) {
-                    Text(uiString(R.string.l10n_today_screen_see_how_it_works_f7b38f07), style = NoopType.captionNumber, color = Palette.accent)
+                    Text(uiString(R.string.l10n_today_screen_see_how_it_works_f7b38f07), style = MovaType.captionNumber, color = Palette.accent)
                 }
             }
         }
@@ -2571,8 +2571,8 @@ private fun LiquidTodayHeader(
             Text(
                 dayTitle,
                 // ~28sp Bold rounded, matching iOS `StrandFont.rounded(28)`. A soft shadow so it reads on the
-                // day-of-sky. NoopType.number is the house tabular sans; Bold at 28 is the display day title.
-                style = NoopType.number(28f, weight = FontWeight.Bold)
+                // day-of-sky. MovaType.number is the house tabular sans; Bold at 28 is the display day title.
+                style = MovaType.number(28f, weight = FontWeight.Bold)
                     .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.4f), offset = Offset(0f, 1f), blurRadius = 10f)),
                 color = Color.White,
                 maxLines = 1,
@@ -2580,7 +2580,7 @@ private fun LiquidTodayHeader(
             )
             Text(
                 humanDate,
-                style = NoopType.caption.copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.35f), offset = Offset(0f, 1f), blurRadius = 8f)),
+                style = MovaType.caption.copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.35f), offset = Offset(0f, 1f), blurRadius = 8f)),
                 color = Color.White.copy(alpha = 0.78f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -2609,7 +2609,7 @@ private fun LiquidTodayHeader(
                 pagesBehind = pagesBehindAtConnect,
                 scanning = scanning, onRescan = onRescan,
             )
-            // (a) Profile avatar (the photo set in Settings, or the NOOP loop mark) → Settings. Mirrors iOS.
+            // (a) Profile avatar (the photo set in Settings, or the MOVA loop mark) → Settings. Mirrors iOS.
             Box(
                 modifier = Modifier
                     .size(HeaderClusterControl)
@@ -2743,7 +2743,7 @@ private fun ChipCapsule(
             .padding(horizontal = 10.dp),
     ) {
         Icon(icon, contentDescription = desc, tint = tint, modifier = Modifier.size(14.dp))
-        Text(text, style = NoopType.caption, color = tint)
+        Text(text, style = MovaType.caption, color = tint)
         // #689/#815: the optional secondary line (the backlog figure). Dimmer than the count it follows,
         // because the count is the live thing and this is a fixed sample taken at connect. maxLines = 1
         // with ellipsis so a long localisation cannot push the header cluster off a narrow screen
@@ -2751,7 +2751,7 @@ private fun ChipCapsule(
         if (detail != null) {
             Text(
                 detail,
-                style = NoopType.caption,
+                style = MovaType.caption,
                 color = Palette.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -2818,7 +2818,7 @@ private fun LiquidBatteryRing(batteryPct: Double?, onClick: () -> Unit) {
             }
             Text(
                 uiString(R.string.l10n_today_screen_pct_roundtoint_05ba4549, pct.roundToInt()),
-                style = NoopType.number(9f, weight = FontWeight.Bold),
+                style = MovaType.number(9f, weight = FontWeight.Bold),
                 color = Color.White.copy(alpha = 0.9f),
             )
         } else {
@@ -2832,7 +2832,7 @@ private fun LiquidBatteryRing(batteryPct: Double?, onClick: () -> Unit) {
     }
 }
 
-// MARK: - NOOP wordmark (iOS LiquidWordmark parity — centred, with a tap easter egg)
+// MARK: - MOVA wordmark (iOS LiquidWordmark parity — centred, with a tap easter egg)
 //
 // The subtle "N O O P" wordmark that sits on the sky between the header and the hero. Built as a row of
 // letters (not one tracked string, which adds a trailing gap after the last glyph and pushes the word
@@ -2888,10 +2888,10 @@ private fun LiquidWordmark() {
         horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        "NOOP".forEach { ch ->
+        "MOVA".forEach { ch ->
             Text(
                 ch.toString(),
-                style = NoopType.number(16f, weight = FontWeight.Bold)
+                style = MovaType.number(16f, weight = FontWeight.Bold)
                     .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.25f), offset = Offset(0f, 1f), blurRadius = 6f)),
                 color = Color.White.copy(alpha = 0.5f),
             )
@@ -2944,7 +2944,7 @@ private fun ScoreHeroRow(
     // exists. Mirrors the iOS live-Effort gauge. (#402)
     // #1001: the shared rule, so this ring and the Key Metrics tile / chart badge cannot disagree.
     val strain = StrainScorer.effectiveEffort(live = liveTodayStrain, stored = day?.strain)
-    // Effort honours the 0–100 / WHOOP-0–21 toggle (#313). The stored strain is on NOOP's 0–100 Effort
+    // Effort honours the 0–100 / WHOOP-0–21 toggle (#313). The stored strain is on MOVA's 0–100 Effort
     // axis; render it on the user's selected scale so the arc and centre number match the app's Effort.
     val effortOutOf = if (effortScale == EffortScale.WHOOP) 21.0 else 100.0
     val effortVal = strain?.let { UnitFormatter.effortValue(it, effortScale) } ?: 0.0
@@ -3209,7 +3209,7 @@ private fun HeroRingColumn(
             // from pushing the third column right or being clipped at the screen edge.
             AutoSizeValue(
                 text = domainLabel.uppercase(),
-                style = NoopType.overline,
+                style = MovaType.overline,
                 color = Palette.textSecondary,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -3236,7 +3236,7 @@ private fun HeroRingColumn(
             // component. Two lines at the column's width holds every locale we ship.
             Text(
                 text = caption,
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
                 maxLines = 2,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -3290,7 +3290,7 @@ private fun HeroScoreVessel(
             CountUpText(
                 value = value,
                 format = format,
-                style = NoopType.number(numberSp, weight = FontWeight.Bold)
+                style = MovaType.number(numberSp, weight = FontWeight.Bold)
                     .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
                 color = Color.White,
                 modifier = Modifier.clearAndSetSemantics {},
@@ -3339,7 +3339,7 @@ private fun SynthesisHeroCard(
             // The greeting yields/ellipsises first; the pill keeps its full width (#527).
             Text(
                 greetingWord(),
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -3432,7 +3432,7 @@ private fun SynthesisHeroCard(
         } else {
             // Collapsed: a one-liner with the SYNTHESIS overline, the status headline and a down-chevron.
             val collapsedInteraction = remember { MutableInteractionSource() }
-            NoopCard(
+            MovaCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .liquidPress(collapsedInteraction)
@@ -3445,10 +3445,10 @@ private fun SynthesisHeroCard(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(uiString(R.string.l10n_today_screen_synthesis_876bc749), style = NoopType.overline, color = Palette.textTertiary)
+                        Text(uiString(R.string.l10n_today_screen_synthesis_876bc749), style = MovaType.overline, color = Palette.textTertiary)
                         Text(
                             status,
-                            style = NoopType.headline,
+                            style = MovaType.headline,
                             color = Palette.textPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -3460,7 +3460,7 @@ private fun SynthesisHeroCard(
                         if (recoveryCalibration != null) {
                             Text(
                                 detail,
-                                style = NoopType.caption,
+                                style = MovaType.caption,
                                 color = Palette.textSecondary,
                             )
                         }
@@ -3495,7 +3495,7 @@ private fun ReadinessHeroPill(word: String, level: ReadinessEngine.Level, onTap:
             .semantics { contentDescription = uiString(R.string.l10n_today_screen_readiness_word_749b3330, word) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(word.uppercase(), style = NoopType.overline, color = tone)
+        Text(word.uppercase(), style = MovaType.overline, color = tone)
     }
 }
 
@@ -3515,13 +3515,13 @@ private fun RingEmptyOverlay(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             AutoSizeValue(
                 uiString(R.string.l10n_today_screen_calibrating_37c2c9bd),
-                style = NoopType.headline,
+                style = MovaType.headline,
                 color = Palette.textTertiary,
                 minScale = 0.7f,
             )
             AutoSizeValue(
                 uiString(R.string.l10n_today_screen_calibratingnights_of_baselines_minnightsseed_3b76e55c, calibratingNights, Baselines.minNightsSeed),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textSecondary,
             )
         }
@@ -3535,7 +3535,7 @@ private fun RingNoData(diameter: Dp) {
     Box(modifier = Modifier.size(diameter), contentAlignment = Alignment.Center) {
         Text(
             text = uiString(R.string.today_no_data),
-            style = NoopType.headline,
+            style = MovaType.headline,
             color = Palette.textTertiary,
             modifier = Modifier.width(diameter * 0.78f),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -3558,13 +3558,13 @@ private fun RingNeedsTrackedNight() {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         AutoSizeValue(
             uiString(R.string.l10n_today_screen_calibrating_37c2c9bd),
-            style = NoopType.headline,
+            style = MovaType.headline,
             color = Palette.textTertiary,
             minScale = 0.7f,
         )
         AutoSizeValue(
             uiString(R.string.l10n_today_screen_needs_a_tracked_night_ccfd532a),
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = Palette.textSecondary,
         )
     }
@@ -3635,9 +3635,9 @@ private fun HeroMetricRows(
     // Gated on something actually being blank, so a night that recovered its vitals stays quiet.
     val hrOnlyNight = showsHrOnlyNote(day, vitalsDay, carriedFromVitals, hrv, rhr)
     // iOS `recoveryVitalsSection`: a frosted card with a "RECOVERY VITALS" header + a "last night · <date>"
-    // on the right, then three `vitalRow`s (26dp mini LIQUID VESSEL + label + value). NoopCard supplies the
+    // on the right, then three `vitalRow`s (26dp mini LIQUID VESSEL + label + value). MovaCard supplies the
     // same neutral surfaceRaised + hairline as iOS's frosted card. Inner spacing 12, matching iOS.
-    NoopCard(padding = Metrics.space16) {
+    MovaCard(padding = Metrics.space16) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(Metrics.space12),
@@ -3647,7 +3647,7 @@ private fun HeroMetricRows(
                 // iOS `lastNightLine` — today's own "Last night · <date>" unless the shown vitals are a carry.
                 Text(
                     if (carriedFromVitals) carriedCaption(vitalsDay!!.day).localized() else heroVitalsLastNightLine(),
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textTertiary,
                 )
             }
@@ -3678,7 +3678,7 @@ private fun HeroMetricRows(
             if (hrOnlyNight) {
                 Text(
                     uiString(R.string.l10n_today_screen_this_night_was_staged_from_heart_rate_4d0f1f9b),
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textTertiary,
                 )
             }
@@ -3726,10 +3726,10 @@ private fun HeroVitalRow(
             animated = false,
             modifier = Modifier.size(26.dp),
         )
-        Text(label, style = NoopType.subhead, color = Palette.textSecondary, modifier = Modifier.weight(1f))
+        Text(label, style = MovaType.subhead, color = Palette.textSecondary, modifier = Modifier.weight(1f))
         Text(
             displayValue,
-            style = NoopType.number(15f),
+            style = MovaType.number(15f),
             color = if (hasValue) Palette.textPrimary else Palette.textTertiary,
         )
         // Only when the row actually goes somewhere. `dashboardCardDestination` states the rule this
@@ -3782,7 +3782,7 @@ private fun TodayEditAction(
             Spacer(Modifier.width(Metrics.space4))
             Text(
                 uiString(R.string.l10n_today_screen_edit_5301648d).uppercase(Locale.getDefault()),
-                style = NoopType.overline.copy(letterSpacing = 0.4.sp),
+                style = MovaType.overline.copy(letterSpacing = 0.4.sp),
                 color = Palette.accent,
             )
         }
@@ -3899,12 +3899,12 @@ private fun HostedCardsSection(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    // Clipped BEFORE the click. `NoopCard` clips itself, but the ripple draws on this
+                    // Clipped BEFORE the click. `MovaCard` clips itself, but the ripple draws on this
                     // wrapper, so without matching the shape here it would wash square corners over a
                     // rounded card. `Metrics.cardRadius` is the right figure: the 26dp liquid-hero surface
                     // `ChartCard` can wear is hero-only, and none of these opt into it.
                     //
-                    // This used to read "because every hosted card renders through NoopCard", and that was
+                    // This used to read "because every hosted card renders through MovaCard", and that was
                     // the bug (#2109). Six of them open with a bare section header instead, and the clip
                     // was cutting its first glyph. The shape is asked for per card now.
                     .clip(
@@ -4061,7 +4061,7 @@ private fun YourCardsSection(
                         fahrenheit = fahrenheit,
                         // #1846: the user's lead-with choice. Read at the call site, not defaulted inside —
                         // a defaulted parameter no caller passes is a setting that silently does nothing.
-                        skinTempPreferred = com.noop.ui.UnitPrefs.skinTempPreferred(LocalContext.current),
+                        skinTempPreferred = com.mova.ui.UnitPrefs.skinTempPreferred(LocalContext.current),
                         stress = stress,
                         fitnessAge = fitnessAge,
                         vo2max = vo2max,
@@ -4289,8 +4289,8 @@ private fun dashboardCardValue(
     hydrationGoalMl: Int,
     spo2CandidateByDay: Map<String, Double> = emptyMap(),
     fahrenheit: Boolean = false,
-    skinTempPreferred: com.noop.analytics.SkinTempDisplay.Kind =
-        com.noop.analytics.SkinTempDisplay.Kind.ABSOLUTE,
+    skinTempPreferred: com.mova.analytics.SkinTempDisplay.Kind =
+        com.mova.analytics.SkinTempDisplay.Kind.ABSOLUTE,
 ): String {
     fun withUnit(s: String): String =
         if (s == NO_DATA) NO_DATA else if (card.unit.isEmpty()) s else "$s ${card.unit}"
@@ -4339,7 +4339,7 @@ private fun dashboardCardValue(
                 // today's own reading FIRST: `vd` is `carriedDay ?: day`, so a live carry hid a temperature
                 // measured today, which `todaysOwnReadingWinsOverEitherCarry` has asserted all along.
                 resolveSkinTempReading(day, carriedDay, skinTempDay, skinTempPreferred)
-                    ?.let { com.noop.analytics.SkinTempDisplay.formatReading(it, fahrenheit = fahrenheit) }
+                    ?.let { com.mova.analytics.SkinTempDisplay.formatReading(it, fahrenheit = fahrenheit) }
                     ?: NO_DATA
             }
         DashboardCard.SLEEP -> sleepValue(vd)
@@ -4443,14 +4443,14 @@ private fun DashboardCardRow(
             // iOS: overline 11 / +1.0 tracking, textPrimary.
             Text(
                 uiString(card.titleRes).uppercase(),
-                style = NoopType.overline.copy(fontSize = 11.sp, letterSpacing = 1.0.sp),
+                style = MovaType.overline.copy(fontSize = 11.sp, letterSpacing = 1.0.sp),
                 color = Palette.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 subtitleOverride ?: uiString(card.subtitleRes),
-                style = NoopType.caption,
+                style = MovaType.caption,
                 color = Palette.textTertiary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -4459,7 +4459,7 @@ private fun DashboardCardRow(
         // iOS value = number(17), textPrimary.
         Text(
             displayValue,
-            style = NoopType.number(17f),
+            style = MovaType.number(17f),
             color = if (hasValue) Palette.textPrimary else Palette.textTertiary,
             maxLines = 1,
         )
@@ -4474,7 +4474,7 @@ private fun DashboardCardRow(
 }
 
 /** #1491: the blank-Steps-tile line for a strap that ESTIMATES steps, or null when the prompt does not
- *  apply. A WHOOP 4.0 sends no step count, so NOOP fits an estimate from motion against a phone-counted
+ *  apply. A WHOOP 4.0 sends no step count, so MOVA fits an estimate from motion against a phone-counted
  *  reference and withholds it until it has one — and until #1491 the tile just went blank, with no
  *  explanation and no route to the sheet where a coefficient can be set by hand.
  *
@@ -4489,8 +4489,8 @@ private fun DashboardCardRow(
  *  countdown that would never advance. */
 @Composable
 private fun stepsCalibrationPrompt(context: Context, profileStore: ProfileStore): String? {
-    val model = context.getSharedPreferences(NoopPrefs.NAME, Context.MODE_PRIVATE)
-        .getString("noop.selectedWhoopModel", null) ?: return null
+    val model = context.getSharedPreferences(MovaPrefs.NAME, Context.MODE_PRIVATE)
+        .getString("mova.selectedWhoopModel", null) ?: return null
     if (model != WhoopModel.WHOOP4.name) return null
     // Already calibrated? Then a blank day is just a quiet one — the estimate exists, this day simply did
     // not move enough to earn a number, and there is nothing for the user to go and do. Saying otherwise
@@ -4609,14 +4609,14 @@ internal fun <T> EditableVisibilityRows(
             .heightIn(max = Metrics.editorListMaxHeight)
             .verticalScroll(rememberScrollState()),
     ) {
-        Text(stringResource(R.string.today_customize_shown), style = NoopType.overline, color = Palette.textTertiary)
+        Text(stringResource(R.string.today_customize_shown), style = MovaType.overline, color = Palette.textTertiary)
         shown.forEachIndexed { index, item ->
             val title = itemTitle(item)
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = Metrics.space6),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(title, style = NoopType.body, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+                Text(title, style = MovaType.body, color = Palette.textPrimary, modifier = Modifier.weight(1f))
                 IconButton(
                     onClick = {
                         if (index > 0) shown.add(index - 1, shown.removeAt(index))
@@ -4666,11 +4666,11 @@ internal fun <T> EditableVisibilityRows(
         }
 
         Spacer(Modifier.height(Metrics.space16))
-        Text(stringResource(R.string.today_customize_hidden), style = NoopType.overline, color = Palette.textTertiary)
+        Text(stringResource(R.string.today_customize_hidden), style = MovaType.overline, color = Palette.textTertiary)
         if (hidden.isEmpty()) {
             Text(
                 stringResource(R.string.today_customize_nothing_hidden),
-                style = NoopType.body,
+                style = MovaType.body,
                 color = Palette.textTertiary,
                 modifier = Modifier.padding(vertical = Metrics.space12),
             )
@@ -4682,7 +4682,7 @@ internal fun <T> EditableVisibilityRows(
             buckets.keys.toList().forEachIndexed { gi, groupName ->
                 Text(
                     groupName,
-                    style = NoopType.overline,
+                    style = MovaType.overline,
                     color = Palette.textTertiary,
                     modifier = Modifier.padding(top = if (gi == 0) Metrics.space4 else Metrics.space12),
                 )
@@ -4693,7 +4693,7 @@ internal fun <T> EditableVisibilityRows(
                         modifier = Modifier.fillMaxWidth().padding(vertical = Metrics.space6),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(title, style = NoopType.body, color = Palette.textTertiary, modifier = Modifier.weight(1f))
+                        Text(title, style = MovaType.body, color = Palette.textTertiary, modifier = Modifier.weight(1f))
                         IconButton(
                             onClick = { hidden.remove(item); shown.add(item) },
                             modifier = Modifier.size(Metrics.iconButton),
@@ -4718,7 +4718,7 @@ internal fun <T> EditableVisibilityRows(
                     modifier = Modifier.fillMaxWidth().padding(vertical = Metrics.space6),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(title, style = NoopType.body, color = Palette.textTertiary, modifier = Modifier.weight(1f))
+                    Text(title, style = MovaType.body, color = Palette.textTertiary, modifier = Modifier.weight(1f))
                     IconButton(
                         onClick = { shown.add(hidden.removeAt(index)) },
                         modifier = Modifier.size(Metrics.iconButton),
@@ -4769,10 +4769,10 @@ private fun DashboardCardsEditorDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(uiString(R.string.l10n_today_screen_my_dashboard_a7a19e72), style = NoopType.title2, color = Palette.textPrimary)
+                    Text(uiString(R.string.l10n_today_screen_my_dashboard_a7a19e72), style = MovaType.title2, color = Palette.textPrimary)
                     Text(
                         uiString(R.string.today_dashboard_editor_description),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textSecondary,
                     )
                 }
@@ -4792,7 +4792,7 @@ private fun DashboardCardsEditorDialog(
                             hidden.addAll(DashboardCard.canonicalOrder.filter { it !in shown })
                         },
                         colors = ButtonDefaults.textButtonColors(contentColor = Palette.textSecondary),
-                    ) { Text(uiString(R.string.l10n_today_screen_reset_44c57abd), style = NoopType.body) }
+                    ) { Text(uiString(R.string.l10n_today_screen_reset_44c57abd), style = MovaType.body) }
                     Spacer(Modifier.weight(1f))
                     Button(
                         onClick = { onSave(shown.toList()) },
@@ -4801,7 +4801,7 @@ private fun DashboardCardsEditorDialog(
                             containerColor = Palette.accent,
                             contentColor = Palette.surfaceBase,
                         ),
-                    ) { Text(uiString(R.string.l10n_today_screen_done_e9b450d1), style = NoopType.captionNumber) }
+                    ) { Text(uiString(R.string.l10n_today_screen_done_e9b450d1), style = MovaType.captionNumber) }
                 }
             }
         }
@@ -4834,10 +4834,10 @@ private fun HostedCardsEditorDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.today_hosted_editor_title), style = NoopType.title2, color = Palette.textPrimary)
+                    Text(stringResource(R.string.today_hosted_editor_title), style = MovaType.title2, color = Palette.textPrimary)
                     Text(
                         stringResource(R.string.today_hosted_editor_desc),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textSecondary,
                     )
                 }
@@ -4864,7 +4864,7 @@ private fun HostedCardsEditorDialog(
                             hidden.addAll(HostedCard.canonicalOrder.filter { it !in shown })
                         },
                         colors = ButtonDefaults.textButtonColors(contentColor = Palette.textSecondary),
-                    ) { Text(uiString(R.string.l10n_today_screen_reset_44c57abd), style = NoopType.body) }
+                    ) { Text(uiString(R.string.l10n_today_screen_reset_44c57abd), style = MovaType.body) }
                     Spacer(Modifier.weight(1f))
                     Button(
                         onClick = { onSave(shown.toList()) },
@@ -4872,7 +4872,7 @@ private fun HostedCardsEditorDialog(
                             containerColor = Palette.accent,
                             contentColor = Palette.surfaceBase,
                         ),
-                    ) { Text(uiString(R.string.l10n_today_screen_done_e9b450d1), style = NoopType.captionNumber) }
+                    ) { Text(uiString(R.string.l10n_today_screen_done_e9b450d1), style = MovaType.captionNumber) }
                 }
             }
         }
@@ -5088,10 +5088,10 @@ private fun TodayLayoutEditorDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.today_customize_title), style = NoopType.title2, color = Palette.textPrimary)
+                    Text(stringResource(R.string.today_customize_title), style = MovaType.title2, color = Palette.textPrimary)
                     Text(
                         stringResource(R.string.today_customize_description),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textSecondary,
                     )
                 }
@@ -5110,7 +5110,7 @@ private fun TodayLayoutEditorDialog(
                 ) {
                     Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(Metrics.iconSmall))
                     Spacer(Modifier.width(Metrics.space6))
-                    Text(stringResource(R.string.today_customize_edit_added_cards), style = NoopType.body)
+                    Text(stringResource(R.string.today_customize_edit_added_cards), style = MovaType.body)
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -5121,7 +5121,7 @@ private fun TodayLayoutEditorDialog(
                             hidden.clear()
                         },
                         colors = ButtonDefaults.textButtonColors(contentColor = Palette.textSecondary),
-                    ) { Text(uiString(R.string.l10n_today_screen_reset_44c57abd), style = NoopType.body) }
+                    ) { Text(uiString(R.string.l10n_today_screen_reset_44c57abd), style = MovaType.body) }
                     Spacer(Modifier.weight(1f))
                     Button(
                         onClick = { onSave(shown.toList() + hidden.toList(), hidden.toList()) },
@@ -5130,7 +5130,7 @@ private fun TodayLayoutEditorDialog(
                             containerColor = Palette.accent,
                             contentColor = Palette.surfaceBase,
                         ),
-                    ) { Text(uiString(R.string.l10n_today_screen_done_e9b450d1), style = NoopType.captionNumber) }
+                    ) { Text(uiString(R.string.l10n_today_screen_done_e9b450d1), style = MovaType.captionNumber) }
                 }
             }
         }
@@ -5174,7 +5174,7 @@ internal fun ChargeBreakdownSheet(
             ) {
                 Text(
                     uiString(R.string.l10n_today_screen_what_shaped_your_charge_9f53a2b3),
-                    style = NoopType.headline,
+                    style = MovaType.headline,
                     color = Palette.textPrimary,
                     modifier = Modifier.weight(1f),
                 )
@@ -5223,12 +5223,12 @@ internal fun ChargeBreakdownSheet(
                         ) {
                             Text(
                                 uiString(R.string.l10n_today_screen_see_the_charge_trend_9dcbcff7),
-                                style = NoopType.subhead,
+                                style = MovaType.subhead,
                                 color = Palette.textPrimary,
                             )
                             Text(
                                 uiString(R.string.l10n_today_screen_every_day_s_score_over_time_a00ea7c7),
-                                style = NoopType.caption,
+                                style = MovaType.caption,
                                 color = Palette.textTertiary,
                             )
                         }
@@ -5272,12 +5272,12 @@ internal fun ChargeBreakdownSheet(
                     ) {
                         Text(
                             uiString(R.string.l10n_today_screen_how_charge_is_calculated_142d5e8e),
-                            style = NoopType.subhead,
+                            style = MovaType.subhead,
                             color = Palette.textPrimary,
                         )
                         Text(
                             uiString(R.string.l10n_today_screen_the_method_behind_the_score_not_5bc68508),
-                            style = NoopType.caption,
+                            style = MovaType.caption,
                             color = Palette.textTertiary,
                         )
                     }
@@ -5330,12 +5330,12 @@ private fun RecoveryDriversSection(
             }
             ChargeConfidencePill(tier)
         }
-        NoopCard {
+        MovaCard {
             Column(verticalArrangement = Arrangement.spacedBy(Metrics.space16)) {
                 drivers.forEach { DriverRow(it) }
                 Text(
                     uiString(R.string.today_charge_driver_guidance),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -5431,15 +5431,15 @@ private fun DriverRow(driver: ChargeDriver) {
                     modifier = Modifier.size(14.dp),
                 )
             }
-            Text(uiString(R.string.l10n_today_screen_signed_pts_5ea85678, signed), style = NoopType.captionNumber, color = tone)
+            Text(uiString(R.string.l10n_today_screen_signed_pts_5ea85678, signed), style = MovaType.captionNumber, color = tone)
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(label, style = NoopType.headline, color = Palette.textPrimary)
-            Text(verdict, style = NoopType.footnote, color = Palette.textSecondary)
+            Text(label, style = MovaType.headline, color = Palette.textPrimary)
+            Text(verdict, style = MovaType.footnote, color = Palette.textSecondary)
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(valueText, style = NoopType.captionNumber, color = Palette.textPrimary)
-            Text(baselineText, style = NoopType.footnote, color = Palette.textTertiary)
+            Text(valueText, style = MovaType.captionNumber, color = Palette.textPrimary)
+            Text(baselineText, style = MovaType.footnote, color = Palette.textTertiary)
         }
     }
 }
@@ -5468,7 +5468,7 @@ private fun RecoveryContributorsSection(day: DailyMetric?, carriedDay: DailyMetr
     val overline = carriedDay?.let { uiString(R.string.today_recovery_carried, carriedCaption(it.day).localized()) }
         ?: uiString(R.string.l10n_today_screen_recovery_ea924f72)
     SectionHeader(uiString(R.string.today_contributors), overline = overline, trailing = uiString(R.string.today_what_drove_charge))
-    NoopCard {
+    MovaCard {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space16)) {
             // HRV, higher is better; map a typical 20–120 ms span. Teal (its biometric hue; iOS metricCyan).
             ContributorBar(
@@ -5502,7 +5502,7 @@ private fun RecoveryContributorsSection(day: DailyMetric?, carriedDay: DailyMetr
             Text(
                 uiString(R.string.l10n_today_screen_baselines_learned_on_device_over_14_359f6812) +
                     " signal against a typical adult range, not medical advice.",
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
         }
@@ -5521,7 +5521,7 @@ private fun ContributorBar(label: String, readout: String, fraction: Double?, co
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.space6)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Overline(label, modifier = Modifier.weight(1f))
-            Text(displayReadout, style = NoopType.captionNumber, color = Palette.textPrimary)
+            Text(displayReadout, style = MovaType.captionNumber, color = Palette.textPrimary)
         }
         LiquidTube(
             frac = fillFrac,
@@ -5601,7 +5601,7 @@ private fun ScoreStateNote(state: ScoreState, restartCause: String? = null) {
     val title = scoreStateTitle(state)
     val detail = scoreStateDetail(state)
     val noteA11y = uiString(R.string.l10n_today_screen_state_title_state_detail_f5380609, title, detail)
-    NoopCard {
+    MovaCard {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -5618,13 +5618,13 @@ private fun ScoreStateNote(state: ScoreState, restartCause: String? = null) {
                     .size(Metrics.iconSmall),
             )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = NoopType.headline, color = Palette.textPrimary)
-                Text(detail, style = NoopType.subhead, color = Palette.textSecondary)
+                Text(title, style = MovaType.headline, color = Palette.textPrimary)
+                Text(detail, style = MovaType.subhead, color = Palette.textSecondary)
                 // #731: when the countdown restarted because the user tapped "Recalibrate
                 // baseline", say so - otherwise the natural response to a fresh countdown is to
                 // tap it again, resetting it once more. null (no line) if never recalibrated.
                 restartCause?.let {
-                    Text(it, style = NoopType.footnote, color = Palette.textTertiary)
+                    Text(it, style = MovaType.footnote, color = Palette.textTertiary)
                 }
             }
         }
@@ -5641,7 +5641,7 @@ private fun ChargeLegacyRrGapNote() {
     // Resolved before the Row: `semantics { }` is not a composable scope, so uiString cannot be called
     // inside it, and reading them once keeps the card and its a11y label on one string.
     val noteA11y = uiString(R.string.l10n_today_screen_state_title_state_detail_f5380609, title, detail)
-    NoopCard {
+    MovaCard {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -5658,8 +5658,8 @@ private fun ChargeLegacyRrGapNote() {
                     .size(Metrics.iconSmall),
             )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = NoopType.headline, color = Palette.textPrimary)
-                Text(detail, style = NoopType.subhead, color = Palette.textSecondary)
+                Text(title, style = MovaType.headline, color = Palette.textPrimary)
+                Text(detail, style = MovaType.subhead, color = Palette.textSecondary)
             }
         }
     }
@@ -5737,7 +5737,7 @@ private fun RecordingStatusChip(state: RecordingState, onConnect: () -> Unit) {
         )
         Text(
             detail,
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = Palette.textTertiary,
             modifier = Modifier.weight(1f),
             maxLines = 2,
@@ -5756,7 +5756,7 @@ private fun RecordingStatusChip(state: RecordingState, onConnect: () -> Unit) {
 /**
  * The skin-temp reading a Today surface should LEAD with (#1844): the first of today / the recovery carry
  * / the per-field carry that holds EITHER number, resolved to absolute-or-deviation by
- * [com.noop.analytics.SkinTempDisplay.leadReading].
+ * [com.mova.analytics.SkinTempDisplay.leadReading].
  *
  * Both numbers are read off the SAME row, so an absolute is never paired with another night's deviation.
  * Replaces `resolveSkinTempDevC`, which had no caller left once both Today surfaces moved onto
@@ -5766,11 +5766,11 @@ internal fun resolveSkinTempReading(
     d: DailyMetric?,
     carriedDay: DailyMetric?,
     skinTempCarryDay: DailyMetric?,
-    prefer: com.noop.analytics.SkinTempDisplay.Kind = com.noop.analytics.SkinTempDisplay.Kind.ABSOLUTE,
-): com.noop.analytics.SkinTempDisplay.Reading? =
+    prefer: com.mova.analytics.SkinTempDisplay.Kind = com.mova.analytics.SkinTempDisplay.Kind.ABSOLUTE,
+): com.mova.analytics.SkinTempDisplay.Reading? =
     listOfNotNull(d, carriedDay, skinTempCarryDay)
         .firstOrNull { it.skinTempC != null || it.skinTempDevC != null }
-        ?.let { com.noop.analytics.SkinTempDisplay.leadReading(it.skinTempC, it.skinTempDevC, prefer) }
+        ?.let { com.mova.analytics.SkinTempDisplay.leadReading(it.skinTempC, it.skinTempDevC, prefer) }
 
 /**
  * The full 14-day metric grid, mirroring the macOS LazyVGrid order:
@@ -5798,7 +5798,7 @@ private fun MetricGrid(
     // outside the window and the line cannot — but neither can now show data the other has no access to,
     // which is what made this tile render a number above a blank panel.
     spo2CandidateByDay: Map<String, Double> = emptyMap(),
-    // PER-FIELD skin-temp carry (ryanbr review, PR #1589): same reason as spo2CarryDay/respCarryDay —
+    // PER-FIELD skin-temp carry (legacy review, PR #1589): same reason as spo2CarryDay/respCarryDay —
     // carriedDay (lastScoredRecoveryDay) is a whole-row carry that lands on rows with null
     // skinTempDevC, so the Key Metrics tile falls through to the last row that actually has a
     // reading. Mirrors the "Your Cards" DashboardCard.SKIN_TEMP path's skinTempDay fallback and iOS
@@ -5815,7 +5815,7 @@ private fun MetricGrid(
     importedStepsForDay: Int? = null,
     estimatedStepsForDay: Int? = null,
     // #616: the selected day's calorie value resolved imported-first (imported Apple/Health-Connect
-    // activeKcal ?: NOOP's on-device estimate), so the Calories tile matches the card + detail instead of
+    // activeKcal ?: MOVA's on-device estimate), so the Calories tile matches the card + detail instead of
     // reading the on-device estimate alone (which left it NO_DATA / inconsistent). Mirrors the steps params.
     caloriesForDay: Double? = null,
     // #616: the Calories tile's imported-first 14-day trend (see caloriesSpark above) — threaded like
@@ -5890,7 +5890,7 @@ private fun MetricGrid(
             // #1001: the resolved Effort, falling back to the stored column only when the caller passes
             // none (previews/tests). Reading `d.strain` here is what left this tile behind the hero ring.
             value = (effortForDay ?: d?.strain)?.let { UnitFormatter.effortDisplay(it, effortScale) } ?: NO_DATA,
-            // #492: Strain/Effort is a load index (0–21 WHOOP / 0–100 NOOP), NOT a percentage — the "%"
+            // #492: Strain/Effort is a load index (0–21 WHOOP / 0–100 MOVA), NOT a percentage — the "%"
             // was wrong (esp. on the 0–21 scale). Recovery/Rest ARE 0–100 % and keep it. iOS shows the
             // strain axis as an "of 21"/"of 100" caption with no % (TodayView effort tile); match that.
             unit = "",
@@ -6006,7 +6006,7 @@ private fun MetricGrid(
         },
         KeyMetric.CALORIES to run {
             // #616: the per-day resolved calorie value (caloriesForDay = imported Apple/Health-Connect
-            // first, else NOOP's on-device estimate) — one number across tile, card and detail.
+            // first, else MOVA's on-device estimate) — one number across tile, card and detail.
             val kcal = caloriesForDay
             KeyTileData(
                 label = uiString(R.string.l10n_today_screen_calories_3e62ecfe),
@@ -6025,14 +6025,14 @@ private fun MetricGrid(
             // "+0.1 Δ°C" identically on both surfaces (#622: bimodal absolute-vs-deviation field).
             val reading = resolveSkinTempReading(
                 d, carriedDay, skinTempCarryDay,
-                com.noop.ui.UnitPrefs.skinTempPreferred(LocalContext.current),
+                com.mova.ui.UnitPrefs.skinTempPreferred(LocalContext.current),
             )
             val fahrenheit = UnitPrefs.temperature(LocalContext.current) == TemperatureUnit.FAHRENHEIT
             KeyTileData(
                 label = uiString(R.string.today_card_skin_temp),
                 // The value carries its own "°C"/"Δ°F" (SkinTempDisplay.format), so unit stays empty —
                 // same as the DashboardCard.SKIN_TEMP card and the classic TodayView Skin Temp tile.
-                value = reading?.let { com.noop.analytics.SkinTempDisplay.formatReading(it, fahrenheit = fahrenheit) } ?: NO_DATA,
+                value = reading?.let { com.mova.analytics.SkinTempDisplay.formatReading(it, fahrenheit = fahrenheit) } ?: NO_DATA,
                 unit = "",
                 tint = Palette.metricAmber,
                 frac = null,
@@ -6106,7 +6106,7 @@ private fun MetricGrid(
                 Text(
                     if (metricsExpanded) uiString(R.string.today_show_fewer_metrics)
                     else uiString(R.string.today_show_all_metrics, hidden),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                 )
                 Spacer(Modifier.width(4.dp))
                 Icon(
@@ -6219,7 +6219,7 @@ private fun LiquidKeyTile(
             )
             Text(
                 data.label.uppercase(),
-                style = NoopType.overline.copy(fontSize = 9.sp, letterSpacing = 1.2.sp),
+                style = MovaType.overline.copy(fontSize = 9.sp, letterSpacing = 1.2.sp),
                 color = Palette.textTertiary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -6229,14 +6229,14 @@ private fun LiquidKeyTile(
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 displayValue,
-                style = NoopType.number(17f),
+                style = MovaType.number(17f),
                 color = if (hasValue) Palette.textPrimary else Palette.textTertiary,
                 maxLines = 1,
             )
             if (data.unit.isNotEmpty() && hasValue) {
                 Text(
                     uiString(R.string.l10n_today_screen_data_unit_c768ef8c, data.unit),
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textPrimary,
                     maxLines = 1,
                 )
@@ -6249,7 +6249,7 @@ private fun LiquidKeyTile(
         data.caption?.let { cap ->
             Text(
                 cap,
-                style = NoopType.caption,
+                style = MovaType.caption,
                 color = Palette.textTertiary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -6298,7 +6298,7 @@ private fun LiquidKeyTile(
 // Deduped here (not per-consumer) with the Workouts screen's #687 semantics: a live strap recording
 // and its thin Health Connect import collapse to the richer row, so neither the feed shows a
 // duplicate card nor the HR trend a doubled sport glyph. dropDetectedShadows/filterDismissed are
-// deliberately absent: `detected` rows live under `<deviceId>-noop`, which this union never queries.
+// deliberately absent: `detected` rows live under `<deviceId>-mova`, which this union never queries.
 private suspend fun WhoopRepository.workoutsAllSources(
     activeDeviceId: String,
     from: Long,
@@ -6461,7 +6461,7 @@ private fun HeartRateTrendCard(
     // or steps back to Today, and the message says which window came up empty.
     if (winBuckets.size < 2) {
         SectionHeader(uiString(R.string.today_section_heart_rate), overline = selectedLabel)
-        NoopCard {
+        MovaCard {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Overline(uiString(R.string.today_hr_beats_per_minute))
                 if (selectedDay == today) {
@@ -6476,7 +6476,7 @@ private fun HeartRateTrendCard(
                         else ->
                             uiString(R.string.today_hr_calibrating)
                     },
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -6524,7 +6524,7 @@ private fun HeartRateTrendCard(
     val visTimestamps = remember(visBuckets) { visBuckets.map { it.bucket } }
 
     SectionHeader(uiString(R.string.today_section_heart_rate), overline = selectedLabel)
-    NoopCard {
+    MovaCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Header, mirrors the macOS ChartCard (title + subtitle, trailing read-out).
             Row(verticalAlignment = Alignment.Top) {
@@ -6540,11 +6540,11 @@ private fun HeartRateTrendCard(
                     }
                     Text(
                         subtitle,
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
-                Text(uiString(R.string.l10n_today_screen_latest_bpm_e7bec767, latest), style = NoopType.chartValueLarge, color = Palette.metricRose)
+                Text(uiString(R.string.l10n_today_screen_latest_bpm_e7bec767, latest), style = MovaType.chartValueLarge, color = Palette.metricRose)
             }
             // #985: the window selector, current day only — Today (since midnight, the default) or a
             // rolling last-N-hours cut of the same loaded buckets. A past day has no "now" → no selector.
@@ -6562,9 +6562,9 @@ private fun HeartRateTrendCard(
                     modifier = Modifier.height(Metrics.chartHeight),
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(uiString(R.string.l10n_today_screen_vismax_80b2c2fc, visMax), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
-                    Text(uiString(R.string.l10n_today_screen_visavg_8c9a4746, visAvg), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
-                    Text(uiString(R.string.l10n_today_screen_vismin_5d665ceb, visMin), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
+                    Text(uiString(R.string.l10n_today_screen_vismax_80b2c2fc, visMax), style = MovaType.footnote, color = Palette.textTertiary, maxLines = 1)
+                    Text(uiString(R.string.l10n_today_screen_visavg_8c9a4746, visAvg), style = MovaType.footnote, color = Palette.textTertiary, maxLines = 1)
+                    Text(uiString(R.string.l10n_today_screen_vismin_5d665ceb, visMin), style = MovaType.footnote, color = Palette.textTertiary, maxLines = 1)
                 }
                 // The HR line, with the Overview marker layers (sleep band · Charge · Effort · sport
                 // glyphs) overlaid on top, markers are positioned by mapping each event's wall-clock
@@ -6625,7 +6625,7 @@ private fun HeartRateTrendCard(
                 ).forEach { (label, value) ->
                     Column(modifier = Modifier.weight(1f)) {
                         Overline(label, color = Palette.textTertiary)
-                        Text(uiString(R.string.l10n_today_screen_value_bpm_8f3a90c3, value), style = NoopType.bodyNumber, color = Palette.textPrimary)
+                        Text(uiString(R.string.l10n_today_screen_value_bpm_8f3a90c3, value), style = MovaType.bodyNumber, color = Palette.textPrimary)
                     }
                 }
             }
@@ -6638,14 +6638,14 @@ private fun HeartRateTrendCard(
                 Text(
                     if (hrZoom == null) uiString(R.string.timeline_pinch_to_zoom)
                     else uiString(R.string.today_hr_zoomed_hint),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                     modifier = Modifier.weight(1f),
                 )
                 if (hrZoom != null) {
                     Text(
                         uiString(R.string.l10n_today_screen_reset_44c57abd),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.accent,
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
@@ -6672,10 +6672,10 @@ private fun HrTimeAxisLabels(
         modifier = Modifier.fillMaxWidth(),
         content = {
             ticks.forEach { (_, label) ->
-                Text(label, style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
+                Text(label, style = MovaType.footnote, color = Palette.textTertiary, maxLines = 1)
             }
             if (showNow) {
-                Text(uiString(R.string.l10n_today_screen_now_e3b82040), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
+                Text(uiString(R.string.l10n_today_screen_now_e3b82040), style = MovaType.footnote, color = Palette.textTertiary, maxLines = 1)
             }
         },
     ) { measurables, constraints ->
@@ -6809,7 +6809,7 @@ private suspend fun PointerInputScope.hrChartTransformGestures(
 // LineChart plots points by LIST INDEX (evenly spaced, no time axis), so each marker's wall-clock
 // time is mapped to a fractional list index by interpolating against the buckets' own timestamps, // markers then sit exactly on the rendered curve even when the strap history has gaps. Every layer
 // self-hides when its data is absent (no sleep, calibrating Charge, no workouts). Mirrors the macOS
-// OverviewHRChart (Packages/StrandDesign) in NOOP's own colour language. (PR #285)
+// OverviewHRChart (Packages/StrandDesign) in MOVA's own colour language. (PR #285)
 
 @Composable
 private fun OverviewHRChart(
@@ -7118,7 +7118,7 @@ private fun ChartMarkerPill(
         if (leadingIcon != null) {
             Icon(leadingIcon, contentDescription = null, tint = color, modifier = Modifier.size(10.dp))
         }
-        Text(text, style = NoopType.footnote, color = color, maxLines = 1)
+        Text(text, style = MovaType.footnote, color = color, maxLines = 1)
     }
 }
 
@@ -7201,7 +7201,7 @@ private fun TodaySourcesSection(
         // Health Connect must NOT fold under "Apple Watch" (issue #176: Health-Connect-only users
         // saw "Synced from: Apple Watch"); the expanded card lists every source by name too.
         val collapsedInteraction = remember { MutableInteractionSource() }
-        NoopCard(
+        MovaCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .liquidPress(collapsedInteraction)
@@ -7219,7 +7219,7 @@ private fun TodaySourcesSection(
                             if (names.isEmpty()) uiString(R.string.today_no_sources_yet)
                             else uiString(R.string.today_synced_from, names.localizedSourceList())
                         },
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -7235,7 +7235,7 @@ private fun TodaySourcesSection(
         }
         return
     }
-    NoopCard {
+    MovaCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // A header row to collapse it back, an obvious "less" cue on the expanded card.
             Row(
@@ -7244,7 +7244,7 @@ private fun TodaySourcesSection(
                     .clickable(onClickLabel = uiString(R.string.today_action_hide_sources), onClick = onToggle),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(uiString(R.string.l10n_today_screen_synced_from_2aa7258b), style = NoopType.overline, color = Palette.textTertiary, modifier = Modifier.weight(1f))
+                Text(uiString(R.string.l10n_today_screen_synced_from_2aa7258b), style = MovaType.overline, color = Palette.textTertiary, modifier = Modifier.weight(1f))
                 Icon(
                     Icons.Filled.KeyboardArrowUp,
                     contentDescription = null,
@@ -7312,7 +7312,7 @@ private fun SourceRow(
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = est,
-                    style = NoopType.captionNumber,
+                    style = MovaType.captionNumber,
                     color = Palette.textTertiary,
                     maxLines = 1,
                 )
@@ -7321,7 +7321,7 @@ private fun SourceRow(
         Spacer(Modifier.weight(1f))
         Text(
             text = if (present) detail else uiString(R.string.today_not_connected),
-            style = NoopType.captionNumber,
+            style = MovaType.captionNumber,
             color = if (present) Palette.textSecondary else Palette.textTertiary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -7438,7 +7438,7 @@ private fun ReadinessSection(days: List<DailyMetric>, carriedDay: DailyMetric? =
     val overline = carriedDay?.let { carriedCaption(it.day).localized() }
         ?: uiString(R.string.today_should_you_push)
     SectionHeader(uiString(R.string.today_readiness_title), overline = overline)
-    NoopCard {
+    MovaCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Headline row: level dot + headline, then the ACWR load read-out.
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -7451,14 +7451,14 @@ private fun ReadinessSection(days: List<DailyMetric>, carriedDay: DailyMetric? =
                 Spacer(Modifier.width(10.dp))
                 Text(
                     readinessCopy(readiness.headlineRes),
-                    style = NoopType.headline,
+                    style = MovaType.headline,
                     color = Palette.textPrimary,
                     modifier = Modifier.weight(1f),
                 )
                 readiness.acwr?.let { acwr ->
                     Text(
                         uiString(R.string.today_load_ratio, String.format(Locale.getDefault(), "%.2f", acwr)),
-                        style = NoopType.captionNumber,
+                        style = MovaType.captionNumber,
                         color = Palette.textTertiary,
                     )
                 }
@@ -7469,14 +7469,14 @@ private fun ReadinessSection(days: List<DailyMetric>, carriedDay: DailyMetric? =
             // doesn't read as one value contradicting itself. Raw string, matching this card's copy.
             Text(
                 uiString(R.string.today_training_read_explanation),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
 
             // Plain-English summary.
             Text(
                 readinessCopy(readiness.summaryRes),
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
 
@@ -7500,7 +7500,7 @@ private fun ReadinessSection(days: List<DailyMetric>, carriedDay: DailyMetric? =
                         Spacer(Modifier.width(8.dp))
                         Text(
                             readinessCopy(signal.labelRes),
-                            style = NoopType.caption,
+                            style = MovaType.caption,
                             color = Palette.textSecondary,
                             modifier = Modifier.width(104.dp),
                         )
@@ -7510,14 +7510,14 @@ private fun ReadinessSection(days: List<DailyMetric>, carriedDay: DailyMetric? =
                         ) {
                             Text(
                                 readinessSignalDetail(signal),
-                                style = NoopType.caption,
+                                style = MovaType.caption,
                                 color = Palette.textTertiary,
                             )
                             // The numbers behind the read (e.g. "48 vs 55 ms"), as a small mono caption,                             // mirrors the macOS readiness card and the "load X.XX" numeric readout above.
                             signal.evidence?.let { evidence ->
                                 Text(
                                     readinessEvidenceText(evidence),
-                                    style = NoopType.captionNumber,
+                                    style = MovaType.captionNumber,
                                     color = Palette.textTertiary,
                                 )
                             }
@@ -7563,7 +7563,7 @@ private fun stepActivityIconFor(activityClass: Int): Pair<ImageVector?, Int?> = 
 //
 // A fixed-height metric tile: overline label, big value + caption, and a 14-day
 // Sparkline anchored along the bottom edge. Mirrors the macOS StatTile-with-sparkline
-// while reusing the locked surfaces/typography (NoopCard, Overline, NoopType). Built
+// while reusing the locked surfaces/typography (MovaCard, Overline, MovaType). Built
 // here rather than mutating the shared StatTile so other screens keep the plain tile.
 
 @Composable
@@ -7582,7 +7582,7 @@ private fun SparkStatTile(
     trailingIcon: Int? = null,
 ) {
     val displayValue = localizedMetricValue(value)
-    NoopCard(modifier = modifier.height(Metrics.tileHeight), padding = Metrics.space14) {
+    MovaCard(modifier = modifier.height(Metrics.tileHeight), padding = Metrics.space14) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Label row carries the overline, an optional low-confidence [badge] (H9, e.g. "Estimated"
             // stages), an optional activity glyph ([trailingIcon], #316), and, for the three headline scores
@@ -7632,14 +7632,14 @@ private fun SparkStatTile(
                     // passes weight(1f) (a hard width); this column-child needs fillMaxWidth instead.
                     AutoSizeValue(
                         displayValue,
-                        style = NoopType.tileValueLarge,
+                        style = MovaType.tileValueLarge,
                         color = accent,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     if (caption != null) {
                         Text(
                             caption,
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -7682,7 +7682,7 @@ private fun IllnessBanner(message: String) {
         ) {
             Icon(Icons.Filled.Warning, contentDescription = null, tint = Palette.statusWarning)
         }
-        Text(message, style = NoopType.subhead, color = Palette.textPrimary)
+        Text(message, style = MovaType.subhead, color = Palette.textPrimary)
     }
 }
 
@@ -7716,7 +7716,7 @@ private data class Window(
  */
 @Composable
 private fun rememberTrendWindow(
-    days: List<com.noop.data.DailyMetric>,
+    days: List<com.mova.data.DailyMetric>,
     anchorDay: LocalDate,
     windowDays: Int,
     // #1599: the SpO2 candidate per day, so the Blood Oxygen tile has a series to draw at all.
@@ -7820,10 +7820,10 @@ private fun intString(v: Double): String {
     return if (kotlin.math.abs(n) >= 1000) String.format(Locale.getDefault(), "%,d", n) else "$n"
 }
 
-private const val NO_DATA = "noop:no-data"
+private const val NO_DATA = "mova:no-data"
 
 /** The dashboard-card placeholder for a baseline-relative metric (Stress) that is still seeding its window,  *  an honest "building your baseline" state rather than a bare dash (#706/#684). Rendered dimmed like NO_DATA. */
-private const val STRESS_CALIBRATING = "noop:calibrating"
+private const val STRESS_CALIBRATING = "mova:calibrating"
 
 @Composable
 private fun localizedMetricValue(value: String): String = when (value) {
@@ -7927,10 +7927,10 @@ private fun KeyMetricsEditorDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(uiString(R.string.l10n_today_screen_edit_key_metrics_f95e61a4), style = NoopType.title2, color = Palette.textPrimary)
+                    Text(uiString(R.string.l10n_today_screen_edit_key_metrics_f95e61a4), style = MovaType.title2, color = Palette.textPrimary)
                     Text(
                         uiString(R.string.l10n_today_screen_choose_which_tiles_show_on_your_a4e3acfb),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textSecondary,
                     )
                 }
@@ -7941,10 +7941,10 @@ private fun KeyMetricsEditorDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(uiString(R.string.l10n_today_screen_detailed_tiles_0801721b), style = NoopType.body, color = Palette.textPrimary)
+                        Text(uiString(R.string.l10n_today_screen_detailed_tiles_0801721b), style = MovaType.body, color = Palette.textPrimary)
                         Text(
                             uiString(R.string.l10n_today_screen_squarer_tiles_with_a_trend_graph_3c297dec),
-                            style = NoopType.caption,
+                            style = MovaType.caption,
                             color = Palette.textSecondary,
                         )
                     }
@@ -7961,7 +7961,7 @@ private fun KeyMetricsEditorDialog(
                         modifier = Modifier.semantics { contentDescription = uiString(R.string.l10n_today_screen_detailed_tiles_0801721b) },
                     )
                 }
-                // The detailed graphs' trailing window — 1 week / 2 weeks / 1 month (the NOOP signature
+                // The detailed graphs' trailing window — 1 week / 2 weeks / 1 month (the MOVA signature
                 // segmented pill, same control the trend screens use). Only shown while Detailed is on.
                 if (detailed) {
                     SegmentedPillControl(
@@ -7994,7 +7994,7 @@ private fun KeyMetricsEditorDialog(
                             windowDays = 14
                         },
                         colors = ButtonDefaults.textButtonColors(contentColor = Palette.textSecondary),
-                    ) { Text(uiString(R.string.l10n_today_screen_reset_44c57abd), style = NoopType.body) }
+                    ) { Text(uiString(R.string.l10n_today_screen_reset_44c57abd), style = MovaType.body) }
                     Spacer(Modifier.weight(1f))
                     Button(
                         onClick = { onSave(shown.toList(), detailed, windowDays) },
@@ -8003,7 +8003,7 @@ private fun KeyMetricsEditorDialog(
                             containerColor = Palette.accent,
                             contentColor = Palette.surfaceBase,
                         ),
-                    ) { Text(uiString(R.string.l10n_today_screen_done_e9b450d1), style = NoopType.captionNumber) }
+                    ) { Text(uiString(R.string.l10n_today_screen_done_e9b450d1), style = MovaType.captionNumber) }
                 }
             }
         }

@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
@@ -20,21 +20,21 @@ import java.util.zip.ZipOutputStream
 /**
  * Whole-store EXPORT / IMPORT for device migration.
  *
- * NOOP keeps everything on-device in a single Room/SQLite file ([WhoopDatabase.DB_NAME]).
+ * MOVA keeps everything on-device in a single Room/SQLite file ([WhoopDatabase.DB_NAME]).
  * Moving to a new phone therefore means moving exactly that one file. There is no cloud,
  * no account, nothing leaves the device except through these two explicit, user-driven
  * file operations (a SAF document the user picks).
  *
- * Export: checkpoint the WAL into the main db file, then write a ZIP (the `.noopbak`
+ * Export: checkpoint the WAL into the main db file, then write a ZIP (the `.movabak`
  * format) containing the SQLite file plus a small `settings.json` entry (#1000) with the
  * whitelisted profile/display settings (see [BackupSettingsCodec]), so a restore also
  * brings back weight/height/units and not just the rows. ZIP deflate typically reduces a
  * 100 MB+ SQLite backup to 10–20 MB — SQLite's page-aligned text data compresses very
- * well. The ZIP is a standard container: users can rename `.noopbak` → `.zip` and
+ * well. The ZIP is a standard container: users can rename `.movabak` → `.zip` and
  * extract the SQLite manually with any archive tool on any OS.
  *
- * Import: detect whether the picked file is a `.noopbak` ZIP (PK magic) or a legacy
- * plain `.sqlite` / `.noopdb` (SQLite magic) and handle both, so old backups keep
+ * Import: detect whether the picked file is a `.movabak` ZIP (PK magic) or a legacy
+ * plain `.sqlite` / `.movadb` (SQLite magic) and handle both, so old backups keep
  * working. Validates the extracted/direct SQLite header, the backup's origin, AND its
  * structural integrity (`PRAGMA quick_check`, #1014) before touching the live DB.
  * Closes the live Room singleton, snapshots the current db, overwrites it with the
@@ -44,8 +44,8 @@ import java.util.zip.ZipOutputStream
  */
 object DataBackup {
 
-    /** Entry name of the SQLite inside the `.noopbak` ZIP. */
-    private const val ZIP_ENTRY_NAME = "noop-backup.sqlite"
+    /** Entry name of the SQLite inside the `.movabak` ZIP. */
+    private const val ZIP_ENTRY_NAME = "mova-backup.sqlite"
 
     /** Entry name of the optional whitelisted-settings JSON (#1000). Matches the Apple exporter. */
     private const val SETTINGS_ENTRY_NAME = BackupSettingsCodec.ENTRY_NAME
@@ -95,10 +95,10 @@ object DataBackup {
     }
 
     /**
-     * Re-read the JUST-WRITTEN `.noopbak` at [uri] and say what it looks like.
+     * Re-read the JUST-WRITTEN `.movabak` at [uri] and say what it looks like.
      *
      * #1014 (write-side): a torn write, a truncated ZIP or a half-flushed SAF document on a full disk or
-     * a flaky provider, otherwise leaves a `.noopbak` that silently "restores" into an empty store, and
+     * a flaky provider, otherwise leaves a `.movabak` that silently "restores" into an empty store, and
      * is caught only by the import-side quick_check much later, when the original may be long gone. Fail
      * HERE at write time instead. Twin of the Apple `writtenBackupIsIntact`.
      *
@@ -174,7 +174,7 @@ object DataBackup {
     }
 
     /**
-     * Whether a `.noopbak` stream carries a DB entry that begins with the SQLite magic header.
+     * Whether a `.movabak` stream carries a DB entry that begins with the SQLite magic header.
      *
      * Stream-shaped so it can be driven from a plain JVM test without a Context: the Uri-taking
      * [isWrittenBackupIntact] is the thin wrapper over it.
@@ -205,7 +205,7 @@ object DataBackup {
 
     /** Outcome of an [importFrom] call. On success the app must be restarted. */
     sealed interface ImportResult {
-        /** The new database is in place; tell the user to relaunch NOOP. */
+        /** The new database is in place; tell the user to relaunch MOVA. */
         data object NeedsRestart : ImportResult
 
         /** Import failed and the original database is untouched. */
@@ -232,7 +232,7 @@ object DataBackup {
     data class ExportOutcome(val bytes: Long, val overRestoreCeiling: Boolean, val limitBytes: Long)
 
     /**
-     * Export the live database to [uri] as a compressed `.noopbak` (single-entry ZIP).
+     * Export the live database to [uri] as a compressed `.movabak` (single-entry ZIP).
      *
      * Runs `PRAGMA wal_checkpoint(TRUNCATE)` first so the db file is fully consistent.
      * The ZIP uses deflate compression; typical reduction is 80–90% vs the raw SQLite.
@@ -260,7 +260,7 @@ object DataBackup {
         // connection (WAL allows concurrent readers). Twin of the Apple writeVerifiedBackupZip.
         sqliteQuickCheckFailure(dbFile)?.let { complaint ->
             throw IOException(
-                "Couldn't export: the NOOP database failed its integrity check, so a backup of it " +
+                "Couldn't export: the MOVA database failed its integrity check, so a backup of it " +
                     "would not restore. Export the WHOOP-format CSV instead to save what's still " +
                     "readable. (SQLite: ${readableComplaint(complaint)})"
             )
@@ -273,8 +273,8 @@ object DataBackup {
         val settingsJson = BackupSettingsBridge.snapshotJson(appContext)
         // #1410: build provenance for this export — which build wrote the file.
         val manifestJson = BackupManifest.json(
-            appVersion = com.noop.BuildConfig.VERSION_NAME,
-            appBuild = com.noop.BuildConfig.VERSION_CODE.toString(),
+            appVersion = com.mova.BuildConfig.VERSION_NAME,
+            appBuild = com.mova.BuildConfig.VERSION_CODE.toString(),
             platform = "android",
             schemaVersion = WhoopDatabase.SCHEMA_VERSION,
             exportedAtMs = System.currentTimeMillis(),
@@ -315,7 +315,7 @@ object DataBackup {
             }
         }
         // #1014 (write-side): the SOURCE was verified before archiving, but the PRODUCED file can still
-        // be torn by a full disk, a dying card, or a provider that drops the tail, and such a .noopbak
+        // be torn by a full disk, a dying card, or a provider that drops the tail, and such a .movabak
         // "restores" into an empty store, caught only by the import-side quick_check much later, when
         // the original may be long gone. So check what was just written, here, while it can still be
         // called a failed export rather than a bad backup.
@@ -364,7 +364,7 @@ object DataBackup {
     /**
      * Replace the live database with the backup at [uri].
      *
-     * Accepts both the new `.noopbak` (ZIP) format and legacy plain `.sqlite`/`.noopdb`
+     * Accepts both the new `.movabak` (ZIP) format and legacy plain `.sqlite`/`.movadb`
      * files so older backups keep working after the format upgrade.
      *
      * On any error the current database is left exactly as it was. On success the caller
@@ -379,12 +379,12 @@ object DataBackup {
         try {
             val read = resolver.openInputStream(uri)?.use { readFully(it, header) }
                 ?: return ImportResult.Failed("Could not open the chosen file.")
-            if (read < 4) return ImportResult.Failed("That file is not a NOOP backup.")
+            if (read < 4) return ImportResult.Failed("That file is not a MOVA backup.")
         } catch (e: IOException) {
             return ImportResult.Failed("Could not read the chosen file: ${e.message}")
         }
 
-        // 2. If it's a ZIP (.noopbak), extract the SQLite entry to a temp file.
+        // 2. If it's a ZIP (.movabak), extract the SQLite entry to a temp file.
         //    If it's a plain SQLite (legacy), copy it to the same temp file.
         //    The container-staging step is factored into [stageBackupSqlite] (a pure file/stream
         //    function) so it can be exercised under real file I/O in unit tests without Room/Context.
@@ -415,7 +415,7 @@ object DataBackup {
                     )
                 }
                 StageResult.NOT_A_BACKUP -> return ImportResult.Failed(
-                    "That file is not a NOOP backup - it doesn't look like a .noopbak archive or a SQLite database."
+                    "That file is not a MOVA backup - it doesn't look like a .movabak archive or a SQLite database."
                 )
             }
         } catch (e: IOException) {
@@ -428,11 +428,11 @@ object DataBackup {
         if (!isValidSqliteHeader(tempSqlite)) {
             tempSqlite.delete()
             tempSettings.delete()
-            return ImportResult.Failed("The backup archive doesn't contain a valid NOOP database.")
+            return ImportResult.Failed("The backup archive doesn't contain a valid MOVA database.")
         }
 
         // 3b. Origin check (parity with the Apple side's GRDB-origin rejection). The SQLite magic
-        //     passes for ANY SQLite file: a GRDB (Mac/iOS NOOP) backup or some other app's database
+        //     passes for ANY SQLite file: a GRDB (Mac/iOS MOVA) backup or some other app's database
         //     would otherwise sail through and REPLACE the live Room store, stranding the user. Read
         //     the backup's table names READ-ONLY and reject anything that isn't a Room (this-app)
         //     backup but still holds real data. Empty/pre-migration files fall through to Room's
@@ -443,8 +443,8 @@ object DataBackup {
                 return rejectForeign(
                     tempSqlite,
                     tempSettings,
-                    "This isn't a NOOP backup from this app. It looks like a backup from the Mac or " +
-                        "iOS NOOP app (it carries that platform's migration bookkeeping). Restoring it here " +
+                    "This isn't a MOVA backup from this app. It looks like a backup from the Mac or " +
+                        "iOS MOVA app (it carries that platform's migration bookkeeping). Restoring it here " +
                         "would strand your store. To move your history across platforms, export the " +
                         "WHOOP-format CSV on the other device (Settings → Export data) and import that here.",
                 )
@@ -453,8 +453,8 @@ object DataBackup {
                     return rejectForeign(
                         tempSqlite,
                         tempSettings,
-                        "This isn't a NOOP backup from this app. It's missing the database bookkeeping a " +
-                            "NOOP backup carries (it looks like another app's database). Restoring it would " +
+                        "This isn't a MOVA backup from this app. It's missing the database bookkeeping a " +
+                            "MOVA backup carries (it looks like another app's database). Restoring it would " +
                             "strand your store.",
                     )
                 }
@@ -563,7 +563,7 @@ object DataBackup {
         // #57 debug: record when a restore swapped the DB, so the export can correlate a restore with a
         // subsequent write stall (a restore that wasn't followed by a restart is exactly the #57 failure).
         runCatching {
-            com.noop.ui.NoopPrefs.of(appContext).edit()
+            com.mova.ui.MovaPrefs.of(appContext).edit()
                 .putLong("backup.lastRestoreAt", System.currentTimeMillis() / 1000L).apply()
         }
         return ImportResult.NeedsRestart
@@ -576,7 +576,7 @@ object DataBackup {
 
     /**
      * Stage the SQLite payload of a backup into [dest], from an already-opened [input] stream whose
-     * first bytes are [header]. Handles both the `.noopbak` ZIP (extract the `.sqlite` entry) and a
+     * first bytes are [header]. Handles both the `.movabak` ZIP (extract the `.sqlite` entry) and a
      * legacy plain SQLite (copy through). Closes [input]. Context-free + stream-driven so the unit
      * tests drive it with real `java.util.zip` archives and real files, exercising the exact extraction
      * the live import uses (no behaviour fork between test and production).
@@ -675,7 +675,7 @@ object DataBackup {
         }
     }
 
-    /** Write [dbFile]'s bytes into a deflate ZIP at [dest] (the `.noopbak` container), DB entry first,
+    /** Write [dbFile]'s bytes into a deflate ZIP at [dest] (the `.movabak` container), DB entry first,
      *  plus the optional `settings.json` entry (#1000) when [settingsJson] is non-null. Context-free
      *  twin of the stream the live [exportTo] writes, so tests round-trip a real archive of either
      *  shape (legacy single-entry when [settingsJson] is null). */
@@ -730,7 +730,7 @@ object DataBackup {
 
     // ── Origin validation (parity with the Apple GRDB-origin rejection) ─────────
 
-    /** Which platform produced a NOOP backup, judged by its migrator's bookkeeping table. */
+    /** Which platform produced a MOVA backup, judged by its migrator's bookkeeping table. */
     enum class BackupOrigin { MAC, ANDROID, UNKNOWN }
 
     /**
@@ -903,7 +903,7 @@ object DataBackup {
  * #1014 defence-in-depth: a Room open-helper factory whose ONLY behavioural change is corruption
  * handling. The platform DEFAULT — androidx.sqlite routes SQLITE_CORRUPT to
  * [SupportSQLiteOpenHelper.Callback.onCorruption], whose base implementation mirrors Android's
- * `DefaultDatabaseErrorHandler` — silently DELETES the corrupt database file. For NOOP that means
+ * `DefaultDatabaseErrorHandler` — silently DELETES the corrupt database file. For MOVA that means
  * permanently destroying already-acked strap history the strap will never re-send, without the user
  * ever seeing a byte of it. Confirmed absent in this app before #1014: nothing overrode
  * onCorruption, so the delete-on-corruption default applied.

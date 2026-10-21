@@ -1,4 +1,4 @@
-package com.noop.push
+package com.mova.push
 
 /** Ordering seam: stale/disabled work exits before network, Keystore, Room, or HTTP are touched. */
 internal object PushWorkerGate {

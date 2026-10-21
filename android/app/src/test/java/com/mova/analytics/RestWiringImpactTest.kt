@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import java.util.Locale
 import org.junit.Assert.assertTrue

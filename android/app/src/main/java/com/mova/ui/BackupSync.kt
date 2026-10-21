@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
 import android.net.Uri
@@ -8,7 +8,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.noop.data.DataBackup
+import com.mova.data.DataBackup
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -17,10 +17,10 @@ import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
 /**
- * Backup & Sync (Phase 1 - folder destination). Writes the full `.noopbak` snapshot (the existing
+ * Backup & Sync (Phase 1 - folder destination). Writes the full `.movabak` snapshot (the existing
  * [DataBackup] whole-DB format) into a user-chosen folder (a SAF tree), on demand and on an opt-in
  * daily schedule. Point that folder at a desktop Google Drive / Dropbox sync client (or a phone sync
- * app) and you get off-device backup with NO in-app cloud account, no OAuth, no secrets - NOOP only
+ * app) and you get off-device backup with NO in-app cloud account, no OAuth, no secrets - MOVA only
  * ever writes a local file; the user's own sync client does any upload.
  *
  * DESIGN
@@ -28,7 +28,7 @@ import java.util.concurrent.TimeUnit
  *   newest-wins), exactly as [DataBackup.importFrom] already does - we add nothing to the restore
  *   safety path (magic-byte + Room/GRDB-origin validation, sidecar snapshot, rollback-on-failure).
  * - The pure filename/selection helpers are unit-tested byte-for-byte against the Apple twin so a
- *   `.noopbak` produced on either platform is named + selected identically.
+ *   `.movabak` produced on either platform is named + selected identically.
  * - The daily schedule is opt-in (default OFF) and runs off the main thread (a whole-DB zip can be
  *   100MB+). The periodic write goes through WorkManager (survives reboot/app-kill, never the
  *   launch-critical path); the on-launch CATCH-UP is a deferred IO coroutine (see [catchUpIfDue]).
@@ -38,8 +38,8 @@ object BackupSync {
     /** The two backup destinations Phase 1 is built to support (Drive lands in a later phase). */
     enum class Destination { FOLDER /* , GOOGLE_DRIVE */ }
 
-    private const val PREFIX = "noop-backup-"
-    private const val SUFFIX = ".noopbak"
+    private const val PREFIX = "mova-backup-"
+    private const val SUFFIX = ".movabak"
 
     /** Generic binary MIME for the SAF createDocument call (the bytes are a ZIP container). */
     const val MIME = "application/octet-stream"
@@ -78,7 +78,7 @@ object BackupSync {
         isLenient = false
     }
 
-    /** Canonical snapshot filename for an instant: `noop-backup-YYYYMMDD-HHMMSS.noopbak` (UTC). */
+    /** Canonical snapshot filename for an instant: `mova-backup-YYYYMMDD-HHMMSS.movabak` (UTC). */
     fun snapshotName(epochMs: Long): String = PREFIX + fmt().format(Date(epochMs)) + SUFFIX
 
     /** The UTC instant (ms) encoded in a snapshot filename, or null if [name] is not one of ours. */
@@ -91,8 +91,8 @@ object BackupSync {
     fun isSnapshot(name: String): Boolean = snapshotTimeMs(name) != null
 
     /**
-     * Any `.noopbak` file, whatever it's named. The RESTORE list uses this (not [isSnapshot]) so a
-     * hand-named backup like `noop-backup-2026-06-30.noopbak` still shows (#852). Case-insensitive on
+     * Any `.movabak` file, whatever it's named. The RESTORE list uses this (not [isSnapshot]) so a
+     * hand-named backup like `mova-backup-2026-06-30.movabak` still shows (#852). Case-insensitive on
      * the extension. Prune/latest stay strict on [isSnapshot], so a non-canonical name is listed for
      * restore but never auto-deleted.
      */
@@ -104,7 +104,7 @@ object BackupSync {
 
     /**
      * Snapshots to DELETE to keep only the [keep] newest (oldest-first). Empty when within budget.
-     * Strict on purpose: only canonical snapshots are prune candidates, so a hand-named `.noopbak`
+     * Strict on purpose: only canonical snapshots are prune candidates, so a hand-named `.movabak`
      * in the folder is never auto-deleted.
      */
     fun snapshotsToPrune(names: List<String>, keep: Int): List<String> {
@@ -112,20 +112,20 @@ object BackupSync {
         return if (snaps.size <= keep) emptyList() else snaps.drop(keep)
     }
 
-    /** One restorable `.noopbak` for the folder picker: its filename and the ms used to order/label it. */
+    /** One restorable `.movabak` for the folder picker: its filename and the ms used to order/label it. */
     data class Restorable(val name: String, val timeMs: Long)
 
     /**
-     * One `.noopbak` document as the SAF cursor sees it: display name, its Uri, and the raw last-modified
+     * One `.movabak` document as the SAF cursor sees it: display name, its Uri, and the raw last-modified
      * ms the provider reported (0 when the column is null). Two docs can share [name] (Drive duplicates,
      * a sync client dropping the same date-only file twice); the [uri] is what keeps them distinct.
      */
     data class BackupDoc(val name: String, val uri: Uri, val modifiedMs: Long)
 
     /**
-     * ALL `.noopbak` files (any name) ordered newest-first for the restore picker (#852). Canonical
+     * ALL `.movabak` files (any name) ordered newest-first for the restore picker (#852). Canonical
      * names use their embedded UTC stamp; the rest fall back to the file date [fileDateMs] gives for
-     * that name (0 when unknown). Non-`.noopbak` files are dropped. Pure, so it's unit-tested; the I/O
+     * that name (0 when unknown). Non-`.movabak` files are dropped. Pure, so it's unit-tested; the I/O
      * layer supplies [fileDateMs] from the SAF cursor's last-modified column.
      */
     fun restorablesNewestFirst(names: List<String>, fileDateMs: (String) -> Long): List<Restorable> =
@@ -139,9 +139,9 @@ object BackupSync {
     /**
      * Newest-first ordering of raw docs, PRESERVING DUPLICATES (#852). Unlike [restorablesNewestFirst]
      * (which keys off a bare name list), this keeps every distinct document even when two share a display
-     * name - Drive duplicates, or a sync client / second device dropping `noop-backup-2026-06-30.noopbak`
+     * name - Drive duplicates, or a sync client / second device dropping `mova-backup-2026-06-30.movabak`
      * twice - so no real backup silently vanishes. Date-only names are the most collision-prone, and they
-     * are exactly the files #852 rescues. Non-`.noopbak` docs are dropped. Canonical names order by their
+     * are exactly the files #852 rescues. Non-`.movabak` docs are dropped. Canonical names order by their
      * embedded stamp; the rest by the provider's last-modified ms.
      *
      * Generic over the doc type via [name]/[modifiedMs] accessors so the pure ordering is unit-testable
@@ -233,9 +233,9 @@ object BackupSync {
     data class SnapshotDoc(val name: String, val uri: Uri, val timeMs: Long)
 
     /**
-     * Every `.noopbak` in the tree, newest-first, as (name, Uri, resolved-ms) rows. Drives
-     * restore-from-folder. Lists ANY `.noopbak`, not just canonically-named ones (#852): a hand-named
-     * backup like `noop-backup-2026-06-30.noopbak` still shows. DUPLICATES ARE PRESERVED - two docs
+     * Every `.movabak` in the tree, newest-first, as (name, Uri, resolved-ms) rows. Drives
+     * restore-from-folder. Lists ANY `.movabak`, not just canonically-named ones (#852): a hand-named
+     * backup like `mova-backup-2026-06-30.movabak` still shows. DUPLICATES ARE PRESERVED - two docs
      * sharing a display name (Drive duplicates, a sync client dropping the same file twice) both survive,
      * distinguished by their Uri, so no real backup silently vanishes. Canonical names order + label by
      * their embedded stamp; the rest by the SAF last-modified date, so the picker shows a friendly date
@@ -276,7 +276,7 @@ object BackupSync {
 
     // ── Scheduling (WorkManager - survives reboot/app-kill, mirrors DebugExportScheduler) ──
 
-    private const val WORK = "noop_backup_sync_daily"
+    private const val WORK = "mova_backup_sync_daily"
 
     /**
      * (Re)schedule (or cancel) the daily auto-backup from the persisted state. No-op + cancels when the
@@ -348,7 +348,7 @@ object BackupSyncPrefs {
         if (uri == null) remove("tree_uri") else putString("tree_uri", uri.toString())
     }.apply()
 
-    /** Master enable for the daily auto-backup. Default OFF (every NOOP automation is opt-in). */
+    /** Master enable for the daily auto-backup. Default OFF (every MOVA automation is opt-in). */
     fun autoEnabled(c: Context): Boolean = p(c).getBoolean("auto", false)
     fun setAutoEnabled(c: Context, on: Boolean) = p(c).edit().putBoolean("auto", on).apply()
 

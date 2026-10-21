@@ -1,4 +1,4 @@
-package com.noop.server.admin.entity;
+package com.mova.server.admin.entity;
 
 import jakarta.persistence.*;
 import lombok.*;

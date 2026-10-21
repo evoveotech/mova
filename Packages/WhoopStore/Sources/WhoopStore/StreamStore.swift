@@ -472,7 +472,7 @@ extension WhoopStore {
         init(ts: Int) { self.ts = ts; self.cols = Array(repeating: "", count: 16) }
     }
 
-    /// Export the decoded per-sample sensor streams NOOP already stores to ONE combined long-format CSV
+    /// Export the decoded per-sample sensor streams MOVA already stores to ONE combined long-format CSV
     /// (header + one row per sample, all streams interleaved and sorted by ts ascending). On-device,
     /// plain text, no BLE hex, a diagnostic so power users / external devs can prototype sleep/activity/
     /// VBT algorithms on real data without a BLE stream (#308/#276/#322).
@@ -597,7 +597,7 @@ extension WhoopStore {
 
         let stamp = Int(Date().timeIntervalSince1970)
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("noop-raw-sensors-\(stamp).csv")
+            .appendingPathComponent("mova-raw-sensors-\(stamp).csv")
         FileManager.default.createFile(atPath: url.path, contents: nil)
         let handle = try FileHandle(forWritingTo: url)
         defer { try? handle.close() }

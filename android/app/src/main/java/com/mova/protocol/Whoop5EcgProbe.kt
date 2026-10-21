@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 /**
  * Kotlin twin of Swift `Whoop5EcgProbe`: formats the WHOOP MG ECG ("Labrador") turn-on attempt into one

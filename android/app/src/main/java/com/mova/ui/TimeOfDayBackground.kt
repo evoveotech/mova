@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -31,7 +31,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-// MARK: - Time-of-Day Atmosphere (NOOP identity backdrop)
+// MARK: - Time-of-Day Atmosphere (MOVA identity backdrop)
 //
 // Compose port of StrandDesign/TimeOfDayBackground.swift. A *whisper* behind content — never
 // decoration, never a gaudy starfield. Apple-Weather restraint dialled WAY down: every atmosphere

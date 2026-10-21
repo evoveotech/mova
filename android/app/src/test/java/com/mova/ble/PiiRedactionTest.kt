@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -87,13 +87,13 @@ class PiiRedactionTest {
     }
 
     /**
-     * The `-noop` suffix is NOT identifying and is load-bearing for reading a log: it is what separates
+     * The `-mova` suffix is NOT identifying and is load-bearing for reading a log: it is what separates
      * derived rows from measured ones in the "Days:"/"Stored:" lines. Masking it away would take a
      * diagnostic with it.
      */
     @Test fun keepsTheComputedSiblingMarker() {
-        assertEquals("Days: whoop-MGB…-noop=25",
-                     redactStrapLogPii("Days: whoop-MGB1234567-noop=25"))
+        assertEquals("Days: whoop-MGB…-mova=25",
+                     redactStrapLogPii("Days: whoop-MGB1234567-mova=25"))
     }
 
     /**
@@ -101,8 +101,8 @@ class PiiRedactionTest {
      * the provisional MAC id is already masked by the MAC rule before this one sees it.
      */
     @Test fun leavesTheLegacySeedAndMaskedMacFormAlone() {
-        assertEquals("readId=my-whoop writeActiveId=my-whoop-noop",
-                     redactStrapLogPii("readId=my-whoop writeActiveId=my-whoop-noop"))
+        assertEquals("readId=my-whoop writeActiveId=my-whoop-mova",
+                     redactStrapLogPii("readId=my-whoop writeActiveId=my-whoop-mova"))
         // A raw MAC id goes through the MAC rule first and must not then be re-mangled.
         assertEquals("device id=whoop-FD:••:••:••:••:4A",
                      redactStrapLogPii("device id=whoop-FD:A1:B2:C3:D4:4A"))
@@ -128,8 +128,8 @@ class PiiRedactionTest {
     }
 
     @Test fun keepsTheComputedSiblingMarkerForOuraToo() {
-        assertEquals("Days: oura-2H3…-noop=25",
-                     redactStrapLogPii("Days: oura-2H3B2405003655-noop=25"))
+        assertEquals("Days: oura-2H3…-mova=25",
+                     redactStrapLogPii("Days: oura-2H3B2405003655-mova=25"))
     }
 
     /** An all-digit serial (this repo's own #2075/#2090 evidence) must mask the same as an alphanumeric
@@ -213,7 +213,7 @@ class PiiRedactionTest {
 
     /** The rule must not touch ids or ordinary text that merely contain "whoop". */
     @Test fun nameRuleLeavesIdsAndPlainTextAlone() {
-        assertEquals("my-whoop and my-whoop-noop", redactStrapLogPii("my-whoop and my-whoop-noop"))
+        assertEquals("my-whoop and my-whoop-mova", redactStrapLogPii("my-whoop and my-whoop-mova"))
         assertEquals("no pii here", redactStrapLogPii("no pii here"))
     }
 

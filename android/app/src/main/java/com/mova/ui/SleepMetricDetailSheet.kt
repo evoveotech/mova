@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,17 +51,17 @@ internal fun SleepMetricDetailSheetContent(
         verticalArrangement = Arrangement.spacedBy(Metrics.space16),
     ) {
         if (allPoints.size < 2) {
-            Text(uiString(R.string.l10n_sleep_screen_not_enough_history_yet_0e2f93b6), style = NoopType.headline, color = Palette.textPrimary)
+            Text(uiString(R.string.l10n_sleep_screen_not_enough_history_yet_0e2f93b6), style = MovaType.headline, color = Palette.textPrimary)
             Text(
                 uiString(R.string.l10n_sleep_screen_this_metric_needs_at_least_two_2de1d37a),
-                style = NoopType.subhead, color = Palette.textSecondary,
+                style = MovaType.subhead, color = Palette.textSecondary,
             )
             Spacer(Modifier.height(Metrics.space16))
         } else if (filteredPoints.size < 2) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Overline("Sleep")
-                    Text(spec.title, style = NoopType.title2, color = Palette.textPrimary)
+                    Text(spec.title, style = MovaType.title2, color = Palette.textPrimary)
                 }
             }
             SegmentedPillControl(
@@ -70,7 +70,7 @@ internal fun SleepMetricDetailSheetContent(
                 label = { it.label },
                 onSelect = { range = it },
             )
-            Text(uiString(R.string.l10n_sleep_screen_not_enough_history_in_this_range_7e2fd640), style = NoopType.subhead, color = Palette.textSecondary)
+            Text(uiString(R.string.l10n_sleep_screen_not_enough_history_in_this_range_7e2fd640), style = MovaType.subhead, color = Palette.textSecondary)
             Spacer(Modifier.height(Metrics.space16))
         } else {
             val values = filteredPoints.map { it.second }
@@ -83,12 +83,12 @@ internal fun SleepMetricDetailSheetContent(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Overline("Sleep · ${filteredPoints.size} nights")
-                    Text(spec.title, style = NoopType.title2, color = Palette.textPrimary)
-                    Text(uiString(R.string.l10n_sleep_screen_as_of_latest_first_726f20bb, latest.first), style = NoopType.footnote, color = Palette.textTertiary)
+                    Text(spec.title, style = MovaType.title2, color = Palette.textPrimary)
+                    Text(uiString(R.string.l10n_sleep_screen_as_of_latest_first_726f20bb, latest.first), style = MovaType.footnote, color = Palette.textTertiary)
                 }
                 Text(
                     uiString(R.string.l10n_sleep_screen_spec_format_latest_second_spec_unit_18433019, spec.format(latest.second), spec.unit).trim(),
-                    style = NoopType.chartValue,
+                    style = MovaType.chartValue,
                     color = spec.color,
                 )
             }
@@ -106,9 +106,9 @@ internal fun SleepMetricDetailSheetContent(
                     modifier = Modifier.height(Metrics.chartHeight),
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(uiString(R.string.l10n_sleep_screen_spec_format_maxv_spec_unit_65091104, spec.format(maxV), spec.unit).trim(), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
-                    Text(uiString(R.string.l10n_sleep_screen_spec_format_avgv_spec_unit_46bf7fdc, spec.format(avgV), spec.unit).trim(), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
-                    Text(uiString(R.string.l10n_sleep_screen_spec_format_minv_spec_unit_e69978f4, spec.format(minV), spec.unit).trim(), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
+                    Text(uiString(R.string.l10n_sleep_screen_spec_format_maxv_spec_unit_65091104, spec.format(maxV), spec.unit).trim(), style = MovaType.footnote, color = Palette.textTertiary, maxLines = 1)
+                    Text(uiString(R.string.l10n_sleep_screen_spec_format_avgv_spec_unit_46bf7fdc, spec.format(avgV), spec.unit).trim(), style = MovaType.footnote, color = Palette.textTertiary, maxLines = 1)
+                    Text(uiString(R.string.l10n_sleep_screen_spec_format_minv_spec_unit_e69978f4, spec.format(minV), spec.unit).trim(), style = MovaType.footnote, color = Palette.textTertiary, maxLines = 1)
                 }
                 LineChart(
                     values = values,
@@ -127,7 +127,7 @@ internal fun SleepMetricDetailSheetContent(
                 listOf(dates.first(), dates.getOrNull(dates.lastIndex / 2), dates.last()).forEach { d ->
                     Text(
                         d?.let { runCatching { LocalDate.parse(it).format(DateTimeFormatter.ofPattern("d MMM", Locale.US)) }.getOrDefault(it) }.orEmpty(),
-                        style = NoopType.footnote, color = Palette.textTertiary,
+                        style = MovaType.footnote, color = Palette.textTertiary,
                         modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -139,7 +139,7 @@ internal fun SleepMetricDetailSheetContent(
                         Overline(lbl, color = Palette.textTertiary)
                         Text(
                             uiString(R.string.l10n_sleep_screen_spec_format_v_spec_unit_7a7f630c, spec.format(v), spec.unit).trim(),
-                            style = NoopType.captionNumber, color = Palette.textPrimary,
+                            style = MovaType.captionNumber, color = Palette.textPrimary,
                         )
                     }
                 }

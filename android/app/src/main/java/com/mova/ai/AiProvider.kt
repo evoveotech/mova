@@ -1,4 +1,4 @@
-package com.noop.ai
+package com.mova.ai
 
 /**
  * AI Coach providers. The user brings their own API key for one of these and the app

@@ -1,11 +1,11 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /*
  * Spo2ReTrace.kt - the Connection-mode SpO2 reverse-engineering dump (PR #945, reimplemented). Kotlin
  * twin of the Swift Spo2ReTrace; the emitted line is byte-identical on both platforms.
  *
  * WHOOP 4.0 has the Blood O2 sensor and the historical decode already maps the raw red/IR PPG channels
- * (spo2_red@68 / spo2_ir@70 on the v24 layout), but NOOP nulls spo2Pct for WHOOP on purpose: computing a
+ * (spo2_red@68 / spo2_ir@70 on the v24 layout), but MOVA nulls spo2Pct for WHOOP on purpose: computing a
  * calibrated % from the raw ADC needs the dense dual-wavelength waveform plus WHOOP's proprietary
  * calibration curve, and guessing it would manufacture a plausible-but-wrong health number - the exact
  * trap that withdrew the #194 PPG->HR attempt. The ONLY honest path to a reliable value is to find out

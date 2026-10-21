@@ -1,7 +1,7 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.GravitySample
-import com.noop.data.HrSample
+import com.mova.data.GravitySample
+import com.mova.data.HrSample
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -14,7 +14,7 @@ import org.junit.Test
  * stillness still faces the full guard.
  *
  * Faithful Kotlin mirror of testOvernightSleepTailPastNoonKeepsLateWake in SleepStagerTests.swift.
- * Reimplemented from @vulnix0x4's PR #353.
+ * Reimplemented from the PR #353.
  */
 class SleepStagerNightContinuationTest {
 

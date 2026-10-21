@@ -1,19 +1,19 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
-import com.noop.NoopApplication
+import com.mova.MovaApplication
 
 /**
  * Resource lookup for presentation code that is not itself composable.
  *
- * Most call sites can use Compose's `stringResource`; several NOOP screens deliberately keep pure
+ * Most call sites can use Compose's `stringResource`; several MOVA screens deliberately keep pure
  * formatting helpers and data-driven catalogs outside composition. Resolving through the process's
  * Application resources keeps those helpers locale-aware without threading an Activity through the
  * model or storing translated text as an identity/database key.
  */
 internal fun uiString(@StringRes id: Int, vararg formatArgs: Any): String =
-    NoopApplication.localizedString(id, *formatArgs)
+    MovaApplication.localizedString(id, *formatArgs)
 
 /**
  * Quantity-aware twin of [uiString]. Android picks the right `<item quantity=...>` for [count] using the
@@ -23,4 +23,4 @@ internal fun uiString(@StringRes id: Int, vararg formatArgs: Any): String =
  * it correctly. Routed through the Application resources for the same reason as [uiString].
  */
 internal fun uiPlural(@PluralsRes id: Int, count: Int, vararg formatArgs: Any): String =
-    NoopApplication.localizedPlural(id, count, *formatArgs)
+    MovaApplication.localizedPlural(id, count, *formatArgs)

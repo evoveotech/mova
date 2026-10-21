@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -12,8 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.noop.R
-import com.noop.ingest.HealthConnectImporter.ImportCategory
+import com.mova.R
+import com.mova.ingest.HealthConnectImporter.ImportCategory
 
 /**
  * Shared category consent surface for onboarding and Data Sources (#645). Keeping the same selector
@@ -32,12 +32,12 @@ internal fun HealthConnectCategorySelector(
     ) {
         Text(
             uiString(R.string.health_connect_categories_title),
-            style = NoopType.subhead,
+            style = MovaType.subhead,
             color = Palette.textPrimary,
         )
         Text(
             uiString(R.string.health_connect_categories_detail),
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = Palette.textTertiary,
         )
 
@@ -52,12 +52,12 @@ internal fun HealthConnectCategorySelector(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         uiString(category.titleRes()),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textPrimary,
                     )
                     Text(
                         uiString(category.detailRes()),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }

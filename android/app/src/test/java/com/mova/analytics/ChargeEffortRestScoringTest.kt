@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.HrSample
+import com.mova.data.HrSample
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -384,7 +384,7 @@ class ChargeEffortRestScoringTest {
 
     /**
      * The measured night this guard exists for (2026-08-18, Oura ring vs a paired WHOOP strap): the
-     * hypnogram covered 140 of 601 minutes, so NOOP stored 70 minutes of sleep where the strap recorded
+     * hypnogram covered 140 of 601 minutes, so MOVA stored 70 minutes of sleep where the strap recorded
      * 494. It read SOLID because NEITHER existing guard applies — gravitySparse is false (Oura banks no
      * gravity at all) and H9 needs efficiency >= 0.85 against this night's 0.50. Mirrors Swift.
      */

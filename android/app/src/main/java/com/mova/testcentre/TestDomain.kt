@@ -1,4 +1,4 @@
-package com.noop.testcentre
+package com.mova.testcentre
 
 /**
  * The domain tag stamped on each Test Centre log line and used to filter the export bundle.

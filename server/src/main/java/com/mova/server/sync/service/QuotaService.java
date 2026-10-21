@@ -1,4 +1,4 @@
-package com.noop.server.sync.service;
+package com.mova.server.sync.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,16 +21,16 @@ public class QuotaService {
 
     private final JdbcTemplate jdbc;
 
-    @Value("${noop.sync.quota-enabled:true}")
+    @Value("${mova.sync.quota-enabled:true}")
     private boolean quotaEnabled;
 
-    @Value("${noop.sync.default-quota-rows:100000}")
+    @Value("${mova.sync.default-quota-rows:100000}")
     private long defaultMaxRows;
 
     /**
      * Throws {@link QuotaExceededException} if adding {@code incomingRows} would
      * push the user past their configured row limit. A no-op when quota
-     * enforcement is disabled via {@code noop.sync.quota-enabled}.
+     * enforcement is disabled via {@code mova.sync.quota-enabled}.
      */
     public void checkQuota(UUID userId, int incomingRows) {
         if (!quotaEnabled) {

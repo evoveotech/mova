@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.DailyMetric
+import com.mova.data.DailyMetric
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.sqrt
@@ -125,7 +125,7 @@ object ReadinessEngine {
      * Evaluate readiness from daily metrics. [days] may be in any order; the most recent day is
      * treated as "today" unless [today] (a YYYY-MM-DD string) is given.
      *
-     * #1034 (ryanbr) perf: [evaluateUncached] SORTS the entire daily history and walks trailing windows on
+     * #1034 (legacy) perf: [evaluateUncached] SORTS the entire daily history and walks trailing windows on
      * every call, and it is read from Compose recompositions (TodayScreen / CoupledScreen) — so a recompose
      * on each ~1 Hz live-HR tick re-ran the full-history sort. Some call sites `remember{}` it; this
      * engine-level memo additionally shields the un-remembered ones and the first/uncached read, mirroring
@@ -373,7 +373,7 @@ object ReadinessEngine {
      * is always ".".
      */
     private fun acwrSignal(ratio: Double, acute: Double, chronic: Double): Signal {
-        // #1033 (ryanbr): route the acute:chronic ratio through the Locale.US-pinned [fmt] helper (matching
+        // #1033 (legacy): route the acute:chronic ratio through the Locale.US-pinned [fmt] helper (matching
         // the evidence line below) so a comma-decimal device locale can't render "1,15" — iOS's
         // String(format:) is already locale-independent. Pure separator fix, no behavior change.
         val evidence = Evidence.TrainingLoad(acute, chronic)

@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import kotlin.math.exp
 import kotlin.math.ln
@@ -11,7 +11,7 @@ import kotlin.math.max
  * every constant, gate, and formula here must stay byte-identical to the Swift source.
  *
  * This is a PURE, deterministic, DB-free engine and it does NOT change the default Charge/ring in any
- * way — it is only surfaced (read-only) behind the [com.noop.ble.PuffinExperiment] `noopHrvReadiness`
+ * way — it is only surfaced (read-only) behind the [com.mova.ble.PuffinExperiment] `movaHrvReadiness`
  * flag (off by default) and feeds NO downstream gate. It reimplements the endurance-science "smallest
  * worthwhile change" (SWC) reading of nightly HRV popularised by Plews et al. and Marco Altini: work in
  * the LOG domain (ln RMSSD is closer to normal and stabilises variance), compare a short 7-night rolling

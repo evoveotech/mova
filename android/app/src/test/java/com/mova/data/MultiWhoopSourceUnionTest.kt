@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -25,7 +25,7 @@ class MultiWhoopSourceUnionTest {
     @Test fun `a 2nd strap's active id unions active first then canonical`() {
         assertEquals(listOf(second, "my-whoop"), WhoopRepository.importedSourceIdsFor(second))
         assertEquals(
-            listOf("$second-noop", "my-whoop-noop"),
+            listOf("$second-mova", "my-whoop-mova"),
             WhoopRepository.computedSourceIdsFor(second),
         )
     }
@@ -35,7 +35,7 @@ class MultiWhoopSourceUnionTest {
         // so a union-aware method fed this literal never reads the 2nd strap. This is why callers must
         // thread the active strap id, not the literal.
         assertEquals(listOf("my-whoop"), WhoopRepository.importedSourceIdsFor("my-whoop"))
-        assertEquals(listOf("my-whoop-noop"), WhoopRepository.computedSourceIdsFor("my-whoop"))
+        assertEquals(listOf("my-whoop-mova"), WhoopRepository.computedSourceIdsFor("my-whoop"))
     }
 
     @Test fun `an import-only install is byte-identical whichever way it is threaded`() {

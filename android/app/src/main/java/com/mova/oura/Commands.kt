@@ -1,4 +1,4 @@
-package com.noop.oura
+package com.mova.oura
 
 // Commands: byte-exact opcode builders (OURA_PROTOCOL.md s4 / s5). Kotlin twin of Commands.swift.
 // Pure functions returning the wire bytes to write to ...0002. The live-HR enable path (s5.6) is the
@@ -29,9 +29,9 @@ object OuraCommands {
     const val featureSpO2 = 0x04
     // The real-steps feature id (`activity/real_steps`). Nominally server-flag-gated per
     // OURA_PROTOCOL.md s7.1/s7.3 [open_oura-feat], but on-device 2026-08-25 real-steps status reads
-    // came back enabled (status=1) from BOTH an authenticated Oura-app session and NOOP's own fully
+    // came back enabled (status=1) from BOTH an authenticated Oura-app session and MOVA's own fully
     // offline, unauthenticated read of the same ring - the gate is ring-side state, not tied to which
-    // client asks or whether that client is cloud-authenticated. Do not assume "off for NOOP" without
+    // client asks or whether that client is cloud-authenticated. Do not assume "off for MOVA" without
     // checking a live read.
     const val featureRealSteps = 0x0b
 
@@ -74,7 +74,7 @@ object OuraCommands {
      * anchored history). Byte-identical twin of Swift's syncTime.
      *
      * SUPERSEDED (open_ring): the previous `token + unix_s/256 + 0xF6` layout never anchored on real
-     * hardware. `tzHalfHours` defaults to 0 (UTC), exactly as the reference client sends; NOOP does its
+     * hardware. `tzHalfHours` defaults to 0 (UTC), exactly as the reference client sends; MOVA does its
      * own LOCAL-day bucketing downstream regardless of what the ring is told here.
      */
     fun syncTime(unixSeconds: Long, tzHalfHours: Int = 0): OuraCommand {
@@ -174,7 +174,7 @@ object OuraCommands {
     /**
      * Read the real-steps feature status, `2f 02 20 0b` (READ verb, not enable). The `0x21` reply reports
      * the ring's own real_steps gate state - NOT reliably "off" for an offline ring: on-device
-     * 2026-08-25 this read back status=1 (enabled) from NOOP's own unauthenticated connection, matching
+     * 2026-08-25 this read back status=1 (enabled) from MOVA's own unauthenticated connection, matching
      * the real Oura app's read of the same ring byte-for-byte. Read-only diagnostic either way - never
      * enables anything, never writes a mode. [open_oura-feat]
      */

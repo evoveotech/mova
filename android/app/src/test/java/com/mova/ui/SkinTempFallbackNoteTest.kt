@@ -1,7 +1,7 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.SkinTempDisplay
-import com.noop.analytics.VitalBands
+import com.mova.analytics.SkinTempDisplay
+import com.mova.analytics.VitalBands
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

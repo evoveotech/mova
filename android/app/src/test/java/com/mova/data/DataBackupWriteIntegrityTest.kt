@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,7 +29,7 @@ class DataBackupWriteIntegrityTest {
         return ByteArray(n).also { rng.nextBytes(it) }
     }
 
-    /** A `.noopbak` shaped like the real one: the DB entry FIRST, then settings, as the container
+    /** A `.movabak` shaped like the real one: the DB entry FIRST, then settings, as the container
      *  contract requires (older importers stop at the first `.sqlite` entry). */
     private fun backupZip(
         dbBody: ByteArray = sqliteMagic + incompressible(8_192),
@@ -38,10 +38,10 @@ class DataBackupWriteIntegrityTest {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zip ->
             if (comment != null) zip.setComment(comment)
-            zip.putNextEntry(ZipEntry("noop-backup.sqlite"))
+            zip.putNextEntry(ZipEntry("mova-backup.sqlite"))
             zip.write(dbBody)
             zip.closeEntry()
-            zip.putNextEntry(ZipEntry("noop-settings.json"))
+            zip.putNextEntry(ZipEntry("mova-settings.json"))
             zip.write("{}".toByteArray())
             zip.closeEntry()
         }
@@ -101,7 +101,7 @@ class DataBackupWriteIntegrityTest {
     fun `a zip without the database entry is refused`() {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zip ->
-            zip.putNextEntry(ZipEntry("noop-settings.json"))
+            zip.putNextEntry(ZipEntry("mova-settings.json"))
             zip.write("{}".toByteArray())
             zip.closeEntry()
         }

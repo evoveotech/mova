@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /**
  * One line summarising every day a scoring pass skipped for want of HR samples, replacing one line per

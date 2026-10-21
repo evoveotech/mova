@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 /**
  * The eleven fields of a block's 21-byte head, in wire order. Kotlin twin of Swift's
@@ -6,7 +6,7 @@ package com.noop.protocol
  *
  * Names match the public write-up in issue #423 one-for-one, so code and published record agree:
  * `sample_count, source_a, drive_a, source_b, drive_b, detector_a_select, range_a, offset_a,
- * detector_b_select, range_b, offset_b`. They describe what each field is observed to DO in NOOP's
+ * detector_b_select, range_b, offset_b`. They describe what each field is observed to DO in MOVA's
  * own capture and assert nothing about registers, units, or emitted wavelength.
  *
  * Widths are unsigned on the wire; Kotlin has no convenient unsigned types here, so `driveA`/`driveB`
@@ -102,7 +102,7 @@ data class Whoop5OpticalFrame(
  * Both detector groups are 7 bytes with the identical internal shape `select:1, range:4, offset:2`,
  * which is what makes the 7-byte stride visible in a raw hex dump of block 0.
  *
- * PROVENANCE. Every offset, width, endianness and value set was measured from NOOP's own BLE captures:
+ * PROVENANCE. Every offset, width, endianness and value set was measured from MOVA's own BLE captures:
  * 29,203 records of this type recorded by the #454 deep-buffer recorder from a WHOOP 5.0/MG on fw
  * 50.40.1.0, with 54 structural assertions passing on all 29,203 and 2140/2140 bytes accounted for.
  * The derivation, negative controls and refuted alternatives are published at issue #423.
@@ -176,7 +176,7 @@ object Whoop5RawOptical {
      *
      * CORRECTION TO THE PUBLISHED RECORD: an earlier note in issue #423 gave the CRC32 input as
      * `[26:2136]`. That is wrong. It is `[8:2136]` — from the record-class byte, not from the start of
-     * the block tiling. Corroborated independently at a different frame size by @digitalerdude's v26
+     * the block tiling. Corroborated independently at a different frame size by the v26
      * result (CRC-32 over bytes 8..83 for all 1,080 of their records), so byte 8 is the frame-family
      * rule rather than a v20 quirk. Anything built against `[26:2136]` rejects every real record.
      */

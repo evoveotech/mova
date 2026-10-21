@@ -1,8 +1,8 @@
-package com.noop.ingest
+package com.mova.ingest
 
-import com.noop.ingest.HealthConnectImporter.KcalIndex
-import com.noop.ingest.HealthConnectImporter.KcalRecord
-import com.noop.ingest.HealthConnectImporter.sumKcalInWindow
+import com.mova.ingest.HealthConnectImporter.KcalIndex
+import com.mova.ingest.HealthConnectImporter.KcalRecord
+import com.mova.ingest.HealthConnectImporter.sumKcalInWindow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.SleepSession
+import com.mova.data.SleepSession
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -19,7 +19,7 @@ import org.junit.Test
 class DismissedSleepDedupInteractionTest {
 
     private fun session(start: Long, end: Long, edited: Boolean = false) =
-        SleepSession(deviceId = "my-whoop-noop", startTs = start, endTs = end, userEdited = edited)
+        SleepSession(deviceId = "my-whoop-mova", startTs = start, endTs = end, userEdited = edited)
 
     @Test fun dismissedWindowIsDroppedBeforeBankingAndStaysDroppedAfterDedup() {
         // Night A (kept), Night B (DELETED). A re-detects clean; B re-detects with a drifted onset,

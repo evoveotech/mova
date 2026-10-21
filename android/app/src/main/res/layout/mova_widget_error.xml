@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Fallback the widget shows if Glance composition ever fails (NoopGlanceWidget.onCompositionError)
+<!-- Fallback the widget shows if Glance composition ever fails (MovaGlanceWidget.onCompositionError)
      instead of crashing the app process. Colours mirror the widget's Palette constants. -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"

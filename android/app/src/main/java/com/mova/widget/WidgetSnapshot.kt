@@ -1,4 +1,4 @@
-package com.noop.widget
+package com.mova.widget
 
 import android.content.Context
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -9,7 +9,7 @@ import androidx.glance.appwidget.updateAll
  * widget can render after a process restart (Glance recomposes from disk, not from app memory).
  */
 data class WidgetSnapshot(
-    /** Today's recovery / Charge 0–100, null until NOOP has scored enough nights (honest-blank). */
+    /** Today's recovery / Charge 0–100, null until MOVA has scored enough nights (honest-blank). */
     val recoveryPct: Int? = null,
     /** Today's Rest 0–100 (the sleep_performance composite), null until last night is scored (#516). */
     val restPct: Int? = null,
@@ -49,8 +49,8 @@ data class WidgetSnapshot(
 
 /**
  * Persists snapshots and tells Glance to recompose. Both producers funnel through [push]:
- * [com.noop.ble.WhoopConnectionService] (long-lived — the widget's heartbeat while the app UI is
- * closed) and [com.noop.ui.AppViewModel] (covers foreground use with the background service off).
+ * [com.mova.ble.WhoopConnectionService] (long-lived — the widget's heartbeat while the app UI is
+ * closed) and [com.mova.ui.AppViewModel] (covers foreground use with the background service off).
  *
  * Throttled by [PushGate] (see its KDoc). CALLER CONTRACT (#82): collect with backpressure
  * (`conflate()` + `collect`), NEVER `collectLatest` — push suspends in Glance machinery longer than
@@ -58,7 +58,7 @@ data class WidgetSnapshot(
  * widget starves on stale prefs forever while the strap streams.
  */
 object WidgetSnapshotStore {
-    private const val FILE = "noop_widget"
+    private const val FILE = "mova_widget"
 
     /** Prefs key for the encoded heart-rate trace (#1957). Its own key so an older build, or a wipe of
      *  the trace, leaves every scalar the other widgets read untouched. */
@@ -94,10 +94,10 @@ object WidgetSnapshotStore {
         PushGate.markPushed(snap)
 
         val standardIds = runCatching {
-            GlanceAppWidgetManager(app).getGlanceIds(NoopGlanceWidget::class.java)
+            GlanceAppWidgetManager(app).getGlanceIds(MovaGlanceWidget::class.java)
         }.getOrDefault(emptyList())
         val compactIds = runCatching {
-            GlanceAppWidgetManager(app).getGlanceIds(NoopCompactGlanceWidget::class.java)
+            GlanceAppWidgetManager(app).getGlanceIds(MovaCompactGlanceWidget::class.java)
         }.getOrDefault(emptyList())
         val hrIds = runCatching {
             GlanceAppWidgetManager(app).getGlanceIds(HrGlanceWidget::class.java)
@@ -136,8 +136,8 @@ object WidgetSnapshotStore {
         // Update only the providers that actually have a widget placed. The ids are already in hand, and
         // `updateAll` on a provider with none still crosses into GlanceAppWidgetManager to discover that
         // for itself. Someone running just the HR widget was paying for two of those on every push.
-        if (standardIds.isNotEmpty()) runCatching { NoopGlanceWidget().updateAll(app) }
-        if (compactIds.isNotEmpty()) runCatching { NoopCompactGlanceWidget().updateAll(app) }
+        if (standardIds.isNotEmpty()) runCatching { MovaGlanceWidget().updateAll(app) }
+        if (compactIds.isNotEmpty()) runCatching { MovaCompactGlanceWidget().updateAll(app) }
         if (hrIds.isNotEmpty()) runCatching { HrGlanceWidget().updateAll(app) }
         if (stressIds.isNotEmpty()) runCatching { StressGlanceWidget().updateAll(app) }
     }

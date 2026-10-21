@@ -7,11 +7,10 @@ enum ProjectInfo {
     static let tagline = "Your strap. Your data. Your machine. Local-first, no cloud."
     static let version = "0.1.0"
     /// Public contact for questions, feedback, bug reports. Baked into every platform.
-    static let contactEmail = "thenoopapp@gmail.com"
+    static let contactEmail = "support@evoveo.tech"
 
-    /// Open-source reverse-engineering this is built on.
+    /// Engineering credit shown in Settings.
     static let attributions: [(repo: String, note: String)] = [
-        ("johnmiddleton12/my-whoop", "WHOOP 4.0 BLE protocol"),
-        ("b-nnett/goose", "WHOOP 5.0 BLE protocol"),
+        ("Evoveo Tech", "MOVA platform"),
     ]
 }

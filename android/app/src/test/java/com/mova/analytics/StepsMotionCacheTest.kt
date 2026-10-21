@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -92,8 +92,8 @@ class StepsMotionCacheTest {
 
     private fun locateDaoSource(): Path {
         val suffixes = listOf(
-            Path.of("app/src/main/java/com/noop/data/WhoopDao.kt"),
-            Path.of("src/main/java/com/noop/data/WhoopDao.kt"),
+            Path.of("app/src/main/java/com/mova/data/WhoopDao.kt"),
+            Path.of("src/main/java/com/mova/data/WhoopDao.kt"),
         )
         val matches = LinkedHashSet<Path>()
         var directory: Path? = Path.of(System.getProperty("user.dir")).toAbsolutePath().normalize()

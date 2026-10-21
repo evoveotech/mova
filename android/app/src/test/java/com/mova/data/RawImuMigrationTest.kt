@@ -1,6 +1,6 @@
-package com.noop.data
+package com.mova.data
 
-import com.noop.protocol.Whoop5RawImu
+import com.mova.protocol.Whoop5RawImu
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -10,7 +10,7 @@ import org.junit.Test
 /**
  * Guards the additive v20 -> v21 Room migration (the `rawImuSample` table, #423), the Android twin of the
  * Swift WhoopStore `v28-raw-imu` GRDB migration, plus the packed-BLOB encoding that must be byte-identical
- * to Swift's IMU pack for a `.noopbak` to round-trip, and the decoder's `rawColumns` extraction.
+ * to Swift's IMU pack for a `.movabak` to round-trip, and the decoder's `rawColumns` extraction.
  *
  * No Robolectric Room here, so the migration SQL is pinned via [WhoopDatabase.RAW_IMU_MIGRATION_SQL] to
  * Room's generated shape; the store-write plumbing (insert + rolling prune) is exercised through a Proxy

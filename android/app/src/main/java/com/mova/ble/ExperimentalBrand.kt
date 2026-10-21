@@ -1,13 +1,13 @@
-package com.noop.ble
+package com.mova.ble
 
-import com.noop.data.DeviceBrandCatalog
-import com.noop.data.SourceKind
+import com.mova.data.DeviceBrandCatalog
+import com.mova.data.SourceKind
 
 /**
  * CLEAN-ROOM best-effort recognition of the EXPERIMENTAL band families from an advertised device name.
  *
  * Faithful Kotlin twin of Strand/BLE/ExperimentalBrand.swift. A thin TYPED VIEW over [DeviceBrandCatalog]
- * (the pure, JVM-unit-tested single source of truth in com.noop.data): the advertised-name tokens and
+ * (the pure, JVM-unit-tested single source of truth in com.mova.data): the advertised-name tokens and
  * capability facts live there once, and this enum only names the four experimental families so the drivers
  * can switch on them. Deliberately conservative: an unrecognised name returns null rather than a wrong
  * guess. NOTHING here fabricates data — it only labels a discovered peripheral so the experimental
@@ -21,7 +21,7 @@ enum class ExperimentalBrand(val displayBrand: String) {
      *  we can't do — the driver surfaces that honestly rather than faking it. */
     MI_BAND("Mi Band"),
     /** Garmin watch. Live HR is the STANDARD broadcast-HR path (0x180D) when the user enables
-     *  "Broadcast Heart Rate" — there is no NOOP-proprietary Garmin protocol. */
+     *  "Broadcast Heart Rate" — there is no MOVA-proprietary Garmin protocol. */
     GARMIN("Garmin"),
     /** Oura ring. No open live health stream — proprietary, syncs to Oura's app. The driver makes the
      *  detection attempt, then points honestly at file import. */

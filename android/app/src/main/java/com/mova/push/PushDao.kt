@@ -1,9 +1,9 @@
-package com.noop.push
+package com.mova.push
 
 import android.database.Cursor
 import androidx.room.withTransaction
 import androidx.sqlite.db.SimpleSQLiteQuery
-import com.noop.data.WhoopDatabase
+import com.mova.data.WhoopDatabase
 
 /** SQL-side upper bound evaluated before Android materializes any unrestricted TEXT value. */
 internal object PushSnapshotPreflight {

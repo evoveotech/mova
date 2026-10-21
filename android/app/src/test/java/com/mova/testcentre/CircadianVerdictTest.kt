@@ -1,6 +1,6 @@
-package com.noop.testcentre
+package com.mova.testcentre
 
-import com.noop.analytics.CircadianEngine
+import com.mova.analytics.CircadianEngine
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -58,9 +58,9 @@ class CircadianVerdictTest {
      * two in step — a diagnostic that names the wrong threshold sends its reader after the wrong thing.
      */
     @Test fun theReportedBucketFloorIsTheOneCircadianBinsFromActuallyApplies() {
-        fun binsFor(n: Int) = com.noop.ui.circadianBinsFrom(
+        fun binsFor(n: Int) = com.mova.ui.circadianBinsFrom(
             (0 until n).map {
-                com.noop.data.HrBucket(bucket = it * 3600L, avgBpm = 60.0, minBpm = 60.0, maxBpm = 60.0)
+                com.mova.data.HrBucket(bucket = it * 3600L, avgBpm = 60.0, minBpm = 60.0, maxBpm = 60.0)
             }, 0L,
         ).first
         val floor = AndroidDiagnostics.CIRCADIAN_MIN_BUCKETS

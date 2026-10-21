@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,8 +30,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.data.DailyMetric
-import com.noop.data.MoodStore
+import com.mova.data.DailyMetric
+import com.mova.data.MoodStore
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.abs
@@ -40,7 +40,7 @@ import kotlin.math.sqrt
 // MARK: - Mind (mood check-in + mood ↔ body correlations)
 //
 // Kotlin mirror of the Swift Mind lane. One 5-face check-in per local day, stored via
-// MoodStore under the shared cross-platform contract (source id "noop-mood", key "mood",
+// MoodStore under the shared cross-platform contract (source id "mova-mood", key "mood",
 // value 1.0–5.0, overwrite on edit). Once ≥7 days are checked in, up to three Pearson
 // correlation lines appear — mood vs HRV / recovery / sleep duration — computed over the
 // cached DailyMetric rows with the same CorrelationEngine math as the Compare screen
@@ -101,19 +101,19 @@ fun MindSection(vm: AppViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader("Mind", overline = "Mood check-in")
 
-        NoopCard {
+        MovaCard {
             Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
                 if (!loaded) {
                     Text(
                         uiString(R.string.l10n_mind_section_reading_your_check_ins_71a100a9),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textTertiary,
                     )
                 } else if (todayMood == null || editing) {
                     // --- Open check-in: the 5-face scale -----------------------
                     Text(
                         uiString(R.string.l10n_mind_section_how_are_you_feeling_today_5667deff),
-                        style = NoopType.headline,
+                        style = MovaType.headline,
                         color = Palette.textPrimary,
                     )
                     Row(
@@ -137,7 +137,7 @@ fun MindSection(vm: AppViewModel) {
                     }
                     Text(
                         uiString(R.string.l10n_mind_section_one_check_in_per_day_picking_b103f22e),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 } else {
@@ -147,11 +147,11 @@ fun MindSection(vm: AppViewModel) {
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(face.emoji, style = NoopType.number(26f))
+                        Text(face.emoji, style = MovaType.number(26f))
                         Spacer(Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(face.word, style = NoopType.headline, color = Palette.textPrimary)
-                            Text(uiString(R.string.l10n_mind_section_logged_today_0071a46c), style = NoopType.caption, color = Palette.textTertiary)
+                            Text(face.word, style = MovaType.headline, color = Palette.textPrimary)
+                            Text(uiString(R.string.l10n_mind_section_logged_today_0071a46c), style = MovaType.caption, color = Palette.textTertiary)
                         }
                         MoodChip("Edit") { editing = true }
                     }
@@ -165,14 +165,14 @@ fun MindSection(vm: AppViewModel) {
                         Text(
                             uiString(R.string.l10n_mind_section_mood_correlations_unlock_after_mind_gate_f0c62abe, MIND_GATE_DAYS) +
                                 "check-ins: $left more ${if (left == 1) "day" else "days"} to go.",
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                     } else if (lines.isEmpty()) {
                         Text(
                             uiString(R.string.l10n_mind_section_not_enough_overlapping_history_to_correlate_d36b91f9) +
                                 " body metrics yet.",
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                     } else {
@@ -185,7 +185,7 @@ fun MindSection(vm: AppViewModel) {
             }
         }
 
-        Text(MIND_FOOTNOTE, style = NoopType.footnote, color = Palette.textTertiary)
+        Text(MIND_FOOTNOTE, style = MovaType.footnote, color = Palette.textTertiary)
     }
 }
 
@@ -208,7 +208,7 @@ private fun MoodFaceButton(face: MoodFace, selected: Boolean, onClick: () -> Uni
     ) {
         Text(
             face.emoji,
-            style = NoopType.number(22f),
+            style = MovaType.number(22f),
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
         )
     }
@@ -220,7 +220,7 @@ private fun MoodChip(label: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     Text(
         label,
-        style = NoopType.caption,
+        style = MovaType.caption,
         color = Palette.textSecondary,
         modifier = Modifier
             .clip(shape)
@@ -250,17 +250,17 @@ private fun MindCorrelationRow(line: MindLine) {
         ) {
             Text(
                 line.title,
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textPrimary,
                 modifier = Modifier.weight(1f),
             )
             Text(
                 String.format(Locale.US, "r = %+.2f", line.r),
-                style = NoopType.captionNumber,
+                style = MovaType.captionNumber,
                 color = Palette.textSecondary,
             )
         }
-        Text(sentence, style = NoopType.footnote, color = Palette.textTertiary)
+        Text(sentence, style = MovaType.footnote, color = Palette.textTertiary)
     }
 }
 
@@ -305,7 +305,7 @@ private data class MindCorrelation(val r: Double, val n: Int)
 
 /** Same math as the Compare screen's engine — both are value-for-value ports of
  *  StrandAnalytics/CorrelationEngine.swift (kept private per file; there is no shared
- *  com.noop.analytics CorrelationEngine to import yet). */
+ *  com.mova.analytics CorrelationEngine to import yet). */
 private object MindCorrelationEngine {
     /** Inner-join two day-keyed series on the day key → (x, y) pairs sorted by day. */
     fun alignByDay(

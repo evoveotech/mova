@@ -1,4 +1,4 @@
-package com.noop.push
+package com.mova.push
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 /**
  * Which firmware string belongs to a device, given what is known about it.
@@ -41,4 +41,4 @@ internal fun resolveFirmware(
  * key that belongs to no device.
  */
 internal fun firmwarePrefKey(peripheralId: String?): String? =
-    peripheralId?.trim()?.takeIf { it.isNotEmpty() }?.let { "noop.lastFirmware.${it.lowercase()}" }
+    peripheralId?.trim()?.takeIf { it.isNotEmpty() }?.let { "mova.lastFirmware.${it.lowercase()}" }

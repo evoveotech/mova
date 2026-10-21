@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -70,13 +70,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
-import com.noop.analytics.HrZones
-import com.noop.analytics.SpotHrvReading
-import com.noop.analytics.Sport
-import com.noop.analytics.WorkoutSport
-import com.noop.ble.LiveState
-import com.noop.oura.OuraWearState
-import com.noop.ble.WhoopModel
+import com.mova.analytics.HrZones
+import com.mova.analytics.SpotHrvReading
+import com.mova.analytics.Sport
+import com.mova.analytics.WorkoutSport
+import com.mova.ble.LiveState
+import com.mova.oura.OuraWearState
+import com.mova.ble.WhoopModel
 
 /**
  * Live — the real-time strap view + hardware-test surface. A big smoothed HR number,
@@ -116,8 +116,8 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
     val effortScale = UnitPrefs.effortScale(context)
     // Same day-cycle gate as the liquid Today (LiquidScreenSky.kt): the time-of-day sky settles behind the
     // top content when the user hasn't opted out; otherwise the scaffold paints the plain dark canvas.
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
+    val showDayCycleBackground = remember { MovaPrefs.showDayCycleBackground(context) }
+    val skyBehindCards = remember { MovaPrefs.skyBehindCards(context) }
 
     // The runtime Bluetooth permission gates scanning. If it isn't granted, the Connect button
     // REQUESTS it (rather than silently doing nothing), then connects once allowed. Shared with
@@ -257,7 +257,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
             item {
             Text(
                 note,
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textSecondary,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -278,10 +278,10 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
             ) {
                 Text(
                     uiString(R.string.l10n_live_screen_can_t_connect_your_strap_s_cf78be83),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textPrimary,
                 )
-                Text(guide, style = NoopType.footnote, color = Palette.textSecondary)
+                Text(guide, style = MovaType.footnote, color = Palette.textSecondary)
             }
             }
         }
@@ -312,7 +312,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
                     if (live.syncChunksThisSession > 0)
                         "Syncing your strap history… ${live.syncChunksThisSession} chunks pulled"
                     else "Syncing your strap history…",
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textSecondary,
                 )
             }
@@ -321,7 +321,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
             if (syncError != null) {
                 Text(
                     syncError,
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.statusWarning,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -329,7 +329,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
                 live.lastSyncAt?.let { at ->
                     Text(
                         uiString(R.string.l10n_live_screen_history_synced_relativeago_at_0ece753a, relativeAgo(at)),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -383,22 +383,22 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
                 startMs = w.startMs, pausedAtMs = w.pausedAtMs,
                 pausedDurationMs = w.pausedDurationMs, nowMs = nowMs,
             )
-            NoopCard(tint = Palette.effortColor) {
+            MovaCard(tint = Palette.effortColor) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Text(uiString(R.string.l10n_live_screen_w_sport_name_uppercase_e59bc678, w.sport.name.uppercase()), style = NoopType.overline, color = Palette.statusCritical)
+                        Text(uiString(R.string.l10n_live_screen_w_sport_name_uppercase_e59bc678, w.sport.name.uppercase()), style = MovaType.overline, color = Palette.statusCritical)
                         // A frozen clock alone is ambiguous with a STALLED one, so say which it is. Reuses
                         // the string #1533 already localized rather than minting new copy for a tag.
                         if (w.pausedAtMs != null) {
                             Spacer(Modifier.width(Metrics.space8))
-                            Text(uiString(R.string.workout_action_paused), style = NoopType.overline, color = Palette.textSecondary)
+                            Text(uiString(R.string.workout_action_paused), style = MovaType.overline, color = Palette.textSecondary)
                         }
                         Spacer(Modifier.weight(1f))
                         Text(
                             // Shared clock: M:SS up to an hour, H:MM:SS past it (so a long session reads
                             // "1:30:00", not "90:00"), the same format the Today indicator uses.
                             elapsedClock(elapsedS),
-                            style = NoopType.number(22f), color = Palette.textPrimary,
+                            style = MovaType.number(22f), color = Palette.textPrimary,
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
@@ -427,7 +427,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
                             Text(
                                 if (w.pausedAtMs != null) uiString(R.string.workout_action_resume)
                                 else uiString(R.string.workout_action_pause),
-                                style = NoopType.captionNumber,
+                                style = MovaType.captionNumber,
                             )
                         }
                         Button(
@@ -437,7 +437,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Palette.statusCritical, contentColor = Palette.surfaceBase,
                             ),
-                        ) { Text(uiString(R.string.l10n_live_screen_end_workout_3e8d6238), style = NoopType.captionNumber) }
+                        ) { Text(uiString(R.string.l10n_live_screen_end_workout_3e8d6238), style = MovaType.captionNumber) }
                     }
                 }
             }
@@ -464,7 +464,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
                     ),
                 ) {
                     Text(
-                        uiString(R.string.l10n_live_screen_start_workout_d0f3f2cd), style = NoopType.captionNumber,
+                        uiString(R.string.l10n_live_screen_start_workout_d0f3f2cd), style = MovaType.captionNumber,
                         maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
                     )
                 }
@@ -481,7 +481,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
                         modifier = Modifier.size(18.dp).padding(end = 4.dp),
                     )
                     Text(
-                        uiString(R.string.l10n_live_screen_refresh_56e3badc), style = NoopType.captionNumber,
+                        uiString(R.string.l10n_live_screen_refresh_56e3badc), style = MovaType.captionNumber,
                         maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
                     )
                 }
@@ -496,7 +496,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
                 )
                 Text(
                     uiString(R.string.live_workout_saved_summary, row.sport, parts.joinToString(" · ")),
-                    style = NoopType.footnote, color = Palette.textSecondary,
+                    style = MovaType.footnote, color = Palette.textSecondary,
                 )
                 row.routePolyline?.let { RouteCanvas(it, modifier = Modifier.padding(top = 8.dp)) }
             }
@@ -516,7 +516,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
                     modifier = Modifier.size(18.dp).padding(end = 4.dp),
                 )
                 Text(
-                    uiString(R.string.l10n_live_screen_take_an_hrv_reading_20ecb2d2), style = NoopType.captionNumber,
+                    uiString(R.string.l10n_live_screen_take_an_hrv_reading_20ecb2d2), style = MovaType.captionNumber,
                     maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
                 )
             }
@@ -537,7 +537,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
                 horizontalArrangement = Arrangement.spacedBy(Metrics.gap),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(uiString(R.string.l10n_live_screen_strap_02b88eeb), style = NoopType.footnote, color = Palette.textSecondary)
+                Text(uiString(R.string.l10n_live_screen_strap_02b88eeb), style = MovaType.footnote, color = Palette.textSecondary)
                 SegmentedPillControl(
                     items = WhoopModel.entries.toList(),
                     selection = selectedModel,
@@ -551,7 +551,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
                 Text(
                     uiString(R.string.l10n_live_screen_whoop_5_0_mg_pairs_with_b93143f2) +
                         " the official WHOOP app and fully close that app, then Connect again.",
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textSecondary,
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                 )
@@ -590,7 +590,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
                         live.connected -> "Re-scan"
                         else -> "Connect"
                     },
-                    style = NoopType.captionNumber,
+                    style = MovaType.captionNumber,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Clip,
@@ -615,7 +615,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
                 )
                 Text(
                     uiString(R.string.l10n_live_screen_buzz_edbd47b2),
-                    style = NoopType.captionNumber,
+                    style = MovaType.captionNumber,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Clip,
@@ -638,7 +638,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
                 )
                 Text(
                     uiString(R.string.l10n_live_screen_end_a2bb9d34),
-                    style = NoopType.captionNumber,
+                    style = MovaType.captionNumber,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Clip,
@@ -686,7 +686,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
                 }
                 Text(
                     if (live.backfilling) "Syncing…" else "Sync now",
-                    style = NoopType.captionNumber,
+                    style = MovaType.captionNumber,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Clip,
@@ -710,11 +710,11 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
 /**
  * Read-only Max-HR + top-zone card. Max HR is the age-based value from Settings; the Zone 5 entry
  * (≥ 90% of max) is where HR-zone coaching buzzes. Managing coaching lives in Automations.
- * Reimplemented from @cbarrado's PR #350.
+ * Reimplemented from the PR #350.
  */
 @Composable
 private fun MaxHrZoneCard(hrMax: Int, zone5Bpm: Int, coachingOn: Boolean) {
-    NoopCard {
+    MovaCard {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
             Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
                 StatTile(
@@ -735,7 +735,7 @@ private fun MaxHrZoneCard(hrMax: Int, zone5Bpm: Int, coachingOn: Boolean) {
                     "Strap buzzes when you climb into Zone 5 (≥ $zone5Bpm bpm). Manage it in Automations → Haptic coaching."
                 else
                     "Turn on HR-zone coaching in Automations for a wrist buzz when you reach Zone 5 (≥ $zone5Bpm bpm).",
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -750,7 +750,7 @@ private fun MaxHrZoneCard(hrMax: Int, zone5Bpm: Int, coachingOn: Boolean) {
  */
 @Composable
 private fun ActiveBandRow(name: String, onManageDevices: () -> Unit) {
-    NoopCard(padding = 14.dp) {
+    MovaCard(padding = 14.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Icon(
                 Icons.Filled.Watch,
@@ -761,7 +761,7 @@ private fun ActiveBandRow(name: String, onManageDevices: () -> Unit) {
             Spacer(Modifier.size(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Overline("Active band")
-                Text(name, style = NoopType.headline, color = Palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(name, style = MovaType.headline, color = Palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             // liquidPress: the "Manage devices" affordance settles inward on press (the iOS LiquidPressStyle
             // feel), the SAME interactionSource driving its clickable + the press response.
@@ -779,7 +779,7 @@ private fun ActiveBandRow(name: String, onManageDevices: () -> Unit) {
                     .semantics { contentDescription = uiString(R.string.l10n_live_screen_manage_devices_e5c277ff) }
                     .padding(horizontal = 8.dp, vertical = 6.dp),
             ) {
-                Text(uiString(R.string.l10n_live_screen_manage_devices_e5c277ff), style = NoopType.subhead, color = Palette.accent)
+                Text(uiString(R.string.l10n_live_screen_manage_devices_e5c277ff), style = MovaType.subhead, color = Palette.accent)
                 Icon(
                     Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
@@ -802,7 +802,7 @@ private fun ConsoleHeader(
     activeIsWhoop: Boolean,
     ouraBatteryPct: Int?,
 ) {
-    NoopCard(padding = 14.dp) {
+    MovaCard(padding = 14.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Badges row — pill + connection-mode badge + a live SYNCING badge during an offload.
             val (label, tone) = when {
@@ -852,10 +852,10 @@ private fun ConsoleHeader(
 @Composable
 private fun HeaderStat(title: String, value: String, charging: Boolean = false) {
     Column(horizontalAlignment = Alignment.Start) {
-        Text(title.uppercase(), style = NoopType.footnote, color = Palette.textTertiary)
+        Text(title.uppercase(), style = MovaType.footnote, color = Palette.textTertiary)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
-                value, style = NoopType.captionNumber, color = Palette.textSecondary,
+                value, style = MovaType.captionNumber, color = Palette.textSecondary,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             if (charging) {
@@ -874,13 +874,13 @@ private fun HeaderStat(title: String, value: String, charging: Boolean = false) 
 
 /**
  * The above-the-fold primary Connect affordance, shown only while disconnected. Promotes the formerly-
- * inert "Scan and connect…" caption into an accent NoopCard with a real, full-width Connect button (the
+ * inert "Scan and connect…" caption into an accent MovaCard with a real, full-width Connect button (the
  * same scan action the controls row uses below), so the offline state has an obvious action up top
  * instead of burying it past the Signal Trust grid. Mirrors the macOS offlineConnectCallout.
  */
 @Composable
 private fun OfflineConnectCallout(scanning: Boolean, onConnect: () -> Unit) {
-    NoopCard(tint = Palette.accent) {
+    MovaCard(tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -894,10 +894,10 @@ private fun OfflineConnectCallout(scanning: Boolean, onConnect: () -> Unit) {
                     modifier = Modifier.size(20.dp),
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(uiString(R.string.l10n_live_screen_start_a_live_stream_419bf5aa), style = NoopType.headline, color = Palette.textPrimary)
+                    Text(uiString(R.string.l10n_live_screen_start_a_live_stream_419bf5aa), style = MovaType.headline, color = Palette.textPrimary)
                     Text(
                         uiString(R.string.l10n_live_screen_scan_and_connect_to_start_a_3e27b47b),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textSecondary,
                     )
                 }
@@ -919,7 +919,7 @@ private fun OfflineConnectCallout(scanning: Boolean, onConnect: () -> Unit) {
                 )
                 Text(
                     if (scanning) "Searching…" else "Scan & Connect",
-                    style = NoopType.captionNumber,
+                    style = MovaType.captionNumber,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Clip,
@@ -1046,7 +1046,7 @@ private fun HeartReadout(live: LiveState, bpm: Int?, activeConnection: Boolean, 
                     CountUpText(
                         value = bpm.toDouble(),
                         format = { it.roundToInt().toString() },
-                        style = NoopType.number(64f, weight = FontWeight.Bold)
+                        style = MovaType.number(64f, weight = FontWeight.Bold)
                             .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
                         color = Color.White,
                         modifier = Modifier.clearAndSetSemantics {},
@@ -1054,19 +1054,19 @@ private fun HeartReadout(live: LiveState, bpm: Int?, activeConnection: Boolean, 
                 } else {
                     Text(
                         text = "—",
-                        style = NoopType.number(64f, weight = FontWeight.Bold),
+                        style = MovaType.number(64f, weight = FontWeight.Bold),
                         color = Palette.textSecondary,
                     )
                 }
-                Text("bpm", style = NoopType.subhead, color = Palette.textSecondary)
+                Text("bpm", style = MovaType.subhead, color = Palette.textSecondary)
                 if (zone >= 1) {
-                    Text(uiString(R.string.l10n_live_screen_zone_zone_b8e9c0f9, zone), style = NoopType.overline, color = tint)
+                    Text(uiString(R.string.l10n_live_screen_zone_zone_b8e9c0f9, zone), style = MovaType.overline, color = tint)
                 }
             }
         }
         Text(
             signalTrustSummary(live, activeConnection),
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = Palette.textTertiary,
             textAlign = TextAlign.Center,
         )
@@ -1080,12 +1080,12 @@ private fun PhysiologyStack(live: LiveState, activeConnection: Boolean) {
         Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.weight(1f)) {
                 Overline("Live Physiology")
-                Text(connectionModeDetail(live, activeConnection), style = NoopType.headline, color = Palette.textPrimary)
+                Text(connectionModeDetail(live, activeConnection), style = MovaType.headline, color = Palette.textPrimary)
             }
             if (rmssd != null) {
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(uiString(R.string.l10n_live_screen_rmssd_e240fd3c), style = NoopType.footnote, color = Palette.textTertiary)
-                    Text(uiString(R.string.l10n_live_screen_rmssd_roundtoint_ms_9e6c0887, rmssd.roundToInt()), style = NoopType.number(24f), color = Palette.metricCyan)
+                    Text(uiString(R.string.l10n_live_screen_rmssd_e240fd3c), style = MovaType.footnote, color = Palette.textTertiary)
+                    Text(uiString(R.string.l10n_live_screen_rmssd_roundtoint_ms_9e6c0887, rmssd.roundToInt()), style = MovaType.number(24f), color = Palette.metricCyan)
                 }
             }
         }
@@ -1146,7 +1146,7 @@ private fun RRStrip(rrRecent: List<Int>) {
         Text(
             if (values.isEmpty()) "Waiting for R-R intervals."
             else "Recent intervals: " + values.takeLast(5).joinToString(" · ") + " ms",
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = Palette.textTertiary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1168,10 +1168,10 @@ private fun LiveProofMetric(modifier: Modifier, label: String, value: String, ti
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(label.uppercase(), style = NoopType.footnote, color = Palette.textTertiary)
+        Text(label.uppercase(), style = MovaType.footnote, color = Palette.textTertiary)
         Text(
             value,
-            style = NoopType.captionNumber,
+            style = MovaType.captionNumber,
             color = if (offline) Palette.textTertiary else tint,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1287,11 +1287,11 @@ private fun signalTiles(
 
 @Composable
 private fun SignalTrustTile(tile: SignalTile, modifier: Modifier = Modifier) {
-    NoopCard(modifier = modifier.heightIn(min = 112.dp), padding = 14.dp) {
+    MovaCard(modifier = modifier.heightIn(min = 112.dp), padding = 14.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Overline(tile.title)
-            Text(tile.value, style = NoopType.headline, color = tile.tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(tile.detail, style = NoopType.footnote, color = Palette.textTertiary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(tile.value, style = MovaType.headline, color = tile.tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(tile.detail, style = MovaType.footnote, color = Palette.textTertiary, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

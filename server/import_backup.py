@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Import NOOP backup SQLite data into the PostgreSQL backend.
+Import MOVA backup SQLite data into the PostgreSQL backend.
 Maps mobile camelCase columns to backend snake_case + adds user_id.
 Uses ON CONFLICT upserts to merge with existing data.
 
@@ -16,9 +16,9 @@ import sys
 import os
 
 # Defaults — overridable via command line args
-SQLITE_PATH = r"C:\Users\hardi\Downloads\Noop\extracted\noop-backup.sqlite"
-PG_CONN = "host=localhost port=5432 dbname=noop user=noop password=noop"
-USER_ID = "aa9993e5-e414-4869-8799-5c2c48663b02"  # test@noop.app
+SQLITE_PATH = r"C:\Users\hardi\Downloads\Mova\extracted\mova-backup.sqlite"
+PG_CONN = "host=localhost port=5432 dbname=mova user=mova password=mova"
+USER_ID = "aa9993e5-e414-4869-8799-5c2c48663b02"  # test@mova.app
 
 # Override from command line
 if len(sys.argv) >= 2:

@@ -1,7 +1,7 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.GravitySample
-import com.noop.data.HrSample
+import com.mova.data.GravitySample
+import com.mova.data.HrSample
 import kotlin.math.sqrt
 
 /*
@@ -25,7 +25,7 @@ import kotlin.math.sqrt
  * confirmation; with no motion series it runs HR-only.
  *
  * Pure / headless: no Android, no I/O, no clock. Inputs are the Room entities
- * com.noop.data.HrSample (ts:Long seconds, bpm:Int) and com.noop.data.GravitySample
+ * com.mova.data.HrSample (ts:Long seconds, bpm:Int) and com.mova.data.GravitySample
  * (ts:Long seconds, x/y/z:Double). All ts/start/end are unix SECONDS as Long. NOT medical advice.
  */
 object AutoWorkoutDetector {

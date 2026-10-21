@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -29,7 +29,7 @@ class WorkoutReplacementDataSafetyTest {
         val repo = WhoopRepository(
             dao(calls, onDeleteBySport = { legacyRowPresent = false }, failUpsert = true),
         )
-        val legacy = row("whoop-archived-noop", "detected", "whoop-archived-noop")
+        val legacy = row("whoop-archived-mova", "detected", "whoop-archived-mova")
         val manual = row("whoop-active", "Running", "manual")
 
         var threw = false
@@ -47,7 +47,7 @@ class WorkoutReplacementDataSafetyTest {
     @Test fun detectedReplacementWritesThenMarksAndDeletesTheOriginal() = runBlocking {
         val calls = mutableListOf<Call>()
         val repo = WhoopRepository(dao(calls))
-        val legacy = row("whoop-archived-noop", "detected", "whoop-archived-noop")
+        val legacy = row("whoop-archived-mova", "detected", "whoop-archived-mova")
         val manual = row("whoop-active", "Running", "manual")
 
         repo.saveManualWorkout(manual, replacing = legacy)
@@ -56,13 +56,13 @@ class WorkoutReplacementDataSafetyTest {
             listOf("upsertWorkouts", "insertDismissed", "deleteWorkoutsBySport"),
             calls.map { it.name },
         )
-        assertEquals("whoop-archived-noop", calls.last().args[0])
+        assertEquals("whoop-archived-mova", calls.last().args[0])
     }
 
     @Test fun relabelDeletesTheActualArchivedComputedNamespace() = runBlocking {
         val calls = mutableListOf<Call>()
         val repo = WhoopRepository(dao(calls))
-        val legacy = row("whoop-archived-noop", "detected", "whoop-archived-noop")
+        val legacy = row("whoop-archived-mova", "detected", "whoop-archived-mova")
 
         repo.relabelDetected(legacy, sport = "Running", strapDeviceId = "whoop-active")
 
@@ -70,12 +70,12 @@ class WorkoutReplacementDataSafetyTest {
             listOf("upsertWorkouts", "insertDismissed", "deleteWorkoutsBySport"),
             calls.map { it.name },
         )
-        assertEquals("whoop-archived-noop", calls.last().args[0])
+        assertEquals("whoop-archived-mova", calls.last().args[0])
         assertEquals("detected", calls.last().args[1])
         assertEquals(legacy.startTs, calls.last().args[2])
         @Suppress("UNCHECKED_CAST")
         val marker = (calls[1].args[0] as List<DismissedWorkout>).single()
-        assertEquals("whoop-archived-noop", marker.deviceId)
+        assertEquals("whoop-archived-mova", marker.deviceId)
         assertEquals(legacy.startTs, marker.startTs)
         assertEquals(legacy.endTs, marker.endTs)
         @Suppress("UNCHECKED_CAST")

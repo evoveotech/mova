@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import android.content.Context
@@ -52,7 +52,7 @@ import kotlin.math.roundToInt
 
 // MARK: - ScoringGuideScreen (ported from Strand/Screens/ScoringGuideView.swift)
 //
-// "How your scores work" — the one honest explainer for NOOP's three daily scores
+// "How your scores work" — the one honest explainer for MOVA's three daily scores
 // (Charge, Effort, Rest) and the confidence labels. Presented as a sheet, mirroring
 // WhatsNewSheet's presentation + dismiss + layout idiom: a fixed header with a close
 // button, a scrollable column of cards, and a "Got it" footer. Reachable from
@@ -120,7 +120,7 @@ enum class ScoreSection {
  * touches the unrelated onboarding/changelog prefs.
  */
 object ScoringGuidePrefs {
-    private const val FILE = "noop_scoring_guide_prefs"
+    private const val FILE = "mova_scoring_guide_prefs"
     private const val KEY_CARD_SEEN = "scoringGuideCardSeen"
 
     private fun prefs(ctx: Context) =
@@ -238,10 +238,10 @@ private fun Header(onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Overline(uiString(R.string.scoring_guide_daily_scores), color = Palette.textTertiary)
-            Text(uiString(R.string.l10n_scoring_guide_screen_how_your_scores_work_21a0e2be), style = NoopType.display(26f), color = Palette.textPrimary)
+            Text(uiString(R.string.l10n_scoring_guide_screen_how_your_scores_work_21a0e2be), style = MovaType.display(26f), color = Palette.textPrimary)
             Text(
                 uiString(R.string.l10n_scoring_guide_screen_charge_effort_rest_f396a530),
-                style = NoopType.caption,
+                style = MovaType.caption,
                 color = Palette.textSecondary,
             )
         }
@@ -260,12 +260,12 @@ private fun Header(onClose: () -> Unit) {
 
 @Composable
 private fun IntroCard() {
-    NoopCard(padding = 20.dp) {
+    MovaCard(padding = 20.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Overline(uiString(R.string.scoring_guide_three_scores))
             Text(
                 uiString(R.string.scoring_guide_intro_body),
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -289,7 +289,7 @@ private fun LegendDot(section: ScoreSection) {
                 .clip(CircleShape)
                 .background(section.accent),
         )
-        Text(stringResource(section.labelRes), style = NoopType.caption, color = Palette.textSecondary)
+        Text(stringResource(section.labelRes), style = MovaType.caption, color = Palette.textSecondary)
     }
 }
 
@@ -344,14 +344,14 @@ private fun ScoreCard(
                         )
                         Text(
                             stringResource(section.labelRes).uppercase(),
-                            style = NoopType.overline,
+                            style = MovaType.overline,
                             color = section.accent,
                         )
                     }
-                    Text(stringResource(headlineRes), style = NoopType.headline, color = Palette.textPrimary)
+                    Text(stringResource(headlineRes), style = MovaType.headline, color = Palette.textPrimary)
                 }
             }
-            Text(stringResource(bodyRes), style = NoopType.subhead, color = Palette.textSecondary)
+            Text(stringResource(bodyRes), style = MovaType.subhead, color = Palette.textSecondary)
             Hairline()
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -359,13 +359,13 @@ private fun ScoreCard(
             ) {
                 Text(
                     uiString(R.string.l10n_scoring_guide_screen_vs_whoop_9a8126a7),
-                    style = NoopType.overline,
+                    style = MovaType.overline,
                     color = section.accent,
                     modifier = Modifier.padding(top = 1.dp),
                 )
                 Text(
                     stringResource(vsWhoopRes),
-                    style = NoopType.footnote.copy(fontStyle = FontStyle.Italic),
+                    style = MovaType.footnote.copy(fontStyle = FontStyle.Italic),
                     color = Palette.textTertiary,
                 )
             }
@@ -394,7 +394,7 @@ private fun SampleRing(section: ScoreSection) {
         )
         Text(
             stringResource(section.labelRes).uppercase(),
-            style = NoopType.overline,
+            style = MovaType.overline,
             color = Palette.textTertiary,
         )
     }
@@ -404,11 +404,11 @@ private fun SampleRing(section: ScoreSection) {
 
 @Composable
 private fun ConfidenceCard() {
-    NoopCard(padding = 20.dp) {
+    MovaCard(padding = 20.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                uiString(R.string.l10n_scoring_guide_screen_how_sure_is_noop_solid_building_c21d86d7),
-                style = NoopType.headline,
+                uiString(R.string.l10n_scoring_guide_screen_how_sure_is_mova_solid_building_c21d86d7),
+                style = MovaType.headline,
                 color = Palette.textPrimary,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -418,7 +418,7 @@ private fun ConfidenceCard() {
             }
             Text(
                 uiString(R.string.scoring_guide_confidence_body),
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
         }
@@ -431,7 +431,7 @@ private fun ConfidenceCard() {
 private fun FooterNote() {
     Text(
         uiString(R.string.l10n_scoring_guide_screen_these_are_independent_approximations_from_a_301457ed),
-        style = NoopType.footnote,
+        style = MovaType.footnote,
         color = Palette.textTertiary,
         modifier = Modifier
             .fillMaxWidth()
@@ -454,7 +454,7 @@ private fun Footer(onClose: () -> Unit) {
                 contentColor = Palette.surfaceBase,
             ),
         ) {
-            Text(uiString(R.string.l10n_scoring_guide_screen_got_it_5b8027fa), style = NoopType.captionNumber)
+            Text(uiString(R.string.l10n_scoring_guide_screen_got_it_5b8027fa), style = MovaType.captionNumber)
         }
     }
 }

@@ -1,6 +1,6 @@
-package com.noop.data
+package com.mova.data
 
-import com.noop.analytics.NapCandidate
+import com.mova.analytics.NapCandidate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

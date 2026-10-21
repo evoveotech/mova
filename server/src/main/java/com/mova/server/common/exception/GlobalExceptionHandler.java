@@ -1,7 +1,7 @@
-package com.noop.server.common.exception;
+package com.mova.server.common.exception;
 
-import com.noop.server.sync.registry.TableValidator;
-import com.noop.server.sync.service.QuotaService.QuotaExceededException;
+import com.mova.server.sync.registry.TableValidator;
+import com.mova.server.sync.service.QuotaService.QuotaExceededException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;

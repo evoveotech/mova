@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -9,7 +9,7 @@ import org.junit.Test
  * Kotlin twin of `VitalCarryStalenessTests.swift` — the two must agree case for case, since the
  * staleness bound decides what number a tile shows and the platforms may not disagree about that.
  *
- * The regression: NOOP showed "Respiratory 15.6" every day for a fortnight, which was the last value
+ * The regression: MOVA showed "Respiratory 15.6" every day for a fortnight, which was the last value
  * of a WHOOP CSV import that ended 2026-07-30, carried forward unbounded by two "latest vital"
  * resolvers.
  */

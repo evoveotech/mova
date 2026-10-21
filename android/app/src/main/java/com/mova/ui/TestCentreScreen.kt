@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,30 +42,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.BuildConfig
-import com.noop.analytics.Baselines
-import com.noop.analytics.BatteryEstimator
-import com.noop.analytics.HRVReadiness
-import com.noop.analytics.ReadinessTier
-import com.noop.ble.LiveState
-import com.noop.ble.PuffinExperiment
-import com.noop.ble.WhoopBleClient
-import com.noop.ble.WhoopModel
-import com.noop.data.DailyMetric
-import com.noop.data.GravitySample
-import com.noop.data.HrSample
-import com.noop.polar.PolarModel
-import com.noop.testcentre.CaptureAccumulator
-import com.noop.testcentre.CaptureKind
-import com.noop.testcentre.DisplayPerformanceMonitor
-import com.noop.testcentre.ReportReviewGate
-import com.noop.testcentre.TestBundleAssembler
-import com.noop.testcentre.TestCentre
-import com.noop.testcentre.TestCentreLayout
-import com.noop.testcentre.TestDomain
-import com.noop.testcentre.TestMode
-import com.noop.testcentre.TestModeRegistry
-import com.noop.testcentre.TestReportFlow
+import com.mova.BuildConfig
+import com.mova.analytics.Baselines
+import com.mova.analytics.BatteryEstimator
+import com.mova.analytics.HRVReadiness
+import com.mova.analytics.ReadinessTier
+import com.mova.ble.LiveState
+import com.mova.ble.PuffinExperiment
+import com.mova.ble.WhoopBleClient
+import com.mova.ble.WhoopModel
+import com.mova.data.DailyMetric
+import com.mova.data.GravitySample
+import com.mova.data.HrSample
+import com.mova.polar.PolarModel
+import com.mova.testcentre.CaptureAccumulator
+import com.mova.testcentre.CaptureKind
+import com.mova.testcentre.DisplayPerformanceMonitor
+import com.mova.testcentre.ReportReviewGate
+import com.mova.testcentre.TestBundleAssembler
+import com.mova.testcentre.TestCentre
+import com.mova.testcentre.TestCentreLayout
+import com.mova.testcentre.TestDomain
+import com.mova.testcentre.TestMode
+import com.mova.testcentre.TestModeRegistry
+import com.mova.testcentre.TestReportFlow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
@@ -92,7 +92,7 @@ fun TestCentreScreen(vm: AppViewModel, onOpenGroundTruthCollector: () -> Unit = 
     val publishedActiveStrapId by vm.activeStrapIdFlow.collectAsStateWithLifecycle()
     val activeStrapId = publishedActiveStrapId ?: vm.activeStrapId
     val selectedModelName = remember {
-        NoopPrefs.of(context).getString("noop.selectedWhoopModel", null)
+        MovaPrefs.of(context).getString("mova.selectedWhoopModel", null)
     }
     // Match the Settings `showFiveMGControls` gate exactly: pref OR a live-detected 5/MG this session, so a
     // 5/MG connected before its pref is written still sees the experimental block. (SettingsScreen.kt:346.)
@@ -201,9 +201,9 @@ fun TestCentreScreen(vm: AppViewModel, onOpenGroundTruthCollector: () -> Unit = 
             title = stringResource(R.string.ground_truth_title),
             blurb = stringResource(R.string.ground_truth_test_centre_desc),
         ) {
-            NoopButton(
+            MovaButton(
                 text = stringResource(R.string.ground_truth_open),
-                kind = NoopButtonKind.Secondary,
+                kind = MovaButtonKind.Secondary,
                 fullWidth = true,
                 onClick = onOpenGroundTruthCollector,
             )
@@ -262,7 +262,7 @@ fun TestCentreScreen(vm: AppViewModel, onOpenGroundTruthCollector: () -> Unit = 
                     DeveloperToggleRow(
                         title = stringResource(R.string.raw_diag_clear_stale_bond),
                         detail = "When a bonded fast-path connect keeps dropping before it reaches a " +
-                            "session, the phone is holding a pairing the strap no longer honours. NOOP " +
+                            "session, the phone is holding a pairing the strap no longer honours. MOVA " +
                             "already shows the forget-and-re-pair guide at two failures; with this on it " +
                             "does that step for you at five, once, and only until the strap bonds again. " +
                             "It cannot make a strap that refuses pairing pair. Leave it off unless you " +
@@ -283,23 +283,23 @@ fun TestCentreScreen(vm: AppViewModel, onOpenGroundTruthCollector: () -> Unit = 
                         },
                     )
                     if (deepData) {
-                        NoopButton(
+                        MovaButton(
                             text = stringResource(R.string.raw_diag_r22_enable),
-                            kind = NoopButtonKind.Secondary,
+                            kind = MovaButtonKind.Secondary,
                             fullWidth = true,
                             enabled = live.encryptedBond && live.worn,
                             onClick = { vm.ble.enableWhoop5DeepData() },
                         )
                     }
-                    NoopButton(
+                    MovaButton(
                         text = stringResource(R.string.raw_diag_r22_clear),
-                        kind = NoopButtonKind.Secondary,
+                        kind = MovaButtonKind.Secondary,
                         fullWidth = true,
                         enabled = live.encryptedBond && r22DisableReport != WhoopBleClient.WAITING_DEVICE_CONFIG_PROBE,
                         onClick = { vm.ble.disableWhoop5DeepData() },
                     )
                     r22DisableReport?.let {
-                        Text(it, style = NoopType.caption, color = Palette.textSecondary)
+                        Text(it, style = MovaType.caption, color = Palette.textSecondary)
                     }
                     DeveloperToggleRow(
                         title = stringResource(R.string.raw_diag_ecg),
@@ -312,21 +312,21 @@ fun TestCentreScreen(vm: AppViewModel, onOpenGroundTruthCollector: () -> Unit = 
                     )
                     if (ecgRawData) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            NoopButton(
+                            MovaButton(
                                 text = stringResource(R.string.raw_diag_ecg_on),
-                                kind = NoopButtonKind.Secondary,
+                                kind = MovaButtonKind.Secondary,
                                 enabled = live.bonded && ecgVariant.isMG,
                                 onClick = { vm.ble.setEcgRawDataGate(true) },
                             )
-                            NoopButton(
+                            MovaButton(
                                 text = stringResource(R.string.raw_diag_ecg_off),
-                                kind = NoopButtonKind.Secondary,
+                                kind = MovaButtonKind.Secondary,
                                 enabled = live.bonded && ecgVariant.isMG,
                                 onClick = { vm.ble.setEcgRawDataGate(false) },
                             )
                         }
                         ecgGateReport?.let {
-                            Text(it.summary, style = NoopType.caption, color = Palette.textSecondary)
+                            Text(it.summary, style = MovaType.caption, color = Palette.textSecondary)
                         }
                     }
                     DeveloperToggleRow(
@@ -338,10 +338,10 @@ fun TestCentreScreen(vm: AppViewModel, onOpenGroundTruthCollector: () -> Unit = 
                             puffinExperiment.isCaptureEnabled = it
                         },
                     )
-                    NoopButton(
+                    MovaButton(
                         text = stringResource(R.string.raw_diag_share),
                         leadingIcon = Icons.Filled.Upload,
-                        kind = NoopButtonKind.Secondary,
+                        kind = MovaButtonKind.Secondary,
                         fullWidth = true,
                         enabled = !rawCaptureBusy,
                         onClick = {
@@ -355,10 +355,10 @@ fun TestCentreScreen(vm: AppViewModel, onOpenGroundTruthCollector: () -> Unit = 
                             }
                         },
                     )
-                    NoopButton(
+                    MovaButton(
                         text = stringResource(R.string.raw_diag_export_log),
                         leadingIcon = Icons.Filled.Upload,
-                        kind = NoopButtonKind.Secondary,
+                        kind = MovaButtonKind.Secondary,
                         fullWidth = true,
                         enabled = !rawAndLogBusy,
                         onClick = {
@@ -439,8 +439,8 @@ private fun DeveloperToggleRow(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, style = NoopType.subhead, color = Palette.textPrimary)
-            Text(detail, style = NoopType.caption, color = Palette.textSecondary)
+            Text(title, style = MovaType.subhead, color = Palette.textPrimary)
+            Text(detail, style = MovaType.caption, color = Palette.textSecondary)
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
@@ -463,9 +463,9 @@ private class PendingReport(
  *  (it has no wear-and-capture flow), so the deep-link self-applies the test:all label via this. */
 private val MASTER_REPORT_MODE = TestMode(
     domain = TestDomain.MASTER, title = uiString(R.string.l10n_test_centre_screen_bug_report_5a7ee5ac), blurb = "", icon = "ic_bug",
-    priority = com.noop.testcentre.TestPriority.HIGH, captures = emptyList(),
+    priority = com.mova.testcentre.TestPriority.HIGH, captures = emptyList(),
     questionnaire = emptyList(), liveReadout = emptyList(),
-    capture = com.noop.testcentre.CaptureKind.Toggle, includesScreenshot = false, requires5MG = false,
+    capture = com.mova.testcentre.CaptureKind.Toggle, includesScreenshot = false, requires5MG = false,
 )
 
 /** Assemble the redacted, capped bundle for a profile and wrap it in the review gate. Suspend (#1002):
@@ -480,12 +480,12 @@ private suspend fun buildPending(
     vm: AppViewModel,
 ): PendingReport {
     // #1002 REAL storage probe, replacing the Phase-1 zeros in meta.json:
-    //  - db_bytes: the Room store's on-disk footprint (noop_whoop.db + its -wal/-shm sidecars);
+    //  - db_bytes: the Room store's on-disk footprint (mova_whoop.db + its -wal/-shm sidecars);
     //  - rows: per-table row counts via the store (WhoopRepository.storageRowCounts);
     //  - raw_capture_bytes: the 5/MG frame-recorder JSONL on disk (both rotation generations).
     // Everything read, never guessed; when nothing was readable the probe stays null and meta keeps the
     // honest zeroed block. Mirrors the Swift TestCentreReport.storageProbe.
-    val dbPath = context.getDatabasePath(com.noop.data.WhoopDatabase.DB_NAME)
+    val dbPath = context.getDatabasePath(com.mova.data.WhoopDatabase.DB_NAME)
     var dbBytes = 0L
     for (suffix in listOf("", "-wal", "-shm")) {
         val f = java.io.File(dbPath.path + suffix)
@@ -494,18 +494,18 @@ private suspend fun buildPending(
     val rows = vm.repo.storageRowCounts()
     // #1911: bytes beside the counts, reusing the counts just read rather than a second COUNT(*) pass over
     // thirteen tables - each is a full scan on the large stores this report is pulled from.
-    val rowBytes = com.noop.data.StorageFootprint(
-        com.noop.data.WhoopDatabase.get(context)).byteEstimates(rows)
+    val rowBytes = com.mova.data.StorageFootprint(
+        com.mova.data.WhoopDatabase.get(context)).byteEstimates(rows)
     var rawBytes = 0L
     for (name in listOf(
-        com.noop.ble.WhoopBleClient.WHOOP5_CAPTURE_FILE,
-        com.noop.ble.WhoopBleClient.WHOOP5_CAPTURE_FILE + ".1",
+        com.mova.ble.WhoopBleClient.WHOOP5_CAPTURE_FILE,
+        com.mova.ble.WhoopBleClient.WHOOP5_CAPTURE_FILE + ".1",
     )) {
         val f = java.io.File(context.filesDir, name)
         if (f.exists()) rawBytes += f.length()
     }
     val storage = if (dbBytes > 0L || rows.isNotEmpty() || rawBytes > 0L) {
-        com.noop.testcentre.TestBundleMeta.Storage(
+        com.mova.testcentre.TestBundleMeta.Storage(
             dbBytes = dbBytes.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
             rows = rows,
             rawCaptureBytes = rawBytes.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
@@ -516,7 +516,7 @@ private suspend fun buildPending(
     }
     // #1002: the connected model - the scan/connect path persists the DETECTED family to this pref, so
     // it reflects the strap that actually linked; the display name matches the Swift wire value.
-    val strapModel = NoopPrefs.of(context).getString("noop.selectedWhoopModel", null)
+    val strapModel = MovaPrefs.of(context).getString("mova.selectedWhoopModel", null)
         ?.let { name -> runCatching { WhoopModel.valueOf(name).displayName }.getOrNull() }
     val entries = TestBundleAssembler.assemble(context, mode.domain, logText, storage, strapModel)
     val modeInactive = mode.domain != TestDomain.MASTER && !TestCentre.from(context).active(mode.domain)
@@ -560,10 +560,10 @@ private fun TestModeRow(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(mode.title, style = NoopType.body, color = Palette.textPrimary)
+                Text(mode.title, style = MovaType.body, color = Palette.textPrimary)
                 Text(
                     TestCentreLayout.statusText(mode, on, elapsed, capturedUnits),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textSecondary,
                 )
             }
@@ -573,7 +573,7 @@ private fun TestModeRow(
                 colors = settingsSwitchColors(),
             )
         }
-        Text(mode.blurb, style = NoopType.footnote, color = Palette.textTertiary)
+        Text(mode.blurb, style = MovaType.footnote, color = Palette.textTertiary)
         if (on) {
             TestCentreLiveReadoutPanel(
                 mode = mode,
@@ -590,7 +590,7 @@ private fun TestModeRow(
             // opens, whose own copy already reads "Nothing leaves this phone until you tap Share".
             // Reuses the Share string this screen already carries, so no new copy and no new locales.
             TextButton(onClick = onReport) {
-                Text(uiString(R.string.l10n_test_centre_screen_share_09ca55ca), color = Palette.accent, style = NoopType.body)
+                Text(uiString(R.string.l10n_test_centre_screen_share_09ca55ca), color = Palette.accent, style = MovaType.body)
             }
         }
     }
@@ -677,9 +677,9 @@ private fun TestCentreLiveReadoutPanel(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 2.dp)) {
         rows.forEach { row ->
             Row(Modifier.fillMaxWidth()) {
-                Text(row.label, style = NoopType.footnote, color = Palette.textTertiary)
+                Text(row.label, style = MovaType.footnote, color = Palette.textTertiary)
                 Spacer(Modifier.weight(1f))
-                Text(row.value, style = NoopType.mono, color = Palette.textSecondary)
+                Text(row.value, style = MovaType.mono, color = Palette.textSecondary)
             }
         }
     }
@@ -711,21 +711,21 @@ private fun DiagnosticToolsCard(vm: AppViewModel) {
     val scope = rememberCoroutineScope()
     var showRecalibrate by remember { mutableStateOf(false) }
     // "Debug logging" moved here from Settings: dev-only, mirrors the strap log to logcat over adb.
-    var debugLogging by remember { mutableStateOf(NoopPrefs.debugLogging(context)) }
-    // #polar-debug: the model NOOP auto-detects for a PAIRED Polar strap, from its stored advertised name
+    var debugLogging by remember { mutableStateOf(MovaPrefs.debugLogging(context)) }
+    // #polar-debug: the model MOVA auto-detects for a PAIRED Polar strap, from its stored advertised name
     // (no live connection needed). null when no Polar strap is paired → the whole toggle stays hidden, so a
     // non-Polar user never sees Polar debug. Loaded once from the registry.
     var polarIdentity by remember { mutableStateOf<String?>(null) }
-    var polarDebugLogging by remember { mutableStateOf(NoopPrefs.polarDebugLogging(context)) }
+    var polarDebugLogging by remember { mutableStateOf(MovaPrefs.polarDebugLogging(context)) }
     // #1284 residual 3: the experimental Oura onset-keying toggle, shown only when an Oura ring is paired.
     var ouraPaired by remember { mutableStateOf(false) }
-    var ouraOnsetKeying by remember { mutableStateOf(NoopPrefs.ouraOnsetKeying(context)) }
+    var ouraOnsetKeying by remember { mutableStateOf(MovaPrefs.ouraOnsetKeying(context)) }
     LaunchedEffect(Unit) {
         val paired = runCatching { vm.pairedDevices() }.getOrDefault(emptyList())
         polarIdentity = PolarModel.debugIdentification(paired.firstOrNull { PolarModel.isPolar(it.model) }?.model)
         ouraPaired = paired.any { it.brand.equals("Oura", ignoreCase = true) }
     }
-    var detailedCapture by remember { mutableStateOf(NoopPrefs.detailedCapture(context)) }
+    var detailedCapture by remember { mutableStateOf(MovaPrefs.detailedCapture(context)) }
     var captureShareBusy by remember { mutableStateOf(false) }
     // #646/#651: LogExport.shareStrapLog's file write now runs on Dispatchers.IO instead of blocking the
     // caller, so nothing else stops a second tap mid-share. Same disable-while-busy + spinner shape as
@@ -739,10 +739,10 @@ private fun DiagnosticToolsCard(vm: AppViewModel) {
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Strap log, the same exportLogText share the Settings Diagnostics button uses.
-            NoopButton(
+            MovaButton(
                 text = uiString(R.string.l10n_test_centre_screen_share_strap_log_for_bug_reports_b9802500),
                 leadingIcon = Icons.Filled.Upload,
-                kind = NoopButtonKind.Secondary,
+                kind = MovaButtonKind.Secondary,
                 fullWidth = true,
                 enabled = !strapLogBusy,
                 onClick = {
@@ -758,13 +758,13 @@ private fun DiagnosticToolsCard(vm: AppViewModel) {
                 },
             )
             if (strapLogBusy) {
-                NoopBusyRow()
+                MovaBusyRow()
             }
             // Recalibrate Charge baseline, the same Baselines.recalibrateRecoveryBaselines call.
-            NoopButton(
+            MovaButton(
                 text = uiString(R.string.l10n_test_centre_screen_recalibrate_charge_baseline_52a05a26),
                 leadingIcon = Icons.Filled.Autorenew,
-                kind = NoopButtonKind.Secondary,
+                kind = MovaButtonKind.Secondary,
                 fullWidth = true,
                 onClick = { showRecalibrate = true },
             )
@@ -776,10 +776,10 @@ private fun DiagnosticToolsCard(vm: AppViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(uiString(R.string.l10n_test_centre_screen_debug_logging_daaa7d74), style = NoopType.subhead, color = Palette.textPrimary)
+                    Text(uiString(R.string.l10n_test_centre_screen_debug_logging_daaa7d74), style = MovaType.subhead, color = Palette.textPrimary)
                     Text(
                         uiString(R.string.l10n_test_centre_screen_also_write_the_strap_log_to_655b55b2),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -796,7 +796,7 @@ private fun DiagnosticToolsCard(vm: AppViewModel) {
                 ToggleRowTC(
                     title = "Polar debug logging",
                     description = "$identity.\nLogs this identification to the strap log on each connect, " +
-                        "so a Polar bug report shows the model NOOP resolved your strap to.",
+                        "so a Polar bug report shows the model MOVA resolved your strap to.",
                     checked = polarDebugLogging,
                     onCheckedChange = { polarDebugLogging = it; vm.setPolarDebugLogging(it) },
                 )
@@ -827,14 +827,14 @@ private fun DiagnosticToolsCard(vm: AppViewModel) {
             if (detailedCapture) {
                 Text(
                     "Capturing… reproduce the issue, then share the log below.",
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.accent,
                 )
             }
-            NoopButton(
+            MovaButton(
                 text = "Share captured log",
                 leadingIcon = Icons.Filled.Upload,
-                kind = NoopButtonKind.Secondary,
+                kind = MovaButtonKind.Secondary,
                 fullWidth = true,
                 enabled = !captureShareBusy,
                 onClick = {
@@ -849,7 +849,7 @@ private fun DiagnosticToolsCard(vm: AppViewModel) {
                 },
             )
             if (captureShareBusy) {
-                NoopBusyRow()
+                MovaBusyRow()
             }
         }
     }
@@ -857,26 +857,26 @@ private fun DiagnosticToolsCard(vm: AppViewModel) {
         AlertDialog(
             onDismissRequest = { showRecalibrate = false },
             containerColor = Palette.surfaceOverlay,
-            title = { Text(uiString(R.string.l10n_test_centre_screen_recalibrate_your_charge_baseline_018e3846), style = NoopType.title2, color = Palette.textPrimary) },
+            title = { Text(uiString(R.string.l10n_test_centre_screen_recalibrate_your_charge_baseline_018e3846), style = MovaType.title2, color = Palette.textPrimary) },
             text = {
                 Text(
                     uiString(R.string.l10n_test_centre_screen_this_restarts_the_roughly_4_night_33cce377),
-                    style = NoopType.subhead, color = Palette.textSecondary,
+                    style = MovaType.subhead, color = Palette.textSecondary,
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     val nowSeconds = System.currentTimeMillis() / 1000L
-                    val editor = NoopPrefs.of(context).edit()
+                    val editor = MovaPrefs.of(context).edit()
                     Baselines.recalibrateRecoveryBaselines(editor, nowSeconds)
                     editor.apply()
                     showRecalibrate = false
                     vm.syncNow()
-                }) { Text(uiString(R.string.l10n_test_centre_screen_recalibrate_aaa989ea), style = NoopType.body, color = Palette.accent) }
+                }) { Text(uiString(R.string.l10n_test_centre_screen_recalibrate_aaa989ea), style = MovaType.body, color = Palette.accent) }
             },
             dismissButton = {
                 TextButton(onClick = { showRecalibrate = false }) {
-                    Text(uiString(R.string.l10n_test_centre_screen_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary)
+                    Text(uiString(R.string.l10n_test_centre_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
                 }
             },
         )
@@ -898,23 +898,23 @@ private fun ExportCard(vm: AppViewModel, onReport: () -> Unit) {
     SettingsSectionTC(
         icon = Icons.Filled.Upload,
         title = uiString(R.string.l10n_test_centre_screen_export_f3e4fadb),
-        blurb = "Report a bug with your log, or have NOOP drop a daily copy into its export folder.",
+        blurb = "Report a bug with your log, or have MOVA drop a daily copy into its export folder.",
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            NoopButton(
+            MovaButton(
                 text = uiString(R.string.l10n_test_centre_screen_report_a_bug_with_my_log_5101ee49),
                 leadingIcon = Icons.Filled.BugReport,
-                kind = NoopButtonKind.Primary,
+                kind = MovaButtonKind.Primary,
                 fullWidth = true,
                 onClick = onReport,
             )
             // Daily auto-export, the same DebugExportSettings writes the Settings card uses.
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(uiString(R.string.l10n_test_centre_screen_daily_auto_export_02ed9f75), style = NoopType.subhead, color = Palette.textPrimary)
+                    Text(uiString(R.string.l10n_test_centre_screen_daily_auto_export_02ed9f75), style = MovaType.subhead, color = Palette.textPrimary)
                     Text(
                         uiString(R.string.l10n_test_centre_screen_android_runs_this_via_workmanager_doze_875e499e),
-                        style = NoopType.footnote, color = Palette.textTertiary,
+                        style = MovaType.footnote, color = Palette.textTertiary,
                     )
                 }
                 Switch(
@@ -930,7 +930,7 @@ private fun ExportCard(vm: AppViewModel, onReport: () -> Unit) {
             if (enabled) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(uiString(R.string.l10n_test_centre_screen_export_time_2ca90c2e), style = NoopType.subhead, color = Palette.textPrimary)
+                        Text(uiString(R.string.l10n_test_centre_screen_export_time_2ca90c2e), style = MovaType.subhead, color = Palette.textPrimary)
                     }
                     TimeChip(
                         minutes = minutes,
@@ -949,15 +949,15 @@ private fun ExportCard(vm: AppViewModel, onReport: () -> Unit) {
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        Text(uiString(R.string.l10n_test_centre_screen_keep_last_exports_44bc65f5), style = NoopType.subhead, color = Palette.textPrimary)
+                        Text(uiString(R.string.l10n_test_centre_screen_keep_last_exports_44bc65f5), style = MovaType.subhead, color = Palette.textPrimary)
                         Text(
                             uiString(R.string.l10n_test_centre_screen_older_scheduled_exports_beyond_this_c75723fc),
-                            style = NoopType.footnote, color = Palette.textTertiary,
+                            style = MovaType.footnote, color = Palette.textTertiary,
                         )
                     }
                     Box {
                         TextButton(onClick = { keepMenu = true }) {
-                            Text(uiString(R.string.l10n_backup_sync_screen_keep_1addd33c, keep), style = NoopType.body, color = Palette.accent)
+                            Text(uiString(R.string.l10n_backup_sync_screen_keep_1addd33c, keep), style = MovaType.body, color = Palette.accent)
                         }
                         DropdownMenu(expanded = keepMenu, onDismissRequest = { keepMenu = false }) {
                             EXPORT_KEEP_OPTIONS.forEach { n ->
@@ -965,7 +965,7 @@ private fun ExportCard(vm: AppViewModel, onReport: () -> Unit) {
                                     text = {
                                         Text(
                                             uiString(R.string.l10n_backup_sync_screen_n_9e03569f, n),
-                                            style = NoopType.body,
+                                            style = MovaType.body,
                                             color = if (n == keep) Palette.accent else Palette.textPrimary,
                                         )
                                     },
@@ -982,10 +982,10 @@ private fun ExportCard(vm: AppViewModel, onReport: () -> Unit) {
             }
             // Manual clear (#642): always available, even with the toggle off, since files written
             // while it was on can outlive that toggle flip.
-            NoopButton(
+            MovaButton(
                 text = uiString(R.string.l10n_test_centre_screen_clear_scheduled_exports_54123329),
                 leadingIcon = Icons.Filled.DeleteOutline,
-                kind = NoopButtonKind.Secondary,
+                kind = MovaButtonKind.Secondary,
                 fullWidth = true,
                 onClick = { showClearConfirm = true },
             )
@@ -998,24 +998,24 @@ private fun ExportCard(vm: AppViewModel, onReport: () -> Unit) {
             title = {
                 Text(
                     uiString(R.string.l10n_test_centre_screen_clear_scheduled_exports_36e93dd0),
-                    style = NoopType.title2, color = Palette.textPrimary,
+                    style = MovaType.title2, color = Palette.textPrimary,
                 )
             },
             text = {
                 Text(
                     uiString(R.string.l10n_test_centre_screen_this_deletes_every_scheduled_strap_ea52c535),
-                    style = NoopType.subhead, color = Palette.textSecondary,
+                    style = MovaType.subhead, color = Palette.textSecondary,
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     LogExport.clearScheduledExports(context)
                     showClearConfirm = false
-                }) { Text(uiString(R.string.l10n_lab_book_screen_clear_719ea396), style = NoopType.body, color = Palette.statusCritical) }
+                }) { Text(uiString(R.string.l10n_lab_book_screen_clear_719ea396), style = MovaType.body, color = Palette.statusCritical) }
             },
             dismissButton = {
                 TextButton(onClick = { showClearConfirm = false }) {
-                    Text(uiString(R.string.l10n_test_centre_screen_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary)
+                    Text(uiString(R.string.l10n_test_centre_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
                 }
             },
         )
@@ -1052,7 +1052,7 @@ private fun ExperimentalAlgorithmsCard(vm: AppViewModel) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             ToggleRowTC(
                 title = uiString(R.string.l10n_test_centre_screen_hr_from_ppg_sub_lag_interpolation_a3ed1536),
-                description = "When NOOP reconstructs heart rate from the WHOOP 5/MG v26 optical waveform (the " +
+                description = "When MOVA reconstructs heart rate from the WHOOP 5/MG v26 optical waveform (the " +
                     "seconds the strap stored no HR), refine the autocorrelation peak with a parabolic sub-lag " +
                     "fit so the estimate is not quantized to roughly 16 bpm steps near a high HR. It only fills " +
                     "seconds the strap never reported; it never overrides a stored HR. 5/MG only, off by default.",
@@ -1100,26 +1100,26 @@ private fun HrvReadinessReadoutTC(days: List<DailyMetric>) {
                 ReadinessTier.NORMAL -> "normal" to Palette.textPrimary
                 ReadinessTier.SUPPRESSED -> "suppressed" to Palette.statusWarning
             }
-            Text(uiString(R.string.l10n_test_centre_screen_hrv_readiness_experimental_word_a471930e, word), style = NoopType.subhead, color = color)
+            Text(uiString(R.string.l10n_test_centre_screen_hrv_readiness_experimental_word_a471930e, word), style = MovaType.subhead, color = color)
             val base = result.baseline7Ms.roundToInt()
             val lo = result.normalLowMs.roundToInt()
             val hi = result.normalHighMs.roundToInt()
             val watch = if (result.overreachingWatch) ", overreaching watch" else ""
             Text(
                 uiString(R.string.l10n_test_centre_screen_7_night_baseline_base_ms_normal_43d9cfa6, base, lo, hi, watch),
-                style = NoopType.footnote, color = Palette.textTertiary,
+                style = MovaType.footnote, color = Palette.textTertiary,
             )
         } else {
-            Text(uiString(R.string.l10n_test_centre_screen_hrv_readiness_experimental_924f61bc), style = NoopType.subhead, color = Palette.textTertiary)
+            Text(uiString(R.string.l10n_test_centre_screen_hrv_readiness_experimental_924f61bc), style = MovaType.subhead, color = Palette.textTertiary)
             Text(
                 uiString(R.string.l10n_test_centre_screen_calibrating_validcount_hrvreadiness_min_nights_nights_c5b21706, validCount, HRVReadiness.MIN_NIGHTS),
-                style = NoopType.footnote, color = Palette.textTertiary,
+                style = MovaType.footnote, color = Palette.textTertiary,
             )
         }
     }
 }
 
-/** A titled toggle + caption row for the Experimental algorithms card (same NoopType/Palette tokens + switch
+/** A titled toggle + caption row for the Experimental algorithms card (same MovaType/Palette tokens + switch
  *  colours as the other Test Centre rows). Local to Test Centre so it never reaches into SettingsScreen. */
 @Composable
 private fun ToggleRowTC(
@@ -1134,14 +1134,14 @@ private fun ToggleRowTC(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(title, style = NoopType.subhead, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+            Text(title, style = MovaType.subhead, color = Palette.textPrimary, modifier = Modifier.weight(1f))
             Switch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
                 colors = settingsSwitchColors(),
             )
         }
-        Text(description, style = NoopType.footnote, color = Palette.textTertiary)
+        Text(description, style = MovaType.footnote, color = Palette.textTertiary)
     }
 }
 
@@ -1155,7 +1155,7 @@ private fun ReportReviewDialog(
     AlertDialog(
         onDismissRequest = onCancel,
         containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_test_centre_screen_review_before_sharing_d7050383), style = NoopType.title2, color = Palette.textPrimary) },
+        title = { Text(uiString(R.string.l10n_test_centre_screen_review_before_sharing_d7050383), style = MovaType.title2, color = Palette.textPrimary) },
         text = {
             Column {
                 if (modeInactive) {
@@ -1166,17 +1166,17 @@ private fun ReportReviewDialog(
                         uiString(R.string.l10n_test_centre_screen_heads_up_this_test_mode_is_8b82ed69) +
                             " useful report, turn the mode on, reproduce the problem while wearing the " +
                             "strap, then report again.",
-                        style = NoopType.footnote, color = Palette.statusWarning,
+                        style = MovaType.footnote, color = Palette.statusWarning,
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
                 }
                 Text(
                     uiString(R.string.l10n_test_centre_screen_this_is_exactly_what_your_report_77278bdd),
-                    style = NoopType.subhead, color = Palette.textSecondary,
+                    style = MovaType.subhead, color = Palette.textSecondary,
                 )
                 Text(
                     previewText.ifBlank { "(nothing to share yet)" },
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                     modifier = Modifier
                         .padding(top = 8.dp)
@@ -1186,16 +1186,16 @@ private fun ReportReviewDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onShare) { Text(uiString(R.string.l10n_test_centre_screen_share_09ca55ca), style = NoopType.body, color = Palette.accent) }
+            TextButton(onClick = onShare) { Text(uiString(R.string.l10n_test_centre_screen_share_09ca55ca), style = MovaType.body, color = Palette.accent) }
         },
         dismissButton = {
-            TextButton(onClick = onCancel) { Text(uiString(R.string.l10n_test_centre_screen_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary) }
+            TextButton(onClick = onCancel) { Text(uiString(R.string.l10n_test_centre_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary) }
         },
     )
 }
 
 // MARK: - Local section + toggle wrappers (Test Centre owns its own so it never reaches into the private
-// SettingsScreen.kt helpers; same NoopCard idiom).
+// SettingsScreen.kt helpers; same MovaCard idiom).
 
 @Composable
 private fun SettingsSectionTC(
@@ -1204,7 +1204,7 @@ private fun SettingsSectionTC(
     blurb: String,
     content: @Composable () -> Unit,
 ) {
-    NoopCard(padding = 20.dp, tint = Palette.accent) {
+    MovaCard(padding = 20.dp, tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Overline("Test Centre")
@@ -1216,10 +1216,10 @@ private fun SettingsSectionTC(
                         icon, contentDescription = null, tint = Palette.accent,
                         modifier = Modifier.size(18.dp),
                     )
-                    Text(title, style = NoopType.title2, color = Palette.textPrimary)
+                    Text(title, style = MovaType.title2, color = Palette.textPrimary)
                 }
             }
-            Text(blurb, style = NoopType.subhead, color = Palette.textSecondary)
+            Text(blurb, style = MovaType.subhead, color = Palette.textSecondary)
             content()
         }
     }

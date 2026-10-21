@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import org.json.JSONArray
 import org.json.JSONObject
@@ -15,7 +15,7 @@ import org.json.JSONObject
  *   - IMPORTED (WhoopCsvImporter.stagesJson): `[{stage,min}]` — per-stage MINUTE totals.
  * The on-device stager calls awake "wake"; the importer "awake" — both map to `awake`.
  *
- * The edit/recompute path only ever feeds the COMPUTED (`-noop`) source's `[{start,end,stage}]` stages
+ * The edit/recompute path only ever feeds the COMPUTED (`-mova`) source's `[{start,end,stage}]` stages
  * here (the daily override is computed-source-only, mirroring iOS scope), but [minutes] handles both
  * shapes so the helper is a complete twin of the Swift one and is robust to either input.
  */
@@ -34,7 +34,7 @@ object SleepStageTotals {
 
     /**
      * The sleep-derived daily fields for a night, or null if nothing decodes. `efficiency` is
-     * asleep / in-bed (TST / Σ stage minutes) in [0,1]. For the segment stages noop stores (which TILE
+     * asleep / in-bed (TST / Σ stage minutes) in [0,1]. For the segment stages mova stores (which TILE
      * the window), Σ stage minutes equals the clock span, so this coincides with the SleepStager's
      * TST/(end−start). Mirrors Swift `SleepStageTotals.DailySleep`.
      */

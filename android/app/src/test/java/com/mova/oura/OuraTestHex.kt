@@ -1,4 +1,4 @@
-package com.noop.oura
+package com.mova.oura
 
 /**
  * Shared hex helper for the Oura protocol JVM tests. Parses a hex string into an unsigned-byte

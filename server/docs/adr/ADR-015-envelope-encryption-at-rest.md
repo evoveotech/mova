@@ -48,7 +48,7 @@ covers the highest-value opaque payloads with per-tenant key separation.
 
 - `KeyManagementService` interface: `wrapDek` / `unwrapDek` / `kekVersion`.
 - `EnvKeyManagementService` (profile `!kms`): dev/self-hosted fallback — the KEK
-  is derived from `noop.encryption.master-key` (base64/hex/passphrase). Logged
+  is derived from `mova.encryption.master-key` (base64/hex/passphrase). Logged
   loudly when the insecure dev default is used.
 - Production: a KMS-backed bean (AWS KMS / GCP KMS / Vault) activated under the
   `kms` profile; the KEK never leaves the KMS, wrap/unwrap happen there.

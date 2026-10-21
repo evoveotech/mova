@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -13,7 +13,7 @@ import android.content.SharedPreferences
 // capped at three, deduplicated case-insensitively — the same mechanism as the other display prefs
 // (KeyMetricPrefs / MoreSectionPrefs). Mirrors the macOS/iOS RecentSportsPrefs.swift (UserDefaults
 // "workout.recentSports"). Display-only: no WorkoutRow, analytics value or migration changes, so like
-// the other layout prefs it stays OUT of the .noopbak settings whitelist.
+// the other layout prefs it stays OUT of the .movabak settings whitelist.
 
 /**
  * Persistence for the "Recent" section of the sport pickers. The stored value is an ordered,
@@ -53,7 +53,7 @@ object RecentSportsPrefs {
     }
 
     /** The persisted recents, most-recent-first. */
-    fun recent(context: Context): List<String> = recent(NoopPrefs.of(context))
+    fun recent(context: Context): List<String> = recent(MovaPrefs.of(context))
 
     fun recent(prefs: SharedPreferences): List<String> = decode(prefs.getString(KEY, null))
 
@@ -61,7 +61,7 @@ object RecentSportsPrefs {
      * Fold a confirmed selection into the persisted list. Called on confirm (Save / Start / Merge),
      * never on keystrokes or list taps, so an abandoned sheet leaves the recents untouched.
      */
-    fun record(context: Context, name: String) = record(NoopPrefs.of(context), name)
+    fun record(context: Context, name: String) = record(MovaPrefs.of(context), name)
 
     fun record(prefs: SharedPreferences, name: String) {
         prefs.edit().putString(KEY, encode(recording(name, recent(prefs)))).apply()

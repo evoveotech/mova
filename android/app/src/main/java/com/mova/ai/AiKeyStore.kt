@@ -1,8 +1,8 @@
-package com.noop.ai
+package com.mova.ai
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.noop.data.SecurePrefs
+import com.mova.data.SecurePrefs
 
 /**
  * The provider turned the stored key away (HTTP 401 or 403).
@@ -28,7 +28,7 @@ class AiKeyRejectedException(message: String) : Exception(message)
  */
 object AiKeyStore {
 
-    private const val FILE_NAME = "noop_ai_secure_prefs"
+    private const val FILE_NAME = "mova_ai_secure_prefs"
     private const val KEY_API = "api_key"
     private const val KEY_PROVIDER = "provider"
     private const val KEY_KEY_OWNER = "key_provider"

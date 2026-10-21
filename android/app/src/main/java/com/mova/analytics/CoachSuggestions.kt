@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.DailyMetric
+import com.mova.data.DailyMetric
 
 // CoachSuggestions.kt — contextual coaching prompt chips derived from the user's own bands.
 //

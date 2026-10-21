@@ -560,9 +560,9 @@ public final class LiveState: ObservableObject {
     /// actionable forget-and-re-pair guide; cleared on the next successful connect. (5/MG firmware reset, 2026-06)
     @Published public var reconnectGuide: String? = nil
 
-    /// Set when NOOP detects a marginal Bluetooth radio that can't sustain the WHOOP 4 R10/R11 raw realtime
+    /// Set when MOVA detects a marginal Bluetooth radio that can't sustain the WHOOP 4 R10/R11 raw realtime
     /// stream (#80 — a 2016 Mac / OpenCore drops the link the instant that high-bandwidth burst is armed).
-    /// After repeated arm-then-timeout cycles NOOP stops arming the heavy stream and falls back to the
+    /// After repeated arm-then-timeout cycles MOVA stops arming the heavy stream and falls back to the
     /// low-bandwidth 0x2A37 standard Heart Rate profile, so live HR can still flow on a radio that otherwise
     /// looped forever. Informational note for the Live screen; cleared on a clean reconnect or Live re-open.
     @Published public var standardHRMode: String? = nil
@@ -865,7 +865,7 @@ public final class LiveState: ObservableObject {
     /// 4.0"/"5.0") don't match the serial pattern. The UUID rule deliberately KEEPS standard-BLE-base
     /// UUIDs (…-0000-1000-8000-00805f9b34fb, e.g. the 0x2A37 HR characteristic) and the WHOOP vendor
     /// service base (…-8d6d-82b8-614a-1c8cb0f8dcc6) — those are public, identical on every strap, and
-    /// are exactly the GATT diagnostics a shared log needs to be useful (#421). Thanks @ujix (#447) for
+    /// are exactly the GATT diagnostics a shared log needs to be useful (#421). See (#447) for
     /// catching the peripheral-UUID leak; this is a targeted form so we don't redact the service UUIDs.
     /// #1833: mask a WHOOP serial that arrives as HEX rather than as text.
     ///
@@ -1011,24 +1011,24 @@ public final class LiveState: ObservableObject {
         // an id. Neither rule above catches it — the MAC rule wants MAC shape and the serial rule wants the
         // literal "WHOOP " then a DIGIT, while an adopted id is `whoop-` + a serial commonly starting with
         // a letter. Keeps three characters, matching `WhoopSerialIdentity.logSafe`, so two straps stay
-        // distinguishable; PRESERVES the `-noop` computed-sibling suffix, which is not identifying and is
+        // distinguishable; PRESERVES the `-mova` computed-sibling suffix, which is not identifying and is
         // what lets a reader tell derived rows from measured ones. Six-character minimum matches
-        // `minSerialLength`, so `my-whoop` and `my-whoop-noop` are untouched. Kotlin twin in
+        // `minSerialLength`, so `my-whoop` and `my-whoop-mova` are untouched. Kotlin twin in
         // `redactStrapLogPii`.
         out = out.replacingOccurrences(
-            of: "whoop-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}(-noop)",
+            of: "whoop-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}(-mova)",
             with: "whoop-$1…$2", options: .regularExpression)
         out = out.replacingOccurrences(
             of: "whoop-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}",
             with: "whoop-$1…", options: .regularExpression)
         // #2092: an Oura device id (`oura-<serial>`) is the same #1303 gap for the OTHER brand — neither
         // rule above catches it, since the prefix isn't "whoop-". Exact same shape (3-character prefix +
-        // `…`, matching `OuraSerialIdentity.logSafe`) and the same `-noop`-suffix-preserving pair, since
+        // `…`, matching `OuraSerialIdentity.logSafe`) and the same `-mova`-suffix-preserving pair, since
         // `DeviceRegistryStore.computedSuffix` is brand-agnostic — an Oura device gets a `oura-<serial>
-        // -noop` sibling the same way a WHOOP strap does. Applied AFTER the WHOOP rules but that ordering
+        // -mova` sibling the same way a WHOOP strap does. Applied AFTER the WHOOP rules but that ordering
         // is not load-bearing: the two prefixes never overlap. Kotlin twin in `redactStrapLogPii`.
         out = out.replacingOccurrences(
-            of: "oura-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}(-noop)",
+            of: "oura-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}(-mova)",
             with: "oura-$1…$2", options: .regularExpression)
         out = out.replacingOccurrences(
             of: "oura-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}",

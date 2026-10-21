@@ -1,4 +1,4 @@
-package com.noop.sync
+package com.mova.sync
 
 import android.content.Context
 import android.util.Log
@@ -54,7 +54,7 @@ class SyncWorker(
 
     companion object {
         const val TAG = "SyncWorker"
-        const val WORK_NAME = "noop_hosted_sync"
+        const val WORK_NAME = "mova_hosted_sync"
     }
 }
 

@@ -1,7 +1,7 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.data.AppleDaily
-import com.noop.data.DailyMetric
+import com.mova.data.AppleDaily
+import com.mova.data.DailyMetric
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -129,12 +129,12 @@ class TodayMetricTilesTest {
 
     @Test
     fun buildingHint_rest_today_isTheWearItTonightCopy() {
-        assertEquals(com.noop.R.string.today_building_wear_tonight, buildingHint(KeyMetric.REST, isToday = true))
+        assertEquals(com.mova.R.string.today_building_wear_tonight, buildingHint(KeyMetric.REST, isToday = true))
     }
 
     @Test
     fun buildingHint_effort_today_isTheMovesAsYouDoCopy() {
-        assertEquals(com.noop.R.string.today_building_moves_with_you, buildingHint(KeyMetric.EFFORT, isToday = true))
+        assertEquals(com.mova.R.string.today_building_moves_with_you, buildingHint(KeyMetric.EFFORT, isToday = true))
     }
 
     @Test
@@ -149,19 +149,19 @@ class TodayMetricTilesTest {
     @Test
     fun buildingHint_charge_today_isTheWearItTonightCopy() {
         // H10: a cold-start Charge (no score, not calibrating, nothing carried) reads "building", not blank.
-        assertEquals(com.noop.R.string.today_building_wear_tonight, buildingHint(KeyMetric.CHARGE, isToday = true))
+        assertEquals(com.mova.R.string.today_building_wear_tonight, buildingHint(KeyMetric.CHARGE, isToday = true))
     }
 
     @Test
     fun buildingHint_bloodOxygen_today_buildsLikeTheOtherOvernightVitals() {
         // H10: the overnight SpO₂ fills in from sleep, like Rest.
-        assertEquals(com.noop.R.string.today_building_wear_tonight, buildingHint(KeyMetric.BLOOD_OXYGEN, isToday = true))
+        assertEquals(com.mova.R.string.today_building_wear_tonight, buildingHint(KeyMetric.BLOOD_OXYGEN, isToday = true))
     }
 
     @Test
     fun buildingHint_steps_today_movesAsYouDo() {
         // H10: on-device steps accrue across the day, like Effort.
-        assertEquals(com.noop.R.string.today_building_moves_with_you, buildingHint(KeyMetric.STEPS, isToday = true))
+        assertEquals(com.mova.R.string.today_building_moves_with_you, buildingHint(KeyMetric.STEPS, isToday = true))
     }
 
     @Test
@@ -182,11 +182,11 @@ class TodayMetricTilesTest {
 
     @Test
     fun buildingHint_returnsLocalizedResourceContracts() {
-        assertEquals(com.noop.R.string.today_building_wear_tonight, buildingHint(KeyMetric.REST, true))
-        assertEquals(com.noop.R.string.today_building_moves_with_you, buildingHint(KeyMetric.EFFORT, true))
-        assertEquals(com.noop.R.string.today_building_wear_tonight, buildingHint(KeyMetric.CHARGE, true))
-        assertEquals(com.noop.R.string.today_building_wear_tonight, buildingHint(KeyMetric.BLOOD_OXYGEN, true))
-        assertEquals(com.noop.R.string.today_building_moves_with_you, buildingHint(KeyMetric.STEPS, true))
+        assertEquals(com.mova.R.string.today_building_wear_tonight, buildingHint(KeyMetric.REST, true))
+        assertEquals(com.mova.R.string.today_building_moves_with_you, buildingHint(KeyMetric.EFFORT, true))
+        assertEquals(com.mova.R.string.today_building_wear_tonight, buildingHint(KeyMetric.CHARGE, true))
+        assertEquals(com.mova.R.string.today_building_wear_tonight, buildingHint(KeyMetric.BLOOD_OXYGEN, true))
+        assertEquals(com.mova.R.string.today_building_moves_with_you, buildingHint(KeyMetric.STEPS, true))
     }
 
     // MARK: restStageLowConfidence — H9. Surfaces the core ScoreConfidence rule: a high-efficiency night
@@ -471,7 +471,7 @@ class TodayMetricTilesTest {
 
     // MARK: lastSpo2Row / lastSkinTempRow — the PER-FIELD carries for the two fields lastVitalsRow's
     // predicate does NOT check. The on-device engine writes spo2Pct = null (only raw spo2Red/spo2Ir), so
-    // every computed "-noop" row lacks a percentage; only imported rows carry one. A whole-row carry lands
+    // every computed "-mova" row lacks a percentage; only imported rows carry one. A whole-row carry lands
     // on a row with null spo2Pct/skinTempDevC and the Blood Oxygen / Skin Temp cards read "No Data" even
     // though an imported row holds a real reading. Mirrors iOS VitalSourceResolution's per-field pick.
 

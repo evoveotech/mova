@@ -1,10 +1,10 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.GravitySample
-import com.noop.data.HrSample
-import com.noop.data.OuraRespScale
-import com.noop.data.RespSample
-import com.noop.data.RrInterval
+import com.mova.data.GravitySample
+import com.mova.data.HrSample
+import com.mova.data.OuraRespScale
+import com.mova.data.RespSample
+import com.mova.data.RrInterval
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals

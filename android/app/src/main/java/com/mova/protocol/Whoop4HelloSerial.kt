@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 /**
  * The WHOOP 4.0 strap serial, read out of the `GET_HELLO_HARVARD` (cmd 35) response (#1193).

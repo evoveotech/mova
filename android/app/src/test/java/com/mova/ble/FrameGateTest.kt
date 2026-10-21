@@ -1,11 +1,11 @@
-package com.noop.ble
+package com.mova.ble
 
-import com.noop.protocol.Crc
-import com.noop.protocol.DeviceFamily
-import com.noop.protocol.FrameRejectReason
-import com.noop.protocol.Framing
-import com.noop.protocol.HistoricalMeta
-import com.noop.protocol.classifyHistoricalMeta
+import com.mova.protocol.Crc
+import com.mova.protocol.DeviceFamily
+import com.mova.protocol.FrameRejectReason
+import com.mova.protocol.Framing
+import com.mova.protocol.HistoricalMeta
+import com.mova.protocol.classifyHistoricalMeta
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,7 +16,7 @@ import org.junit.Test
 
 /**
  * Scenario "Zustandstreibende Tore fordern das volle Urteil", Kotlin side — the app-layer half that
- * `com.noop.protocol.FrameIntegrityTest` cannot cover, plus the ONE exemption from the payload bound.
+ * `com.mova.protocol.FrameIntegrityTest` cannot cover, plus the ONE exemption from the payload bound.
  *
  * Every fixture is a protocol-correct HISTORY_END at the 25-byte size a real one has, broken in exactly
  * ONE way, and each test asserts up front that the frame still DECODES as a HISTORY_END. Without that

@@ -1,4 +1,4 @@
-package com.noop.push
+package com.mova.push
 
 import android.content.Context
 import androidx.work.BackoffPolicy
@@ -8,7 +8,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
 import androidx.work.await
-import com.noop.R
+import com.mova.R
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException

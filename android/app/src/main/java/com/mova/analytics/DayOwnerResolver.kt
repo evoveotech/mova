@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /**
  * Decides which single device owns a given day's displayed/scored metrics, so scores are never

@@ -1,10 +1,10 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Range-chip gating for the Vital Signs detail (#943, ryanbr). filterVitalPoints windows off the
+ * Range-chip gating for the Vital Signs detail (#943, legacy). filterVitalPoints windows off the
  * LATEST reading, so with short history every window returns the same full point set and all the
  * chips drew byte-identical charts. A range only shows something NEW once the data span EXCEEDS the
  * previous range's window, so the unlocked chips form a contiguous prefix with W always available

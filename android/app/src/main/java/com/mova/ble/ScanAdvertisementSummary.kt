@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 /**
  * A redacted description of what a strap ADVERTISED, for the #1635 pairing-mode question.

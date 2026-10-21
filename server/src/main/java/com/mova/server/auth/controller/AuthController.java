@@ -1,7 +1,7 @@
-package com.noop.server.auth.controller;
+package com.mova.server.auth.controller;
 
-import com.noop.server.auth.dto.*;
-import com.noop.server.auth.service.AuthService;
+import com.mova.server.auth.dto.*;
+import com.mova.server.auth.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

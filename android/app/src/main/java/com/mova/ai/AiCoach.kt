@@ -1,25 +1,25 @@
-package com.noop.ai
+package com.mova.ai
 
 import android.content.Context
-import com.noop.analytics.CoachSuggestions
-import com.noop.analytics.EffectRanker
-import com.noop.analytics.LabMarkerCategory
-import com.noop.analytics.MarkerCatalog
-import com.noop.analytics.SseDeltas
-import com.noop.analytics.SseProvider
-import com.noop.analytics.StressIndex
-import com.noop.data.DailyMetric
-import com.noop.data.JournalEntry
-import com.noop.data.LabMarkerRow
-import com.noop.data.WhoopRepository
-import com.noop.ingest.ActivityFileImporter
-import com.noop.ingest.LiftingImporter
-import com.noop.ui.NoopPrefs
-import com.noop.data.WorkoutRow
-import com.noop.ui.UnitFormatter
-import com.noop.ui.UnitSystem
-import com.noop.ui.UnitPrefs
-import com.noop.ui.WorkoutEditing
+import com.mova.analytics.CoachSuggestions
+import com.mova.analytics.EffectRanker
+import com.mova.analytics.LabMarkerCategory
+import com.mova.analytics.MarkerCatalog
+import com.mova.analytics.SseDeltas
+import com.mova.analytics.SseProvider
+import com.mova.analytics.StressIndex
+import com.mova.data.DailyMetric
+import com.mova.data.JournalEntry
+import com.mova.data.LabMarkerRow
+import com.mova.data.WhoopRepository
+import com.mova.ingest.ActivityFileImporter
+import com.mova.ingest.LiftingImporter
+import com.mova.ui.MovaPrefs
+import com.mova.data.WorkoutRow
+import com.mova.ui.UnitFormatter
+import com.mova.ui.UnitSystem
+import com.mova.ui.UnitPrefs
+import com.mova.ui.WorkoutEditing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -66,7 +66,7 @@ class AiCoach(
 
     /** The source id native (in-app) journal answers are stored under (matches the UI's
      *  JOURNAL_DEVICE_ID); used for the opt-in on-device-signals context only. */
-    private val journalDeviceId = "noop-journal"
+    private val journalDeviceId = "mova-journal"
 
     private val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -112,7 +112,7 @@ class AiCoach(
 
         // Include the user's data ONLY with explicit consent; otherwise a note, never their numbers.
         val groundedFull = if (consent) {
-            // Merged read, NOT raw days(): a live-strap user's scores live under "my-whoop-noop"
+            // Merged read, NOT raw days(): a live-strap user's scores live under "my-whoop-mova"
             // and a raw read misses them, the coach then claimed it had no data. (#124)
             val days = runCatching { repo.daysMerged(activeStrapId()) }.getOrDefault(emptyList())
             // Derived stress: a single Baevsky Stress Index summary line over TODAY's R-R, read the
@@ -317,7 +317,7 @@ class AiCoach(
 
     /**
      * K5: generate today's coaching brief with NO chat transcript involved — used by the scheduled
-     * morning-brief notification ([com.noop.notif.CoachBriefWorker]), which runs headless (no
+     * morning-brief notification ([com.mova.notif.CoachBriefWorker]), which runs headless (no
      * Activity/ViewModel) and must not touch [CoachViewModel]'s in-memory messages. Non-streaming (a
      * WorkManager worker has no UI to stream into). Triple-gated: a saved key (or a committed Custom
      * server), [consent], and the brief instruction shared with the Swift twin. Returns null on any
@@ -352,7 +352,7 @@ class AiCoach(
     /**
      * Contextual suggestion chips for the composer, derived from today's bands via
      * [CoachSuggestions]. Reads only on-device `daysMerged` (the same merged read the context
-     * builder uses, so a live strap's scores under "my-whoop-noop" are not missed); pure,
+     * builder uses, so a live strap's scores under "my-whoop-mova" are not missed); pure,
      * byte-identical to the Swift twin `AICoachEngine.suggestions`. Returns the stable generic
      * fallback when there is no usable data. Best-effort: a repo failure yields the fallback,
      * never throws.
@@ -608,7 +608,7 @@ class AiCoach(
         val latestByMarker = runCatching { latestLabMarkers() }.getOrDefault(emptyList())
         if (latestByMarker.isNotEmpty()) {
             if (sb.isNotEmpty()) sb.append("\n")
-            sb.append("LAB BOOK (numbers the user entered themselves from their own reports; NOOP does not ")
+            sb.append("LAB BOOK (numbers the user entered themselves from their own reports; MOVA does not ")
             sb.append("test or interpret them — never assert whether a value is normal/high/low):\n")
             for (row in latestByMarker) {
                 val name = MarkerCatalog.definition(row.markerKey)?.displayName
@@ -1368,7 +1368,7 @@ class AiCoach(
         /**
          * The built-in coach persona. Anonymous (names no app author or model vendor) and includes the
          * not-a-doctor guardrail. The user can OVERRIDE this from the Coach settings; the override is
-         * stored in NoopPrefs and read fresh per request via [resolveSystemPrompt].
+         * stored in MovaPrefs and read fresh per request via [resolveSystemPrompt].
          */
         const val DEFAULT_SYSTEM_PROMPT =
             "You are an elite, supportive recovery and performance coach with a real training " +
@@ -1405,13 +1405,13 @@ class AiCoach(
                 "(3) one specific thing to improve my charge. Be punchy and motivating."
 
         /**
-         * The system prompt actually sent: the user's edited override from [NoopPrefs] when it is
+         * The system prompt actually sent: the user's edited override from [MovaPrefs] when it is
          * non-blank, otherwise [DEFAULT_SYSTEM_PROMPT]. Read fresh per request so an edit in the Coach
          * settings takes effect on the very next message, with no engine rebuild. Mirrors macOS/iOS
          * `AICoachEngine.systemPrompt`.
          */
         fun resolveSystemPrompt(ctx: Context): String {
-            val custom = NoopPrefs.coachSystemPrompt(ctx).trim()
+            val custom = MovaPrefs.coachSystemPrompt(ctx).trim()
             return if (custom.isNotEmpty()) custom else DEFAULT_SYSTEM_PROMPT
         }
 
@@ -1421,7 +1421,7 @@ class AiCoach(
          * when there are too few clean beats (the histogram needs >= [StressIndex.MIN_BEATS]), so the
          * line is simply absent, never a fabricated value. Summary-only: no raw R-R leaves the device.
          */
-        fun stressIndexLine(rr: List<com.noop.data.RrInterval>): String? {
+        fun stressIndexLine(rr: List<com.mova.data.RrInterval>): String? {
             val si = StressIndex.stressIndex(rr) ?: return null
             return stressIndexSummary(si)
         }

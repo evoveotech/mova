@@ -1,9 +1,9 @@
-package com.noop.server.admin.service;
+package com.mova.server.admin.service;
 
-import com.noop.server.admin.dto.*;
-import com.noop.server.admin.entity.AdminAccount;
-import com.noop.server.admin.repository.AdminAccountRepository;
-import com.noop.server.sync.registry.TableRegistry;
+import com.mova.server.admin.dto.*;
+import com.mova.server.admin.entity.AdminAccount;
+import com.mova.server.admin.repository.AdminAccountRepository;
+import com.mova.server.sync.registry.TableRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;

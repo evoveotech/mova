@@ -1,13 +1,13 @@
-package com.noop.data
+package com.mova.data
 
-import com.noop.oura.OuraEvent
-import com.noop.oura.OuraIbiChannel
-import com.noop.protocol.RespSample
-import com.noop.protocol.RrSourceChannel
-import com.noop.protocol.SkinTempSample
-import com.noop.protocol.Spo2Sample
-import com.noop.protocol.Streams
-import com.noop.protocol.WhoopEvent
+import com.mova.oura.OuraEvent
+import com.mova.oura.OuraIbiChannel
+import com.mova.protocol.RespSample
+import com.mova.protocol.RrSourceChannel
+import com.mova.protocol.SkinTempSample
+import com.mova.protocol.Spo2Sample
+import com.mova.protocol.Streams
+import com.mova.protocol.WhoopEvent
 
 /**
  * Pure, JVM-testable mapping from the Oura ring's decoded [OuraEvent]s onto the datastore's
@@ -17,13 +17,13 @@ import com.noop.protocol.WhoopEvent
  * `OuraStreamMapping` (WhoopStore), built from the architecture plan's section-4 table.
  *
  * HONEST-DATA INVARIANT (hard): we surface ONLY the ring's decoded raw signals and its OWN open
- * event tags. We never read or display Oura's encrypted readiness/sleep scores. NOOP computes its
+ * event tags. We never read or display Oura's encrypted readiness/sleep scores. MOVA computes its
  * own Charge/Rest downstream:
- *   - the IBI stream becomes [Streams.rr], from which RecoveryScorer reconstructs NOOP's OWN RMSSD;
+ *   - the IBI stream becomes [Streams.rr], from which RecoveryScorer reconstructs MOVA's OWN RMSSD;
  *   - the HR stream feeds resting-HR + strain;
  *   - the ring's open 0x5D HRV tag is recorded as `OURA_HRV` events carrying its honestly-labelled
  *     decoded fields (pair_index/hr_bpm/rmssd_ms) — the body is a run of (u8 avg HR bpm, u8 avg RMSSD
- *     ms) pairs, one per 5-min bucket; NOOP's own scoring RMSSD still comes from `rr`, not this tag;
+ *     ms) pairs, one per 5-min bucket; MOVA's own scoring RMSSD still comes from `rr`, not this tag;
  *   - the open sleep-phase tags become `OURA_SLEEP_PHASE` events folded into a sleep session.
  *
  * Each event carries a ring-clock `ringTimestamp` (not wall-clock). To stay pure and avoid baking a
@@ -56,7 +56,7 @@ object OuraStreamMapping {
             when (ev) {
                 is OuraEvent.Hr -> {
                     val ts = anchor(ev.value.ringTimestamp) ?: continue
-                    out.hr.add(com.noop.protocol.HrSample(ts, ev.value.bpm))
+                    out.hr.add(com.mova.protocol.HrSample(ts, ev.value.bpm))
                 }
 
                 is OuraEvent.Ibi -> {
@@ -70,14 +70,14 @@ object OuraStreamMapping {
                     // and the other stays on disk as its cross-check. Null stays null — never a guess.
                     // Mirrors the Swift OuraStreamMapping twin.
                     out.rr.add(
-                        com.noop.protocol.RrInterval(ts, ev.value.ibiMs, rrChannel(ev.value.channel)),
+                        com.mova.protocol.RrInterval(ts, ev.value.ibiMs, rrChannel(ev.value.channel)),
                     )
                 }
 
                 is OuraEvent.Hrv -> {
                     // The ring's OWN 0x5D 5-min bucket: avg HR (bpm) + avg RMSSD (ms), both u8, no scaling
                     // (layout pinned to open_oura's (u8 hr, u8 rmssd) pairs — honestly labelled now). NOT
-                    // Oura's readiness score, and NOT used as NOOP's RMSSD (that comes from `rr`). Keys/values
+                    // Oura's readiness score, and NOT used as MOVA's RMSSD (that comes from `rr`). Keys/values
                     // IDENTICAL to the Swift twin so both platforms emit the same OURA_HRV payload.
                     //
                     // Each bucket gets its OWN timestamp so it lands on a distinct event row. The event PK is
@@ -231,12 +231,12 @@ object OuraStreamMapping {
                     // waveform.
                     //
                     // Why this one field is stored: `breath` is the RING's own measurement, read off the
-                    // wire - not a signal NOOP derives from raw sensor data. The #194 rule governs the
-                    // latter (PPG->HR, RSA-from-R-R: methods where NOOP invents the number), so the
+                    // wire - not a signal MOVA derives from raw sensor data. The #194 rule governs the
+                    // latter (PPG->HR, RSA-from-R-R: methods where MOVA invents the number), so the
                     // question here is whether the DECODE is right, and that is settled structurally:
                     // 3,493 records over four nights, every value an exact multiple of 0.125, both of the
                     // source's declared invariants upheld. It has the same standing as the ring's own
-                    // hypnogram, which NOOP already persists and scores from (#773/#877). Cross-checks, in
+                    // hypnogram, which MOVA already persists and scores from (#773/#877). Cross-checks, in
                     // order of weight: these records median 14.75/min against the SAME wearer's 851-night
                     // Oura APP export at 15.250 (IQR 14.875-15.625) - same quantity, same band
                     // (distribution, not paired: the corpora do not overlap in date); against a WHOOP worn
@@ -287,7 +287,7 @@ object OuraStreamMapping {
      * the first-appearance order of the timestamps themselves). Pure → JVM-unit-testable. Swift twin:
      * `OuraStreamMapping.batched(_:)`.
      *
-     * This exists because [com.noop.data.assignRrSeq]'s `seq` / `ord` counters are **batch-local by
+     * This exists because [com.mova.data.assignRrSeq]'s `seq` / `ord` counters are **batch-local by
      * design**: `ord` is a beat's position among the beats that share its second *within one persist*,
      * which is the only place emission order is still known (v30, #823). A transport that hands the
      * store one event per persist therefore restarts the counter on every beat and writes `ord = 0` on
@@ -307,7 +307,7 @@ object OuraStreamMapping {
     /**
      * Translate the protocol layer's [OuraIbiChannel] to the store's [RrSourceChannel] (#1071).
      *
-     * Two enums rather than one because `com.noop.oura` is the pure ring decoder and does not depend on
+     * Two enums rather than one because `com.mova.oura` is the pure ring decoder and does not depend on
      * the storage carriers — the same split the Swift twin has between `OuraProtocol` and
      * `WhoopProtocol`. They pin the SAME [OuraIbiChannel.code] / [RrSourceChannel.code] values, and the
      * mapping is written out case by case rather than as `fromCode(c.code)` so that adding a case on one

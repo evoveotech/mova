@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
@@ -37,7 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.noop.R
+import com.mova.R
 import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.roundToInt
@@ -45,12 +45,12 @@ import kotlin.math.roundToInt
 /**
  * The four WHOOP-style stage rows that replace the old "label · value" footer grid, read like WHOOP's
  * sleep detail: a colour swatch, the UPPERCASE stage name, the share-of-night % in the stage colour, a
- * segmented [PipBar] (the NOOP signature) tinted in the stage colour, and the right-aligned duration.
+ * segmented [PipBar] (the MOVA signature) tinted in the stage colour, and the right-aligned duration.
  * Same data as the prior footer (rem / deep / light / awake over total) — no new numbers. Mirrors the
  * macOS SleepView.stageBreakdownRows. (PipBar)
  */
 @Composable
-internal fun StageBreakdownRows(s: Stages, palette: SleepStagePalette = SleepStagePalette.NOOP) {
+internal fun StageBreakdownRows(s: Stages, palette: SleepStagePalette = SleepStagePalette.MOVA) {
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
         StageBreakdownRow("REM", s.rem, s.total, stageColorForRamp("REM", palette), stageSharePercent("REM", s))
         StageBreakdownRow("Deep", s.deep, s.total, stageColorForRamp("Deep", palette), stageSharePercent("Deep", s))
@@ -84,14 +84,14 @@ private fun StageBreakdownRow(stage: String, minutes: Double, total: Double, col
         )
         Text(
             stage.uppercase(Locale.getDefault()),
-            style = NoopType.overline,
+            style = MovaType.overline,
             color = Palette.textPrimary,
             maxLines = 1,
             modifier = Modifier.width(56.dp),
         )
         Text(
             uiString(R.string.l10n_sleep_screen_percent_2281d326, percent),
-            style = NoopType.captionNumber,
+            style = MovaType.captionNumber,
             color = color,
             maxLines = 1,
             modifier = Modifier.width(38.dp),
@@ -110,7 +110,7 @@ private fun StageBreakdownRow(stage: String, minutes: Double, total: Double, col
         )
         Text(
             durationText(minutes),
-            style = NoopType.captionNumber,
+            style = MovaType.captionNumber,
             color = Palette.textPrimary,
             textAlign = TextAlign.End,
             maxLines = 1,
@@ -217,8 +217,8 @@ internal fun FilledHypnogram(
     // true → each stage FILLS its column to the baseline (the stepped-area look). false → a slim uniform
     // RIBBON at each stage level (the WHOOP-style stepped line), which reads cleaner on a fragmented night.
     filled: Boolean = true,
-    // The stage-colour ramp: NOOP tokens (Fill), Garmin's (Garmin Fill), or Oura's (Ribbon).
-    palette: SleepStagePalette = SleepStagePalette.NOOP,
+    // The stage-colour ramp: MOVA tokens (Fill), Garmin's (Garmin Fill), or Oura's (Ribbon).
+    palette: SleepStagePalette = SleepStagePalette.MOVA,
 ) {
     if (segments.isEmpty()) return
     val originSec = (onsetTs?.toDouble()) ?: segments.minOf { it.start }.toDouble()
@@ -386,13 +386,13 @@ internal fun FilledHypnogram(
             ) {
                 Text(
                     hit.stage.uppercase(),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textSecondary,
                     maxLines = 1,
                 )
                 Text(
                     clockTimeLabel(hit.timestamp, is24h),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textPrimary,
                     maxLines = 1,
                 )
@@ -409,7 +409,7 @@ internal fun FilledHypnogram(
  *  NOTHING RENDERS THIS (#1536). Its only call sites put it above [StageBreakdownRows], whose rows carry
  *  their own text labels — so it decoded something already named, listed the stages in a different order
  *  than the rows, and drew RAMP colours while those rows use fixed [Palette] tokens, which made its dots
- *  disagree with the swatches beneath them on any non-NOOP ramp. Kept, not deleted: it is the only code
+ *  disagree with the swatches beneath them on any non-MOVA ramp. Kept, not deleted: it is the only code
  *  that knows how to build this key, and a genuinely unlabelled hypnogram is exactly what it is for. Wire
  *  it to one of those, not to a labelled table. */
 @Composable
@@ -425,7 +425,7 @@ internal fun SleepStageLegend(palette: SleepStagePalette) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(stageColorForRamp(label, palette)))
-                Text(label, style = NoopType.caption, color = Palette.textSecondary, maxLines = 1)
+                Text(label, style = MovaType.caption, color = Palette.textSecondary, maxLines = 1)
             }
         }
     }
@@ -488,7 +488,7 @@ private fun HypnogramTimeAxis(ticks: List<Pair<Float, String>>) {
         modifier = Modifier.fillMaxWidth(),
         content = {
             ticks.forEach { (_, label) ->
-                Text(label, style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
+                Text(label, style = MovaType.footnote, color = Palette.textTertiary, maxLines = 1)
             }
         },
     ) { measurables, constraints ->
@@ -522,7 +522,7 @@ internal fun ClockLabelRow(onsetTs: Long, wakeTs: Long) {
     Row(modifier = Modifier.fillMaxWidth()) {
         Text(
             onset,
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = Palette.textTertiary,
             textAlign = TextAlign.Start,
             maxLines = 1,
@@ -530,7 +530,7 @@ internal fun ClockLabelRow(onsetTs: Long, wakeTs: Long) {
         )
         Text(
             mid,
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = Palette.textTertiary,
             textAlign = TextAlign.Center,
             overflow = TextOverflow.Ellipsis,
@@ -539,7 +539,7 @@ internal fun ClockLabelRow(onsetTs: Long, wakeTs: Long) {
         )
         Text(
             wake,
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = Palette.textTertiary,
             textAlign = TextAlign.End,
             maxLines = 1,
@@ -563,7 +563,7 @@ private fun stageColorFor(name: String): Color = when (canonicalStage(name)) {
 // Brand sleep ramps for the stepped [FilledHypnogram]: Garmin's for Filled (blue light/deep + magenta REM),
 // Oura's for Ribbon (cream awake + blues, sampled from the ring's app), so the chart reads like the app it's
 // modelled on. Byte-identical hexes to the Swift `StrandPalette.BrandSleepRamp`. The classic hero strip
-// ([HypnogramWithAxis]) keeps the NOOP tokens via [stageColorFor]. (#sleep-chart-style)
+// ([HypnogramWithAxis]) keeps the MOVA tokens via [stageColorFor]. (#sleep-chart-style)
 //
 // PER-SCHEME since the light-mode pass. The ramps shipped flat — one hex for both schemes — because both
 // source apps are dark-tuned; measured on the light card (near-white) the Oura ramp collapses, with `awake`
@@ -615,7 +615,7 @@ private val garminSleepLight: Color get() = brand(BrandSleepRamp.GARMIN_LIGHT_LI
 private val garminSleepDeep: Color get() = brand(BrandSleepRamp.GARMIN_DEEP_LIGHT, BrandSleepRamp.GARMIN_DEEP_DARK)
 
 private fun stageColorForRamp(name: String, palette: SleepStagePalette): Color = when (palette) {
-    SleepStagePalette.NOOP -> stageColorFor(name)
+    SleepStagePalette.MOVA -> stageColorFor(name)
     SleepStagePalette.OURA -> when (canonicalStage(name)) {
         "deep" -> ouraSleepDeep; "rem" -> ouraSleepREM; "light" -> ouraSleepLight
         "awake" -> ouraSleepAwake; else -> ouraSleepLight

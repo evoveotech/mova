@@ -165,7 +165,7 @@ public enum WorkoutsTrace {
     }
 
     /// An engine detected-bout decision line: the IntelligenceEngine derives a workout bout from the raw HR
-    /// stream, then either PERSISTS it (source "-noop", sport "detected") or DROPS it because it overlaps a
+    /// stream, then either PERSISTS it (source "-mova", sport "detected") or DROPS it because it overlaps a
     /// real session the user already logged (manual / imported), so the same bout is never counted twice.
     /// This is the "auto workout appeared then vanished" seam (#975): a bout can persist on one pass then be
     /// dropped on the next once the manual row lands, and without this line the export shows NO workouts

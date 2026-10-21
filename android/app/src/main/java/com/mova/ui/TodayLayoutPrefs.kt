@@ -1,8 +1,8 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
 import androidx.annotation.StringRes
-import com.noop.R
+import com.mova.R
 
 // MARK: - Reorderable Today sections (#today-layout)
 //
@@ -63,20 +63,20 @@ object TodayLayoutPrefs {
 
     /** Every known section in display order (saved order first, then any newly-added section appended). */
     fun order(context: Context): List<TodaySection> =
-        decodeOrder(NoopPrefs.of(context).getString(KEY_ORDER, null))
+        decodeOrder(MovaPrefs.of(context).getString(KEY_ORDER, null))
 
     /** Persist the section order. */
     fun setOrder(context: Context, sections: List<TodaySection>) {
-        NoopPrefs.of(context).edit().putString(KEY_ORDER, encode(sections)).apply()
+        MovaPrefs.of(context).edit().putString(KEY_ORDER, encode(sections)).apply()
     }
 
     /** The explicitly hidden sections in their editor order. Empty/unset means every section is visible. */
     fun hidden(context: Context): List<TodaySection> =
-        decodeHidden(NoopPrefs.of(context).getString(KEY_HIDDEN, null))
+        decodeHidden(MovaPrefs.of(context).getString(KEY_HIDDEN, null))
 
     /** Persist the explicit reversible hidden list. */
     fun setHidden(context: Context, sections: List<TodaySection>) {
-        NoopPrefs.of(context).edit().putString(KEY_HIDDEN, encodeHidden(sections)).apply()
+        MovaPrefs.of(context).edit().putString(KEY_HIDDEN, encodeHidden(sections)).apply()
     }
 
     /** Encode an ordered list of sections into the stored comma-joined string. */

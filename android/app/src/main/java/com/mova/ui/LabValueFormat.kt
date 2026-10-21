@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.MarkerCatalog
+import com.mova.analytics.MarkerCatalog
 import java.math.BigDecimal
 import java.math.RoundingMode
 

@@ -9,7 +9,7 @@ import WidgetKit
 /// generated on-device via the user's already-configured Coach provider, at a chosen time each day.
 /// Tap → opens Coach with the full brief. No push server, no cloud — the network call is the SAME
 /// bring-your-own-key request Coach already makes on every send, just user-armed on a daily timer
-/// instead of triggered by a tap. Default OFF, like every NOOP automation.
+/// instead of triggered by a tap. Default OFF, like every MOVA automation.
 ///
 /// Cross-platform (macOS + iOS), same architecture as `ScheduledDebugExport`:
 /// - **macOS** — the app is usually running; a foreground `DispatchSourceTimer` fires at the chosen
@@ -316,7 +316,7 @@ enum CoachBriefScheduler {
     #if os(iOS)
     /// iOS BGTask identifier, derived from the running bundle id so it tracks `BUNDLE_ID_PREFIX` and
     /// matches the iOS target's `BGTaskSchedulerPermittedIdentifiers` (Info.plist / project.yml).
-    static let bgTaskIdentifier = (Bundle.main.bundleIdentifier ?? "com.noopapp.noop") + ".coachbrief"
+    static let bgTaskIdentifier = (Bundle.main.bundleIdentifier ?? "com.evoveo.mova") + ".coachbrief"
 
     /// Register the BGTask handler. MUST be called from the app's launch (before launch finishes) — call
     /// this from `StrandiOSApp.init()` with `{ [weak coach] in await coach?.generateBrief() }`. Safe to

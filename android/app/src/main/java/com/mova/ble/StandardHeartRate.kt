@@ -1,6 +1,6 @@
-package com.noop.ble
+package com.mova.ble
 
-import com.noop.protocol.StandardHrContact
+import com.mova.protocol.StandardHrContact
 
 /**
  * Pure parser for the standard BLE Heart Rate Measurement characteristic (0x2A37).

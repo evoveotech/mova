@@ -1,6 +1,6 @@
-package com.noop.analytics.agreement
+package com.mova.analytics.agreement
 
-import com.noop.analytics.HrvAnalyzer
+import com.mova.analytics.HrvAnalyzer
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -15,8 +15,8 @@ import kotlin.math.sqrt
  * and reports how each one's computed RMSSD deviates from the clean-rhythm reference.
  *
  * Each version is reproduced from the CURRENT tree's own public functions, so every column is the real
- * noop code path, not a re-implementation:
- *   ryanbr base : rmssdRaw(cleanRR( dedup-by-(ts,rrMs) ))       old PK+IGNORE drops equal same-second beats, no gap handling
+ * mova code path, not a re-implementation:
+ *   legacy base : rmssdRaw(cleanRR( dedup-by-(ts,rrMs) ))       old PK+IGNORE drops equal same-second beats, no gap handling
  *   + 2 PRs     : rmssdRaw(cleanRR( all beats ))                seq PK keeps duplicates (#163), still splices across a dropped beat
  *   rr-opt      : rmssdGapAware(cleanRRGapAware( all beats ))   keeps duplicates AND skips the successive diff across a dropped beat
  *
@@ -25,7 +25,7 @@ import kotlin.math.sqrt
  * which slots into the same report once available.
  *
  * The test writes build/rr-rundown.md and asserts the accuracy ordering improves monotonically
- * (ryanbr error >= +2PR error >= rr-opt error) across the whole set.
+ * (legacy error >= +2PR error >= rr-opt error) across the whole set.
  */
 class RrVersionRundownTest {
 
@@ -92,7 +92,7 @@ class RrVersionRundownTest {
         val rows = StringBuilder()
         rows.append("# R-R version rundown (synthetic reference nights)\n\n")
         rows.append("Reference = RMSSD of the artifact-free true rhythm. Values in ms. err = |version - reference|.\n\n")
-        rows.append("| # | baseRR | dup | ect | ref | ryanbr | err | +2PR | err | rr-opt | err |\n")
+        rows.append("| # | baseRR | dup | ect | ref | legacy | err | +2PR | err | rr-opt | err |\n")
         rows.append("|---|---|---|---|---|---|---|---|---|---|---|\n")
 
         var sumRef = 0.0
@@ -115,8 +115,8 @@ class RrVersionRundownTest {
         }
         val maeR = errRyanbr / n; val maeP = errTwoPr / n; val maeO = errRrOpt / n
         rows.append("\n## Mean absolute error vs true rhythm (ms), over $n windows\n\n")
-        rows.append("| version | MAE | vs ryanbr |\n|---|---|---|\n")
-        rows.append("| ryanbr base | ${f(maeR)} | - |\n")
+        rows.append("| version | MAE | vs legacy |\n|---|---|---|\n")
+        rows.append("| legacy base | ${f(maeR)} | - |\n")
         rows.append("| + 2 PRs (seq #163) | ${f(maeP)} | ${pct(maeR, maeP)} |\n")
         rows.append("| rr-opt (gap-aware) | ${f(maeO)} | ${pct(maeR, maeO)} |\n")
         rows.append("\nMean reference RMSSD ${f(sumRef / n)} ms.\n")
@@ -125,7 +125,7 @@ class RrVersionRundownTest {
         val out = File("build/rr-rundown.md")
         out.writeText(rows.toString())
         println("RR-RUNDOWN written to ${out.absolutePath}")
-        println("MAE ryanbr=${f(maeR)} +2PR=${f(maeP)} rr-opt=${f(maeO)}")
+        println("MAE legacy=${f(maeR)} +2PR=${f(maeP)} rr-opt=${f(maeO)}")
 
         // Accuracy must improve monotonically as each fix lands.
         assertTrue("seq fix should not worsen error", maeP <= maeR + 1e-9)

@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -18,7 +18,7 @@ import kotlin.math.abs
  *     life, not disabled).
  *
  *  2. Manual recalibration: foldHistory(values, dayKeys, cfg, baselineEpoch) drops every night before
- *     the epoch (`noop.hrvBaselineEpoch`, epoch SECONDS) and re-seeds from the first on-or-after night.
+ *     the epoch (`mova.hrvBaselineEpoch`, epoch SECONDS) and re-seeds from the first on-or-after night.
  */
 class HrvBaselineRecalibrationTest {
 
@@ -75,7 +75,7 @@ class HrvBaselineRecalibrationTest {
         assertEquals(hrvCfg.floorSpread, s.spread, 1e-9)
     }
 
-    // ── 2. Manual recalibration epoch (noop.hrvBaselineEpoch) ───────────────────────────────────
+    // ── 2. Manual recalibration epoch (mova.hrvBaselineEpoch) ───────────────────────────────────
 
     @Test
     fun recalibrateEpoch_reseedsFromEpoch() {

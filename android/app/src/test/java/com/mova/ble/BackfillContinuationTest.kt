@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -523,7 +523,7 @@ class BackfillContinuationTest {
      */
     @Test
     fun onlyWhoop4DerivesClockCorrelation() {
-        assertTrue(WhoopBleClient.derivesClockCorrelation(com.noop.protocol.DeviceFamily.WHOOP4))
-        assertFalse(WhoopBleClient.derivesClockCorrelation(com.noop.protocol.DeviceFamily.WHOOP5))
+        assertTrue(WhoopBleClient.derivesClockCorrelation(com.mova.protocol.DeviceFamily.WHOOP4))
+        assertFalse(WhoopBleClient.derivesClockCorrelation(com.mova.protocol.DeviceFamily.WHOOP5))
     }
 }

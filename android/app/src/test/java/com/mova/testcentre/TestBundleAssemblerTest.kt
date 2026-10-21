@@ -1,4 +1,4 @@
-package com.noop.testcentre
+package com.mova.testcentre
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -67,7 +67,7 @@ class TestBundleAssemblerTest {
     @Test fun reviewGateNamesAttachedScreenshot() {
         // The mandatory review gate must be HONEST about a binary attachment it cannot show inline.
         val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
-        val gate = com.noop.testcentre.ReportReviewGate(
+        val gate = com.mova.testcentre.ReportReviewGate(
             listOf("report.txt" to "hello".toByteArray(), DisplayScreenshot.BUNDLE_NAME to png),
         )
         assertTrue(gate.previewText.contains("=== report.txt ==="))

@@ -1,8 +1,8 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.DayCycleMode
-import com.noop.data.DailyMetric
-import com.noop.data.MetricSeriesRow
+import com.mova.analytics.DayCycleMode
+import com.mova.data.DailyMetric
+import com.mova.data.MetricSeriesRow
 
 /** Active boundary shared by every additive Today metric; steps are optional on counter-less devices. */
 internal data class ActiveDayCycle(val ownerDay: String, val onsetTs: Long, val steps: Int?)

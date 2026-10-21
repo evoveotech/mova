@@ -1,21 +1,21 @@
-package com.noop.ble
+package com.mova.ble
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.noop.data.DynAccelDiag
-import com.noop.data.InsertCounts
-import com.noop.data.StreamBatch
-import com.noop.data.WhoopRepository
-import com.noop.protocol.BadClockDiagnostics
-import com.noop.protocol.ChunkClockDiag
-import com.noop.protocol.DeviceFamily
-import com.noop.protocol.Framing
-import com.noop.protocol.HistoricalMeta
-import com.noop.protocol.classifyHistoricalMeta
-import com.noop.protocol.decodeHistorical
-import com.noop.protocol.extractHistoricalStreams
-import com.noop.protocol.isEmptyRecordFrame
-import com.noop.protocol.rejectedHistoricalRecords
+import com.mova.data.DynAccelDiag
+import com.mova.data.InsertCounts
+import com.mova.data.StreamBatch
+import com.mova.data.WhoopRepository
+import com.mova.protocol.BadClockDiagnostics
+import com.mova.protocol.ChunkClockDiag
+import com.mova.protocol.DeviceFamily
+import com.mova.protocol.Framing
+import com.mova.protocol.HistoricalMeta
+import com.mova.protocol.classifyHistoricalMeta
+import com.mova.protocol.decodeHistorical
+import com.mova.protocol.extractHistoricalStreams
+import com.mova.protocol.isEmptyRecordFrame
+import com.mova.protocol.rejectedHistoricalRecords
 import java.io.IOException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -183,7 +183,7 @@ class Backfiller(
 
     /**
      * Per-session persistence tally — the success-side observability flagged as the forensics blind spot
-     * (#150): NOOP logged FAILURES (decoded-to-0) but never SUCCESSES, so a strap log couldn't tell a
+     * (#150): MOVA logged FAILURES (decoded-to-0) but never SUCCESSES, so a strap log couldn't tell a
      * banking strap from a broken one. Reset in [begin]; read by [WhoopBleClient] at session end to emit
      * "persisted N rows (M with motion) across K night(s)". Nights are day-keys (ts / 86400). Mirrors the
      * Swift Backfiller.
@@ -292,7 +292,7 @@ class Backfiller(
      * Distinct historical record-layout versions logged this session. Before this, only the unmapped/
      * reject path surfaced a version, so a HEALTHY log never revealed which layout the strap emits
      * (v24/v25 on 4.0, v18/v26 on 5/MG) — exactly the firmware→layout signal triage needs. Reset in
-     * [begin]; each distinct layout is logged once per session. (PR #241, ryanbr.)
+     * [begin]; each distinct layout is logged once per session. (PR #241, legacy.)
      */
     private val loggedLayoutVersions = HashSet<Int>()
     /** #1008: 1-based chunk counter for the per-chunk `hist clock` diag line, so a strap log can be read
@@ -300,7 +300,7 @@ class Backfiller(
     private var chunkIndex = 0
 
     /** SpO2 RE dump (PR #945, reimplemented): how many full-record dumps this session emitted, bounded by
-     *  [com.noop.analytics.Spo2ReTrace.MAX_SAMPLES]. Session-scoped so the cap spans chunks; reset in begin. */
+     *  [com.mova.analytics.Spo2ReTrace.MAX_SAMPLES]. Session-scoped so the cap spans chunks; reset in begin. */
     private var spo2Dumped = 0
 
     /** SpO2 RE dump: how many records this session dumped for each layout version, so one layout cannot
@@ -308,7 +308,7 @@ class Backfiller(
      *  Session-scoped alongside [spo2Dumped]; reset in begin. Twin of the Swift `spo2DumpedByVersion`. */
     private val spo2DumpedByVersion = HashMap<Int, Int>()
 
-    /** SpO2 RE dump: records EXAMINED this session, bounded by [com.noop.analytics.Spo2ReTrace.MAX_EXAMINED].
+    /** SpO2 RE dump: records EXAMINED this session, bounded by [com.mova.analytics.Spo2ReTrace.MAX_EXAMINED].
      *  Counts the decode attempts the search costs, which the dump counter stopped bounding once the
      *  per-version cap could hold dumps back indefinitely. Reset in begin. Twin of Swift `spo2Examined`. */
     private var spo2Examined = 0
@@ -435,7 +435,7 @@ class Backfiller(
         // #773: corrupt future-RTC detection. A HISTORY_END carries the strap's own clock; a genuine offload
         // is always PAST-dated (it's banked history), so an end dated days into the future can only be a
         // corrupt strap RTC. Surface it ONCE per session with a recovery hint so the cause (the strap clock,
-        // not a NOOP bug) is named and the fix (charge + reconnect re-syncs the RTC) is given. Observability
+        // not a MOVA bug) is named and the fix (charge + reconnect re-syncs the RTC) is given. Observability
         // only - the ack still proceeds and the #547 ingest gate already keeps the bad-dated rows out of the
         // DB. The 0xFFFFFFFF sentinel above is a different state (it isn't a real date), so skip it here.
         if (trim != 0xFFFFFFFFL && !loggedFutureRtc) {
@@ -492,37 +492,37 @@ class Backfiller(
             for ((v, carriesSignal) in layoutsInChunk) {
                 if (!loggedLayoutVersions.add(v)) continue
                 log("Backfill: historical records use layout v$v")
-                // #1992: and say what that MEANS when it is not a layout NOOP can score from. Android used
+                // #1992: and say what that MEANS when it is not a layout MOVA can score from. Android used
                 // to print the bare version and stop, so a user whose nights were not staging had the fact
                 // in their log and none of the explanation, while the same strap on iOS was told why.
                 // Asked of the LAYOUT: it counts as carrying a signal when ANY of the chunk's records of
                 // that version did, so one thin record cannot condemn it. Twin of the Swift emit.
-                when (com.noop.protocol.historicalLayoutSupport(
+                when (com.mova.protocol.historicalLayoutSupport(
                     version = v, family = family, hasHeartRate = carriesSignal,
                     hasGravity = false, hasPpgWaveform = false,
                 )) {
-                    com.noop.protocol.HistoricalLayoutSupport.UNMAPPED ->
+                    com.mova.protocol.HistoricalLayoutSupport.UNMAPPED ->
                         log(
-                            "Historical records use firmware layout v$v, which NOOP doesn't decode yet: " +
+                            "Historical records use firmware layout v$v, which MOVA doesn't decode yet: " +
                                 "those records carry no heart rate or motion, so any night made only of them " +
                                 "can't be staged from the strap. A strap emitting a mix of layouts still " +
                                 "stages the nights it can. Please report this (issue #1992).",
                         )
-                    com.noop.protocol.HistoricalLayoutSupport.DECODES_WITHOUT_NAMED_SIGNAL ->
+                    com.mova.protocol.HistoricalLayoutSupport.DECODES_WITHOUT_NAMED_SIGNAL ->
                         log(
-                            "Historical records use firmware layout v$v. NOOP decodes it, but these records " +
+                            "Historical records use firmware layout v$v. MOVA decodes it, but these records " +
                                 "carry no per-second heart rate and no motion (they hold raw sensor channels " +
                                 "nothing scores yet), so any night made only of them can't be staged from the " +
                                 "strap. A strap emitting a mix of layouts still stages the nights it can. " +
                                 "Please report this (issue #1992).",
                         )
-                    com.noop.protocol.HistoricalLayoutSupport.SUPPORTED -> Unit
+                    com.mova.protocol.HistoricalLayoutSupport.SUPPORTED -> Unit
                 }
                 if (v == firstLayout) {
                     firmwareLayout(v)
                     // Connection test mode: the firmware layout as a compact tagged line. Gated zero-cost.
                     // Twin of the Swift Backfiller emit.
-                    emitConnection { com.noop.analytics.ConnectionTrace.firmwareLine(v, carriesSignal) }
+                    emitConnection { com.mova.analytics.ConnectionTrace.firmwareLine(v, carriesSignal) }
                 }
             }
             // SpO2 RE dump (PR #945, reimplemented): while the Connection test mode is on, dump a few FULL
@@ -534,15 +534,15 @@ class Backfiller(
             // the strap's type-50 console frames carry no record bytes to correlate. Records dump whether
             // or not they carry SpO2 channels, so "nothing banked" is provable too. Never a user-facing
             // number (never-fabricate; the #194 lesson). Twin of the Swift Backfiller emit.
-            if (spo2Dumped < com.noop.analytics.Spo2ReTrace.MAX_SAMPLES &&
-                spo2Examined < com.noop.analytics.Spo2ReTrace.MAX_EXAMINED &&
+            if (spo2Dumped < com.mova.analytics.Spo2ReTrace.MAX_SAMPLES &&
+                spo2Examined < com.mova.analytics.Spo2ReTrace.MAX_EXAMINED &&
                 connectionActive()
             ) {
                 for (f in frames) {
-                    if (spo2Dumped >= com.noop.analytics.Spo2ReTrace.MAX_SAMPLES) break
+                    if (spo2Dumped >= com.mova.analytics.Spo2ReTrace.MAX_SAMPLES) break
                     // The decode below is a SECOND decode of a frame the extractor already decoded, so the
                     // search has to be bounded by what it examines and not only by what it dumps.
-                    if (spo2Examined >= com.noop.analytics.Spo2ReTrace.MAX_EXAMINED) break
+                    if (spo2Examined >= com.mova.analytics.Spo2ReTrace.MAX_EXAMINED) break
                     spo2Examined++
                     val d = decodeHistorical(f, family) ?: continue
                     // `as? Long`, not `as? Int`: the decoder carries unix in the unsigned domain, so an
@@ -552,9 +552,9 @@ class Backfiller(
                     // budget and the rare, still-unmapped one never gets a single frame. See MAX_PER_VERSION.
                     val ver = d["hist_version"] as? Int ?: -1
                     val dumpedForVer = spo2DumpedByVersion[ver] ?: 0
-                    if (dumpedForVer >= com.noop.analytics.Spo2ReTrace.MAX_PER_VERSION) continue
+                    if (dumpedForVer >= com.mova.analytics.Spo2ReTrace.MAX_PER_VERSION) continue
                     connectionLog(
-                        com.noop.analytics.Spo2ReTrace.recordLine(
+                        com.mova.analytics.Spo2ReTrace.recordLine(
                             frame = f,
                             version = d["hist_version"] as? Int,
                             unix = recUnix,
@@ -573,7 +573,7 @@ class Backfiller(
             // #547: the strap is emitting records with implausible timestamps (a bad clock/flash —
             // far-past, a year-2027 spike, or future-dated `unix`). The ingest gate dropped them so they
             // can't pollute the day-windowed analytics; surface it ONCE per session so a bad-clock strap
-            // is visible in a shared log (the strap clock is genuinely bad — this is NOOP being robust).
+            // is visible in a shared log (the strap clock is genuinely bad — this is MOVA being robust).
             sessionDroppedImplausible += decoded.droppedImplausibleTs
             if (decoded.droppedImplausibleTs > 0 && !loggedImplausibleClock) {
                 loggedImplausibleClock = true
@@ -603,7 +603,7 @@ class Backfiller(
                     log(
                         "Backfill: the strap sent $n record(s) of packet type $typeName, which this " +
                             "decoder has no rows for — they are being dropped. If $typeName is not a name " +
-                            "you recognise, this is a firmware record type NOOP has never mapped: please " +
+                            "you recognise, this is a firmware record type MOVA has never mapped: please " +
                             "report it on #891 with the strap model and firmware build.",
                     )
                     // #891: and the bytes, so the report is actionable. Without this the line above asks a
@@ -625,7 +625,7 @@ class Backfiller(
                         "Backfill: strap reported ${ev.kind} with an implausible own-timestamp " +
                             "${BadClockDiagnostics.isoDay(ev.rawTs)} (${BadClockDiagnostics.hoursOffset(ev.rawTs, nowForRtc)} " +
                             "vs now) — the strap's RTC reset to a wrong base (#324/#928); this is the ground-truth " +
-                            "cause of the future-dated banking, not a NOOP decode bug.",
+                            "cause of the future-dated banking, not a MOVA decode bug.",
                     )
                 }
             }
@@ -689,7 +689,7 @@ class Backfiller(
                 // #1008/#1118: census the batch BEFORE it is stored — the only place the decoder's own
                 // emission can be measured, since every existing R-R number is taken after the conflict
                 // key has already absorbed part of it.
-                val rrCensus = com.noop.analytics.RrEmissionStats.compute(decoded.rr.map { it.ts.toInt() to it.rrMs })
+                val rrCensus = com.mova.analytics.RrEmissionStats.compute(decoded.rr.map { it.ts.toInt() to it.rrMs })
                 val counts = repository.insert(decoded, deviceId)
                 onBankedOffload(counts)
                 committed = decoded
@@ -707,7 +707,7 @@ class Backfiller(
                         sessionPpgBaseMin = minOf(sessionPpgBaseMin ?: b, b)
                         sessionPpgBaseMax = maxOf(sessionPpgBaseMax ?: b, b)
                     }
-                    if (w.samples.any { com.noop.protocol.isSaturatedPpgDelta(it) }) sessionPpgSaturated += 1
+                    if (w.samples.any { com.mova.protocol.isSaturatedPpgDelta(it) }) sessionPpgSaturated += 1
                 }
                 // #1008/#1118 census accumulation (pre-storage offered vs post-key inserted).
                 sessionRrOffered += rrCensus.intervals
@@ -770,7 +770,7 @@ class Backfiller(
             loggedNoCursor = true
             log(noCursorLine(sessionRowsPersisted, continuedAfterRows))
             // Connection test mode: the no-cursor sentinel as a compact tagged line (gated zero-cost).
-            emitConnection { com.noop.analytics.ConnectionTrace.noCursorLine() }
+            emitConnection { com.mova.analytics.ConnectionTrace.noCursorLine() }
         }
 
         // #57: if an EARLIER chunk this session failed to persist, do NOT advance the cursor or ack — not
@@ -831,7 +831,7 @@ class Backfiller(
         if (sessionRrOffered <= 0) return null
         val span = maxOf(hi - lo + 1, 1)
         val ratio = sessionRrSumMs / 1000.0 / span
-        val r = com.noop.analytics.RrEmissionStats.Result(
+        val r = com.mova.analytics.RrEmissionStats.Result(
             secondsWithRr = sessionRrHist.sum(),
             intervals = sessionRrOffered,
             sumRrMs = sessionRrSumMs,
@@ -841,7 +841,7 @@ class Backfiller(
             gapHist = sessionRrGapHist.toList(),
             fill = sessionRrFill.toList(),
         )
-        return com.noop.analytics.RrEmissionStats.logLine("historical", sessionRrOffered, sessionRrInserted, r)
+        return com.mova.analytics.RrEmissionStats.logLine("historical", sessionRrOffered, sessionRrInserted, r)
     }
 
     companion object {
@@ -960,13 +960,13 @@ class Backfiller(
 
         /**
          * #773: the recovery-hint line for a corrupt future-dated strap RTC. Names the cause plainly (the
-         * strap's clock, not a NOOP bug) and gives the fix (charge + reconnect re-syncs the RTC). Byte-
+         * strap's clock, not a MOVA bug) and gives the fix (charge + reconnect re-syncs the RTC). Byte-
          * identical to the Swift `Backfiller.futureRtcLine`. No em-dash (project rule).
          */
         fun futureRtcLine(endUnix: Long, wallNowUnix: Long): String {
             val aheadDays = maxOf(0L, endUnix - wallNowUnix) / 86_400L
             return "Backfill: the strap reported a record dated about $aheadDays day(s) in the FUTURE - " +
-                "its clock (RTC) is corrupt, not a NOOP problem. Those records can't be filed onto the " +
+                "its clock (RTC) is corrupt, not a MOVA problem. Those records can't be filed onto the " +
                 "right day. Fully charge the strap to 100% and reconnect so it re-syncs its clock; if it " +
                 "persists, forget and re-pair the strap."
         }
@@ -995,7 +995,7 @@ class Backfiller(
          * same number is unremarkable. Asserting a corrupt RTC here would be claiming more than the data
          * supports, which is how this area has misled people before.
          *
-         * It also says the part the existing advice omits: NOOP re-sends SET_CLOCK on every connect, so
+         * It also says the part the existing advice omits: MOVA re-sends SET_CLOCK on every connect, so
          * "charge it" alone has already been retried every session. The escalation and the
          * compare-with-the-official-app test are what actually move a stuck case forward.
          *
@@ -1005,10 +1005,10 @@ class Backfiller(
             val ageDays = maxOf(0L, wallNowUnix - newestUnix) / 86_400L
             return "Backfill: this sync banked nothing and the strap's newest stored record is about " +
                 "$ageDays day(s) old. If you have worn it since then, it has stopped saving history to " +
-                "its flash. NOOP already re-sends the clock on every connect, so charging alone may not " +
+                "its flash. MOVA already re-sends the clock on every connect, so charging alone may not " +
                 "be enough: charge to 100% and reconnect, then use Restart strap in Devices, and if that " +
                 "does not help forget and re-pair. If the official WHOOP app is also missing these days, " +
-                "the strap is the cause and not NOOP."
+                "the strap is the cause and not MOVA."
         }
 
         /**
@@ -1017,12 +1017,12 @@ class Backfiller(
          * The standing banner says "fully charge it to 100%, then reconnect, and it should start banking
          * again". It omits the one fact that makes the situation legible - how long the strap has been
          * silent - and it PROMISES a recovery that has already failed every session for weeks, because
-         * NOOP re-sends SET_CLOCK on every connect and the charge advice has therefore been retried all
+         * MOVA re-sends SET_CLOCK on every connect and the charge advice has therefore been retried all
          * along. A banner that keeps promising something that keeps not happening teaches people to
          * distrust the app rather than their strap.
          *
          * Shorter than the log line: a banner is glanced at, not read. Same discipline though - state the
-         * age, condition the diagnosis on having worn it, and name the check that says whether NOOP is
+         * age, condition the diagnosis on having worn it, and name the check that says whether MOVA is
          * even involved.
          *
          * Byte-identical to the Swift twin. Not localized, matching the sibling `lastSyncError` copy on
@@ -1032,9 +1032,9 @@ class Backfiller(
             val ageDays = maxOf(0L, wallNowUnix - newestUnix) / 86_400L
             return "Synced, but your strap handed over no stored history, and its newest saved record is " +
                 "about $ageDays day(s) old. If you have been wearing it since then, it has stopped saving " +
-                "to flash. Charge it to 100% and reconnect; NOOP already re-sets its clock every connect, " +
+                "to flash. Charge it to 100% and reconnect; MOVA already re-sets its clock every connect, " +
                 "so if that does not help, try Restart strap in Devices, then forget and re-pair. If the " +
-                "official WHOOP app is missing these days too, the strap is the cause and not NOOP."
+                "official WHOOP app is missing these days too, the strap is the cause and not MOVA."
         }
 
         /** #1754: the banner for an empty offload whose flash cursor is VALID and ADVANCING — the strap
@@ -1096,7 +1096,7 @@ class PrefsTrimCursorStore(private val prefs: SharedPreferences) : TrimCursorSto
 
     /** Production entry point: the app's private cursor prefs file. */
     constructor(context: Context) : this(
-        context.applicationContext.getSharedPreferences("noop_backfill_cursors", Context.MODE_PRIVATE),
+        context.applicationContext.getSharedPreferences("mova_backfill_cursors", Context.MODE_PRIVATE),
     )
 
     override suspend fun set(name: String, value: Long) {

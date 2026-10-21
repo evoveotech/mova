@@ -1,8 +1,8 @@
-package com.noop.data
+package com.mova.data
 
-import com.noop.protocol.SkinTempSample
-import com.noop.protocol.Spo2Sample
-import com.noop.protocol.Streams
+import com.mova.protocol.SkinTempSample
+import com.mova.protocol.Spo2Sample
+import com.mova.protocol.Streams
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -33,7 +33,7 @@ class StreamPersistenceSpo2SkinTempTest {
     @Test
     fun whoopBatchHasNoSpo2OrSkinTemp() {
         val streams = Streams(
-            hr = mutableListOf(com.noop.protocol.HrSample(ts = 5, bpm = 70)),
+            hr = mutableListOf(com.mova.protocol.HrSample(ts = 5, bpm = 70)),
         )
         val batch = StreamPersistence.toBatch(streams)
         assertEquals(1, batch.hr.size)

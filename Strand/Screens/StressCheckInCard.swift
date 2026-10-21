@@ -49,8 +49,8 @@ struct StressCheckInCard: View {
     var body: some View {
         if let nudge = center.pending {
             StrandCard(tint: StrandPalette.restColor) {
-                VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
-                    HStack(spacing: NoopMetrics.space2) {
+                VStack(alignment: .leading, spacing: MovaMetrics.cardInnerSpacing) {
+                    HStack(spacing: MovaMetrics.space2) {
                         Image(systemName: "wind")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(StrandPalette.restBright)
@@ -72,15 +72,15 @@ struct StressCheckInCard: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    HStack(spacing: NoopMetrics.rowSpacing) {
-                        NoopButton("Breathe now", systemImage: "wind", kind: .primary) {
+                    HStack(spacing: MovaMetrics.rowSpacing) {
+                        MovaButton("Breathe now", systemImage: "wind", kind: .primary) {
                             center.dismiss()
                             onBreatheNow()
                         }
 
-                        NoopButton("Not now", kind: .secondary) { center.dismiss() }
+                        MovaButton("Not now", kind: .secondary) { center.dismiss() }
 
-                        NoopButton("Turn off", kind: .tertiary) {
+                        MovaButton("Turn off", kind: .tertiary) {
                             BiofeedbackPrefs.checkInEnabled = false
                             center.dismiss()
                         }

@@ -1,12 +1,12 @@
 import SwiftUI
 
-// MARK: - NOOP visual foundation
+// MARK: - MOVA visual foundation
 //
-// These tokens describe the visual treatment used by NOOP's existing views. They deliberately
+// These tokens describe the visual treatment used by MOVA's existing views. They deliberately
 // contain no navigation, state, or domain semantics: screens keep their current hierarchy and data
 // bindings, while cards, gauges, typography, and chrome share one maintainable source of truth.
 
-public enum NoopVisualStyle {
+public enum MovaVisualStyle {
     // Neutral, low-chroma surfaces sampled from the supplied dark-mode reference.
     public static let canvas = Color(light: "#F3F4F6", dark: "#1D1E23")
     public static let surface = Color(light: "#FFFFFF", dark: "#2A2C34")
@@ -37,7 +37,7 @@ public enum NoopVisualStyle {
 
 /// Shared card/panel treatment: a quiet vertical gradient, a top-lit rim, and deep soft elevation.
 /// `tint` is intentionally faint so metric identity never turns the whole card into a coloured tile.
-public struct NoopPanelSurface: View {
+public struct MovaPanelSurface: View {
     public var tint: Color?
     public var cornerRadius: CGFloat
     public var elevated: Bool
@@ -46,7 +46,7 @@ public struct NoopPanelSurface: View {
 
     public init(
         tint: Color? = nil,
-        cornerRadius: CGFloat = NoopVisualStyle.cardRadius,
+        cornerRadius: CGFloat = MovaVisualStyle.cardRadius,
         elevated: Bool = false,
         surfaceOpacity: Double = 1
     ) {
@@ -61,7 +61,7 @@ public struct NoopPanelSurface: View {
         shape
             .fill(
                 LinearGradient(
-                    colors: [NoopVisualStyle.surfaceTop, NoopVisualStyle.surfaceBottom],
+                    colors: [MovaVisualStyle.surfaceTop, MovaVisualStyle.surfaceBottom],
                     startPoint: .top,
                     endPoint: .bottom
                 )
@@ -80,7 +80,7 @@ public struct NoopPanelSurface: View {
             .overlay(
                 shape.strokeBorder(
                     LinearGradient(
-                        colors: [NoopVisualStyle.borderHighlight.opacity(0.72), NoopVisualStyle.border.opacity(0.52)],
+                        colors: [MovaVisualStyle.borderHighlight.opacity(0.72), MovaVisualStyle.border.opacity(0.52)],
                         startPoint: .top,
                         endPoint: .bottom
                     ),
@@ -99,32 +99,32 @@ public struct NoopPanelSurface: View {
 
 /// Shared edge-to-edge chrome for sheet and split-view headers. Unlike a card it has no
 /// rounded outline or elevation, but it uses the same top-lit surface ramp and divider token.
-public struct NoopChromeSurface: View {
+public struct MovaChromeSurface: View {
     public init() {}
 
     public var body: some View {
         LinearGradient(
-            colors: [NoopVisualStyle.surfaceTop, NoopVisualStyle.surfaceBottom],
+            colors: [MovaVisualStyle.surfaceTop, MovaVisualStyle.surfaceBottom],
             startPoint: .top,
             endPoint: .bottom
         )
         .overlay(alignment: .bottom) {
             Rectangle()
-                .fill(NoopVisualStyle.divider)
+                .fill(MovaVisualStyle.divider)
                 .frame(height: 0.5)
         }
     }
 }
 
 public extension View {
-    func noopPanel(
+    func movaPanel(
         tint: Color? = nil,
-        cornerRadius: CGFloat = NoopVisualStyle.cardRadius,
+        cornerRadius: CGFloat = MovaVisualStyle.cardRadius,
         elevated: Bool = false,
         surfaceOpacity: Double = 1
     ) -> some View {
         background {
-            NoopPanelSurface(
+            MovaPanelSurface(
                 tint: tint,
                 cornerRadius: cornerRadius,
                 elevated: elevated,

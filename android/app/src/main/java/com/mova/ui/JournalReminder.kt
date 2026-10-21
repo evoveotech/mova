@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,8 +30,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.noop.R
-import com.noop.data.DailyMetric
+import com.mova.R
+import com.mova.data.DailyMetric
 
 /** How many days the completion strip shows (a week, ending today). */
 private const val JOURNAL_STRIP_DAYS = 7
@@ -46,13 +46,13 @@ private const val JOURNAL_STRIP_DAYS = 7
  * [JOURNAL_STRIP_DAYS] days (filled = logged that day, today ringed) plus an always-present tap-through
  * to the journal — so it doubles as a reminder AND the "direct link to Insights" the report asked for.
  *
- * Opt-out via [NoopPrefs.journalReminderEnabled] (default ON — the same toggle also gates the morning
+ * Opt-out via [MovaPrefs.journalReminderEnabled] (default ON — the same toggle also gates the morning
  * sleep sheet, so one switch silences both). Renders only for today (the call site gates
  * `selectedDayOffset == 0`) once the completion read returns. Read-only: it never writes a journal entry.
  * The whole card taps through to the journal; when today isn't logged yet the subtitle nudges in accent.
  *
  * iOS twin `JournalReminderCard.swift` is a fast-follow. Design-Reset compliant — a flat accent-tinted
- * [NoopCard], NoopType/Palette tokens, matching the other Today cards.
+ * [MovaCard], MovaType/Palette tokens, matching the other Today cards.
  */
 @Composable
 fun JournalReminderCard(
@@ -62,7 +62,7 @@ fun JournalReminderCard(
 ) {
     val context = LocalContext.current
     // Read once — SharedPreferences isn't reactive; when off the whole card is invisible + inert.
-    val enabled = remember { NoopPrefs.journalReminderEnabled(context) }
+    val enabled = remember { MovaPrefs.journalReminderEnabled(context) }
     if (!enabled) return
 
     // The N day keys the strip covers, oldest (left) → today (right). journalDayKey(n) = today − n days,
@@ -85,7 +85,7 @@ fun JournalReminderCard(
     val todayLogged = todayKey in logged
     val openLabel = uiString(R.string.l10n_journal_reminder_open_journal_bbd88cc1)
 
-    NoopCard(
+    MovaCard(
         tint = Palette.accent,
         // Tapping anywhere but a specific bar opens the journal at TODAY (#656). Deliberately does NOT
         // set a pending day: `pendingJournalDayOffset` is cleared on every Insights open, so "no pending"
@@ -104,7 +104,7 @@ fun JournalReminderCard(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     uiString(R.string.l10n_journal_reminder_journal_57d7f743),
-                    style = NoopType.headline,
+                    style = MovaType.headline,
                     color = Palette.textPrimary,
                 )
                 Spacer(Modifier.weight(1f))
@@ -163,7 +163,7 @@ fun JournalReminderCard(
                     hasMissed -> uiString(R.string.l10n_journal_reminder_tap_a_day_to_catch_up_10d16728)
                     else -> uiString(R.string.l10n_journal_reminder_logged_today_0071a46c)
                 },
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 // Accent while there's something actionable (log today, or catch up a missed day);
                 // calm secondary once fully caught up.
                 color = if (!todayLogged || hasMissed) Palette.accent else Palette.textSecondary,

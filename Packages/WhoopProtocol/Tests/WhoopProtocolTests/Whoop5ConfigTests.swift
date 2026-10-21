@@ -3,10 +3,10 @@ import XCTest
 
 /// WHOOP 5.0/MG "R22" feature-flag enable sequence (deep-stream unlock).
 ///
-/// These pin the byte-level encoding against the publicly-documented protocol (judes.club's
-/// frame-builder + Asherlc/dofek's APK decompilation). The golden `enable_r22_packets` frame below was
-/// produced independently from judes.club's `setConfigPayload`/`command` algorithm and confirmed to match
-/// what NOOP's own `puffinCommandFrame` emits — so a regression in either the framing or the flag table
+/// These pin the byte-level encoding against the publicly-documented protocol (public protocol research's
+/// frame-builder + public protocol research's APK decompilation). The golden `enable_r22_packets` frame below was
+/// produced independently from public protocol research's `setConfigPayload`/`command` algorithm and confirmed to match
+/// what MOVA's own `puffinCommandFrame` emits — so a regression in either the framing or the flag table
 /// will fail here, with no hardware needed.
 final class Whoop5ConfigTests: XCTestCase {
 
@@ -31,7 +31,7 @@ final class Whoop5ConfigTests: XCTestCase {
         XCTAssertEqual(hex(frame), expected)
     }
 
-    /// The built frame must round-trip through NOOP's own 5.0 frame verifier (CRC16 header + CRC32 tail),
+    /// The built frame must round-trip through MOVA's own 5.0 frame verifier (CRC16 header + CRC32 tail),
     /// proving the strap-side integrity checks would accept it.
     func testEnableR22PacketsFrameVerifies() {
         let frame = Whoop5Config.frame(flag: Whoop5Config.Flag("enable_r22_packets", 0x32), seq: 7)
@@ -53,7 +53,7 @@ final class Whoop5ConfigTests: XCTestCase {
 
     func testEnableSequenceEndsWithSig12FromRealCapture() {
         // #103: the 16th flag `enable_sig12` was observed in a real on-strap HCI capture of the official
-        // app, appended after the 15 judes.club-documented flags. It uses the identical SET_CONFIG
+        // app, appended after the 15 public protocol research-documented flags. It uses the identical SET_CONFIG
         // encoding, so its frame must build, verify, and carry the exact name+value body.
         // #423: a second real on-strap capture (this one spanning a live workout) reproduced flags 1–15
         // identically but decoded enable_sig12's value as ASCII '1' (0x31), not '2' (0x32) — corrected here.

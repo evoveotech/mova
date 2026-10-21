@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,21 +24,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.noop.R
+import com.mova.R
 
 /**
  * Current Terms of Use version. Bump on a MATERIAL change (risk / liability / medical / affiliation
  * wording) to re-prompt every user for a fresh acknowledgment; leave it for typo fixes. Mirrors macOS
- * `Terms.currentVersion`. The full text ships in TERMS.md.
+ * `Terms.currentVersion`. The full text ships in this file.
  */
 object Terms {
     const val CURRENT_VERSION = "2.0"
 
     /**
-     * Plain-English summary of TERMS.md §1–§6 — kept identical to the macOS `Terms.points`. Each is
+     * Plain-English summary of the §1–§6 terms — kept identical to the macOS `Terms.points`. Each is
      * a (headline, body) pair of string-resource ids so the gate is localized like the rest of the
      * app (PR #984); the English source wording lives in values/strings.xml, byte-identical to what
-     * used to be hardcoded here. The binding text stays TERMS.md — a translation is a courtesy, not
+     * used to be hardcoded here. The binding text stays this file's English — a translation is a courtesy, not
      * the agreement.
      */
     val points: List<Pair<Int, Int>> = listOf(
@@ -78,11 +78,11 @@ fun TermsGateScreen(onAccept: () -> Unit) {
     Surface(modifier = Modifier.fillMaxSize(), color = Palette.surfaceBase) {
         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
             Spacer(Modifier.height(40.dp))
-            Text(stringResource(R.string.terms_title), style = NoopType.title1, color = Palette.textPrimary)
+            Text(stringResource(R.string.terms_title), style = MovaType.title1, color = Palette.textPrimary)
             Spacer(Modifier.height(4.dp))
             Text(
                 stringResource(R.string.terms_subtitle),
-                style = NoopType.subhead, color = Palette.textSecondary,
+                style = MovaType.subhead, color = Palette.textSecondary,
             )
             Spacer(Modifier.height(20.dp))
 
@@ -92,14 +92,14 @@ fun TermsGateScreen(onAccept: () -> Unit) {
             ) {
                 Terms.points.forEach { (head, body) ->
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(stringResource(head), style = NoopType.headline, color = Palette.textPrimary)
-                        Text(stringResource(body), style = NoopType.footnote, color = Palette.textSecondary)
+                        Text(stringResource(head), style = MovaType.headline, color = Palette.textPrimary)
+                        Text(stringResource(body), style = MovaType.footnote, color = Palette.textSecondary)
                     }
                 }
 
                 Text(
                     stringResource(R.string.terms_attest_head),
-                    style = NoopType.subhead, color = Palette.textSecondary,
+                    style = MovaType.subhead, color = Palette.textSecondary,
                 )
                 Terms.attestations.forEachIndexed { idx, resId ->
                     Row(verticalAlignment = Alignment.Top) {
@@ -111,7 +111,7 @@ fun TermsGateScreen(onAccept: () -> Unit) {
                         Spacer(Modifier.width(8.dp))
                         Text(
                             stringResource(resId),
-                            style = NoopType.footnote, color = Palette.textPrimary,
+                            style = MovaType.footnote, color = Palette.textPrimary,
                             modifier = Modifier.padding(top = 12.dp),
                         )
                     }
@@ -119,7 +119,7 @@ fun TermsGateScreen(onAccept: () -> Unit) {
 
                 Text(
                     stringResource(R.string.terms_footer),
-                    style = NoopType.footnote, color = Palette.textTertiary,
+                    style = MovaType.footnote, color = Palette.textTertiary,
                 )
             }
 
@@ -130,7 +130,7 @@ fun TermsGateScreen(onAccept: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Palette.accent),
             ) {
-                Text(stringResource(R.string.terms_accept), style = NoopType.headline)
+                Text(stringResource(R.string.terms_accept), style = MovaType.headline)
             }
         }
     }

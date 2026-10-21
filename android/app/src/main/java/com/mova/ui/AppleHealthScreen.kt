@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,8 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.noop.data.AppleDaily
-import com.noop.data.MetricSeriesRow
+import com.mova.data.AppleDaily
+import com.mova.data.MetricSeriesRow
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -223,7 +223,7 @@ private fun RangeControl(data: AppleData, range: AppleRange, onSelect: (AppleRan
         }
         Text(
             caption,
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = if (anyWidened) Palette.statusWarning else Palette.textTertiary,
         )
     }
@@ -233,12 +233,12 @@ private fun RangeControl(data: AppleData, range: AppleRange, onSelect: (AppleRan
 
 @Composable
 private fun LoadingCard() {
-    NoopCard(tint = Palette.metricCyan) {
+    MovaCard(tint = Palette.metricCyan) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ConnectionDot(tone = StrandTone.Accent, pulsing = true)
             Text(
                 uiString(R.string.l10n_apple_health_screen_reading_your_apple_health_history_1a3bf76d),
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
         }
@@ -449,18 +449,18 @@ private fun MetricChartCard(
         else "$n $unit · ${range.windowName}"
     }
 
-    NoopCard(tint = accent) {
+    MovaCard(tint = accent) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(modifier = Modifier.weight(1f)) {
                     Overline(title)
                     Text(
                         subtitle,
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = if (resolved.fellBack) Palette.statusWarning else Palette.textTertiary,
                     )
                 }
-                Text(trailing, style = NoopType.number(18f), color = if (n > 0) accent else Palette.textTertiary)
+                Text(trailing, style = MovaType.number(18f), color = if (n > 0) accent else Palette.textTertiary)
             }
 
             when {
@@ -499,7 +499,7 @@ private fun SinglePoint(value: Double, accent: Color, fmt: (Double) -> String) {
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Overline("Latest reading")
-            Text(fmt(value), style = NoopType.number(34f), color = accent)
+            Text(fmt(value), style = MovaType.number(34f), color = accent)
         }
     }
 }
@@ -510,7 +510,7 @@ private fun EmptyChart() {
         modifier = Modifier.fillMaxWidth().height(Metrics.chartHeight),
         contentAlignment = Alignment.Center,
     ) {
-        Text(uiString(R.string.l10n_apple_health_screen_no_readings_recorded_05018b26), style = NoopType.subhead, color = Palette.textTertiary)
+        Text(uiString(R.string.l10n_apple_health_screen_no_readings_recorded_05018b26), style = MovaType.subhead, color = Palette.textTertiary)
     }
 }
 
@@ -520,7 +520,7 @@ private fun ChartFooterRow(items: List<Pair<String, String>>) {
         items.forEach { (label, value) ->
             Column {
                 Overline(label, color = Palette.textTertiary)
-                Text(value, style = NoopType.captionNumber, color = Palette.textSecondary)
+                Text(value, style = MovaType.captionNumber, color = Palette.textSecondary)
             }
         }
     }

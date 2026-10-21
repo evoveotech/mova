@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.MetricSeriesRow
+import com.mova.data.MetricSeriesRow
 import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date

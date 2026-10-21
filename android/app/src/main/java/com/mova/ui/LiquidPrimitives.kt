@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.dp
 //   • otherwise (static / reduce)  → the primitive draws ONCE with a POSED sim, no clock, no motion.
 // The physics (LiquidSim / LiquidMotion / liquidSeconds) live in LiquidSim.kt in this same package;
 // the renderers (LiquidRender.vessel / .tube / .thread) live in LiquidRender.kt. Reduce-motion is the
-// app's existing `rememberReduceMotion()` (NoopMotion.kt — reads Settings.Global.ANIMATOR_DURATION_SCALE).
+// app's existing `rememberReduceMotion()` (MovaMotion.kt — reads Settings.Global.ANIMATOR_DURATION_SCALE).
 //
 // iOS drove the clock from a TimelineView.animation Date via liquidSeconds(date); here — exactly as
 // LiquidSky.kt already does — a from-zero `withFrameNanos` accumulator gives the same motion because
@@ -270,7 +270,7 @@ fun LiquidThread(
  *
  * ```
  * val interaction = remember { MutableInteractionSource() }
- * NoopCard(
+ * MovaCard(
  *     modifier = Modifier
  *         .clickable(interactionSource = interaction, indication = null) { onTap() }
  *         .liquidPress(interaction),
@@ -304,15 +304,15 @@ fun Modifier.liquidPress(interactionSource: InteractionSource): Modifier = compo
 // MARK: - CountUpNumber — a bare numeric count-up (wraps the app's CountUpText)
 //
 // The iOS `CountUpNumber` is a tiny Animatable value that rolls an integer to its target inside a
-// `withAnimation` block. The Android app ALREADY has `CountUpText` (NoopMotion.kt) — the same count-up
+// `withAnimation` block. The Android app ALREADY has `CountUpText` (MovaMotion.kt) — the same count-up
 // behaviour, Reduce-Motion-aware — so this is a thin wrapper over it (NOT a re-implementation), formatting
 // the rolled value as a plain rounded integer with monospaced/tabular figures. Reach for `CountUpText`
 // directly when you need a custom format/units; use this only when a bare integer count-up is wanted.
 
 /**
  * A bare integer count-up — the shown number rolls smoothly to [value] whenever it changes (and on first
- * appear). A thin wrapper over the app's [CountUpText] (NoopMotion.kt); it does NOT duplicate the count-up
- * logic. Renders the rounded integer in [style] / [color] (defaults to `NoopType.number(26f)`, tabular, and
+ * appear). A thin wrapper over the app's [CountUpText] (MovaMotion.kt); it does NOT duplicate the count-up
+ * logic. Renders the rounded integer in [style] / [color] (defaults to `MovaType.number(26f)`, tabular, and
  * `Palette.textPrimary`), matching the iOS `CountUpNumber(value:font:)` monospaced-digit numeral. Honours
  * Reduce Motion (via CountUpText).
  */
@@ -320,7 +320,7 @@ fun Modifier.liquidPress(interactionSource: InteractionSource): Modifier = compo
 fun CountUpNumber(
     value: Double,
     modifier: Modifier = Modifier,
-    style: TextStyle = NoopType.number(26f),
+    style: TextStyle = MovaType.number(26f),
     color: Color = Palette.textPrimary,
 ) {
     CountUpText(

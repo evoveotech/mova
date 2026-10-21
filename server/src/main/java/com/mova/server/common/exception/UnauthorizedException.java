@@ -1,4 +1,4 @@
-package com.noop.server.common.exception;
+package com.mova.server.common.exception;
 
 /**
  * Authentication failure that must surface as HTTP 401 (not 400). Used for

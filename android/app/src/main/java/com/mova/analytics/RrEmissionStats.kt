@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /**
  * PRE-STORAGE census of a decoded R-R batch (#1008/#1118 instrumentation). Byte-parity twin of Swift

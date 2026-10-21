@@ -1,7 +1,7 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.ReportDisplayUnits
-import com.noop.analytics.ReportMetric
+import com.mova.analytics.ReportDisplayUnits
+import com.mova.analytics.ReportMetric
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

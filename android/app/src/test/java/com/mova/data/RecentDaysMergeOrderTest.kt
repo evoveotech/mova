@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -42,9 +42,9 @@ class RecentDaysMergeOrderTest {
         // rest. Order out is still oldest-first, and the import wins its day.
         val importedDesc = listOf(row("2026-06-14", "my-whoop", 540.0))
         val computedDesc = listOf(
-            row("2026-06-14", "my-whoop-noop", 999.0), // shadowed by the import on this day
-            row("2026-06-13", "my-whoop-noop", 470.0),
-            row("2026-06-12", "my-whoop-noop", 460.0),
+            row("2026-06-14", "my-whoop-mova", 999.0), // shadowed by the import on this day
+            row("2026-06-13", "my-whoop-mova", 470.0),
+            row("2026-06-12", "my-whoop-mova", 460.0),
         )
         val merged = WhoopRepository.mergeDaily(imported = importedDesc, computed = computedDesc)
         assertEquals(listOf("2026-06-12", "2026-06-13", "2026-06-14"), merged.map { it.day })
@@ -67,7 +67,7 @@ class RecentDaysMergeOrderTest {
         // stages, no efficiency) must NOT override the computed scored night on the same day. A rich
         // import (rows above) still wins, this pins the bare exception only.
         val importedDesc = listOf(bareRow("2026-06-14", "my-whoop", 450.0))
-        val computedDesc = listOf(row("2026-06-14", "my-whoop-noop", 471.0))
+        val computedDesc = listOf(row("2026-06-14", "my-whoop-mova", 471.0))
         val merged = WhoopRepository.mergeDaily(imported = importedDesc, computed = computedDesc)
         assertEquals(471.0, merged.first { it.day == "2026-06-14" }.totalSleepMin)
     }

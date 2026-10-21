@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -49,7 +49,7 @@ import kotlin.math.abs
 // the user tap − / + many times (onboarding age / weight / height; open to Settings later).
 //
 // Presentation only: no persistence here — [onSelected] hands the chosen index back to the caller, which
-// owns the write. Design-system tokens only (Palette / NoopType).
+// owns the write. Design-system tokens only (Palette / MovaType).
 
 @Composable
 fun WheelPickerField(
@@ -70,8 +70,8 @@ fun WheelPickerField(
             .clickable(enabled = options.isNotEmpty()) { open = true }
             .semantics { contentDescription = uiString(R.string.l10n_wheel_picker_accessibility_tap_to_choose_1314c4ed, accessibility) },
     ) {
-        Text(value, style = NoopType.bodyNumber, color = Palette.textPrimary, modifier = Modifier.widthIn(min = 44.dp))
-        if (unit != null) Text(unit, style = NoopType.caption, color = Palette.textTertiary)
+        Text(value, style = MovaType.bodyNumber, color = Palette.textPrimary, modifier = Modifier.widthIn(min = 44.dp))
+        if (unit != null) Text(unit, style = MovaType.caption, color = Palette.textTertiary)
         Icon(
             Icons.Filled.KeyboardArrowDown,
             contentDescription = null,
@@ -103,7 +103,7 @@ private fun WheelPickerDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceBase,
-        title = { Text(title, style = NoopType.headline, color = Palette.textPrimary) },
+        title = { Text(title, style = MovaType.headline, color = Palette.textPrimary) },
         text = {
             WheelPicker(
                 options = options,
@@ -114,12 +114,12 @@ private fun WheelPickerDialog(
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(index.coerceIn(0, options.lastIndex)) }) {
-                Text(uiString(R.string.l10n_wheel_picker_done_e9b450d1), style = NoopType.headline, color = Palette.accent)
+                Text(uiString(R.string.l10n_wheel_picker_done_e9b450d1), style = MovaType.headline, color = Palette.accent)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_wheel_picker_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary)
+                Text(uiString(R.string.l10n_wheel_picker_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
             }
         },
     )
@@ -176,7 +176,7 @@ fun WheelPicker(
                 Box(Modifier.height(itemHeight).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Text(
                         label,
-                        style = NoopType.bodyNumber,
+                        style = MovaType.bodyNumber,
                         color = if (i == centre) Palette.textPrimary else Palette.textTertiary,
                     )
                 }

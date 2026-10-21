@@ -1,9 +1,9 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.GravitySample
-import com.noop.data.HrSample
-import com.noop.data.RespSample
-import com.noop.data.RrInterval
+import com.mova.data.GravitySample
+import com.mova.data.HrSample
+import com.mova.data.RespSample
+import com.mova.data.RrInterval
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -18,7 +18,7 @@ import kotlin.math.sqrt
  * PuffinExperiment flag.
  *
  * Byte-identical-logic Kotlin twin of StrandAnalytics/SleepStagerV2.swift, itself reimplemented clean from
- * @sunny-noop's contributor recipe (pre-fork PR #600 — NOT this repo's #600, which is an iOS
+ * the contributor recipe (pre-fork PR #600 — NOT this repo's #600, which is an iOS
  * notification). We took only the per-session STAGING engine,
  * not the CLI runner the PR shipped with it. Session DETECTION (the in-bed [start, end] spans) still comes
  * entirely from V1 — this file only re-stages a window someone already decided is sleep, so it is a true

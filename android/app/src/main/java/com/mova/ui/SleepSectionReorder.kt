@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing

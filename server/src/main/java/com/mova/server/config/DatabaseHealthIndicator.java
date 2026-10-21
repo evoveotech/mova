@@ -1,4 +1,4 @@
-package com.noop.server.config;
+package com.mova.server.config;
 
 import org.springframework.boot.actuate.health.Health;
 import org.springframework.boot.actuate.health.HealthIndicator;

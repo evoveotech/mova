@@ -44,7 +44,7 @@ public enum StandardHRContact: String, Equatable, Codable, Sendable {
 /// what lets scoring read one copy while both stay on disk as each other's cross-check.
 ///
 /// The raw values are the DURABLE, cross-platform storage codes for `rrInterval.srcChannel` and must
-/// stay in lockstep with Kotlin `RrSourceChannel` — they are written to SQLite and cross the `.noopbak`
+/// stay in lockstep with Kotlin `RrSourceChannel` — they are written to SQLite and cross the `.movabak`
 /// boundary, so they are a wire format, not an implementation detail. Never renumber a case; only append.
 public enum RRSourceChannel: Int, Equatable, Codable, Sendable, CaseIterable {
     /// Oura 0x80 `green_ibi_quality_event` — the green-LED beat train, gated on the ring's own
@@ -304,7 +304,7 @@ public struct RespSample: Equatable, Codable {
 /// The 1 Hz gravity vector, plus the strap's OWN gravity-removed motion magnitude from the same record
 /// (`dynamic_acceleration@41`, f32 g).
 ///
-/// The two are different measurements of the same second and belong together. NOOP's motion spine
+/// The two are different measurements of the same second and belong together. MOVA's motion spine
 /// derives its stillness signal from `gravityDeltas` — the L2 distance between CONSECUTIVE 1 Hz gravity
 /// vectors — which is a proxy: it only sees motion that survives the strap's own 1 Hz downsample, and it
 /// measures orientation CHANGE, not acceleration. `dynAccel` is the strap's absolute gravity-removed
@@ -334,7 +334,7 @@ public struct GravitySample: Equatable, Codable {
 /// WHOOP 5/MG cumulative u16 step / motion counter (step_motion_counter@57). APPROXIMATE — the @57
 /// step semantics are unverified against the official WHOOP app (#78). Mirrors Android StepSample.
 ///
-/// `activityClass` is the per-record activity-class enum decoded from @63 (community finding #316):
+/// `activityClass` is the per-record activity-class enum decoded from @63 (finding #316):
 /// 0=still, 1=walk, 2=run; nil when the byte was 0xFF/invalid or absent. A lightweight, no-cloud
 /// activity readout that rides alongside the counter. Optional + defaulted so existing call sites and
 /// the persisted store (which carries only ts/counter today) are unchanged.
@@ -350,7 +350,7 @@ public struct StepSample: Equatable, Codable {
 /// The strap's OWN per-record band sleep_state (task #175). The Interpreter reads the high nibble of the
 /// v18 @81 flag byte (`(sb>>4)&3`) as 0 wake / 1 still / 2 asleep / 3 up. The BYTE and its offset are read
 /// off real captured frames (Whoop5HistoricalTests) exactly like every other v18 field; ONLY the
-/// meaning of the non-zero codes is community/structure inference (every real capture we hold reads 0, a
+/// meaning of the non-zero codes is structural inference (every real capture we hold reads 0, a
 /// worn daytime wake). So this stream is carried VERBATIM (the strap's own byte, never fabricated) and is
 /// surfaced/persisted as the strap's reported state, NOT trusted to override the derived hypnogram. It
 /// feeds the existing, already-verified H7 morning-stillness re-onset CONFIRM guard (KEEP-biased, never
@@ -505,7 +505,7 @@ public enum V18AuxSlot: Int, CaseIterable, Sendable {
 /// Every remaining 5/MG v18 per-second field the decoder produces and the storage funnel used to DROP.
 ///
 /// `extractHistoricalStreams` names a dozen fields and silently discards the rest; the strap trims its
-/// banked history as soon as NOOP acks the offload, so a field not banked here is gone permanently and
+/// banked history as soon as MOVA acks the offload, so a field not banked here is gone permanently and
 /// can never be censused, correlated, or validated. These fifteen bytes-worth of slots are what was left
 /// on the floor. They are carried VERBATIM under the decoder's own names — no scaling, no renaming, no
 /// physiological claim — precisely so a later census decides what they are rather than this commit

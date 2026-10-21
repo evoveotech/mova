@@ -174,8 +174,8 @@ struct TodayCustomizationSheet: View {
         .tint(StrandPalette.accent)
         #if os(macOS)
         .frame(
-            minWidth: NoopMetrics.editorSheetMinWidth,
-            minHeight: NoopMetrics.editorSheetMinHeight
+            minWidth: MovaMetrics.editorSheetMinWidth,
+            minHeight: MovaMetrics.editorSheetMinHeight
         )
         #endif
     }
@@ -325,7 +325,7 @@ private struct KeyMetricsCustomizationPage: View {
         ) {
             Section("Display") {
                 Toggle(isOn: $detailed) {
-                    VStack(alignment: .leading, spacing: NoopMetrics.space1) {
+                    VStack(alignment: .leading, spacing: MovaMetrics.space1) {
                         Text("Detailed tiles")
                         Text("Show a trend graph beneath each metric.")
                             .font(StrandFont.caption)

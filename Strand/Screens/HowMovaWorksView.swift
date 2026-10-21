@@ -1,7 +1,7 @@
 import SwiftUI
 import StrandDesign
 
-// MARK: - How NOOP works (primer)
+// MARK: - How MOVA works (primer)
 //
 // COMPONENT 5 of the Sleep & Recovery Guidance / Explainability layer
 // (docs/superpowers/specs/2026-06-20-sleep-guidance-explainability.md).
@@ -19,7 +19,7 @@ import StrandDesign
 // verbatim), shared word-for-word across macOS / iOS / Android. No fabricated values,
 // no jargon, no em-dashes. Kotlin's primer composable mirrors these four sections.
 
-struct HowNoopWorksView: View {
+struct HowMovaWorksView: View {
     let onClose: () -> Void
 
     /// The four primer sections, in the order the spec lists them. The icon + tint give
@@ -94,7 +94,7 @@ struct HowNoopWorksView: View {
                 }
             Divider().overlay(StrandPalette.hairline)
             ScrollView {
-                VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
+                VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
                     introCard
                     ForEach(Section.allCases) { section in
                         primerCard(section)
@@ -117,7 +117,7 @@ struct HowNoopWorksView: View {
         .frame(width: 560, height: 640)
         #else
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .noopSheetPresentation(largeFirst: true)
+        .movaSheetPresentation(largeFirst: true)
         #endif
         .background(StrandPalette.surfaceBase)
     }
@@ -164,7 +164,7 @@ struct HowNoopWorksView: View {
     // MARK: - Cards
 
     private var introCard: some View {
-        NoopCard {
+        MovaCard {
             VStack(alignment: .leading, spacing: 14) {
                 Text("THE ONE RULE").font(StrandFont.overline)
                     .tracking(StrandFont.overlineTracking)
@@ -182,7 +182,7 @@ struct HowNoopWorksView: View {
     /// title, then the plain-English body. The icon is decorative (hidden from
     /// VoiceOver); the card reads its title and body together.
     private func primerCard(_ section: Section) -> some View {
-        NoopCard(tint: section.tint) {
+        MovaCard(tint: section.tint) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 10) {
                     Image(systemName: section.icon)
@@ -269,7 +269,7 @@ struct HowNoopWorksView: View {
     /// A7 , the "How your scores are computed" card: one row per score naming its published method
     /// family, honest about the approach without claiming a proprietary-identical result.
     private var scoringMethodsCard: some View {
-        NoopCard(tint: DomainTheme.charge.color) {
+        MovaCard(tint: DomainTheme.charge.color) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 10) {
                     Image(systemName: "function")
@@ -337,7 +337,7 @@ struct HowNoopWorksView: View {
 
 #if DEBUG
 #Preview("How MOVA works") {
-    HowNoopWorksView(onClose: {})
+    HowMovaWorksView(onClose: {})
         .preferredColorScheme(.dark)
 }
 #endif

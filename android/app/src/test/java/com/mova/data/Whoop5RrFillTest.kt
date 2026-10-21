@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import androidx.sqlite.db.SupportSQLiteDatabase
 import java.lang.reflect.Proxy

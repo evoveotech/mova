@@ -1,4 +1,4 @@
-package com.noop.polar
+package com.mova.polar
 
 // MARK: - Polar model identification + PMD stream capability catalog (clean-room, public facts)
 //
@@ -39,7 +39,7 @@ enum class PolarModel {
             UNKNOWN -> emptySet()
         }
 
-    /** The PMD measurement NOOP would request for HRV: PPI where the optical bands expose it, else null
+    /** The PMD measurement MOVA would request for HRV: PPI where the optical bands expose it, else null
      *  (H10/H9 R-R comes off the standard HR service — no PMD needed). */
     val hrvPmdStream: PolarPmdMeasurement?
         get() = if (pmdStreams.contains(PolarPmdMeasurement.PPI)) PolarPmdMeasurement.PPI else null

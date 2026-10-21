@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 /**
  * Frame checksums for the WHOOP wire protocol.

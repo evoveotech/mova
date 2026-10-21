@@ -1,14 +1,14 @@
-package com.noop.ingest
+package com.mova.ingest
 
 import android.content.Context
 import android.net.Uri
 import android.util.Xml
-import com.noop.data.AppleDaily
-import com.noop.data.DailyMetric
-import com.noop.data.ImportSummary
-import com.noop.data.MetricSeriesRow
-import com.noop.data.WhoopRepository
-import com.noop.data.WorkoutRow
+import com.mova.data.AppleDaily
+import com.mova.data.DailyMetric
+import com.mova.data.ImportSummary
+import com.mova.data.MetricSeriesRow
+import com.mova.data.WhoopRepository
+import com.mova.data.WorkoutRow
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserException
 import java.io.BufferedInputStream
@@ -36,7 +36,7 @@ import java.util.zip.ZipInputStream
  * accumulators hold running sums/counts (not raw sample arrays) so peak memory stays bounded by
  * the number of distinct days, not the number of records.
  *
- * Maps the macOS `AppleDailyAggregate` onto the Android Room schema (package `com.noop.data`):
+ * Maps the macOS `AppleDailyAggregate` onto the Android Room schema (package `com.mova.data`):
  *  - AppleDaily(deviceId="apple-health"): steps, activeKcal, basalKcal, vo2max, avgHr, maxHr,
  *    walkingHr, weightKg
  *  - DailyMetric(deviceId="apple-health"): restingHr, avgHrv, totalSleepMin, deepMin, remMin,

@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
 import androidx.compose.material.icons.Icons
@@ -17,7 +17,7 @@ import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import com.noop.R
+import com.mova.R
 import org.json.JSONArray
 
 // MARK: - Hosted cards (#today-hosted-cards)
@@ -30,7 +30,7 @@ import org.json.JSONArray
 // The [raw] ids are ORIGIN-NAMESPACED ("sleep.*" / "trends.*") so a hosted id is self-describing and
 // routes to the right provider, and can never collide with a Today DashboardCard id. Keep them
 // byte-identical to the iOS HostedCard enum so a backup/restore reads the same Today composition on
-// either OS — the selection rides .noopbak under the "today.hostedCards" key.
+// either OS — the selection rides .movabak under the "today.hostedCards" key.
 
 /**
  * One card that can be hosted in Today from another tab. The [raw] is the stable persisted identifier
@@ -196,22 +196,22 @@ fun HostedCard.localizedOrigin(): String = when (origin) {
 /**
  * Display-only persistence for the Today-hosted card selection. Holds an ORDERED list of the enabled
  * hosted cards as a JSON-encoded array of ids; a card not in the list is not hosted. Stored in
- * SharedPreferences under "today.hostedCards" and whitelisted into .noopbak. Mirrors [DashboardCardPrefs]
+ * SharedPreferences under "today.hostedCards" and whitelisted into .movabak. Mirrors [DashboardCardPrefs]
  * byte-for-byte EXCEPT the default is EMPTY — hosting is purely additive/opt-in, so a fresh install (and
  * every existing user) hosts nothing until they add a card in Customise. Mirrors iOS HostedCardPrefs.
  */
 object HostedCardPrefs {
-    /** The SharedPreferences / canonical backup key. Public so the `.noopbak` bridge can reference it
+    /** The SharedPreferences / canonical backup key. Public so the `.movabak` bridge can reference it
      *  instead of a magic string. Byte-identical to the iOS `HostedCardPrefs.selectionKey`. */
     const val KEY_SELECTION = "today.hostedCards"
 
     /** The hosted cards in display order. An empty/unset value yields the EMPTY default (nothing hosted). */
     fun enabled(context: Context): List<HostedCard> =
-        decodeEnabled(NoopPrefs.of(context).getString(KEY_SELECTION, null))
+        decodeEnabled(MovaPrefs.of(context).getString(KEY_SELECTION, null))
 
     /** Persist the hosted cards in order. Cards not hosted are simply omitted from the stored string. */
     fun setEnabled(context: Context, cards: List<HostedCard>) {
-        NoopPrefs.of(context).edit().putString(KEY_SELECTION, encode(cards)).apply()
+        MovaPrefs.of(context).edit().putString(KEY_SELECTION, encode(cards)).apply()
     }
 
     /** Encode an ordered list of hosted cards into the stored JSON-array string (matches the iOS form). */

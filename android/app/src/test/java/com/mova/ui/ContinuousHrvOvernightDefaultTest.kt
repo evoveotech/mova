@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,7 +20,7 @@ class ContinuousHrvOvernightDefaultTest {
     /** The case the migration exists for: used the feature, never chose — pin the old default. */
     @Test fun anExistingContinuousHrvUserIsPinnedToAlwaysOn() {
         assertTrue(
-            NoopPrefs.shouldPinLegacyOvernightDefault(
+            MovaPrefs.shouldPinLegacyOvernightDefault(
                 hasOvernightChoice = false, hasUsedContinuousHrv = true,
             ),
         )
@@ -29,7 +29,7 @@ class ContinuousHrvOvernightDefaultTest {
     /** A fresh install is left alone, so the read picks up the new ON default. */
     @Test fun aFreshInstallIsLeftAloneAndTakesTheNewDefault() {
         assertFalse(
-            NoopPrefs.shouldPinLegacyOvernightDefault(
+            MovaPrefs.shouldPinLegacyOvernightDefault(
                 hasOvernightChoice = false, hasUsedContinuousHrv = false,
             ),
         )
@@ -38,12 +38,12 @@ class ContinuousHrvOvernightDefaultTest {
     /** An explicit choice is never overwritten, whichever way it points. */
     @Test fun anExplicitChoiceIsNeverOverwritten() {
         assertFalse(
-            NoopPrefs.shouldPinLegacyOvernightDefault(
+            MovaPrefs.shouldPinLegacyOvernightDefault(
                 hasOvernightChoice = true, hasUsedContinuousHrv = true,
             ),
         )
         assertFalse(
-            NoopPrefs.shouldPinLegacyOvernightDefault(
+            MovaPrefs.shouldPinLegacyOvernightDefault(
                 hasOvernightChoice = true, hasUsedContinuousHrv = false,
             ),
         )
@@ -54,9 +54,9 @@ class ContinuousHrvOvernightDefaultTest {
      * choice exists, so the second pass declines.
      */
     @Test fun theMigrationIsIdempotent() {
-        assertTrue(NoopPrefs.shouldPinLegacyOvernightDefault(false, hasUsedContinuousHrv = true))
+        assertTrue(MovaPrefs.shouldPinLegacyOvernightDefault(false, hasUsedContinuousHrv = true))
         // after the write, hasOvernightChoice is true
-        assertFalse(NoopPrefs.shouldPinLegacyOvernightDefault(true, hasUsedContinuousHrv = true))
+        assertFalse(MovaPrefs.shouldPinLegacyOvernightDefault(true, hasUsedContinuousHrv = true))
     }
 
     /**
@@ -73,13 +73,13 @@ class ContinuousHrvOvernightDefaultTest {
      */
     @Test fun enablingContinuousHrvAfterLaunchCannotChangeTheDecision() {
         // At launch on a fresh install: nothing used, nothing chosen → no pin.
-        assertFalse(NoopPrefs.shouldPinLegacyOvernightDefault(false, hasUsedContinuousHrv = false))
+        assertFalse(MovaPrefs.shouldPinLegacyOvernightDefault(false, hasUsedContinuousHrv = false))
         // The user then enables Continuous HRV. The migration has already run this launch and will not
         // run again until next launch — by which time an explicit choice may exist, and if it does not,
         // the input it would read is the same one that was already declined.
         assertTrue(
             "next launch WOULD pin — which is why the migration must run before the read, not after",
-            NoopPrefs.shouldPinLegacyOvernightDefault(false, hasUsedContinuousHrv = true),
+            MovaPrefs.shouldPinLegacyOvernightDefault(false, hasUsedContinuousHrv = true),
         )
     }
 }

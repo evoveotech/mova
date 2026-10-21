@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.DailyMetric
+import com.mova.data.DailyMetric
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -25,7 +25,7 @@ import kotlin.math.abs
  */
 class Vo2MaxWaistProfileTest {
 
-    private val computedId = "my-whoop-noop"
+    private val computedId = "my-whoop-mova"
     private val satKey = "2026-08-15"
 
     /** Seven nights of wear, comfortably past the 4-day coverage floor, with a fit user's resting HR. */
@@ -40,7 +40,7 @@ class Vo2MaxWaistProfileTest {
         weightKg = 78.0, heightCm = 182.0, age = 40.0, sex = "male", waistCm = waistCm,
     )
 
-    private fun vo2(rows: List<com.noop.data.MetricSeriesRow>): Double? =
+    private fun vo2(rows: List<com.mova.data.MetricSeriesRow>): Double? =
         rows.firstOrNull { it.key == "vo2max_est" }?.value
 
     /**

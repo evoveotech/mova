@@ -1,7 +1,7 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
-import com.noop.analytics.ReadinessEngine
+import com.mova.R
+import com.mova.analytics.ReadinessEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

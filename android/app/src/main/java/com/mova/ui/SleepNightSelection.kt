@@ -1,9 +1,9 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.AnalyticsEngine
-import com.noop.analytics.SleepStageTotals
-import com.noop.data.DailyMetric
-import com.noop.data.SleepSession
+import com.mova.analytics.AnalyticsEngine
+import com.mova.analytics.SleepStageTotals
+import com.mova.data.DailyMetric
+import com.mova.data.SleepSession
 import java.util.TimeZone
 
 /**

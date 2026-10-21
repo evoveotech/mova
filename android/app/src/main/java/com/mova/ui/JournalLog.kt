@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import android.content.Context
 import androidx.compose.foundation.background
@@ -33,7 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.noop.data.JournalEntry
+import com.mova.data.JournalEntry
 import java.time.LocalDate
 
 // MARK: - Native journal logging (pure helpers + the Insights logging card)
@@ -41,7 +41,7 @@ import java.time.LocalDate
 /** Native answers are written under this dedicated source id, NEVER under "my-whoop": journal's
  *  PK is (deviceId, day, question) and has no source column, so a CSV re-import would silently
  *  overwrite in-app answers (and clears could delete imported rows). */
-const val JOURNAL_DEVICE_ID = "noop-journal"
+const val JOURNAL_DEVICE_ID = "mova-journal"
 
 /** Starter behaviour catalog (mirrors WHOOP's most popular journal questions, full-question
  *  phrasing matching the export style). Question strings are opaque exact-match labels to the
@@ -146,12 +146,12 @@ internal fun journalDayChipLabel(offset: Long): String = when (offset) {
 
 // MARK: - Custom-question persistence
 //
-// Stored in the shared "noop_prefs" file under a "noop."-prefixed key, newline-joined (a string
-// set loses order). Kept here rather than in NoopPrefs so the logging card is self-contained.
+// Stored in the shared "mova_prefs" file under a "mova."-prefixed key, newline-joined (a string
+// set loses order). Kept here rather than in MovaPrefs so the logging card is self-contained.
 
-private const val JOURNAL_PREFS = "noop_prefs"
-private const val JOURNAL_CUSTOM_KEY = "noop.journalCustomQuestions"
-private const val JOURNAL_HIDDEN_KEY = "noop.journalHiddenQuestions"
+private const val JOURNAL_PREFS = "mova_prefs"
+private const val JOURNAL_CUSTOM_KEY = "mova.journalCustomQuestions"
+private const val JOURNAL_HIDDEN_KEY = "mova.journalHiddenQuestions"
 
 private fun loadJournalList(context: Context, key: String): List<String> =
     (context.getSharedPreferences(JOURNAL_PREFS, Context.MODE_PRIVATE)
@@ -212,7 +212,7 @@ fun JournalLogCard(
                 Overline("Log")
                 Text(
                     uiString(R.string.l10n_journal_log_journal_57d7f743),
-                    style = NoopType.title2,
+                    style = MovaType.title2,
                     color = Palette.textPrimary,
                     maxLines = 1,
                     softWrap = false,
@@ -247,7 +247,7 @@ fun JournalLogCard(
                 }
             }
         }
-        NoopCard {
+        MovaCard {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     when {
@@ -264,7 +264,7 @@ fun JournalLogCard(
                                 "same attribution a WHOOP export uses, so logged and imported days " +
                                 "line up."
                     },
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
                 // Grouped, collapsible blocks in the fixed display order. Empty groups hide outside edit.
@@ -327,11 +327,11 @@ private fun JournalGroupBlock(
             modifier = Modifier.fillMaxWidth().clickable { collapsed = !collapsed },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(group.title.uppercase(), style = NoopType.overline, color = Palette.textTertiary)
+            Text(group.title.uppercase(), style = MovaType.overline, color = Palette.textTertiary)
             Spacer(Modifier.width(6.dp))
-            Text(uiString(R.string.l10n_journal_log_items_size_f76ab912, items.size), style = NoopType.caption, color = Palette.textTertiary)
+            Text(uiString(R.string.l10n_journal_log_items_size_f76ab912, items.size), style = MovaType.caption, color = Palette.textTertiary)
             Spacer(Modifier.weight(1f))
-            Text(if (collapsed) "▸" else "▾", style = NoopType.caption, color = Palette.textTertiary)
+            Text(if (collapsed) "▸" else "▾", style = MovaType.caption, color = Palette.textTertiary)
         }
         if (!collapsed) {
             items.forEach { item ->
@@ -341,7 +341,7 @@ private fun JournalGroupBlock(
                 ) {
                     Text(
                         item.display,   // display = rename ?? canonical; data, not a UI literal
-                        style = NoopType.body,
+                        style = MovaType.body,
                         color = if (item.hidden) Palette.textTertiary else Palette.textPrimary,
                         modifier = Modifier.weight(1f),
                     )
@@ -394,22 +394,22 @@ private fun JournalNumericField(
                 text = new
                 new.replace(',', '.').toDoubleOrNull()?.let { onCommit(it) }
             },
-            placeholder = { Text("—", style = NoopType.body, color = Palette.textTertiary) },
+            placeholder = { Text("—", style = MovaType.body, color = Palette.textTertiary) },
             singleLine = true,
-            textStyle = NoopType.body,
+            textStyle = MovaType.body,
             colors = journalFieldColors(),
             shape = RoundedCornerShape(10.dp),
             modifier = Modifier.width(72.dp),
         )
         item.kind.unitLabel?.takeIf { it.isNotEmpty() }?.let { unit ->
             Spacer(Modifier.width(4.dp))
-            Text(unit, style = NoopType.footnote, color = Palette.textTertiary)
+            Text(unit, style = MovaType.footnote, color = Palette.textTertiary)
         }
         Spacer(Modifier.width(4.dp))
         JournalChip("+", selected = false) { onCommit((value ?: 0.0) + 1) }
         if (value != null) {
             Spacer(Modifier.width(4.dp))
-            Text("✕", style = NoopType.caption, color = Palette.textTertiary, modifier = Modifier.clickable { onClear() })
+            Text("✕", style = MovaType.caption, color = Palette.textTertiary, modifier = Modifier.clickable { onClear() })
         }
     }
 }
@@ -430,7 +430,7 @@ private fun JournalItemEditControls(
     var groupMenuOpen by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box {
-            Text("⋯", style = NoopType.body, color = Palette.textSecondary,
+            Text("⋯", style = MovaType.body, color = Palette.textSecondary,
                 modifier = Modifier.clickable { menuOpen = true }.padding(horizontal = 8.dp))
             androidx.compose.material3.DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 androidx.compose.material3.DropdownMenuItem(
@@ -484,7 +484,7 @@ private fun JournalRenameDialog(
                 )
                 Text(
                     uiString(R.string.l10n_journal_log_history_stays_under_the_original_question_dc91ce89),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -506,9 +506,9 @@ private fun JournalAddRow(onAddCustom: (String, JournalKind, JournalGroup) -> Un
             OutlinedTextField(
                 value = draft,
                 onValueChange = { draft = it },
-                placeholder = { Text(uiString(R.string.l10n_journal_log_add_a_custom_item_0dbd8f7c), style = NoopType.body, color = Palette.textTertiary) },
+                placeholder = { Text(uiString(R.string.l10n_journal_log_add_a_custom_item_0dbd8f7c), style = MovaType.body, color = Palette.textTertiary) },
                 singleLine = true,
-                textStyle = NoopType.body,
+                textStyle = MovaType.body,
                 colors = journalFieldColors(),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.weight(1f),
@@ -525,7 +525,7 @@ private fun JournalAddRow(onAddCustom: (String, JournalKind, JournalGroup) -> Un
             }
         }
         Box {
-            Text(uiString(R.string.l10n_journal_log_group_group_title_1f88621e, group.title), style = NoopType.footnote, color = Palette.textSecondary,
+            Text(uiString(R.string.l10n_journal_log_group_group_title_1f88621e, group.title), style = MovaType.footnote, color = Palette.textSecondary,
                 modifier = Modifier.clickable { groupMenu = true })
             androidx.compose.material3.DropdownMenu(expanded = groupMenu, onDismissRequest = { groupMenu = false }) {
                 JournalGroup.displayOrder.forEach { g ->
@@ -557,7 +557,7 @@ private fun JournalChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     Text(
         label,
-        style = NoopType.caption,
+        style = MovaType.caption,
         color = if (selected) Palette.surfaceBase else Palette.textSecondary,
         modifier = Modifier
             .clip(shape)
@@ -575,7 +575,7 @@ private fun JournalRemoveButton(isCustom: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     Text(
         if (isCustom) "Delete" else "Hide",
-        style = NoopType.caption,
+        style = MovaType.caption,
         color = Palette.statusCritical,
         modifier = Modifier
             .clip(shape)

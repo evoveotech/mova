@@ -1,6 +1,6 @@
-package com.noop.widget
+package com.mova.widget
 
-import com.noop.analytics.DaytimeStress
+import com.mova.analytics.DaytimeStress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -27,14 +27,14 @@ class StressWidgetBackgroundScoringTest {
         var root = File(System.getProperty("user.dir") ?: ".").canonicalFile
         var source: String? = null
         repeat(4) {
-            val candidate = File(root, "android/app/src/main/java/com/noop/ui/AppViewModel.kt")
+            val candidate = File(root, "android/app/src/main/java/com/mova/ui/AppViewModel.kt")
             if (candidate.isFile && source == null) source = candidate.readText()
             root = root.parentFile ?: root
         }
         val viewModel = source
             ?: error("AppViewModel.kt not found - this test must not pass by default")
         val foregroundProducer = Regex(
-            """val\s+stressCurve\s*=\s*if\s*\(WidgetSnapshotStore\.hasStressWidget\(appContext\)\)\s*\{\s*com\.noop\.widget\.StressWidgetProducer\.todayCurve"""
+            """val\s+stressCurve\s*=\s*if\s*\(WidgetSnapshotStore\.hasStressWidget\(appContext\)\)\s*\{\s*com\.mova\.widget\.StressWidgetProducer\.todayCurve"""
         )
 
         assertTrue(

@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.ble.LiveState
+import com.mova.ble.LiveState
 import kotlin.math.roundToInt
 
 // MARK: - Derived live HR

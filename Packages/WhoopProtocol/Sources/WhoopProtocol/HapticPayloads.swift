@@ -4,7 +4,7 @@ import Foundation
 ///
 /// These are WHOOP 5.0/MG protocol facts — command numbers, field offsets and byte layouts —
 /// documented as factual wire-format observations for interoperability; no proprietary code is
-/// reproduced (see ATTRIBUTION.md / DISCLAIMER.md). Swift twin of the Android
+/// reproduced (see README.md / README.md). Swift twin of the Android
 /// `protocol/AlarmPayload.kt`; byte parity is pinned by cross-platform golden frames in both
 /// test suites. All multi-byte fields are little-endian. Revision values: REVISION_1=1,
 /// REVISION_2=2, REVISION_4=4.

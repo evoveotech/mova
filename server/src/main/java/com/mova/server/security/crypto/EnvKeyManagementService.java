@@ -1,4 +1,4 @@
-package com.noop.server.security.crypto;
+package com.mova.server.security.crypto;
 
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
@@ -16,7 +16,7 @@ import java.util.Arrays;
 
 /**
  * Dev / self-hosted {@link KeyManagementService}: the KEK is derived from a
- * master key supplied via the {@code noop.encryption.master-key} environment
+ * master key supplied via the {@code mova.encryption.master-key} environment
  * variable (a 256-bit key, base64- or hex-encoded, or a passphrase that is
  * SHA-256'd to a 32-byte key). Wrap/unwrap use AES-256-GCM.
  *
@@ -42,7 +42,7 @@ public class EnvKeyManagementService implements KeyManagementService {
     private SecretKeySpec kek;
     private final SecureRandom random = new SecureRandom();
 
-    public EnvKeyManagementService(@Value("${noop.encryption.master-key:}") String masterKeyRaw) {
+    public EnvKeyManagementService(@Value("${mova.encryption.master-key:}") String masterKeyRaw) {
         this.masterKeyRaw = masterKeyRaw;
     }
 
@@ -51,11 +51,11 @@ public class EnvKeyManagementService implements KeyManagementService {
         byte[] keyBytes;
         if (masterKeyRaw == null || masterKeyRaw.isBlank()) {
             // Dev default: a deterministic throwaway key so local/test runs work without
-            // configuration. Production MUST set noop.encryption.master-key (or supply a
+            // configuration. Production MUST set mova.encryption.master-key (or supply a
             // KMS bean). This is logged loudly at startup.
-            log.warn("noop.encryption.master-key not set — using insecure dev default. "
+            log.warn("mova.encryption.master-key not set — using insecure dev default. "
                     + "DO NOT use in production; configure a KMS-backed KeyManagementService.");
-            keyBytes = sha256("noop-dev-kek-do-not-use-in-production".getBytes(StandardCharsets.UTF_8));
+            keyBytes = sha256("mova-dev-kek-do-not-use-in-production".getBytes(StandardCharsets.UTF_8));
         } else {
             keyBytes = decodeKey(masterKeyRaw);
         }

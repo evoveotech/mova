@@ -1,7 +1,7 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.data.DismissedWorkout
-import com.noop.data.WorkoutRow
+import com.mova.data.DismissedWorkout
+import com.mova.data.WorkoutRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -36,10 +36,10 @@ class WorkoutEditingTest {
     // MARK: - classify
 
     @Test
-    fun classify_ordersNoopBeforeWhoop() {
-        // "my-whoop-noop" contains "whoop" — the -noop suffix MUST win, else a detected bout would
+    fun classify_ordersMovaBeforeWhoop() {
+        // "my-whoop-mova" contains "whoop" — the -mova suffix MUST win, else a detected bout would
         // classify as imported WHOOP and become un-dismissable.
-        assertEquals(WorkoutSource.DETECTED, WorkoutEditing.classify("my-whoop-noop"))
+        assertEquals(WorkoutSource.DETECTED, WorkoutEditing.classify("my-whoop-mova"))
         assertEquals(WorkoutSource.WHOOP, WorkoutEditing.classify("whoop"))
         assertEquals(WorkoutSource.MANUAL, WorkoutEditing.classify("manual"))
         assertEquals(WorkoutSource.LIFTING, WorkoutEditing.classify("lifting"))
@@ -58,9 +58,9 @@ class WorkoutEditingTest {
 
     @Test
     fun isDismissed_onlyHidesOverlappingDetectedRows() {
-        val markers = listOf(DismissedWorkout("my-whoop-noop", 1000, 2000))
-        val detectedOverlap = row("my-whoop-noop", 1500, 2500, "detected", "my-whoop-noop")
-        val detectedClear = row("my-whoop-noop", 3000, 4000, "detected", "my-whoop-noop")
+        val markers = listOf(DismissedWorkout("my-whoop-mova", 1000, 2000))
+        val detectedOverlap = row("my-whoop-mova", 1500, 2500, "detected", "my-whoop-mova")
+        val detectedClear = row("my-whoop-mova", 3000, 4000, "detected", "my-whoop-mova")
         val manualOverlap = row("my-whoop", 1500, 2500, "Running", "manual")
         assertTrue(WorkoutEditing.isDismissed(detectedOverlap, markers))
         assertFalse(WorkoutEditing.isDismissed(detectedClear, markers))
@@ -71,15 +71,15 @@ class WorkoutEditingTest {
     @Test
     fun isDismissed_survivesStartTsDrift() {
         // A re-detected bout whose boundary drifted a little still overlaps the dismissed span.
-        val markers = listOf(DismissedWorkout("my-whoop-noop", 1000, 2000))
-        val drifted = row("my-whoop-noop", 1040, 2030, "detected", "my-whoop-noop")
+        val markers = listOf(DismissedWorkout("my-whoop-mova", 1000, 2000))
+        val drifted = row("my-whoop-mova", 1040, 2030, "detected", "my-whoop-mova")
         assertTrue(WorkoutEditing.isDismissed(drifted, markers))
     }
 
     @Test
     fun filterDismissed_removesOnlyMarkedDetected() {
-        val detectedA = row("my-whoop-noop", 1000, 2000, "detected", "my-whoop-noop")
-        val detectedB = row("my-whoop-noop", 3000, 4000, "detected", "my-whoop-noop")
+        val detectedA = row("my-whoop-mova", 1000, 2000, "detected", "my-whoop-mova")
+        val detectedB = row("my-whoop-mova", 3000, 4000, "detected", "my-whoop-mova")
         val imported = row("my-whoop", 1000, 2000, "Running", "whoop")
         val markers = listOf(WorkoutEditing.dismissedMarker(detectedA))
         val out = WorkoutEditing.filterDismissed(listOf(detectedA, detectedB, imported), markers)
@@ -89,15 +89,15 @@ class WorkoutEditingTest {
 
     @Test
     fun filterDismissed_noMarkers_isIdentity() {
-        val rows = listOf(row("my-whoop-noop", 1000, 2000, "detected", "my-whoop-noop"))
+        val rows = listOf(row("my-whoop-mova", 1000, 2000, "detected", "my-whoop-mova"))
         assertEquals(rows, WorkoutEditing.filterDismissed(rows, emptyList()))
     }
 
     @Test
     fun dismissedMarker_capturesSpan() {
-        val r = row("my-whoop-noop", 1_700_000_000, 1_700_003_600, "detected", "my-whoop-noop")
+        val r = row("my-whoop-mova", 1_700_000_000, 1_700_003_600, "detected", "my-whoop-mova")
         val m = WorkoutEditing.dismissedMarker(r)
-        assertEquals(DismissedWorkout("my-whoop-noop", 1_700_000_000, 1_700_003_600), m)
+        assertEquals(DismissedWorkout("my-whoop-mova", 1_700_000_000, 1_700_003_600), m)
     }
 
     // MARK: - cross-source dedup (#687)
@@ -206,7 +206,7 @@ class WorkoutEditingTest {
     @Test
     fun detectedShadow_isDroppedWhenItOverlapsAManualSession() {
         val manual = richRow(1000, 4600, "Strength Training", "manual")
-        val detected = row("my-whoop-noop", 900, 4800, "detected", "my-whoop-noop",
+        val detected = row("my-whoop-mova", 900, 4800, "detected", "my-whoop-mova",
             avgHr = 175, maxHr = 190, strain = 19.0)   // wider window, implausibly hot
         val out = WorkoutEditing.dedupCrossSource(listOf(detected, manual))
         assertEquals(1, out.size)
@@ -215,7 +215,7 @@ class WorkoutEditingTest {
 
     @Test
     fun detectedBout_keptWhenItDoesNotOverlapAnyReal() {
-        val detected = row("my-whoop-noop", 1000, 4600, "detected", "my-whoop-noop",
+        val detected = row("my-whoop-mova", 1000, 4600, "detected", "my-whoop-mova",
             avgHr = 150, maxHr = 170, strain = 12.0)
         val manualLater = richRow(20_000, 23_600, "Running", "manual")
         val out = WorkoutEditing.dedupCrossSource(listOf(detected, manualLater))
@@ -226,7 +226,7 @@ class WorkoutEditingTest {
     @Test
     fun detectedShadow_notDroppedForBriefTouchingOverlap() {
         val manual = richRow(1000, 4600, "Running", "manual")            // 60 min
-        val detected = row("my-whoop-noop", 4500, 8100, "detected", "my-whoop-noop",
+        val detected = row("my-whoop-mova", 4500, 8100, "detected", "my-whoop-mova",
             avgHr = 150, strain = 12.0)                                  // 60 min, 100 s overlap
         val out = WorkoutEditing.dedupCrossSource(listOf(manual, detected))
         assertEquals(2, out.size)
@@ -235,7 +235,7 @@ class WorkoutEditingTest {
     @Test
     fun dedupTrace_emitsDroppedShadowLineAndStaysByteIdentical() {
         val manual = richRow(1000, 4600, "Strength Training", "manual")
-        val detected = row("my-whoop-noop", 900, 4800, "detected", "my-whoop-noop",
+        val detected = row("my-whoop-mova", 900, 4800, "detected", "my-whoop-mova",
             avgHr = 175, strain = 19.0)
         val plain = WorkoutEditing.dedupCrossSource(listOf(detected, manual))
         val (kept, trace) = WorkoutEditing.dedupCrossSourceTrace(listOf(detected, manual))
@@ -477,7 +477,7 @@ class WorkoutEditingTest {
         val run = fullRow(100, 3700, "Running", "whoop")
         val manualRun = fullRow(5000, 8600, "Running", "manual")
         val cycle = fullRow(9000, 12000, "Cycling", "manual")
-        val detected = fullRow(13000, 14000, "detected", "my-whoop-noop")
+        val detected = fullRow(13000, 14000, "detected", "my-whoop-mova")
         val rows = listOf(run, manualRun, cycle, detected)
 
         assertEquals(listOf(run, manualRun), WorkoutFilter(sport = "Running").apply(rows))
@@ -501,7 +501,7 @@ class WorkoutEditingTest {
     @Test
     fun merge_eligibilityGatesOnManualOrDetected() {
         val manual = fullRow(100, 3700, "Running", "manual")
-        val detected = fullRow(100, 3700, "detected", "my-whoop-noop")
+        val detected = fullRow(100, 3700, "detected", "my-whoop-mova")
         val whoop = fullRow(100, 3700, "Running", "whoop")
         val apple = fullRow(100, 3700, "Running", "apple-health")
         assertTrue(WorkoutMerge.isMergeable(manual))
@@ -556,11 +556,11 @@ class WorkoutEditingTest {
 
     @Test
     fun merge_sportResolutionPrefersRealLabelOverDetected() {
-        val detected = fullRow(1000, 4600, "detected", "my-whoop-noop")
+        val detected = fullRow(1000, 4600, "detected", "my-whoop-mova")
         val manual = fullRow(4600, 6000, "Strength Training", "manual")
         assertEquals("Strength Training", WorkoutMerge.resolvedSport(listOf(detected, manual)))
         assertEquals("Strength Training", WorkoutMerge.merge(listOf(detected, manual))?.sport)
-        val detected2 = fullRow(6000, 7000, "detected", "my-whoop-noop")
+        val detected2 = fullRow(6000, 7000, "detected", "my-whoop-mova")
         assertNull(WorkoutMerge.resolvedSport(listOf(detected, detected2)))
         assertEquals("Activity", WorkoutMerge.merge(listOf(detected, detected2))?.sport)
         assertEquals("Yoga", WorkoutMerge.merge(listOf(detected, detected2), sport = "Yoga")?.sport)
@@ -625,7 +625,7 @@ class WorkoutEditingTest {
             "Running", "running", "Cycling", "yoga", "custom", "Walking",
             "TraditionalStrengthTraining", "Traditional Strength Training", "detected",
         )
-        val sources = listOf("apple-health", "whoop", "my-whoop", "manual", "my-whoop-noop", "lifting", "activity-file")
+        val sources = listOf("apple-health", "whoop", "my-whoop", "manual", "my-whoop-mova", "lifting", "activity-file")
         val rnd = java.util.Random(20260713L)
         repeat(2000) {
             val n = rnd.nextInt(14)

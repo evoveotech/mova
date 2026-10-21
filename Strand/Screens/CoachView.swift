@@ -2,7 +2,7 @@ import SwiftUI
 import MarkdownUI
 import StrandDesign
 
-/// Coach, the one feature in NOOP that talks to the network.
+/// Coach, the one feature in MOVA that talks to the network.
 ///
 /// It is strictly opt-in and bring-your-own-key: the user pastes their own OpenAI
 /// or Anthropic API key (stored in the macOS Keychain by `AICoachEngine`), and only
@@ -191,7 +191,7 @@ struct CoachView: View {
     /// K5: the scheduled morning-brief notification settings — enable toggle, time-of-day picker, and an
     /// explicit "Generate now" button. Mirrors the `ScheduledDebugExport` settings row shape (TestCentreView).
     private var morningBriefBar: some View {
-        NoopCard(padding: 14, tint: StrandPalette.chargeColor) {
+        MovaCard(padding: 14, tint: StrandPalette.chargeColor) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
                     Image(systemName: briefEnabled ? "sunrise.fill" : "sunrise")
@@ -231,7 +231,7 @@ struct CoachView: View {
                     Text("At \(Platform.deviceNounPhrase == "Mac" ? "this time" : "or soon after"), MOVA will use your key to generate today's brief. Best-effort: \(Platform.deviceNounPhrase) decides exactly when a backgrounded app wakes.")
                         .font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
-                    NoopButton(briefGenerating ? "Generating…" : "Generate now", systemImage: "sparkles", kind: .secondary) {
+                    MovaButton(briefGenerating ? "Generating…" : "Generate now", systemImage: "sparkles", kind: .secondary) {
                         generateBriefNow()
                     }
                     .disabled(briefGenerating)
@@ -277,7 +277,7 @@ struct CoachView: View {
     /// Explicit, revocable permission for the coach to read & send the user's data. Off by default.
     /// A frosted Charge-tinted card so it reads as part of the green Coach world, not a flat panel.
     private var consentBar: some View {
-        NoopCard(padding: 14, tint: StrandPalette.chargeColor) {
+        MovaCard(padding: 14, tint: StrandPalette.chargeColor) {
             HStack(spacing: 10) {
                 Image(systemName: coach.dataConsent ? "lock.open.fill" : "lock.fill")
                     .foregroundStyle(coach.dataConsent ? StrandPalette.accent : StrandPalette.textTertiary)
@@ -306,7 +306,7 @@ struct CoachView: View {
     /// The v5 second opt-in: include a SUMMARY of the new on-device signals (strongest n-of-1 patterns +
     /// Lab Book markers). Summary-only, never raw readings, so the no-raw-egress posture holds.
     private var onDeviceSignalsBar: some View {
-        NoopCard(padding: 14, tint: StrandPalette.chargeColor) {
+        MovaCard(padding: 14, tint: StrandPalette.chargeColor) {
             HStack(spacing: 10) {
                 Image(systemName: coach.includeOnDeviceSignals ? "checklist.checked" : "checklist")
                     .foregroundStyle(coach.includeOnDeviceSignals ? StrandPalette.accent : StrandPalette.textTertiary)
@@ -331,7 +331,7 @@ struct CoachView: View {
     /// K11: Third opt-in — send a chart image alongside the text when using Gemini's multimodal
     /// API. Only shown when the provider is Gemini. OFF by default.
     private var multimodalChartBar: some View {
-        NoopCard(padding: 14, tint: StrandPalette.chargeColor) {
+        MovaCard(padding: 14, tint: StrandPalette.chargeColor) {
             HStack(spacing: 10) {
                 Image(systemName: coach.multimodalChartEnabled ? "photo.badge.checkmark" : "photo")
                     .foregroundStyle(coach.multimodalChartEnabled ? StrandPalette.accent : StrandPalette.textTertiary)
@@ -357,7 +357,7 @@ struct CoachView: View {
     /// reveals a TextEditor bound to the engine (edits persist to UserDefaults and take effect on the
     /// next message) plus a Reset-to-default control. Lives inline in the existing settings, NOT a modal.
     private var systemPromptBar: some View {
-        NoopCard(padding: 14, tint: StrandPalette.chargeColor) {
+        MovaCard(padding: 14, tint: StrandPalette.chargeColor) {
             VStack(alignment: .leading, spacing: promptExpanded ? 10 : 0) {
                 Button {
                     withAnimation(StrandMotion.fade) {
@@ -516,10 +516,10 @@ struct CoachView: View {
 
                 HStack {
                     if coach.provider == .custom {
-                        NoopButton("Connect", systemImage: "link", kind: .primary, action: connectCustom)
+                        MovaButton("Connect", systemImage: "link", kind: .primary, action: connectCustom)
                             .disabled(coach.customBaseURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     } else {
-                        NoopButton("Save key", systemImage: "key.fill", kind: .primary, action: saveKey)
+                        MovaButton("Save key", systemImage: "key.fill", kind: .primary, action: saveKey)
                             .disabled(keyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                     Spacer()
@@ -588,7 +588,7 @@ struct CoachView: View {
                         .accessibilityLabel("Custom model id")
 
                     Button("Use", action: applyCustomModel)
-                        .buttonStyle(NoopButtonStyle(.secondary))
+                        .buttonStyle(MovaButtonStyle(.secondary))
                         .disabled(customModelDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         .accessibilityLabel("Use custom model")
                 }
@@ -802,7 +802,7 @@ struct CoachView: View {
                     .onSubmit(saveRepairedKey)
                     .accessibilityLabel("Corrected API key")
                 HStack {
-                    NoopButton("Update key", systemImage: "key.fill", kind: .primary, action: saveRepairedKey)
+                    MovaButton("Update key", systemImage: "key.fill", kind: .primary, action: saveRepairedKey)
                         .disabled(keyFix.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     Spacer()
                 }
@@ -945,7 +945,7 @@ struct CoachView: View {
             .accessibilityLabel("Send")
         }
         .padding(8)
-        .background(NoopPanelSurface(cornerRadius: 16))
+        .background(MovaPanelSurface(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
             .strokeBorder(StrandPalette.hairline, lineWidth: 1))
     }

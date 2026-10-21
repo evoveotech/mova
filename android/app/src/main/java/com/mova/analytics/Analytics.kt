@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.DailyMetric
+import com.mova.data.DailyMetric
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 

@@ -1,6 +1,6 @@
-package com.noop.analytics.agreement
+package com.mova.analytics.agreement
 
-import com.noop.analytics.HrvAnalyzer
+import com.mova.analytics.HrvAnalyzer
 import org.json.JSONObject
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -26,7 +26,7 @@ import kotlin.math.abs
  */
 class HrvOpticalRobustnessTest {
 
-    private val dir: String = System.getProperty("noop.hrvGoldFixtures")
+    private val dir: String = System.getProperty("mova.hrvGoldFixtures")
         ?: "C:/Users/DavidGillot/Projects/whoop/whoop data/datasets/agreement-fixtures"
 
     /** Gold sources whose R-R is clean enough to be a truth reference (chest ECG / chest belt). */

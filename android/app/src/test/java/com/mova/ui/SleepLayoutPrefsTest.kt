@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -103,7 +103,7 @@ class SleepLayoutPrefsTest {
     fun sectionRawKeysAreStableAndUnique() {
         val raws = SleepSection.entries.map { it.raw }
         assertEquals("raw keys must be unique (they're the persisted identity)", raws.size, raws.toSet().size)
-        // Pin the exact wire strings — they cross the .noopbak boundary and must match macOS byte-for-byte.
+        // Pin the exact wire strings — they cross the .movabak boundary and must match macOS byte-for-byte.
         assertEquals(
             listOf("sleepMarks", "stages", "bodyClock", "nightDetail", "sleepDebt", "stagesVsTypical", "asleepDuration", "hoursVsNeeded", "consistency"),
             raws,

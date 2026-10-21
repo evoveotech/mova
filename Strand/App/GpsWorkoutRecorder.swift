@@ -14,7 +14,7 @@ import StrandAnalytics   // WorkoutsTrace + TestCentre: the GPS-fix line for the
 // off any platform location stack:
 //
 //   • `RouteMath`   — pure Haversine distance, pace, and the Google "Encoded Polyline Algorithm Format"
-//                     (precision 5). A byte-for-byte Swift port of Android `com.noop.analytics.RouteMath`
+//                     (precision 5). A byte-for-byte Swift port of Android `com.mova.analytics.RouteMath`
 //                     so a route encoded on one platform decodes identically on the other (the polyline
 //                     round-trips through the same local stores / exports as every other workout value).
 //   • `TrackFilter` — pure, stateful fix gate: drops low-accuracy fixes and physically-impossible jumps,
@@ -210,7 +210,7 @@ struct WorkoutRoute: Equatable, Codable {
 enum RouteStore {
 
     /// Single `UserDefaults` key holding a JSON `[key: WorkoutRoute]` map. Namespaced like `moments`.
-    static let defaultsKey = "noop.workoutRoutes"
+    static let defaultsKey = "mova.workoutRoutes"
 
     /// Cap on stored routes — newest kept, oldest evicted (keys sort by the leading startTs). A route is
     /// a handful of bytes, but this keeps the map from growing unboundedly across an install's lifetime.

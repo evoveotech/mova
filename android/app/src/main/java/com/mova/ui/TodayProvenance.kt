@@ -1,28 +1,28 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
-import com.noop.R
-import com.noop.analytics.FusionSource
-import com.noop.analytics.ReadinessEngine
-import com.noop.ble.WhoopBleClient
-import com.noop.data.WhoopRepository
-import com.noop.data.Vo2MaxEstimator
+import com.mova.R
+import com.mova.analytics.FusionSource
+import com.mova.analytics.ReadinessEngine
+import com.mova.ble.WhoopBleClient
+import com.mova.data.WhoopRepository
+import com.mova.data.Vo2MaxEstimator
 
 /**
  * The Today provenance label for the day's REAL merge winner, extends the existing By-Day badge
- * vocabulary consistently. NOOP-computed reads "On-device" (the spec's wording for the By-Day badge,
- * versus the FusedRecord screen's terser "NOOP"), an imported strap day reads "Whoop", and a phone
+ * vocabulary consistently. MOVA-computed reads "On-device" (the spec's wording for the By-Day badge,
+ * versus the FusedRecord screen's terser "MOVA"), an imported strap day reads "Whoop", and a phone
  * aggregate reads "Apple Health" / "Health Connect". Null when no source owns the day (nothing to
  * stamp). Mirrors the Swift `provenanceBadgeLabel`.
  */
 internal fun dayOwnerSource(deviceId: String?): FusionSource? = when {
     deviceId == null -> null
-    deviceId.endsWith("-noop") -> FusionSource.NOOP_COMPUTED
+    deviceId.endsWith("-mova") -> FusionSource.MOVA_COMPUTED
     deviceId == WhoopRepository.APPLE_HEALTH_SOURCE -> FusionSource.APPLE_HEALTH
     deviceId == WhoopRepository.HEALTH_CONNECT_SOURCE -> FusionSource.HEALTH_CONNECT
     // The merged Today rows carry the imported strap deviceId ("my-whoop") on days a real WHOOP import
-    // covers, and the "-noop" sibling otherwise; any other strap deviceId is still an imported strap day.
+    // covers, and the "-mova" sibling otherwise; any other strap deviceId is still an imported strap day.
     else -> FusionSource.WHOOP_IMPORT
 }
 
@@ -32,7 +32,7 @@ internal sealed interface DisplayText {
 }
 
 internal fun provenanceBadgeLabel(owner: FusionSource?): DisplayText? = when (owner) {
-    FusionSource.NOOP_COMPUTED -> DisplayText.Resource(R.string.today_source_on_device)
+    FusionSource.MOVA_COMPUTED -> DisplayText.Resource(R.string.today_source_on_device)
     FusionSource.WHOOP_IMPORT -> DisplayText.Resource(R.string.today_source_whoop)
     FusionSource.APPLE_HEALTH -> DisplayText.Resource(R.string.today_source_apple_health)
     FusionSource.HEALTH_CONNECT -> DisplayText.Resource(R.string.today_source_health_connect)
@@ -44,10 +44,10 @@ internal fun provenanceBadgeLabel(owner: FusionSource?): DisplayText? = when (ow
 
 /**
  * PURE mapper (unit-tested), a RAW resolver source id (as returned by [WhoopRepository.resolvedSeries]'s
- * winning point, e.g. "my-whoop", "my-whoop-noop", "apple-health") onto the spec's provenance labels,
- * given the strap's real [deviceId]. ANY NOOP-computed strap sibling (a "-noop"-suffixed id, not just the
- * active strap's) reads "On-device" - matching by suffix rather than "$deviceId-noop" so a computed row
- * from a non-active strap can't fall through to [FusionSource.NOOP_COMPUTED]'s raw "NOOP" displayName
+ * winning point, e.g. "my-whoop", "my-whoop-mova", "apple-health") onto the spec's provenance labels,
+ * given the strap's real [deviceId]. ANY MOVA-computed strap sibling (a "-mova"-suffixed id, not just the
+ * active strap's) reads "On-device" - matching by suffix rather than "$deviceId-mova" so a computed row
+ * from a non-active strap can't fall through to [FusionSource.MOVA_COMPUTED]'s raw "MOVA" displayName
  * (the internal id must never surface); the imported strap source ([deviceId], normally "my-whoop") reads
  * "Whoop"; the Apple-Health source reads "Apple Health". Any other real source (Health Connect, Mi Band,
  * nutrition) keeps its [FusionSource.displayName], still the genuine merge winner, never a blanket claim.
@@ -69,7 +69,7 @@ internal fun provenanceDisplayLabel(
     if (rawSource == SPO2_CANDIDATE_ATTRIBUTION_SOURCE) {
         return DisplayText.Resource(R.string.spo2_strap_estimate_caption)
     }
-    if (rawSource.endsWith("-noop")) return DisplayText.Resource(R.string.today_source_on_device)
+    if (rawSource.endsWith("-mova")) return DisplayText.Resource(R.string.today_source_on_device)
     if (rawSource == deviceId || rawSource == WhoopRepository.WHOOP_SOURCE) return DisplayText.Resource(R.string.today_source_whoop)
     if (rawSource == WhoopRepository.APPLE_HEALTH_SOURCE) return DisplayText.Resource(R.string.today_source_apple_health)
     // Fall back to the FusionSource display name for any other known source; else the raw id verbatim.

@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -7,10 +7,10 @@ import java.time.temporal.ChronoUnit
  * Pure, JVM-testable logic for the strap-log "generation ring" (#1263 item 2 — Android parity for the
  * iOS `LiveState` generations in `Strand/BLE/LiveState.swift`, issues #1259 / #1264).
  *
- * WHY THIS EXISTS. Android's live strap log ([com.noop.ble.WhoopBleClient.logBuffer]) lives ONLY for the
+ * WHY THIS EXISTS. Android's live strap log ([com.mova.ble.WhoopBleClient.logBuffer]) lives ONLY for the
  * life of the process, and an export renders exactly that — so an export taken after the app process has
  * restarted begins at the restart, and the lines that would explain the restart are gone. To fix that,
- * [com.noop.ble.WhoopBleClient] now mirrors a DURABLE tail to SharedPreferences and, at the first log line
+ * [com.mova.ble.WhoopBleClient] now mirrors a DURABLE tail to SharedPreferences and, at the first log line
  * of each process (and at export time), ROLLS the surviving tail into a small ring of previous generations.
  * Exports render the generations oldest-first ahead of the current session, keeping `report.txt` in
  * chronological order so the log-parsing tools read it unchanged — they just get the session a restart
@@ -18,7 +18,7 @@ import java.time.temporal.ChronoUnit
  *
  * This object is the PURE part: it operates only on `List<String>` / `List<List<String>>`, holds no
  * Android types and does no I/O, so it unit-tests directly (like [StrapLogBuffer]). The SharedPreferences
- * read/write is the thin, untested wrapper in [com.noop.ble.WhoopBleClient] — the same split iOS has
+ * read/write is the thin, untested wrapper in [com.mova.ble.WhoopBleClient] — the same split iOS has
  * between its pure ring logic and UserDefaults.
  */
 object StrapLogGenerations {

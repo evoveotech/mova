@@ -1,17 +1,17 @@
-package com.noop.notif
+package com.mova.notif
 
 import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import com.noop.NoopApplication
-import com.noop.ui.NotifPrefs
+import com.mova.MovaApplication
+import com.mova.ui.NotifPrefs
 
 /**
  * Wrist alerts — mirror selected app notifications to a strap buzz.
  *
- * Declaring this service (with BIND_NOTIFICATION_LISTENER_SERVICE in the manifest) is what makes NOOP
+ * Declaring this service (with BIND_NOTIFICATION_LISTENER_SERVICE in the manifest) is what makes MOVA
  * appear in Android's **Notification Access** list at all (issue #52 — before this, the "Open
- * Notification Access" button opened a list NOOP wasn't in). When the user grants access, Android binds
+ * Notification Access" button opened a list MOVA wasn't in). When the user grants access, Android binds
  * this service and delivers [onNotificationPosted]; we gate on the persisted [NotifPrefs] settings the
  * Notifications screen already writes (master toggle, per-app opt-in, quiet hours, only-when-worn) and
  * buzz the strap with the app's chosen pattern.
@@ -20,7 +20,7 @@ import com.noop.ui.NotifPrefs
  * whether to tap the wrist. The buzz uses the same RUN_HAPTICS_PATTERN path as Test buzz, so it works on
  * WHOOP 4.0; on 5/MG the haptic command isn't honoured yet (issue #48).
  */
-class NoopNotificationListener : NotificationListenerService() {
+class MovaNotificationListener : NotificationListenerService() {
 
     // #1115: notification keys we've already buzzed for a native timer/alarm (CATEGORY_ALARM). onNotification-
     // Posted fires on every post AND update, and a ringing alarm re-posts repeatedly — so buzz ONCE per key
@@ -50,16 +50,16 @@ class NoopNotificationListener : NotificationListenerService() {
         // Own opt-in (default OFF), still under the notification master + quiet-hours + only-when-worn.
         // Only INTERCEPTS when the toggle is on (then returns, so it can't also double-buzz via per-app);
         // with the toggle off a Clock notification falls through to the per-app path unchanged.
-        // EXCLUDE NOOP's OWN notifications: our SmartAlarmNotifier + SmartAlarmReceiver also set
+        // EXCLUDE MOVA's OWN notifications: our SmartAlarmNotifier + SmartAlarmReceiver also set
         // CATEGORY_ALARM, and this service receives its own app's posts — without this guard the toggle
-        // would buzz for NOOP's OWN smart alarm (a surprise for a "phone Clock" toggle, and a double-buzz
-        // with its firmware-alarm path). NOOP's alarm keeps its own settings; an app-buzz for it is a
+        // would buzz for MOVA's OWN smart alarm (a surprise for a "phone Clock" toggle, and a double-buzz
+        // with its firmware-alarm path). MOVA's alarm keeps its own settings; an app-buzz for it is a
         // separate, deliberate feature, not this.
         if (n.category == Notification.CATEGORY_ALARM &&
             sbn.packageName != ctx.packageName &&
             NotifPrefs.getBool(ctx, NotifPrefs.MASTER, false) &&
             NotifPrefs.getBool(ctx, NotifPrefs.ALARM_TIMER, false)) {
-            val ble = (application as? NoopApplication)?.ble
+            val ble = (application as? MovaApplication)?.ble
             // Buzz at most ONCE per notification key. `add()` is the LAST term, so a key is recorded only
             // when we actually buzz (deliverable) — a re-posting/updating notification can't storm, and a
             // genuine re-ring gets a fresh key (cleared in onNotificationRemoved) so it buzzes again.
@@ -85,7 +85,7 @@ class NoopNotificationListener : NotificationListenerService() {
 
         if (NotifPrefs.inQuietHours(ctx)) return
 
-        val ble = (application as? NoopApplication)?.ble ?: return
+        val ble = (application as? MovaApplication)?.ble ?: return
         // Only-when-worn (default on): don't buzz an empty strap on the desk.
         if (NotifPrefs.getBool(ctx, NotifPrefs.WORN, true) && !ble.state.value.worn) return
 

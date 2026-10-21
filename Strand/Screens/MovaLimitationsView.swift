@@ -1,17 +1,17 @@
 import SwiftUI
 import StrandDesign
 
-// MARK: - NoopLimitationsView — "what MOVA can (and can't) read off each strap"
+// MARK: - MovaLimitationsView — "what MOVA can (and can't) read off each strap"
 //
-// The iOS/macOS twin of Android's NoopLimitationsScreen: a plain tri-state capability grid listing every
-// metric NOOP surfaces and whether it comes live off a WHOOP 4.0 vs a 5.0/MG. Marks mirror the
+// The iOS/macOS twin of Android's MovaLimitationsScreen: a plain tri-state capability grid listing every
+// metric MOVA surfaces and whether it comes live off a WHOOP 4.0 vs a 5.0/MG. Marks mirror the
 // decoder/analytics truth (Interpreter / AnalyticsEngine / HistoricalStreams): full = read live; partial =
 // an on-device estimate or an experimental / firmware-gated read; none = not off the strap (SpO₂ % is
 // import-only on both; blood pressure has no path). A legend carries the meaning in place of per-row prose.
 // Rendered through the shared ScreenScaffold like every other destination — reached from the iOS More tab
 // (Data group) and the macOS sidebar (Data & App); navigation chrome (back / tab bar) handles dismissal.
 
-struct NoopLimitationsView: View {
+struct MovaLimitationsView: View {
 
     /// Tri-state support for a metric on a given strap — honest, never overstated.
     private enum LimitState {
@@ -86,7 +86,7 @@ struct NoopLimitationsView: View {
     // MARK: - Cards
 
     private var tableCard: some View {
-        NoopCard {
+        MovaCard {
             VStack(alignment: .leading, spacing: 14) {
                 Text("WHAT MOVA READS").font(StrandFont.overline)
                     .tracking(StrandFont.overlineTracking)
@@ -121,7 +121,7 @@ struct NoopLimitationsView: View {
     }
 
     private var legendCard: some View {
-        NoopCard {
+        MovaCard {
             VStack(alignment: .leading, spacing: 10) {
                 Text("LEGEND").font(StrandFont.overline)
                     .tracking(StrandFont.overlineTracking)

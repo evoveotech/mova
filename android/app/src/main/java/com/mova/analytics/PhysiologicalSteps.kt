@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /**
  * WHOOP-style step-day boundaries. A physiological step day starts at the onset of the main sleep

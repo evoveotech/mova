@@ -1,4 +1,4 @@
-package com.noop.testcentre
+package com.mova.testcentre
 
 import android.Manifest
 import android.content.Context
@@ -35,9 +35,9 @@ object AndroidDiagnostics {
      * The strap family a diagnostic export should REPORT — the one that actually advertised, when we know
      * it, and `null` when we genuinely do not.
      *
-     * Two prefs hold a model and they disagree. `noop.selectedWhoopModel` is written by
+     * Two prefs hold a model and they disagree. `mova.selectedWhoopModel` is written by
      * `WhoopBleClient.persistSelectedModel` from the family that actually advertised, so it is the truth.
-     * `noop.lastDeviceModel` is the pair-time memory, and `NoopPrefs.lastDevice` widens a missing value to
+     * `mova.lastDeviceModel` is the pair-time memory, and `MovaPrefs.lastDevice` widens a missing value to
      * `WHOOP4` — a sensible default for RECONNECTING (the code must pick a service to try) but a lie in a
      * report, which is read as an observation.
      *
@@ -46,12 +46,12 @@ object AndroidDiagnostics {
      * may not invent a model. Reads the raw prefs rather than `lastDevice` precisely so that "remembered as
      * a 4.0" stays distinguishable from "nothing remembered".
      */
-    private fun reportedModel(context: Context): com.noop.ble.WhoopModel? {
-        val prefs = com.noop.ui.NoopPrefs.of(context)
-        val detected = prefs.getString("noop.selectedWhoopModel", null)
-        val remembered = prefs.getString(com.noop.ui.NoopPrefs.KEY_LAST_DEVICE_MODEL, null)
+    private fun reportedModel(context: Context): com.mova.ble.WhoopModel? {
+        val prefs = com.mova.ui.MovaPrefs.of(context)
+        val detected = prefs.getString("mova.selectedWhoopModel", null)
+        val remembered = prefs.getString(com.mova.ui.MovaPrefs.KEY_LAST_DEVICE_MODEL, null)
         return (detected ?: remembered)
-            ?.let { runCatching { com.noop.ble.WhoopModel.valueOf(it) }.getOrNull() }
+            ?.let { runCatching { com.mova.ble.WhoopModel.valueOf(it) }.getOrNull() }
     }
 
     /**
@@ -133,7 +133,7 @@ object AndroidDiagnostics {
         add("─".repeat(40))
         add("Strap & data")
         runCatching {
-            val dev = com.noop.ui.NoopPrefs.lastDevice(context)
+            val dev = com.mova.ui.MovaPrefs.lastDevice(context)
             add(
                 "Model:       " + when {
                     dev == null -> "unknown (never paired)"
@@ -144,25 +144,25 @@ object AndroidDiagnostics {
             // so a two-strap log named whichever strap connected last - a 5/MG log reporting a 4.0's
             // 41.17.6.0. resolveFirmware falls back to the legacy key only when one device is paired.
             val fwRows = runCatching {
-                (context.applicationContext as? com.noop.NoopApplication)?.deviceRegistry?.all().orEmpty()
+                (context.applicationContext as? com.mova.MovaApplication)?.deviceRegistry?.all().orEmpty()
             }.getOrDefault(emptyList())
             val fwActive = runCatching {
-                (context.applicationContext as? com.noop.NoopApplication)?.deviceRegistry?.activeDeviceId()
+                (context.applicationContext as? com.mova.MovaApplication)?.deviceRegistry?.activeDeviceId()
             }.getOrNull()
             val fwRow = fwRows.firstOrNull { it.id == fwActive }
-            val fw = com.noop.ble.resolveFirmware(
+            val fw = com.mova.ble.resolveFirmware(
                 live = null,
-                perDevice = com.noop.ui.NoopPrefs.firmwareFor(context, fwRow?.peripheralId),
-                legacyGlobal = com.noop.ui.NoopPrefs.lastFirmware(context),
+                perDevice = com.mova.ui.MovaPrefs.firmwareFor(context, fwRow?.peripheralId),
+                legacyGlobal = com.mova.ui.MovaPrefs.lastFirmware(context),
                 pairedCount = fwRows.size,
             )
             add("Firmware:    ${fw ?: "unknown (connect to record)"}")
             // THIS strap's own sync, attributed the same way the firmware above is. The old global key
             // reported whichever strap synced last, so a 5/MG that had never banked a row showed its
             // paired 4.0's timestamp — the line that made a non-existent sync regression look real.
-            val syncSec = com.noop.ble.resolveLastSync(
-                perDevice = com.noop.ui.NoopPrefs.lastSyncAtFor(context, fwRow?.peripheralId),
-                legacyGlobal = com.noop.ui.NoopPrefs.lastSyncAt(context),
+            val syncSec = com.mova.ble.resolveLastSync(
+                perDevice = com.mova.ui.MovaPrefs.lastSyncAtFor(context, fwRow?.peripheralId),
+                legacyGlobal = com.mova.ui.MovaPrefs.lastSyncAt(context),
                 pairedCount = fwRows.size,
             ) ?: 0L
             add("Last sync:   ${if (syncSec > 0L) relTime(System.currentTimeMillis() - syncSec * 1000L)
@@ -170,18 +170,18 @@ object AndroidDiagnostics {
             // #57: write-health. "Last sync" fires even on an empty/failed offload, so distinguish "rows
             // actually landed" from "an offload STALLED on a persist failure" (history won't persist —
             // usually a backup restored without an app restart, the closed-DB class).
-            val p = com.noop.ui.NoopPrefs.of(context)
+            val p = com.mova.ui.MovaPrefs.of(context)
             // Attributed exactly like "Last sync" above — the legacy global counts only when a single
             // strap could have written it, so the pair can never mix one strap's stall with another's
             // success. Read together: "stalled more recently than ok" is the alarm.
-            val okAt = com.noop.ble.resolveLastSync(
-                perDevice = com.noop.ble.writeHealthPrefKey(fwRow?.peripheralId, "lastWriteOkAt")
+            val okAt = com.mova.ble.resolveLastSync(
+                perDevice = com.mova.ble.writeHealthPrefKey(fwRow?.peripheralId, "lastWriteOkAt")
                     ?.let { p.getLong(it, 0L) } ?: 0L,
                 legacyGlobal = p.getLong("sync.lastWriteOkAt", 0L),
                 pairedCount = fwRows.size,
             ) ?: 0L
-            val stalledAt = com.noop.ble.resolveLastSync(
-                perDevice = com.noop.ble.writeHealthPrefKey(fwRow?.peripheralId, "lastWriteStalledAt")
+            val stalledAt = com.mova.ble.resolveLastSync(
+                perDevice = com.mova.ble.writeHealthPrefKey(fwRow?.peripheralId, "lastWriteStalledAt")
                     ?.let { p.getLong(it, 0L) } ?: 0L,
                 legacyGlobal = p.getLong("sync.lastWriteStalledAt", 0L),
                 pairedCount = fwRows.size,
@@ -205,7 +205,7 @@ object AndroidDiagnostics {
             // What the home-screen widgets actually cost. Reported unconditionally, including the "no
             // pushes" case, because the absence of widget activity is itself the answer to a drain
             // report — and until this line existed an export could not distinguish the two.
-            add(com.noop.widget.WidgetTelemetry.snapshot(now).render())
+            add(com.mova.widget.WidgetTelemetry.snapshot(now).render())
             // #1770 follow-up: which streams the ACTIVE strap actually delivered over the last 48 h. Four
             // EXISTS seeks, not counts — see WhoopDao.streamPresence for why that distinction matters on a
             // table holding ~190k motion rows a night.
@@ -216,10 +216,10 @@ object AndroidDiagnostics {
                 // would read NO and the line would report a working strap as providing nothing, which is
                 // the exact misreading it exists to prevent.
                 val activeId = runCatching {
-                    (context.applicationContext as? com.noop.NoopApplication)?.deviceRegistry?.activeDeviceId()
+                    (context.applicationContext as? com.mova.MovaApplication)?.deviceRegistry?.activeDeviceId()
                 }.getOrNull()?.takeIf { it.isNotBlank() } ?: "my-whoop"
                 val nowSec = now / 1000L
-                val present = com.noop.data.WhoopRepository.from(context)
+                val present = com.mova.data.WhoopRepository.from(context)
                     .streamPresence(activeId, nowSec - 48L * 3600L, nowSec)
                 add(strapProvidesLine(present.hr, present.rr, present.gravity, present.steps, activeId))
             }
@@ -238,11 +238,11 @@ object AndroidDiagnostics {
             val scoredAt = p.getLong("score.lastPassAt", 0L)
             add(scoringPassLine(ago = if (scoredAt > 0L) relTime(now - scoredAt * 1000L) else null))
             add("Timezone:    ${tzLine()}")
-            val repo = com.noop.data.WhoopRepository.from(context)
+            val repo = com.mova.data.WhoopRepository.from(context)
             val days = repo.days("my-whoop")
             add("History:     ${days.size} day rows (my-whoop spine)")
             // Last sleep/recov read the MERGED view (imported ∪ computed), not the import spine alone: a
-            // strap-only user's freshest scored day lives under the "-noop" computed sibling, so reading the
+            // strap-only user's freshest scored day lives under the "-mova" computed sibling, so reading the
             // spine showed a stale value (could be a month old) while the app displayed today's. Twin of
             // Swift DebugDataDiagnostics, which already reads the merged `repo.days`.
             val merged = repo.daysMerged("my-whoop")
@@ -253,14 +253,14 @@ object AndroidDiagnostics {
             // second strap, leaving `dayOwner readId=` and the funnel's orphan check with nothing to be
             // checked against. Name the whole set instead.
             val invRows = runCatching {
-                (context.applicationContext as? com.noop.NoopApplication)?.deviceRegistry?.all().orEmpty()
+                (context.applicationContext as? com.mova.MovaApplication)?.deviceRegistry?.all().orEmpty()
                     .map {
                             InventoryRow(it.id, it.brand, it.model, it.status, it.lastSeenAt,
-                                         com.noop.ui.NoopPrefs.firmwareFor(context, it.peripheralId))
+                                         com.mova.ui.MovaPrefs.firmwareFor(context, it.peripheralId))
                         }
             }.getOrDefault(emptyList())
             val invActive = runCatching {
-                (context.applicationContext as? com.noop.NoopApplication)?.deviceRegistry?.activeDeviceId()
+                (context.applicationContext as? com.mova.MovaApplication)?.deviceRegistry?.activeDeviceId()
             }.getOrNull()
             deviceInventoryLines(invRows, invActive, System.currentTimeMillis() / 1000L) { relTime(it) }
                 .forEach { add(it) }
@@ -277,14 +277,14 @@ object AndroidDiagnostics {
         add("─".repeat(40))
         add("Analytics funnels (latest night, best-effort)")
         runCatching {
-            val repo = com.noop.data.WhoopRepository.from(context)
+            val repo = com.mova.data.WhoopRepository.from(context)
             // #1150: resolve the ACTIVE strap id (mirrors Swift's `did = repo.deviceId`). A single-WHOOP
             // install resolves to "my-whoop" ⇒ every read below collapses to the canonical id and is
             // byte-identical to the old hardcoded path; a re-added strap reads its own "whoop-<uuid>" raws
-            // and "<uuid>-noop" computed sessions (the engine writes computed under `<importedDeviceId>-noop`
+            // and "<uuid>-mova" computed sessions (the engine writes computed under `<importedDeviceId>-mova`
             // and both analyzeRecent callers pass the active strap as importedDeviceId).
             val id = runCatching {
-                (context.applicationContext as? com.noop.NoopApplication)?.deviceRegistry?.activeDeviceId()
+                (context.applicationContext as? com.mova.MovaApplication)?.deviceRegistry?.activeDeviceId()
             }.getOrNull()?.takeIf { it.isNotBlank() } ?: "my-whoop"
             val nowSec = System.currentTimeMillis() / 1000L
             // Pick the MOST RECENT night that actually carries skin-temp — not the OLDEST. The old
@@ -292,7 +292,7 @@ object AndroidDiagnostics {
             // fresh gap night read "skin=0" and the funnel never saw a real night. Walk newest→oldest.
             var recent = repo.sleepSessionsUnion(id, nowSec - 14L * 86400L, nowSec, 200)
             if (recent.isEmpty()) {
-                // #1150: a Bluetooth-only strap banks every night under the COMPUTED "-noop" source, so the
+                // #1150: a Bluetooth-only strap banks every night under the COMPUTED "-mova" source, so the
                 // imported union above is empty and the funnel used to report "no session in 14 days" for a
                 // 4.0 user whose nights are all computed. Fall back to the computed union so a real night is
                 // analysed. Only on an empty imported read ⇒ an imported install's funnel is unchanged.
@@ -345,24 +345,24 @@ object AndroidDiagnostics {
                 add(orphanedSamplesLine(id, elsewhere, otherStraps))
                 return@runCatching
             }
-            com.noop.analytics.SleepStager.remFunnelDiagnostic(session.startTs, session.endTs, grav, hr, rr, resp)
+            com.mova.analytics.SleepStager.remFunnelDiagnostic(session.startTs, session.endTs, grav, hr, rr, resp)
                 ?.let { add(it.summary) } ?: add("REM funnel: insufficient motion data (<2 gravity samples)")
-            val det = com.noop.analytics.DetectedSleep(
+            val det = com.mova.analytics.DetectedSleep(
                 start = session.startTs, end = session.endTs,
                 efficiency = session.efficiency ?: 0.0, stages = emptyList(),
                 restingHR = session.restingHr, avgHRV = session.avgHrv,
             )
             // Unknown still resolves to WHOOP4 here: this one picks an analysis default, it does not
             // report an observation, and every prior export took that branch.
-            val family = if (reportedModel(context) == com.noop.ble.WhoopModel.WHOOP5_MG)
-                com.noop.protocol.DeviceFamily.WHOOP5 else com.noop.protocol.DeviceFamily.WHOOP4
+            val family = if (reportedModel(context) == com.mova.ble.WhoopModel.WHOOP5_MG)
+                com.mova.protocol.DeviceFamily.WHOOP5 else com.mova.protocol.DeviceFamily.WHOOP4
             // Mirror the real per-device anchor (#404): learn it from the WHOLE recent window's raws — not
             // just this night — so a single sparse night (<100 in-band) can't misreport under the global
             // fallback when the window as a whole has enough in-band samples for analyzeDay to learn one.
             val windowSkin = repo.skinTempSamples(id, nowSec - 14L * 86400L, nowSec, Int.MAX_VALUE)
-            val devAnchor = if (family == com.noop.protocol.DeviceFamily.WHOOP4)
-                com.noop.protocol.Whoop4SkinTemp.deviceAnchorRaw(windowSkin.map { it.raw }) else null
-            add(com.noop.analytics.AnalyticsEngine.skinTempFunnel(listOf(det), hr, skin, family, devAnchor).summary)
+            val devAnchor = if (family == com.mova.protocol.DeviceFamily.WHOOP4)
+                com.mova.protocol.Whoop4SkinTemp.deviceAnchorRaw(windowSkin.map { it.raw }) else null
+            add(com.mova.analytics.AnalyticsEngine.skinTempFunnel(listOf(det), hr, skin, family, devAnchor).summary)
 
             // #112/#103 — the 5/MG SpO2 CANDIDATE (@82), as one number a wearer can check against the
             // figure the WHOOP app reports for the same night. The candidate cannot be promoted while two
@@ -384,7 +384,7 @@ object AndroidDiagnostics {
                 repo.v18AuxSamples(id, session.startTs, session.endTs, SPO2_CANDIDATE_AUX_LIMIT)
             }.getOrNull()
             val cand = auxRead?.let {
-                com.noop.analytics.AnalyticsEngine.nightlySpo2CandidateMean(listOf(det), it)
+                com.mova.analytics.AnalyticsEngine.nightlySpo2CandidateMean(listOf(det), it)
             }
             when {
                 auxRead == null -> add(
@@ -393,7 +393,7 @@ object AndroidDiagnostics {
                 cand != null -> add(
                     "SpO₂ candidate @82 (5/MG): mean ${cand.first} over ${cand.second} in-band readings " +
                         "— UNVERIFIED, compare against the WHOOP app's figure for this night (#103).")
-                family == com.noop.protocol.DeviceFamily.WHOOP5 ->
+                family == com.mova.protocol.DeviceFamily.WHOOP5 ->
                     add("SpO₂ candidate @82 (5/MG): no in-band readings inside this night's span.")
                 else -> add("SpO₂ candidate @82: not carried by a WHOOP 4.0 (raw red/IR ADC only).")
             }
@@ -409,14 +409,14 @@ object AndroidDiagnostics {
         add("─".repeat(40))
         add("Workouts by source")
         runCatching {
-            val repo = com.noop.data.WhoopRepository.from(context)
+            val repo = com.mova.data.WhoopRepository.from(context)
             val now = System.currentTimeMillis() / 1000
             val active = runCatching {
-                (context.applicationContext as com.noop.NoopApplication).activeDeviceId
+                (context.applicationContext as com.mova.MovaApplication).activeDeviceId
             }.getOrNull() ?: "unknown"
             add("Active deviceId: $active" + if (active == "my-whoop") "" else "  (imports + spine under my-whoop)")
             // Per-source STORED counts; ids de-duped so a single-WHOOP install (active == my-whoop) lists once.
-            val ids = listOf(active, "my-whoop", "$active-noop", "my-whoop-noop",
+            val ids = listOf(active, "my-whoop", "$active-mova", "my-whoop-mova",
                 "activity-file", "lifting", "apple-health", "health-connect").distinct()
             val perSource = ids.map { it to repo.workouts(it, 0L, now) }
             add("Stored: " + perSource.joinToString("  ") { "${it.first}=${it.second.size}" })
@@ -434,10 +434,10 @@ object AndroidDiagnostics {
             // with the sources sitting right above it having plainly worked.
             runCatching {
                 autoDetectStateLine(
-                    suggestionCardEnabled = com.noop.ui.NoopPrefs.autoDetectWorkouts(context),
+                    suggestionCardEnabled = com.mova.ui.MovaPrefs.autoDetectWorkouts(context),
                     storedDetectedRows = perSource.flatMap { it.second }.count { it.sport == "detected" },
                     // Summed over the SAME strap ids whose rows were counted above. A two-strap install
-                    // banks detected rows under both "<active>-noop" and "my-whoop-noop", so reading
+                    // banks detected rows under both "<active>-mova" and "my-whoop-mova", so reading
                     // dismissals for the active strap alone could print "detected=52 dismissed=0" while
                     // the dismissals sat under the other id, sending a reader after the #107 mechanism.
                     dismissedMarkers = runCatching {
@@ -456,11 +456,11 @@ object AndroidDiagnostics {
         add("─".repeat(40))
         add("Daily data by source")
         runCatching {
-            val repo = com.noop.data.WhoopRepository.from(context)
+            val repo = com.mova.data.WhoopRepository.from(context)
             val active = runCatching {
-                (context.applicationContext as com.noop.NoopApplication).activeDeviceId
+                (context.applicationContext as com.mova.MovaApplication).activeDeviceId
             }.getOrNull() ?: "unknown"
-            val ids = listOf(active, "my-whoop", "$active-noop", "my-whoop-noop",
+            val ids = listOf(active, "my-whoop", "$active-mova", "my-whoop-mova",
                 "apple-health", "health-connect").distinct()
             val dayCounts = ids.map { it to repo.days(it).size }
             add("Days: " + dayCounts.joinToString("  ") { "${it.first}=${it.second}" })
@@ -478,18 +478,18 @@ object AndroidDiagnostics {
                     "steps=${recent.count { it.steps != null }}/$n  " +
                     "kcal=${recent.count { it.activeKcalEst != null }}/$n")
             } else add("Recent: no day rows")
-            // …and on the COMPUTED "-noop" spine, where steps/activeKcalEst are actually written. Compare the
+            // …and on the COMPUTED "-mova" spine, where steps/activeKcalEst are actually written. Compare the
             // two: if kcal/steps are populated here but 0 on the raw line above, the raw-spine merge/view is
             // dropping them (cosmetic); if 0 on BOTH, the value genuinely wasn't computed (a real gap).
-            val recentNoop = repo.days("my-whoop-noop").takeLast(7)
-            if (recentNoop.isNotEmpty()) {
-                val nn = recentNoop.size
-                val spanNoop = "${recentNoop.first().day}…${recentNoop.last().day}"
-                add("Recent ${nn}d (my-whoop-noop, computed, $spanNoop): " +
-                    "sleep=${recentNoop.count { (it.totalSleepMin ?: 0.0) > 0 }}/$nn  " +
-                    "recovery=${recentNoop.count { it.recovery != null }}/$nn  " +
-                    "steps=${recentNoop.count { it.steps != null }}/$nn  " +
-                    "kcal=${recentNoop.count { it.activeKcalEst != null }}/$nn")
+            val recentMova = repo.days("my-whoop-mova").takeLast(7)
+            if (recentMova.isNotEmpty()) {
+                val nn = recentMova.size
+                val spanMova = "${recentMova.first().day}…${recentMova.last().day}"
+                add("Recent ${nn}d (my-whoop-mova, computed, $spanMova): " +
+                    "sleep=${recentMova.count { (it.totalSleepMin ?: 0.0) > 0 }}/$nn  " +
+                    "recovery=${recentMova.count { it.recovery != null }}/$nn  " +
+                    "steps=${recentMova.count { it.steps != null }}/$nn  " +
+                    "kcal=${recentMova.count { it.activeKcalEst != null }}/$nn")
             }
             val dv = repo.dataVolumeSnapshot(active)
             add("Volume: rawRows=${dv.dbRows}  importedDays=${dv.importedDays}  workouts=${dv.workouts}")
@@ -503,22 +503,22 @@ object AndroidDiagnostics {
         add("─".repeat(40))
         add("Alarm")
         runCatching {
-            val p = com.noop.ui.NoopPrefs.of(context)
-            val on = com.noop.ui.NoopPrefs.smartAlarmEnabled(context)
-            val mins = com.noop.ui.NoopPrefs.smartAlarmMinutes(context)
+            val p = com.mova.ui.MovaPrefs.of(context)
+            val on = com.mova.ui.MovaPrefs.smartAlarmEnabled(context)
+            val mins = com.mova.ui.MovaPrefs.smartAlarmMinutes(context)
             add("Enabled: ${if (on) "yes" else "no"} · set ${"%02d:%02d".format(mins / 60, mins % 60)}")
             // #3: model + the 5/MG experimental gate (a 5/MG firmware alarm is NOT armed unless it's on).
             when (reportedModel(context)) {
-                com.noop.ble.WhoopModel.WHOOP5_MG -> {
-                    val exp = com.noop.ble.PuffinExperiment.from(context).isEnabled
+                com.mova.ble.WhoopModel.WHOOP5_MG -> {
+                    val exp = com.mova.ble.PuffinExperiment.from(context).isEnabled
                     // displayName, not a literal: this block spelled it "WHOOP 5.0/MG" while the enum (and
                     // the header a few lines up) says "WHOOP 5.0 / MG", so one export disagreed with itself.
                     add(
-                        "Model: ${com.noop.ble.WhoopModel.WHOOP5_MG.displayName} · experimental: " +
+                        "Model: ${com.mova.ble.WhoopModel.WHOOP5_MG.displayName} · experimental: " +
                             if (exp) "on" else "off → firmware alarm NOT armed",
                     )
                 }
-                com.noop.ble.WhoopModel.WHOOP4 -> add("Model: ${com.noop.ble.WhoopModel.WHOOP4.displayName}")
+                com.mova.ble.WhoopModel.WHOOP4 -> add("Model: ${com.mova.ble.WhoopModel.WHOOP4.displayName}")
                 null -> add("Model: unknown (family not yet detected)")
             }
             // #4: strap clock health — a reset/stale OR future-dated clock (the #34 / #928 causes) breaks
@@ -541,7 +541,7 @@ object AndroidDiagnostics {
                 if (at > 0L) line += " · ${relTime(System.currentTimeMillis() - at)}"
                 if (!p.getBoolean("alarm.lastArmConnected", false)) line += " · strap NOT connected (queued)"
                 // #34: live HR at arm, logged only to test whether the strap's own sleep/rest detection
-                // (not anything NOOP sends) gates the physical haptic — see recordAlarmArm's doc comment.
+                // (not anything MOVA sends) gates the physical haptic — see recordAlarmArm's doc comment.
                 if (p.contains("alarm.lastArmHeartRate")) line += " · HR ${p.getInt("alarm.lastArmHeartRate", 0)} bpm at arm"
                 add(line)
                 val reported = p.getLong("alarm.lastReportedEpoch", 0L)
@@ -549,13 +549,13 @@ object AndroidDiagnostics {
                     // #1706: only judge when both halves are known to be the SAME strap. The readback is
                     // written on the WHOOP 4.0 path alone, so a 5.0-active install comparing these was
                     // always comparing two devices and then blaming one of them.
-                    val verdict = com.noop.analytics.AlarmReadback.verdict(
+                    val verdict = com.mova.analytics.AlarmReadback.verdict(
                         sentEpoch = sent,
                         reportedEpoch = reported,
                         sentDeviceId = p.getString("alarm.lastArmDeviceId", null),
                         reportedDeviceId = p.getString("alarm.lastReportedDeviceId", null),
                     )
-                    add("Strap reports: ${alarmStamp(reported)}" + com.noop.analytics.AlarmReadback.suffix(verdict))
+                    add("Strap reports: ${alarmStamp(reported)}" + com.mova.analytics.AlarmReadback.suffix(verdict))
                     // The bytes the epoch was decoded from: what tells a stored stale alarm from a misdecode.
                     p.getString("alarm.lastReportedRaw", null)
                         ?.takeIf { it.isNotBlank() }
@@ -598,7 +598,7 @@ object AndroidDiagnostics {
      *  REFERENCES the engine's own constant rather than repeating its value. A diagnostic that prints
      *  "needs 6" while the code requires 8 would send whoever reads the log after the wrong thing —
      *  the one failure mode this section exists to prevent. */
-    internal val CIRCADIAN_MIN_HOURS get() = com.noop.analytics.V5HealthSignals.MIN_CIRCADIAN_BINS
+    internal val CIRCADIAN_MIN_HOURS get() = com.mova.analytics.V5HealthSignals.MIN_CIRCADIAN_BINS
 
     /**
      * Which gate the body clock is failing.
@@ -631,21 +631,21 @@ object AndroidDiagnostics {
         // Mirrors the engine's OR: a swing passes on the proportional test or on the absolute one. Read
         // the two apart and this line starts reporting "too flat" for rhythms the engine accepts.
         relativeAmplitude != null &&
-            relativeAmplitude < com.noop.analytics.CircadianEngine.minRelativeAmplitude &&
-            (amplitudeBpm ?: 0.0) < com.noop.analytics.CircadianEngine.minAbsoluteAmplitudeBpm ->
+            relativeAmplitude < com.mova.analytics.CircadianEngine.minRelativeAmplitude &&
+            (amplitudeBpm ?: 0.0) < com.mova.analytics.CircadianEngine.minAbsoluteAmplitudeBpm ->
             "unreadable — rhythm too flat (amplitude ${fmt1(relativeAmplitude * 100)}% of mesor, " +
-                "needs ${fmt1(com.noop.analytics.CircadianEngine.minRelativeAmplitude * 100)}% or " +
-                "${fmt1(com.noop.analytics.CircadianEngine.minAbsoluteAmplitudeBpm)} bpm)"
-        daysObserved < com.noop.analytics.CircadianEngine.minDaysForFit ->
+                "needs ${fmt1(com.mova.analytics.CircadianEngine.minRelativeAmplitude * 100)}% or " +
+                "${fmt1(com.mova.analytics.CircadianEngine.minAbsoluteAmplitudeBpm)} bpm)"
+        daysObserved < com.mova.analytics.CircadianEngine.minDaysForFit ->
             "unreadable — $daysObserved days observed, needs " +
-                "${com.noop.analytics.CircadianEngine.minDaysForFit}"
+                "${com.mova.analytics.CircadianEngine.minDaysForFit}"
         // SOLID needs BOTH axes, exactly as estimatePhase assigns it. Reading only the days here printed
         // "solid" for a wearer the engine had marked WIDE — the diagnostic contradicting the very screen
         // it exists to explain, which is the one thing this section must never do.
-        daysObserved < com.noop.analytics.CircadianEngine.goodDaysForFit ->
+        daysObserved < com.mova.analytics.CircadianEngine.goodDaysForFit ->
             "wide — $daysObserved days observed"
         relativeAmplitude != null &&
-            relativeAmplitude < com.noop.analytics.CircadianEngine.minRelativeAmplitude ->
+            relativeAmplitude < com.mova.analytics.CircadianEngine.minRelativeAmplitude ->
             "wide — $daysObserved days observed, but the swing clears only the absolute floor " +
                 "(${fmt1(relativeAmplitude * 100)}% of mesor)"
         else -> "solid — $daysObserved days observed"
@@ -668,9 +668,9 @@ object AndroidDiagnostics {
         add("─".repeat(40))
         add("Body clock inputs (recomputed from the store, not the live snapshot)")
         runCatching {
-            val repo = com.noop.data.WhoopRepository.from(context)
+            val repo = com.mova.data.WhoopRepository.from(context)
             val active = runCatching {
-                (context.applicationContext as com.noop.NoopApplication).activeDeviceId
+                (context.applicationContext as com.mova.MovaApplication).activeDeviceId
             }.getOrNull() ?: "unknown"
             val nowMs = System.currentTimeMillis()
             val now = nowMs / 1000L
@@ -679,15 +679,15 @@ object AndroidDiagnostics {
             val hours = buckets.map { (((it.bucket + tz) % 86_400L + 86_400L) % 86_400L / 3_600L) }
                 .distinct().size
             val days = buckets.map { (it.bucket + tz) / 86_400L }.distinct().size
-            val bins = com.noop.ui.circadianBinsFrom(buckets, tz).first
-            val fit = com.noop.analytics.CircadianEngine.cosinor(bins)
+            val bins = com.mova.ui.circadianBinsFrom(buckets, tz).first
+            val fit = com.mova.analytics.CircadianEngine.cosinor(bins)
             val amp = fit?.let { f ->
                 if (f.mesor != 0.0) f.amplitude / kotlin.math.abs(f.mesor) else 0.0
             }
             add("Source: $active (+ imported)  window: last 14d")
             add("Buckets: ${buckets.size} (floor $CIRCADIAN_MIN_BUCKETS)  " +
                 "hours: $hours/24 (need $CIRCADIAN_MIN_HOURS)  days: $days " +
-                "(need ${com.noop.analytics.CircadianEngine.minDaysForFit})")
+                "(need ${com.mova.analytics.CircadianEngine.minDaysForFit})")
             // The ratio alone is not interpretable — "7.3% of mesor" says nothing about whether the
             // rhythm is genuinely flat or the bar is simply set high for this wearer. The absolute pair is
             // what makes the threshold arguable, and it is what `minRelativeAmplitude`'s own note asks for
@@ -770,7 +770,7 @@ object AndroidDiagnostics {
     /**
      * Which workout detector produced what, and whether the Settings toggle has anything to do with it.
      *
-     * NOOP has TWO detectors and they are deliberately separate (see AutoWorkoutDetector's header). The
+     * MOVA has TWO detectors and they are deliberately separate (see AutoWorkoutDetector's header). The
      * Settings toggle governs the opt-in SUGGESTION card, which only ever offers a workout and saves
      * nothing until the user taps Save. The IntelligenceEngine separately derives durable sport="detected"
      * rows from the 1 Hz store on every scoring pass, and that has never been gated by the toggle.
@@ -806,9 +806,9 @@ object AndroidDiagnostics {
      *  internal so it unit-tests without a Context (the suite stays Robolectric-free). */
     internal fun oemKillHeuristic(manufacturer: String): String =
         // Single source of truth for the aggressive-vendor set (#386): the same list the Settings
-        // "Keep NOOP alive overnight" row gates on, so the diagnostic and the fix never disagree.
-        if (com.noop.ble.BackgroundHealth.isAggressiveVendor(manufacturer))
-            "aggressive vendor (${manufacturer.lowercase()}), whitelist NOOP to keep it alive"
+        // "Keep MOVA alive overnight" row gates on, so the diagnostic and the fix never disagree.
+        if (com.mova.ble.BackgroundHealth.isAggressiveVendor(manufacturer))
+            "aggressive vendor (${manufacturer.lowercase()}), whitelist MOVA to keep it alive"
         else "standard"
 
     /** Charging state from the sticky battery intent / BatteryManager. */

@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import android.app.DatePickerDialog
 import androidx.compose.foundation.background
@@ -79,14 +79,14 @@ internal fun ThreeDaySelectorBar(
             ) {
                 Text(
                     text = label,
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = if (selected) Palette.textPrimary else Palette.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = date,
-                    style = NoopType.captionNumber,
+                    style = MovaType.captionNumber,
                     // Selected date reads in bright gold-light; unselected sits muted.
                     color = if (selected) Palette.accentHover else Palette.textTertiary,
                     maxLines = 1,
@@ -169,10 +169,10 @@ internal fun DayNavBar(
                 .padding(vertical = Metrics.selectorPadding, horizontal = Metrics.selectorPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(label, style = NoopType.caption, color = Palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, style = MovaType.caption, color = Palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 date,
-                style = NoopType.captionNumber,
+                style = MovaType.captionNumber,
                 // The single gold pop on the chip — the date itself, on a clean material surface.
                 color = Palette.accentHover,
                 maxLines = 1,
@@ -199,7 +199,7 @@ internal fun InsetChartPlaceholder(
             .background(Palette.surfaceInset),
         contentAlignment = Alignment.Center,
     ) {
-        Text(message, style = NoopType.subhead, color = Palette.textTertiary)
+        Text(message, style = MovaType.subhead, color = Palette.textTertiary)
     }
 }
 

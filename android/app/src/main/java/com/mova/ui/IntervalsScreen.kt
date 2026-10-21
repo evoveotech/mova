@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -236,7 +236,7 @@ fun IntervalsScreen(vm: AppViewModel) {
                 .clip(RoundedCornerShape(Metrics.cardRadius)),
         ) {
             ScenicHeroBackground(modifier = Modifier.matchParentSize(), domain = DomainTheme.Effort)
-            NoopCard(padding = 24.dp, tint = phaseColor) {
+            MovaCard(padding = 24.dp, tint = phaseColor) {
                 Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     // Phase chip + round chip line — both frosted.
                     Row(
@@ -287,7 +287,7 @@ fun IntervalsScreen(vm: AppViewModel) {
                             )
                             Text(
                                 if (running) "Pause" else if (isFinished) "Restart" else "Start",
-                                style = NoopType.headline,
+                                style = MovaType.headline,
                             )
                         }
                         OutlinedButton(
@@ -306,7 +306,7 @@ fun IntervalsScreen(vm: AppViewModel) {
                                 contentDescription = null,
                                 modifier = Modifier.padding(end = 6.dp),
                             )
-                            Text(uiString(R.string.l10n_intervals_screen_reset_44c57abd), style = NoopType.headline)
+                            Text(uiString(R.string.l10n_intervals_screen_reset_44c57abd), style = MovaType.headline)
                         }
                     }
 
@@ -325,7 +325,7 @@ fun IntervalsScreen(vm: AppViewModel) {
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 uiString(R.string.l10n_intervals_screen_bond_your_strap_on_the_live_d799cbc2),
-                                style = NoopType.footnote,
+                                style = MovaType.footnote,
                                 color = Palette.textTertiary,
                                 textAlign = TextAlign.Center,
                             )
@@ -338,7 +338,7 @@ fun IntervalsScreen(vm: AppViewModel) {
 
         // --- Overview card: elapsed / planned ---
         item {
-        NoopCard {
+        MovaCard {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -348,7 +348,7 @@ fun IntervalsScreen(vm: AppViewModel) {
                     Spacer(Modifier.weight(1f))
                     Text(
                         uiString(R.string.l10n_intervals_screen_timestring_elapsed_timestring_totalplanned_7b68f8d7, timeString(elapsed), timeString(totalPlanned)),
-                        style = NoopType.bodyNumber,
+                        style = MovaType.bodyNumber,
                         color = Palette.textPrimary,
                     )
                 }
@@ -394,7 +394,7 @@ fun IntervalsScreen(vm: AppViewModel) {
 
         // --- Config card ---
         item {
-        NoopCard {
+        MovaCard {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Overline("Configure")
                 ConfigStepper(
@@ -417,7 +417,7 @@ fun IntervalsScreen(vm: AppViewModel) {
                 if (running) {
                     Text(
                         uiString(R.string.l10n_intervals_screen_pause_to_change_work_rest_or_f54f9cc5),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -435,7 +435,7 @@ private fun PhaseChip(label: String, color: Color) {
     val shape = RoundedCornerShape(50)
     Text(
         label,
-        style = NoopType.number(15f, weight = androidx.compose.ui.text.font.FontWeight.Bold)
+        style = MovaType.number(15f, weight = androidx.compose.ui.text.font.FontWeight.Bold)
             .copy(letterSpacing = 2.sp),
         color = color,
         modifier = Modifier
@@ -460,9 +460,9 @@ private fun RoundChip(currentRound: Int, rounds: Int) {
     ) {
         Overline("Round")
         Spacer(Modifier.width(6.dp))
-        Text(currentRound.toString(), style = NoopType.number(18f), color = Palette.textPrimary)
+        Text(currentRound.toString(), style = MovaType.number(18f), color = Palette.textPrimary)
         Spacer(Modifier.width(2.dp))
-        Text(uiString(R.string.l10n_intervals_screen_rounds_1c13358c, rounds), style = NoopType.number(18f), color = Palette.textTertiary)
+        Text(uiString(R.string.l10n_intervals_screen_rounds_1c13358c, rounds), style = MovaType.number(18f), color = Palette.textTertiary)
     }
 }
 
@@ -476,8 +476,8 @@ private fun OverviewStat(
     color: Color,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(label.uppercase(), style = NoopType.footnote, color = Palette.textTertiary)
-        Text(value, style = NoopType.number(18f), color = color, maxLines = 1)
+        Text(label.uppercase(), style = MovaType.footnote, color = Palette.textTertiary)
+        Text(value, style = MovaType.number(18f), color = color, maxLines = 1)
     }
 }
 
@@ -503,7 +503,7 @@ private fun ConfigStepper(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = NoopType.headline, color = Palette.textPrimary.copy(alpha = dim))
+            Text(title, style = MovaType.headline, color = Palette.textPrimary.copy(alpha = dim))
             Text(
                 uiString(
                     R.string.intervals_range_step,
@@ -512,14 +512,14 @@ private fun ConfigStepper(
                     unit?.let { " $it" } ?: "",
                     step,
                 ),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary.copy(alpha = dim),
             )
         }
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 value.toString(),
-                style = NoopType.number(24f),
+                style = MovaType.number(24f),
                 color = tint.copy(alpha = dim),
                 textAlign = TextAlign.End,
                 modifier = Modifier.width(44.dp),
@@ -528,7 +528,7 @@ private fun ConfigStepper(
                 Spacer(Modifier.width(4.dp))
                 Text(
                     unit,
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textTertiary.copy(alpha = dim),
                 )
             }

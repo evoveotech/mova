@@ -8,7 +8,7 @@ import WhoopProtocol
 // four signal families that are already decoded and stored, no raw IMU:
 //   1. HR profile over the window (mean/peak/%HRR, HR variability shape) — `HRSample`.
 //   2. Activity-class tick composition — `StepSample.activityClass` (0 still / 1 walk / 2 run,
-//      community finding #316) — the on-device per-tick gait classifier, rolled up to a window.
+//      finding #316) — the on-device per-tick gait classifier, rolled up to a window.
 //   3. Gravity-derived posture/motion variance — the SAME per-record L2 gravity-delta intensity
 //      `WorkoutDetector.activitySeries` already computes for detection, re-used here as a shape
 //      signal rather than a threshold gate.

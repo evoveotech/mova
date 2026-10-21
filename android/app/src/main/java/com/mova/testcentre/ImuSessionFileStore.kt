@@ -1,8 +1,8 @@
-package com.noop.testcentre
+package com.mova.testcentre
 
 import android.content.Context
-import com.noop.data.StreamPersistence
-import com.noop.protocol.Whoop5RawImu
+import com.mova.data.StreamPersistence
+import com.mova.protocol.Whoop5RawImu
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -213,7 +213,7 @@ class ImuSessionFileStore(private val context: Context) {
     companion object {
         private val lock = Any(); private val seen = mutableMapOf<String, MutableSet<Long>>()
         private val pending = mutableMapOf<String, MutableList<Record>>()
-        private val MAGIC = "NOOPIMU2".toByteArray(Charsets.US_ASCII)
+        private val MAGIC = "MOVAIMU2".toByteArray(Charsets.US_ASCII)
         const val SAMPLE_RATE = 100; const val AXES = 6; const val BLOCK_SECONDS = 30
         const val SEGMENT_SECONDS = 30 * 60L; const val PAYLOAD_BYTES = SAMPLE_RATE * AXES * 2
         private const val RECORD_HEADER_BYTES = 20L; private const val FILE_HEADER_BYTES = 24

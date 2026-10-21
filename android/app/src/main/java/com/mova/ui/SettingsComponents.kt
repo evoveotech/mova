@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -33,7 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import com.noop.R
+import com.mova.R
 
 // MARK: - Advanced disclosure (S3, ports SettingsView's SettingsDisclosureGroup)
 
@@ -42,7 +42,7 @@ import com.noop.R
  * section card itself (the cards it wraps keep their own [SettingsSection] chrome). It's a header row
  * plus a default-collapsed reveal, modelled on the Test Centre "Advanced" group. Nothing is removed:
  * collapsed simply means the wrapped sections aren't composed until the row is tapped open. A custom
- * header (not Material's ExposedDropdown / accordion) keeps it on NOOP's near-black instrument look.
+ * header (not Material's ExposedDropdown / accordion) keeps it on MOVA's near-black instrument look.
  */
 @Composable
 internal fun SettingsDisclosureGroup(
@@ -79,8 +79,8 @@ internal fun SettingsDisclosureGroup(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = NoopType.title2, color = Palette.textPrimary)
-                Text(subtitle, style = NoopType.subhead, color = Palette.textSecondary)
+                Text(title, style = MovaType.title2, color = Palette.textPrimary)
+                Text(subtitle, style = MovaType.subhead, color = Palette.textSecondary)
             }
             Icon(
                 Icons.Filled.KeyboardArrowDown,
@@ -99,7 +99,7 @@ internal fun SettingsDisclosureGroup(
 
 /**
  * A grouped settings card: a "Settings" overline + icon + title header, an explanatory blurb, then
- * content. A faint brand-green wash anchors the card to NOOP's neutral chrome (mirrors macOS).
+ * content. A faint brand-green wash anchors the card to MOVA's neutral chrome (mirrors macOS).
  */
 @Composable
 internal fun SettingsCard(
@@ -108,7 +108,7 @@ internal fun SettingsCard(
     blurb: String,
     content: @Composable () -> Unit,
 ) {
-    NoopCard(padding = 20.dp, tint = Palette.accent) {
+    MovaCard(padding = 20.dp, tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Overline("Settings")
@@ -117,10 +117,10 @@ internal fun SettingsCard(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Icon(icon, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(18.dp))
-                    Text(title, style = NoopType.title2, color = Palette.textPrimary)
+                    Text(title, style = MovaType.title2, color = Palette.textPrimary)
                 }
             }
-            Text(blurb, style = NoopType.subhead, color = Palette.textSecondary)
+            Text(blurb, style = MovaType.subhead, color = Palette.textSecondary)
             content()
         }
     }
@@ -146,8 +146,8 @@ internal fun SettingsToggleRow(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = NoopType.subhead, color = Palette.textPrimary)
-            Text(detail, style = NoopType.footnote, color = Palette.textTertiary)
+            Text(title, style = MovaType.subhead, color = Palette.textPrimary)
+            Text(detail, style = MovaType.footnote, color = Palette.textTertiary)
         }
         Switch(
             checked = checked,
@@ -188,7 +188,7 @@ internal fun SettingsFormRow(label: String, control: @Composable () -> Unit) {
     ) {
         Text(
             label,
-            style = NoopType.body,
+            style = MovaType.body,
             color = Palette.textPrimary,
             modifier = Modifier.weight(1f),
         )
@@ -216,7 +216,7 @@ internal fun SettingsNoteRow(icon: ImageVector, iconTint: Color, text: String) {
         verticalAlignment = Alignment.Top,
     ) {
         Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(16.dp))
-        Text(text, style = NoopType.footnote, color = Palette.textSecondary)
+        Text(text, style = MovaType.footnote, color = Palette.textSecondary)
     }
 }
 
@@ -229,11 +229,11 @@ internal fun SettingsAttributionRow(repo: String, note: String) {
             contentDescription = uiString(R.string.l10n_settings_screen_repo_note_0a694b50, repo, note)
         },
     ) {
-        Text("›", style = NoopType.headline, color = Palette.accent)
-        Text(repo, style = NoopType.mono(12f), color = Palette.textPrimary)
+        Text("›", style = MovaType.headline, color = Palette.accent)
+        Text(repo, style = MovaType.mono(12f), color = Palette.textPrimary)
         Text(
             uiString(R.string.l10n_settings_screen_note_a2481d6c, note),
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = Palette.textTertiary,
         )
     }

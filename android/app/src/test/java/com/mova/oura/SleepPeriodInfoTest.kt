@@ -1,4 +1,4 @@
-package com.noop.oura
+package com.mova.oura
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -7,7 +7,7 @@ import org.junit.Test
 
 /**
  * 0x6A `sleep_period_info` (OURA_PROTOCOL.md s6.12) — the tag that carries the ring's own average HR
- * and a CANDIDATE breath rate, and that NOOP used to drop as unknown. Kotlin twin of the Swift
+ * and a CANDIDATE breath rate, and that MOVA used to drop as unknown. Kotlin twin of the Swift
  * SleepPeriodInfoTests.swift.
  *
  * PARITY NOTE: every fixture hex string below is byte-for-byte identical to the Swift fixtures, so the

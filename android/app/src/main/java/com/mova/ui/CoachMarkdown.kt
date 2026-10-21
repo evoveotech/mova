@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -73,7 +73,7 @@ fun CoachMarkdown(text: String, color: Color = Palette.textPrimary) {
                     BulletItem(m.groupValues[1] + ".", parseInline(m.groupValues[2], color), color)
                 }
                 else -> androidx.compose.material3.Text(
-                    parseInline(line, color), style = NoopType.body, color = color,
+                    parseInline(line, color), style = MovaType.body, color = color,
                 )
             }
             firstBlock = firstBlock && line.isBlank()
@@ -93,7 +93,7 @@ private fun emphasisOpensAt(s: String, i: Int): Boolean =
 private fun HeadingText(text: String, size: androidx.compose.ui.unit.TextUnit, color: Color) {
     androidx.compose.material3.Text(
         parseInline(text, color),
-        style = NoopType.body.copy(fontSize = size, fontWeight = FontWeight.SemiBold),
+        style = MovaType.body.copy(fontSize = size, fontWeight = FontWeight.SemiBold),
         color = color,
     )
 }
@@ -102,11 +102,11 @@ private fun HeadingText(text: String, size: androidx.compose.ui.unit.TextUnit, c
 private fun BulletItem(marker: String, content: AnnotatedString, color: Color) {
     Row(modifier = Modifier.padding(start = 2.dp)) {
         androidx.compose.material3.Text(
-            marker, style = NoopType.body, color = Palette.textTertiary,
+            marker, style = MovaType.body, color = Palette.textTertiary,
             modifier = Modifier.width(if (marker.length > 2) 22.dp else 14.dp),
         )
         Spacer(Modifier.width(2.dp))
-        androidx.compose.material3.Text(content, style = NoopType.body, color = color)
+        androidx.compose.material3.Text(content, style = MovaType.body, color = color)
     }
 }
 
@@ -215,7 +215,7 @@ private fun MarkdownTableRow(cells: List<String>, columns: Int, color: Color, he
         for (c in 0 until columns) {
             androidx.compose.material3.Text(
                 parseInline(cells.getOrElse(c) { "" }, color),
-                style = if (header) NoopType.body.copy(fontWeight = FontWeight.SemiBold) else NoopType.body,
+                style = if (header) MovaType.body.copy(fontWeight = FontWeight.SemiBold) else MovaType.body,
                 color = color,
                 modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 6.dp),
             )

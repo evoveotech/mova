@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,13 +27,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-// MARK: - NoopLimitationsScreen — "what NOOP can (and can't) read off each strap"
+// MARK: - MovaLimitationsScreen — "what MOVA can (and can't) read off each strap"
 //
-// A More-tab page (Data group): the plain tri-state capability grid of what NOOP reads live off a WHOOP
+// A More-tab page (Data group): the plain tri-state capability grid of what MOVA reads live off a WHOOP
 // 4.0 vs a 5.0/MG, note-free, with a legend in place of per-row prose. Marks mirror the decoder/analytics
 // truth (Interpreter / AnalyticsEngine / HistoricalStreams): full = read live; partial = an on-device
 // estimate or an experimental / firmware-gated read; none = not off the strap (SpO₂ % is import-only on
-// both; blood pressure has no path). iOS twin: NoopLimitationsView. Rendered through the shared
+// both; blood pressure has no path). iOS twin: MovaLimitationsView. Rendered through the shared
 // ScreenScaffold like every other More destination — the bottom bar carries navigation (no close button).
 
 /** Tri-state support for a metric on a given strap — honest, never overstated. */
@@ -53,7 +53,7 @@ private val LIMIT_ROWS: List<LimitRow> = listOf(
     // (Whoop5HistoricalDecodeTest pins resp_rate_raw null); the 4.0 v24 layout DOES carry resp_rate_raw,
     // but it is a raw ADC stored unconverted (schema: "resp rate computed server-side") and never shown.
     // Neither is "read live off the strap" (FULL) — also why an over-counted-R-R 4.0 night (#1331) blanks
-    // it. Twin of the Swift NoopLimitationsView row.
+    // it. Twin of the Swift MovaLimitationsView row.
     LimitRow("Respiratory rate", LimitState.PARTIAL, LimitState.PARTIAL),
     LimitRow("Stress (on-device)", LimitState.FULL, LimitState.FULL),
     LimitRow("Workout detection", LimitState.FULL, LimitState.FULL),
@@ -65,9 +65,9 @@ private val LIMIT_ROWS: List<LimitRow> = listOf(
 )
 
 @Composable
-fun NoopLimitationsScreen() {
+fun MovaLimitationsScreen() {
     ScreenScaffold(
-        title = stringResource(R.string.nav_noop_limitations),
+        title = stringResource(R.string.nav_mova_limitations),
         subtitle = "What each strap can read",
     ) {
         LimitTableCard()
@@ -77,14 +77,14 @@ fun NoopLimitationsScreen() {
 
 @Composable
 private fun LimitTableCard() {
-    NoopCard(padding = 20.dp) {
+    MovaCard(padding = 20.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Overline("What NOOP reads")
+            Overline("What MOVA reads")
             // Column header.
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Feature", style = NoopType.caption, color = Palette.textTertiary, modifier = Modifier.weight(1f))
-                Text("4.0", style = NoopType.caption, color = Palette.textTertiary, textAlign = TextAlign.Center, modifier = Modifier.width(48.dp))
-                Text("5.0/MG", style = NoopType.caption, color = Palette.textTertiary, textAlign = TextAlign.Center, modifier = Modifier.width(48.dp))
+                Text("Feature", style = MovaType.caption, color = Palette.textTertiary, modifier = Modifier.weight(1f))
+                Text("4.0", style = MovaType.caption, color = Palette.textTertiary, textAlign = TextAlign.Center, modifier = Modifier.width(48.dp))
+                Text("5.0/MG", style = MovaType.caption, color = Palette.textTertiary, textAlign = TextAlign.Center, modifier = Modifier.width(48.dp))
             }
             LIMIT_ROWS.forEachIndexed { idx, row ->
                 if (idx > 0) Hairline()
@@ -94,7 +94,7 @@ private fun LimitTableCard() {
                     },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(row.feature, style = NoopType.body, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+                    Text(row.feature, style = MovaType.body, color = Palette.textPrimary, modifier = Modifier.weight(1f))
                     SupportCell(row.whoop4)
                     SupportCell(row.whoop5)
                 }
@@ -105,7 +105,7 @@ private fun LimitTableCard() {
 
 @Composable
 private fun LegendCard() {
-    NoopCard(padding = 20.dp) {
+    MovaCard(padding = 20.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Overline("Legend")
             LegendRow(LimitState.FULL, "Read live off the strap")
@@ -119,7 +119,7 @@ private fun LegendCard() {
 private fun LegendRow(state: LimitState, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         SupportCell(state)
-        Text(label, style = NoopType.footnote, color = Palette.textSecondary, modifier = Modifier.weight(1f))
+        Text(label, style = MovaType.footnote, color = Palette.textSecondary, modifier = Modifier.weight(1f))
     }
 }
 

@@ -1,4 +1,4 @@
-package com.noop.notif
+package com.mova.notif
 
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
@@ -8,9 +8,9 @@ import android.content.Context
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.noop.R
-import com.noop.ui.NotifPrefs
-import com.noop.ui.appLaunchIntent
+import com.mova.R
+import com.mova.ui.NotifPrefs
+import com.mova.ui.appLaunchIntent
 
 /**
  * #577 — posts the inactivity (sedentary) wrist nudge as a real system notification, mirroring the iOS
@@ -23,7 +23,7 @@ import com.noop.ui.appLaunchIntent
  * the master before reporting `shouldBuzz`.
  */
 object InactivityNotifier {
-    private const val CHANNEL_ID = "noop_inactivity"
+    private const val CHANNEL_ID = "mova_inactivity"
     private const val NOTIF_ID = 4203   // 4201 = ongoing connection, 4202 = illness watch
 
     @SuppressLint("MissingPermission") // guarded by areNotificationsEnabled() + runCatching

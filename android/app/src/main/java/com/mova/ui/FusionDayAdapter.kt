@@ -1,11 +1,11 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.DayOwnerResolver
-import com.noop.analytics.FusionInput
-import com.noop.analytics.FusionResolver
-import com.noop.analytics.FusionSource
-import com.noop.data.DailyMetric
-import com.noop.data.WhoopRepository
+import com.mova.analytics.DayOwnerResolver
+import com.mova.analytics.FusionInput
+import com.mova.analytics.FusionResolver
+import com.mova.analytics.FusionSource
+import com.mova.data.DailyMetric
+import com.mova.data.WhoopRepository
 
 /**
  * FusionDayAdapter , the small repository adapter (v5 Wave 3) that assembles a day's [FusedRecord] for
@@ -42,7 +42,7 @@ object FusionDayAdapter {
      * device registry, NOT the hardcoded "my-whoop" (SPINE / #814): a non-WHOOP active band stores its rows
      * under its own id, so a hardcoded read would fuse the wrong device's data.
      *
-     * HIGH-2 union: WHOOP_IMPORT / NOOP_COMPUTED carry the UNION of (active id) AND the canonical
+     * HIGH-2 union: WHOOP_IMPORT / MOVA_COMPUTED carry the UNION of (active id) AND the canonical
      * "my-whoop": a re-added strap writes LIVE data under its fresh id while the WHOOP-export import (and
      * the computed history derived from it) stays anchored on the canonical id, so reading only the active
      * id would orphan that import on this record. The ids are ordered ACTIVE-FIRST, so the per-day pick in
@@ -52,7 +52,7 @@ object FusionDayAdapter {
      */
     private fun sourceIds(activeStrapId: String): List<Pair<FusionSource, List<String>>> = listOf(
         FusionSource.WHOOP_IMPORT to WhoopRepository.importedSourceIdsFor(activeStrapId),
-        FusionSource.NOOP_COMPUTED to WhoopRepository.computedSourceIdsFor(activeStrapId),
+        FusionSource.MOVA_COMPUTED to WhoopRepository.computedSourceIdsFor(activeStrapId),
         FusionSource.APPLE_HEALTH to listOf(WhoopRepository.APPLE_HEALTH_SOURCE),
         FusionSource.HEALTH_CONNECT to listOf(WhoopRepository.HEALTH_CONNECT_SOURCE),
         FusionSource.XIAOMI_BAND to listOf(FusionSource.XIAOMI_BAND.id),
@@ -129,7 +129,7 @@ object FusionDayAdapter {
     /** Day-owner priority (lower wins): a live strap owns the day over imports / phone aggregates. */
     private fun ownerPriority(source: FusionSource): Int = when (source) {
         FusionSource.WHOOP_IMPORT -> 1     // the strap's own banked day
-        FusionSource.NOOP_COMPUTED -> 0    // on-device computed from the active strap = the live owner
+        FusionSource.MOVA_COMPUTED -> 0    // on-device computed from the active strap = the live owner
         FusionSource.XIAOMI_BAND -> 1
         FusionSource.APPLE_HEALTH -> 2
         FusionSource.HEALTH_CONNECT -> 2

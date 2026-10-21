@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
@@ -54,7 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.noop.analytics.LiveSessionEngine
+import com.mova.analytics.LiveSessionEngine
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
@@ -195,7 +195,7 @@ private fun LiveSessionBody(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(uiString(R.string.l10n_live_session_screen_live_session_73c925a5), style = NoopType.title1, color = Palette.textPrimary)
+            Text(uiString(R.string.l10n_live_session_screen_live_session_73c925a5), style = MovaType.title1, color = Palette.textPrimary)
             StatePill("BETA", tone = StrandTone.Accent, showsDot = false)
         }
 
@@ -217,7 +217,7 @@ private fun LiveSessionBody(
         Text(
             if (stale) "Signal lost — coaching paused."
             else "Guarding your session. Silence means you're on track.",
-            style = NoopType.subhead,
+            style = MovaType.subhead,
             color = if (stale) Palette.textTertiary else Palette.textSecondary,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
@@ -231,7 +231,7 @@ private fun LiveSessionBody(
             androidx.compose.animation.AnimatedVisibility(visible = chargeSentenceVisible, exit = fadeOut(tween(900))) {
                 Text(
                     liveSessionChargeSentence(runner.config.charge),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
@@ -248,7 +248,7 @@ private fun LiveSessionBody(
             colors = ButtonDefaults.buttonColors(
                 containerColor = Palette.statusCritical, contentColor = Palette.surfaceBase,
             ),
-        ) { Text(uiString(R.string.l10n_live_session_screen_end_session_8c0f4c33), style = NoopType.headline) }
+        ) { Text(uiString(R.string.l10n_live_session_screen_end_session_8c0f4c33), style = MovaType.headline) }
     }
 }
 
@@ -318,8 +318,8 @@ private fun GuardianRing(
         // Long-press reveal — the ONLY number this screen can show, and only from a live smoothed read.
         if (revealedBpm != null) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(uiString(R.string.l10n_live_session_screen_revealedbpm_dbe24cbe, revealedBpm), style = NoopType.number(44f), color = Palette.textPrimary)
-                Text("bpm", style = NoopType.caption, color = Palette.textTertiary)
+                Text(uiString(R.string.l10n_live_session_screen_revealedbpm_dbe24cbe, revealedBpm), style = MovaType.number(44f), color = Palette.textPrimary)
+                Text("bpm", style = MovaType.caption, color = Palette.textTertiary)
             }
         }
     }
@@ -415,7 +415,7 @@ private fun LiveSessionSummary(
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Overline("Live Session", color = teal)
-                Text(uiString(R.string.l10n_live_session_screen_session_summary_f9418e16), style = NoopType.title1, color = Palette.textPrimary)
+                Text(uiString(R.string.l10n_live_session_screen_session_summary_f9418e16), style = MovaType.title1, color = Palette.textPrimary)
             }
             StatePill("BETA", tone = StrandTone.Accent, showsDot = false)
         }
@@ -424,7 +424,7 @@ private fun LiveSessionSummary(
         if (snap.endedAutomatically) {
             Text(
                 uiString(R.string.l10n_live_session_screen_the_strap_signal_was_gone_for_57a2fead),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.statusWarning,
             )
         }
@@ -432,12 +432,12 @@ private fun LiveSessionSummary(
         // The one plain-English verdict (pure helper, honest tiers — see LiveSessionRunner.kt).
         Text(
             liveSessionVerdict(inBandSec, snap.belowSec, snap.aboveSec),
-            style = NoopType.title2,
+            style = MovaType.title2,
             color = Palette.textPrimary,
         )
         Text(
             uiString(R.string.l10n_live_session_screen_guarded_for_elapsedclock_snap_elapsedsec_tolong_a61f2d32, elapsedClock(snap.elapsedSec.toLong())),
-            style = NoopType.subhead,
+            style = MovaType.subhead,
             color = Palette.textSecondary,
         )
 
@@ -460,7 +460,7 @@ private fun LiveSessionSummary(
         // What the wrist heard: the two cue counts (usually zero — that's the feature working).
         Text(
             liveSessionCueLine(snap.pushCount, snap.easeCount),
-            style = NoopType.subhead,
+            style = MovaType.subhead,
             color = Palette.textSecondary,
         )
 
@@ -468,7 +468,7 @@ private fun LiveSessionSummary(
         guardedCount?.let { n ->
             val sessions = "$n session${if (n == 1) "" else "s"} guarded"
             val run = if (streakDays >= 2) " · $streakDays days in a row" else ""
-            Text(sessions + run, style = NoopType.subhead, color = teal)
+            Text(sessions + run, style = MovaType.subhead, color = teal)
         }
 
         Spacer(Modifier.height(12.dp))
@@ -480,7 +480,7 @@ private fun LiveSessionSummary(
             colors = ButtonDefaults.buttonColors(
                 containerColor = Palette.accent, contentColor = Palette.surfaceBase,
             ),
-        ) { Text(uiString(R.string.l10n_live_session_screen_done_e9b450d1), style = NoopType.headline) }
+        ) { Text(uiString(R.string.l10n_live_session_screen_done_e9b450d1), style = MovaType.headline) }
     }
 }
 

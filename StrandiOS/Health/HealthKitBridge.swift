@@ -11,7 +11,7 @@ import StrandImport
 ///
 /// iOS has HealthKit (macOS does not), so the iOS target can do far more than parse a static export:
 /// it reads the user's own Health data live and maps it onto the **same** `WhoopStore` rows the
-/// macOS importer produces (under the `apple-health` source id), and it writes NOOP-computed metrics
+/// macOS importer produces (under the `apple-health` source id), and it writes MOVA-computed metrics
 /// back into Apple Health. Everything stays on-device and strictly opt-in.
 @MainActor
 final class HealthKitBridge: ObservableObject {
@@ -65,18 +65,18 @@ final class HealthKitBridge: ObservableObject {
     private let repo: Repository
     /// Source id imported HealthKit data lands under (matches `AppModel.appleDeviceId`).
     private let appleDeviceId: String
-    /// NOOP's own strap-derived source id, read back when writing into Health.
-    private let noopDeviceId: String
-    /// NOOP's on-device COMPUTED daily scores (recovery/HRV/RHR/SpO₂/resp) live under the sibling
-    /// `deviceId + "-noop"` id — mirrors `Repository.computedDeviceId` / `IntelligenceEngine.computedId`.
+    /// MOVA's own strap-derived source id, read back when writing into Health.
+    private let movaDeviceId: String
+    /// MOVA's on-device COMPUTED daily scores (recovery/HRV/RHR/SpO₂/resp) live under the sibling
+    /// `deviceId + "-mova"` id — mirrors `Repository.computedDeviceId` / `IntelligenceEngine.computedId`.
     /// `writeBack` must read this, not the raw import id: a Bluetooth-only WHOOP user has no imported
-    /// `noopDeviceId` daily row, so those metrics exist ONLY here.
-    private var computedDeviceId: String { noopDeviceId + "-noop" }
+    /// `movaDeviceId` daily row, so those metrics exist ONLY here.
+    private var computedDeviceId: String { movaDeviceId + "-mova" }
 
-    init(repo: Repository, appleDeviceId: String, noopDeviceId: String) {
+    init(repo: Repository, appleDeviceId: String, movaDeviceId: String) {
         self.repo = repo
         self.appleDeviceId = appleDeviceId
-        self.noopDeviceId = noopDeviceId
+        self.movaDeviceId = movaDeviceId
         // Order matters: a free-signed build with no HealthKit entitlement is dead in the water even
         // where the hardware supports Health, so surface that first. `.unavailable` (no HealthKit at
         // all, e.g. iPad without the framework) still wins where it applies because we only reach the
@@ -158,7 +158,7 @@ final class HealthKitBridge: ObservableObject {
     // MARK: - Authorization
 
     /// UserDefaults key holding the read set the user was last asked about.
-    private static let readTypeSignatureKey = "noop.health.readTypeSignature"
+    private static let readTypeSignatureKey = "mova.health.readTypeSignature"
 
     /// UserDefaults key gating the one-time 90-day hourly-step backfill (see the hourly collection
     /// below). Set once the first hourly-step HealthKit query actually returns rows; every later
@@ -388,7 +388,7 @@ final class HealthKitBridge: ObservableObject {
             // write-back are what this is avoiding.
             return
         }
-        // Advance the anchor ONLY after the ingestion commits (@bhelm). If sync() bails (another sync holds
+        // Advance the anchor ONLY after the ingestion commits (). If sync() bails (another sync holds
         // `syncing`, or the store is unavailable), the anchor stays put so the next wake re-fetches this
         // window and re-ingests — sync re-reads aggregates, so the replay is idempotent.
         if await sync(days: window), let newAnchor {
@@ -410,11 +410,11 @@ final class HealthKitBridge: ObservableObject {
 
         return await withCheckedContinuation { (cont: CheckedContinuation<(Date?, HKQueryAnchor?), Never>) in
             let q = HKAnchoredObjectQuery(
-                type: type, predicate: Self.notNoopAuthored,
+                type: type, predicate: Self.notMovaAuthored,
                 anchor: priorAnchor, limit: HKObjectQueryNoLimit
             ) { _, samples, _, newAnchor, _ in
                 // Return the advanced anchor but do NOT persist it here: the caller commits it only after
-                // the ensuing sync has actually stored the window (@bhelm). Persisting in this callback,
+                // the ensuing sync has actually stored the window (). Persisting in this callback,
                 // before ingestion was known to run, advanced the cursor past samples a later-bailed
                 // sync() never stored — silently losing days for the background/watch-only path.
                 let oldest = (samples ?? []).map { $0.startDate }.min()
@@ -427,7 +427,7 @@ final class HealthKitBridge: ObservableObject {
     /// Commit a type's advanced HealthKit anchor to UserDefaults. Called only once the sync that consumes
     /// the window has committed (or when there was nothing to ingest), so a bailed sync leaves the prior
     /// anchor in place for the next observer wake to re-fetch. Skips a nil-archive rather than clobber a
-    /// good cursor. (@bhelm)
+    /// good cursor. ()
     private func persistAnchor(_ anchor: HKQueryAnchor, for type: HKSampleType) {
         guard let data = try? NSKeyedArchiver.archivedData(withRootObject: anchor, requiringSecureCoding: true) else { return }
         UserDefaults.standard.set(data, forKey: HealthKitBridge.anchorDefaultsKey(for: type))
@@ -442,7 +442,7 @@ final class HealthKitBridge: ObservableObject {
     // MARK: - Read → store
 
     /// Pull the last `days` of Apple Health into the on-device store under the `apple-health` source,
-    /// then write NOOP's own computed metrics back into Health. Safe to call repeatedly (idempotent
+    /// then write MOVA's own computed metrics back into Health. Safe to call repeatedly (idempotent
     /// upserts keyed by day).
     @discardableResult
     func sync(days: Int = 30) async -> Bool {
@@ -524,8 +524,8 @@ final class HealthKitBridge: ObservableObject {
 
         // Water logged in other apps (#949). A cumulative day SUM, like steps — HealthKit re-adds every
         // sample in the day on each sync, so the figure this produces is a full replacement rather than a
-        // delta, which is exactly what `setImportedHydration` wants. `notNoopAuthored` (applied inside
-        // `collect`) keeps NOOP's own drinks out, so a tap in NOOP can never come back as an import.
+        // delta, which is exactly what `setImportedHydration` wants. `notMovaAuthored` (applied inside
+        // `collect`) keeps MOVA's own drinks out, so a tap in MOVA can never come back as an import.
         //
         // The result is KEPT here, unlike every aggregate above: the write below replaces the stored
         // figure, so a failed query must not be mistaken for an authoritative zero and wipe the window.
@@ -592,14 +592,14 @@ final class HealthKitBridge: ObservableObject {
         // Workouts the user logged in Apple Health (Apple Watch rings, gym apps, etc.). macOS already
         // imports these from a static Health export and Android reads them from Health Connect; iOS now
         // reads them live on-device too, so the platforms reach parity. ON-DEVICE ONLY: this is a plain
-        // HealthKit read of workouts NOOP did NOT author, never any cloud/3rd-party API. (#835)
+        // HealthKit read of workouts MOVA did NOT author, never any cloud/3rd-party API. (#835)
         let workoutRows = await collectWorkouts(start: start, end: end)
 
         // Persist all the apple-health rows AND write back, advancing lastSync only when the WHOLE
         // round-trip succeeds. The three read-side upserts used to be swallowed by `try?`, so a failed
         // import (e.g. a disk-full GRDB write) dropped rows yet still cleared lastError and advanced
         // lastSync — a false "success", and the next delta sync skipped the window. (Reimplemented
-        // from @vulnix0x4's PR #375.)
+        // from the PR #375.)
         do {
             try await store.upsertAppleDaily(appleRows, deviceId: appleDeviceId)
             try await store.upsertDailyMetrics(dmRows, deviceId: appleDeviceId)
@@ -693,7 +693,7 @@ final class HealthKitBridge: ObservableObject {
     /// `WhoopBleClient` calls `HealthConnectWriter.write` after the backfill, not a full re-sync.
     ///
     /// `lastSync` is left alone: it marks the last full two-way pass, and a write-only run advancing it
-    /// would misreport when NOOP last READ from Health.
+    /// would misreport when MOVA last READ from Health.
     ///
     /// Shares the `syncing` flag with `sync()` on purpose: two write-backs must never interleave, because
     /// the vitals dedup deletes our prior samples for a key before saving the fresh batch. A call that
@@ -736,9 +736,9 @@ final class HealthKitBridge: ObservableObject {
         Task { await writeBackAfterNewData() }
     }
 
-    // MARK: - Write back (NOOP → Health)
+    // MARK: - Write back (MOVA → Health)
 
-    /// Write NOOP's strap-derived data into Apple Health: sleep sessions with full stage segments,
+    /// Write MOVA's strap-derived data into Apple Health: sleep sessions with full stage segments,
     /// the continuous 1-minute heart-rate stream, strap/manual workouts, and the nightly vitals
     /// (resting HR, HRV, SpO₂, respiratory rate) stamped at that day's wake time.
     ///
@@ -747,7 +747,7 @@ final class HealthKitBridge: ObservableObject {
     /// is rethrown at the end so `sync` still surfaces it in `lastError` without advancing `lastSync`.
     ///
     /// Dedup model (vitals): each emitted sample carries a deterministic `HKMetadataKeyExternalUUID`
-    /// from `noopDeviceId + metric + day`. Before saving, we delete any of *our* prior samples that
+    /// from `movaDeviceId + metric + day`. Before saving, we delete any of *our* prior samples that
     /// carry the same key (scoped to `HKSource.default()` so we never touch another app's data) and
     /// then save the fresh batch. HealthKit assigns a new UUID per save, so the previous strategy
     /// (no metadata, no delete) flooded Health with duplicates on every `sync()`.
@@ -761,10 +761,10 @@ final class HealthKitBridge: ObservableObject {
         let nowTs = Int(now.timeIntervalSince1970)
 
         // Sleep sessions drive both the sleep write and the vitals' wake-time stamps: computed
-        // sessions (deviceId + "-noop") first, imported rows override on startTs collision — the
+        // sessions (deviceId + "-mova") first, imported rows override on startTs collision — the
         // same source precedence as the dailies union below and IntelligenceEngine's sleep reads.
         let computedSleeps = (try? await whoopStore.sleepSessions(deviceId: computedDeviceId, from: fromTs, to: nowTs, limit: 200)) ?? []
-        let importedSleeps = (try? await whoopStore.sleepSessions(deviceId: noopDeviceId, from: fromTs, to: nowTs, limit: 200)) ?? []
+        let importedSleeps = (try? await whoopStore.sleepSessions(deviceId: movaDeviceId, from: fromTs, to: nowTs, limit: 200)) ?? []
         var sleepsByStart: [Int: CachedSleepSession] = [:]
         for s in computedSleeps { sleepsByStart[s.startTs] = s }
         for s in importedSleeps { sleepsByStart[s.startTs] = s }
@@ -775,7 +775,7 @@ final class HealthKitBridge: ObservableObject {
             do { try await op() } catch { if firstError == nil { firstError = error } }
         }
         // #1503: one-off sweep to clear records stranded under the OLD device-id-keyed scheme.
-        // The old keys embedded the active strap id (`noop:<deviceId>:<kind>:<identity>`), which
+        // The old keys embedded the active strap id (`mova:<deviceId>:<kind>:<identity>`), which
         // became unreachable after a re-pair. The new keys drop the id segment, so the normal
         // delete-then-write can never find the old records. This sweep deletes ALL of our prior
         // records in the write-back window by `HKSource.default()` + date range (the same pattern
@@ -874,12 +874,12 @@ final class HealthKitBridge: ObservableObject {
             let wake = Date(timeIntervalSince1970: TimeInterval(s.endTs))
             wakeByDay[HealthKitBridge.dayString(wake)] = wake
         }
-        // Read NOOP's COMPUTED dailies (deviceId + "-noop"), which is the only place a strap-only
-        // user's recovery/HRV/RHR/SpO₂/resp lives, then union with any imported `noopDeviceId` rows so
+        // Read MOVA's COMPUTED dailies (deviceId + "-mova"), which is the only place a strap-only
+        // user's recovery/HRV/RHR/SpO₂/resp lives, then union with any imported `movaDeviceId` rows so
         // a user who ALSO imported a WHOOP export still gets the imported values. Imported overrides
         // computed per day, matching the dashboard's source precedence.
         let computed = (try? await whoopStore.dailyMetrics(deviceId: computedDeviceId, from: from, to: to)) ?? []
-        let imported = (try? await whoopStore.dailyMetrics(deviceId: noopDeviceId, from: from, to: to)) ?? []
+        let imported = (try? await whoopStore.dailyMetrics(deviceId: movaDeviceId, from: from, to: to)) ?? []
         var byDay: [String: DailyMetric] = [:]
         for r in computed { byDay[r.day] = r }   // computed first
         for r in imported { byDay[r.day] = r }   // imported overrides
@@ -892,7 +892,7 @@ final class HealthKitBridge: ObservableObject {
                   store.authorizationStatus(for: type) == .sharingAuthorized else { return }
             // #1503: the key carries NO device-id segment. The previous scheme embedded the active
             // strap id, which is not durable — a re-pair changed it and stranded every prior record
-            // in Apple Health as unreachable duplicates. The natural key (`noop:<metric>:<day>`)
+            // in Apple Health as unreachable duplicates. The natural key (`mova:<metric>:<day>`)
             // matches the Android twin and is stable across strap lifecycle changes.
             let key = HealthWriteback.appleHealthVitalKey(metricId: id.rawValue, day: day)
             let sample = HKQuantitySample(
@@ -957,7 +957,7 @@ final class HealthKitBridge: ObservableObject {
     /// `.asleepUnspecified` block instead of fabricated stage placement.
     ///
     /// Dedup: every sample of a night carries `HKMetadataKeyExternalUUID =
-    /// noop:sleep:<startTs>` keyed by the group's EARLIEST fragment's immutable detected
+    /// mova:sleep:<startTs>` keyed by the group's EARLIEST fragment's immutable detected
     /// onset (a user edit moves the span, never the key). The delete predicate carries EVERY
     /// fragment's key, so a night previously written as two entries fully clears when it becomes
     /// one; delete-then-write scoped to our own `HKSource`, like the vitals. The key carries NO
@@ -1012,10 +1012,10 @@ final class HealthKitBridge: ObservableObject {
 
     /// UserDefaults key for the HR write cursor (the newest bucket ts we've written). Per-strap so a
     /// device switch restarts the backfill for the new strap instead of resuming mid-stream.
-    private var hrWriteCursorKey: String { "hkHRWriteCursor.v1.\(noopDeviceId)" }
+    private var hrWriteCursorKey: String { "hkHRWriteCursor.v1.\(movaDeviceId)" }
 
     /// Write the strap's continuous heart rate as 1-minute mean samples — the same `hrBuckets` SQL
-    /// the charts read (measured-first, PPG fallback), so Health sees exactly what NOOP plots. Raw
+    /// the charts read (measured-first, PPG fallback), so Health sees exactly what MOVA plots. Raw
     /// ~1 Hz is deliberately downsampled: a fully-worn day is ~86k samples, which bloats the Health
     /// store; 1/min matches Apple Watch's background cadence.
     ///
@@ -1029,7 +1029,7 @@ final class HealthKitBridge: ObservableObject {
               store.authorizationStatus(for: type) == .sharingAuthorized else { return }
         let cursor = UserDefaults.standard.integer(forKey: hrWriteCursorKey)
         let windowStart = cursor > 0 ? max(fromTs, cursor - 48 * 3600) : fromTs
-        let buckets = (try? await whoopStore.hrBuckets(deviceId: noopDeviceId, from: windowStart,
+        let buckets = (try? await whoopStore.hrBuckets(deviceId: movaDeviceId, from: windowStart,
                                                        to: nowTs, bucketSeconds: 60)) ?? []
         guard !buckets.isEmpty else { return }
 
@@ -1074,14 +1074,14 @@ final class HealthKitBridge: ObservableObject {
     /// sports. Workouts whose source is `apple-health` are EXCLUDED — those were imported FROM
     /// Health, and writing them back would duplicate the user's own Apple Watch/gym-app workouts.
     ///
-    /// Dedup: `HKMetadataKeyExternalUUID = noop:workout:<startTs>` in the workout
+    /// Dedup: `HKMetadataKeyExternalUUID = mova:workout:<startTs>` in the workout
     /// metadata; delete-then-write scoped to our own source, like sleep and the vitals. The key
     /// carries NO device-id segment (#1503): the active strap id is not durable, and embedding it
     /// stranded every prior workout as unreachable duplicates after a re-pair. Matches the Android
-    /// twin's `noop-workout-<startTs>` `clientRecordId`.
+    /// twin's `mova-workout-<startTs>` `clientRecordId`.
     private func writeWorkouts(whoopStore: WhoopStore, fromTs: Int, toTs: Int) async throws {
         guard store.authorizationStatus(for: .workoutType()) == .sharingAuthorized else { return }
-        let mine = (try? await whoopStore.workouts(deviceId: noopDeviceId, from: fromTs, to: toTs, limit: 500)) ?? []
+        let mine = (try? await whoopStore.workouts(deviceId: movaDeviceId, from: fromTs, to: toTs, limit: 500)) ?? []
         let computed = (try? await whoopStore.workouts(deviceId: computedDeviceId, from: fromTs, to: toTs, limit: 500)) ?? []
         var byKey: [String: WorkoutRow] = [:]
         for w in computed + mine where w.source != HealthKitBridge.appleWorkoutSource {
@@ -1132,7 +1132,7 @@ final class HealthKitBridge: ObservableObject {
         }
     }
 
-    /// Reverse of `sportName`: NOOP's sport label → the `HKWorkoutActivityType` written to Health.
+    /// Reverse of `sportName`: MOVA's sport label → the `HKWorkoutActivityType` written to Health.
     /// Labels the forward map collapses (e.g. boxing/kickboxing → "Boxing") reverse to the first
     /// member; unknown labels fall back to `.other`, never dropped.
     private static func activityType(forSport sport: String) -> HKWorkoutActivityType {
@@ -1174,7 +1174,7 @@ final class HealthKitBridge: ObservableObject {
     }
 
     /// Which distance quantity a sport's `distanceM` maps to; nil for sports whose Health distance
-    /// type NOOP doesn't request share access for (e.g. swimming).
+    /// type MOVA doesn't request share access for (e.g. swimming).
     private static func distanceTypeId(forSport sport: String) -> HKQuantityTypeIdentifier? {
         switch sport.lowercased() {
         case "running", "walking", "hiking": return .distanceWalkingRunning
@@ -1192,11 +1192,11 @@ final class HealthKitBridge: ObservableObject {
         var waterMl: Double?
     }
 
-    /// Excludes NOOP's own write-back samples from reads, so the two-way sync never reads its own
+    /// Excludes MOVA's own write-back samples from reads, so the two-way sync never reads its own
     /// output back in as "apple-health" data — which would make the strap and "Apple Health" plot the
     /// same line for a strap-only user, and bias the apple-health average for someone who also has a
-    /// watch. `HKSource.default()` is this app's own source. (Reimplemented from @vulnix0x4's PR #375.)
-    private static var notNoopAuthored: NSPredicate {
+    /// watch. `HKSource.default()` is this app's own source. (Reimplemented from the PR #375.)
+    private static var notMovaAuthored: NSPredicate {
         NSCompoundPredicate(notPredicateWithSubpredicate: HKQuery.predicateForObjects(from: [HKSource.default()]))
     }
 
@@ -1229,7 +1229,7 @@ final class HealthKitBridge: ObservableObject {
         let anchor = cal.startOfDay(for: start)
         let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate),
-            Self.notNoopAuthored,
+            Self.notMovaAuthored,
         ])
         return try await withCheckedThrowingContinuation { (cont: CheckedContinuation<[(ts: Int, steps: Int)], Error>) in
             let q = HKStatisticsCollectionQuery(quantityType: type, quantitySamplePredicate: predicate,
@@ -1260,7 +1260,7 @@ final class HealthKitBridge: ObservableObject {
         let anchor = cal.startOfDay(for: start)
         let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate),
-            Self.notNoopAuthored,
+            Self.notMovaAuthored,
         ])
         return await withCheckedContinuation { (cont: CheckedContinuation<Bool, Never>) in
             let q = HKStatisticsCollectionQuery(quantityType: type, quantitySamplePredicate: predicate,
@@ -1293,7 +1293,7 @@ final class HealthKitBridge: ObservableObject {
         guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return }
         let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForSamples(withStart: start, end: end, options: []),
-            Self.notNoopAuthored,
+            Self.notMovaAuthored,
         ])
         await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
             let q = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
@@ -1326,7 +1326,7 @@ final class HealthKitBridge: ObservableObject {
 
     /// Read the workouts the user logged in Apple Health over `[start, end)` and map each to a
     /// `WorkoutRow` under the apple-health source. ON-DEVICE ONLY: a straight HealthKit `HKWorkout` query,
-    /// no cloud or third-party API. NOOP-authored workouts are excluded (the same `notNoopAuthored`
+    /// no cloud or third-party API. MOVA-authored workouts are excluded (the same `notMovaAuthored`
     /// predicate the metric reads use) so our own write-back never re-imports as "Apple Health". Mirrors
     /// the macOS export importer and the Android Health Connect importer, which already ingest workouts,
     /// closing the iOS gap. The upsert is idempotent on (deviceId, startTs), so re-running a sync window
@@ -1338,7 +1338,7 @@ final class HealthKitBridge: ObservableObject {
     /// coffee and a 9pm one into a single number that answers no question the card asks.
     ///
     /// Each sample keeps its HealthKit UUID as `externalId` so a re-import can tell an intake it already
-    /// has from a new one. `notNoopAuthored` keeps NOOP's own samples out — we do not write caffeine
+    /// has from a new one. `notMovaAuthored` keeps MOVA's own samples out — we do not write caffeine
     /// today, but the predicate costs nothing and closes the loop if that ever changes.
     ///
     /// Returns nil when the read FAILED, as distinct from an empty array meaning "no caffeine logged".
@@ -1348,7 +1348,7 @@ final class HealthKitBridge: ObservableObject {
         guard let type = HKQuantityType.quantityType(forIdentifier: .dietaryCaffeine) else { return nil }
         let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate),
-            Self.notNoopAuthored,
+            Self.notMovaAuthored,
         ])
         return await withCheckedContinuation { (cont: CheckedContinuation<[CaffeineIntake]?, Never>) in
             let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)
@@ -1383,7 +1383,7 @@ final class HealthKitBridge: ObservableObject {
     private func collectWorkouts(start: Date, end: Date) async -> [WorkoutRow] {
         let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate),
-            Self.notNoopAuthored,
+            Self.notMovaAuthored,
         ])
         // #1205: collect the HKWorkout objects alongside the rows so we can fetch their GPS routes
         // after the sample query completes. Routes are separate HKWorkoutRoute samples associated
@@ -1479,7 +1479,7 @@ final class HealthKitBridge: ObservableObject {
     /// source filters treat an iOS-read workout exactly like a macOS-imported one.
     static let appleWorkoutSource = "apple-health"
 
-    /// Map an `HKWorkoutActivityType` to NOOP's human sport label. Strength training routes to the
+    /// Map an `HKWorkoutActivityType` to MOVA's human sport label. Strength training routes to the
     /// shared lifting sport so a gym session lands in the Lifting lane; anything we don't name explicitly
     /// falls back to a generic "Workout" rather than an opaque numeric type.
     private static func sportName(_ type: HKWorkoutActivityType) -> String {

@@ -1,19 +1,19 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.core.content.FileProvider
-import com.noop.analytics.RouteMath
-import com.noop.data.WorkoutRow
-import com.noop.ingest.RouteExport
+import com.mova.analytics.RouteMath
+import com.mova.data.WorkoutRow
+import com.mova.ingest.RouteExport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
  * Share a recorded workout route as a GPX/FIT file — the UI-layer wrapper around the pure
- * [com.noop.ingest.RouteExport] builder (which stays Android-free/JVM-testable). Mirrors
+ * [com.mova.ingest.RouteExport] builder (which stays Android-free/JVM-testable). Mirrors
  * [LogExport.shareStrapLog]: write the bytes to a shared cache subdir, then hand a FileProvider URI to a
  * chooser. The Swift twin is `WorkoutDetailView.exportRoute`.
  */
@@ -26,7 +26,7 @@ object RouteExportShare {
         row: WorkoutRow,
     ) {
         runCatching {
-            val filename = "noop-route-${row.startTs}.${format.ext}"
+            val filename = "mova-route-${row.startTs}.${format.ext}"
             // Build the file AND write it off the main thread — a long route (10k+ points) is a non-trivial
             // string/byte build, and file IO must never block the UI. Only the chooser launch stays on Main.
             val file = withContext(Dispatchers.IO) {
@@ -43,7 +43,7 @@ object RouteExportShare {
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = mime
                 putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_SUBJECT, "NOOP workout route")
+                putExtra(Intent.EXTRA_SUBJECT, "MOVA workout route")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             context.startActivity(Intent.createChooser(send, "Share route"))

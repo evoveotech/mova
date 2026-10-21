@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.HrSample
+import com.mova.data.HrSample
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -76,7 +76,7 @@ class EffortMethodThreadingTest {
         // it is the exact call analyzeDay makes internally.
         val hr = subThresholdHour()
         val grav = (0 until 3600).map {
-            com.noop.data.GravitySample(deviceId = "t", ts = it.toLong(), x = 0.9, y = 0.1, z = 0.1)
+            com.mova.data.GravitySample(deviceId = "t", ts = it.toLong(), x = 0.9, y = 0.1, z = 0.1)
         }
         val edwards = WorkoutDetector.detect(
             hr = hr, gravity = grav, restingHR = 60.0, maxHR = 190.0, age = 30.0,

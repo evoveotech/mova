@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -96,10 +96,10 @@ data class UpdateItem(
 // a card by clearing that same key, so the key shape lives in ONE place both sides use. Mirrors the
 // Swift `TodayCardDismissal` enum. Stable card ids ("scoresBuilding", "newHere") match macOS/iOS.
 object TodayCardDismissal {
-    const val FILE = "noop_today_cards"
+    const val FILE = "mova_today_cards"
 
     /** The dismissed-flag pref key for a Today info-card, by stable card id. */
-    fun flagKey(cardId: String): String = "noop.todayCard.$cardId.dismissed"
+    fun flagKey(cardId: String): String = "mova.todayCard.$cardId.dismissed"
 
     private fun prefs(ctx: Context): SharedPreferences =
         ctx.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -123,7 +123,7 @@ object TodayCardDismissal {
 // the same history stays silent. Persisted (not Compose `remember`) so it survives process death,
 // mirroring the Swift `@AppStorage("today.lastAnnouncedDayKey")`.
 object NewDataWatermark {
-    private const val FILE = "noop_today_newdata"
+    private const val FILE = "mova_today_newdata"
     private const val KEY_NEWEST = "today.lastAnnouncedDayKey"
 
     private fun prefs(ctx: Context): SharedPreferences =
@@ -277,8 +277,8 @@ class UpdateStore private constructor(private val prefs: SharedPreferences) {
         post(
             UpdateItem(
                 kind = UpdateKind.WHATS_NEW,
-                title = if (title.isEmpty()) "What's new in NOOP $version" else title,
-                message = "NOOP $version is here — tap to read what's new.",
+                title = if (title.isEmpty()) "What's new in MOVA $version" else title,
+                message = "MOVA $version is here — tap to read what's new.",
                 // #984: this row promised "tap to read what's new" while carrying NO deep link, so the
                 // tap resolved to nothing and only marked it read. Every release since the inbox shipped
                 // has posted an entry that could not be opened.
@@ -306,7 +306,7 @@ class UpdateStore private constructor(private val prefs: SharedPreferences) {
     }
 
     companion object {
-        private const val FILE = "noop_updates"
+        private const val FILE = "mova_updates"
         private const val KEY_ITEMS = "updates.items"
         private const val KEY_LAST_SEEDED = "updates.lastSeededWhatsNewVersion"
 

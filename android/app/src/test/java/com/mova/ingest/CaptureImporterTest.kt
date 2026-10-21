@@ -1,6 +1,6 @@
-package com.noop.ingest
+package com.mova.ingest
 
-import com.noop.protocol.DeviceFamily
+import com.mova.protocol.DeviceFamily
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -190,7 +190,7 @@ class CaptureImporterTest {
         )
         val parsed = CaptureImporter.parse(json)
         val decoded = CaptureImporter.decode(parsed)
-        val inserted = com.noop.data.InsertCounts(hr = 1, gravity = 3)
+        val inserted = com.mova.data.InsertCounts(hr = 1, gravity = 3)
         val s = CaptureImporter.summarize(decoded, inserted, parsed)
         assertEquals("Raw capture", s.source)
         assertEquals(1, s.counts["hr"])

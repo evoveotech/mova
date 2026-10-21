@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -67,37 +67,37 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
-import com.noop.ble.WhoopBleClient
+import com.mova.ble.WhoopBleClient
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.ble.SourceCoordinator
-import com.noop.analytics.AgreementState
-import com.noop.analytics.MetricArbitrationPolicy
-import com.noop.analytics.StrapComparison
-import com.noop.data.DailyMetric
-import com.noop.data.WhoopRepository
+import com.mova.ble.SourceCoordinator
+import com.mova.analytics.AgreementState
+import com.mova.analytics.MetricArbitrationPolicy
+import com.mova.analytics.StrapComparison
+import com.mova.data.DailyMetric
+import com.mova.data.WhoopRepository
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import com.noop.data.DeviceStatus
-import com.noop.data.PairedDeviceRow
-import com.noop.data.SourceKind
-import com.noop.protocol.RebootProbeVariant
-import com.noop.testcentre.TestCentre
-import com.noop.testcentre.TestDomain
+import com.mova.data.DeviceStatus
+import com.mova.data.PairedDeviceRow
+import com.mova.data.SourceKind
+import com.mova.protocol.RebootProbeVariant
+import com.mova.testcentre.TestCentre
+import com.mova.testcentre.TestDomain
 import kotlinx.coroutines.launch
 
 // MARK: - Devices
 //
-// Pair and manage the bands NOOP reads from. WHOOP-FIRST: the WHOOP is the primary, fully-supported
+// Pair and manage the bands MOVA reads from. WHOOP-FIRST: the WHOOP is the primary, fully-supported
 // device; generic heart-rate straps (Polar / Wahoo / Coospo / Garmin HRM …) are an early, in-development
-// addition. The screen is a thin UI over [com.noop.data.DeviceRegistry] (the Phase 1A/1B data layer):
+// addition. The screen is a thin UI over [com.mova.data.DeviceRegistry] (the Phase 1A/1B data layer):
 // every mutation goes through an [AppViewModel] registry op, and the [SourceCoordinator] (wired in
-// NoopApplication) reacts to the active-device change — so this view never touches the BLE client or the
+// MovaApplication) reacts to the active-device change — so this view never touches the BLE client or the
 // WHOOP path directly. Faithful Kotlin twin of Strand/Screens/DevicesView.swift.
 //
 // The registry's reads are one-shot suspend (not a Flow), so the screen keeps the list in a remembered
@@ -136,8 +136,8 @@ fun DevicesScreen(
     // Liquid sky backdrop gate — the SAME "Day-cycle background" preference the liquid Today honours (#698,
     // default ON). Off falls back to the flat dark canvas, so the setting governs every liquid screen alike.
     val context = LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
+    val showDayCycleBackground = remember { MovaPrefs.showDayCycleBackground(context) }
+    val skyBehindCards = remember { MovaPrefs.skyBehindCards(context) }
 
     // The current device list, reloaded after each registry op. Null while the first read is in flight.
     var devices by remember { mutableStateOf<List<PairedDeviceRow>?>(null) }
@@ -180,7 +180,7 @@ fun DevicesScreen(
     // Conditional rows use `if (cond) { item/items }` so a hidden section adds no row.
     LazyScreenScaffold(
         title = uiString(R.string.l10n_devices_screen_devices_df485c87),
-        subtitle = "Pair and manage the bands NOOP reads from.",
+        subtitle = "Pair and manage the bands MOVA reads from.",
         // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
         // into the flat canvas behind the top of the screen so the frosted device cards float over it. The
         // static sky (LiquidSkyStatic inside the helper) carries no per-frame cost on this scrolling list.
@@ -207,10 +207,10 @@ fun DevicesScreen(
                 ) {
                     Text(
                         uiString(R.string.l10n_live_screen_can_t_connect_your_strap_s_cf78be83),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textPrimary,
                     )
-                    Text(guide, style = NoopType.footnote, color = Palette.textSecondary)
+                    Text(guide, style = MovaType.footnote, color = Palette.textSecondary)
                 }
             }
         }
@@ -220,7 +220,7 @@ fun DevicesScreen(
             item {
             DataPendingNote(
                 title = uiString(R.string.l10n_devices_screen_getting_your_devices_ready_bd391949),
-                body = "NOOP is opening your on-device data. Your paired bands will appear here in a moment.",
+                body = "MOVA is opening your on-device data. Your paired bands will appear here in a moment.",
             )
             }
             return@LazyScreenScaffold
@@ -266,24 +266,24 @@ fun DevicesScreen(
                     live.batteryMv else null,
                 livePackSocPct = if (device.status == DeviceStatus.active.name && live.connected)
                     live.packSocPct else null,
-                // Firmware version for the ACTIVE strap. It's a STABLE property (NOOP can't change a strap's
+                // Firmware version for the ACTIVE strap. It's a STABLE property (MOVA can't change a strap's
                 // firmware), so prefer the live handshake value but fall back to the last-known persisted
-                // firmware (NoopPrefs, written on connect) when the live value is momentarily null — mid-
+                // firmware (MovaPrefs, written on connect) when the live value is momentarily null — mid-
                 // handshake, or a connection that hasn't re-read REPORT_VERSION_INFO yet this session. Without
                 // this the "· FW x" blanks out while actively connected + syncing. The persisted fallback is
-                // WHOOP-only: `noop.lastFirmware` is written solely from a WHOOP handshake, so a non-WHOOP
+                // WHOOP-only: `mova.lastFirmware` is written solely from a WHOOP handshake, so a non-WHOOP
                 // active device (Oura/FTMS) must NOT inherit it. Single-key, so on a multi-WHOOP install a
                 // not-yet-connected active strap can briefly show the other strap's build until it republishes.
                 // #1633 follow-up: resolve against THIS device, never the last strap to connect. The old
                 // fallback read one global key, so with two straps paired the 5/MG reported the 4.0's
                 // firmware. The legacy key is still honoured when exactly one device is paired - then it
                 // cannot belong to anything else - so a single-strap install does not regress to 'unknown'.
-                liveFirmware = com.noop.ble.resolveFirmware(
+                liveFirmware = com.mova.ble.resolveFirmware(
                     live = if (device.status == DeviceStatus.active.name) live.strapFirmware else null,
                     perDevice = if (device.brand.equals("WHOOP", ignoreCase = true))
-                        NoopPrefs.firmwareFor(context, device.peripheralId) else null,
+                        MovaPrefs.firmwareFor(context, device.peripheralId) else null,
                     legacyGlobal = if (device.status == DeviceStatus.active.name &&
-                        device.brand.equals("WHOOP", ignoreCase = true)) NoopPrefs.lastFirmware(context) else null,
+                        device.brand.equals("WHOOP", ignoreCase = true)) MovaPrefs.lastFirmware(context) else null,
                     pairedCount = all.size,
                 ),
                 // Historical record layout from the current backfill, distinct from strap firmware.
@@ -423,7 +423,7 @@ fun DevicesScreen(
     removeTarget?.let { device ->
         ConfirmDialog(
             title = uiString(R.string.l10n_devices_screen_remove_this_device_dd9dbda9),
-            message = "Remove ${displayName(device)}? NOOP will stop connecting to it. Its recorded data is " +
+            message = "Remove ${displayName(device)}? MOVA will stop connecting to it. Its recorded data is " +
                 "kept and you can re-add it any time.",
             confirmLabel = "Remove",
             destructive = true,
@@ -557,7 +557,7 @@ fun DevicesScreen(
     forgetTarget?.let { device ->
         ConfirmDialog(
             title = uiString(R.string.l10n_devices_screen_forget_this_device_8dbbc3f3),
-            message = uiString(R.string.l10n_devices_screen_noop_removes_this_device_503aff9e),
+            message = uiString(R.string.l10n_devices_screen_mova_removes_this_device_503aff9e),
             confirmLabel = uiString(R.string.l10n_devices_screen_forget_device_926e503d),
             destructive = true,
             onConfirm = {
@@ -583,7 +583,7 @@ fun DevicesScreen(
 
 // MARK: - Device card
 
-/** One paired device as a [NoopCard]: name, brand·model, a capabilities line, a state pill, last-seen,
+/** One paired device as a [MovaCard]: name, brand·model, a capabilities line, a state pill, last-seen,
  *  and a per-device actions menu. The active device is tinted with the accent (WHOOP blue) and carries
  *  an "Active" pill. */
 // #1300 tier 2: the read-only two-strap comparison shown in the compare card.
@@ -667,23 +667,23 @@ private fun strapCompareFootnote(): String =
 
 @Composable
 private fun CompareCard(c: StrapCompareData) {
-    NoopCard(padding = 18.dp, tint = Palette.accent) {
+    MovaCard(padding = 18.dp, tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Overline("How your straps compare")
             Row {
-                Text(c.aName, style = NoopType.caption, color = Palette.textSecondary, modifier = Modifier.weight(1f))
-                Text(c.bName, style = NoopType.caption, color = Palette.textSecondary)
+                Text(c.aName, style = MovaType.caption, color = Palette.textSecondary, modifier = Modifier.weight(1f))
+                Text(c.bName, style = MovaType.caption, color = Palette.textSecondary)
             }
             c.rows.forEach { row ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(strapMetricLabel(row.metric), style = NoopType.subhead, color = Palette.textPrimary, modifier = Modifier.weight(1f))
-                    Text(strapValue(row.a), style = NoopType.captionNumber, color = Palette.textPrimary)
-                    Text(strapValue(row.b), style = NoopType.captionNumber, color = Palette.textPrimary)
+                    Text(strapMetricLabel(row.metric), style = MovaType.subhead, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+                    Text(strapValue(row.a), style = MovaType.captionNumber, color = Palette.textPrimary)
+                    Text(strapValue(row.b), style = MovaType.captionNumber, color = Palette.textPrimary)
                     val (label, tone) = strapAgreementLabel(row.agreement)
                     StatePill(label, tone = tone)
                 }
             }
-            Text(strapCompareFootnote(), style = NoopType.footnote, color = Palette.textTertiary)
+            Text(strapCompareFootnote(), style = MovaType.footnote, color = Palette.textTertiary)
         }
     }
 }
@@ -709,7 +709,7 @@ private fun StrapSwitcher(devices: List<PairedDeviceRow>, onSelect: (PairedDevic
             ) {
                 Text(
                     displayName(device),
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = if (isActive) Palette.accent else Palette.textSecondary,
                     maxLines = 1,
                 )
@@ -731,7 +731,7 @@ private fun DeviceCard(
     /** #221: the full #78 pairing-refusal guidance (bonded-elsewhere / pairing-mode / forget-device
      *  steps), shown on the card when [bondRefused] so the fix is self-service. null otherwise. */
     pairingHint: String? = null,
-    /** The active strap's link dropped for a user-initiated reboot and NOOP is auto-reconnecting (#166).
+    /** The active strap's link dropped for a user-initiated reboot and MOVA is auto-reconnecting (#166).
      *  Drives the transient "Reconnecting…" pill; false for every non-reboot state. */
     isReconnecting: Boolean = false,
     dimmed: Boolean = false,
@@ -796,7 +796,7 @@ private fun DeviceCard(
 
     // The ACTIVE device is the hero: the liquid translucent-black frosted card (rgba(13,14,20,.80), radius
     // 26, white@0.11 hairline) so it floats over the day-of-sky, matching the liquid Today hero. Every other
-    // card (paired / removed) keeps the crisp neutral NoopCard frosted surface.
+    // card (paired / removed) keeps the crisp neutral MovaCard frosted surface.
     val body: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
@@ -813,8 +813,8 @@ private fun DeviceCard(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
-                    Text(displayName(device), style = NoopType.headline, color = Palette.textPrimary)
-                    Text(profile.displayModel, style = NoopType.subhead, color = Palette.textSecondary)
+                    Text(displayName(device), style = MovaType.headline, color = Palette.textPrimary)
+                    Text(profile.displayModel, style = MovaType.subhead, color = Palette.textSecondary)
                 }
                 // Locally-adopted Oura is Beta: a non-dot Beta chip sits beside the usual state pill.
                 if (device.sourceKind == SourceKind.oura.name) {
@@ -826,7 +826,7 @@ private fun DeviceCard(
 
             // Honest local-takeover state row for an adopted Oura ring that is paired but not the
             // active+connected source right now. States the single-owner reality plainly (if the ring was
-            // reset again or re-claimed in the Oura app, NOOP no longer owns it) without faking a live
+            // reset again or re-claimed in the Oura app, MOVA no longer owns it) without faking a live
             // reading. Suppressed for the active+connected ring and for removed rings. Mirrors the macOS
             // ouraLocalStateNote.
             if (device.sourceKind == SourceKind.oura.name && !isLiveConnected &&
@@ -838,17 +838,17 @@ private fun DeviceCard(
             // What this device CAPTURES — honest, per-model (not the generic stored set, which would
             // mislabel e.g. a "Blood oxygen" chip when no SpO₂ % ever comes off the strap).
             CapabilityInfoRow(Icons.Filled.FavoriteBorder, profile.captures)
-            // What NOOP USES it for — the scores / screens this device drives.
+            // What MOVA USES it for — the scores / screens this device drives.
             CapabilityInfoRow(Icons.Filled.Bolt, profile.powers)
             // Honest footnote: the "*" estimates + the SpO₂/steps caveats.
             if (profile.footnote.isNotEmpty()) {
-                Text(profile.footnote, style = NoopType.footnote, color = Palette.textTertiary)
+                Text(profile.footnote, style = MovaType.footnote, color = Palette.textTertiary)
             }
 
             // #221: the full #78 pairing-refusal guidance, self-service right on the card instead of
             // buried in the strap log — only when the bond was genuinely refused.
             if (bondRefused && pairingHint != null) {
-                Text(pairingHint, style = NoopType.footnote, color = Palette.statusWarning)
+                Text(pairingHint, style = MovaType.footnote, color = Palette.statusWarning)
             }
 
             // Live battery as a small liquid TUBE — the active+connected device's reported % (WHOOP, a
@@ -877,7 +877,7 @@ private fun DeviceCard(
                         voltsSuffix +
                         packSuffix +
                         (historyLayoutLine(liveHistoryLayout)?.let { " · $it" } ?: ""),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                     modifier = Modifier.weight(1f),
                 )
@@ -920,7 +920,7 @@ private fun DeviceCard(
             body()
         }
     } else {
-        NoopCard(
+        MovaCard(
             modifier = cardModifier,
             padding = 18.dp,
         ) {
@@ -942,14 +942,14 @@ private fun BatteryTube(pct: Int) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.semantics { contentDescription = uiString(R.string.l10n_devices_screen_battery_clamped_2494c8c9, clamped) },
     ) {
-        Text(uiString(R.string.l10n_devices_screen_battery_4a9be042), style = NoopType.footnote, color = Palette.textTertiary)
+        Text(uiString(R.string.l10n_devices_screen_battery_4a9be042), style = MovaType.footnote, color = Palette.textTertiary)
         LiquidTube(
             frac = clamped / 100.0,
             tint = Palette.accent,
             animated = false,
             modifier = Modifier.weight(1f),
         )
-        Text(uiString(R.string.l10n_devices_screen_clamped_1f39cebb, clamped), style = NoopType.footnote, color = Palette.textSecondary)
+        Text(uiString(R.string.l10n_devices_screen_clamped_1f39cebb, clamped), style = MovaType.footnote, color = Palette.textSecondary)
     }
 }
 
@@ -976,7 +976,7 @@ internal fun devicePillState(
 ): DevicePillState = when {
     isArchived -> DevicePillState("Removed", StrandTone.Neutral, showsDot = false)
     !isActive -> DevicePillState("Paired", StrandTone.Neutral)
-    // Reboot window (#166): the user's Restart dropped the link and NOOP is auto-reconnecting. Show it
+    // Reboot window (#166): the user's Restart dropped the link and MOVA is auto-reconnecting. Show it
     // as intentional rather than a silent drop to "Active"; clears to "Active · Live" once the link is back.
     isReconnecting -> DevicePillState("Reconnecting…", StrandTone.Warning, pulsing = true)
     // #221: BLE-connected but the encrypted bond was refused — no data flows, so this must not read
@@ -1131,7 +1131,7 @@ private fun MenuItem(
 ) {
     val color = if (destructive) Palette.statusCritical else Palette.textPrimary
     DropdownMenuItem(
-        text = { Text(label, style = NoopType.body, color = color) },
+        text = { Text(label, style = MovaType.body, color = color) },
         leadingIcon = { Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp)) },
         onClick = onClick,
     )
@@ -1139,13 +1139,13 @@ private fun MenuItem(
 
 @Composable
 private fun AddDeviceButton(onClick: () -> Unit) {
-    // Routed through the unified NoopButton (Design Reset) so the add affordance is the crisp
-    // filled-accent-blue / white-label primary the iOS DevicesView uses (`NoopButton(... kind: .primary,
+    // Routed through the unified MovaButton (Design Reset) so the add affordance is the crisp
+    // filled-accent-blue / white-label primary the iOS DevicesView uses (`MovaButton(... kind: .primary,
     // fullWidth: true)`) — no hand-rolled gold-text fill, no glow.
-    NoopButton(
+    MovaButton(
         text = uiString(R.string.l10n_devices_screen_add_a_device_f90866b8),
         leadingIcon = Icons.Filled.Add,
-        kind = NoopButtonKind.Primary,
+        kind = MovaButtonKind.Primary,
         fullWidth = true,
         modifier = Modifier
             .padding(top = 4.dp)
@@ -1168,10 +1168,10 @@ private fun WhoopFirstFooter() {
             modifier = Modifier.size(16.dp),
         )
         Text(
-            uiString(R.string.l10n_devices_screen_whoop_is_noop_s_primary_fully_1c9e67fd) +
+            uiString(R.string.l10n_devices_screen_whoop_is_mova_s_primary_fully_1c9e67fd) +
                 " in-development addition: they stream live heart rate and HRV, but not WHOOP's deeper " +
                 "sleep and recovery data.",
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = Palette.textTertiary,
         )
     }
@@ -1192,20 +1192,20 @@ private fun ConfirmDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
-        title = { Text(title, style = NoopType.title2, color = Palette.textPrimary) },
-        text = { Text(message, style = NoopType.subhead, color = Palette.textSecondary) },
+        title = { Text(title, style = MovaType.title2, color = Palette.textPrimary) },
+        text = { Text(message, style = MovaType.subhead, color = Palette.textSecondary) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text(
                     confirmLabel,
-                    style = NoopType.body,
+                    style = MovaType.body,
                     color = if (destructive) Palette.statusCritical else Palette.accent,
                 )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(cancelLabel, style = NoopType.body, color = Palette.textSecondary)
+                Text(cancelLabel, style = MovaType.body, color = Palette.textSecondary)
             }
         },
     )
@@ -1221,7 +1221,7 @@ private fun RebootProbeDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_whoop_4_0_reboot_probe_b51fb50f), style = NoopType.title2, color = Palette.textPrimary) },
+        title = { Text(uiString(R.string.l10n_devices_screen_whoop_4_0_reboot_probe_b51fb50f), style = MovaType.title2, color = Palette.textPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
@@ -1232,14 +1232,14 @@ private fun RebootProbeDialog(
                         "reboot also switches the strap's sensor light off for a few seconds, so if the light " +
                         "stayed on it was just a dropped connection, not a reboot. Non-destructive — your data " +
                         "is kept. Please share the log so we can pin the real frame.",
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
                 RebootProbeVariant.entries.forEach { variant ->
                     TextButton(onClick = { onSend(variant) }, modifier = Modifier.fillMaxWidth()) {
                         Text(
                             variant.menuLabel,
-                            style = NoopType.body,
+                            style = MovaType.body,
                             color = Palette.accent,
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -1250,7 +1250,7 @@ private fun RebootProbeDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary)
+                Text(uiString(R.string.l10n_devices_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
             }
         },
     )
@@ -1267,22 +1267,22 @@ private fun BatteryInfoProbeDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_battery_info_probe_592_re_1dbd4c0f), style = NoopType.title2, color = Palette.textPrimary) },
+        title = { Text(uiString(R.string.l10n_devices_screen_battery_info_probe_592_re_1dbd4c0f), style = MovaType.title2, color = Palette.textPrimary) },
         text = {
             Text(
                 uiString(R.string.l10n_devices_screen_battery_probe_explainer_2858bb6a),
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
         },
         confirmButton = {
             TextButton(onClick = onSend) {
-                Text(uiString(R.string.l10n_devices_screen_send_probe_read_only_36b318bc), style = NoopType.body, color = Palette.accent)
+                Text(uiString(R.string.l10n_devices_screen_send_probe_read_only_36b318bc), style = MovaType.body, color = Palette.accent)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary)
+                Text(uiString(R.string.l10n_devices_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
             }
         },
     )
@@ -1302,24 +1302,24 @@ private fun BatteryInfoProbeResultDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_battery_info_probe_result_592_b97c0bb8), style = NoopType.title2, color = Palette.textPrimary) },
+        title = { Text(uiString(R.string.l10n_devices_screen_battery_info_probe_result_592_b97c0bb8), style = MovaType.title2, color = Palette.textPrimary) },
         text = {
             Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                 SelectionContainer {
-                    Text(shown, style = if (waiting) NoopType.subhead else NoopType.mono, color = Palette.textSecondary)
+                    Text(shown, style = if (waiting) MovaType.subhead else MovaType.mono, color = Palette.textSecondary)
                 }
             }
         },
         confirmButton = {
             if (!waiting) {
                 TextButton(onClick = { clipboard.setText(AnnotatedString(text)) }) {
-                    Text(uiString(R.string.l10n_devices_screen_copy_af74f7c5), style = NoopType.body, color = Palette.accent)
+                    Text(uiString(R.string.l10n_devices_screen_copy_af74f7c5), style = MovaType.body, color = Palette.accent)
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_close_bbfa773e), style = NoopType.body, color = Palette.textSecondary)
+                Text(uiString(R.string.l10n_devices_screen_close_bbfa773e), style = MovaType.body, color = Palette.textSecondary)
             }
         },
     )
@@ -1335,22 +1335,22 @@ private fun BodyLocationProbeDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_body_location_probe_690_re_7def8c39), style = NoopType.title2, color = Palette.textPrimary) },
+        title = { Text(uiString(R.string.l10n_devices_screen_body_location_probe_690_re_7def8c39), style = MovaType.title2, color = Palette.textPrimary) },
         text = {
             Text(
                 uiString(R.string.l10n_devices_screen_body_location_probe_explainer_a9363239),
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
         },
         confirmButton = {
             TextButton(onClick = onSend) {
-                Text(uiString(R.string.l10n_devices_screen_send_probe_read_only_36b318bc), style = NoopType.body, color = Palette.accent)
+                Text(uiString(R.string.l10n_devices_screen_send_probe_read_only_36b318bc), style = MovaType.body, color = Palette.accent)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary)
+                Text(uiString(R.string.l10n_devices_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
             }
         },
     )
@@ -1365,22 +1365,22 @@ private fun BatteryPackProbeDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_battery_pack_probe_151_re_d722af00), style = NoopType.title2, color = Palette.textPrimary) },
+        title = { Text(uiString(R.string.l10n_devices_screen_battery_pack_probe_151_re_d722af00), style = MovaType.title2, color = Palette.textPrimary) },
         text = {
             Text(
                 uiString(R.string.l10n_devices_screen_battery_pack_probe_explainer_40b3470d),
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
         },
         confirmButton = {
             TextButton(onClick = onSend) {
-                Text(uiString(R.string.l10n_devices_screen_send_probe_read_only_36b318bc), style = NoopType.body, color = Palette.accent)
+                Text(uiString(R.string.l10n_devices_screen_send_probe_read_only_36b318bc), style = MovaType.body, color = Palette.accent)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary)
+                Text(uiString(R.string.l10n_devices_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
             }
         },
     )
@@ -1399,24 +1399,24 @@ private fun BatteryPackProbeResultDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_battery_pack_probe_result_151_df43dff2), style = NoopType.title2, color = Palette.textPrimary) },
+        title = { Text(uiString(R.string.l10n_devices_screen_battery_pack_probe_result_151_df43dff2), style = MovaType.title2, color = Palette.textPrimary) },
         text = {
             Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                 SelectionContainer {
-                    Text(shown, style = if (waiting) NoopType.subhead else NoopType.mono, color = Palette.textSecondary)
+                    Text(shown, style = if (waiting) MovaType.subhead else MovaType.mono, color = Palette.textSecondary)
                 }
             }
         },
         confirmButton = {
             if (!waiting) {
                 TextButton(onClick = { clipboard.setText(AnnotatedString(text)) }) {
-                    Text(uiString(R.string.l10n_devices_screen_copy_af74f7c5), style = NoopType.body, color = Palette.accent)
+                    Text(uiString(R.string.l10n_devices_screen_copy_af74f7c5), style = MovaType.body, color = Palette.accent)
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_close_bbfa773e), style = NoopType.body, color = Palette.textSecondary)
+                Text(uiString(R.string.l10n_devices_screen_close_bbfa773e), style = MovaType.body, color = Palette.textSecondary)
             }
         },
     )
@@ -1435,24 +1435,24 @@ private fun BodyLocationProbeResultDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_body_location_probe_result_690_60c5ee79), style = NoopType.title2, color = Palette.textPrimary) },
+        title = { Text(uiString(R.string.l10n_devices_screen_body_location_probe_result_690_60c5ee79), style = MovaType.title2, color = Palette.textPrimary) },
         text = {
             Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                 SelectionContainer {
-                    Text(shown, style = if (waiting) NoopType.subhead else NoopType.mono, color = Palette.textSecondary)
+                    Text(shown, style = if (waiting) MovaType.subhead else MovaType.mono, color = Palette.textSecondary)
                 }
             }
         },
         confirmButton = {
             if (!waiting) {
                 TextButton(onClick = { clipboard.setText(AnnotatedString(text)) }) {
-                    Text(uiString(R.string.l10n_devices_screen_copy_af74f7c5), style = NoopType.body, color = Palette.accent)
+                    Text(uiString(R.string.l10n_devices_screen_copy_af74f7c5), style = MovaType.body, color = Palette.accent)
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_close_bbfa773e), style = NoopType.body, color = Palette.textSecondary)
+                Text(uiString(R.string.l10n_devices_screen_close_bbfa773e), style = MovaType.body, color = Palette.textSecondary)
             }
         },
     )
@@ -1469,22 +1469,22 @@ private fun FeatureFlagProbeDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_feature_flag_probe_761_re_21241d68), style = NoopType.title2, color = Palette.textPrimary) },
+        title = { Text(uiString(R.string.l10n_devices_screen_feature_flag_probe_761_re_21241d68), style = MovaType.title2, color = Palette.textPrimary) },
         text = {
             Text(
                 uiString(R.string.l10n_devices_screen_feature_flag_probe_explainer_58eec30f),
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
         },
         confirmButton = {
             TextButton(onClick = onSend) {
-                Text(uiString(R.string.l10n_devices_screen_send_probe_read_only_36b318bc), style = NoopType.body, color = Palette.accent)
+                Text(uiString(R.string.l10n_devices_screen_send_probe_read_only_36b318bc), style = MovaType.body, color = Palette.accent)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary)
+                Text(uiString(R.string.l10n_devices_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
             }
         },
     )
@@ -1503,24 +1503,24 @@ private fun FeatureFlagProbeResultDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_feature_flag_probe_result_761_c50ef4d4), style = NoopType.title2, color = Palette.textPrimary) },
+        title = { Text(uiString(R.string.l10n_devices_screen_feature_flag_probe_result_761_c50ef4d4), style = MovaType.title2, color = Palette.textPrimary) },
         text = {
             Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                 SelectionContainer {
-                    Text(shown, style = if (waiting) NoopType.subhead else NoopType.mono, color = Palette.textSecondary)
+                    Text(shown, style = if (waiting) MovaType.subhead else MovaType.mono, color = Palette.textSecondary)
                 }
             }
         },
         confirmButton = {
             if (!waiting) {
                 TextButton(onClick = { clipboard.setText(AnnotatedString(text)) }) {
-                    Text(uiString(R.string.l10n_devices_screen_copy_af74f7c5), style = NoopType.body, color = Palette.accent)
+                    Text(uiString(R.string.l10n_devices_screen_copy_af74f7c5), style = MovaType.body, color = Palette.accent)
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_close_bbfa773e), style = NoopType.body, color = Palette.textSecondary)
+                Text(uiString(R.string.l10n_devices_screen_close_bbfa773e), style = MovaType.body, color = Palette.textSecondary)
             }
         },
     )
@@ -1537,22 +1537,22 @@ private fun DeviceConfigProbeDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_device_config_read_probe_103_re_837f46de), style = NoopType.title2, color = Palette.textPrimary) },
+        title = { Text(uiString(R.string.l10n_devices_screen_device_config_read_probe_103_re_837f46de), style = MovaType.title2, color = Palette.textPrimary) },
         text = {
             Text(
                 uiString(R.string.l10n_devices_screen_device_config_probe_explainer_dd23169f),
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
         },
         confirmButton = {
             TextButton(onClick = onSend) {
-                Text(uiString(R.string.l10n_devices_screen_send_probe_read_only_36b318bc), style = NoopType.body, color = Palette.accent)
+                Text(uiString(R.string.l10n_devices_screen_send_probe_read_only_36b318bc), style = MovaType.body, color = Palette.accent)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary)
+                Text(uiString(R.string.l10n_devices_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
             }
         },
     )
@@ -1572,24 +1572,24 @@ private fun DeviceConfigProbeResultDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_device_config_read_probe_result_103_67d02ec9), style = NoopType.title2, color = Palette.textPrimary) },
+        title = { Text(uiString(R.string.l10n_devices_screen_device_config_read_probe_result_103_67d02ec9), style = MovaType.title2, color = Palette.textPrimary) },
         text = {
             Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                 SelectionContainer {
-                    Text(shown, style = if (waiting) NoopType.subhead else NoopType.mono, color = Palette.textSecondary)
+                    Text(shown, style = if (waiting) MovaType.subhead else MovaType.mono, color = Palette.textSecondary)
                 }
             }
         },
         confirmButton = {
             if (!waiting) {
                 TextButton(onClick = { clipboard.setText(AnnotatedString(text)) }) {
-                    Text(uiString(R.string.l10n_devices_screen_copy_af74f7c5), style = NoopType.body, color = Palette.accent)
+                    Text(uiString(R.string.l10n_devices_screen_copy_af74f7c5), style = MovaType.body, color = Palette.accent)
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_close_bbfa773e), style = NoopType.body, color = Palette.textSecondary)
+                Text(uiString(R.string.l10n_devices_screen_close_bbfa773e), style = MovaType.body, color = Palette.textSecondary)
             }
         },
     )
@@ -1605,19 +1605,19 @@ private fun RenameDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_rename_device_ee233604), style = NoopType.title2, color = Palette.textPrimary) },
+        title = { Text(uiString(R.string.l10n_devices_screen_rename_device_ee233604), style = MovaType.title2, color = Palette.textPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     uiString(R.string.l10n_devices_screen_give_device_brand_device_model_a_7a15585c, device.brand, device.model),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it },
                     singleLine = true,
-                    placeholder = { Text(uiString(R.string.l10n_devices_screen_name_709a2322), style = NoopType.body, color = Palette.textTertiary) },
+                    placeholder = { Text(uiString(R.string.l10n_devices_screen_name_709a2322), style = MovaType.body, color = Palette.textTertiary) },
                     colors = devicesFieldColors(),
                     modifier = Modifier.fillMaxWidth().semantics { contentDescription = uiString(R.string.l10n_devices_screen_device_name_79d7a157) },
                 )
@@ -1625,12 +1625,12 @@ private fun RenameDialog(
         },
         confirmButton = {
             TextButton(onClick = { onSave(draft) }) {
-                Text(uiString(R.string.l10n_devices_screen_save_efc007a3), style = NoopType.body, color = Palette.accent)
+                Text(uiString(R.string.l10n_devices_screen_save_efc007a3), style = MovaType.body, color = Palette.accent)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary)
+                Text(uiString(R.string.l10n_devices_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
             }
         },
     )
@@ -1645,19 +1645,19 @@ private fun PickActiveDialog(
     AlertDialog(
         onDismissRequest = onLeaveNone,
         containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_pick_a_new_active_strap_edd73542), style = NoopType.title2, color = Palette.textPrimary) },
+        title = { Text(uiString(R.string.l10n_devices_screen_pick_a_new_active_strap_edd73542), style = MovaType.title2, color = Palette.textPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     uiString(R.string.l10n_devices_screen_you_removed_your_active_strap_choose_2ac91d48),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
                 Spacer(Modifier.height(4.dp))
                 devices.forEach { device ->
                     Text(
                         displayName(device),
-                        style = NoopType.body,
+                        style = MovaType.body,
                         color = Palette.accent,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1671,7 +1671,7 @@ private fun PickActiveDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onLeaveNone) {
-                Text(uiString(R.string.l10n_devices_screen_leave_none_active_b5c858cb), style = NoopType.body, color = Palette.textSecondary)
+                Text(uiString(R.string.l10n_devices_screen_leave_none_active_b5c858cb), style = MovaType.body, color = Palette.textSecondary)
             }
         },
     )
@@ -1759,7 +1759,7 @@ private fun deviceIcon(device: PairedDeviceRow): ImageVector = when {
 private data class DeviceCapabilityProfile(
     val displayModel: String,  // clean card subtitle (replaces the redundant "WHOOP · WHOOP")
     val captures: String,      // "·"-joined honest capture labels for THIS model
-    val powers: String,        // the NOOP scores / screens this device drives
+    val powers: String,        // the MOVA scores / screens this device drives
     val footnote: String,      // one short honest caveat line ("*" estimates + the SpO₂/steps notes)
 )
 
@@ -1782,20 +1782,20 @@ private fun deviceProfile(device: PairedDeviceRow): DeviceCapabilityProfile {
             captures = "Heart rate (live, best-effort)",
             powers = "Powers the live console + Effort. No Charge, Rest or Sleep",
             footnote = "Experimental: live heart rate where the band exposes it. Some bands need a pairing " +
-                "we can't do yet. NOOP will say so honestly and never show a made-up number. No sleep, " +
+                "we can't do yet. MOVA will say so honestly and never show a made-up number. No sleep, " +
                 "recovery, skin temp, SpO₂ or steps.",
         )
     }
     // EXPERIMENTAL locally-adopted Oura ring (gen 3/4/5). The gen is carried on `model` ("Oura Ring
-    // 3/4/5") and recovered with OuraRingGen.from(model). NOOP reads the ring's OWN raw signals + open
+    // 3/4/5") and recovered with OuraRingGen.from(model). MOVA reads the ring's OWN raw signals + open
     // HRV/sleep-phase tags and computes its own Charge/Effort/Rest; it NEVER reads Oura's encrypted
     // Readiness/Sleep scores, and claims NO absolute SpO₂ %. Estimates carry "*"; a signal it can't read
     // stays "-". Per-gen copy + the canonical Beta caveat (spec
     // docs/superpowers/specs/2026-06-29-oura-onboarding-ux.md s3/s4). Mirrors the macOS Oura branch.
     if (device.sourceKind == SourceKind.oura.name) {
-        val gen = com.noop.oura.OuraRingGen.from(device.model)
+        val gen = com.mova.oura.OuraRingGen.from(device.model)
         // gen3/4 are verified-shape; gen5 ("newer") carries the least-proven caveat.
-        val newer = gen == com.noop.oura.OuraRingGen.GEN5
+        val newer = gen == com.mova.oura.OuraRingGen.GEN5
         val captures = if (newer)
             "Heart rate* · HRV* · Sleep* · Resting HR* · Skin temp* · Battery*"
         else
@@ -1835,7 +1835,7 @@ private fun deviceProfile(device: PairedDeviceRow): DeviceCapabilityProfile {
                 "motion count (#78). No SpO₂ % off the strap; import a WHOOP CSV for a real %.",
         )
     }
-    // WHOOP 4.0 — NOOP's primary band; no steps over BLE.
+    // WHOOP 4.0 — MOVA's primary band; no steps over BLE.
     if (model.contains("4")) {
         return DeviceCapabilityProfile(
             displayModel = "WHOOP 4.0",
@@ -1863,14 +1863,14 @@ private fun CapabilityInfoRow(icon: androidx.compose.ui.graphics.vector.ImageVec
         verticalAlignment = Alignment.Top,
     ) {
         Icon(icon, contentDescription = null, tint = Palette.textTertiary, modifier = Modifier.size(14.dp))
-        Text(text, style = NoopType.caption, color = Palette.textSecondary)
+        Text(text, style = MovaType.caption, color = Palette.textSecondary)
     }
 }
 
 /**
  * Honest paired-but-not-connected note for a locally-adopted Oura ring (Beta). Amber heads-up, no
  * fabricated reading: re-states the single-owner reality so the user understands why a re-reset or an Oura
- * re-claim would break NOOP's ownership. Mirrors the macOS DeviceCard.ouraLocalStateNote (no em-dashes).
+ * re-claim would break MOVA's ownership. Mirrors the macOS DeviceCard.ouraLocalStateNote (no em-dashes).
  */
 @Composable
 private fun OuraLocalStateNote() {
@@ -1880,8 +1880,8 @@ private fun OuraLocalStateNote() {
     ) {
         Icon(Icons.Filled.Info, contentDescription = null, tint = Palette.statusWarning, modifier = Modifier.size(14.dp))
         Text(
-            uiString(R.string.l10n_devices_screen_paired_locally_noop_owns_this_ring_30c16190),
-            style = NoopType.caption,
+            uiString(R.string.l10n_devices_screen_paired_locally_mova_owns_this_ring_30c16190),
+            style = MovaType.caption,
             color = Palette.statusWarning,
         )
     }
@@ -1900,7 +1900,7 @@ internal fun historyLayoutLine(version: Int?): String? =
     version?.let { "v$it history" }
 
 /** Best-effort brand from the advertised name. Falls back to a neutral label. Mirrors Swift brandGuess.
- *  Delegates to the pure [com.noop.data.DeviceBrandCatalog] (single source of truth) so the token table
+ *  Delegates to the pure [com.mova.data.DeviceBrandCatalog] (single source of truth) so the token table
  *  lives once. */
 internal fun brandGuess(name: String): String =
-    com.noop.data.DeviceBrandCatalog.specForAdvertisedName(name)?.brand ?: "Heart-rate strap"
+    com.mova.data.DeviceBrandCatalog.specForAdvertisedName(name)?.brand ?: "Heart-rate strap"

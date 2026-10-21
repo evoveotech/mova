@@ -475,7 +475,7 @@ final class DecoderGoldenTests: XCTestCase {
         XCTAssertEqual(hr, OuraHR(ringTimestamp: rt, bpm: 59, ibiMs: 1025))
     }
 
-    // MARK: - 0x71 green_ibi_and_amp CANDIDATE decode (ringverse @0x503960, upstream #287)
+    // MARK: - 0x71 green_ibi_and_amp CANDIDATE decode (ringverse @0x503960, #287)
 
     /// Inverse of the firmware's scrambled packing (ringverse `p_green_ibi_and_amp`): middle-8 bytes
     /// at p[4..0] (ds0..ds4), amplitude bytes p[6..10] carry the mantissa in bits [7:1] and the

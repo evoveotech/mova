@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -43,17 +43,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.noop.analytics.CircadianEngine
-import com.noop.analytics.CyclePhaseEngine
-import com.noop.analytics.IllnessDistance
-import com.noop.analytics.IllnessSignalEngine
+import com.mova.analytics.CircadianEngine
+import com.mova.analytics.CyclePhaseEngine
+import com.mova.analytics.IllnessDistance
+import com.mova.analytics.IllnessSignalEngine
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 // MARK: - Skin-temperature suite cards (v5 pillar) — Compose twin
 //
 // Kotlin/Compose mirror of Strand/Screens/SkinTempCardsView.swift. Three self-contained,
-// reusable cards driven entirely by a pure com.noop.analytics engine RESULT passed in
+// reusable cards driven entirely by a pure com.mova.analytics engine RESULT passed in
 // (Wave 3 runs the engines in the analytics pass and mounts these in the Health hub):
 //
 //   • CycleAwarenessCard   — CyclePhaseEngine.Result. OPT-IN (the host gates on a default-OFF
@@ -65,7 +65,7 @@ import kotlin.math.roundToInt
 //   • HeadsUpCard          — IllnessSignalEngine.Result. Confounder-suppressed illness
 //                            "heads-up". On-device estimate — not a diagnosis.
 //
-// DESIGN-SYSTEM ONLY: NoopCard + Palette/DomainTheme tokens, NoopType, Metrics, StatePill.
+// DESIGN-SYSTEM ONLY: MovaCard + Palette/DomainTheme tokens, MovaType, Metrics, StatePill.
 // No raw hex, no ad-hoc cards. Privacy-forward copy names the user-exported backup exception
 // on every sensitive surface. Cards take VALUES not stores, so a slip stays local and the
 // engines remain testable + I/O-free. Wave-3 wiring noted at the foot.
@@ -73,7 +73,7 @@ import kotlin.math.roundToInt
 // MARK: - Shared chrome
 
 @Composable
-private fun PrivacyNote(text: String = uiString(com.noop.R.string.cycle_tracker_privacy)) {
+private fun PrivacyNote(text: String = uiString(com.mova.R.string.cycle_tracker_privacy)) {
     Row(
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -85,7 +85,7 @@ private fun PrivacyNote(text: String = uiString(com.noop.R.string.cycle_tracker_
             tint = Palette.textTertiary,
             modifier = Modifier.size(11.dp),
         )
-        Text(text, style = NoopType.footnote, color = Palette.textTertiary)
+        Text(text, style = MovaType.footnote, color = Palette.textTertiary)
     }
 }
 
@@ -94,7 +94,7 @@ private fun PrivacyNote(text: String = uiString(com.noop.R.string.cycle_tracker_
 private fun WhyChip(label: String, tint: Color) {
     Text(
         label,
-        style = NoopType.captionNumber,
+        style = MovaType.captionNumber,
         color = tint,
         modifier = Modifier
             .clip(RoundedCornerShape(50))
@@ -120,7 +120,7 @@ fun CycleAwarenessCard(
     onTurnOff: (() -> Unit)? = null,
 ) {
     val hue = Palette.restColor
-    NoopCard(tint = hue) {
+    MovaCard(tint = hue) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
             // Header: overline + confidence pill.
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
@@ -128,7 +128,7 @@ fun CycleAwarenessCard(
                     Overline("Cycle awareness")
                     Text(
                         uiString(R.string.l10n_skin_temp_cards_screen_from_your_nightly_temperature_ff8cca1a),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -139,17 +139,17 @@ fun CycleAwarenessCard(
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     cyclePhaseTitle(result.phase),
-                    style = NoopType.title2,
+                    style = MovaType.title2,
                     color = Palette.textPrimary,
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 Spacer(Modifier.weight(1f))
                 cycleDayText(result)?.let {
-                    Text(it, style = NoopType.bodyNumber, color = Palette.textSecondary)
+                    Text(it, style = MovaType.bodyNumber, color = Palette.textSecondary)
                 }
             }
 
-            Text(result.note, style = NoopType.subhead, color = Palette.textSecondary)
+            Text(result.note, style = MovaType.subhead, color = Palette.textSecondary)
 
             // Probabilistic next-period WINDOW, never a single date.
             result.nextPeriodWindow?.let { w ->
@@ -158,7 +158,7 @@ fun CycleAwarenessCard(
                     Text(
                         uiString(R.string.l10n_skin_temp_cards_screen_a_period_is_likely_between_prettyday_bc501b32, prettyDay(w.earliestDay)) +
                             "${prettyDay(w.latestDay)} (a window, not a fixed date).",
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textSecondary,
                     )
                 }
@@ -186,7 +186,7 @@ fun CycleAwarenessCard(
             HorizontalDivider(color = Palette.hairline)
 
             // Standing awareness-only legal line (verbatim from the engine) + privacy promise.
-            Text(CyclePhaseEngine.awarenessLine, style = NoopType.footnote, color = Palette.textTertiary)
+            Text(CyclePhaseEngine.awarenessLine, style = MovaType.footnote, color = Palette.textTertiary)
             PrivacyNote()
         }
     }
@@ -198,17 +198,17 @@ fun CycleAwarenessCard(
  */
 @Composable
 fun CycleAwarenessOptInCard(onEnable: () -> Unit) {
-    NoopCard(tint = Palette.restColor) {
+    MovaCard(tint = Palette.restColor) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Filled.Thermostat, contentDescription = null, tint = Palette.restColor, modifier = Modifier.size(18.dp))
-                Text(uiString(R.string.l10n_skin_temp_cards_screen_cycle_awareness_ffb94783), style = NoopType.headline, color = Palette.textPrimary)
+                Text(uiString(R.string.l10n_skin_temp_cards_screen_cycle_awareness_ffb94783), style = MovaType.headline, color = Palette.textPrimary)
             }
             Text(
-                uiString(R.string.l10n_skin_temp_cards_screen_noop_can_read_a_coarse_menstrual_c79e4b85) +
+                uiString(R.string.l10n_skin_temp_cards_screen_mova_can_read_a_coarse_menstrual_c79e4b85) +
                     " entirely on your device. It is awareness only: not contraception, not a fertility " +
                     "predictor, not a medical service.",
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
             PrivacyNote()
@@ -230,25 +230,25 @@ fun BodyClockCard(
     onOpenPlanner: (() -> Unit)? = null,
 ) {
     val hue = Palette.restColor
-    NoopCard(tint = hue) {
+    MovaCard(tint = hue) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Column(modifier = Modifier.weight(1f)) {
                     Overline("Body clock")
-                    Text(uiString(R.string.l10n_skin_temp_cards_screen_light_sleep_timing_only_df2a1552), style = NoopType.footnote, color = Palette.textTertiary)
+                    Text(uiString(R.string.l10n_skin_temp_cards_screen_light_sleep_timing_only_df2a1552), style = MovaType.footnote, color = Palette.textTertiary)
                 }
                 StatePill(bodyClockConfidenceLabel(estimate.confidence), tone = bodyClockConfidenceTone(estimate.confidence))
             }
 
-            Text(bodyClockOffsetTitle(estimate), style = NoopType.title2, color = Palette.textPrimary)
+            Text(bodyClockOffsetTitle(estimate), style = MovaType.title2, color = Palette.textPrimary)
 
-            Text(estimate.note, style = NoopType.subhead, color = Palette.textSecondary)
+            Text(estimate.note, style = MovaType.subhead, color = Palette.textSecondary)
 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(Icons.Filled.NightsStay, contentDescription = null, tint = hue, modifier = Modifier.size(14.dp))
                 Text(
                     uiString(R.string.l10n_skin_temp_cards_screen_estimated_body_clock_low_around_clockstring_fb0f0790, clockString(estimate.tempMinHour)),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -262,10 +262,10 @@ fun BodyClockCard(
                         uiString(R.string.l10n_skin_temp_cards_screen_day_1_bright_light_clockstring_firstday_43b5fe87, clockString(firstDay.brightLightStartHour)) +
                             "${clockString(firstDay.brightLightEndHour)}, lights-out around " +
                             "${clockString(firstDay.targetSleepHour)}.",
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textSecondary,
                     )
-                    Text(plan.note, style = NoopType.footnote, color = Palette.textTertiary)
+                    Text(plan.note, style = MovaType.footnote, color = Palette.textTertiary)
                 }
             }
 
@@ -295,7 +295,7 @@ fun HeadsUpCard(
     distance: IllnessDistance.Result? = null,
 ) {
     val hue = headsUpHue(result.level)
-    NoopCard(padding = 14.dp, tint = hue) {
+    MovaCard(padding = 14.dp, tint = hue) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
@@ -308,8 +308,8 @@ fun HeadsUpCard(
                     Icon(headsUpGlyph(result.level), contentDescription = null, tint = hue, modifier = Modifier.size(15.dp))
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(headsUpTitle(result.level), style = NoopType.headline, color = Palette.textPrimary)
-                    Text(result.copy, style = NoopType.subhead, color = Palette.textSecondary)
+                    Text(headsUpTitle(result.level), style = MovaType.headline, color = Palette.textPrimary)
+                    Text(result.copy, style = MovaType.subhead, color = Palette.textSecondary)
                 }
             }
 
@@ -324,7 +324,7 @@ fun HeadsUpCard(
             // Optional confidence read from the parallel Mahalanobis distance, only when the level is
             // raised. Subtle by design: it augments, never gates (the engine already decided to raise).
             headsUpConfidenceLine(result.level, distance)?.let { line ->
-                Text(line, style = NoopType.caption, color = Palette.textTertiary)
+                Text(line, style = MovaType.caption, color = Palette.textTertiary)
             }
         }
     }

@@ -1,9 +1,9 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import com.noop.R
+import com.mova.R
 
 // MARK: - Reorderable Sleep sections (#sleep-layout)
 //
@@ -37,7 +37,7 @@ enum class SleepSection(val raw: String, val title: String) {
      *  Night-detail grid tiles) — previously pinned below the arrange region, now first-class arrangeable
      *  Sleep sections. iOS deliberately renders these metrics only as Night-detail grid tiles (tap-through),
      *  so these two rawValues are Android-only — the macOS `SleepSection` stops at `asleepDuration`. Safe to
-     *  diverge here: `sleep.sectionOrder` is not in the .noopbak whitelist, so a cross-OS restore never
+     *  diverge here: `sleep.sectionOrder` is not in the .movabak whitelist, so a cross-OS restore never
      *  reads them. (Consistency's underlying score also differs across platforms — a separate parity item.) */
     HOURS_VS_NEEDED("hoursVsNeeded", "Hours vs Needed"),
     CONSISTENCY("consistency", "Consistency");
@@ -87,20 +87,20 @@ object SleepLayoutPrefs {
 
     /** Every known card in display order (saved order first, then any newly-added card at its default position). */
     fun order(context: Context): List<SleepSection> =
-        decodeOrder(NoopPrefs.of(context).getString(KEY_ORDER, null))
+        decodeOrder(MovaPrefs.of(context).getString(KEY_ORDER, null))
 
     /** Persist the card order. */
     fun setOrder(context: Context, sections: List<SleepSection>) {
-        NoopPrefs.of(context).edit().putString(KEY_ORDER, encode(sections)).apply()
+        MovaPrefs.of(context).edit().putString(KEY_ORDER, encode(sections)).apply()
     }
 
     /** The explicitly hidden cards in their editor order. Empty/unset means every card is visible. */
     fun hidden(context: Context): List<SleepSection> =
-        decodeHidden(NoopPrefs.of(context).getString(KEY_HIDDEN, null))
+        decodeHidden(MovaPrefs.of(context).getString(KEY_HIDDEN, null))
 
     /** Persist the explicit reversible hidden list. */
     fun setHidden(context: Context, sections: List<SleepSection>) {
-        NoopPrefs.of(context).edit().putString(KEY_HIDDEN, encodeHidden(sections)).apply()
+        MovaPrefs.of(context).edit().putString(KEY_HIDDEN, encodeHidden(sections)).apply()
     }
 
     /** Encode an ordered list of cards into the stored comma-joined string. */

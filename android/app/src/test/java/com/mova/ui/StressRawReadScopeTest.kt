@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import java.io.File
 import org.junit.Assert.assertFalse
@@ -10,7 +10,7 @@ class StressRawReadScopeTest {
         var dir: File? = File(System.getProperty("user.dir"))
         repeat(5) {
             val current = dir ?: return@repeat
-            val candidate = File(current, "app/src/main/java/com/noop/ui/StressScreen.kt")
+            val candidate = File(current, "app/src/main/java/com/mova/ui/StressScreen.kt")
             if (candidate.isFile) return candidate.readText()
             dir = current.parentFile
         }

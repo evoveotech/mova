@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 /**
  * On-wire enums for the WHOOP protocol. Each constant carries its raw (on-wire) Int value and
@@ -217,7 +217,7 @@ enum class CommandNumber(val rawValue: Int) {
     STOP_RAW_DATA(82),
     // WHOOP 5/MG realtime 6-axis IMU. The production WHOOP app sends revision 1 plus an enabled
     // byte while a Strength Builder workout is active (hardware-captured on a normal WHOOP 5).
-    // NOOP exposes this only through the explicitly user-started Ground Truth collector.
+    // MOVA exposes this only through the explicitly user-started Ground Truth collector.
     TOGGLE_IMU_MODE(106),
     // GET_EXTENDED_BATTERY_INFO (98) — read-only extended battery read (mV etc.). The NUMBER is disputed
     // (#592): an independent APK decompile reads this family 11 lower (87), while whoomp's table says 98 —
@@ -233,10 +233,10 @@ enum class CommandNumber(val rawValue: Int) {
     // user-triggered, Test-Centre-gated probeBodyLocationAndStatus(). Decoded to a diagnostic report only.
     GET_BODY_LOCATION_AND_STATUS(84),
     // START_FF_KEY_EXCHANGE (117 / 0x75) — READ-ONLY: ask the strap how many feature flags its firmware
-    // knows. The READ half of the flag surface NOOP has only ever written (SET_CONFIG/120): the protocol's
+    // knows. The READ half of the flag surface MOVA has only ever written (SET_CONFIG/120): the protocol's
     // own CommandNumber table names 117/118 alongside 119/120, and only the SET pair was implemented.
     // Driven ONLY by probeFeatureFlags() (user-initiated, Test Centre → Connection gated); parsing lives in
-    // the pure com.noop.protocol.FeatureFlagProbe. Mirrors Swift WhoopCommand.startFeatureFlagKeyExchange.
+    // the pure com.mova.protocol.FeatureFlagProbe. Mirrors Swift WhoopCommand.startFeatureFlagKeyExchange.
     // (#761, and #103 which it exists to answer.)
     START_FF_KEY_EXCHANGE(117),
     // SEND_NEXT_FF (118 / 0x76) — READ-ONLY: advance the strap's own key cursor and report one flag NAME.
@@ -249,7 +249,7 @@ enum class CommandNumber(val rawValue: Int) {
     // byte). The read half of the DEVICE-CONFIG namespace SET_DEVICE_CONFIG/119 writes, which the #761
     // enumerate pair (117/118, feature flags only) never reached. MAY NOT BE IMPLEMENTED in firmware —
     // establishing that is the point. Driven ONLY by probeDeviceConfigValues() (user-initiated, Test
-    // Centre → Connection gated); parsing lives in the pure com.noop.protocol.DeviceConfigReadProbe.
+    // Centre → Connection gated); parsing lives in the pure com.mova.protocol.DeviceConfigReadProbe.
     // Mirrors Swift WhoopCommand.getDeviceConfigValue. (#103, follow-up to #761.)
     GET_DEVICE_CONFIG_VALUE(121),
     // GET_FF_VALUE (128 / 0x80) — READ-ONLY: ask for ONE feature-flag value by key name, same body shape
@@ -271,7 +271,7 @@ enum class CommandNumber(val rawValue: Int) {
     // of them constructible. Android has no ECG app layer and sends none of them, so growing the
     // SENDER enum to buy a label would widen what the command sender can express for nothing. Apple's
     // `WhoopCommand` carries them because Apple actually drives the gated probe. See
-    // `com.noop.protocol.Whoop5Ecg` for the decoder and `Whoop5EcgProbe` for the verdict rules.
+    // `com.mova.protocol.Whoop5Ecg` for the decoder and `Whoop5EcgProbe` for the verdict rules.
 
     companion object {
         private val byRaw = entries.associateBy { it.rawValue }
@@ -285,7 +285,7 @@ enum class CommandNumber(val rawValue: Int) {
  *
  * This is NOT a send surface and must never become one. [CommandNumber] above is the curated *sender*
  * enum and deliberately omits every destructive opcode; this map is the *reader's* dictionary, so it
- * names opcodes NOOP will never emit (FORCE_TRIM, the firmware-load family, ENTER_BLE_DFU) purely so an
+ * names opcodes MOVA will never emit (FORCE_TRIM, the firmware-load family, ENTER_BLE_DFU) purely so an
  * inbound COMMAND_RESPONSE echoing one is legible in a strap log.
  *
  * Nothing here widens what can be sent, but note where that guarantee actually comes from: the 4.0
@@ -392,14 +392,14 @@ object CommandNames {
 /**
  * Candidate reboot frames for the WHOOP 4.0 reboot probe (Test Centre → Connection, WHOOP 4.0 only).
  *
- * A real WHOOP 4.0 silently ignores NOOP's production reboot frame (opcode 29 REBOOT_STRAP, empty body
+ * A real WHOOP 4.0 silently ignores MOVA's production reboot frame (opcode 29 REBOOT_STRAP, empty body
  * — #235: no reboot, no disconnect, no COMMAND_RESPONSE), and the correct 4.0 frame is unknown. These
  * are the plausible NON-DESTRUCTIVE candidates — a restart / power-cycle only, never a data-wiping
  * opcode — tried one at a time on real hardware so the strap log tells which one works: `reboot: link
  * dropped …` = the strap acted; `reboot: no disconnect within 12s …` = ignored.
  *
  * The definitive fix is still an HCI capture of the official app rebooting a 4.0 (exactly how the alarm
- * frame was pinned — @ujix's capture, #535). This probe is the interim way to find the frame when a 4.0
+ * frame was pinned — the capture, #535). This probe is the interim way to find the frame when a 4.0
  * is in hand. Twin of Swift `RebootProbeVariant` (Commands.swift); the [logTag] strings are byte-identical
  * across platforms so a strap log reads the same either side.
  */
@@ -411,7 +411,7 @@ enum class RebootProbeVariant(
     /** Tag written to the strap log so each attempt is correlatable (byte-identical to Swift). */
     val logTag: String,
 ) {
-    // A — opcode 29 REBOOT_STRAP, empty body: NOOP's current production frame (ignored on 4.0).
+    // A — opcode 29 REBOOT_STRAP, empty body: MOVA's current production frame (ignored on 4.0).
     REBOOT_29_EMPTY(CommandNumber.REBOOT_STRAP, byteArrayOf(),
         "A · REBOOT_STRAP(29) empty", "A/reboot29-empty"),
     // B — opcode 32 POWER_CYCLE_STRAP, empty body: a harder restart, never tried.

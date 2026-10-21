@@ -1,7 +1,7 @@
-package com.noop.server.sync.controller;
+package com.mova.server.sync.controller;
 
-import com.noop.server.sync.dto.*;
-import com.noop.server.sync.service.SyncService;
+import com.mova.server.sync.dto.*;
+import com.mova.server.sync.service.SyncService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

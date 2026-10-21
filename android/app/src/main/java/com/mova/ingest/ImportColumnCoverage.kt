@@ -1,6 +1,6 @@
-package com.noop.ingest
+package com.mova.ingest
 
-import com.noop.data.DailyMetric
+import com.mova.data.DailyMetric
 
 /**
  * The metric columns the coverage line reports, in the order it reports them.

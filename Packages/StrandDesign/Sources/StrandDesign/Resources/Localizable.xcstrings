@@ -2443,42 +2443,42 @@
         }
       }
     },
-    "Adopted via NoopButtonStyle": {
+    "Adopted via MovaButtonStyle": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Über NoopButtonStyle übernommen"
+            "value": "Über MovaButtonStyle übernommen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adoptado a través de NoopButtonStyle"
+            "value": "Adoptado a través de MovaButtonStyle"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adopté par NoopButtonStyle"
+            "value": "Adopté par MovaButtonStyle"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adoptado via NoopButtonStyle"
+            "value": "Adoptado via MovaButtonStyle"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Przyjęte przez NoopButtonStyle"
+            "value": "Przyjęte przez MovaButtonStyle"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Применяется через NoopButtonStyle"
+            "value": "Применяется через MovaButtonStyle"
           }
         }
       }

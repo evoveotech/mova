@@ -1,11 +1,11 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
-import com.noop.analytics.ProfileWeightSync
-import com.noop.analytics.WeightReading
-import com.noop.data.AppleDaily
-import com.noop.data.WhoopRepository
-import com.noop.ingest.HealthConnectImporter
+import com.mova.analytics.ProfileWeightSync
+import com.mova.analytics.WeightReading
+import com.mova.data.AppleDaily
+import com.mova.data.WhoopRepository
+import com.mova.ingest.HealthConnectImporter
 
 /**
  * "Use weight from Health Connect": copies the newest Health Connect weight into the profile, so every

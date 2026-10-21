@@ -1,7 +1,7 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.DailyMetric
-import com.noop.data.StepSample
+import com.mova.data.DailyMetric
+import com.mova.data.StepSample
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -148,7 +148,7 @@ class LocalDayBucketingTest {
 
     @Test
     fun windowedDelete_keepsImportedAndOutOfRange() {
-        val computed = "my-whoop-noop"
+        val computed = "my-whoop-mova"
         val imported = "my-whoop"
         val rows = listOf(
             Row(computed, "2026-05-09"), // out of range (before)
@@ -174,7 +174,7 @@ class LocalDayBucketingTest {
     fun windowedDelete_doesNotWipeAllHistory() {
         // A BLE-only user with no import: only the recompute window is cleared; older computed days
         // (their cosmetic off-by-one UTC keys) are kept — there is no import fallback.
-        val computed = "my-whoop-noop"
+        val computed = "my-whoop-mova"
         val rows = (1..20).map { Row(computed, "2026-05-%02d".format(it)) }
         val after = applyDelete(rows, computed, "2026-05-10", "2026-05-20")
         assertEquals(9, after.size) // days 01..09 survive
@@ -184,7 +184,7 @@ class LocalDayBucketingTest {
     @Suppress("UNUSED_VARIABLE")
     private fun unusedDailyMetricShape() {
         // Compile-time anchor that the migration operates on DailyMetric rows.
-        val d = DailyMetric(deviceId = "my-whoop-noop", day = "2026-05-11")
-        assertEquals("my-whoop-noop", d.deviceId)
+        val d = DailyMetric(deviceId = "my-whoop-mova", day = "2026-05-11")
+        assertEquals("my-whoop-mova", d.deviceId)
     }
 }

@@ -1,6 +1,6 @@
-package com.noop.ingest
+package com.mova.ingest
 
-import com.noop.analytics.FitnessAgeEngine
+import com.mova.analytics.FitnessAgeEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

@@ -1,6 +1,6 @@
-package com.noop.protocol
+package com.mova.protocol
 
-import com.noop.data.PpgWaveformRow
+import com.mova.data.PpgWaveformRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -11,7 +11,7 @@ import org.junit.Test
  * Durable v26 optical-PPG waveform persistence (issue #156 follow-up, PR #415 Android twin). Until now
  * [extractHistoricalStreams] accumulated a v26 record's waveform ONLY to derive a per-second HR estimate
  * (`ppgHr`); the raw samples were discarded once that estimate was taken. This proves the raw waveform now
- * survives as its OWN stream ([com.noop.data.StreamBatch.ppgWaveform]), independently of whether the HR
+ * survives as its OWN stream ([com.mova.data.StreamBatch.ppgWaveform]), independently of whether the HR
  * estimator had enough context to run.
  *
  * The fixture is the SAME real captured v26 frame the Swift `Whoop5PpgWaveformTests` uses (a clean PPG
@@ -107,13 +107,13 @@ class Whoop5PpgWaveformStreamTest {
         assertEquals(null, streams.ppgWaveform.single().burstIndex)
     }
 
-    /** [com.noop.data.StreamBatch.isEmpty] must count a waveform-only decode as non-empty even when the
+    /** [com.mova.data.StreamBatch.isEmpty] must count a waveform-only decode as non-empty even when the
      *  derived `ppgHr` (produced FROM it) is empty, or the "chunk carried no records" diagnostic misfires. */
     @Test
     fun streamBatchIsEmptyConsidersPpgWaveform() {
-        val empty = com.noop.data.StreamBatch()
+        val empty = com.mova.data.StreamBatch()
         assertTrue(empty.isEmpty)
-        val waveformOnly = com.noop.data.StreamBatch(
+        val waveformOnly = com.mova.data.StreamBatch(
             ppgWaveform = listOf(PpgWaveformRow(ts = 1L, samples = listOf(1, 2, 3))),
         )
         assertFalse(waveformOnly.isEmpty)

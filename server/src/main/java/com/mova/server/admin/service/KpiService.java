@@ -1,4 +1,4 @@
-package com.noop.server.admin.service;
+package com.mova.server.admin.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

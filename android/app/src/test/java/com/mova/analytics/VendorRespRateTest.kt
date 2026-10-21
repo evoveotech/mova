@@ -1,9 +1,9 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.HrSample
-import com.noop.data.OuraRespScale
-import com.noop.data.RespSample
-import com.noop.data.RrInterval
+import com.mova.data.HrSample
+import com.mova.data.OuraRespScale
+import com.mova.data.RespSample
+import com.mova.data.RrInterval
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -15,7 +15,7 @@ import kotlin.math.abs
 
 /**
  * A strap that MEASURES its own respiratory rate (the Oura ring's 0x6A `breath`) supplies the night's
- * `respRateBpm` instead of NOOP's RSA-from-R-R estimate — and the personal baseline that value feeds is
+ * `respRateBpm` instead of MOVA's RSA-from-R-R estimate — and the personal baseline that value feeds is
  * scoped to the current device era, so a strap switch is not read as physiology. Swift twin:
  * `VendorRespRateTests`.
  */
@@ -193,7 +193,7 @@ class VendorRespRateTest {
     @Test
     fun aSingleBrandHistoryIsUnscoped() {
         val days = (1..30).map {
-            "2026-07-%02d".format(it) to if (it % 2 == 0) "my-whoop" else "my-whoop-noop"
+            "2026-07-%02d".format(it) to if (it % 2 == 0) "my-whoop" else "my-whoop-mova"
         }
         assertEquals(0.0, Baselines.deviceEraEpoch(days), 0.0)
     }

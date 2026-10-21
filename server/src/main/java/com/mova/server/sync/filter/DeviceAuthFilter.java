@@ -1,4 +1,4 @@
-package com.noop.server.sync.filter;
+package com.mova.server.sync.filter;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -21,8 +21,8 @@ import java.io.IOException;
 @Component
 public class DeviceAuthFilter extends OncePerRequestFilter {
 
-    public static final String DEVICE_ID_ATTR = "noop.device-id";
-    public static final String SOURCE_ID_ATTR = "noop.source-id";
+    public static final String DEVICE_ID_ATTR = "mova.device-id";
+    public static final String SOURCE_ID_ATTR = "mova.source-id";
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,

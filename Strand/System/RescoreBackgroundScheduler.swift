@@ -32,9 +32,9 @@ enum RescoreBackgroundScheduler {
     /// killed), or a trigger deferred one to a background task. Survives process death, which is the
     /// entire point — the process being killed is the event we are trying to observe, and it is not an
     /// event the killed process gets any chance to write down.
-    static let owedKey = "noop.rescoreOwed"
+    static let owedKey = "mova.rescoreOwed"
     /// Seconds the last COMPLETED pass took. Only ever written by a pass that reached the end.
-    static let lastPassSecondsKey = "noop.rescoreLastPassSeconds"
+    static let lastPassSecondsKey = "mova.rescoreLastPassSeconds"
 
     /// Identifies the MOST RECENT debt, so a pass can tell its own from someone else's (#1681).
     ///
@@ -42,7 +42,7 @@ enum RescoreBackgroundScheduler {
     /// marking a debt at the same moment could both read N and both write N+1 — losing an increment, and
     /// with it exactly the debt this is meant to protect. A fresh token is a single write: concurrent
     /// marks each produce a distinct one, the last wins, and it cannot equal any pass's captured token.
-    static let owedTokenKey = "noop.rescoreOwedToken"
+    static let owedTokenKey = "mova.rescoreOwedToken"
 
     static var isRescoreOwed: Bool { UserDefaults.standard.bool(forKey: owedKey) }
 
@@ -171,7 +171,7 @@ enum RescoreBackgroundScheduler {
     private static func withAssertion(log: @escaping (String) -> Void, work: () async -> Void) async {
         #if os(iOS)
         let assertion = BackgroundAssertion()
-        let taskID = UIApplication.shared.beginBackgroundTask(withName: "noop.rescore") {
+        let taskID = UIApplication.shared.beginBackgroundTask(withName: "mova.rescore") {
             // iOS invokes this on the main thread when it is about to reclaim the assertion. The pass
             // itself cannot be cancelled from here — its heavy loop runs in a detached task, which does
             // not inherit cancellation — so do not pretend to stop it. Record the fact and escalate:
@@ -196,7 +196,7 @@ enum RescoreBackgroundScheduler {
     // MARK: - iOS background-processing plumbing
 
     #if os(iOS)
-    static let taskIdentifier = (Bundle.main.bundleIdentifier ?? "com.noopapp.noop") + ".rescore"
+    static let taskIdentifier = (Bundle.main.bundleIdentifier ?? "com.evoveo.mova") + ".rescore"
 
     /// Register the handler. MUST be called from `StrandiOSApp.init()` before launch finishes, and the
     /// identifier MUST be listed in `BGTaskSchedulerPermittedIdentifiers`, or iOS never delivers the task.

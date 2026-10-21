@@ -1,8 +1,8 @@
-package com.noop.push
+package com.mova.push
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.noop.data.SecurePrefs
+import com.mova.data.SecurePrefs
 import java.security.MessageDigest
 import java.util.UUID
 

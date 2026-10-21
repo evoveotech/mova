@@ -1,11 +1,11 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * #2335: the HRV tile is blank and NOOP knows exactly why, so it has to say so.
+ * #2335: the HRV tile is blank and MOVA knows exactly why, so it has to say so.
  *
  * The #1118 caveat cannot: it decorates a value that IS shown, and the over-count verdict is the very
  * thing that makes `SleepStager.sessionAvgHRV` return null. The reported log carries that exact pair

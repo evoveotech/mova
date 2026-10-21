@@ -1,4 +1,4 @@
-package com.noop.server.security.crypto;
+package com.mova.server.security.crypto;
 
 /**
  * Key management abstraction for envelope encryption. The KEK (key-encryption
@@ -8,7 +8,7 @@ package com.noop.server.security.crypto;
  * <p>Implementations:
  * <ul>
  *   <li>{@link EnvKeyManagementService} — dev/self-hosted: the KEK is a master key
- *       supplied via the {@code noop.encryption.master-key} environment variable.</li>
+ *       supplied via the {@code mova.encryption.master-key} environment variable.</li>
  *   <li>Production: an AWS KMS / GCP KMS / HashiCorp Vault implementation that
  *       performs the wrap/unwrap inside the KMS (the master key never reaches the
  *       application memory in plaintext).</li>

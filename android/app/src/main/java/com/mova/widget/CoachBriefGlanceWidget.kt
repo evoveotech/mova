@@ -1,4 +1,4 @@
-package com.noop.widget
+package com.mova.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -26,15 +26,15 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import com.noop.R
-import com.noop.ui.MainActivity
+import com.mova.R
+import com.mova.ui.MainActivity
 import java.text.DateFormat
 import java.util.Date
 
 /**
  * K10: Home-screen widget showing the stored Coach morning brief (Android twin of the iOS
- * `CoachBriefWidget`). Renders purely from the `noop_widget` SharedPreferences — no network,
- * no DB. The brief is generated on a schedule by [com.noop.ui.CoachBriefScheduler] (K5) and
+ * `CoachBriefWidget`). Renders purely from the `mova_widget` SharedPreferences — no network,
+ * no DB. The brief is generated on a schedule by [com.mova.ui.CoachBriefScheduler] (K5) and
  * mirrored into the widget's prefs via `publishToWidget`. Tap → opens the app.
  *
  * Design contract (PRD-K10 + D8): the widget reads STORED brief text, NEVER calls the network.
@@ -43,7 +43,7 @@ import java.util.Date
 class CoachBriefGlanceWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val prefs = context.getSharedPreferences("noop_widget", Context.MODE_PRIVATE)
+        val prefs = context.getSharedPreferences("mova_widget", Context.MODE_PRIVATE)
         val briefText = prefs.getString("coachBriefText", null)
         val briefDateMs = prefs.getLong("coachBriefDateMs", 0L)
         val dark = WidgetTheme.isDark(context)

@@ -1,4 +1,4 @@
-package com.noop.push
+package com.mova.push
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

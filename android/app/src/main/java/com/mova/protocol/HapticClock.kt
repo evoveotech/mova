@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 /**
  * Haptic Clock (#460): turn a wall-clock time into a deterministic list of wrist buzzes so a user can
@@ -6,7 +6,7 @@ package com.noop.protocol
  * counts units, in the order hour-tens, hour-units, minute-tens, minute-units.
  *
  * This is a PURE, platform-agnostic encoder: time-in, pulse-list-out, no I/O and no BLE. The trigger
- * ([com.noop.ble.WhoopBleClient.buzzTimeNow]) walks the list and fires each pulse through the EXISTING
+ * ([com.mova.ble.WhoopBleClient.buzzTimeNow]) walks the list and fires each pulse through the EXISTING
  * maverick notification buzz; only the *schedule* of buzzes is new, the buzz itself is the
  * hardware-confirmed one. Kotlin twin of the Apple `HapticClock.swift`; the two pulse lists are pinned
  * identical by matching unit tests on both platforms (e.g. 3:25 → the same list).

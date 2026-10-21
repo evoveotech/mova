@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -7,7 +7,7 @@ import org.junit.Test
 
 /**
  * MoodStore contract tests — the cross-platform Mind-lane storage contract:
- * source id "noop-mood", key "mood", value 1.0–5.0, ONE row per local day,
+ * source id "mova-mood", key "mood", value 1.0–5.0, ONE row per local day,
  * overwrite on edit. Runs against an in-memory stand-in for the metricSeries
  * table that reproduces its PK-(deviceId, day, key) @Upsert semantics exactly,
  * so no Room/Robolectric is needed.
@@ -45,7 +45,7 @@ class MoodStoreTest {
 
         assertEquals(1, fake.rows.size)
         val row = fake.rows.values.single()
-        assertEquals("noop-mood", row.deviceId)
+        assertEquals("mova-mood", row.deviceId)
         assertEquals("mood", row.key)
         assertEquals("2026-06-12", row.day)
         assertEquals(4.0, row.value, 0.0)

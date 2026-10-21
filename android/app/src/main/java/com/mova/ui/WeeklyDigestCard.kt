@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -32,13 +32,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.analytics.BalanceRead
-import com.noop.analytics.RestScorer
-import com.noop.analytics.WeeklyDigest
-import com.noop.analytics.WeeklyDigestEngine
-import com.noop.analytics.WeeklyMetric
-import com.noop.analytics.WeeklyMetricSummary
-import com.noop.data.DailyMetric
+import com.mova.analytics.BalanceRead
+import com.mova.analytics.RestScorer
+import com.mova.analytics.WeeklyDigest
+import com.mova.analytics.WeeklyDigestEngine
+import com.mova.analytics.WeeklyMetric
+import com.mova.analytics.WeeklyMetricSummary
+import com.mova.data.DailyMetric
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -114,7 +114,7 @@ fun WeeklyDigestCard(vm: AppViewModel, modifier: Modifier = Modifier) {
     val factor = effortDisplayFactor(UnitPrefs.effortScale(LocalContext.current))
     val digest = buildWeeklyDigest(days, effortDisplayFactor = factor)
     if (digest.isEmpty) return
-    NoopCard(modifier = modifier) {
+    MovaCard(modifier = modifier) {
         WeeklyDigestContent(digest = digest, compact = true)
     }
 }
@@ -135,7 +135,7 @@ fun WeeklyDigestScreen(vm: AppViewModel) {
                     "day or two of data, your week-in-review appears here.",
             )
         } else {
-            NoopCard { WeeklyDigestContent(digest = digest, compact = false) }
+            MovaCard { WeeklyDigestContent(digest = digest, compact = false) }
         }
     }
 }
@@ -168,11 +168,11 @@ fun WeeklyDigestContent(digest: WeeklyDigest, compact: Boolean = false) {
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Overline("Week in review")
-                Text(weekRangeLabel(digest), style = NoopType.title2, color = Palette.textPrimary)
+                Text(weekRangeLabel(digest), style = MovaType.title2, color = Palette.textPrimary)
             }
             Text(
                 uiString(R.string.l10n_weekly_digest_card_digest_dayswithdata_7_days_182e6a18, digest.daysWithData),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textSecondary,
                 modifier = Modifier.semantics {
                     contentDescription = uiString(R.string.l10n_weekly_digest_card_digest_dayswithdata_of_7_days_had_8068f0ee, digest.daysWithData)
@@ -202,14 +202,14 @@ fun WeeklyDigestContent(digest: WeeklyDigest, compact: Boolean = false) {
                 digest.sleepConsistencySD?.let { sd ->
                     Text(
                         uiString(R.string.l10n_weekly_digest_card_sleep_steadiness_rest_varied_fmt1_sd_44997f21, fmt1(sd)),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
-                Text(digest.balance.sentence, style = NoopType.footnote, color = Palette.textTertiary)
+                Text(digest.balance.sentence, style = MovaType.footnote, color = Palette.textTertiary)
                 Text(
                     uiString(R.string.l10n_weekly_digest_card_informational_only_not_medical_advice_593feb77),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -230,7 +230,7 @@ private fun FocalRow(line: String) {
             tint = Palette.accent,
             modifier = Modifier.size(16.dp),
         )
-        Text(line, style = NoopType.subhead, color = Palette.textPrimary)
+        Text(line, style = MovaType.subhead, color = Palette.textPrimary)
     }
 }
 
@@ -245,13 +245,13 @@ private fun MetricRow(s: WeeklyMetricSummary, effortScale: EffortScale) {
     ) {
         Text(
             s.metric.label,
-            style = NoopType.subhead,
+            style = MovaType.subhead,
             color = Palette.textSecondary,
             modifier = Modifier.width(92.dp),
         )
         Text(
             meanText(s, effortScale),
-            style = NoopType.bodyNumber,
+            style = MovaType.bodyNumber,
             color = Palette.textPrimary,
             // 84 (was 64) so the Effort scale read-out ("21.6 / 100") fits on one line.
             modifier = Modifier.width(84.dp),
@@ -278,7 +278,7 @@ private fun DeltaChip(s: WeeklyMetricSummary) {
             .clearAndSetSemantics { },
     ) {
         Icon(arrow, contentDescription = null, tint = tone, modifier = Modifier.size(10.dp))
-        Text(deltaText(s), style = NoopType.captionNumber, color = tone)
+        Text(deltaText(s), style = MovaType.captionNumber, color = tone)
     }
 }
 

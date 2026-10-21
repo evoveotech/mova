@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -40,11 +40,11 @@ class RawTimelineUnionTest {
     @Test
     fun motionSourcesPreferSessionOwnerThenActiveAndCanonicalComputed() {
         assertEquals(
-            listOf("whoop-old-noop", "whoop-new-noop", "my-whoop-noop"),
-            WhoopRepository.motionSourceIdsFor("whoop-new", "whoop-old-noop"),
+            listOf("whoop-old-mova", "whoop-new-mova", "my-whoop-mova"),
+            WhoopRepository.motionSourceIdsFor("whoop-new", "whoop-old-mova"),
         )
         assertEquals(
-            listOf("my-whoop-noop"),
+            listOf("my-whoop-mova"),
             WhoopRepository.motionSourceIdsFor("my-whoop", "my-whoop"),
         )
     }

@@ -1,8 +1,8 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.HrSample
-import com.noop.data.SkinTempSample
-import com.noop.protocol.DeviceFamily
+import com.mova.data.HrSample
+import com.mova.data.SkinTempSample
+import com.mova.protocol.DeviceFamily
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull

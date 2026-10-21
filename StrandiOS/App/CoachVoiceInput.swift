@@ -167,7 +167,7 @@ final class CoachVoiceInput: ObservableObject {
 
         let request = SFSpeechAudioBufferRecognitionRequest()
         // K4 hard constraint: on-device ONLY. If the locale doesn't support it, voice is disabled
-        // upstream — but we set the flag defensively here too so a regression can't slip audio out.
+        // earlier — but we set the flag defensively here too so a regression can't slip audio out.
         request.requiresOnDeviceRecognition = true
         request.shouldReportPartialResults = true
         self.recognitionRequest = request

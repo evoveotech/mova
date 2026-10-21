@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.SharedPreferences
 import org.junit.Assert.assertEquals
@@ -27,9 +27,9 @@ class SettingsDisclosurePrefsTest {
 
     @Test
     fun keyMatchesIosAppStorageKey() {
-        // iOS uses @AppStorage("settingsAdvancedOpen"); Android namespaces it under noop. so a .noopbak
+        // iOS uses @AppStorage("settingsAdvancedOpen"); Android namespaces it under mova. so a .movabak
         // restore carries the choice. The suffix must stay in lockstep with the Swift key.
-        assertEquals("noop.settingsAdvancedOpen", SettingsDisclosurePrefs.KEY)
+        assertEquals("mova.settingsAdvancedOpen", SettingsDisclosurePrefs.KEY)
     }
 
     @Test

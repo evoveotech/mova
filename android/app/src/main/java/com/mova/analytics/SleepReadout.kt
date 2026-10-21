@@ -1,7 +1,7 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.GravitySample
-import com.noop.data.HrSample
+import com.mova.data.GravitySample
+import com.mova.data.HrSample
 
 // SleepReadout.kt - Kotlin twin of SleepReadout.swift. Pure values for the Sleep live-readout
 // panel. No state, no IO, no em-dashes.

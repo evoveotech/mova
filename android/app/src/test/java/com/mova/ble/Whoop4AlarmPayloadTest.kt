@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -8,7 +8,7 @@ import org.junit.Test
  * Pins the WHOOP 4.0 SET_ALARM_TIME (cmd 66) payload byte-for-byte ([whoop4AlarmPayload]).
  *
  * The earlier 7-byte form (`[0x01] + u32 LE epoch + [0x00, 0x00]`) made the strap ACK and log "armed"
- * but never buzz (#428). @ujix's btsnoop capture of the official WHOOP app on a real 4.0 (#535) showed
+ * but never buzz (#428). the btsmova capture of the official WHOOP app on a real 4.0 (#535) showed
  * the official app always sends 9 bytes — the missing trailing `[0x00, 0x00]` is a haptic-mode field.
  * We now send the same 9 bytes; these tests pin that layout so it can't silently regress.
  *
@@ -51,7 +51,7 @@ class Whoop4AlarmPayloadTest {
     }
 
     /**
-     * Whole-frame check against the captured epoch from @ujix's btsnoop log (#535).
+     * Whole-frame check against the captured epoch from the btsmova log (#535).
      * 1781912880 = 0x6A35D530 → LE: 0x30, 0xD5, 0x35, 0x6A.
      */
     @Test

@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
@@ -19,13 +19,13 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelUuid
-import com.noop.data.HrRow
-import com.noop.data.InsertCounts
-import com.noop.data.RrRow
-import com.noop.data.StandardHrMapping
-import com.noop.data.StreamBatch
-import com.noop.polar.PolarModel
-import com.noop.protocol.StandardHrContact
+import com.mova.data.HrRow
+import com.mova.data.InsertCounts
+import com.mova.data.RrRow
+import com.mova.data.StandardHrMapping
+import com.mova.data.StreamBatch
+import com.mova.polar.PolarModel
+import com.mova.protocol.StandardHrContact
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -94,7 +94,7 @@ class StandardHrSource(
      *  Mirrors [FtmsSource.readingSink]. Default no-op keeps existing call sites compiling. */
     private val sensorSink: (SensorMetrics) -> Unit = {},
     /** #polar-debug: read live at connect. When true AND the connected strap identifies as Polar, the
-     *  model NOOP resolves it to (+ its PMD/HRV capability summary) is logged ONCE per connection. Gated by
+     *  model MOVA resolves it to (+ its PMD/HRV capability summary) is logged ONCE per connection. Gated by
      *  the Test Centre "Polar debug logging" toggle (only shown when a Polar strap is paired). Diagnostic-
      *  only — nothing gates behaviour on it. Default off keeps existing call sites / tests silent. */
     private val polarDebug: () -> Boolean = { false },
@@ -397,7 +397,7 @@ class StandardHrSource(
         }
     }
 
-    /** #polar-debug: when the toggle is on and the connected strap identifies as Polar, log the model NOOP
+    /** #polar-debug: when the toggle is on and the connected strap identifies as Polar, log the model MOVA
      *  resolves it to (+ PMD/HRV capability summary) ONCE per connection. Auto-detected from the advertised
      *  name via the pure [PolarModel] helper (same one the Test Centre uses on the paired record); a non-
      *  Polar strap returns null and logs nothing. Diagnostic-only. Twin of the iOS StandardHRSource hook. */

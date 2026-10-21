@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import android.content.Context
 import androidx.compose.foundation.Canvas
@@ -56,9 +56,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.data.DailyMetric
-import com.noop.data.MoodStore
-import com.noop.ingest.NutritionCsvImporter
+import com.mova.data.DailyMetric
+import com.mova.data.MoodStore
+import com.mova.ingest.NutritionCsvImporter
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -116,7 +116,7 @@ data class CompareMetric(
         "kg" -> UnitFormatter.massFromKilograms(v, system)
         "°C" -> if (key == "skin_temp") {
             // #622: absolute vs baseline-deviation share the same key — label Δ°C when deviation.
-            com.noop.analytics.SkinTempDisplay.format(
+            com.mova.analytics.SkinTempDisplay.format(
                 v,
                 fahrenheit = temperature == TemperatureUnit.FAHRENHEIT,
                 decimals = decimals,
@@ -178,7 +178,7 @@ private object CompareCatalog {
         CompareMetric("strain", "Effort", "Effort", "/100", "my-whoop", 1),
         CompareMetric("steps", "Steps", "Effort", "", "apple-health", 0),
         // On-device steps ESTIMATE for a WHOOP 4.0 (no real step count over BLE): the strap's daily
-        // motion volume scaled by a personal calibration, stored under the computed "-noop" source.
+        // motion volume scaled by a personal calibration, stored under the computed "-mova" source.
         // Distinct from the real "steps" above — labelled "(estimated)" so it never reads as measured.
         CompareMetric("steps_est", "Steps (estimated)", "Effort", "steps", "my-whoop", 0),
         CompareMetric("active_kcal", "Active Energy", "Effort", "kcal", "apple-health", 0),
@@ -265,16 +265,16 @@ private object ComparePrefs {
     private const val KEY_SELECTED = "compare.selectedMetrics"
 
     fun readRange(context: Context): CompareRange {
-        val raw = NoopPrefs.of(context).getString(KEY_RANGE, null) ?: return CompareRange.Year
+        val raw = MovaPrefs.of(context).getString(KEY_RANGE, null) ?: return CompareRange.Year
         return CompareRange.entries.firstOrNull { it.name == raw } ?: CompareRange.Year
     }
 
     fun writeRange(context: Context, range: CompareRange) {
-        NoopPrefs.of(context).edit().putString(KEY_RANGE, range.name).apply()
+        MovaPrefs.of(context).edit().putString(KEY_RANGE, range.name).apply()
     }
 
     fun readSelection(context: Context, minSelection: Int, maxSelection: Int): List<CompareMetric> {
-        val raw = NoopPrefs.of(context).getString(KEY_SELECTED, null)
+        val raw = MovaPrefs.of(context).getString(KEY_SELECTED, null)
         parseCompareSelection(raw, minSelection, maxSelection)?.let { return it }
 
         val picks = defaultCompareMetricKeys.mapNotNull { CompareCatalog.byKey(it) }
@@ -282,7 +282,7 @@ private object ComparePrefs {
     }
 
     fun writeSelection(context: Context, selected: List<CompareMetric>) {
-        NoopPrefs.of(context).edit()
+        MovaPrefs.of(context).edit()
             .putString(KEY_SELECTED, selected.joinToString(",") { it.id })
             .apply()
     }
@@ -397,8 +397,8 @@ fun CompareScreen(vm: AppViewModel) {
     // Liquid finish (pilot pattern): the time-of-day sky settles behind the top of the screen, gated on the
     // same day-cycle-background preference the liquid Today honours. Off = the flat dark canvas path.
     val context = LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
+    val showDayCycleBackground = remember { MovaPrefs.showDayCycleBackground(context) }
+    val skyBehindCards = remember { MovaPrefs.skyBehindCards(context) }
 
     val maxSelection = 4
     val minSelection = 2
@@ -489,7 +489,7 @@ fun CompareScreen(vm: AppViewModel) {
         item {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
             SectionHeader("Metrics", overline = "Overlay 2-4 signals")
-            NoopCard {
+            MovaCard {
                 Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
                     SegmentedPillControl(
                         items = CompareRange.entries.toList(),
@@ -528,7 +528,7 @@ fun CompareScreen(vm: AppViewModel) {
                     if (selected.size >= minSelection) {
                         Text(
                             rangeCaption,
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = if (anyWidened) Palette.statusWarning else Palette.textTertiary,
                         )
                     }
@@ -536,7 +536,7 @@ fun CompareScreen(vm: AppViewModel) {
                     if (selected.isEmpty()) {
                         Text(
                             uiString(R.string.l10n_compare_screen_nothing_selected_yet_60968db6),
-                            style = NoopType.subhead,
+                            style = MovaType.subhead,
                             color = Palette.textTertiary,
                         )
                     } else {
@@ -588,7 +588,7 @@ fun CompareScreen(vm: AppViewModel) {
 /**
  * Load the full history for [metric] (ascending by day). Mirrors macOS
  * repo.resolvedSeries(key, source) (PR#196): resolves across compatible sources freshest-wins —
- * imported WHOOP > NOOP-computed > declared-compatible Apple Health — and gap-fills from the
+ * imported WHOOP > MOVA-computed > declared-compatible Apple Health — and gap-fills from the
  * DailyMetric columns for the days the long-format metricSeries doesn't carry, so the screen shows
  * real on-device data even when only the daily cache (not the generic importer) has populated.
  */
@@ -646,7 +646,7 @@ private fun AddMetricMenu(
             )
             Text(
                 if (atMax) "Max 4" else "Add metric",
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = tint,
                 maxLines = 1,
             )
@@ -662,7 +662,7 @@ private fun AddMetricMenu(
                 if (metrics.isNotEmpty()) {
                     Text(
                         category.uppercase(),
-                        style = NoopType.overline,
+                        style = MovaType.overline,
                         color = Palette.textTertiary,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     )
@@ -688,13 +688,13 @@ private fun AddMetricMenu(
                                 Column {
                                     Text(
                                         metric.title,
-                                        style = NoopType.body,
+                                        style = MovaType.body,
                                         color = if (enabled) Palette.textPrimary else Palette.textTertiary,
                                     )
                                     metric.note?.let {
                                         Text(
                                             it,
-                                            style = NoopType.footnote,
+                                            style = MovaType.footnote,
                                             color = Palette.textTertiary,
                                         )
                                     }
@@ -765,7 +765,7 @@ private fun MetricChip(
         )
         Text(
             title,
-            style = NoopType.subhead,
+            style = MovaType.subhead,
             color = Palette.textPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -800,7 +800,7 @@ private fun OverlaySection(
         SectionHeader("Overlay", overline = range.phrase, trailing = "${series.size} series")
         // Anchor the overlay card to the brand-green chrome world; each line keeps its own categorical
         // series colour so the overlaid lines stay distinguishable against the wash.
-        NoopCard(tint = Palette.accent) {
+        MovaCard(tint = Palette.accent) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Overline("Normalized overlay")
                 Text(
@@ -809,7 +809,7 @@ private fun OverlaySection(
                     } else {
                         "Each line min-max normalized within ${range.phrase}"
                     },
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
 
@@ -822,9 +822,9 @@ private fun OverlaySection(
 
                 // Endpoint axis labels (low / high), mirroring the normalized macOS y-axis.
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    Text("low", style = NoopType.footnote, color = Palette.textTertiary)
+                    Text("low", style = MovaType.footnote, color = Palette.textTertiary)
                     Spacer(Modifier.weight(1f))
-                    Text("high", style = NoopType.footnote, color = Palette.textTertiary)
+                    Text("high", style = MovaType.footnote, color = Palette.textTertiary)
                 }
 
                 HorizontalDivider(color = Palette.hairline)
@@ -1130,7 +1130,7 @@ private fun CompareChartTooltip(
     ) {
         Text(
             prettyCompareDay(day),
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = Palette.textTertiary,
         )
         series.forEach { preparedSeries ->
@@ -1148,7 +1148,7 @@ private fun CompareChartTooltip(
                 )
                 Text(
                     source.metric.title,
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1158,7 +1158,7 @@ private fun CompareChartTooltip(
                     preparedSeries.pointsByDay[day]?.value?.let {
                         source.metric.format(it, unitSystem, tempUnit)
                     } ?: "\u2014",
-                    style = NoopType.captionNumber,
+                    style = MovaType.captionNumber,
                     color = Palette.textPrimary,
                     maxLines = 1,
                 )
@@ -1200,7 +1200,7 @@ private fun Legend(series: List<CompareSeries>) {
                 )
                 Text(
                     s.metric.title,
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1209,7 +1209,7 @@ private fun Legend(series: List<CompareSeries>) {
                 Text(
                     uiString(R.string.l10n_compare_screen_s_metric_format_s_realmin_unitsystem_0da2a1f2, s.metric.format(s.realMin, unitSystem, tempUnit)) +
                         s.metric.format(s.realMax, unitSystem, tempUnit),
-                    style = NoopType.captionNumber,
+                    style = MovaType.captionNumber,
                     color = Palette.textSecondary,
                 )
             }
@@ -1263,10 +1263,10 @@ private fun CorrelationSection(series: List<CompareSeries>, range: CompareRange)
         )
 
         if (pairs.isEmpty()) {
-            NoopCard {
+            MovaCard {
                 Text(
                     uiString(R.string.l10n_compare_screen_not_enough_overlapping_days_between_these_44563110, range.phrase),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textTertiary,
                 )
             }
@@ -1281,7 +1281,7 @@ private fun PairCard(p: PairResult) {
     val tint = correlationColor(p.r)
     // Frosted card washed by the relationship's own colour (green positive / rose negative), with a
     // TrendChip surfacing the signed direction at a glance — Today's delta idiom, applied to r.
-    NoopCard(tint = tint) {
+    MovaCard(tint = tint) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -1293,7 +1293,7 @@ private fun PairCard(p: PairResult) {
                 }
                 Text(
                     uiString(R.string.l10n_compare_screen_p_a_metric_title_p_b_06c36e56, p.a.metric.title, p.b.metric.title),
-                    style = NoopType.headline,
+                    style = MovaType.headline,
                     color = Palette.textPrimary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -1316,19 +1316,19 @@ private fun PairCard(p: PairResult) {
                     CountUpText(
                         value = p.r,
                         format = { signedR(it) },
-                        style = NoopType.number(12f, weight = FontWeight.Bold),
+                        style = MovaType.number(12f, weight = FontWeight.Bold),
                         color = Color.White,
                         modifier = Modifier.clearAndSetSemantics {},
                     )
                 }
             }
 
-            Text(insightSentence(p), style = NoopType.subhead, color = Palette.textSecondary)
+            Text(insightSentence(p), style = MovaType.subhead, color = Palette.textSecondary)
 
             Text(
                 uiString(R.string.l10n_compare_screen_p_n_overlapping_days_strengthword_p_8a8f56c7, p.n, strengthWord(p.r), directionWord(p.r))
                     .replace("  ", " "),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
         }
@@ -1380,10 +1380,10 @@ private fun correlationColor(r: Double): Color {
 
 @Composable
 private fun EmptyNote(text: String) {
-    NoopCard {
+    MovaCard {
         Text(
             text,
-            style = NoopType.subhead,
+            style = MovaType.subhead,
             color = Palette.textTertiary,
             modifier = Modifier.fillMaxWidth(),
         )

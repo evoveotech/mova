@@ -1,7 +1,7 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.JournalEntry
-import com.noop.protocol.HrSample
+import com.mova.data.JournalEntry
+import com.mova.protocol.HrSample
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 

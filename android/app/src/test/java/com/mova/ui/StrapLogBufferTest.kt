@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -104,8 +104,8 @@ class StrapLogBufferTest {
     fun scheduledFilenamesUseStampAndCorrectExtensions() {
         val now = 1_700_000_000_000L
         val stamp = LogExport.exportStamp(now)
-        assertEquals("noop-straplog-$stamp.txt", LogExport.strapLogFilename(now))
-        assertEquals("noop-straplog-$stamp.bin", LogExport.rawCaptureFilename(now))
+        assertEquals("mova-straplog-$stamp.txt", LogExport.strapLogFilename(now))
+        assertEquals("mova-straplog-$stamp.bin", LogExport.rawCaptureFilename(now))
     }
 
     @Test

@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import android.bluetooth.BluetoothDevice
 import org.junit.Assert.assertEquals
@@ -9,7 +9,7 @@ import org.junit.Test
  * Pins [WhoopBleClient.preferredPhyMask] / [WhoopBleClient.phyLabel] — the pure LE 2M PHY decision (#533),
  * unit-testable without a BLE stack (the [ConnectionPriorityTest] idiom).
  *
- * NOOP has never called `setPreferredPhy`, so every historical offload has run on the 1M PHY. LE 2M doubles
+ * MOVA has never called `setPreferredPhy`, so every historical offload has run on the 1M PHY. LE 2M doubles
  * the symbol rate: the same bytes spend HALF the air-time, which should cost LESS radio energy per byte —
  * the opposite of the connection-interval lever, which buys speed with extra wakeups.
  */

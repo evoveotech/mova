@@ -1,4 +1,4 @@
-package com.noop.push
+package com.mova.push
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -124,7 +124,7 @@ class PushHttpTransport(
     }
 
     companion object {
-        const val ACCEPT_VERSION_HEADER = "NOOP-Push-Accept-Version"
+        const val ACCEPT_VERSION_HEADER = "MOVA-Push-Accept-Version"
         private val NDJSON = "application/x-ndjson; charset=utf-8".toMediaType()
         internal fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
             .followRedirects(false)

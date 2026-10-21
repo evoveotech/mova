@@ -1,8 +1,8 @@
-package com.noop.push
+package com.mova.push
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.noop.data.SecurePrefs
+import com.mova.data.SecurePrefs
 import java.security.MessageDigest
 
 /** Encrypted durable progress plus remembered device scopes; never endpoint URLs or bearer tokens. */

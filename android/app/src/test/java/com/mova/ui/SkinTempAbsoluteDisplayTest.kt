@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.VitalBands
+import com.mova.analytics.VitalBands
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertEquals
@@ -13,7 +13,7 @@ import org.junit.Test
  * A deviation with no anchor cannot be read — the reporter's flu night was "+0.94 Δ°F", which looks
  * like nothing, against 96.4 °F on a 94.4 °F mean. Both numbers are needed and neither is sufficient.
  *
- * `vitalsFor` resolves strings through `NoopApplication` and cannot run in a JVM test at all, so the
+ * `vitalsFor` resolves strings through `MovaApplication` and cannot run in a JVM test at all, so the
  * BRANCH and the FORMATTING are asserted through their pure seams — the arrangement
  * `Spo2MissingCaptionTest` already uses for the same reason. Twin of Swift `SkinTempAbsoluteDisplayTests`.
  */

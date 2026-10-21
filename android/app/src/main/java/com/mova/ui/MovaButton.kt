@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -36,9 +36,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 
-// MARK: - NoopButton — the unified button system (Design Reset, 2026-06-22)
+// MARK: - MovaButton — the unified button system (Design Reset, 2026-06-22)
 //
-// Compose port of StrandDesign/NoopButton.swift. One button, four kinds, no glow. Beauty comes
+// Compose port of StrandDesign/MovaButton.swift. One button, four kinds, no glow. Beauty comes
 // from a crisp filled accent, honest surface fills, restrained spacing and a subtle press —
 // never neon, bloom or a halo. Labels are sentence-case (never ALL CAPS), single line, with the
 // optional leading icon as one unit, and degrade gracefully under Reduce Motion (the press scale
@@ -51,7 +51,7 @@ import androidx.compose.foundation.clickable
 // the iOS values exactly. Label-on-fill is crisp white (iOS `goldDeepText` is #FFFFFF post-reset).
 
 /** The four button roles. Colour + emphasis differ; geometry is identical across all four. */
-enum class NoopButtonKind {
+enum class MovaButtonKind {
     /** Filled accent (blue), white label — the one primary action on a screen. */
     Primary,
     /** Raised-surface fill, primary-text label, hairline edge — secondary actions. */
@@ -64,7 +64,7 @@ enum class NoopButtonKind {
 
 // MARK: - Shared geometry (single source of truth for button shape)
 
-private object NoopButtonMetrics {
+private object MovaButtonMetrics {
     /** Standard control height (48). */
     val height = 48.dp
     /** Corner radius (14) — softer than a card, not a pill. */
@@ -86,44 +86,44 @@ private object NoopButtonMetrics {
 // MARK: - Design-reset accent (WHOOP blue) — pinned to the iOS values, never gold
 
 /** The reset accent blue (iOS `StrandPalette.accent`: #234F9E light / #60A0E0 dark). */
-private val noopAccentBlue: Color
+private val movaAccentBlue: Color
     @Composable get() = if (Palette.isLight) Color(0xFF234F9E) else Color(0xFF60A0E0)
 
 /** Crisp white label/icon on accent + critical fills (iOS `goldDeepText` = #FFFFFF post-reset). */
-private val noopOnFill: Color = Color(0xFFFFFFFF)
+private val movaOnFill: Color = Color(0xFFFFFFFF)
 
-/** Resolves a [NoopButtonKind] to its concrete fill / label / border tokens. */
-private data class NoopButtonAppearance(
+/** Resolves a [MovaButtonKind] to its concrete fill / label / border tokens. */
+private data class MovaButtonAppearance(
     val fill: Color?,     // null = no fill (tertiary)
     val label: Color,
     val border: Color?,   // null = no hairline edge
 )
 
 @Composable
-private fun appearanceFor(kind: NoopButtonKind): NoopButtonAppearance = when (kind) {
-    NoopButtonKind.Primary -> NoopButtonAppearance(
-        fill = noopAccentBlue, label = noopOnFill, border = null,
+private fun appearanceFor(kind: MovaButtonKind): MovaButtonAppearance = when (kind) {
+    MovaButtonKind.Primary -> MovaButtonAppearance(
+        fill = movaAccentBlue, label = movaOnFill, border = null,
     )
-    NoopButtonKind.Secondary -> NoopButtonAppearance(
+    MovaButtonKind.Secondary -> MovaButtonAppearance(
         fill = Palette.surfaceRaised, label = Palette.textPrimary, border = Palette.hairline,
     )
-    NoopButtonKind.Tertiary -> NoopButtonAppearance(
-        fill = null, label = noopAccentBlue, border = null,
+    MovaButtonKind.Tertiary -> MovaButtonAppearance(
+        fill = null, label = movaAccentBlue, border = null,
     )
-    NoopButtonKind.Destructive -> NoopButtonAppearance(
-        fill = Palette.statusCritical, label = noopOnFill, border = null,
+    MovaButtonKind.Destructive -> MovaButtonAppearance(
+        fill = Palette.statusCritical, label = movaOnFill, border = null,
     )
 }
 
-// MARK: - NoopButton (the convenience view)
+// MARK: - MovaButton (the convenience view)
 
 /**
- * The unified button. A sentence-case title, an optional leading icon, a [NoopButtonKind], an
+ * The unified button. A sentence-case title, an optional leading icon, a [MovaButtonKind], an
  * optional [fullWidth], and an action. Crisp, flat, glow-free; subtle press; 44dp hit floor;
- * Reduce-Motion aware. Mirrors iOS `NoopButton`.
+ * Reduce-Motion aware. Mirrors iOS `MovaButton`.
  *
  * ```
- * NoopButton(text = uiString(R.string.l10n_noop_button_save_changes_179359b3), leadingIcon = Icons.Filled.Check, kind = NoopButtonKind.Primary, fullWidth = true) {
+ * MovaButton(text = uiString(R.string.l10n_mova_button_save_changes_179359b3), leadingIcon = Icons.Filled.Check, kind = MovaButtonKind.Primary, fullWidth = true) {
  *     save()
  * }
  * ```
@@ -136,10 +136,10 @@ private fun appearanceFor(kind: NoopButtonKind): NoopButtonAppearance = when (ki
  * @param onClick the tap action.
  */
 @Composable
-fun NoopButton(
+fun MovaButton(
     text: String,
     leadingIcon: ImageVector? = null,
-    kind: NoopButtonKind = NoopButtonKind.Primary,
+    kind: MovaButtonKind = MovaButtonKind.Primary,
     fullWidth: Boolean = false,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
@@ -152,26 +152,26 @@ fun NoopButton(
     val pressed by interaction.collectIsPressedAsState()
 
     // Reduce Motion: no scale, dim only. Otherwise subtle scale + dim. Pressed dim applies in both.
-    val targetScale = if (pressed && !reduced) NoopButtonMetrics.pressedScale else 1f
+    val targetScale = if (pressed && !reduced) MovaButtonMetrics.pressedScale else 1f
     val scale by animateFloatAsState(
         targetValue = targetScale,
-        animationSpec = if (reduced) tween(0) else NoopMotion.value(),
-        label = uiString(R.string.l10n_noop_button_noopbutton_scale_1bee88be),
+        animationSpec = if (reduced) tween(0) else MovaMotion.value(),
+        label = uiString(R.string.l10n_mova_button_movabutton_scale_1bee88be),
     )
     val opacity = when {
-        !enabled -> NoopButtonMetrics.disabledOpacity
-        pressed -> NoopButtonMetrics.pressedOpacity
+        !enabled -> MovaButtonMetrics.disabledOpacity
+        pressed -> MovaButtonMetrics.pressedOpacity
         else -> 1f
     }
 
-    val shape = RoundedCornerShape(NoopButtonMetrics.cornerRadius)
+    val shape = RoundedCornerShape(MovaButtonMetrics.cornerRadius)
 
     var box = modifier
         .graphicsLayer { scaleX = scale; scaleY = scale }
         .alpha(opacity)
         .let { if (fullWidth) it.fillMaxWidth() else it }
-        .height(NoopButtonMetrics.height)
-        .defaultMinSize(minHeight = NoopButtonMetrics.minHitTarget)
+        .height(MovaButtonMetrics.height)
+        .defaultMinSize(minHeight = MovaButtonMetrics.minHitTarget)
         .clip(shape)
 
     if (appearance.fill != null) box = box.background(appearance.fill, shape)
@@ -185,12 +185,12 @@ fun NoopButton(
             role = Role.Button,
             onClick = onClick,
         )
-        .padding(horizontal = NoopButtonMetrics.hPadding)
+        .padding(horizontal = MovaButtonMetrics.hPadding)
 
     Row(
         modifier = box,
         horizontalArrangement = Arrangement.spacedBy(
-            NoopButtonMetrics.iconSpacing, Alignment.CenterHorizontally,
+            MovaButtonMetrics.iconSpacing, Alignment.CenterHorizontally,
         ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -204,7 +204,7 @@ fun NoopButton(
         }
         Text(
             text = text,
-            style = NoopType.headline.copy(
+            style = MovaType.headline.copy(
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.2.sp, // a hair of openness on the semibold face (iOS tracking 0.2)
             ),
@@ -225,7 +225,7 @@ fun NoopButton(
  * size, sits inside its button rather than under it, and says "Checking…".
  */
 @Composable
-fun NoopBusyRow() {
+fun MovaBusyRow() {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -235,6 +235,6 @@ fun NoopBusyRow() {
             strokeWidth = 2.dp,
             modifier = Modifier.size(18.dp),
         )
-        Text(uiString(R.string.l10n_settings_screen_working_13b7bfca), style = NoopType.footnote, color = Palette.textSecondary)
+        Text(uiString(R.string.l10n_settings_screen_working_13b7bfca), style = MovaType.footnote, color = Palette.textSecondary)
     }
 }

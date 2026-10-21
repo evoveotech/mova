@@ -1,4 +1,4 @@
-package com.noop.alarm
+package com.mova.alarm
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -13,7 +13,7 @@ import android.content.SharedPreferences
  */
 class WindDownStore(private val prefs: SharedPreferences) {
 
-    /** Master enable. Default OFF (opt-in like every NOOP automation). */
+    /** Master enable. Default OFF (opt-in like every MOVA automation). */
     var enabled: Boolean
         get() = prefs.getBoolean(KEY_ENABLED, false)
         set(v) = prefs.edit().putBoolean(KEY_ENABLED, v).apply()
@@ -60,7 +60,7 @@ class WindDownStore(private val prefs: SharedPreferences) {
         fun nudgeDayShift(wakeMinutes: Int, sleepNeedMinutes: Int, leadMinutes: Int): Int =
             Math.floorDiv(wakeMinutes - sleepNeedMinutes - leadMinutes, 24 * 60)
 
-        private const val PREFS = "noop_wind_down"
+        private const val PREFS = "mova_wind_down"
         private const val KEY_ENABLED = "windDown.enabled"
         private const val KEY_SLEEP_NEED = "windDown.sleepNeedMinutes"
         private const val KEY_LEAD = "windDown.leadMinutes"

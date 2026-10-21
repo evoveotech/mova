@@ -1,4 +1,4 @@
-package com.noop.notif
+package com.mova.notif
 
 /**
  * Small pure policy for repeated call buzzes. The controller owns Android scheduling;

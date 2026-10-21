@@ -634,7 +634,7 @@ public enum HRVAnalyzer {
     ///
     /// INSTRUMENTATION ONLY — the shipped HRV/resp path is unchanged; the always-on `hrv diag` line logs
     /// RMSSD / coverage / beat-accuracy of BOTH the raw and the deduped stream so the de-dup can be
-    /// validated against WHOOP's own numbers and @artemc's Polar H10 (#1118) BEFORE it ever becomes the
+    /// validated against WHOOP's own numbers and the Polar H10 (#1118) BEFORE it ever becomes the
     /// read path (the "validate against the artifact, not one match" rule). Pure. Mirrors Kotlin
     /// `HrvAnalyzer.collapseOverCount`.
     /// `windowSec` widens the de-dup horizon: `0` (the default) compares only beats in the SAME second (the
@@ -645,7 +645,7 @@ public enum HRVAnalyzer {
     /// second apart, so `windowSec > 0` WILL over-merge real neighbours — it exists to size how much of a
     /// night's over-count is cross-second (does coverage fall to ~1.0, does beat-accuracy clear #1127's
     /// gate?), NOT as a shippable de-dup. The real fix is density/timeline-based and must be validated
-    /// against ground truth (@artemc's H10) before it becomes the read path. (#1118/#1331)
+    /// against ground truth (the H10) before it becomes the read path. (#1118/#1331)
     public static func collapseOverCount(tsSec: [Int], rrMs: [Double], rrTolMs: Double = 40, windowSec: Int = 0)
         -> (tsSec: [Int], rrMs: [Double]) {
         let n = min(tsSec.count, rrMs.count)

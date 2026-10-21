@@ -1,4 +1,4 @@
-package com.noop.ingest
+package com.mova.ingest
 
 import kotlinx.coroutines.sync.withLock
 
@@ -15,13 +15,13 @@ import androidx.health.connect.client.records.RespiratoryRateRecord
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
-import com.noop.data.MetricSeriesRow
+import com.mova.data.MetricSeriesRow
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.Length
 import androidx.health.connect.client.units.Percentage
-import com.noop.data.WhoopRepository
-import com.noop.data.WorkoutRow
-import com.noop.ui.NoopPrefs
+import com.mova.data.WhoopRepository
+import com.mova.data.WorkoutRow
+import com.mova.ui.MovaPrefs
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -40,7 +40,7 @@ data class WritebackResult(val written: Int, val failures: List<WritebackFailure
     val ok: Boolean get() = failures.isEmpty()
 
     /** PII-safe status code persisted for the UI — a permission failure outranks a generic one, since it
-     *  needs a distinct "re-grant" action. Pure/testable; must equal the `NoopPrefs.HC_WB_*` constants. */
+     *  needs a distinct "re-grant" action. Pure/testable; must equal the `MovaPrefs.HC_WB_*` constants. */
     val statusCode: String get() = when {
         WritebackFailure.PERMISSION_DENIED in failures -> "PERMISSION_DENIED"
         failures.isNotEmpty() -> "REMOTE_ERROR"
@@ -60,15 +60,15 @@ private fun Throwable.writebackCategory(): WritebackFailure {
 }
 
 /**
- * OPT-IN writeback: pushes NOOP's on-device computed nightly metrics (resting HR, HRV RMSSD, sleep
+ * OPT-IN writeback: pushes MOVA's on-device computed nightly metrics (resting HR, HRV RMSSD, sleep
  * SpO2, respiratory rate) INTO Health Connect, so other apps can see what the strap measured.
- * Inverse of [HealthConnectImporter]; default OFF (NoopPrefs.hcWriteback), toggled in Data Sources.
+ * Inverse of [HealthConnectImporter]; default OFF (MovaPrefs.hcWriteback), toggled in Data Sources.
  *
  * Two deliberate scope limits:
  *  - **Computed days only** (`repo.days(computedDeviceId)`) — never imported ones. Echoing imported
  *    WHOOP-export or Health-Connect-sourced rows back into HC would duplicate another app's data
- *    (or loop our own import). What NOOP computed from the strap is genuinely ours to contribute.
- *  - **Idempotent by clientRecordId** (`noop-<metric>-<day>`): Health Connect does NOT auto-dedupe
+ *    (or loop our own import). What MOVA computed from the strap is genuinely ours to contribute.
+ *  - **Idempotent by clientRecordId** (`mova-<metric>-<day>`): Health Connect does NOT auto-dedupe
  *    on re-insert the way HealthKit does — without a client id every 15-min recompute would stack
  *    duplicates. With it, HC upserts: same id + higher [Metadata.clientRecordVersion] replaces, so
  *    we stamp the version with the write time and the latest computation always wins.
@@ -170,7 +170,7 @@ object HealthConnectWriter {
             }
         }
 
-        // NOTE: steps + active-calories are deliberately NOT written back (was #528). NOOP's strap
+        // NOTE: steps + active-calories are deliberately NOT written back (was #528). MOVA's strap
         // step/kcal figures are estimates, and the phone pedometer / a watch already feed Health
         // Connect the authoritative values — writing ours too would double-count in the OS's daily
         // totals. iOS (#249) excludes them for the same reason; this keeps the two platforms aligned.
@@ -201,11 +201,11 @@ object HealthConnectWriter {
 
     /** Persist the last writeback outcome (PII-safe category + count + time) for the Data Sources UI (#660). */
     private fun recordStatus(context: Context, result: WritebackResult) {
-        NoopPrefs.setHcWritebackStatus(context, result.statusCode, result.written, System.currentTimeMillis())
+        MovaPrefs.setHcWritebackStatus(context, result.statusCode, result.written, System.currentTimeMillis())
     }
 
     private fun meta(metric: String, day: String, version: Long) = Metadata(
-        clientRecordId = "noop-$metric-$day",
+        clientRecordId = "mova-$metric-$day",
         clientRecordVersion = version,
     )
 
@@ -217,16 +217,16 @@ object HealthConnectWriter {
     }
 
     /**
-     * #528 — export NOOP's heart-rate samples (raw [deviceId], not computed) above the persisted
+     * #528 — export MOVA's heart-rate samples (raw [deviceId], not computed) above the persisted
      * frontier. Inside workout/sleep windows the series is kept at full resolution; elsewhere it is
      * decimated to ~1 sample / 30 s so a continuous day doesn't flood Health Connect. The frontier
-     * (a single epoch-second cursor in [NoopPrefs]) advances past every sample seen, so each 15-min
+     * (a single epoch-second cursor in [MovaPrefs]) advances past every sample seen, so each 15-min
      * writeback only emits NEW samples and decimated-away points are never reconsidered.
      */
     private suspend fun writeHeartRate(client: HealthConnectClient, context: Context, repo: WhoopRepository, deviceId: String, version: Long): Int {
         val now = System.currentTimeMillis() / 1000
         val floor = now - WINDOW_DAYS * 86_400
-        val frontier = maxOf(NoopPrefs.hcHrFrontier(context), floor)
+        val frontier = maxOf(MovaPrefs.hcHrFrontier(context), floor)
 
         val samples = repo.hrSamplesForDevice(deviceId, from = frontier + 1, to = now, limit = 200_000)
             .map { HealthExportPlan.HrPoint(it.ts, it.bpm) }
@@ -240,7 +240,7 @@ object HealthConnectWriter {
 
         val plan = HealthExportPlan.heartRate(samples, windows, frontier)
         if (plan.chunks.isEmpty()) {
-            if (plan.newFrontierSec > frontier) NoopPrefs.setHcHrFrontier(context, plan.newFrontierSec)
+            if (plan.newFrontierSec > frontier) MovaPrefs.setHcHrFrontier(context, plan.newFrontierSec)
             return 0
         }
 
@@ -260,14 +260,14 @@ object HealthConnectWriter {
             )
         }
         val n = insertChunked(client, records)
-        NoopPrefs.setHcHrFrontier(context, plan.newFrontierSec)
+        MovaPrefs.setHcHrFrontier(context, plan.newFrontierSec)
         return n
     }
 
     /**
-     * #528 — export finalized sleep sessions with the detailed stage timeline NOOP computed. Uses the
+     * #528 — export finalized sleep sessions with the detailed stage timeline MOVA computed. Uses the
      * MERGED view (imported wins, on-device-computed gap-fills) so a
-     * strap-only user's locally-computed nights (stored under the "-noop" computed id) are included.
+     * strap-only user's locally-computed nights (stored under the "-mova" computed id) are included.
      * #364 — fragments are grouped into BRIDGED NIGHTS (the same #561 bridge the daily totals score
      * with), so a night split by a brief mid-night wake exports as ONE record whose gap is an AWAKE
      * stage; the clientRecordId keys off the group's earliest fragment's immutable detected startTs,
@@ -366,13 +366,13 @@ object HealthConnectWriter {
     }
 
     /**
-     * VO2 max writeback (#1525). NOOP computes this weekly and persists it as the `vo2max_est` metric
+     * VO2 max writeback (#1525). MOVA computes this weekly and persists it as the `vo2max_est` metric
      * series, keyed to the week's Saturday — nothing exported it before, so a value the app already had
      * never reached Health Connect.
      *
      * Read through [WhoopRepository.metricSeriesComputedUnion], which is what that series' own doc says
      * the weekly computed scores MUST use: it merges the active strap's computed sibling with the
-     * canonical "my-whoop-noop", so a re-added strap does not silently export half its history.
+     * canonical "my-whoop-mova", so a re-added strap does not silently export half its history.
      *
      * Declared as MEASUREMENT_METHOD_OTHER rather than HEART_RATE_RATIO. The stored value is whichever
      * estimator ran — the Nes multivariable regression when a waist is set, the Uth HR-ratio formula
@@ -448,7 +448,7 @@ object HealthConnectWriter {
             ExerciseSessionRecord(
                 startTime = start, startZoneOffset = offset, endTime = end, endZoneOffset = offset,
                 exerciseType = exerciseType, title = row.sport,
-                metadata = Metadata(clientRecordId = "noop-workout-${row.startTs}", clientRecordVersion = row.endTs),
+                metadata = Metadata(clientRecordId = "mova-workout-${row.startTs}", clientRecordVersion = row.endTs),
             ),
         )
         row.distanceM?.let {
@@ -456,7 +456,7 @@ object HealthConnectWriter {
                 DistanceRecord(
                     startTime = start, startZoneOffset = offset, endTime = end, endZoneOffset = offset,
                     distance = Length.meters(it),
-                    metadata = Metadata(clientRecordId = "noop-workout-dist-${row.startTs}", clientRecordVersion = row.endTs),
+                    metadata = Metadata(clientRecordId = "mova-workout-dist-${row.startTs}", clientRecordVersion = row.endTs),
                 ),
             )
         }
@@ -475,7 +475,7 @@ object HealthConnectWriter {
     }
 
     /** Remove a workout's session + distance records from Health Connect by client-record id (the same ids
-     *  [buildExerciseRecords] assigns: "noop-workout-$startTs" + "-dist"). Used when an edit MOVES the start
+     *  [buildExerciseRecords] assigns: "mova-workout-$startTs" + "-dist"). Used when an edit MOVES the start
      *  time so the old record doesn't orphan beside the new one — mirroring the iOS delete-before-write.
      *  Best-effort; a missing record is a no-op. (#1195) */
     suspend fun deleteExercise(context: Context, startTs: Long) {
@@ -483,11 +483,11 @@ object HealthConnectWriter {
         val client = HealthConnectClient.getOrCreate(context)
         runCatching {
             client.deleteRecords(ExerciseSessionRecord::class,
-                recordIdsList = emptyList(), clientRecordIdsList = listOf("noop-workout-$startTs"))
+                recordIdsList = emptyList(), clientRecordIdsList = listOf("mova-workout-$startTs"))
         }
         runCatching {
             client.deleteRecords(DistanceRecord::class,
-                recordIdsList = emptyList(), clientRecordIdsList = listOf("noop-workout-dist-$startTs"))
+                recordIdsList = emptyList(), clientRecordIdsList = listOf("mova-workout-dist-$startTs"))
         }
     }
 }

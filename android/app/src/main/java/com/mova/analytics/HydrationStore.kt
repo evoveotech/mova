@@ -1,7 +1,7 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.MetricSeriesRow
-import com.noop.data.WhoopRepository
+import com.mova.data.MetricSeriesRow
+import com.mova.data.WhoopRepository
 import java.util.TimeZone
 
 /**

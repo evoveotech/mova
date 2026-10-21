@@ -1,4 +1,4 @@
-package com.noop.notif
+package com.mova.notif
 
 import android.content.BroadcastReceiver
 import android.content.Context

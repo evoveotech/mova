@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import java.time.LocalDate
 
@@ -8,7 +8,7 @@ import java.time.LocalDate
  * sync round-trips losslessly:
  *
  *  - rows live in the generic `metricSeries` store (PK (deviceId, day, key), @Upsert)
- *  - source id (the deviceId column) is ALWAYS [MOOD_DEVICE_ID] ("noop-mood")
+ *  - source id (the deviceId column) is ALWAYS [MOOD_DEVICE_ID] ("mova-mood")
  *  - key is ALWAYS [MOOD_KEY] ("mood")
  *  - value is the 5-face scale, 1.0–5.0 (clamped on write)
  *  - ONE row per local day ("YYYY-MM-DD"); editing the same day overwrites in place
@@ -16,7 +16,7 @@ import java.time.LocalDate
  *
  * Source isolation mirrors the journal's JOURNAL_DEVICE_ID convention: `metricSeries`
  * has no source column beyond deviceId, so native check-ins are written under a
- * dedicated "noop-mood" id, NEVER under "my-whoop"/"apple-health" — a CSV or Apple
+ * dedicated "mova-mood" id, NEVER under "my-whoop"/"apple-health" — a CSV or Apple
  * Health re-import can therefore never silently overwrite (or delete) in-app moods.
  *
  * The constructor takes the two storage functions rather than the repository class so
@@ -65,7 +65,7 @@ class MoodStore(
     companion object {
         /** Dedicated source id (deviceId column) for native mood rows — shared contract
          *  with the Swift Mind lane, value-for-value. */
-        const val MOOD_DEVICE_ID = "noop-mood"
+        const val MOOD_DEVICE_ID = "mova-mood"
 
         /** The metricSeries key under which moods are stored. */
         const val MOOD_KEY = "mood"

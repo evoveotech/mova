@@ -1,7 +1,7 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.DailyMetric
-import com.noop.data.Vo2MaxEstimator
+import com.mova.data.DailyMetric
+import com.mova.data.Vo2MaxEstimator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -23,7 +23,7 @@ class Vo2maxFallbackTest {
     @Test
     fun noWaist_fallsBackToUthHrRatioEstimate() {
         val profile = UserProfile(age = 40.0, sex = "male", waistCm = 0.0)   // no waist → Nes value is null
-        val rows = IntelligenceEngine.fitnessAgeRows(gate(rhr = 60), profile, "my-whoop-noop", "2026-08-15")
+        val rows = IntelligenceEngine.fitnessAgeRows(gate(rhr = 60), profile, "my-whoop-mova", "2026-08-15")
         val vo2 = rows.firstOrNull { it.key == "vo2max_est" }
         assertNotNull("without a waist, VO₂max must still be offered via the Uth fallback", vo2)
         // Uth: 15.3 × Tanaka(40)=180 / RHR 60 = 45.9
@@ -34,9 +34,9 @@ class Vo2maxFallbackTest {
     fun waistSet_usesTheNesWaistBasedEstimate() {
         val noWaist = UserProfile(age = 40.0, sex = "male", waistCm = 0.0)
         val withWaist = UserProfile(age = 40.0, sex = "male", waistCm = 90.0, heightCm = 175.0, weightKg = 80.0)
-        val uth = IntelligenceEngine.fitnessAgeRows(gate(60), noWaist, "my-whoop-noop", "2026-08-15")
+        val uth = IntelligenceEngine.fitnessAgeRows(gate(60), noWaist, "my-whoop-mova", "2026-08-15")
             .first { it.key == "vo2max_est" }.value
-        val nes = IntelligenceEngine.fitnessAgeRows(gate(60), withWaist, "my-whoop-noop", "2026-08-15")
+        val nes = IntelligenceEngine.fitnessAgeRows(gate(60), withWaist, "my-whoop-mova", "2026-08-15")
             .first { it.key == "vo2max_est" }.value
         // With a waist the persisted value is the Nes waist-based estimate (waist term present)…
         val paIndex = FitnessAgeEngine.physicalActivityIndexFromStrain(7, 50.0)
@@ -47,7 +47,7 @@ class Vo2maxFallbackTest {
 
     @Test
     fun newlyComputedPoint_recordsTheEstimatorUsedAtComputeTime() {
-        val computedId = "my-whoop-noop"
+        val computedId = "my-whoop-mova"
         val noWaist = UserProfile(age = 40.0, sex = "male", waistCm = 0.0)
         val withWaist = UserProfile(age = 40.0, sex = "male", waistCm = 90.0)
         val uthRows = IntelligenceEngine.fitnessAgeRows(gate(60), noWaist, computedId, "2026-08-15")

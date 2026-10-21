@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import java.io.File
 import org.junit.Assert.assertTrue
@@ -41,7 +41,7 @@ class OuraInterruptedDrainCursorTest {
 
     private fun source(path: String): String = File(repoRoot(), path).readText()
 
-    private val kotlinSource by lazy { source("android/app/src/main/java/com/noop/ble/OuraLiveSource.kt") }
+    private val kotlinSource by lazy { source("android/app/src/main/java/com/mova/ble/OuraLiveSource.kt") }
     private val swiftSource by lazy { source("Strand/BLE/OuraLiveSource.swift") }
 
     @Test

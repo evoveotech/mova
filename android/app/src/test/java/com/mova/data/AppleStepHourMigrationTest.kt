@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -16,7 +16,7 @@ import org.junit.Test
  *  - ADDITIVE: CREATE TABLE only; no DROP/DELETE/UPDATE/INSERT/ALTER on existing data.
  *
  * SCHEMA-ONLY parity: the Apple-Health hourly-step IMPORT that populates this table is iOS-only (HealthKit
- * has no Android analogue), so Android carries the table for .noopbak byte-parity but no importer writes it
+ * has no Android analogue), so Android carries the table for .movabak byte-parity but no importer writes it
  * — the same arrangement the older `appleDaily` table already has. The column set + order + PK must match
  * the GRDB migration in Packages/WhoopStore/Sources/WhoopStore/Database.swift so the two schemas agree.
  */

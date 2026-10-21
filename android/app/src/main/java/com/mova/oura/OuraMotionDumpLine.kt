@@ -1,4 +1,4 @@
-package com.noop.oura
+package com.mova.oura
 
 /**
  * Pure, deterministic encoder for ONE line of the Oura motion (0x47 motion_events) research corpus — the

@@ -1,4 +1,4 @@
-package com.noop.server.sync.dto;
+package com.mova.server.sync.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;

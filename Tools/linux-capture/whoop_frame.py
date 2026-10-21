@@ -134,7 +134,7 @@ def build_puffin_command(cmd: int, seq: int = 0, payload: bytes = b"\x00",
 # WHOOP 5 / MG (puffin): the maverick haptic, opcode 0x13 = RUN_HAPTIC_PATTERN_MAVERICK (NOT 79 — a
 # real-MG capture showed the strap rejecting RUN_HAPTICS_PATTERN=79 with COMMAND_RESPONSE result=0x03).
 # Body = [0x01, effects(u8…), loopControl u16 LE, overallLoop] — here the "notify" preset (effects
-# 47,152). This is the exact command the official app sends, matched byte-for-byte (noop issue #48),
+# 47,152). This is the exact command the official app sends, matched byte-for-byte (mova issue #48),
 # and shipped in Strand's BLEManager.send(). On real hardware the strap acknowledges with
 # COMMAND_RESPONSE(type 36, cmd 0x13).
 MAVERICK_HAPTIC_CMD = 0x13
@@ -318,7 +318,7 @@ def build_history_ack(end_data: bytes, seq: int = 0) -> bytes:
 # frame[17] (5.0's 21 − 4). The 8-byte end_data the ack echoes is the trim u32 + next u32 = frame[17:25]
 # (vs 5.0's frame[21:29]). PACKET_* / META_* / the command numbers (22 SEND_HISTORICAL_DATA, 23
 # HISTORICAL_DATA_RESULT) are SHARED across generations — only the framing differs (CRC8 here, CRC16
-# there) — so they are reused as-is rather than forked. See PostHooks.swift `metadata` (4.0) and
+# there) — so they are reused as-is rather than modified. See PostHooks.swift `metadata` (4.0) and
 # docs/BLE_REVERSE_ENGINEERING.md §5.
 WHOOP4_INNER_OFF = 4
 WHOOP4_META_TYPE_OFF = 6

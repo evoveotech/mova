@@ -30,7 +30,7 @@ final class LiveSessionStoreTests: XCTestCase {
     func test_late_start_write_cannot_overwrite_an_ended_row() async throws {
         // The start/end persists race as independent tasks. If the start-write (endTs nil) lands AFTER the
         // end-write, the endTs-guard must refuse it — otherwise the session reverts to "in progress" and
-        // the totals are lost. (@bhelm)
+        // the totals are lost. ()
         let store = try await WhoopStore.inMemory()
         _ = try await store.upsertLiveSession(started(1000), deviceId: "my-whoop")
         let ended = LiveSessionRow(startTs: 1000, endTs: 3400, chargeAtStart: 41, floorBpm: 128, ceilingBpm: 148,

@@ -1,10 +1,10 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import com.noop.R
+import com.mova.R
 
 /**
  * Shared destructive confirmation for compact manual-workout stop affordances (#517).
@@ -23,14 +23,14 @@ internal fun EndWorkoutConfirmationDialog(
         title = {
             Text(
                 uiString(R.string.l10n_live_workout_screen_end_this_workout_4869c76a),
-                style = NoopType.title2,
+                style = MovaType.title2,
                 color = Palette.textPrimary,
             )
         },
         text = {
             Text(
                 uiString(R.string.l10n_live_workout_screen_this_stops_recording_and_saves_what_3e17a23e),
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
         },
@@ -38,7 +38,7 @@ internal fun EndWorkoutConfirmationDialog(
             TextButton(onClick = onConfirm) {
                 Text(
                     uiString(R.string.l10n_live_workout_screen_end_workout_3e8d6238),
-                    style = NoopType.body,
+                    style = MovaType.body,
                     color = Palette.statusCritical,
                 )
             }
@@ -47,7 +47,7 @@ internal fun EndWorkoutConfirmationDialog(
             TextButton(onClick = onDismiss) {
                 Text(
                     uiString(R.string.l10n_live_workout_screen_cancel_77dfd213),
-                    style = NoopType.body,
+                    style = MovaType.body,
                     color = Palette.textSecondary,
                 )
             }

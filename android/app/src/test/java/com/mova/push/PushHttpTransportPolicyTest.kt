@@ -1,4 +1,4 @@
-package com.noop.push
+package com.mova.push
 
 import java.net.UnknownHostException
 import kotlinx.coroutines.runBlocking
@@ -72,7 +72,7 @@ class PushHttpTransportPolicyTest {
         val client = OkHttpClient.Builder().addInterceptor { chain ->
             method = chain.request().method
             authorization = chain.request().header("Authorization")
-            acceptedVersions = chain.request().header("NOOP-Push-Accept-Version")
+            acceptedVersions = chain.request().header("MOVA-Push-Accept-Version")
             Response.Builder()
                 .request(chain.request())
                 .protocol(Protocol.HTTP_1_1)

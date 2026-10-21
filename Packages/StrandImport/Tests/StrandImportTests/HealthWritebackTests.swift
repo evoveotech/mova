@@ -190,7 +190,7 @@ final class HealthWritebackTests: XCTestCase {
     /// stranded every prior record in Apple Health as unreachable duplicates after a re-pair.
     func testVitalKeyHasNoDeviceIdSegment() {
         let key = HealthWriteback.appleHealthVitalKey(metricId: "restingHeartRate", day: "2026-08-27")
-        XCTAssertEqual(key, "noop:restingHeartRate:2026-08-27")
+        XCTAssertEqual(key, "mova:restingHeartRate:2026-08-27")
         // The key must be STABLE — no strap id, no hash, nothing that changes on a re-pair.
         XCTAssertFalse(key.contains("my-whoop"),
                        "the vital key must not embed a device id (#1503)")
@@ -199,7 +199,7 @@ final class HealthWritebackTests: XCTestCase {
     func testSleepKeyHasNoDeviceIdSegment() {
         let startTs = 1_700_000_000
         let key = HealthWriteback.appleHealthSleepKey(startTs: startTs)
-        XCTAssertEqual(key, "noop:sleep:1700000000")
+        XCTAssertEqual(key, "mova:sleep:1700000000")
         XCTAssertFalse(key.contains("my-whoop"),
                        "the sleep key must not embed a device id (#1503)")
     }
@@ -207,7 +207,7 @@ final class HealthWritebackTests: XCTestCase {
     func testWorkoutKeyHasNoDeviceIdSegment() {
         let startTs = 1_700_000_000
         let key = HealthWriteback.appleHealthWorkoutKey(startTs: startTs)
-        XCTAssertEqual(key, "noop:workout:1700000000")
+        XCTAssertEqual(key, "mova:workout:1700000000")
         XCTAssertFalse(key.contains("my-whoop"),
                        "the workout key must not embed a device id (#1503)")
     }

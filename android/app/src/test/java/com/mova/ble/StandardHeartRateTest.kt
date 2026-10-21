@@ -1,6 +1,6 @@
-package com.noop.ble
+package com.mova.ble
 
-import com.noop.protocol.StandardHrContact
+import com.mova.protocol.StandardHrContact
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

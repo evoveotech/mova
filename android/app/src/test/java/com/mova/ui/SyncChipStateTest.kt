@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -11,7 +11,7 @@ import org.junit.Test
  *
  * Every case pins [NOW] instead of reading the system clock. There used to be a `NOW_LABEL` parameter too,
  * because the sub-minute branch returned a translated word and resolving it needed an attached
- * `NoopApplication` these plain JVM tests do not have. #1472 removed the word, so the injection went with
+ * `MovaApplication` these plain JVM tests do not have. #1472 removed the word, so the injection went with
  * it — every branch is now digits and symbols.
  */
 class SyncChipStateTest {

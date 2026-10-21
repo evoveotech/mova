@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * #1635: when NOOP may delete a pairing from the user's phone.
+ * #1635: when MOVA may delete a pairing from the user's phone.
  *
  * Every clause is a separate way to get this wrong, and getting it wrong means removing a working
  * pairing rather than a stale one — so each is pinned on its own rather than trusting one happy path.
@@ -109,7 +109,7 @@ class StaleBondRemovalTest {
     }
 
     private fun uiSource(name: String): String {
-        val rel = "android/app/src/main/java/com/noop/ui/$name"
+        val rel = "android/app/src/main/java/com/mova/ui/$name"
         val start = java.io.File(System.getProperty("user.dir") ?: ".").absoluteFile
         val f = generateSequence(start) { it.parentFile }.map { java.io.File(it, rel) }
             .firstOrNull { it.isFile }

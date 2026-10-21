@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.widget.Toast
@@ -36,26 +36,26 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.noop.analytics.CaffeineActiveEstimate
-import com.noop.analytics.CaffeineDecay
-import com.noop.analytics.CaffeineIntake
+import com.mova.analytics.CaffeineActiveEstimate
+import com.mova.analytics.CaffeineDecay
+import com.mova.analytics.CaffeineIntake
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Calendar
 import java.util.UUID
 import kotlin.math.roundToInt
-import com.noop.analytics.ClockFormat
+import com.mova.analytics.ClockFormat
 
 // MARK: - Caffeine window (#526) — pure persistence helpers + the Insights logging card.
 //
 // Faithful Kotlin twin of Strand/Screens/CaffeineLogCard.swift + the CaffeineLogStore persistence.
-// OPT-IN, manual-first: the user logs a caffeine intake (time + OPTIONAL mg) and NOOP shows a rough,
+// OPT-IN, manual-first: the user logs a caffeine intake (time + OPTIONAL mg) and MOVA shows a rough,
 // on-device "still active" hint from a ~5–6 h half-life decay. Nothing leaves the device. The decay math
-// + honesty rules live in com.noop.analytics.CaffeineDecay (cross-platform parity). Reuses the journal's
+// + honesty rules live in com.mova.analytics.CaffeineDecay (cross-platform parity). Reuses the journal's
 // SharedPreferences + showToast (Toast) patterns.
 
-private const val CAFFEINE_PREFS = "noop_prefs"
-private const val CAFFEINE_KEY = "noop.caffeineIntakes"
+private const val CAFFEINE_PREFS = "mova_prefs"
+private const val CAFFEINE_KEY = "mova.caffeineIntakes"
 /** Drop intakes older than this many hours on load — well past the decay horizon, so the estimate is
  *  unchanged but the stored blob can't grow without bound. Matches Swift CaffeineLogStore.retentionHours. */
 private const val CAFFEINE_RETENTION_HOURS = 48.0
@@ -150,22 +150,22 @@ fun CaffeineLogCard() {
     // Cutoff nudge (PR#566, mvanhorn) — opt-in, default OFF. SharedPreferences isn't reactive, so the
     // toggle + bedtime mirror into local state and write straight through. The cutoff time is derived
     // purely from the bedtime via CaffeineDecay; no notification — a quiet inline hint only.
-    var cutoffEnabled by remember { mutableStateOf(NoopPrefs.caffeineCutoffEnabled(context)) }
-    var bedtimeMinutes by remember { mutableStateOf(NoopPrefs.caffeineBedtimeMinutes(context)) }
+    var cutoffEnabled by remember { mutableStateOf(MovaPrefs.caffeineCutoffEnabled(context)) }
+    var bedtimeMinutes by remember { mutableStateOf(MovaPrefs.caffeineBedtimeMinutes(context)) }
     val cutoffMinutes = CaffeineDecay.cutoffMinutesSinceMidnight(bedtimeMinutes)
 
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         Row(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.weight(1f)) {
                 Overline("Log")
-                Text(uiString(R.string.l10n_caffeine_log_caffeine_22859fa3), style = NoopType.title2, color = Palette.textPrimary)
+                Text(uiString(R.string.l10n_caffeine_log_caffeine_22859fa3), style = MovaType.title2, color = Palette.textPrimary)
             }
         }
-        NoopCard {
+        MovaCard {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     uiString(R.string.l10n_caffeine_log_log_a_coffee_tea_or_energy_982bde5b),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
 
@@ -178,10 +178,10 @@ fun CaffeineLogCard() {
                 // late intake below. A guide from the same half-life model, not a rule.
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(uiString(R.string.l10n_caffeine_log_late_caffeine_nudge_6b2ff690), style = NoopType.body, color = Palette.textPrimary)
+                        Text(uiString(R.string.l10n_caffeine_log_late_caffeine_nudge_6b2ff690), style = MovaType.body, color = Palette.textPrimary)
                         Text(
                             uiString(R.string.l10n_caffeine_log_flag_drinks_late_enough_to_still_af311272),
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                     }
@@ -189,7 +189,7 @@ fun CaffeineLogCard() {
                         checked = cutoffEnabled,
                         onCheckedChange = {
                             cutoffEnabled = it
-                            NoopPrefs.setCaffeineCutoffEnabled(context, it)
+                            MovaPrefs.setCaffeineCutoffEnabled(context, it)
                         },
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = Palette.surfaceBase,
@@ -203,14 +203,14 @@ fun CaffeineLogCard() {
                 }
                 if (cutoffEnabled) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(uiString(R.string.l10n_caffeine_log_bedtime_e3cb8bd6), style = NoopType.footnote, color = Palette.textSecondary)
+                        Text(uiString(R.string.l10n_caffeine_log_bedtime_e3cb8bd6), style = MovaType.footnote, color = Palette.textSecondary)
                         Spacer(Modifier.weight(1f))
                         TimeChip(
                             minutes = bedtimeMinutes,
                             accessibilityLabel = "Bedtime for the caffeine cutoff",
                             onPicked = {
                                 bedtimeMinutes = it
-                                NoopPrefs.setCaffeineBedtimeMinutes(context, it)
+                                MovaPrefs.setCaffeineBedtimeMinutes(context, it)
                             },
                         )
                     }
@@ -218,7 +218,7 @@ fun CaffeineLogCard() {
                         uiString(R.string.l10n_caffeine_log_have_your_last_caffeine_by_about_16b09033, clockLabel(cutoffMinutes)) +
                             "by ${clockLabel(bedtimeMinutes)}. A rough guide from a typical 5 to 6 hour " +
                             "half-life, not a rule.",
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -231,22 +231,22 @@ fun CaffeineLogCard() {
                         value = mgDraft,
                         onValueChange = { mgDraft = it },
                         placeholder = {
-                            Text(uiString(R.string.l10n_caffeine_log_amount_in_mg_optional_f0749888), style = NoopType.body, color = Palette.textTertiary)
+                            Text(uiString(R.string.l10n_caffeine_log_amount_in_mg_optional_f0749888), style = MovaType.body, color = Palette.textTertiary)
                         },
                         singleLine = true,
-                        textStyle = NoopType.body,
+                        textStyle = MovaType.body,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         colors = caffeineFieldColors(),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text("mg", style = NoopType.footnote, color = Palette.textTertiary)
+                    Text("mg", style = MovaType.footnote, color = Palette.textTertiary)
                 }
 
                 // Log "now" or a quick number of hours ago.
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(uiString(R.string.l10n_caffeine_log_had_it_8576ac66), style = NoopType.footnote, color = Palette.textSecondary)
+                    Text(uiString(R.string.l10n_caffeine_log_had_it_8576ac66), style = MovaType.footnote, color = Palette.textSecondary)
                     Spacer(Modifier.weight(1f))
                     for (h in intArrayOf(0, 1, 2, 3)) {
                         CaffeineChip(if (h == 0) "Now" else "${h}h ago") {
@@ -261,20 +261,20 @@ fun CaffeineLogCard() {
 
                 if (intakes.isNotEmpty()) {
                     CaffeineDivider()
-                    Text(uiString(R.string.l10n_caffeine_log_logged_today_0071a46c), style = NoopType.caption, color = Palette.textTertiary)
+                    Text(uiString(R.string.l10n_caffeine_log_logged_today_0071a46c), style = MovaType.caption, color = Palette.textTertiary)
                     intakes.forEach { intake ->
                         val late = cutoffEnabled && isIntakePastCutoff(intake, bedtimeMinutes)
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     caffeineIntakeLabel(intake, context),
-                                    style = NoopType.body,
+                                    style = MovaType.body,
                                     color = Palette.textPrimary,
                                 )
                                 if (late) {
                                     Text(
                                         uiString(R.string.l10n_caffeine_log_after_your_clocklabel_cutoffminutes_cutoff_may_3c023900, clockLabel(cutoffMinutes)),
-                                        style = NoopType.caption,
+                                        style = MovaType.caption,
                                         color = Palette.statusWarning,
                                     )
                                 }
@@ -297,16 +297,16 @@ private fun CaffeineActiveHint(estimate: CaffeineActiveEstimate, hasAnyLog: Bool
             Text(
                 estimate.totalRemainingMg?.let { "About ${it.roundToInt()} mg may still be active" }
                     ?: "Caffeine may still be active",
-                style = NoopType.headline,
+                style = MovaType.headline,
                 color = Palette.textPrimary,
             )
-            Text(caffeineActiveDetail(estimate), style = NoopType.footnote, color = Palette.textTertiary)
+            Text(caffeineActiveDetail(estimate), style = MovaType.footnote, color = Palette.textTertiary)
         }
     } else {
         Text(
             if (!hasAnyLog) "No caffeine logged. Log an intake to see an estimate."
             else "Estimated mostly cleared. Nothing logged is likely still active.",
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = Palette.textTertiary,
         )
     }
@@ -362,7 +362,7 @@ private fun CaffeineChip(label: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     Text(
         label,
-        style = NoopType.caption,
+        style = MovaType.caption,
         color = Palette.textSecondary,
         modifier = Modifier
             .clip(shape)
@@ -378,7 +378,7 @@ private fun CaffeineRemoveButton(onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     Text(
         uiString(R.string.l10n_caffeine_log_remove_e963907d),
-        style = NoopType.caption,
+        style = MovaType.caption,
         color = Palette.statusCritical,
         modifier = Modifier
             .clip(shape)

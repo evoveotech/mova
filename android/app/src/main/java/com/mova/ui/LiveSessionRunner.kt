@@ -1,9 +1,9 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
-import com.noop.analytics.LiveSessionEngine
-import com.noop.data.LiveSessionRow
-import com.noop.protocol.LiveSessionHaptics
+import com.mova.analytics.LiveSessionEngine
+import com.mova.data.LiveSessionRow
+import com.mova.protocol.LiveSessionHaptics
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -37,11 +37,11 @@ class LiveSessionRunner(
     val config: LiveSessionEngine.Config,
     val deviceId: String,
     private val scope: CoroutineScope,
-    /** Most-recent live bpm, or null when none is current — [com.noop.ble.LiveState.heartRate]. */
+    /** Most-recent live bpm, or null when none is current — [com.mova.ble.LiveState.heartRate]. */
     private val readBpm: () -> Int?,
-    /** Fire one hardware buzz with the given stacked-loop count — [com.noop.ble.WhoopBleClient.buzz]. */
+    /** Fire one hardware buzz with the given stacked-loop count — [com.mova.ble.WhoopBleClient.buzz]. */
     private val buzz: (Int) -> Unit,
-    /** Upsert the session row (start + end) — [com.noop.data.WhoopRepository.upsertLiveSession]. */
+    /** Upsert the session row (start + end) — [com.mova.data.WhoopRepository.upsertLiveSession]. */
     private val persist: suspend (LiveSessionRow) -> Unit,
     /** Arm (true) / release (false) the ref-counted realtime HR stream around the session. */
     private val realtimeHr: (Boolean) -> Unit,
@@ -247,10 +247,10 @@ object LiveSessionPrefs {
     const val KEY_ENABLED = "live_sessions_beta"
 
     fun enabled(context: Context): Boolean =
-        NoopPrefs.of(context).getBoolean(KEY_ENABLED, true)
+        MovaPrefs.of(context).getBoolean(KEY_ENABLED, true)
 
     fun setEnabled(context: Context, enabled: Boolean) {
-        NoopPrefs.of(context).edit().putBoolean(KEY_ENABLED, enabled).apply()
+        MovaPrefs.of(context).edit().putBoolean(KEY_ENABLED, enabled).apply()
     }
 }
 

@@ -1,11 +1,11 @@
-package com.noop.data
+package com.mova.data
 
 /**
- * Honest live-BLE capability set for a WHOOP strap that NOOP can actually drive **without** a CSV /
+ * Honest live-BLE capability set for a WHOOP strap that MOVA can actually drive **without** a CSV /
  * Health Connect import.
  *
  * Calibrated SpO₂ **%** is deliberately **excluded**: AnalyticsEngine nulls `spo2Pct` for every WHOOP
- * live path (see [com.noop.analytics.Spo2ReTrace] — fabricating a % from raw ADC needs WHOOP's
+ * live path (see [com.mova.analytics.Spo2ReTrace] — fabricating a % from raw ADC needs WHOOP's
  * proprietary curve). The registry used to advertise `spo2` on every paired WHOOP, which made an empty
  * Blood Oxygen tile look like a bug rather than import-only design (#548).
  *
@@ -13,7 +13,7 @@ package com.noop.data
  */
 object WhoopLiveCapabilities {
 
-    /** Core metrics every WHOOP generation can feed in NOOP over BLE (no calibrated SpO₂ %). */
+    /** Core metrics every WHOOP generation can feed in MOVA over BLE (no calibrated SpO₂ %). */
     val base: Set<Metric> = setOf(
         Metric.hr, Metric.hrv, Metric.skinTemp, Metric.sleep, Metric.strainLoad,
     )

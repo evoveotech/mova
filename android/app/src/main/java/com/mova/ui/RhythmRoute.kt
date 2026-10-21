@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -6,10 +6,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.noop.analytics.RhythmEmptyState
-import com.noop.analytics.RhythmScreener
-import com.noop.data.GravitySample
-import com.noop.protocol.RrInterval as ProtocolRrInterval
+import com.mova.analytics.RhythmEmptyState
+import com.mova.analytics.RhythmScreener
+import com.mova.data.GravitySample
+import com.mova.protocol.RrInterval as ProtocolRrInterval
 import kotlin.math.min
 import kotlin.math.sqrt
 

@@ -1,4 +1,4 @@
-package com.noop.ai
+package com.mova.ai
 
 import org.junit.Assert.assertTrue
 import org.junit.Test

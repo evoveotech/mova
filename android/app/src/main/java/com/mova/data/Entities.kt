@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
@@ -61,7 +61,7 @@ data class HrSample(
 
 /**
  * HR derived from the WHOOP 5/MG **v26** optical PPG waveform (#156). The v26 record stores no
- * per-second bpm (HR is PPG-derived on-device), so [com.noop.protocol.PpgHr] reconstructs it by
+ * per-second bpm (HR is PPG-derived on-device), so [com.mova.protocol.PpgHr] reconstructs it by
  * autocorrelation. Kept in its own table (NOT merged into `hrSample`) so a real sensor HR is never
  * confused with a derived estimate; [conf] (0…1) records the autocorrelation strength. PK
  * (deviceId, ts) = one estimate per window-centre second; [hrBuckets][WhoopDao.hrBuckets] COALESCE-
@@ -242,7 +242,7 @@ data class StepSample(
     val deviceId: String,
     val ts: Long,
     val counter: Int,
-    // The per-record activity-class enum decoded from @63 (community finding #316): 0=still, 1=walk, 2=run;
+    // The per-record activity-class enum decoded from @63 (finding #316): 0=still, 1=walk, 2=run;
     // null when the byte was 0xFF/invalid or absent. The decoder ALREADY carries this on [StepRow], but it
     // was DROPPED at the insert boundary (the v2_3 stepSample held only ts/counter), so it could never be
     // persisted or read. Added by MIGRATION_12_13 (Swift WhoopStore v19 parity). Nullable INTEGER (no SQL
@@ -255,7 +255,7 @@ data class StepSample(
 /**
  * The strap's OWN per-record band sleep_state (#175). The decoder reads the v18 @81 high nibble
  * (`(sb ushr 4) and 3`) as 0 wake / 1 still / 2 asleep / 3 up. The BYTE + offset are read off real captured
- * frames exactly like every other v18 field; ONLY the non-zero code meanings are community/structure
+ * frames exactly like every other v18 field; ONLY the non-zero code meanings are structural
  * inference (every real capture we hold reads 0, a worn daytime wake), so this is carried VERBATIM (the
  * strap's own byte) and surfaced/persisted as the strap's reported state, NOT trusted to override the derived
  * hypnogram. Added by MIGRATION_14_15 (Swift WhoopStore v21 parity). PK (deviceId, ts). Swift `SleepStateSample`.
@@ -302,7 +302,7 @@ data class GravitySample(
  * Cached server-computed daily metrics. Swift `dailyMetric` (v4 + v7).
  * Natural key (deviceId, day) where day is "YYYY-MM-DD". All metric columns nullable.
  *
- * Field set/order matches MetricsCache.swift DailyMetric so com.noop.analytics.IllnessWatch
+ * Field set/order matches MetricsCache.swift DailyMetric so com.mova.analytics.IllnessWatch
  * can read restingHr / avgHrv / recovery / strain / skinTempDevC / respRateBpm / totalSleepMin.
  */
 @Entity(tableName = "dailyMetric", primaryKeys = ["deviceId", "day"])
@@ -453,7 +453,7 @@ data class MetricSeriesRow(
 )
 
 /**
- * Provenance for one NOOP-computed score. [sourceId] normally records the provider actually used, while
+ * Provenance for one MOVA-computed score. [sourceId] normally records the provider actually used, while
  * `vo2max_est` records its estimator id. Separate from `dayOwnership`, which controls input resolution.
  */
 @Entity(
@@ -522,7 +522,7 @@ data class LabMarkerRow(
     val unit: String,
     val source: String,
     val note: String? = null,
-    val referenceText: String? = null, // user-entered range, shown verbatim; NOOP ships none
+    val referenceText: String? = null, // user-entered range, shown verbatim; MOVA ships none
 )
 
 /**
@@ -577,7 +577,7 @@ data class WorkoutRow(
 
 /**
  * Durable "this detected bout is not a workout" marker (#107). The IntelligenceEngine wipes +
- * re-derives sport="detected" rows under "<deviceId>-noop" every run, so a plain delete only hides a
+ * re-derives sport="detected" rows under "<deviceId>-mova" every run, so a plain delete only hides a
  * bout until the next re-detect recreates it. This table is INDEPENDENT of that churn: a detected row
  * is filtered out at read time whenever it OVERLAPS a marker's [startTs, endTs] span, so dismissal is
  * permanent, and span-overlap (not an exact-key match) survives the small startTs DRIFT a bout's
@@ -642,7 +642,7 @@ data class AppleDaily(
  * Fields are declared in the SAME order as the Swift GRDB schema (deviceId, ts, steps) so the
  * migration's CREATE TABLE column order matches Room's generated shape. SCHEMA-ONLY twin: the
  * Apple-Health IMPORT that populates it is iOS-only (HealthKit has no Android analogue), so Android
- * carries the table for `.noopbak` byte-parity but no importer writes to it — exactly as it already
+ * carries the table for `.movabak` byte-parity but no importer writes to it — exactly as it already
  * does for [AppleDaily].
  */
 @Entity(tableName = "appleStepHour", primaryKeys = ["deviceId", "ts"])
@@ -658,7 +658,7 @@ data class AppleStepHour(
  * survive relaunch. `orderIndex` (not `createdAt`, which two streamed turns can share to the second)
  * is a monotonically-increasing counter so replay order is exact. `provider` isn't filtered on for
  * v1 (a conversation is a conversation across a provider switch) but is carried so a future
- * per-provider view/filter doesn't need another migration. NEVER added to the `.noopbak` backup
+ * per-provider view/filter doesn't need another migration. NEVER added to the `.movabak` backup
  * whitelist — a separate, deliberate decision (CLAUDE.md's backup contract).
  *
  * Fields are declared in the SAME order as the Swift GRDB schema (id, role, text, provider,
@@ -684,7 +684,7 @@ data class CoachMessageRow(
  * The 24 raw i16 ADC samples are packed into a compact BLOB (2 bytes/sample, little-endian i16, see
  * [StreamPersistence.packPpgSamples]/[StreamPersistence.unpackPpgSamples]) instead of 24 scalar rows,
  * keeping a v26-heavy night to roughly the same order of magnitude as ONE extra per-second stream. The
- * BLOB format is byte-identical to the Swift GRDB `WhoopStore.packPpgSamples` so a `.noopbak` round-trips.
+ * BLOB format is byte-identical to the Swift GRDB `WhoopStore.packPpgSamples` so a `.movabak` round-trips.
  * PK (deviceId, ts) mirrors every other per-second stream; a truncated frame can decode fewer than 24
  * samples. Fields are declared in the SAME order as the GRDB schema
  * (deviceId, ts, samples, burstIndex) so Room's generated shape stays byte-identical.
@@ -761,7 +761,7 @@ data class LiveSessionRow(
  * (MIGRATION_24_25 / Swift WhoopStore `v31-deep-capture-channels`).
  *
  * `extractHistoricalStreams` names a dozen fields and silently discards the rest; the strap trims its
- * banked history as soon as NOOP acks the offload, so a field not banked here is gone permanently and can
+ * banked history as soon as MOVA acks the offload, so a field not banked here is gone permanently and can
  * never be censused, correlated, or validated. [fields] is a compact blob of the fifteen leftover slots
  * (see [V18AuxCodec] for the wire format and the column-vs-blob tradeoff) rather than fifteen nullable
  * columns on a hot per-second table.
@@ -772,7 +772,7 @@ data class LiveSessionRow(
  * gated out. [fields] is NOT NULL because a row is only written when at least one slot is present:
  * absence is "no row", and within a row a clear bitmap bit, never a fabricated 0.
  *
- * The BLOB format is byte-identical to the Swift GRDB `V18AuxCodec` so a `.noopbak` round-trips. PK
+ * The BLOB format is byte-identical to the Swift GRDB `V18AuxCodec` so a `.movabak` round-trips. PK
  * (deviceId, ts) and field order (deviceId, ts, fields) mirror the GRDB schema.
  *
  * CAPPED, not unbounded: [WhoopRepository.V18_AUX_RETENTION_ROWS] rolling rows per device, the same shape

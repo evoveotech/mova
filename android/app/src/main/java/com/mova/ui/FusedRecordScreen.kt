@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -39,11 +39,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import com.noop.analytics.AgreementState
-import com.noop.analytics.ContributingSource
-import com.noop.analytics.FusedMetricPoint
-import com.noop.analytics.FusionSource
-import com.noop.analytics.MetricArbitrationPolicy
+import com.mova.analytics.AgreementState
+import com.mova.analytics.ContributingSource
+import com.mova.analytics.FusedMetricPoint
+import com.mova.analytics.FusionSource
+import com.mova.analytics.MetricArbitrationPolicy
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
@@ -54,13 +54,13 @@ import kotlin.math.roundToInt
 // it shows the BEST-sourced value, a provenance badge naming the source, the plain published reason
 // from MetricArbitrationPolicy ("counts directly" / "best stager"), and the inline agreement state
 // from FusionResolver (agree / minor delta / conflict). On a conflict it opens a compare detail
-// listing EVERY source side by side and which one NOOP is using and why — it NEVER silently merges.
+// listing EVERY source side by side and which one MOVA is using and why — it NEVER silently merges.
 //
 // SELF-CONTAINED: the screen takes a fully-resolved [FusedRecord] (the repository adapter that pulls
 // today's per-source metrics and runs FusionResolver.resolve lives in Wave 3). It does no I/O and
 // never touches AppViewModel directly, so it compiles and previews from a fixture. This file owns only
 // PRESENTATION: a value formatter + the row/dialog chrome, built from the locked component set
-// (NoopCard / StatePill / SourceBadge / SectionHeader / ScreenScaffold) and tokens (Palette / NoopType
+// (MovaCard / StatePill / SourceBadge / SectionHeader / ScreenScaffold) and tokens (Palette / MovaType
 // / Metrics).
 //
 // Wellness framing only: a source is "higher-trust for this metric" with a plain reason; we never say
@@ -120,7 +120,7 @@ fun FusedRecordScreen(
                 body = "Import a WHOOP export, Health Connect or a second band and your best-sourced record builds here, on this device.",
             )
         } else {
-            NoopCard(padding = 0.dp) {
+            MovaCard(padding = 0.dp) {
                 Column {
                     record.rows.forEachIndexed { index, row ->
                         FusedMetricRow(
@@ -172,7 +172,7 @@ private fun DayBadgeRow(owner: FusionSource?) {
         )
         Text(
             text,
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = if (owner != null) Palette.textSecondary else Palette.textTertiary,
         )
     }
@@ -195,7 +195,7 @@ private fun PrivacyNote(deviceNoun: String) {
         )
         Text(
             uiString(R.string.l10n_fused_record_screen_fused_on_devicenoun_nothing_leaves_it_8a1e6a3d, deviceNoun),
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = Palette.textTertiary,
         )
     }
@@ -205,8 +205,8 @@ private fun PrivacyNote(deviceNoun: String) {
 @Composable
 private fun DisclaimerNote() {
     Text(
-        uiString(R.string.l10n_fused_record_screen_noop_picks_the_best_sourced_number_5e48b86a),
-        style = NoopType.footnote,
+        uiString(R.string.l10n_fused_record_screen_mova_picks_the_best_sourced_number_5e48b86a),
+        style = MovaType.footnote,
         color = Palette.textTertiary,
         modifier = Modifier.padding(horizontal = 4.dp),
     )
@@ -248,14 +248,14 @@ private fun FusedMetricRow(
         ) {
             Text(
                 row.label,
-                style = NoopType.headline,
+                style = MovaType.headline,
                 color = Palette.textPrimary,
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(8.dp))
             AutoSizeValue(
                 FusionFormat.value(point.value, point.metric),
-                style = NoopType.number(20f),
+                style = MovaType.number(20f),
                 color = accent,
             )
         }
@@ -268,7 +268,7 @@ private fun FusedMetricRow(
             ) {
                 SourceBadge("from ${point.winningSource.displayName}", tint = Palette.accent)
                 point.contributors.firstOrNull()?.reason?.let { reason ->
-                    Text(reason, style = NoopType.footnote, color = Palette.textTertiary)
+                    Text(reason, style = MovaType.footnote, color = Palette.textTertiary)
                 }
             }
 
@@ -286,7 +286,7 @@ private fun AgreementLine(point: FusedMetricPoint, onCompare: () -> Unit) {
         AgreementState.AGREE -> if (other != null) {
             Text(
                 uiString(R.string.l10n_fused_record_screen_other_source_displayname_agrees_fusionformat_value_78e29c2a, other.source.displayName, FusionFormat.value(other.value, point.metric)),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
         }
@@ -299,7 +299,7 @@ private fun AgreementLine(point: FusedMetricPoint, onCompare: () -> Unit) {
                 StatePill("Differs slightly", tone = StrandTone.Neutral, showsDot = false)
                 Text(
                     uiString(R.string.l10n_fused_record_screen_other_source_displayname_fusionformat_value_other_207f7548, other.source.displayName, FusionFormat.value(other.value, point.metric)),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textSecondary,
                 )
             }
@@ -316,7 +316,7 @@ private fun AgreementLine(point: FusedMetricPoint, onCompare: () -> Unit) {
             StatePill("Sources differ", tone = StrandTone.Warning)
             Text(
                 conflictSummary(point),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textSecondary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -340,15 +340,15 @@ private fun conflictSummary(point: FusedMetricPoint): String {
 // MARK: - Conflict-compare dialog
 
 /**
- * A small read-only dialog: every source's value for the metric, side by side, with the one NOOP is
- * using marked and its trust reason named. NOOP never adjudicates which is "correct" — it shows the
+ * A small read-only dialog: every source's value for the metric, side by side, with the one MOVA is
+ * using marked and its trust reason named. MOVA never adjudicates which is "correct" — it shows the
  * spread and explains its best-signal pick. Transparency, not diagnosis.
  */
 @Composable
 private fun ConflictCompareDialog(row: FusedRow, onDismiss: () -> Unit) {
     val point = row.point
     Dialog(onDismissRequest = onDismiss) {
-        NoopCard(padding = Metrics.cardPadding) {
+        MovaCard(padding = Metrics.cardPadding) {
             Column(
                 modifier = Modifier
                     .heightIn(max = 560.dp)
@@ -358,7 +358,7 @@ private fun ConflictCompareDialog(row: FusedRow, onDismiss: () -> Unit) {
                 SectionHeader(title = row.label, overline = "Sources differ")
                 Text(
                     uiString(R.string.l10n_fused_record_screen_your_bands_report_different_numbers_here_03d20d81),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
 
@@ -387,8 +387,8 @@ private fun ConflictCompareDialog(row: FusedRow, onDismiss: () -> Unit) {
                             modifier = Modifier.size(16.dp),
                         )
                         Text(
-                            uiString(R.string.l10n_fused_record_screen_noop_shows_the_winner_source_displayname_4a3892cc, winner.source.displayName, winner.reason),
-                            style = NoopType.subhead,
+                            uiString(R.string.l10n_fused_record_screen_mova_shows_the_winner_source_displayname_4a3892cc, winner.source.displayName, winner.reason),
+                            style = MovaType.subhead,
                             color = Palette.textSecondary,
                         )
                     }
@@ -399,7 +399,7 @@ private fun ConflictCompareDialog(row: FusedRow, onDismiss: () -> Unit) {
                     horizontalArrangement = Arrangement.End,
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text(uiString(R.string.l10n_fused_record_screen_done_e9b450d1), style = NoopType.headline, color = Palette.accent)
+                        Text(uiString(R.string.l10n_fused_record_screen_done_e9b450d1), style = MovaType.headline, color = Palette.accent)
                     }
                 }
             }
@@ -439,11 +439,11 @@ private fun ContributorRow(
                 )
                 if (isWinner) StatePill("Using", tone = StrandTone.Accent, showsDot = true)
             }
-            Text(contrib.reason, style = NoopType.footnote, color = Palette.textTertiary)
+            Text(contrib.reason, style = MovaType.footnote, color = Palette.textTertiary)
         }
         Text(
             FusionFormat.value(contrib.value, metricKey),
-            style = NoopType.number(18f),
+            style = MovaType.number(18f),
             color = if (isWinner) Palette.textPrimary else Palette.textSecondary,
         )
     }

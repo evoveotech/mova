@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -26,8 +26,8 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.noop.R
-import com.noop.analytics.CircadianEngine
+import com.mova.R
+import com.mova.analytics.CircadianEngine
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -74,14 +74,14 @@ fun BodyClockDialCard(
     val bedPainter = rememberVectorPainter(Icons.Filled.Bedtime)
     val dialLabel = uiString(R.string.l10n_body_clock_dial_card_body_clock_dial_03cdbc31)
 
-    NoopCard(tint = hue) {
+    MovaCard(tint = hue) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Column(modifier = Modifier.weight(1f)) {
                     Overline(uiString(R.string.l10n_body_clock_dial_card_body_clock_b0b9b988))
                     Text(
                         uiString(R.string.l10n_body_clock_dial_card_last_night_against_your_clock_9183a37c),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -187,10 +187,10 @@ fun BodyClockDialCard(
 
             DialLegend(hue)
 
-            Text(alignment, style = NoopType.title2, color = Palette.textPrimary)
+            Text(alignment, style = MovaType.title2, color = Palette.textPrimary)
 
             CircadianEngine.chronotype(estimate)?.let { c ->
-                Text(chronotypeText(c), style = NoopType.footnote, color = Palette.textTertiary)
+                Text(chronotypeText(c), style = MovaType.footnote, color = Palette.textTertiary)
             }
         }
     }
@@ -228,7 +228,7 @@ private fun LegendItem(colour: androidx.compose.ui.graphics.Color, dashed: Boole
             )
         }
         Spacer(Modifier.width(5.dp))
-        Text(label, style = NoopType.footnote, color = Palette.textTertiary)
+        Text(label, style = MovaType.footnote, color = Palette.textTertiary)
     }
 }
 

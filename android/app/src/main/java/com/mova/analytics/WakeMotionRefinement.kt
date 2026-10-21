@@ -1,7 +1,7 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.GravitySample
-import com.noop.data.StepSample
+import com.mova.data.GravitySample
+import com.mova.data.StepSample
 
 /**
  * WakeMotionRefinement.kt — motion-aware wake refinement (#364 "Proposal 2" follow-up; density-gate
@@ -45,7 +45,7 @@ import com.noop.data.StepSample
  * clears the gate on its own merits.
  *
  * SAFETY POSTURE. Default-off Experimental toggle
- * ([com.noop.ble.PuffinExperiment.motionAwareWake]), consistent with the repo rule for a derived
+ * ([com.mova.ble.PuffinExperiment.motionAwareWake]), consistent with the repo rule for a derived
  * physiological signal: land it as an opt-in refinement, never the default, until it has more than this
  * one reference night behind it. All thresholds below are NAMED CONSTANTS fixed a-priori from that
  * reference night, not fit to labels. Pure, deterministic, no I/O.
@@ -110,7 +110,7 @@ object WakeMotionRefinement {
     const val MIN_DENSE_MINUTE_COVERAGE_FRACTION: Double = 0.80
 
     /**
-     * WHOOP [StepSample.activityClass] codes (community finding #316) that count as locomotion. 0 = still
+     * WHOOP [StepSample.activityClass] codes (finding #316) that count as locomotion. 0 = still
      * (a turn-over, NOT ambulation) is deliberately excluded; null (unknown/invalid byte) is also
      * excluded — unattributed ticks feed the posture-variance half of the gate instead.
      */
@@ -144,7 +144,7 @@ object WakeMotionRefinement {
 
     /**
      * Toggle-shaped convenience: `enabled = false` is a guaranteed byte-identical passthrough (the
-     * [com.noop.ble.PuffinExperiment.motionAwareWake] off-path), `enabled = true` runs [refine].
+     * [com.mova.ble.PuffinExperiment.motionAwareWake] off-path), `enabled = true` runs [refine].
      */
     fun apply(
         segments: List<StageSegment>,

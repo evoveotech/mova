@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -22,7 +22,7 @@ class StressLineVerticalRampTest {
     private fun daytimeStressLineSource(): String {
         var root = java.io.File(System.getProperty("user.dir") ?: ".").canonicalFile
         repeat(4) {
-            val f = java.io.File(root, "android/app/src/main/java/com/noop/ui/StressScreen.kt")
+            val f = java.io.File(root, "android/app/src/main/java/com/mova/ui/StressScreen.kt")
             if (f.isFile) {
                 val body = f.readText()
                     .substringAfter("private fun DaytimeStressLine(", "")

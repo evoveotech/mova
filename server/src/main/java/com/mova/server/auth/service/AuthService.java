@@ -1,14 +1,14 @@
-package com.noop.server.auth.service;
+package com.mova.server.auth.service;
 
-import com.noop.server.auth.dto.*;
-import com.noop.server.auth.entity.OAuthConnection;
-import com.noop.server.auth.entity.RefreshToken;
-import com.noop.server.auth.entity.UserAccount;
-import com.noop.server.auth.repository.OAuthConnectionRepository;
-import com.noop.server.auth.repository.RefreshTokenRepository;
-import com.noop.server.auth.repository.UserAccountRepository;
-import com.noop.server.common.SecurityUtils;
-import com.noop.server.common.exception.UnauthorizedException;
+import com.mova.server.auth.dto.*;
+import com.mova.server.auth.entity.OAuthConnection;
+import com.mova.server.auth.entity.RefreshToken;
+import com.mova.server.auth.entity.UserAccount;
+import com.mova.server.auth.repository.OAuthConnectionRepository;
+import com.mova.server.auth.repository.RefreshTokenRepository;
+import com.mova.server.auth.repository.UserAccountRepository;
+import com.mova.server.common.SecurityUtils;
+import com.mova.server.common.exception.UnauthorizedException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;

@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -90,7 +90,7 @@ class DeviceBrandCatalogTest {
         assertFalse(DeviceBrandCatalog.isOura("garmin-1234"))
         assertFalse(DeviceBrandCatalog.isOura("strap-1234"))
         assertFalse(DeviceBrandCatalog.isOura("huami-1234"))
-        assertFalse(DeviceBrandCatalog.isOura("some-noop"))
+        assertFalse(DeviceBrandCatalog.isOura("some-mova"))
         assertFalse(DeviceBrandCatalog.isOura(""))
         assertFalse(DeviceBrandCatalog.isOura("oura"))
         assertFalse(DeviceBrandCatalog.isOura("neuraloura-1"))

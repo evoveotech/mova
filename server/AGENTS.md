@@ -1,28 +1,27 @@
-# AGENTS.md — NOOP Server (local fork)
+# AGENTS.md — MOVA Server
 
 ## Context
-The `server/` directory is a **local fork extension** of the NOOP project. The upstream NOOP project
-is strictly offline/on-device (no server, no account, no cloud sync) — see `../CLAUDE.md`. Work in
-`server/` is NOT for upstream PRs.
+The `server/` directory is Evoveo Tech's proprietary backend for MOVA. The mobile app is
+strictly offline/on-device (no server, no account, no cloud sync) — see `../CLAUDE.md`.
 
 ## Repo hygiene warning
-`.gitignore` used to contain a bare `Noop/` pattern (meant for the `server/Noop/` data
-dir) which also matched `com/noop/` package directories case-insensitively — any NEW
-source file created under a `noop/` package was silently never committed (13+ files
+`.gitignore` used to contain a bare `Mova/` pattern (meant for the `server/Mova/` data
+dir) which also matched `com/mova/` package directories case-insensitively — any NEW
+source file created under a `mova/` package was silently never committed (13+ files
 including AccountController, TableValidator, QuotaService, the whole security/ and
-sync/filter/ trees). It is now anchored as `/Noop/` — the untracked files surface as
+sync/filter/ trees). It is now anchored as `/Mova/` — the untracked files surface as
 `??` and need a one-time `git add` to be committed.
 
 ## What the server is
 A Spring Boot 3.3.5 + PostgreSQL 16 backend that provides:
-- **Cloud sync** for the NOOP mobile apps (Android Room + iOS GRDB) — 27 syncable tables
+- **Cloud sync** for the MOVA mobile apps (Android Room + iOS GRDB) — 27 syncable tables
 - **Admin management system** — per-admin JWT auth, RBAC, audit logging, user lifecycle management
 - **Enterprise admin dashboard** — web UI at `/dashboard.html` with login at `/admin-login.html`
 
 ## Build & Run
 ```powershell
-# PostgreSQL must be running (Docker container `noop-pg` on port 5432)
-docker start noop-pg
+# PostgreSQL must be running (Docker container `mova-pg` on port 5432)
+docker start mova-pg
 
 # Start the server (port 8080)
 cd server
@@ -128,7 +127,7 @@ All 27 syncable tables match. V4 migration fixed:
 - `V10__schema_parity.sql` — mobile parity to iOS v29-v35: score_input_provenance, raw_imu_sample, v18_aux_sample + 10 columns
 - `V11__rr_interval_pk_fix.sql` — PK rebuilt to (user_id, device_id, ts, rr_ms, seq)
 - `V12__envelope_encryption_keys.sql` — per-user DEK storage for at-rest envelope encryption (ADR-015)
-- `V13__row_level_security.sql` — RLS tenant policies + `noop_app` role (ADR-016)
+- `V13__row_level_security.sql` — RLS tenant policies + `mova_app` role (ADR-016)
 - `V14__mobile_schema_parity_v36_v45.sql` — mobile parity to iOS v36-v45 / Room v39: daily_metric avg_sdnn+skin_temp_c+sleep_hr_only, ppg_waveform_sample burst_index+base_code, apple_step_hour + coach_message tables, RLS, MV refresh
 
 ## Dashboard Charts (Phase 8)

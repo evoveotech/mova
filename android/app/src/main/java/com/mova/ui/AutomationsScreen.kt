@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -52,11 +52,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.analytics.HrZones
-import com.noop.analytics.NapCandidate
+import com.mova.analytics.HrZones
+import com.mova.analytics.NapCandidate
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-import com.noop.analytics.ClockFormat
+import com.mova.analytics.ClockFormat
 
 /**
  * Automations — turn the strap's physical inputs (double-tap, wrist on/off) and live
@@ -67,7 +67,7 @@ import com.noop.analytics.ClockFormat
 fun AutomationsScreen(viewModel: AppViewModel) {
     val live by viewModel.live.collectAsStateWithLifecycle()
 
-    // Double-tap action (parity since 4.2.8) — real + persisted via the ViewModel (NoopPrefs). The
+    // Double-tap action (parity since 4.2.8) — real + persisted via the ViewModel (MovaPrefs). The
     // dispatch runs in the ViewModel on a fresh strap DOUBLE_TAP event; this card just edits the choice.
     val doubleTapAction by viewModel.doubleTapAction.collectAsStateWithLifecycle()
 
@@ -75,7 +75,7 @@ fun AutomationsScreen(viewModel: AppViewModel) {
     // the rest of the alarm UI.
     // Illness watch is real + persisted (opt-OUT — the watch has always run on Android).
     val illnessWatch by viewModel.illnessWatchEnabled.collectAsStateWithLifecycle()
-    // Battery alerts are real + persisted (opt-OUT, default ON; #368, thanks @ujix).
+    // Battery alerts are real + persisted (opt-OUT, default ON; #368).
     val batteryAlerts by viewModel.batteryAlertsEnabled.collectAsStateWithLifecycle()
     val predictiveBatteryAlerts by viewModel.predictiveBatteryAlertsEnabled.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
@@ -105,7 +105,7 @@ fun AutomationsScreen(viewModel: AppViewModel) {
     // enabling the reminder while master is off isn't silently inert.
     val notifMasterOn = NotifPrefs.getBool(ctx, NotifPrefs.MASTER, false)
 
-    // #haptics (#1115): per-event toggles for NOOP's IN-SESSION strap buzzes. Default ON (opt-out) — these
+    // #haptics (#1115): per-event toggles for MOVA's IN-SESSION strap buzzes. Default ON (opt-out) — these
     // are feedback to a feature you started, so a fresh install buzzes as before and a user turns off any
     // cue they find noisy. Ambient cues (inactivity / calls / notifications) keep their own opt-in sections;
     // double-tap is gated by its action picker, not here. SharedPreferences isn't reactive → read into state.
@@ -171,7 +171,7 @@ fun AutomationsScreen(viewModel: AppViewModel) {
             active = doubleTapAction != DoubleTapAction.NONE,
         ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(uiString(R.string.l10n_automations_screen_when_i_double_tap_a1f1e04d), style = NoopType.body, color = Palette.textPrimary)
+                Text(uiString(R.string.l10n_automations_screen_when_i_double_tap_a1f1e04d), style = MovaType.body, color = Palette.textPrimary)
                 Spacer(Modifier.weight(1f))
                 DoubleTapActionPicker(
                     selected = doubleTapAction,
@@ -187,7 +187,7 @@ fun AutomationsScreen(viewModel: AppViewModel) {
                 ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(uiString(R.string.l10n_automations_screen_test_action_266df314), style = NoopType.body)
+                    Text(uiString(R.string.l10n_automations_screen_test_action_266df314), style = MovaType.body)
                 }
                 Spacer(Modifier.weight(1f))
                 StatePill(
@@ -251,7 +251,7 @@ fun AutomationsScreen(viewModel: AppViewModel) {
                     Text(
                         uiString(R.string.l10n_automations_screen_notifications_are_off_so_this_can_b3dba7ee) +
                             " Settings → Notifications to let it through.",
-                        style = NoopType.footnote, color = Palette.statusWarning,
+                        style = MovaType.footnote, color = Palette.statusWarning,
                     )
                 }
                 RowDivider()
@@ -297,7 +297,7 @@ fun AutomationsScreen(viewModel: AppViewModel) {
                 if (inactivityActiveHours) {
                     RowDivider()
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(uiString(R.string.l10n_automations_screen_from_3f66052a), style = NoopType.body, color = Palette.textPrimary)
+                        Text(uiString(R.string.l10n_automations_screen_from_3f66052a), style = MovaType.body, color = Palette.textPrimary)
                         Spacer(Modifier.weight(1f))
                         TimeChip(
                             minutes = inactivityActiveStart,
@@ -308,7 +308,7 @@ fun AutomationsScreen(viewModel: AppViewModel) {
                             },
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text("to", style = NoopType.body, color = Palette.textSecondary)
+                        Text("to", style = MovaType.body, color = Palette.textSecondary)
                         Spacer(Modifier.width(8.dp))
                         TimeChip(
                             minutes = inactivityActiveEnd,
@@ -346,7 +346,7 @@ fun AutomationsScreen(viewModel: AppViewModel) {
         }
         }
 
-        // Battery alerts (real + persisted; opt-OUT, default ON — #368, thanks @ujix).
+        // Battery alerts (real + persisted; opt-OUT, default ON — #368).
         item {
         SettingsSection(
             icon = Icons.Filled.BatteryStd,
@@ -373,7 +373,7 @@ fun AutomationsScreen(viewModel: AppViewModel) {
     }
 }
 
-// MARK: - On-device nap detection (PR #569 reimpl under NoopApp)
+// MARK: - On-device nap detection (PR #569 reimpl under MovaApp)
 
 /**
  * The nap-detection automation: a toggle plus the REVIEW queue. Detection runs on the offload hook
@@ -392,13 +392,13 @@ private fun NapDetectionSection(viewModel: AppViewModel) {
         icon = Icons.Filled.Bedtime,
         title = uiString(R.string.l10n_automations_screen_nap_detection_ca2dedf5),
         blurb = "Spots a likely daytime nap from the strap's motion and heart rate on each history sync, " +
-            "then asks you to confirm it. Inferred and approximate: NOOP never adds a nap to your sleep " +
+            "then asks you to confirm it. Inferred and approximate: MOVA never adds a nap to your sleep " +
             "without your OK.",
         active = enabled,
     ) {
         ToggleRow(
             label = uiString(R.string.l10n_automations_screen_detect_short_naps_bbfd136d),
-            help = "When a sync shows a quiet, settled stretch in the day, NOOP offers it here for you to keep or skip.",
+            help = "When a sync shows a quiet, settled stretch in the day, MOVA offers it here for you to keep or skip.",
             checked = enabled,
             onChange = {
                 viewModel.setNapDetectionEnabled(it)
@@ -410,7 +410,7 @@ private fun NapDetectionSection(viewModel: AppViewModel) {
                 RowDivider()
                 Text(
                     uiString(R.string.l10n_automations_screen_no_naps_to_review_detected_naps_2e82e9fc),
-                    style = NoopType.footnote, color = Palette.textTertiary,
+                    style = MovaType.footnote, color = Palette.textTertiary,
                 )
             } else {
                 pending.forEach { nap ->
@@ -433,8 +433,8 @@ private fun NapReviewRow(nap: NapCandidate, onAccept: () -> Unit, onDismiss: () 
     val ctx = LocalContext.current
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(napWindowLabel(nap, ctx), style = NoopType.body, color = Palette.textPrimary)
-            Text(napDetailLabel(nap), style = NoopType.footnote, color = Palette.textTertiary)
+            Text(napWindowLabel(nap, ctx), style = MovaType.body, color = Palette.textPrimary)
+            Text(napDetailLabel(nap), style = MovaType.footnote, color = Palette.textTertiary)
         }
         Spacer(Modifier.width(8.dp))
         NapActionButton(Icons.Filled.Check, "Keep this nap", Palette.statusPositive, onAccept)
@@ -472,7 +472,7 @@ private fun napWindowLabel(nap: NapCandidate, ctx: android.content.Context): Str
 private fun napDetailLabel(nap: NapCandidate): String =
     if (nap.meanHr != null) "Quiet and settled, mean HR ~${nap.meanHr} bpm." else "Quiet and settled."
 
-// MARK: - Per-weekday wake-time overrides (PR #554 reimpl under NoopApp)
+// MARK: - Per-weekday wake-time overrides (PR #554 reimpl under MovaApp)
 
 /**
  * Per-weekday wake-time OVERRIDES for the smart alarm (#554). For each day the alarm fires on, shows the
@@ -491,17 +491,17 @@ internal fun AlarmDayOverridePicker(
 ) {
     val fireDays = SMART_ALARM_WEEKDAY_ORDER.filter { smartAlarmWeekdayIsSelected(it, enabledDays) }
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(uiString(R.string.l10n_automations_screen_per_day_wake_time_873c81e1), style = NoopType.caption, color = Palette.textTertiary)
+        Text(uiString(R.string.l10n_automations_screen_per_day_wake_time_873c81e1), style = MovaType.caption, color = Palette.textTertiary)
         fireDays.forEach { dow ->
             val effective = overrides[dow] ?: defaultMinutes
             val hasOverride = overrides.containsKey(dow)
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(smartAlarmWeekdayName(dow), style = NoopType.body, color = Palette.textPrimary)
+                Text(smartAlarmWeekdayName(dow), style = MovaType.body, color = Palette.textPrimary)
                 Spacer(Modifier.weight(1f))
                 if (hasOverride) {
                     Text(
                         uiString(R.string.l10n_automations_screen_reset_44c57abd),
-                        style = NoopType.caption,
+                        style = MovaType.caption,
                         color = Palette.accent,
                         modifier = Modifier
                             .clip(CircleShape)
@@ -519,7 +519,7 @@ internal fun AlarmDayOverridePicker(
         }
         Text(
             uiString(R.string.l10n_automations_screen_each_day_uses_the_time_above_f9bc9ce3),
-            style = NoopType.footnote, color = Palette.textTertiary,
+            style = MovaType.footnote, color = Palette.textTertiary,
         )
     }
 }
@@ -534,7 +534,7 @@ private fun SettingsSection(
     active: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    NoopCard(padding = 20.dp, tint = Palette.accent) {
+    MovaCard(padding = 20.dp, tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -548,10 +548,10 @@ private fun SettingsSection(
                         tint = if (active) Palette.accent else Palette.textSecondary,
                     )
                     Spacer(Modifier.width(10.dp))
-                    Text(title, style = NoopType.title2, color = Palette.textPrimary)
+                    Text(title, style = MovaType.title2, color = Palette.textPrimary)
                 }
             }
-            Text(blurb, style = NoopType.subhead, color = Palette.textSecondary)
+            Text(blurb, style = MovaType.subhead, color = Palette.textSecondary)
             content()
         }
     }
@@ -574,7 +574,7 @@ private fun DoubleTapActionPicker(
                 .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(selected.label, style = NoopType.body, color = Palette.textPrimary)
+            Text(selected.label, style = MovaType.body, color = Palette.textPrimary)
             Spacer(Modifier.width(4.dp))
             Icon(
                 Icons.Filled.ArrowDropDown,
@@ -589,7 +589,7 @@ private fun DoubleTapActionPicker(
                     text = {
                         Text(
                             action.label,
-                            style = NoopType.body,
+                            style = MovaType.body,
                             color = if (action == selected) Palette.accent else Palette.textPrimary,
                         )
                     },
@@ -609,8 +609,8 @@ private fun ToggleRow(
 ) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(label, style = NoopType.body, color = Palette.textPrimary)
-            Text(help, style = NoopType.footnote, color = Palette.textTertiary)
+            Text(label, style = MovaType.body, color = Palette.textPrimary)
+            Text(help, style = MovaType.footnote, color = Palette.textTertiary)
         }
         Spacer(Modifier.width(16.dp))
         Switch(
@@ -662,14 +662,14 @@ internal fun AlarmWeekdayPicker(selected: Set<Int>, onToggle: (Int) -> Unit) {
                 ) {
                     Text(
                         smartAlarmWeekdayInitial(dow),
-                        style = NoopType.caption,
+                        style = MovaType.caption,
                         color = if (on) Palette.surfaceBase else Palette.textSecondary,
                         textAlign = TextAlign.Center,
                     )
                 }
             }
         }
-        Text(smartAlarmWeekdaySummary(selected), style = NoopType.caption, color = Palette.textTertiary)
+        Text(smartAlarmWeekdaySummary(selected), style = MovaType.caption, color = Palette.textTertiary)
     }
 }
 
@@ -725,8 +725,8 @@ private fun StepperRow(
 ) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(label, style = NoopType.body, color = Palette.textPrimary)
-            Text(help, style = NoopType.footnote, color = Palette.textTertiary)
+            Text(label, style = MovaType.body, color = Palette.textPrimary)
+            Text(help, style = MovaType.footnote, color = Palette.textTertiary)
         }
         Spacer(Modifier.width(12.dp))
         StepButton(Icons.Filled.Remove, "Decrease $label", enabled = value > range.first) {
@@ -734,7 +734,7 @@ private fun StepperRow(
         }
         Text(
             uiString(R.string.l10n_automations_screen_value_suffix_26985180, value, suffix),
-            style = NoopType.body,
+            style = MovaType.body,
             color = Palette.textPrimary,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 8.dp).widthIn(min = 56.dp),

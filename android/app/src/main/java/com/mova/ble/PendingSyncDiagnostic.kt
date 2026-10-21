@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 /**
  * Why the Rest card's "Pending sync" state is on or off (#2012).

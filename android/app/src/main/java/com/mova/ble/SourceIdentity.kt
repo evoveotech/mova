@@ -1,6 +1,6 @@
-package com.noop.ble
+package com.mova.ble
 
-import com.noop.data.PairedDeviceRow
+import com.mova.data.PairedDeviceRow
 
 /**
  * Which registry device a live BLE link's samples belong to (#1881).

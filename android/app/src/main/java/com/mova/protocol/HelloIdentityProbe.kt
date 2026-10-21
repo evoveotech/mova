@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 /**
  * #1303: find a WHOOP 5/MG strap serial inside the GET_HELLO (145) info block.

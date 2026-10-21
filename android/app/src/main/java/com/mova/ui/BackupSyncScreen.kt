@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.net.Uri
@@ -41,7 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.noop.data.DataBackup
+import com.mova.data.DataBackup
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -50,7 +50,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Backup & Sync (Phase 1 - folder). Apple mirror of `BackupSyncView`: pick a folder, turn on the
- * opt-in daily auto-backup, back up now, or restore. Snapshots are the existing `.noopbak` whole-DB
+ * opt-in daily auto-backup, back up now, or restore. Snapshots are the existing `.movabak` whole-DB
  * format ([DataBackup]). Point the folder at a Google Drive / Dropbox sync app for off-device backup
  * with no in-app cloud account.
  *
@@ -108,7 +108,7 @@ fun BackupSyncScreen() {
                         // would still ack and trim the strap PAST records we can't store, discarding real history.
                         // Relaunching the process re-opens Room against the restored file. Do it automatically
                         // rather than trust the user to read a toast (which is exactly how #57 happened).
-                        Toast.makeText(context, "Backup restored — restarting NOOP…", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, "Backup restored — restarting MOVA…", Toast.LENGTH_LONG).show()
                         // NonCancellable: this coroutine runs in the screen's scope, which is cancelled the
                         // instant the user navigates away. The restart is a data-safety guarantee (the DB is
                         // already swapped), so it must complete even if the composition leaves — otherwise the
@@ -167,20 +167,20 @@ fun BackupSyncScreen() {
     ) {
         // 1 · Destination folder
         item {
-            NoopCard(padding = 20.dp) {
+            MovaCard(padding = 20.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(uiString(R.string.l10n_backup_sync_screen_backup_folder_2a33df93), style = NoopType.headline, color = Palette.textPrimary)
+                    Text(uiString(R.string.l10n_backup_sync_screen_backup_folder_2a33df93), style = MovaType.headline, color = Palette.textPrimary)
                     Text(
                         treeUri?.let { "Saving to: ${folderLabel(it)}" }
                             ?: "No folder chosen yet. Pick one your cloud app already syncs, or any local folder.",
-                        style = NoopType.footnote, color = Palette.textTertiary,
+                        style = MovaType.footnote, color = Palette.textTertiary,
                     )
                     Text(
                         uiString(R.string.l10n_backup_sync_screen_tip_a_desktop_drive_dropbox_app_2eaff1e3) +
                             " folder a sync app (e.g. FolderSync / Autosync) keeps in your cloud.",
-                        style = NoopType.caption, color = Palette.accent,
+                        style = MovaType.caption, color = Palette.accent,
                     )
-                    // #644: these .noopbak snapshots are a plain, unencrypted ZIP — pointing this folder
+                    // #644: these .movabak snapshots are a plain, unencrypted ZIP — pointing this folder
                     // at a cloud sync app (per the tip above) also uploads that readable file there.
                     // Say so plainly next to the folder picker, before anyone turns auto-backup on.
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -192,13 +192,13 @@ fun BackupSyncScreen() {
                         )
                         Text(
                             uiString(R.string.l10n_backup_sync_screen_these_backups_are_unencrypted_too_if_53e70fe8),
-                            style = NoopType.caption, color = Palette.statusWarning,
+                            style = MovaType.caption, color = Palette.statusWarning,
                         )
                     }
-                    NoopButton(
+                    MovaButton(
                         text = if (treeUri == null) "Choose folder" else "Change folder",
                         leadingIcon = Icons.Filled.FolderOpen,
-                        kind = NoopButtonKind.Secondary,
+                        kind = MovaButtonKind.Secondary,
                         enabled = !busy,
                         onClick = { pickFolder.launch(null) },
                     )
@@ -208,18 +208,18 @@ fun BackupSyncScreen() {
 
         // 2 · Auto-backup + back up now
         item {
-            NoopCard(padding = 20.dp, tint = if (auto && treeUri != null) Palette.accent else null) {
+            MovaCard(padding = 20.dp, tint = if (auto && treeUri != null) Palette.accent else null) {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
-                            Text(uiString(R.string.l10n_backup_sync_screen_daily_auto_backup_e5627357), style = NoopType.body, color = Palette.textPrimary)
+                            Text(uiString(R.string.l10n_backup_sync_screen_daily_auto_backup_e5627357), style = MovaType.body, color = Palette.textPrimary)
                             Text(
                                 uiString(R.string.l10n_backup_sync_screen_writes_a_fresh_dated_backup_to_bd964fc5) +
                                     " the latest $keep. Off by default - flip it on if you want it.",
-                                style = NoopType.footnote, color = Palette.textTertiary,
+                                style = MovaType.footnote, color = Palette.textTertiary,
                             )
                         }
                         Spacer(Modifier.width(16.dp))
@@ -247,11 +247,11 @@ fun BackupSyncScreen() {
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
-                            Text(uiString(R.string.l10n_backup_sync_screen_keep_last_snapshots_cd5c9ea9), style = NoopType.body, color = Palette.textPrimary)
+                            Text(uiString(R.string.l10n_backup_sync_screen_keep_last_snapshots_cd5c9ea9), style = MovaType.body, color = Palette.textPrimary)
                             Text(
                                 uiString(R.string.l10n_backup_sync_screen_older_backups_beyond_this_many_are_00b7daa6) +
                                     " daily backups). For recovery: if data ever corrupts, grab the newest snapshot.",
-                                style = NoopType.footnote, color = Palette.textTertiary,
+                                style = MovaType.footnote, color = Palette.textTertiary,
                             )
                         }
                         Spacer(Modifier.width(16.dp))
@@ -260,7 +260,7 @@ fun BackupSyncScreen() {
                                 enabled = treeUri != null && !busy,
                                 onClick = { keepMenu = true },
                             ) {
-                                Text(uiString(R.string.l10n_backup_sync_screen_keep_1addd33c, keep), style = NoopType.body, color = Palette.accent)
+                                Text(uiString(R.string.l10n_backup_sync_screen_keep_1addd33c, keep), style = MovaType.body, color = Palette.accent)
                             }
                             DropdownMenu(
                                 expanded = keepMenu,
@@ -271,7 +271,7 @@ fun BackupSyncScreen() {
                                         text = {
                                             Text(
                                                 uiString(R.string.l10n_backup_sync_screen_n_9e03569f, n),
-                                                style = NoopType.body,
+                                                style = MovaType.body,
                                                 color = if (n == keep) Palette.accent else Palette.textPrimary,
                                             )
                                         },
@@ -292,10 +292,10 @@ fun BackupSyncScreen() {
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
-                            Text(uiString(R.string.l10n_backup_sync_screen_backup_time_81557aaa), style = NoopType.body, color = Palette.textPrimary)
+                            Text(uiString(R.string.l10n_backup_sync_screen_backup_time_81557aaa), style = MovaType.body, color = Palette.textPrimary)
                             Text(
                                 uiString(R.string.l10n_backup_sync_screen_roughly_when_the_daily_backup_runs_71de04e1),
-                                style = NoopType.footnote, color = Palette.textTertiary,
+                                style = MovaType.footnote, color = Palette.textTertiary,
                             )
                         }
                         Spacer(Modifier.width(16.dp))
@@ -315,7 +315,7 @@ fun BackupSyncScreen() {
                         } else {
                             "No backup yet."
                         },
-                        style = NoopType.caption, color = Palette.textTertiary,
+                        style = MovaType.caption, color = Palette.textTertiary,
                     )
                     // Auto is ON but the last SUCCESSFUL backup is stale — the daily catch-up isn't landing
                     // (a lost folder grant, or the app hasn't been opened in a while). backupNow only stamps
@@ -333,14 +333,14 @@ fun BackupSyncScreen() {
                             )
                             Text(
                                 uiString(R.string.l10n_backup_sync_screen_auto_backup_hasn_t_run_in_e3cd484e),
-                                style = NoopType.caption, color = Palette.statusWarning,
+                                style = MovaType.caption, color = Palette.statusWarning,
                                 // weight(1f) so the long warning wraps within the Row instead of overflowing
                                 // the card on a narrow screen (parity with the iOS row's fixedSize wrap).
                                 modifier = Modifier.weight(1f),
                             )
                         }
                     }
-                    NoopButton(
+                    MovaButton(
                         text = if (busy) "Working…" else "Back up now",
                         leadingIcon = Icons.Filled.CloudUpload,
                         fullWidth = true,
@@ -375,18 +375,18 @@ fun BackupSyncScreen() {
 
         // 3 · Restore (must-fix #1: from the chosen folder, newest-first)
         item {
-            NoopCard(padding = 20.dp) {
+            MovaCard(padding = 20.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(uiString(R.string.l10n_backup_sync_screen_restore_3cbe6d6b), style = NoopType.headline, color = Palette.textPrimary)
+                    Text(uiString(R.string.l10n_backup_sync_screen_restore_3cbe6d6b), style = MovaType.headline, color = Palette.textPrimary)
                     Text(
                         uiString(R.string.l10n_backup_sync_screen_replace_this_device_s_data_with_b8679c51) +
                             " so back up first if unsure.",
-                        style = NoopType.footnote, color = Palette.textTertiary,
+                        style = MovaType.footnote, color = Palette.textTertiary,
                     )
-                    NoopButton(
+                    MovaButton(
                         text = uiString(R.string.l10n_backup_sync_screen_restore_from_a_backup_c28917c6),
                         leadingIcon = Icons.Filled.Restore,
-                        kind = NoopButtonKind.Secondary,
+                        kind = MovaButtonKind.Secondary,
                         enabled = !busy,
                         onClick = {
                             val tree = treeUri
@@ -421,13 +421,13 @@ fun BackupSyncScreen() {
             onDismissRequest = { showSnapshotPicker = false },
             containerColor = Palette.surfaceOverlay,
             title = {
-                Text(uiString(R.string.l10n_backup_sync_screen_choose_a_backup_2fbfb0d6), style = NoopType.title2, color = Palette.textPrimary)
+                Text(uiString(R.string.l10n_backup_sync_screen_choose_a_backup_2fbfb0d6), style = MovaType.title2, color = Palette.textPrimary)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         uiString(R.string.l10n_backup_sync_screen_newest_first_restoring_replaces_this_device_97dbcd8b),
-                        style = NoopType.footnote, color = Palette.textSecondary,
+                        style = MovaType.footnote, color = Palette.textSecondary,
                     )
                     snapshots.forEach { snap ->
                         // Label + confirmation come from the resolved timeMs carried through from
@@ -441,7 +441,7 @@ fun BackupSyncScreen() {
                         }
                         Text(
                             text = whenLabel,
-                            style = NoopType.body,
+                            style = MovaType.body,
                             color = Palette.textPrimary,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -460,7 +460,7 @@ fun BackupSyncScreen() {
             },
             confirmButton = {
                 TextButton(onClick = { showSnapshotPicker = false }) {
-                    Text(uiString(R.string.l10n_backup_sync_screen_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary)
+                    Text(uiString(R.string.l10n_backup_sync_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
                 }
             },
         )
@@ -472,12 +472,12 @@ fun BackupSyncScreen() {
             onDismissRequest = { pendingRestore = null },
             containerColor = Palette.surfaceOverlay,
             title = {
-                Text(uiString(R.string.l10n_backup_sync_screen_replace_all_current_data_e9244799), style = NoopType.title2, color = Palette.textPrimary)
+                Text(uiString(R.string.l10n_backup_sync_screen_replace_all_current_data_e9244799), style = MovaType.title2, color = Palette.textPrimary)
             },
             text = {
                 Text(
                     uiString(R.string.l10n_backup_sync_screen_replace_all_current_data_with_label_b7799a16, label),
-                    style = NoopType.subhead, color = Palette.textSecondary,
+                    style = MovaType.subhead, color = Palette.textSecondary,
                 )
             },
             confirmButton = {
@@ -485,12 +485,12 @@ fun BackupSyncScreen() {
                     pendingRestore = null
                     runRestore(uri)
                 }) {
-                    Text(uiString(R.string.l10n_backup_sync_screen_replace_a7cf7b25), style = NoopType.body, color = Palette.statusCritical)
+                    Text(uiString(R.string.l10n_backup_sync_screen_replace_a7cf7b25), style = MovaType.body, color = Palette.statusCritical)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingRestore = null }) {
-                    Text(uiString(R.string.l10n_backup_sync_screen_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary)
+                    Text(uiString(R.string.l10n_backup_sync_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
                 }
             },
         )
@@ -503,11 +503,11 @@ fun BackupSyncScreen() {
 
 /**
  * Must-fix #3: the restore file fallback is tightened off the all-files wildcard to the backup
- * container MIME types: the .noopbak ZIP (octet-stream / zip) and a legacy plain SQLite. Anything that
+ * container MIME types: the .movabak ZIP (octet-stream / zip) and a legacy plain SQLite. Anything that
  * slips through still meets importFrom's magic-byte + Room/GRDB-origin validation before it can touch
  * the live DB.
  */
-/** Retention choices for the "Keep last snapshots" menu. Each snapshot is a dated .noopbak; the daily
+/** Retention choices for the "Keep last snapshots" menu. Each snapshot is a dated .movabak; the daily
  *  job keeps this many and prunes the oldest. Kept modest — a few days of rollback without hoarding. */
 private val KEEP_OPTIONS = listOf(1, 3, 5, 7, 10, 14)
 

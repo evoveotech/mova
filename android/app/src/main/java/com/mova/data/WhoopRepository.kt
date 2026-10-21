@@ -1,9 +1,9 @@
-package com.noop.data
+package com.mova.data
 
 import android.content.Context
 import androidx.room.withTransaction
-import com.noop.protocol.DroppedRtcEvent
-import com.noop.protocol.RrSourceChannel
+import com.mova.protocol.DroppedRtcEvent
+import com.mova.protocol.RrSourceChannel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -89,7 +89,7 @@ data class StreamBatch(
      * #891: one full-frame hex sample per type in [unhandledPacketTypes], keyed the same way, taken from
      * the first such frame in the batch.
      *
-     * The census alone tells a reporter that their firmware banks a record NOOP cannot read, and then
+     * The census alone tells a reporter that their firmware banks a record MOVA cannot read, and then
      * asks them to report it — while carrying none of the bytes anyone would need to map it. The dropped
      * frame is not archived either: `rejectedHistoricalRecords` only ever holds type-47, so these bytes
      * existed nowhere. Diag only (excluded from [isEmpty]). Mirrors Swift `Streams.unhandledPacketSamples`.
@@ -275,7 +275,7 @@ data class Spo2Row(val ts: Long, val red: Int, val ir: Int)
 data class SkinTempRow(val ts: Long, val raw: Int, val aux1Raw: Int? = null, val aux2Raw: Int? = null)
 /**
  * Cumulative u16 step/motion counter at [ts] (WHOOP5 step_motion_counter@57). deviceId attached on insert. (#78)
- * [activityClass] is the per-record activity-class enum from @63 (community finding #316): 0=still, 1=walk,
+ * [activityClass] is the per-record activity-class enum from @63 (finding #316): 0=still, 1=walk,
  * 2=run; null when the byte was 0xFF/invalid or absent. Optional + defaulted so existing call sites and the
  * persisted store (which carries only ts/counter today) are unchanged.
  */
@@ -290,7 +290,7 @@ data class RespRow(val ts: Long, val raw: Int)
  * The 1 Hz gravity vector at [ts], plus the strap's OWN gravity-removed motion magnitude from the same
  * record ([dynAccel] = `dynamic_acceleration@41`, f32 g).
  *
- * The two are different measurements of the same second and belong together. NOOP's motion spine derives
+ * The two are different measurements of the same second and belong together. MOVA's motion spine derives
  * its stillness signal from `gravityDeltas` — the L2 distance between CONSECUTIVE 1 Hz gravity vectors —
  * which is a proxy: it sees orientation CHANGE at 1 Hz, not acceleration. [dynAccel] is the strap's
  * absolute gravity-removed magnitude at one instant, computed on-device from the full-rate IMU. It is
@@ -410,7 +410,7 @@ data class DataFreshness(
  * purges them on upgrade so a normal rescore recomputes the real days cleanly.
  *
  * Bounds mirror the ingest gate exactly: a unix-second `ts` is implausible when below
- * [com.noop.protocol.MIN_PLAUSIBLE_UNIX] (2023-11) or above now + [com.noop.protocol.FUTURE_MARGIN]
+ * [com.mova.protocol.MIN_PLAUSIBLE_UNIX] (2023-11) or above now + [com.mova.protocol.FUTURE_MARGIN]
  * (one day). A computed daily `day` ("yyyy-MM-dd") is implausible when it sorts AFTER the local "today"
  * key (a future-dated day) or before the floor day. The same predicate the SQL deletes apply, exposed so
  * a test pins the boundary behaviour without Room.
@@ -420,8 +420,8 @@ object HistoryHeal {
     fun isImplausibleTs(
         ts: Long,
         nowSec: Long,
-        minTs: Long = com.noop.protocol.MIN_PLAUSIBLE_UNIX,
-        futureMargin: Long = com.noop.protocol.FUTURE_MARGIN,
+        minTs: Long = com.mova.protocol.MIN_PLAUSIBLE_UNIX,
+        futureMargin: Long = com.mova.protocol.FUTURE_MARGIN,
     ): Boolean = ts < minTs || ts > nowSec + futureMargin
 
     /** True when a "yyyy-MM-dd" computed-day key is future (after [today]) or before [minDay]. ISO date
@@ -719,7 +719,7 @@ class WhoopRepository(
         // See StoreProbeTally. Instrumentation only.
         val started = System.nanoTime()
         val present = dao.hasHrInWindow(deviceId, from, to)
-        com.noop.analytics.StoreProbeTally.recordOwnerHr(System.nanoTime() - started)
+        com.mova.analytics.StoreProbeTally.recordOwnerHr(System.nanoTime() - started)
         return present
     }
 
@@ -730,7 +730,7 @@ class WhoopRepository(
         // Timed here for the same budget reason as [hasHrInWindow]; see StoreProbeTally.
         val started = System.nanoTime()
         val witness = dao.gravityWitnessInWindow(deviceId, from, to)
-        com.noop.analytics.StoreProbeTally.recordGravityFp(System.nanoTime() - started)
+        com.mova.analytics.StoreProbeTally.recordGravityFp(System.nanoTime() - started)
         return witness.c to witness.m
     }
 
@@ -835,10 +835,10 @@ class WhoopRepository(
         // confirm) should make this unreachable; it is the last line so no client misbehaviour can
         // write a phantom night the display merge cannot render. Twin of Swift
         // Repository.editSleepTimes' SleepEditGuard.clampedEditWindow gate.
-        val (safeStartTs, safeEndTs) = com.noop.analytics.SleepEditGuard.clampedEditWindow(
+        val (safeStartTs, safeEndTs) = com.mova.analytics.SleepEditGuard.clampedEditWindow(
             newStartTs, newEndTs, System.currentTimeMillis() / 1000L,
         ) ?: return
-        val reclipped = com.noop.analytics.SleepWindowReclip.reclip(
+        val reclipped = com.mova.analytics.SleepWindowReclip.reclip(
             session.stagesJSON, session.effectiveStartTs, session.endTs, safeStartTs, safeEndTs,
         )
         dao.upsertSleepSessions(
@@ -867,10 +867,10 @@ class WhoopRepository(
      *  A one-fragment group reproduces [updateSleepSessionTimes] exactly (the lone fragment takes both
      *  drawn bounds), so an unfragmented night keeps its previous behaviour through the same code. */
     suspend fun updateSleepGroupTimes(group: List<SleepSession>, newStartTs: Long, newEndTs: Long) {
-        val (safeStartTs, safeEndTs) = com.noop.analytics.SleepEditGuard.clampedEditWindow(
+        val (safeStartTs, safeEndTs) = com.mova.analytics.SleepEditGuard.clampedEditWindow(
             newStartTs, newEndTs, System.currentTimeMillis() / 1000L,
         ) ?: return
-        val plan = com.noop.analytics.SleepGroupEdit.plan(group, safeStartTs, safeEndTs)
+        val plan = com.mova.analytics.SleepGroupEdit.plan(group, safeStartTs, safeEndTs)
         if (plan.clipped.isEmpty()) return
         dao.upsertSleepSessions(plan.clipped)
         plan.dropped.forEach { deleteSleepSession(it) }
@@ -895,7 +895,7 @@ class WhoopRepository(
      *  in place with its tombstone , the night still displays, a re-delete completes the pair, and the
      *  undo/"allow re-detection" paths already lift a tombstone by the same (deviceId, startTs) key. */
     suspend fun deleteSleepSession(session: SleepSession) {
-        if (com.noop.analytics.DismissedSleepGuard.writesTombstoneOnDelete(session.userEdited)) {
+        if (com.mova.analytics.DismissedSleepGuard.writesTombstoneOnDelete(session.userEdited)) {
             dao.insertDismissedSleep(listOf(DismissedSleep(session.deviceId, session.startTs, session.endTs)))
         }
         dao.deleteSleepSession(session.deviceId, session.startTs)
@@ -938,7 +938,7 @@ class WhoopRepository(
      * DB verbatim before the ingest gate existed. This (a) deletes raw stream rows (HR/PPG-HR/RR/skinTemp/
      * step/resp/gravity/spo2/event/battery) whose `ts` is implausible, and (b) deletes COMPUTED daily-metric
      * + sleep-session rows whose day/ts is future or implausibly old , across EVERY device id, since the bad
-     * raw rows sit under the strap id and the bad computed rows under the "-noop" id. The caller then runs a
+     * raw rows sit under the strap id and the bad computed rows under the "-mova" id. The caller then runs a
      * normal analyzeRecent rescore so the real days recompute cleanly (the repeated 721-minute block is gone
      * once its garbage rows are purged). Idempotent: a re-run matches nothing.
      *
@@ -948,13 +948,13 @@ class WhoopRepository(
     suspend fun healImplausibleTimestamps(
         nowSec: Long = System.currentTimeMillis() / 1000L,
         today: String = java.time.LocalDate.now().toString(),
-        minTs: Long = com.noop.protocol.MIN_PLAUSIBLE_UNIX,
-        futureMargin: Long = com.noop.protocol.FUTURE_MARGIN,
+        minTs: Long = com.mova.protocol.MIN_PLAUSIBLE_UNIX,
+        futureMargin: Long = com.mova.protocol.FUTURE_MARGIN,
     ): Int {
         val maxTs = nowSec + futureMargin
-        // The far-past floor day (local day of MIN_PLAUSIBLE_UNIX). A computed (`-noop`) row before this
-        // can't legitimately predate NOOP, so it is bad-clock garbage and is purged; the prune queries
-        // apply this floor ONLY to `-noop` rows so a WHOOP CSV import (bare "my-whoop", REAL dates going
+        // The far-past floor day (local day of MIN_PLAUSIBLE_UNIX). A computed (`-mova`) row before this
+        // can't legitimately predate MOVA, so it is bad-clock garbage and is purged; the prune queries
+        // apply this floor ONLY to `-mova` rows so a WHOOP CSV import (bare "my-whoop", REAL dates going
         // back years) is never touched (v8.2.1). A day after `today` is future-dated and always purged.
         val minDay = java.time.Instant.ofEpochSecond(minTs)
             .atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()
@@ -975,7 +975,7 @@ class WhoopRepository(
         deleted += dao.pruneEventByTs(minTs, maxTs)
         deleted += dao.pruneBatteryByTs(minTs, maxTs)
         // (b) computed daily metrics (by day key) + sleep sessions (by startTs). The prune queries apply
-        // the far-past floor ONLY to `-noop` computed rows, so a multi-year import (bare "my-whoop")
+        // the far-past floor ONLY to `-mova` computed rows, so a multi-year import (bare "my-whoop")
         // survives; future rows are always purged (v8.2.1).
         deleted += dao.pruneDailyMetricByDay(today, minDay)
         deleted += dao.pruneSleepSessionByTs(minTs, maxTs)
@@ -996,13 +996,13 @@ class WhoopRepository(
         // #940 belt-and-braces (same rule as updateSleepSessionTimes): a manually-added session
         // can't end in the future or invert; a future nap would otherwise own the tab's newest day
         // as an all-awake phantom exactly like the bad edit did. The clamped end is used verbatim.
-        val (safeStartTs, safeEndTs) = com.noop.analytics.SleepEditGuard.clampedEditWindow(
+        val (safeStartTs, safeEndTs) = com.mova.analytics.SleepEditGuard.clampedEditWindow(
             startTs, endTs, System.currentTimeMillis() / 1000L,
         ) ?: return
         val computedId = computedDeviceId(strapDeviceId)
-        val stagesJSON = com.noop.analytics.SleepStageHealer.restageFromRaw(this, strapDeviceId, safeStartTs, safeEndTs)
-            ?: com.noop.analytics.AnalyticsEngine.encodeStages(
-                listOf(com.noop.analytics.StageSegment(start = safeStartTs, end = safeEndTs, stage = "wake")),
+        val stagesJSON = com.mova.analytics.SleepStageHealer.restageFromRaw(this, strapDeviceId, safeStartTs, safeEndTs)
+            ?: com.mova.analytics.AnalyticsEngine.encodeStages(
+                listOf(com.mova.analytics.StageSegment(start = safeStartTs, end = safeEndTs, stage = "wake")),
             )
         dao.insertSleepSession(
             SleepSession(
@@ -1039,7 +1039,7 @@ class WhoopRepository(
     }
 
     /** Narrow stages-ONLY write for the post-sync self-heal (port of iOS PR #449
-     *  MetricsCache.updateSleepStages, driven by [com.noop.analytics.SleepStageHealer]). Replaces a
+     *  MetricsCache.updateSleepStages, driven by [com.mova.analytics.SleepStageHealer]). Replaces a
      *  user-edited night's stage breakdown with stages re-derived from the now-available raw, leaving
      *  the corrected bed/wake bounds and the userEdited flag untouched. Scoped to userEdited=1 rows by
      *  the DAO query; keyed by the IMMUTABLE detected [detectedStartTs]. Returns rows changed. */
@@ -1063,7 +1063,7 @@ class WhoopRepository(
 
     /** Per-epoch motion for the already-resolved [sessions], keyed by detected start (#407).
      *
-     * The engine writes motion under a computed ("-noop") namespace. A selected session can belong to
+     * The engine writes motion under a computed ("-mova") namespace. A selected session can belong to
      * an older strap, however, while [activeStrapId] names the strap worn now. Resolve each start from its
      * owning computed namespace first, then every registered WHOOP's computed namespace (active first,
      * canonical last). This keeps old nights attached to their source across repeated strap switches and
@@ -1074,11 +1074,11 @@ class WhoopRepository(
         sessions: List<SleepSession>,
     ): Map<Long, List<Double>> {
         if (sessions.isEmpty()) return emptyMap()
-        val fallbackIds = rawWhoopSourceIds(activeStrapId).map { "$it-noop" }
+        val fallbackIds = rawWhoopSourceIds(activeStrapId).map { "$it-mova" }
         val out = HashMap<Long, List<Double>>()
         for (session in sessions) {
             if (out.containsKey(session.startTs)) continue
-            val ownerComputed = if (session.deviceId.endsWith("-noop")) session.deviceId else "${session.deviceId}-noop"
+            val ownerComputed = if (session.deviceId.endsWith("-mova")) session.deviceId else "${session.deviceId}-mova"
             for (sourceId in (listOf(ownerComputed) + fallbackIds).distinct()) {
                 val motion = dao.sessionMotionJson(sourceId, session.startTs)?.let { decodeDoubleArray(it) }
                 if (!motion.isNullOrEmpty()) {
@@ -1221,7 +1221,7 @@ class WhoopRepository(
      * but not the trace, so the average no longer matches the graph/zones/effort (#499). Here we make the
      * stored field defer to the trace whenever the trace is present:
      *
-     *  - STRAP-NATIVE rows (source "manual" or detected "<id>-noop") are charted/zoned/scored straight
+     *  - STRAP-NATIVE rows (source "manual" or detected "<id>-mova") are charted/zoned/scored straight
      *    from this strap trace, so their Avg HR is ALWAYS recomputed as the true mean of those samples ,
      *    a manual edit can no longer drift it out of agreement with the graph. (max likewise → true peak.)
      *  - IMPORTED rows (Apple Health / Health Connect / Whoop CSV) carry their OWN avg/max from the
@@ -1267,10 +1267,10 @@ class WhoopRepository(
         // as stored. Display-only; the durable value is written by IntelligenceEngine.rescoreManualWorkouts.
         strainMaxHR: Double? = null,
         strainSex: String = "male",
-        // #1545: the TRIMP recipe for that display-only refill. A parameter rather than a NoopPrefs read
+        // #1545: the TRIMP recipe for that display-only refill. A parameter rather than a MovaPrefs read
         // because this class holds no Context; the two UI callers pass the user's choice. EDWARDS by
         // default so a caller that does not care stays byte-identical.
-        effortMethod: com.noop.analytics.StrainScorer.Method = com.noop.analytics.StrainScorer.Method.EDWARDS,
+        effortMethod: com.mova.analytics.StrainScorer.Method = com.mova.analytics.StrainScorer.Method.EDWARDS,
     ): List<WorkoutRow> {
         var budget = cap
         return rows.map { row ->
@@ -1300,7 +1300,7 @@ class WhoopRepository(
             // let StrainScorer return null on a still-too-thin window (never a fabricated number).
             val filledStrain = if (needsStrainFill && strainMaxHR != null) {
                 val samples = dao.hrSamples(hrIds[0], row.startTs, row.endTs, 8000)
-                com.noop.analytics.StrainScorer.strain(
+                com.mova.analytics.StrainScorer.strain(
                     samples, maxHR = strainMaxHR, method = effortMethod, sex = strainSex)
             } else null
             if (strapNative) {
@@ -1317,7 +1317,7 @@ class WhoopRepository(
 
     suspend fun isWhoop5RrSource(deviceId: String, unlabelledAliasOfWhoop5: Boolean = false): Boolean {
         val owner = dao.pairedDevice(deviceId)
-        val known = com.noop.protocol.DeviceFamily.confirmedRegistryFamily(owner?.model, owner?.brand)
+        val known = com.mova.protocol.DeviceFamily.confirmedRegistryFamily(owner?.model, owner?.brand)
         val nonWhoop = !owner?.brand.isNullOrEmpty() && !owner?.brand.equals("WHOOP", ignoreCase = true)
         var tagged = known == null && !nonWhoop && dao.hasWhoop5RrSource(deviceId)
         // Re-pairing leaves some callers and historical rows under the canonical alias. Resolve
@@ -1327,7 +1327,7 @@ class WhoopRepository(
             val active = dao.activeDeviceId()
             if (active != null && active != deviceId) tagged = isWhoop5RrSource(active)
         }
-        return com.noop.protocol.Whoop5RR.usesCanonicalSource(owner?.model, owner?.brand, tagged || unlabelledAliasOfWhoop5)
+        return com.mova.protocol.Whoop5RR.usesCanonicalSource(owner?.model, owner?.brand, tagged || unlabelledAliasOfWhoop5)
     }
 
     /** The earliest beat this device has banked that the unit policy can actually score, or null when
@@ -1439,7 +1439,7 @@ class WhoopRepository(
      * The latest (greatest-ts) non-null @63 activity class over [from, to], read across the active strap ∪
      * canonical "my-whoop" union ([importedSourceIds]), for the Steps tile icon (#316 / @63). Kotlin twin of
      * the Swift Repository.stepActivityClassLatest(from:to:). #908 family: a re-added strap banks its LIVE step
-     * samples (which carry [com.noop.data.StepSample.activityClass]) under its OWN fresh id, exactly like HR,
+     * samples (which carry [com.mova.data.StepSample.activityClass]) under its OWN fresh id, exactly like HR,
      * so a read pinned to the canonical "my-whoop" returned nothing and the tile icon vanished for a re-added
      * strap. A single-WHOOP install resolves to one id ⇒ byte-identical read. A ts tie favours the active strap
      * (its list is scanned first by [latestActivityClass]).
@@ -1455,7 +1455,7 @@ class WhoopRepository(
     //
     // Mirrors macOS Repository's workout-editing surface. Manual workouts live under the strap source
     // ([strapDeviceId], source "manual") , the same place live-tracked sessions land. Detected bouts
-    // live under "<strapDeviceId>-noop" with sport "detected" and are wiped + re-derived each engine
+    // live under "<strapDeviceId>-mova" with sport "detected" and are wiped + re-derived each engine
     // run, so a durable dismissal is recorded in the independent `dismissedWorkout` table.
 
     /** Dismissed detected-bout markers for the computed source of [strapDeviceId]. */
@@ -1465,7 +1465,7 @@ class WhoopRepository(
     /** Deleted-sleep tombstones for BOTH the imported and computed sources of [strapDeviceId] (#33/#65).
      *
      *  HAZARD FIX (#65 3A): [deleteSleepSession] writes the tombstone under the deleted row's OWN
-     *  `session.deviceId` ("my-whoop" for an IMPORTED night, "my-whoop-noop" for a computed one). This
+     *  `session.deviceId` ("my-whoop" for an IMPORTED night, "my-whoop-mova" for a computed one). This
      *  read used to consult ONLY the computed id, so a deleted IMPORTED night wrote a tombstone the engine
      *  never saw, and a strap raw re-detection over that window resurrected it as a computed twin. Reading
      *  the UNION of both ids fixes it with NO data migration: tombstones written under either id are now
@@ -1499,7 +1499,7 @@ class WhoopRepository(
      *  - an IMPORTED row is never passed here as `replacing` (duplicating one is a pure add).
      */
     suspend fun saveManualWorkout(row: WorkoutRow, replacing: WorkoutRow? = null) {
-        if (replacing != null && replacing.source.lowercase().endsWith("-noop")) {
+        if (replacing != null && replacing.source.lowercase().endsWith("-mova")) {
             dismissDetected(replacing)
         } else if (replacing != null && supersedesStoredRow(replacing, row)) {
             dao.deleteWorkoutByKey(replacing.deviceId, replacing.startTs, replacing.sport)
@@ -1527,7 +1527,7 @@ class WhoopRepository(
      * No-op when the row isn't a detected bout. (#107)
      */
     suspend fun dismissDetected(row: WorkoutRow) {
-        if (!row.source.lowercase().endsWith("-noop")) return
+        if (!row.source.lowercase().endsWith("-mova")) return
         // Marker carries the bout's [startTs, endTs] span so a re-detected bout whose boundary drifts
         // still overlaps it and stays hidden (matches macOS dismissed-span semantics).
         dao.insertDismissed(listOf(DismissedWorkout(row.deviceId, row.startTs, row.endTs)))
@@ -1539,13 +1539,13 @@ class WhoopRepository(
      * re-detect); everything else is removed by its exact natural key. (#107)
      */
     suspend fun deleteWorkout(row: WorkoutRow) {
-        if (row.source.lowercase().endsWith("-noop")) { dismissDetected(row); return }
+        if (row.source.lowercase().endsWith("-mova")) { dismissDetected(row); return }
         dao.deleteWorkoutByKey(row.deviceId, row.startTs, row.sport)
     }
 
     /**
      * #64: merge two-or-more overlapping / adjacent MANUAL or DETECTED sessions into ONE manual session
-     * ([merged], built by the pure [com.noop.ui.WorkoutMerge.merge]), then retire the originals. Imported
+     * ([merged], built by the pure [com.mova.ui.WorkoutMerge.merge]), then retire the originals. Imported
      * history is NEVER passed here (the caller gates on WorkoutMerge.canMerge, and this only writes the
      * manual-row path), so the imported-read-only invariant holds. The Android WorkoutRow carries its own
      * routePolyline, so the route re-key is a field copy (no side-store): keep the longest original route.
@@ -1562,7 +1562,7 @@ class WhoopRepository(
         for (r in originals) {
             if (r.startTs == merged.startTs && r.sport == merged.sport) continue
             when {
-                r.source.lowercase().endsWith("-noop") -> dismissDetected(r)
+                r.source.lowercase().endsWith("-mova") -> dismissDetected(r)
                 r.source.lowercase() == "manual" -> dao.deleteWorkoutByKey(r.deviceId, r.startTs, r.sport)
                 // Defensive: canMerge already excludes imported rows; never rewrite imported history.
                 else -> continue
@@ -1578,7 +1578,7 @@ class WhoopRepository(
     suspend fun bulkDeleteWorkouts(rows: List<WorkoutRow>) {
         for (r in rows) {
             when {
-                r.source.lowercase().endsWith("-noop") -> dismissDetected(r)
+                r.source.lowercase().endsWith("-mova") -> dismissDetected(r)
                 r.source.lowercase() == "manual" -> dao.deleteWorkoutByKey(r.deviceId, r.startTs, r.sport)
                 else -> continue
             }
@@ -1627,10 +1627,10 @@ class WhoopRepository(
 
     /**
      * The user's learned habitual midsleep (local time-of-day seconds) for [deviceId], or null under
-     * [com.noop.analytics.SleepStageTotals.HABITUAL_MIN_DAYS] of history (cold-start). Computed EXACTLY as
-     * `IntelligenceEngine.computeHabitualSleep` does , the SAME raw imported + computed ("-noop")
+     * [com.mova.analytics.SleepStageTotals.HABITUAL_MIN_DAYS] of history (cold-start). Computed EXACTLY as
+     * `IntelligenceEngine.computeHabitualSleep` does , the SAME raw imported + computed ("-mova")
      * sleep-session union, one HistoryBlock per session (effective bounds, dayKey = the LOCAL calendar day
-     * of the midpoint), deferring to the SAME shared [com.noop.analytics.SleepStageTotals.habitualMidsleepSec]
+     * of the midpoint), deferring to the SAME shared [com.mova.analytics.SleepStageTotals.habitualMidsleepSec]
      * pure function , so the Sleep tab's main-night pick aligns to the same value the analytics rollup used.
      * The whole point of #547: the UI hero and the analytics daily total resolve to the SAME block for a
      * shift/late sleeper, not just at cold-start. Reads a wide window so the distinct-day count comfortably
@@ -1649,7 +1649,7 @@ class WhoopRepository(
         // Mirrors Swift Repository.habitualMidsleepSec (importedReadIds/computedReadIds + dedupBlocks).
         val rawIds = rawWhoopSourceIds(deviceId)
         val imported = dedupSleepBlocks(rawIds.flatMap { dao.sleepSessions(it, lo, hi, 4000) })
-        val computed = dedupSleepBlocks(rawIds.map { "$it-noop" }.flatMap { dao.sleepSessions(it, lo, hi, 4000) })
+        val computed = dedupSleepBlocks(rawIds.map { "$it-mova" }.flatMap { dao.sleepSessions(it, lo, hi, 4000) })
         val offsetSec = (java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000).toLong()
         val blocks = (imported + computed).mapNotNull { s ->
             val start = s.effectiveStartTs
@@ -1658,23 +1658,23 @@ class WhoopRepository(
                 null
             } else {
                 val mid = start + (end - start) / 2
-                com.noop.analytics.SleepStageTotals.HistoryBlock(
-                    start, end, com.noop.analytics.AnalyticsEngine.dayString(mid, offsetSec),
+                com.mova.analytics.SleepStageTotals.HistoryBlock(
+                    start, end, com.mova.analytics.AnalyticsEngine.dayString(mid, offsetSec),
                 )
             }
         }
-        return com.noop.analytics.SleepStageTotals.habitualMidsleepSec(blocks, offsetSec)
+        return com.mova.analytics.SleepStageTotals.habitualMidsleepSec(blocks, offsetSec)
     }
 
     suspend fun metricSeries(deviceId: String, key: String, from: String, to: String) =
         dao.metricSeries(deviceId, key, from, to)
 
     /**
-     * Computed ("-noop") [key] series across the active-strap UNION (the active strap's own computed
-     * sibling + the canonical "my-whoop-noop"), deduped per day with the active strap winning. This is
+     * Computed ("-mova") [key] series across the active-strap UNION (the active strap's own computed
+     * sibling + the canonical "my-whoop-mova"), deduped per day with the active strap winning. This is
      * how the weekly computed scores (fitness_age / vo2max_est / vitality / body_age) MUST be read:
-     * IntelligenceEngine writes them under "<activeStrapId>-noop", so a live-BLE strap banks them under
-     * "whoop-<mac>-noop", NOT the canonical "my-whoop-noop" a hardcoded read assumes (#349). Import users
+     * IntelligenceEngine writes them under "<activeStrapId>-mova", so a live-BLE strap banks them under
+     * "whoop-<mac>-mova", NOT the canonical "my-whoop-mova" a hardcoded read assumes (#349). Import users
      * (activeStrapId == "my-whoop") collapse to the single canonical id, unchanged. Mirrors the computed
      * layer of Swift Repository.exploreSeries.
      */
@@ -1690,7 +1690,7 @@ class WhoopRepository(
     }
 
     /**
-     * The LATEST computed ("-noop") [key] row across the active-strap union, or null — the LIMIT-1
+     * The LATEST computed ("-mova") [key] row across the active-strap union, or null — the LIMIT-1
      * twin of [metricSeriesComputedUnion] for "latest value" tiles (Today pinned cards, the Health
      * hub heroes), which were materializing the FULL series just to take `.lastOrNull()`. Reads one
      * indexed row per source id; the newest day wins, and on a shared newest day the ACTIVE strap
@@ -1724,7 +1724,7 @@ class WhoopRepository(
     suspend fun journal(deviceId: String, from: String, to: String): List<JournalEntry> =
         dao.journal(deviceId, from, to)
 
-    /** Delete one native journal answer by natural key (only ever called with the "noop-journal"
+    /** Delete one native journal answer by natural key (only ever called with the "mova-journal"
      *  source id , imported rows are never touched). */
     suspend fun deleteJournalEntry(deviceId: String, day: String, question: String) =
         dao.deleteJournalEntry(deviceId, day, question)
@@ -1743,7 +1743,7 @@ class WhoopRepository(
     suspend fun appleDailyCount(deviceId: String, from: String, to: String): Int =
         dao.appleDailyCount(deviceId, from, to)
 
-    /** All cached daily metrics for a device, oldest first. Feeds com.noop.analytics.IllnessWatch. */
+    /** All cached daily metrics for a device, oldest first. Feeds com.mova.analytics.IllnessWatch. */
     suspend fun days(deviceId: String): List<DailyMetric> = dao.days(deviceId)
 
     /** Scalar COUNT twin of [days] for count badges. */
@@ -1762,10 +1762,10 @@ class WhoopRepository(
     /**
      * #112 follow-up heal: delete the Health-Connect-shaped "my-whoop" shadow rows an older import
      * wrote over strap-covered days, back when the backfill's covered-days gate only knew the
-     * canonical "my-whoop"/"my-whoop-noop" pair and missed active-strap ("whoop-<mac>") ids.
+     * canonical "my-whoop"/"my-whoop-mova" pair and missed active-strap ("whoop-<mac>") ids.
      *
      *  - Sleep sessions: un-edited, signal-less windows (no efficiency/HR/HRV/motion — the HC shape)
-     *    that overlap ANY computed ("-noop") session.
+     *    that overlap ANY computed ("-mova") session.
      *  - Daily rows: HC-shaped rows (no efficiency/stages/recovery/strain/steps) on a day a computed
      *    source also covers.
      *
@@ -1791,17 +1791,17 @@ class WhoopRepository(
         }
     }
 
-    // MARK: - Merged reads (imported source wins per day; computed "-noop" gap-fills)
+    // MARK: - Merged reads (imported source wins per day; computed "-mova" gap-fills)
     //
     // Mirrors macOS Repository.mergeDaily / mergeSleep: the IntelligenceEngine persists
-    // on-device scores under "<deviceId>-noop"; the dashboard should see BOTH sources so
+    // on-device scores under "<deviceId>-mova"; the dashboard should see BOTH sources so
     // a strap-only user still gets a populated dashboard, while a real WHOOP import always
     // wins on the days it covers. The screens point their "my-whoop" reads at these merged
     // variants (the least invasive correct approach , no DAO/schema change, and the per-day
     // precedence lives in one place).
 
-    /** The computed-source id for a given imported [deviceId] (e.g. "my-whoop" → "my-whoop-noop"). */
-    fun computedDeviceId(deviceId: String): String = "$deviceId-noop"
+    /** The computed-source id for a given imported [deviceId] (e.g. "my-whoop" → "my-whoop-mova"). */
+    fun computedDeviceId(deviceId: String): String = "$deviceId-mova"
 
     /** Instance ergonomics for the read-side union ids; delegate to the pure companion forms (see
      *  [importedSourceIdsFor] / [computedSourceIdsFor] for the SPINE / #814 + HIGH-2 rationale). */
@@ -1824,7 +1824,7 @@ class WhoopRepository(
      */
     suspend fun dataVolumeSnapshot(
         strapDeviceId: String = WHOOP_SOURCE,
-    ): com.noop.analytics.DataVolume {
+    ): com.mova.analytics.DataVolume {
         val dbRows = runCatching {
             dao.countHr() + dao.countRr() + dao.countEvents() + dao.countSpo2() +
                 dao.countSkinTemp() + dao.countSteps() + dao.countResp() + dao.countGravity()
@@ -1841,7 +1841,7 @@ class WhoopRepository(
         for (m in imported) renderDays.add(m.day)
         for (m in computed) renderDays.add(m.day)
         for (m in apple) renderDays.add(m.day)
-        return com.noop.analytics.DataVolume(
+        return com.mova.analytics.DataVolume(
             dbRows = dbRows,
             importedDays = imported.size,
             workouts = workouts.size,
@@ -1882,7 +1882,7 @@ class WhoopRepository(
 
     /**
      * All cached daily metrics for [deviceId], oldest first, MERGED with the on-device
-     * computed scores from "<deviceId>-noop". Imported rows win per day; computed rows
+     * computed scores from "<deviceId>-mova". Imported rows win per day; computed rows
      * fill the days the import doesn't cover. Port of macOS Repository.mergeDaily.
      *
      * [deviceId] is the registry's ACTIVE strap id. Both the imported and computed buckets are read as the
@@ -1916,7 +1916,7 @@ class WhoopRepository(
         else combine(flows) { arrays -> unionByDay(arrays.toList()) }
 
     /**
-     * Reactive merged daily metrics (oldest first): imported rows win per day, computed "-noop" rows
+     * Reactive merged daily metrics (oldest first): imported rows win per day, computed "-mova" rows
      * gap-fill. Emits whenever any contributing source changes.
      *
      * [deviceId] is the registry's ACTIVE strap id. Imported and computed are each the UNION of (active id)
@@ -1982,7 +1982,7 @@ class WhoopRepository(
 
     /**
      * Sleep sessions for [deviceId] in [from, to] (unix seconds) MERGED with the computed
-     * "<deviceId>-noop" sessions. Imported sessions win per night-end day; computed sessions
+     * "<deviceId>-mova" sessions. Imported sessions win per night-end day; computed sessions
      * gap-fill. Port of macOS Repository.mergeSleep. Sorted by startTs ascending.
      *
      * Both buckets are the UNION of (active id) AND the canonical "my-whoop" (SPINE / #814 + HIGH-2): the
@@ -2014,12 +2014,12 @@ class WhoopRepository(
         List<SleepSession> =
         dedupSleepBlocks(rawWhoopSourceIds(deviceId).flatMap { dao.sleepSessions(it, from, to, limit) })
 
-    /** The COMPUTED ("-noop") twin of [sleepSessionsUnion]: all computed sleep blocks across the computed
+    /** The COMPUTED ("-mova") twin of [sleepSessionsUnion]: all computed sleep blocks across the computed
      *  union ids, exact-duplicate blocks dropped (active's computed sibling first). Mirrors Swift
      *  Repository.unionComputedSleepSessions. */
     suspend fun computedSleepSessionsUnion(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT):
         List<SleepSession> {
-        val ids = rawWhoopSourceIds(deviceId).map { "$it-noop" }
+        val ids = rawWhoopSourceIds(deviceId).map { "$it-mova" }
         return dedupSleepBlocks(ids.flatMap { dao.sleepSessions(it, from, to, limit) })
     }
 
@@ -2031,10 +2031,10 @@ class WhoopRepository(
     suspend fun workoutsUnion(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT): List<WorkoutRow> =
         dedupWorkoutsByKey(rawWhoopSourceIds(deviceId).flatMap { dao.workouts(it, from, to, limit) })
 
-    /** The COMPUTED ("-noop") twin of [workoutsUnion] for detected workouts (the engine writes detected
-     *  sessions under "<importedDeviceId>-noop"), across the computed union ids. */
+    /** The COMPUTED ("-mova") twin of [workoutsUnion] for detected workouts (the engine writes detected
+     *  sessions under "<importedDeviceId>-mova"), across the computed union ids. */
     suspend fun detectedWorkoutsUnion(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT): List<WorkoutRow> =
-        dedupWorkoutsByKey(rawWhoopSourceIds(deviceId).map { "$it-noop" }
+        dedupWorkoutsByKey(rawWhoopSourceIds(deviceId).map { "$it-mova" }
             .flatMap { dao.workouts(it, from, to, limit) })
 
     /** Cached daily metrics for the inclusive day range [from, to] (YYYY-MM-DD), oldest first. */
@@ -2045,7 +2045,7 @@ class WhoopRepository(
     //
     // Product surfaces (Compare/Insights/Stress/Explore/Today) historically read rows under the EXACT
     // requested source, hiding freshly-computed and Apple-compatible data sat under another device id.
-    // [resolvedSeries] resolves a metric over an explicit precedence , imported WHOOP wins, NOOP-computed
+    // [resolvedSeries] resolves a metric over an explicit precedence , imported WHOOP wins, MOVA-computed
     // fills the days it doesn't cover, and Apple Health only fills declared-compatible vitals on days
     // neither strap source has. Port of macOS Repository.resolvedSeries / sourceCandidates.
 
@@ -2091,7 +2091,7 @@ class WhoopRepository(
     /**
      * Product-facing daily series for [key] across every COMPATIBLE source, freshest-wins. Use this
      * on surfaces where the user expects the best available signal; use [metricSeries] where one source
-     * must be honoured verbatim. Precedence per [sourceCandidates]: imported WHOOP > NOOP-computed >
+     * must be honoured verbatim. Precedence per [sourceCandidates]: imported WHOOP > MOVA-computed >
      * declared-compatible Apple Health. [from]/[to] are YYYY-MM-DD bounds.
      *
      * [strapDeviceId] is the registry's ACTIVE strap id (SPINE / #814) , callers should thread it
@@ -2122,12 +2122,12 @@ class WhoopRepository(
         // normalisation, Lab Book), and that is arithmetic across two scales. Reduce to the newest
         // entry's kind HERE, at the one place the candidates are resolved, rather than at each screen.
         if (key == "skin_temp") {
-            val keep = com.noop.analytics.SkinTempDisplay.dominantKind(points.map { it.value })
+            val keep = com.mova.analytics.SkinTempDisplay.dominantKind(points.map { it.value })
             if (keep != null) {
                 return MetricSeriesResolution(
                     preferredSource,
                     candidates,
-                    points.filter { com.noop.analytics.SkinTempDisplay.kind(it.value) == keep },
+                    points.filter { com.mova.analytics.SkinTempDisplay.kind(it.value) == keep },
                 )
             }
         }
@@ -2239,33 +2239,33 @@ class WhoopRepository(
     suspend fun latestBattery(deviceId: String): BatterySample? = dao.latestBattery(deviceId)
 
     companion object {
-        /** A workout row is STRAP-NATIVE when NOOP recorded/scored it from a strap trace: a "manual"
-         *  session or a detected bout (source "<id>-noop"). Everything else (Apple Health / Health Connect /
+        /** A workout row is STRAP-NATIVE when MOVA recorded/scored it from a strap trace: a "manual"
+         *  session or a detected bout (source "<id>-mova"). Everything else (Apple Health / Health Connect /
          *  WHOOP CSV / activity file) is IMPORTED and carries its own avg/max. Single source of truth for the
          *  classification shared by [fillWorkoutHrFromStrap] and [workoutHrDeviceIds]. */
         fun isStrapNativeWorkout(source: String): Boolean {
             val s = source.lowercase()
-            return s == "manual" || s.endsWith("-noop")
+            return s == "manual" || s.endsWith("-mova")
         }
 
         /** A workout row is DETECTED when the engine scored it from a strap trace it recorded itself
-         *  (source "<id>-noop"). This is the strict subset of [isStrapNativeWorkout] whose stored deviceId is
+         *  (source "<id>-mova"). This is the strict subset of [isStrapNativeWorkout] whose stored deviceId is
          *  RELIABLY the strap that recorded it. A "manual" row's is not: it holds whatever its creator passed
          *  — the "my-whoop" placeholder from the Workouts screen, or the active strap id from the auto-workout
          *  nudge — so manual rows read the union instead (see [workoutHrDeviceIds]). */
-        fun isDetectedWorkout(source: String): Boolean = source.lowercase().endsWith("-noop")
+        fun isDetectedWorkout(source: String): Boolean = source.lowercase().endsWith("-mova")
 
         /** #510/#836: the device id(s) whose `hrSample` rows back a workout's Avg HR / calories / Effort
          *  recompute. A DETECTED row was charted from its OWN strap's trace, so read HR under that strap —
-         *  strip the computed "-noop" suffix to reach the raw hrSample id (a detected row lives under
-         *  "<id>-noop", its HR under "<id>"). Everything else — a MANUAL row or an IMPORTED one — reads the
+         *  strip the computed "-mova" suffix to reach the raw hrSample id (a detected row lives under
+         *  "<id>-mova", its HR under "<id>"). Everything else — a MANUAL row or an IMPORTED one — reads the
          *  #814 UNION via [importedSourceIdsFor] (active strap ∪ canonical "my-whoop", active first), the
          *  same window #77 fills IMPORTED rows from. Byte-identical to the Swift twin
          *  (`Repository.workoutHrDeviceIds`), which has always kept only DETECTED on the single-id path.
          *
-         *  Why MANUAL cannot key on its own `rowDeviceId`: [com.noop.ui.WorkoutEditing.buildManualRow]
+         *  Why MANUAL cannot key on its own `rowDeviceId`: [com.mova.ui.WorkoutEditing.buildManualRow]
          *  stores whatever `deviceId` its CALLER passes, and the two callers disagree — the Workouts screen
-         *  passes the canonical "my-whoop" placeholder, while [com.noop.ui.AutoWorkoutNudge] deliberately
+         *  passes the canonical "my-whoop" placeholder, while [com.mova.ui.AutoWorkoutNudge] deliberately
          *  passes the ACTIVE strap id (mirroring iOS `saveDetectedWorkout`). Both write source "manual", so
          *  the source string cannot tell them apart. Keying on the stored id therefore served the nudge rows
          *  and broke the placeholder ones: a manual workout on a SECOND WHOOP ("whoop-<mac>") or any re-added
@@ -2279,7 +2279,7 @@ class WhoopRepository(
          *  fresh id. A single-WHOOP install still resolves to one id, so nothing changes there.
          *  (This fill only sets avgHr/maxHr/strain; calories come from the detector.) */
         fun workoutHrDeviceIds(source: String, rowDeviceId: String, activeStrapId: String): List<String> =
-            if (isDetectedWorkout(source)) listOf(rowDeviceId.removeSuffix("-noop"))
+            if (isDetectedWorkout(source)) listOf(rowDeviceId.removeSuffix("-mova"))
             else importedSourceIdsFor(activeStrapId)
 
         /** Default row cap on range reads. Matches the Swift call sites' bounded scans. */
@@ -2370,19 +2370,19 @@ class WhoopRepository(
          * The IMPORTED daily-source ids to read for an [activeDeviceId]: the UNION of the active strap id
          * AND the canonical legacy "my-whoop", active FIRST (so a per-day pick takes the active/live row).
          * SPINE / #814 + HIGH-2. A re-added strap writes live data under its fresh id while the WHOOP-export
-     * import path ([com.noop.ingest.WhoopCsvImporter]) keeps writing under the canonical "my-whoop"
+     * import path ([com.mova.ingest.WhoopCsvImporter]) keeps writing under the canonical "my-whoop"
      * (never drifting), so reading only the active id orphans the import. A single-WHOOP install resolves
-     * to "my-whoop" only ⇒ one id, byte-identical reads. Companion form so [com.noop.ui.FusionDayAdapter]
+     * to "my-whoop" only ⇒ one id, byte-identical reads. Companion form so [com.mova.ui.FusionDayAdapter]
      * (an object) and the instance reads share ONE definition.
          */
         fun importedSourceIdsFor(activeDeviceId: String): List<String> =
             if (activeDeviceId == WHOOP_SOURCE) listOf(WHOOP_SOURCE)
             else listOf(activeDeviceId, WHOOP_SOURCE)
 
-        /** The COMPUTED ("-noop") source ids mirroring [importedSourceIdsFor] (the engine writes computed
-         *  scores under "<importedDeviceId>-noop"). */
+        /** The COMPUTED ("-mova") source ids mirroring [importedSourceIdsFor] (the engine writes computed
+         *  scores under "<importedDeviceId>-mova"). */
         fun computedSourceIdsFor(activeDeviceId: String): List<String> =
-            importedSourceIdsFor(activeDeviceId).map { "$it-noop" }
+            importedSourceIdsFor(activeDeviceId).map { "$it-mova" }
 
         /** Pure ordering contract shared with Swift through Tools/parity_cases/device_raw_sources.json. */
         fun rawWhoopSourceIdsFor(activeDeviceId: String, registeredWhoopIds: List<String>): List<String> =
@@ -2393,7 +2393,7 @@ class WhoopRepository(
         /** Computed namespaces to probe for a session's motion, owner first and then the current
          * active + canonical union. [sessionOwnerId] may already be a computed id. */
         fun motionSourceIdsFor(activeDeviceId: String, sessionOwnerId: String): List<String> {
-            val ownerComputed = if (sessionOwnerId.endsWith("-noop")) sessionOwnerId else "$sessionOwnerId-noop"
+            val ownerComputed = if (sessionOwnerId.endsWith("-mova")) sessionOwnerId else "$sessionOwnerId-mova"
             return (listOf(ownerComputed) + computedSourceIdsFor(activeDeviceId)).distinct()
         }
 
@@ -2411,7 +2411,7 @@ class WhoopRepository(
             return best
         }
 
-        /** Merge per-source computed ("-noop") metricSeries rows into one series, DEDUPED per day: the
+        /** Merge per-source computed ("-mova") metricSeries rows into one series, DEDUPED per day: the
          *  ACTIVE strap's value wins over the canonical import's on a shared day. [perSource] is in
          *  [computedSourceIdsFor] order (active-strap first), so keeping the FIRST row seen per day
          *  preserves the active value — the same active-first idiom as [dedupSleepBlocks]. Result is
@@ -2487,7 +2487,7 @@ class WhoopRepository(
         /**
          * Candidate (source, key) pairs to try for [key], in precedence order, given the user's
          * [preferredSource]. The strap's real id is [strapDeviceId], so the computed sibling is
-         * "$strapDeviceId-noop". Port of macOS Repository.sourceCandidates:
+         * "$strapDeviceId-mova". Port of macOS Repository.sourceCandidates:
          *  • strap-preferred → [imported strap, computed strap, compatible Apple] (Apple only for
          *    vitals with a declared 1:1 mapping);
          *  • Apple-preferred → [Apple] (+ computed strap ONLY for steps/active_kcal, which the strap
@@ -2499,7 +2499,7 @@ class WhoopRepository(
             preferredSource: String,
             strapDeviceId: String,
         ): List<MetricSourceCandidate> {
-            val computedSource = "$strapDeviceId-noop"
+            val computedSource = "$strapDeviceId-mova"
             fun uniqued(cs: List<MetricSourceCandidate>): List<MetricSourceCandidate> {
                 val seen = LinkedHashSet<MetricSourceCandidate>()
                 for (c in cs) seen.add(c)
@@ -2509,17 +2509,17 @@ class WhoopRepository(
                 // Active strap first (live/measured wins per day), then the CANONICAL "my-whoop" import,
                 // THEN the computed siblings, so history banked under the canonical id before a re-add
                 // still resolves (the #814/#1008 union model) AND imports outrank computed estimates — the
-                // documented `imported WHOOP > NOOP-computed` order. The computed sibling used to sit ahead
+                // documented `imported WHOOP > MOVA-computed` order. The computed sibling used to sit ahead
                 // of the canonical import, so after a device re-add (active != canonical) the new strap's
                 // computed estimates shadowed richer imported my-whoop history. uniqued() collapses these
                 // to one pair per source on a single-device install (active == canonical), so that path
                 // stays byte-identical. Apple is the final cross-source fallback. Mirrors Swift
-                // Repository.sourceCandidates (ryanbr/noop#241).
+                // Repository.sourceCandidates (#241).
                 val candidates = mutableListOf(
                     MetricSourceCandidate(strapDeviceId, key),
                     MetricSourceCandidate(WHOOP_SOURCE, key),
                     MetricSourceCandidate(computedSource, key),
-                    MetricSourceCandidate("$WHOOP_SOURCE-noop", key),
+                    MetricSourceCandidate("$WHOOP_SOURCE-mova", key),
                 )
                 appleCompatibleKey(key)?.let {
                     candidates.add(MetricSourceCandidate(APPLE_HEALTH_SOURCE, it))
@@ -2533,7 +2533,7 @@ class WhoopRepository(
                 // Health-Connect-only weight history visible in Compare (#443); HC now emits a "weight"
                 // metricSeries under this source from HealthConnectImporter.
                 candidates.add(MetricSourceCandidate(HEALTH_CONNECT_SOURCE, key))
-                if (noopComputedCanFillAppleMetric(key)) {
+                if (movaComputedCanFillAppleMetric(key)) {
                     candidates.add(MetricSourceCandidate(computedSource, key))
                 }
                 return uniqued(candidates)
@@ -2552,9 +2552,9 @@ class WhoopRepository(
             else -> null
         }
 
-        /** Whether the NOOP-computed strap source may fill an Apple-preferred metric. Only the two
+        /** Whether the MOVA-computed strap source may fill an Apple-preferred metric. Only the two
          *  daily totals the strap genuinely estimates (steps, calories) , never a derived score. */
-        private fun noopComputedCanFillAppleMetric(key: String): Boolean = when (key) {
+        private fun movaComputedCanFillAppleMetric(key: String): Boolean = when (key) {
             "steps", "active_kcal" -> true
             else -> false
         }
@@ -2571,7 +2571,7 @@ class WhoopRepository(
          * night's totals banked on the DailyMetric row while the metricSeries point is still missing.
          * Without this case the resolver returned no Rest for that day and Today borrowed the latest
          * historical value (#614). Derive it on the fly from the same banked totals via the single
-         * source of truth [com.noop.analytics.RestScorer.restFromDaily] (the SAME composite the series
+         * source of truth [com.mova.analytics.RestScorer.restFromDaily] (the SAME composite the series
          * carries), so the day resolves to its own Rest. Consistency is left to the scorer's neutral
          * default here (the daily row carries no regularity term).
          */
@@ -2588,7 +2588,7 @@ class WhoopRepository(
             "sleep_deep_min", "deep_min" -> d.deepMin
             "sleep_rem_min", "rem_min" -> d.remMin
             "sleep_light_min", "core_min" -> d.lightMin
-            "sleep_performance" -> com.noop.analytics.RestScorer.restFromDaily(d)
+            "sleep_performance" -> com.mova.analytics.RestScorer.restFromDaily(d)
             "steps" -> d.steps?.toDouble()
             "active_kcal", "energy_kcal" -> d.activeKcalEst
             else -> null
@@ -2651,7 +2651,7 @@ class WhoopRepository(
             // whole: the earlier (active) list keeps every column it carries and later lists fill only what
             // it left null. Whole-row first-wins let a hollow row (steps and nothing else) discard a
             // complete one, and nothing downstream healed it — [mergeDaily] only bridges imported/computed/
-            // phone, never two straps. Ported from tanarchytan/noop @de370b85.
+            // phone, never two straps. Ported from tanarchytan/mova @de370b85.
             for (list in lists) for (d in list) {
                 val held = byDay[d.day]
                 byDay[d.day] = if (held == null) d else coalesceDay(held, d)
@@ -2668,7 +2668,7 @@ class WhoopRepository(
          * sleep total never sits beside another strap's stage minutes: the sleep block, and the raw red/IR
          * PPG pair. A group moves only when [winner] is null across the WHOLE group. [winner]'s deviceId +
          * day stay, so the folded row keeps the identity the union already gave it. Across-bucket precedence
-         * ([mergeDaily]) is untouched. Ported from tanarchytan/noop @de370b85, reduced to the columns this
+         * ([mergeDaily]) is untouched. Ported from tanarchytan/mova @de370b85, reduced to the columns this
          * DailyMetric carries (upstream has no sleep-need / recovery-index / HR-zone / skin-abs columns).
          * Byte-identical twin of Swift Repository.coalesceDay.
          */
@@ -2769,7 +2769,7 @@ class WhoopRepository(
 
         /**
          * Pure pick of the latest classed @63 activity across the union's per-id step-sample lists: the
-         * non-null [com.noop.data.StepSample.activityClass] on the greatest-ts sample, resolving a ts tie in
+         * non-null [com.mova.data.StepSample.activityClass] on the greatest-ts sample, resolving a ts tie in
          * favour of the FIRST list (the active strap, mirroring the union's active-wins rule). Kotlin twin of
          * the Swift Repository.latestActivityClass. A single non-empty list reduces to "last non-null class in
          * that list"; an empty union returns null (no icon). (#908 family / #316.)
@@ -2923,7 +2923,7 @@ class WhoopRepository(
             for (s in sessions) {
                 if (!s.userEdited) continue
                 val offsetSec = (java.util.TimeZone.getDefault().getOffset(s.endTs * 1000) / 1000).toLong()
-                days.add(com.noop.analytics.AnalyticsEngine.dayString(s.endTs, offsetSec))
+                days.add(com.mova.analytics.AnalyticsEngine.dayString(s.endTs, offsetSec))
             }
             return days
         }
@@ -2944,7 +2944,7 @@ class WhoopRepository(
         ): List<SleepSession> {
             fun endDay(s: SleepSession): String {
                 val offsetSec = (java.util.TimeZone.getDefault().getOffset(s.endTs * 1000) / 1000).toLong()
-                return com.noop.analytics.AnalyticsEngine.dayString(s.endTs, offsetSec)
+                return com.mova.analytics.AnalyticsEngine.dayString(s.endTs, offsetSec)
             }
             return mergeSleepRichness(imported, computed, ::endDay).sortedBy { it.startTs }
         }
@@ -2955,7 +2955,7 @@ class WhoopRepository(
          *  this directly to get the SAME richness rule the browse/CSV path uses.
          *
          *  #715 — preserve EVERY session (a day with a main night + a nap must keep both). Richness exception
-         *  (ryanbr/noop#241): a sparse import (no stage data on ANY of its sessions that day) must NOT clobber
+         *  (#241): a sparse import (no stage data on ANY of its sessions that day) must NOT clobber
          *  a computed day that HAS stage data — otherwise a stage-less WHOOP/Apple/HC re-import blanks the
          *  stage breakdown for a night the strap fully staged. Days where the import carries stages, or where
          *  neither side does, keep the imported-wins rule. Mirrors WhoopStore.SleepMerge (SleepMergeTests).

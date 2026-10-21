@@ -1,7 +1,7 @@
-# NOOP Cloud Server
+# MOVA Cloud Server
 
-Java Spring Boot backend that provides per-user cloud storage for all NOOP data.
-This is a deliberate product pivot from NOOP's original offline-only stance —
+Java Spring Boot backend that provides per-user cloud storage for all MOVA data.
+This is a deliberate product pivot from MOVA's original offline-only stance —
 the server mirrors every on-device SQLite/Room table to PostgreSQL with
 per-user isolation.
 
@@ -23,10 +23,10 @@ per-user isolation.
 ### Run PostgreSQL
 
 ```bash
-docker run -d --name noop-pg \
-  -e POSTGRES_DB=noop \
-  -e POSTGRES_USER=noop \
-  -e POSTGRES_PASSWORD=noop \
+docker run -d --name mova-pg \
+  -e POSTGRES_DB=mova \
+  -e POSTGRES_USER=mova \
+  -e POSTGRES_PASSWORD=mova \
   -p 5432:5432 \
   postgres:16-alpine
 ```
@@ -46,11 +46,11 @@ All settings are environment-variable driven (see `application.yml`):
 
 | Variable | Default | Description |
 |---|---|---|
-| `DB_URL` | `jdbc:postgresql://localhost:5432/noop` | PostgreSQL JDBC URL |
-| `DB_USERNAME` | `noop` | DB username |
-| `DB_PASSWORD` | `noop` | DB password |
+| `DB_URL` | `jdbc:postgresql://localhost:5432/mova` | PostgreSQL JDBC URL |
+| `DB_USERNAME` | `mova` | DB username |
+| `DB_PASSWORD` | `mova` | DB password |
 | `JWT_SECRET` | **required** | HMAC-SHA256 key (min 256 bits) |
-| `NOOP_ENCRYPTION_MASTER_KEY` | *(dev default)* | Envelope-encryption KEK (base64/hex/passphrase) — use a KMS in production |
+| `MOVA_ENCRYPTION_MASTER_KEY` | *(dev default)* | Envelope-encryption KEK (base64/hex/passphrase) — use a KMS in production |
 | `ADMIN_BOOTSTRAP_EMAIL` | *(empty)* | Bootstrap super-admin email (first start) |
 | `ADMIN_BOOTSTRAP_PASSWORD` | *(empty)* | Bootstrap super-admin password (first start) |
 | `GOOGLE_OAUTH_CLIENT_ID` | *(empty)* | Google OIDC audience for ID-token verification |
@@ -63,13 +63,13 @@ All settings are environment-variable driven (see `application.yml`):
 ### Docker
 
 ```bash
-docker build -t noop-server .
+docker build -t mova-server .
 docker run -p 8080:8080 \
-  -e DB_URL=jdbc:postgresql://host.docker.internal:5432/noop \
-  -e DB_USERNAME=noop \
-  -e DB_PASSWORD=noop \
+  -e DB_URL=jdbc:postgresql://host.docker.internal:5432/mova \
+  -e DB_USERNAME=mova \
+  -e DB_PASSWORD=mova \
   -e JWT_SECRET=your-256-bit-secret \
-  noop-server
+  mova-server
 ```
 
 ## API reference
@@ -149,7 +149,7 @@ on-device, kept for older builds), `v18_aux_sample`
 
 The PostgreSQL schema is in `src/main/resources/db/migration/V1__init_schema.sql`.
 It mirrors the on-device schema from `Packages/WhoopStore/Sources/WhoopStore/Database.swift`
-(Swift) and `android/app/src/main/java/com/noop/data/Entities.kt` (Android),
+(Swift) and `android/app/src/main/java/com/mova/data/Entities.kt` (Android),
 with a `user_id` column added to every data table for multi-tenant isolation.
 
 Column naming uses snake_case (PostgreSQL convention) mapping from the
@@ -166,7 +166,7 @@ mvn test
 ```
 
 Integration tests run against a real PostgreSQL 16 on `localhost:5432`
-(see `BaseIntegrationTest` — start the `noop-pg` container first), so all
+(see `BaseIntegrationTest` — start the `mova-pg` container first), so all
 native SQL (`ON CONFLICT`, `gen_random_uuid()`, `extract(epoch...)`, RLS
 policies) is verified against the actual database engine.
 
@@ -211,7 +211,7 @@ security schemes (JWT Bearer), and role-based access requirements.
 
 ### Quotas
 - Enforced automatically on `POST /api/v1/sync/upload` — returns HTTP 413 if exceeded
-- Configurable via `noop.sync.quota-enabled` and `noop.sync.default-quota-rows`
+- Configurable via `mova.sync.quota-enabled` and `mova.sync.default-quota-rows`
 
 ### Observability
 - `GET /actuator/health` — health check (public)

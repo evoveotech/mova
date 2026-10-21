@@ -1,7 +1,7 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.json.JSONArray
-import com.noop.analytics.SleepStageVocabulary
+import com.mova.analytics.SleepStageVocabulary
 
 /** One persisted per-epoch stage segment (wall-clock unix seconds). */
 internal data class PersistedSegment(val start: Long, val end: Long, val stage: String)

@@ -1,4 +1,4 @@
-# Compile-and-test verification for the NOOP hosted backend (server/).
+# Compile-and-test verification for the MOVA hosted backend (server/).
 #
 # Runs the integration suite against a real PostgreSQL 16 service — the tests
 # use native SQL (ON CONFLICT, extract(epoch...), RLS policies), so an in-memory
@@ -29,24 +29,24 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_DB: noop
-          POSTGRES_USER: noop
-          POSTGRES_PASSWORD: noop
+          POSTGRES_DB: mova
+          POSTGRES_USER: mova
+          POSTGRES_PASSWORD: mova
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U noop -d noop"
+          --health-cmd "pg_isready -U mova -d mova"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     env:
       JWT_SECRET: ci-test-secret-key-at-least-256-bits-long-for-HS256
-      ADMIN_BOOTSTRAP_EMAIL: ci-admin@noop.test
+      ADMIN_BOOTSTRAP_EMAIL: ci-admin@mova.test
       ADMIN_BOOTSTRAP_PASSWORD: ci-bootstrap-password-not-real
-      NOOP_ENCRYPTION_MASTER_KEY: ci-test-master-key-for-envelope-encryption
-      DB_URL: jdbc:postgresql://localhost:5432/noop
-      DB_USERNAME: noop
-      DB_PASSWORD: noop
+      MOVA_ENCRYPTION_MASTER_KEY: ci-test-master-key-for-envelope-encryption
+      DB_URL: jdbc:postgresql://localhost:5432/mova
+      DB_USERNAME: mova
+      DB_PASSWORD: mova
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -71,4 +71,4 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Build image (smoke check, no push)
-        run: docker build -t noop-server:ci .
+        run: docker build -t mova-server:ci .

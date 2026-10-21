@@ -1,8 +1,8 @@
-package com.noop.data
+package com.mova.data
 
 /**
  * Build provenance for exports (#1410): a `manifest.json` entry recording which build produced a
- * `.noopbak`, and an `APP_VERSION_CHANGED` event marking each in-app version transition so a SINGLE
+ * `.movabak`, and an `APP_VERSION_CHANGED` event marking each in-app version transition so a SINGLE
  * export answers "what ran when" across the whole retention window. Pure JSON only — the ZIP container
  * and the event write live in the app layer; this is the byte-parity twin of Swift `BackupProvenance.swift`.
  *
@@ -42,9 +42,9 @@ private fun sortedJsonObject(entries: List<Pair<String, Any>>): String =
         "\"$k\":$value"
     }
 
-/** The `manifest.json` entry inside a `.noopbak` — "which build produced this file" (#1410 tier 1). */
+/** The `manifest.json` entry inside a `.movabak` — "which build produced this file" (#1410 tier 1). */
 object BackupManifest {
-    /** Canonical entry name inside the `.noopbak` ZIP. Matches the Swift exporter byte-for-byte. */
+    /** Canonical entry name inside the `.movabak` ZIP. Matches the Swift exporter byte-for-byte. */
     const val ENTRY_NAME = "manifest.json"
 
     /** Twin of Swift `BackupManifest.json`; keys + kinds identical, values platform-specific. */

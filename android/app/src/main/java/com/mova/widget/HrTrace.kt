@@ -1,4 +1,4 @@
-package com.noop.widget
+package com.mova.widget
 
 /** One point on the widget's heart-rate trace: when it was taken, and the bpm. */
 data class HrPoint(val ts: Long, val bpm: Int)

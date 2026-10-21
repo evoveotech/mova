@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -9,10 +9,10 @@ import org.junit.Test
  * HIGH-2 READ-SPINE UNION (#814 parity, Android twin of the Swift ReadSpineActiveDeviceTests):
  *
  * After a remove+re-add the strap gets a FRESH registry id ("whoop-<uuid>") and the Collector writes LIVE
- * raw under THAT id, but the WHOOP-export IMPORT path ([com.noop.ingest.WhoopCsvImporter.importZip]) keeps
+ * raw under THAT id, but the WHOOP-export IMPORT path ([com.mova.ingest.WhoopCsvImporter.importZip]) keeps
  * writing under the CANONICAL "my-whoop" (its `deviceId` arg defaults to "my-whoop" and is never
- * overridden), and the computed history derived from that import lives under "my-whoop-noop". So the
- * dashboard read must resolve the UNION of (active id) AND the canonical "my-whoop"/"my-whoop-noop", or the
+ * overridden), and the computed history derived from that import lives under "my-whoop-mova". So the
+ * dashboard read must resolve the UNION of (active id) AND the canonical "my-whoop"/"my-whoop-mova", or the
  * entire import is ORPHANED after a re-add.
  *
  * These exercise the PURE companion seams the merged reads ([daysMerged] / [recentDaysMergedFlow] /
@@ -34,15 +34,15 @@ class ReadSpineUnionTest {
     @Test
     fun singleWhoopInstallResolvesToCanonicalIdOnly() {
         assertEquals(listOf("my-whoop"), WhoopRepository.importedSourceIdsFor(canonical))
-        assertEquals(listOf("my-whoop-noop"), WhoopRepository.computedSourceIdsFor(canonical))
+        assertEquals(listOf("my-whoop-mova"), WhoopRepository.computedSourceIdsFor(canonical))
     }
 
     /** After a re-add the union is (active id, canonical), active FIRST so a per-day pick takes the
-     *  active/live row; the computed ids mirror it ("<id>-noop"). */
+     *  active/live row; the computed ids mirror it ("<id>-mova"). */
     @Test
     fun reAddResolvesToActiveUnionCanonicalActiveFirst() {
         assertEquals(listOf(reAdded, "my-whoop"), WhoopRepository.importedSourceIdsFor(reAdded))
-        assertEquals(listOf("$reAdded-noop", "my-whoop-noop"), WhoopRepository.computedSourceIdsFor(reAdded))
+        assertEquals(listOf("$reAdded-mova", "my-whoop-mova"), WhoopRepository.computedSourceIdsFor(reAdded))
     }
 
     /** The core regression: imported history written under the CANONICAL id must still surface after a
@@ -100,18 +100,18 @@ class ReadSpineUnionTest {
 
     /** #-: a day two straps in the bucket both cover is coalesced per COLUMN, not taken whole — a hollow
      *  winner (steps and nothing else) keeps every column the other strap's fully-scored row carries,
-     *  instead of the old whole-row first-wins that discarded it. Ported from tanarchytan/noop @de370b85. */
+     *  instead of the old whole-row first-wins that discarded it. Ported from tanarchytan/mova @de370b85. */
     @Test
     fun aHollowWinningRowKeepsTheOtherStrapsColumns() {
         val day = "2026-07-29"
-        val active = DailyMetric(deviceId = "$reAdded-noop", day = day, steps = 10_775)
+        val active = DailyMetric(deviceId = "$reAdded-mova", day = day, steps = 10_775)
         val other = DailyMetric(
-            deviceId = "$canonical-noop", day = day,
+            deviceId = "$canonical-mova", day = day,
             totalSleepMin = 435.0, efficiency = 91.0, deepMin = 96.0, remMin = 110.0, lightMin = 229.0,
             recovery = 93.2, restingHr = 64, avgHrv = 37.06, avgSdnn = 81.5, strain = 8.4,
         )
         val merged = WhoopRepository.unionByDay(listOf(listOf(active), listOf(other))).single()
-        assertEquals("the winner's identity is kept", "$reAdded-noop", merged.deviceId)
+        assertEquals("the winner's identity is kept", "$reAdded-mova", merged.deviceId)
         assertEquals("the winner's own steps survive", 10_775, merged.steps)
         assertEquals(435.0, merged.totalSleepMin)
         assertEquals(96.0, merged.deepMin)

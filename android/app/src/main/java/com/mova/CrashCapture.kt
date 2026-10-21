@@ -1,4 +1,4 @@
-package com.noop
+package com.mova
 
 import android.content.Context
 import android.os.Build
@@ -16,7 +16,7 @@ import java.security.MessageDigest
  */
 object CrashCapture {
     private const val FILE = "last_crash.txt"
-    private const val PREFS = "noop_crash_capture"
+    private const val PREFS = "mova_crash_capture"
     private const val ACKNOWLEDGED = "acknowledged_fingerprint"
 
     fun install(context: Context) {
@@ -68,7 +68,7 @@ object CrashCapture {
         val crash = lastCrash(context) ?: return@runCatching null
         // A crash from a build the user has already replaced is not news. The capture handler has written
         // this file since June while the screen that surfaces it landed in August, so on the first launch
-        // after upgrading, every install carrying an old crash would open on "NOOP stopped unexpectedly"
+        // after upgrading, every install carrying an old crash would open on "MOVA stopped unexpectedly"
         // for something survived weeks earlier — which is how this was found: a 53-day-old crash greeted a
         // staging build that had not crashed at all.
         val lastUpdate = runCatching {

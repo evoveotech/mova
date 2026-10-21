@@ -1,9 +1,9 @@
-package com.noop.ingest
+package com.mova.ingest
 
 import android.content.Context
 
 /**
- * What NOOP has already written to Health Connect, so it can take it back (#1677).
+ * What MOVA has already written to Health Connect, so it can take it back (#1677).
  *
  * The writer is idempotent by `clientRecordId` and versions each record so a later, fuller copy upserts
  * over an earlier one. That covers a record whose id STAYS THE SAME. It cannot cover a record whose id
@@ -23,9 +23,9 @@ import android.content.Context
 object HealthConnectLedger {
 
     /** One entry per record type whose id embeds a MUTABLE timestamp. Day-keyed ids
-     *  (`noop-<metric>-<day>`) need no ledger: a day never changes its own key. */
-    const val SLEEP_PREFIX = "noop-sleep-"
-    const val WORKOUT_PREFIX = "noop-workout-"
+     *  (`mova-<metric>-<day>`) need no ledger: a day never changes its own key. */
+    const val SLEEP_PREFIX = "mova-sleep-"
+    const val WORKOUT_PREFIX = "mova-workout-"
 
     /**
      * PER STRAP, and that is load-bearing rather than tidy.
@@ -55,7 +55,7 @@ object HealthConnectLedger {
     }
 
     private fun prefs(context: Context) =
-        context.getSharedPreferences(com.noop.ui.NoopPrefs.NAME, Context.MODE_PRIVATE)
+        context.getSharedPreferences(com.mova.ui.MovaPrefs.NAME, Context.MODE_PRIVATE)
 
     /**
      * What the ledger should carry into the NEXT export.

@@ -1,7 +1,7 @@
-package com.noop.server.auth.controller;
+package com.mova.server.auth.controller;
 
-import com.noop.server.auth.service.AccountService;
-import com.noop.server.common.SecurityUtils;
+import com.mova.server.auth.service.AccountService;
+import com.mova.server.common.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;

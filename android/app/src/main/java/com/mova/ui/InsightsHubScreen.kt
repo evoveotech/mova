@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -44,15 +44,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.noop.analytics.DoseCurvePoint
-import com.noop.analytics.DoseResponse
-import com.noop.analytics.DoseResponseEngine
-import com.noop.analytics.DoseResponsePriors
-import com.noop.analytics.DosedBehavior
-import com.noop.analytics.EffectRanker
-import com.noop.analytics.RankedEffect
-import com.noop.analytics.ScoreConfidence
-import com.noop.data.DailyMetric
+import com.mova.analytics.DoseCurvePoint
+import com.mova.analytics.DoseResponse
+import com.mova.analytics.DoseResponseEngine
+import com.mova.analytics.DoseResponsePriors
+import com.mova.analytics.DosedBehavior
+import com.mova.analytics.EffectRanker
+import com.mova.analytics.RankedEffect
+import com.mova.analytics.ScoreConfidence
+import com.mova.data.DailyMetric
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -82,7 +82,7 @@ import kotlin.math.roundToInt
 //
 // SELF-CONTAINED: owns its own InsightsHubViewModel (constructed from vm.repo + cached days);
 // does NOT edit AppViewModel / AppRoot / the central nav. Wave 3 surfaces it at the head of the
-// Insights hub. All maths is in com.noop.analytics (EffectRanker / DoseResponseEngine).
+// Insights hub. All maths is in com.mova.analytics (EffectRanker / DoseResponseEngine).
 
 @Composable
 fun InsightsHubScreen(vm: AppViewModel) {
@@ -102,8 +102,8 @@ fun InsightsHubScreen(vm: AppViewModel) {
     LazyScreenScaffold(title = uiString(R.string.l10n_insights_hub_screen_insights_b4510362), subtitle = "Patterns in your own data: association, not cause.") {
         if (!state.loaded) {
             item {
-            NoopCard {
-                Text(uiString(R.string.l10n_insights_hub_screen_reading_your_journal_and_outcomes_4a59af69), style = NoopType.subhead, color = Palette.textTertiary)
+            MovaCard {
+                Text(uiString(R.string.l10n_insights_hub_screen_reading_your_journal_and_outcomes_4a59af69), style = MovaType.subhead, color = Palette.textTertiary)
             }
             }
             return@LazyScreenScaffold
@@ -121,7 +121,7 @@ fun InsightsHubScreen(vm: AppViewModel) {
 
         // --- Method / honesty note --------------------------------------------
         item {
-        NoopCard {
+        MovaCard {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Overline("How to read this", color = Palette.textTertiary)
                 Text(
@@ -129,7 +129,7 @@ fun InsightsHubScreen(vm: AppViewModel) {
                         " effect size and confidence, never a cause or a diagnosis. Population patterns " +
                         "are shown as “typical” and are always overridden by your own data once " +
                         "you have enough of it. Approximations, not WHOOP’s scores; not a medical device.",
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -161,12 +161,12 @@ private fun MoversSection(
         )
 
         if (ranked.isEmpty()) {
-            NoopCard {
+            MovaCard {
                 Text(
                     uiString(R.string.l10n_insights_hub_screen_not_enough_overlap_between_your_journal_0ebdd7a2) +
                         " ${outcome.outcomeName.lowercase(Locale.US)} yet. Keep logging. Each behaviour " +
-                        "needs days both with and without it before NOOP can read its effect.",
-                    style = NoopType.subhead,
+                        "needs days both with and without it before MOVA can read its effect.",
+                    style = MovaType.subhead,
                     color = Palette.textTertiary,
                 )
             }
@@ -196,7 +196,7 @@ private fun MoverCard(r: RankedEffect, outcome: InsightsOutcome) {
     val deltaText = e.pctChange?.let { "$arrow ${abs(it).roundToInt()}%" }
         ?: "$arrow ${String.format(Locale.US, "%.1f", abs(e.delta))}"
 
-    NoopCard(tint = outcome.domain.color) {
+    MovaCard(tint = outcome.domain.color) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
             // Header: behaviour name + lead/lag chip + confidence pill.
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -213,7 +213,7 @@ private fun MoverCard(r: RankedEffect, outcome: InsightsOutcome) {
                     )
                     Text(
                         r.behavior,
-                        style = NoopType.headline,
+                        style = MovaType.headline,
                         color = Palette.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -224,7 +224,7 @@ private fun MoverCard(r: RankedEffect, outcome: InsightsOutcome) {
                 ConfidencePill(r.confidence)
             }
 
-            Text(r.sentence(), style = NoopType.body, color = Palette.textSecondary)
+            Text(r.sentence(), style = MovaType.body, color = Palette.textSecondary)
 
             // With / without means as uniform StatTiles.
             Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
@@ -252,11 +252,11 @@ private fun MoverCard(r: RankedEffect, outcome: InsightsOutcome) {
                 Overline("Effect size", modifier = Modifier.weight(1f))
                 Text(
                     String.format(Locale.US, "d = %.2f", e.cohensD),
-                    style = NoopType.captionNumber,
+                    style = MovaType.captionNumber,
                     color = tintColor,
                 )
                 Spacer(Modifier.width(6.dp))
-                Text(effectMagnitudeWord(e.cohensD), style = NoopType.caption, color = Palette.textTertiary)
+                Text(effectMagnitudeWord(e.cohensD), style = MovaType.caption, color = Palette.textTertiary)
             }
         }
     }
@@ -269,12 +269,12 @@ private fun DoseSection(cards: List<DoseCardData>) {
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader("Dose-response", overline = "Personal curve · prior-shrunk")
         if (cards.isEmpty()) {
-            NoopCard {
+            MovaCard {
                 Text(
                     uiString(R.string.l10n_insights_hub_screen_log_alcohol_or_late_caffeine_with_dec9dadf) +
                         " how much each extra unit tends to move your numbers. Until then it shows " +
                         "typical patterns, clearly labelled as not yet yours.",
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
             }
@@ -294,17 +294,17 @@ private fun DoseResponseCard(card: DoseCardData) {
     // The evening preview dose, defaulting to a 2nd drink so the headline reads as a 2nd-drink forecast.
     var previewDose by remember(card.id) { mutableStateOf(2) }
 
-    NoopCard(tint = domain.color) {
+    MovaCard(tint = domain.color) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
             // Header.
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Icon(card.icon, contentDescription = null, tint = domain.color, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(card.title, style = NoopType.headline, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+                Text(card.title, style = MovaType.headline, color = Palette.textPrimary, modifier = Modifier.weight(1f))
                 ConfidencePill(r.confidence)
             }
 
-            Text(r.sentence(), style = NoopType.body, color = Palette.textSecondary)
+            Text(r.sentence(), style = MovaType.body, color = Palette.textSecondary)
 
             // The prior-shrunk curve.
             DoseCurveChart(
@@ -332,7 +332,7 @@ private fun DoseResponseCard(card: DoseCardData) {
             if (card.timingProxy) {
                 Text(
                     uiString(R.string.l10n_insights_hub_screen_dose_here_is_timing_later_in_1b1e9326),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -370,7 +370,7 @@ private fun DamageForecast(
 
         Text(
             forecastSentence(card, previewDose, delta, stepLabel),
-            style = NoopType.subhead,
+            style = MovaType.subhead,
             color = Palette.textSecondary,
         )
 
@@ -405,7 +405,7 @@ private fun HonestyBanner(text: String, accent: Color) {
         verticalAlignment = Alignment.Top,
     ) {
         Box(modifier = Modifier.size(8.dp).clip(CircleShape).drawBehind { drawCircle(accent) })
-        Text(text, style = NoopType.footnote, color = Palette.textSecondary)
+        Text(text, style = MovaType.footnote, color = Palette.textSecondary)
     }
 }
 
@@ -537,7 +537,7 @@ internal data class DoseCardData(
 // MARK: - View-model
 //
 // Self-contained: loads the journal (behaviour → days), dose rows (under the dedicated
-// noop-journal-dose source), and outcome series (cached DailyMetric rows), then runs
+// mova-journal-dose source), and outcome series (cached DailyMetric rows), then runs
 // EffectRanker for the ranked feed and DoseResponseEngine for each dosed behaviour with data.
 // No edits to AppViewModel. Holds an immutable snapshot in a StateFlow.
 
@@ -556,7 +556,7 @@ internal class InsightsHubViewModel {
     val state: StateFlow<Snapshot> = _state.asStateFlow()
 
     companion object {
-        const val DOSE_SOURCE = "noop-journal-dose"
+        const val DOSE_SOURCE = "mova-journal-dose"
         private val OUTCOME_KEYS = listOf("recovery", "hrv", "sleep_performance", "rhr")
 
         fun doseKey(behavior: DosedBehavior): String = "dose_${behavior.raw}"

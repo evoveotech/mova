@@ -1,9 +1,9 @@
-package com.noop.server.config;
+package com.mova.server.config;
 
-import com.noop.server.admin.filter.AdminJwtAuthFilter;
-import com.noop.server.auth.filter.JwtAuthFilter;
-import com.noop.server.security.tenant.TenantContextFilter;
-import com.noop.server.sync.filter.DeviceAuthFilter;
+import com.mova.server.admin.filter.AdminJwtAuthFilter;
+import com.mova.server.auth.filter.JwtAuthFilter;
+import com.mova.server.security.tenant.TenantContextFilter;
+import com.mova.server.sync.filter.DeviceAuthFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -36,7 +36,7 @@ public class SecurityConfig {
     private final DeviceAuthFilter deviceAuthFilter;
     private final TenantContextFilter tenantContextFilter;
 
-    @Value("${noop.cors.allowed-origins:http://localhost:3000,http://localhost:8080}")
+    @Value("${mova.cors.allowed-origins:http://localhost:3000,http://localhost:8080}")
     private String allowedOrigins;
 
     @Bean

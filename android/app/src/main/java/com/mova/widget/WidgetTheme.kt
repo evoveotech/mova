@@ -1,4 +1,4 @@
-package com.noop.widget
+package com.mova.widget
 
 import android.content.Context
 import android.content.res.Configuration
@@ -18,7 +18,7 @@ import android.content.res.Configuration
 internal object WidgetTheme {
 
     fun isDark(context: Context): Boolean = runCatching {
-        when (context.getSharedPreferences("noop_prefs", Context.MODE_PRIVATE)
+        when (context.getSharedPreferences("mova_prefs", Context.MODE_PRIVATE)
             .getString("theme.appearance", "system")) {
             "light" -> false
             "dark" -> true

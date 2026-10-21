@@ -1,12 +1,12 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.widget.Toast
 import androidx.core.content.FileProvider
-import com.noop.BuildConfig
-import com.noop.ble.PuffinExperiment
+import com.mova.BuildConfig
+import com.mova.ble.PuffinExperiment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -15,7 +15,7 @@ import java.io.File
  * Shares the strap connection log as a plain-text file so users can attach it to a bug report.
  *
  * Android's `Log.d` output isn't reachable without adb, which is why people on issues #17/#18
- * couldn't share what was happening on their strap. [com.noop.ble.WhoopBleClient] now keeps an
+ * couldn't share what was happening on their strap. [com.mova.ble.WhoopBleClient] now keeps an
  * in-memory ring buffer (`exportLogText()`); this writes it to a cache file and fires a share sheet.
  */
 object LogExport {
@@ -23,7 +23,7 @@ object LogExport {
     /**
      * A short `yyMMdd-HHmm` wall-clock stamp for export filenames (#510 — maddognik's protocol RE), so
      * a reporter who shares several strap logs / raw captures in a row gets sortable, non-colliding
-     * files (e.g. `noop-strap-log-260617-1042.txt`). Locale-independent (US/POSIX) so the stamp is
+     * files (e.g. `mova-strap-log-260617-1042.txt`). Locale-independent (US/POSIX) so the stamp is
      * stable on every device. Matches the Swift `FileExport.timestamp()`.
      */
     fun timestamp(): String =
@@ -33,7 +33,7 @@ object LogExport {
     /**
      * A full `YYYYMMDD-HHMMSS` wall-clock stamp for the SCHEDULED daily auto-export (#510, maddognik), so
      * a day-after-day run drops sortable, second-precise, non-colliding files:
-     * `noop-straplog-20260617-070000.txt` (and the raw `.bin` alongside). Distinct from [timestamp]
+     * `mova-straplog-20260617-070000.txt` (and the raw `.bin` alongside). Distinct from [timestamp]
      * (minute-precision, for interactive shares) because the scheduler can fire twice in the same minute
      * across a reschedule and we never want one auto-export to clobber another. Locale-independent so the
      * stamp is identical on every device. Injectable epoch purely for the unit test.
@@ -42,18 +42,18 @@ object LogExport {
         java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(nowMs)
 
     /** The scheduled-export filenames, kept together so the formatter + extensions live in one place. */
-    fun strapLogFilename(nowMs: Long = System.currentTimeMillis()) = "noop-straplog-${exportStamp(nowMs)}.txt"
-    fun rawCaptureFilename(nowMs: Long = System.currentTimeMillis()) = "noop-straplog-${exportStamp(nowMs)}.bin"
+    fun strapLogFilename(nowMs: Long = System.currentTimeMillis()) = "mova-straplog-${exportStamp(nowMs)}.txt"
+    fun rawCaptureFilename(nowMs: Long = System.currentTimeMillis()) = "mova-straplog-${exportStamp(nowMs)}.bin"
 
     /**
-     * Profile-tagged, self-describing bundle filename: `noop-<profile>-<platform>-v<version>-<yyMMdd-HHmm>.zip`
+     * Profile-tagged, self-describing bundle filename: `mova-<profile>-<platform>-v<version>-<yyMMdd-HHmm>.zip`
      * (spec section 5.1). Twin of the Swift `FileExport.bundleName`. Self-describing so a maintainer knows
      * the profile, platform and version before opening the zip. Uses the same minute-precision [timestamp]
      * the interactive shares use. Injectable epoch purely for the unit test.
      */
     fun bundleName(profile: String, platform: String, version: String, nowMs: Long = System.currentTimeMillis()): String {
         val stamp = java.text.SimpleDateFormat("yyMMdd-HHmm", java.util.Locale.US).format(nowMs)
-        return "noop-$profile-$platform-v$version-$stamp.zip"
+        return "mova-$profile-$platform-v$version-$stamp.zip"
     }
 
     /**
@@ -134,17 +134,17 @@ object LogExport {
             val dir = exportDir(context)
             val out = arrayListOf<File>()
 
-            val dynamic = com.noop.testcentre.AndroidDiagnostics.dynamicLines(context)
+            val dynamic = com.mova.testcentre.AndroidDiagnostics.dynamicLines(context)
             val header = buildString {
-                appendLine("NOOP strap log (scheduled debug export)")
+                appendLine("MOVA strap log (scheduled debug export)")
                 appendLine("App:     ${BuildConfig.VERSION_NAME} (${BuildConfig.TIER}) build ${BuildConfig.VERSION_CODE}")
                 // #453: the rolling BODY is scrubbed by WhoopBleClient.log(), but these HEADER lines never pass
                 // through it - and they carry device ids, which embed a BLE address for a re-added or second
                 // strap. Same redactor, so one export cannot be safe while the other leaks.
-                for (line in com.noop.testcentre.AndroidDiagnostics.summaryLines(context)) {
-                    appendLine(com.noop.ble.redactStrapLogPii(line))
+                for (line in com.mova.testcentre.AndroidDiagnostics.summaryLines(context)) {
+                    appendLine(com.mova.ble.redactStrapLogPii(line))
                 }
-                for (line in dynamic) appendLine(com.noop.ble.redactStrapLogPii(line))
+                for (line in dynamic) appendLine(com.mova.ble.redactStrapLogPii(line))
                 appendLine("─".repeat(40))
             }
             val text = body.ifBlank { "(rolling strap-log buffer is empty; connect to your strap so lines accrue)" }
@@ -155,8 +155,8 @@ object LogExport {
             // The raw 5/MG capture (JSONL of every backfilled frame) copied alongside as a matching `.bin`
             // so the scheduled drop is a self-contained pair, mirroring the interactive shareRawAndLog. Only
             // present when a 5/MG owner has the opt-in capture on and a history sync has run.
-            val main = File(context.filesDir, com.noop.ble.WhoopBleClient.WHOOP5_CAPTURE_FILE)
-            val prev = File(context.filesDir, "${com.noop.ble.WhoopBleClient.WHOOP5_CAPTURE_FILE}.1")
+            val main = File(context.filesDir, com.mova.ble.WhoopBleClient.WHOOP5_CAPTURE_FILE)
+            val prev = File(context.filesDir, "${com.mova.ble.WhoopBleClient.WHOOP5_CAPTURE_FILE}.1")
             // Same rule as the interactive share: content, not existence. An empty capture file would
             // otherwise put a zero-byte `.bin` into every scheduled drop, forever.
             if (captureHasFrames(main.length(), prev.length())) {
@@ -181,10 +181,10 @@ object LogExport {
         File(context.cacheDir, "logs").apply { mkdirs() }
 
     /** Filename prefix common to BOTH scheduled-export files (the `.txt` log and the `.bin` raw capture),
-     *  distinct from the interactive-share prefixes (`noop-strap-log-`, `noop-raw-capture-`) so retention
+     *  distinct from the interactive-share prefixes (`mova-strap-log-`, `mova-raw-capture-`) so retention
      *  and the manual clear action only ever touch scheduled drops, never an interactive share sitting in
      *  the same cache/logs dir. */
-    private const val SCHEDULED_PREFIX = "noop-straplog-"
+    private const val SCHEDULED_PREFIX = "mova-straplog-"
 
     /**
      * The `yyyyMMdd-HHmmss` stamp embedded in one scheduled-export filename (log `.txt` or raw `.bin`),
@@ -249,27 +249,27 @@ object LogExport {
         // Mirror every interactively-shared tail into the durable rolling buffer (#510) so the scheduled
         // background export has a current source even when the live BLE client is gone.
         mirrorToRollingBuffer(logText)
-        val dynamic = com.noop.testcentre.AndroidDiagnostics.dynamicLines(context)
+        val dynamic = com.mova.testcentre.AndroidDiagnostics.dynamicLines(context)
         val header = buildString {
-            appendLine("NOOP strap log")
+            appendLine("MOVA strap log")
             appendLine("App:     ${BuildConfig.VERSION_NAME} (${BuildConfig.TIER}) build ${BuildConfig.VERSION_CODE}")
             // #453: the rolling BODY is scrubbed by WhoopBleClient.log(), but these HEADER lines never pass
             // through it - and they carry device ids, which embed a BLE address for a re-added or second
             // strap. Same redactor, so one export cannot be safe while the other leaks.
-            for (line in com.noop.testcentre.AndroidDiagnostics.summaryLines(context)) {
-                appendLine(com.noop.ble.redactStrapLogPii(line))
+            for (line in com.mova.testcentre.AndroidDiagnostics.summaryLines(context)) {
+                appendLine(com.mova.ble.redactStrapLogPii(line))
             }
-            for (line in dynamic) appendLine(com.noop.ble.redactStrapLogPii(line))
+            for (line in dynamic) appendLine(com.mova.ble.redactStrapLogPii(line))
             appendLine("─".repeat(40))
         }
         val body = logText.ifBlank { "(strap log is empty; connect to your strap, reproduce the issue, then share again)" }
 
         // Append the last captured crash (if any) so a device-specific crash like the Insights
         // tab (#224/#267) arrives with its real stack trace instead of being unreachable.
-        val crashText = crashSection(com.noop.CrashCapture.lastCrash(context))
+        val crashText = crashSection(com.mova.CrashCapture.lastCrash(context))
 
         val dir = File(context.cacheDir, "logs").apply { mkdirs() }
-        val file = File(dir, "noop-strap-log-${timestamp()}.txt")
+        val file = File(dir, "mova-strap-log-${timestamp()}.txt")
         file.writeText(header + "\n" + body + crashText)
         return file
     }
@@ -280,8 +280,8 @@ object LogExport {
      * share and the "raw + log" matched-pair export so both emit the SAME content.
      */
     private fun writeCaptureFile(context: Context): File? {
-        val main = File(context.filesDir, com.noop.ble.WhoopBleClient.WHOOP5_CAPTURE_FILE)
-        val prev = File(context.filesDir, "${com.noop.ble.WhoopBleClient.WHOOP5_CAPTURE_FILE}.1")
+        val main = File(context.filesDir, com.mova.ble.WhoopBleClient.WHOOP5_CAPTURE_FILE)
+        val prev = File(context.filesDir, "${com.mova.ble.WhoopBleClient.WHOOP5_CAPTURE_FILE}.1")
         // An EMPTY capture is no capture. This used to gate on the files EXISTING, and existence is not
         // evidence that anything was recorded: `startWhoop5BackfillCapture` opens in append mode, which
         // CREATES the file the moment capture starts. A strap that never completes its handshake then
@@ -293,12 +293,12 @@ object LogExport {
         // frames can reach the writer at all.
         if (captureHasFrames(main.length(), prev.length()).not()) return null
         val header = buildString {
-            appendLine("# NOOP 5/MG raw backfill capture (JSONL; one frame per line)")
+            appendLine("# MOVA 5/MG raw backfill capture (JSONL; one frame per line)")
             appendLine("# App: ${BuildConfig.VERSION_NAME} (${BuildConfig.TIER}) · Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) · ${Build.MANUFACTURER} ${Build.MODEL}")
             appendLine("# NOTE: contains raw biometric frames (heart rate, R-R, skin temp, motion) and the strap's console text. Share only if you're comfortable with that.")
         }
         val dir = File(context.cacheDir, "logs").apply { mkdirs() }
-        val out = File(dir, "noop-raw-capture-${timestamp()}.jsonl")
+        val out = File(dir, "mova-raw-capture-${timestamp()}.jsonl")
         out.outputStream().bufferedWriter().use { w ->
             w.write(header)
             // Oldest first: previous generation (if rotated), then the live file.
@@ -326,7 +326,7 @@ object LogExport {
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_STREAM, fileUri(context, out))
-                putExtra(Intent.EXTRA_SUBJECT, "NOOP detailed capture log")
+                putExtra(Intent.EXTRA_SUBJECT, "MOVA detailed capture log")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             context.startActivity(Intent.createChooser(send, "Share captured log"))
@@ -338,17 +338,17 @@ object LogExport {
     /** Concatenate the rolling capture file's rolled + live generations (oldest first) into a shareable
      *  copy under cache/logs. Null when nothing has been captured yet. */
     private fun writeCaptureLogFile(context: Context): File? {
-        val main = File(context.filesDir, com.noop.ble.WhoopBleClient.CAPTURE_LOG_FILE)
-        val prev = File(context.filesDir, "${com.noop.ble.WhoopBleClient.CAPTURE_LOG_FILE}.1")
+        val main = File(context.filesDir, com.mova.ble.WhoopBleClient.CAPTURE_LOG_FILE)
+        val prev = File(context.filesDir, "${com.mova.ble.WhoopBleClient.CAPTURE_LOG_FILE}.1")
         // Content, not existence — the same flaw the raw capture had. This writer opens on demand too,
         // so a toggle switched on with nothing yet logged would share a header and no log under it.
         if (captureHasFrames(main.length(), prev.length()).not()) return null
         val header = buildString {
-            appendLine("# NOOP detailed capture — rolling strap log (PII-scrubbed at source)")
+            appendLine("# MOVA detailed capture — rolling strap log (PII-scrubbed at source)")
             appendLine("# App: ${BuildConfig.VERSION_NAME} (${BuildConfig.TIER}) · Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) · ${Build.MANUFACTURER} ${Build.MODEL}")
         }
         val dir = File(context.cacheDir, "logs").apply { mkdirs() }
-        val out = File(dir, "noop-capture-${timestamp()}.txt")
+        val out = File(dir, "mova-capture-${timestamp()}.txt")
         out.outputStream().bufferedWriter().use { w ->
             w.write(header)
             for (f in listOf(prev, main)) if (f.exists()) f.bufferedReader().use { r -> r.copyTo(w) }
@@ -367,7 +367,7 @@ object LogExport {
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_STREAM, fileUri(context, file))
-                putExtra(Intent.EXTRA_SUBJECT, "NOOP strap log")
+                putExtra(Intent.EXTRA_SUBJECT, "MOVA strap log")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             context.startActivity(Intent.createChooser(send, "Share strap log"))
@@ -403,7 +403,7 @@ object LogExport {
      * be safe while the other leaks. Pure so the redaction is assertable without a Context.
      */
     internal fun crashSection(crash: String?): String =
-        if (crash == null) "" else "\n\n${"─".repeat(40)}\nLast crash:\n${com.noop.ble.redactStrapLogPii(crash)}"
+        if (crash == null) "" else "\n\n${"─".repeat(40)}\nLast crash:\n${com.mova.ble.redactStrapLogPii(crash)}"
 
     /**
      * Whether the on-disk capture holds any frames at all.
@@ -461,7 +461,7 @@ object LogExport {
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_STREAM, fileUri(context, out))
-                putExtra(Intent.EXTRA_SUBJECT, "NOOP 5/MG protocol capture")
+                putExtra(Intent.EXTRA_SUBJECT, "MOVA 5/MG protocol capture")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             context.startActivity(Intent.createChooser(send, "Share 5/MG capture"))
@@ -494,7 +494,7 @@ object LogExport {
             if (!hasCapture) {
                 Toast.makeText(context, noCaptureMsg(context, whoop5Connected, encryptedBond, sharingLog = true), Toast.LENGTH_LONG).show()
             }
-            val name = "noop-export-${timestamp()}.zip"
+            val name = "mova-export-${timestamp()}.zip"
             exportBundle(context, entries, name)
         }.onFailure {
             Toast.makeText(context, "Couldn't export the pair: ${it.message}", Toast.LENGTH_LONG).show()

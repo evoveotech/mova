@@ -1,7 +1,7 @@
-package com.noop.data
+package com.mova.data
 
-import com.noop.analytics.AnalyticsEngine
-import com.noop.analytics.RestScorer
+import com.mova.analytics.AnalyticsEngine
+import com.mova.analytics.RestScorer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -40,7 +40,7 @@ class EditMergePrecedenceTest {
     @Test
     fun editedDay_computedSleepWins_importNonSleepWins() {
         val imported = full("2026-06-12", 480.0, 90.0, 110.0, 280.0, 0.92, 80.0, 9.0, "my-whoop")
-        val computed = full("2026-06-12", 300.0, 50.0, 70.0, 180.0, 0.85, 55.0, 14.0, "my-whoop-noop")
+        val computed = full("2026-06-12", 300.0, 50.0, 70.0, 180.0, 0.85, 55.0, 14.0, "my-whoop-mova")
 
         val merged = WhoopRepository.mergeDaily(
             imported = listOf(imported),
@@ -63,7 +63,7 @@ class EditMergePrecedenceTest {
     @Test
     fun nonEditedDay_importWinsSleep() {
         val imported = full("2026-06-12", 480.0, 90.0, 110.0, 280.0, 0.92, 80.0, 9.0, "my-whoop")
-        val computed = full("2026-06-12", 300.0, 50.0, 70.0, 180.0, 0.85, 55.0, 14.0, "my-whoop-noop")
+        val computed = full("2026-06-12", 300.0, 50.0, 70.0, 180.0, 0.85, 55.0, 14.0, "my-whoop-mova")
 
         val merged = WhoopRepository.mergeDaily(imported = listOf(imported), computed = listOf(computed))
 
@@ -75,7 +75,7 @@ class EditMergePrecedenceTest {
     @Test
     fun importedRowGapFillsComputedSdnnWithoutConflatingHrv() {
         val imported = DailyMetric("apple-health", "2026-06-12", avgHrv = 44.0)
-        val computed = DailyMetric("my-whoop-noop", "2026-06-12", avgHrv = 55.0, avgSdnn = 88.0)
+        val computed = DailyMetric("my-whoop-mova", "2026-06-12", avgHrv = 55.0, avgSdnn = 88.0)
         val merged = WhoopRepository.mergeDaily(listOf(imported), listOf(computed)).single()
         assertEquals(44.0, merged.avgHrv!!, 0.0)
         assertEquals(88.0, merged.avgSdnn!!, 0.0)
@@ -85,7 +85,7 @@ class EditMergePrecedenceTest {
     fun userEditedDays_keyedByLocalWakeDay() {
         val endTs = 1_780_000_000L
         val edited = SleepSession(
-            deviceId = "my-whoop-noop", startTs = endTs - 8 * 3600, endTs = endTs,
+            deviceId = "my-whoop-mova", startTs = endTs - 8 * 3600, endTs = endTs,
             efficiency = 0.85, restingHr = 52, avgHrv = 70.0, stagesJSON = "[]", userEdited = true,
         )
         val plain = edited.copy(startTs = endTs - 30 * 3600, endTs = endTs - 22 * 3600, userEdited = false)
@@ -130,7 +130,7 @@ class EditMergePrecedenceTest {
 
     @Test
     fun sleepPerformance_dailyColumn_derivesRestFromTotals() {
-        val d = full("2026-06-12", 480.0, 90.0, 110.0, 280.0, 0.92, 80.0, 9.0, "my-whoop-noop")
+        val d = full("2026-06-12", 480.0, 90.0, 110.0, 280.0, 0.92, 80.0, 9.0, "my-whoop-mova")
         // Matches IntelligenceEngine's persisted sleep_performance projection (same single source of truth).
         val expected = RestScorer.restFromDaily(d)
         assertNotNull(expected)
@@ -141,7 +141,7 @@ class EditMergePrecedenceTest {
     fun sleepPerformance_dailyColumn_nullWhenNoSleep() {
         // No banked night (totalSleepMin null) → no Rest to derive; the resolver leaves the day empty
         // rather than fabricating a score.
-        val d = DailyMetric(deviceId = "my-whoop-noop", day = "2026-06-12", recovery = 60.0)
+        val d = DailyMetric(deviceId = "my-whoop-mova", day = "2026-06-12", recovery = 60.0)
         assertNull(WhoopRepository.dailyColumn("sleep_performance", d))
     }
 }

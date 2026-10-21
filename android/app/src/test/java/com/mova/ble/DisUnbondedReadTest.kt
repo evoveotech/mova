@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -57,7 +57,7 @@ class DisUnbondedReadTest {
     @Test
     fun `DIS firmware fills the gap for a strap that never bonds`() {
         // The screenshot case: a WHOOP 4.0 shows its firmware, the 5/MG beside it shows none - because the
-        // only source NOOP read it from is a framed command that needs a bond the 5/MG never gets. DIS
+        // only source MOVA read it from is a framed command that needs a bond the 5/MG never gets. DIS
         // 0x2A26 is readable unbonded, in the same service the serial already comes from.
         assertTrue(shouldPublishDisFirmware("1.2.3", alreadyDecoded = null))
         assertTrue(shouldPublishDisFirmware("1.2.3", alreadyDecoded = ""))

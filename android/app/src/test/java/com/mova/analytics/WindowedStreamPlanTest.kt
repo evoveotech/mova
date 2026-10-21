@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.analytics.WindowedStreamPlan.Plan
+import com.mova.analytics.WindowedStreamPlan.Plan
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

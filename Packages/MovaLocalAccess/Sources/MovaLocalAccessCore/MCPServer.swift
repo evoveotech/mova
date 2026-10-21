@@ -1,8 +1,8 @@
 import Foundation
 
-public let noopLocalAccessServerName = "noop-local-access"
-public let noopLocalAccessServerVersion = "0.1.0"
-public let noopLocalAccessProtocolVersion = "2025-06-18"
+public let movaLocalAccessServerName = "mova-local-access"
+public let movaLocalAccessServerVersion = "0.1.0"
+public let movaLocalAccessProtocolVersion = "2025-06-18"
 
 public struct RPCRequest: Decodable, Equatable {
     public let id: JSONValue?
@@ -16,11 +16,11 @@ public struct RPCRequest: Decodable, Equatable {
     }
 }
 
-public final class NoopMCPServer {
-    private let dispatcher: NoopToolDispatcher
+public final class MovaMCPServer {
+    private let dispatcher: MovaToolDispatcher
 
     public init(configuration: LocalAccessConfiguration = .environment()) {
-        dispatcher = NoopToolDispatcher(configuration: configuration)
+        dispatcher = MovaToolDispatcher(configuration: configuration)
     }
 
     public func handleLine(_ line: String) -> JSONValue {
@@ -94,7 +94,7 @@ public final class NoopMCPServer {
 
     private func initializeResult() -> JSONValue {
         .object([
-            "protocolVersion": .string(noopLocalAccessProtocolVersion),
+            "protocolVersion": .string(movaLocalAccessProtocolVersion),
             "capabilities": .object([
                 "tools": .object(["listChanged": .bool(false)]),
                 "resources": .object(["listChanged": .bool(false)]),
@@ -102,14 +102,14 @@ public final class NoopMCPServer {
             ]),
             "instructions": .string(Self.instructions),
             "serverInfo": .object([
-                "name": .string(noopLocalAccessServerName),
-                "version": .string(noopLocalAccessServerVersion),
+                "name": .string(movaLocalAccessServerName),
+                "version": .string(movaLocalAccessServerVersion),
             ]),
         ])
     }
 
     public static let instructions = """
-    NOOP local access is read-only and returns personal health context from the user's on-device SQLite store. Use bounded tools, check data_freshness before stale-data claims, separate facts from inference, and do not diagnose medical conditions. No tool writes data or calls a network service.
+    MOVA local access is read-only and returns personal health context from the user's on-device SQLite store. Use bounded tools, check data_freshness before stale-data claims, separate facts from inference, and do not diagnose medical conditions. No tool writes data or calls a network service.
     """
 
     private func callTool(params: JSONValue?) throws -> JSONValue {
@@ -147,17 +147,17 @@ public final class NoopMCPServer {
         let description: String
         switch name {
         case "weekly_health_review":
-            description = "Review the last week of NOOP data"
+            description = "Review the last week of MOVA data"
             text = """
-            Use the NOOP local access tools to review the last 7 days. Start with health_snapshot, then inspect any weak driver with metric_series. Separate facts, inferred patterns, and uncertainty. Do not diagnose medical conditions.
+            Use the MOVA local access tools to review the last 7 days. Start with health_snapshot, then inspect any weak driver with metric_series. Separate facts, inferred patterns, and uncertainty. Do not diagnose medical conditions.
             """
         case "debug_data_freshness":
-            description = "Find why a NOOP screen looks stale"
+            description = "Find why a MOVA screen looks stale"
             text = """
             Use data_freshness, then compare health_snapshot with metric_series for the affected metric. Identify whether the issue is source freshness, import coverage, computed-source fallback, or a UI read-model problem.
             """
         case "explain_recovery":
-            description = "Explain recovery drivers from local NOOP data"
+            description = "Explain recovery drivers from local MOVA data"
             text = """
             Use health_snapshot and metric_series for recovery, hrv, rhr, resp_rate, strain, and sleep_total_min. Explain what changed against recent baseline, what is only correlation, and what action is low-risk today.
             """
@@ -186,7 +186,7 @@ public func toolsList() -> JSONValue {
             tool(
                 name: "health_snapshot",
                 title: "Health Snapshot",
-                description: "Return a bounded recent NOOP health snapshot with merged WHOOP imported/computed daily metrics and freshness metadata.",
+                description: "Return a bounded recent MOVA health snapshot with merged WHOOP imported/computed daily metrics and freshness metadata.",
                 properties: [
                     "days": integerProperty("Trailing days to include, default 14, max 120."),
                 ]
@@ -194,10 +194,10 @@ public func toolsList() -> JSONValue {
             tool(
                 name: "metric_series",
                 title: "Metric Series",
-                description: "Return one bounded metric series from WHOOP, NOOP computed, Apple Health, nutrition, or mood sources.",
+                description: "Return one bounded metric series from WHOOP, MOVA computed, Apple Health, nutrition, or mood sources.",
                 properties: [
                     "key": stringProperty("Metric key, such as recovery, hrv, rhr, resp_rate, spo2, strain, sleep_total_min, steps, or active_kcal."),
-                    "source": stringProperty("Source id. Defaults to my-whoop and resolves my-whoop + my-whoop-noop + compatible Apple Health fill-ins."),
+                    "source": stringProperty("Source id. Defaults to my-whoop and resolves my-whoop + my-whoop-mova + compatible Apple Health fill-ins."),
                     "days": integerProperty("Trailing days if from_day/to_day are not provided, default 90, max 4000."),
                     "from_day": stringProperty("Inclusive YYYY-MM-DD start day."),
                     "to_day": stringProperty("Inclusive YYYY-MM-DD end day."),
@@ -208,13 +208,13 @@ public func toolsList() -> JSONValue {
             tool(
                 name: "data_freshness",
                 title: "Data Freshness",
-                description: "Report local NOOP source freshness, storage counts, available metric keys, and latest heart-rate sample timestamp.",
+                description: "Report local MOVA source freshness, storage counts, available metric keys, and latest heart-rate sample timestamp.",
                 properties: [:]
             ),
             tool(
                 name: "sleep_summary",
                 title: "Sleep Summary",
-                description: "Return bounded sleep sessions and aggregate sleep duration/efficiency from local NOOP data.",
+                description: "Return bounded sleep sessions and aggregate sleep duration/efficiency from local MOVA data.",
                 properties: [
                     "days": integerProperty("Trailing days to include, default 30, max 4000."),
                 ]
@@ -222,7 +222,7 @@ public func toolsList() -> JSONValue {
             tool(
                 name: "workout_summary",
                 title: "Workout Summary",
-                description: "Return bounded workout rows and aggregate effort/calorie/duration summaries from local NOOP data.",
+                description: "Return bounded workout rows and aggregate effort/calorie/duration summaries from local MOVA data.",
                 properties: [
                     "days": integerProperty("Trailing days to include, default 90, max 4000."),
                 ]
@@ -234,10 +234,10 @@ public func toolsList() -> JSONValue {
 public func resourcesList() -> JSONValue {
     .object([
         "resources": .array([
-            resource("noop://health/snapshot", name: "health_snapshot", title: "NOOP Health Snapshot", description: "Recent merged daily metrics and freshness", mimeType: "application/json"),
-            resource("noop://data/freshness", name: "data_freshness", title: "NOOP Data Freshness", description: "Source coverage and latest sample timestamps", mimeType: "application/json"),
-            resource("noop://metrics/catalog", name: "metrics_catalog", title: "NOOP Metrics Catalog", description: "Supported metric keys and source ids", mimeType: "application/json"),
-            resource("noop://sources", name: "sources", title: "NOOP Sources", description: "Canonical local source identifiers", mimeType: "application/json"),
+            resource("mova://health/snapshot", name: "health_snapshot", title: "MOVA Health Snapshot", description: "Recent merged daily metrics and freshness", mimeType: "application/json"),
+            resource("mova://data/freshness", name: "data_freshness", title: "MOVA Data Freshness", description: "Source coverage and latest sample timestamps", mimeType: "application/json"),
+            resource("mova://metrics/catalog", name: "metrics_catalog", title: "MOVA Metrics Catalog", description: "Supported metric keys and source ids", mimeType: "application/json"),
+            resource("mova://sources", name: "sources", title: "MOVA Sources", description: "Canonical local source identifiers", mimeType: "application/json"),
         ]),
     ])
 }
@@ -245,8 +245,8 @@ public func resourcesList() -> JSONValue {
 public func promptsList() -> JSONValue {
     .object([
         "prompts": .array([
-            prompt("weekly_health_review", title: "Weekly Health Review", description: "Review the last week of NOOP data with uncertainty separated from facts."),
-            prompt("debug_data_freshness", title: "Debug Data Freshness", description: "Diagnose why a NOOP screen or metric is stale."),
+            prompt("weekly_health_review", title: "Weekly Health Review", description: "Review the last week of MOVA data with uncertainty separated from facts."),
+            prompt("debug_data_freshness", title: "Debug Data Freshness", description: "Diagnose why a MOVA screen or metric is stale."),
             prompt("explain_recovery", title: "Explain Recovery", description: "Explain recovery drivers using local metrics and recent baselines."),
         ]),
     ])

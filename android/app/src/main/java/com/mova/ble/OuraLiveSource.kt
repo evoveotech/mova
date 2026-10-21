@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
@@ -20,30 +20,30 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelUuid
-import com.noop.data.OuraStreamMapping
-import com.noop.data.StreamBatch
-import com.noop.data.StreamPersistence
-import com.noop.oura.OuraAuth
-import com.noop.oura.OuraCommand
-import com.noop.oura.OuraDriver
-import com.noop.oura.OuraDriverPhase
-import com.noop.oura.OuraEvent
-import com.noop.oura.OuraFraming
-import com.noop.oura.OuraIbiHr
-import com.noop.oura.OuraGatt
-import com.noop.oura.OuraCommands
-import com.noop.oura.OuraDecoders
-import com.noop.oura.OuraHistoryDrain
-import com.noop.oura.OuraHypnogramAssembler
-import com.noop.oura.OuraHypnogramBurst
-import com.noop.oura.OuraOuterFrame
-import com.noop.oura.OuraReassembler
-import com.noop.oura.OuraRingGen
-import com.noop.oura.OuraSleepSession
-import com.noop.oura.OuraSleepSessionMapping
-import com.noop.oura.OuraTransition
-import com.noop.oura.OuraWearState
-import com.noop.oura.OuraWearTracker
+import com.mova.data.OuraStreamMapping
+import com.mova.data.StreamBatch
+import com.mova.data.StreamPersistence
+import com.mova.oura.OuraAuth
+import com.mova.oura.OuraCommand
+import com.mova.oura.OuraDriver
+import com.mova.oura.OuraDriverPhase
+import com.mova.oura.OuraEvent
+import com.mova.oura.OuraFraming
+import com.mova.oura.OuraIbiHr
+import com.mova.oura.OuraGatt
+import com.mova.oura.OuraCommands
+import com.mova.oura.OuraDecoders
+import com.mova.oura.OuraHistoryDrain
+import com.mova.oura.OuraHypnogramAssembler
+import com.mova.oura.OuraHypnogramBurst
+import com.mova.oura.OuraOuterFrame
+import com.mova.oura.OuraReassembler
+import com.mova.oura.OuraRingGen
+import com.mova.oura.OuraSleepSession
+import com.mova.oura.OuraSleepSessionMapping
+import com.mova.oura.OuraTransition
+import com.mova.oura.OuraWearState
+import com.mova.oura.OuraWearTracker
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -84,7 +84,7 @@ internal fun ouraAdvertisedLabel(advertisedName: String, fallback: String): Stri
  * probe: where that probe only proved "there's no OPEN stream", this transport speaks the
  * ring's OWN documented protocol (clean-room, see docs/OURA_PROTOCOL.md) to authenticate with the
  * 16-byte application key, enable the daytime-HR feature, and decode the ring's RAW signals
- * (HR / IBI / RMSSD / SpO2 / skin-temp / sleep-phase tags). NOOP computes its OWN Charge/Rest from
+ * (HR / IBI / RMSSD / SpO2 / skin-temp / sleep-phase tags). MOVA computes its OWN Charge/Rest from
  * those raw signals; the ring's encrypted readiness/sleep SCORES are never read or surfaced
  * (honest-data invariant).
  *
@@ -127,8 +127,8 @@ class OuraLiveSource(
     /** Persist a batch under [deviceId] - wired to `repository.insert`. Mirrors the other sources. */
     private val persist: (StreamBatch, String) -> Unit = { _, _ -> },
     /** Upsert the ring-PROVIDED reconstructed hypnogram as a night under [deviceId] (the imported/measured
-     *  side, NOT the "-noop" computed sibling) so `mergeSleepRichness`'s imported-over-computed rule makes
-     *  Oura's SleepNet staging win over NOOP's sparse-motion computed night. Wired to
+     *  side, NOT the "-mova" computed sibling) so `mergeSleepRichness`'s imported-over-computed rule makes
+     *  Oura's SleepNet staging win over MOVA's sparse-motion computed night. Wired to
      *  `repository.upsertSleepSessions`; default no-op so the discovery-only scanner + tests stay inert. */
     private val persistSleepSession: (OuraSleepSession, String) -> Unit = { _, _ -> },
     /** #1284 residual 3 (default OFF): read live at persist — when true, an Oura hypnogram night is keyed on
@@ -635,7 +635,7 @@ class OuraLiveSource(
      * re-dump loop. The durable resume point is the newest STORED sample's ring-time, committed at
      * drain end. Kotlin twin of Swift's `handleHistorySummary` (2bbdaa42).
      */
-    private fun handleHistorySummary(summary: com.noop.oura.GetEventsSummary): Unit = guardedCallback("history-summary") {
+    private fun handleHistorySummary(summary: com.mova.oura.GetEventsSummary): Unit = guardedCallback("history-summary") {
         val elapsed = drainStartedAtMs?.let { (System.currentTimeMillis() - it) / 1000.0 } ?: 0.0
         val continueDrain = drain.onSummary(summary.bytesLeft, summary.moreData, elapsed)
         if (summary.moreData && !continueDrain) {
@@ -861,7 +861,7 @@ class OuraLiveSource(
             " deep/light/rem/awake=${mins[0].toInt()}/${mins[1].toInt()}/${mins[2].toInt()}/${mins[3].toInt()} min")
         // Bank the SAME anchored codes as a ring-PROVIDED night (a SleepSession with the [{start,end,stage}]
         // breakdown) under the ring's own deviceId, so mergeSleepRichness surfaces Oura's SleepNet staging
-        // over NOOP's computed night (#325 persist). Uses the anchored+0x49-refined `end` via `laid`. The
+        // over MOVA's computed night (#325 persist). Uses the anchored+0x49-refined `end` via `laid`. The
         // confirmation line makes the persist self-evident in the strap log for on-device validation.
         OuraSleepSessionMapping.session(laid.map { m -> m.ts to m.phase.stage })?.let { mapped ->
             // #1284 residual 3: when onset keying is on and a 0x49 onset was applied, key the session's
@@ -873,7 +873,7 @@ class OuraLiveSource(
             // own endTs) — see its doc comment for why `onset <= mapped.startTs` is the exact test.
             val onset = sleepStart
             val keyed = onset?.let {
-                com.noop.analytics.SleepSessionDedup.safeKeyedStart(it, mapped.startTs, mapped.endTs)
+                com.mova.analytics.SleepSessionDedup.safeKeyedStart(it, mapped.startTs, mapped.endTs)
             }
             val session = if (onsetKeying() && keyed != null) {
                 mapped.copy(startTs = keyed)
@@ -983,7 +983,7 @@ class OuraLiveSource(
      * once history starts landing (2026-09-02/03 captures). Still adopts NOTHING on ambiguity — an honest missing anchor
      * beats a guessed one. Kotlin twin of Swift's handleSyncTimeResponse.
      */
-    private fun handleSyncTimeResponse(d: OuraDriver, resp: com.noop.oura.SyncTimeResponse) {
+    private fun handleSyncTimeResponse(d: OuraDriver, resp: com.mova.oura.SyncTimeResponse) {
         val now = System.currentTimeMillis() / 1000L
         if (adoptSyncTimeAnchor(d, resp.deviceTimestamp, resp.status, now, "at connect")) return
         pendingSyncTime = Triple(resp.deviceTimestamp, resp.status, now)
@@ -1569,7 +1569,7 @@ class OuraLiveSource(
         }
         pendingInstallKey = key
         _adoptPhase.value = AdoptPhase.InstallingKey
-        log("Oura: installing NOOP's key on the reset ring")
+        log("Oura: installing MOVA's key on the reset ring")
         write(cmd)
     }
 
@@ -1749,7 +1749,7 @@ class OuraLiveSource(
     }
 
     /** Route a 0x2F secure sub-frame to the driver and turn its result into a transition or live events. */
-    private fun routeSecure(d: OuraDriver, secure: com.noop.oura.OuraSecureFrame) = guardedCallback("secure-route") {
+    private fun routeSecure(d: OuraDriver, secure: com.mova.oura.OuraSecureFrame) = guardedCallback("secure-route") {
         when (val routing = d.handleSecureFrame(secure)) {
             is OuraDriver.SecureRouting.Nonce -> advance(OuraTransition.NonceReceived(routing.nonce))
             is OuraDriver.SecureRouting.AuthStatus -> {
@@ -1765,11 +1765,11 @@ class OuraLiveSource(
 
     /**
      * Log a feature-status read reply once per feature (read-only diagnostic). Confirms, from the ring
-     * itself, whether a server-flag feature (SpO2 0x04 / real_steps 0x0b) is subscribed/emitting — NOOP
+     * itself, whether a server-flag feature (SpO2 0x04 / real_steps 0x0b) is subscribed/emitting — MOVA
      * cannot enable these offline (server ClientConfiguration gate), so a `subscription == 0` here is the
      * honest "not a bug, it's a gate" reading. Never scored, never stored.
      */
-    private fun logFeatureStatus(st: com.noop.oura.OuraFeatureStatus) {
+    private fun logFeatureStatus(st: com.mova.oura.OuraFeatureStatus) {
         if (!loggedFeatureStatuses.add(st.feature)) return
         val name = when (st.feature) {
             OuraCommands.featureSpO2 -> "SpO2 (0x04)"
@@ -2165,7 +2165,7 @@ class OuraLiveSource(
     // MARK: - Honest fallback
 
     /**
-     * Record the honest "this ring needs a pairing handshake NOOP can't complete" outcome (the message is
+     * Record the honest "this ring needs a pairing handshake MOVA can't complete" outcome (the message is
      * already RECOVERY-HONEST: a factory-reset ring is NOT bricked, re-pairing in the Oura app brings it
      * back, and adopt is Beta). Also marks [AdoptPhase.Failed] so an in-flight adopt's Adopting step lands
      * on a REACHABLE honest Failed state, and clears any in-flight install key WITHOUT persisting it (a
@@ -2270,15 +2270,15 @@ class OuraLiveSource(
             s.length in 8..24 && s.all { it.isLetterOrDigit() }
 
         /** What the product-info reply log line (below) may show (#2092): a serial page identifies the
-         *  ring's owner, so only its SHAPE is logged, via [com.noop.data.OuraSerialIdentity.logSafe] -
-         *  the same 3-character prefix [com.noop.data.WhoopSerialIdentity.logSafe] uses for a WHOOP
+         *  ring's owner, so only its SHAPE is logged, via [com.mova.data.OuraSerialIdentity.logSafe] -
+         *  the same 3-character prefix [com.mova.data.WhoopSerialIdentity.logSafe] uses for a WHOOP
          *  serial (#1303). A hardware-generation page ("BLB_03", never [isPlausibleSerial]) identifies no
          *  one and is still logged in full; either way a masked value still confirms the decode happened,
          *  which is all this line exists to do. Masks BOTH halves - logging a masked ascii beside the
          *  unmasked hex would still leak the serial encoded. Twin of Swift's `logSafeProductInfo`. */
         internal fun logSafeProductInfo(hex: String, ascii: String, decoded: String?): Pair<String, String> {
             if (decoded == null || !isPlausibleSerial(decoded)) return hex to ascii
-            return "<serial>" to com.noop.data.OuraSerialIdentity.logSafe(decoded)
+            return "<serial>" to com.mova.data.OuraSerialIdentity.logSafe(decoded)
         }
         private const val SET_AUTH_KEY_OK = 0x00
 
@@ -2292,12 +2292,12 @@ class OuraLiveSource(
 
         /**
          * Honest fallback copy: live data is not available, AND the ring is RECOVERABLE. A factory-reset
-         * ring is not bricked: re-pairing it in the Oura app sets it up again. NOOP adopt is Beta and may
+         * ring is not bricked: re-pairing it in the Oura app sets it up again. MOVA adopt is Beta and may
          * not succeed on every ring or firmware yet. No "installing key" wording (no install ran here).
          */
         private const val KEY_INSTALL_MESSAGE =
-            "NOOP couldn't pair with this Oura ring. Live data isn't available. The ring is not damaged: " +
-                "re-pair it in the Oura app to set it up again. NOOP adopt is Beta and may not work on " +
+            "MOVA couldn't pair with this Oura ring. Live data isn't available. The ring is not damaged: " +
+                "re-pair it in the Oura app to set it up again. MOVA adopt is Beta and may not work on " +
                 "every ring or firmware yet. You can also export from the Oura app and use file import."
 
         /** Honest fallback copy: a key IS installed but it does not match this ring. Same recovery note. */
@@ -2321,7 +2321,7 @@ class OuraLiveSource(
  * has no unsigned int) so the full 0..0xFFFFFFFF range survives a round-trip.
  */
 object OuraHistoryCursorStore {
-    private const val FILE_NAME = "noop_oura_history_cursor"
+    private const val FILE_NAME = "mova_oura_history_cursor"
     private const val KEY_PREFIX = "history_cursor_"
 
     private fun prefs(ctx: Context): SharedPreferences =
@@ -2354,7 +2354,7 @@ object OuraHistoryCursorStore {
  * credential — so plain [SharedPreferences], same reasoning as [OuraHistoryCursorStore].
  */
 object OuraSyncAnchorStore {
-    private const val FILE_NAME = "noop_oura_sync_anchor"
+    private const val FILE_NAME = "mova_oura_sync_anchor"
     private const val TICKS_KEY_PREFIX = "sync_anchor_ticks_"
     private const val SECONDS_KEY_PREFIX = "sync_anchor_seconds_"
 

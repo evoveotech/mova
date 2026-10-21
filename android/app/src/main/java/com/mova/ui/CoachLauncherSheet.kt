@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,7 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.noop.R
+import com.mova.R
 
 /**
  * The compact Coach launcher opened from the optional Today card (#1862).
@@ -61,7 +61,7 @@ fun CoachLauncherSheet(
             // explainer produced, where "Connect a provider" read as both the description and the button.
             Text(
                 uiString(R.string.l10n_coach_screen_ask_anything_about_your_recent_recovery_e6c287ca),
-                style = NoopType.caption,
+                style = MovaType.caption,
                 color = Palette.textTertiary,
             )
             if (isConfigured) {
@@ -84,7 +84,7 @@ private fun PromptRow(prompt: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Text(
         prompt,
-        style = NoopType.caption,
+        style = MovaType.caption,
         color = Palette.textPrimary,
         modifier = Modifier
             .fillMaxWidth()

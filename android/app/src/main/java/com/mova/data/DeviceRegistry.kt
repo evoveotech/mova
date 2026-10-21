@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import androidx.room.withTransaction
 
@@ -89,11 +89,11 @@ class DeviceRegistry(
             } else {
                 dao.upsertPairedDevice(active.copy(id = serialId))
             }
-            // BOTH id shapes. Every strap also owns a COMPUTED sibling keyed `<deviceId>-noop` (see
+            // BOTH id shapes. Every strap also owns a COMPUTED sibling keyed `<deviceId>-mova` (see
             // WhoopRepository.computedDeviceId) holding the scored days, detected workouts and metric
             // series the engine derives. That id never equals activeId, so re-keying only the pairing's
             // own id left the computed history stranded under an id nothing reads again while the next
-            // scoring pass wrote under `<serialId>-noop` — the orphaned history this adoption exists to
+            // scoring pass wrote under `<serialId>-mova` — the orphaned history this adoption exists to
             // prevent, displaced onto the computed half. A ring has no computed sibling, which is why the
             // shipped Oura path never surfaced it.
             reKeyDeviceScopedRows(activeId, serialId)
@@ -111,7 +111,7 @@ class DeviceRegistry(
 
     /** Suffix of the COMPUTED sibling every device id owns; twin of `WhoopRepository.computedDeviceId`
      *  and the Swift `DeviceRegistryStore.computedSuffix`. */
-    private val COMPUTED_SUFFIX = "-noop"
+    private val COMPUTED_SUFFIX = "-mova"
 
     /** Move every device-scoped row from [from] onto [to], canonical winning a PK clash, then clear the
      *  source. Registry rows are deliberately NOT touched here: a computed sibling has none, so the
@@ -237,7 +237,7 @@ class DeviceRegistry(
         // See StoreProbeTally. Instrumentation only.
         val started = System.nanoTime()
         val row = dao.dayOwner(day)
-        com.noop.analytics.StoreProbeTally.recordDayOwner(System.nanoTime() - started)
+        com.mova.analytics.StoreProbeTally.recordDayOwner(System.nanoTime() - started)
         return row
     }
 }

@@ -1,7 +1,7 @@
-package com.noop.ingest
+package com.mova.ingest
 
 import androidx.health.connect.client.records.Vo2MaxRecord
-import com.noop.data.MetricSeriesRow
+import com.mova.data.MetricSeriesRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -10,7 +10,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /**
- * #1525: NOOP computes VO2 max weekly and persists it as the `vo2max_est` series, but nothing exported it
+ * #1525: MOVA computes VO2 max weekly and persists it as the `vo2max_est` series, but nothing exported it
  * to Health Connect. Pins the mapping from those rows to records — the part that decides what a downstream
  * app like Google Health actually sees.
  */
@@ -20,7 +20,7 @@ class HealthConnectVo2MaxExportTest {
     private val version = 1_700_000_000L
 
     private fun row(day: String, value: Double) =
-        MetricSeriesRow(deviceId = "my-whoop-noop", day = day, key = "vo2max_est", value = value)
+        MetricSeriesRow(deviceId = "my-whoop-mova", day = day, key = "vo2max_est", value = value)
 
     private fun build(vararg rows: MetricSeriesRow) =
         HealthConnectWriter.buildVo2MaxRecords(rows.toList(), version, zone)
@@ -76,7 +76,7 @@ class HealthConnectVo2MaxExportTest {
     @Test
     fun keysTheRecordByDaySoReExportsUpsert() {
         val r = build(row("2026-08-22", 44.0)).single()
-        assertEquals("noop-vo2max-2026-08-22", r.metadata.clientRecordId)
+        assertEquals("mova-vo2max-2026-08-22", r.metadata.clientRecordId)
         assertEquals(version, r.metadata.clientRecordVersion)
     }
 }

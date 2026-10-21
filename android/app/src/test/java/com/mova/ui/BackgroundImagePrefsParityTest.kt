@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.data.BackupSettingsCodec
+import com.mova.data.BackupSettingsCodec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -10,16 +10,16 @@ import org.junit.Test
  * Pins the custom-background pref contract (#custom-background) so the three pref-key strings and the
  * four [BackgroundFillMode] rawValues stay byte-identical to the iOS `BackgroundImagePrefs` /
  * `BackgroundFillMode` twins — a drift on either platform would read a different value from the same
- * SharedPreferences/UserDefaults. Also asserts the keys are deliberately NOT in the `.noopbak`
+ * SharedPreferences/UserDefaults. Also asserts the keys are deliberately NOT in the `.movabak`
  * whitelist (the image + its toggles are device-local, like the avatar).
  */
 class BackgroundImagePrefsParityTest {
 
     @Test fun keyLiterals_matchTheIosContract() {
-        assertEquals("noop.backgroundImageEnabled", NoopPrefs.KEY_BACKGROUND_IMAGE_ENABLED)
-        assertEquals("noop.backgroundFillMode", NoopPrefs.KEY_BACKGROUND_FILL_MODE)
-        assertEquals("noop.backgroundImagePresent", NoopPrefs.KEY_BACKGROUND_IMAGE_PRESENT)
-        assertEquals("noop.backgroundRecents", NoopPrefs.KEY_BACKGROUND_RECENTS)
+        assertEquals("mova.backgroundImageEnabled", MovaPrefs.KEY_BACKGROUND_IMAGE_ENABLED)
+        assertEquals("mova.backgroundFillMode", MovaPrefs.KEY_BACKGROUND_FILL_MODE)
+        assertEquals("mova.backgroundImagePresent", MovaPrefs.KEY_BACKGROUND_IMAGE_PRESENT)
+        assertEquals("mova.backgroundRecents", MovaPrefs.KEY_BACKGROUND_RECENTS)
     }
 
     @Test fun fillModeRawValues_matchTheIosContract() {
@@ -56,12 +56,12 @@ class BackgroundImagePrefsParityTest {
         assertEquals(BackgroundImageStore.MAX_RECENTS, BackgroundImageStore.parseRecents("a,fill;b,fit;c,tile;d,fill").size)
     }
 
-    @Test fun backgroundKeys_areNotInTheNoopbakWhitelist() {
+    @Test fun backgroundKeys_areNotInTheMovabakWhitelist() {
         // Device-local (like the avatar) — a restore onto another device must not carry the picture
         // toggles. Guards against someone "helpfully" whitelisting them later.
-        assertFalse(BackupSettingsCodec.WHITELIST.containsKey(NoopPrefs.KEY_BACKGROUND_IMAGE_ENABLED))
-        assertFalse(BackupSettingsCodec.WHITELIST.containsKey(NoopPrefs.KEY_BACKGROUND_FILL_MODE))
-        assertFalse(BackupSettingsCodec.WHITELIST.containsKey(NoopPrefs.KEY_BACKGROUND_IMAGE_PRESENT))
-        assertFalse(BackupSettingsCodec.WHITELIST.containsKey(NoopPrefs.KEY_BACKGROUND_RECENTS))
+        assertFalse(BackupSettingsCodec.WHITELIST.containsKey(MovaPrefs.KEY_BACKGROUND_IMAGE_ENABLED))
+        assertFalse(BackupSettingsCodec.WHITELIST.containsKey(MovaPrefs.KEY_BACKGROUND_FILL_MODE))
+        assertFalse(BackupSettingsCodec.WHITELIST.containsKey(MovaPrefs.KEY_BACKGROUND_IMAGE_PRESENT))
+        assertFalse(BackupSettingsCodec.WHITELIST.containsKey(MovaPrefs.KEY_BACKGROUND_RECENTS))
     }
 }

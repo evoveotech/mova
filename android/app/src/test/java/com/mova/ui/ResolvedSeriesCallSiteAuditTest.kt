@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -17,10 +17,10 @@ import java.io.File
  * by leaning on the default again, which compiles fine and passes every behavioural test that
  * doesn't simulate a re-add.
  *
- * So this test audits the SOURCE: it scans src/main/java/com/noop/ui for `resolvedSeries(`
+ * So this test audits the SOURCE: it scans src/main/java/com/mova/ui for `resolvedSeries(`
  * call sites (comments stripped) and fails on any call that doesn't name `strapDeviceId`.
- * The behavioural halves live in [com.noop.data.ResolvedSeriesActiveStrapTest] (threaded vs
- * default read) and [com.noop.data.ResolverUnionTest] (candidate-list shape, #1008).
+ * The behavioural halves live in [com.mova.data.ResolvedSeriesActiveStrapTest] (threaded vs
+ * default read) and [com.mova.data.ResolverUnionTest] (candidate-list shape, #1008).
  * Follows the source-locating pattern of [GermanLocalizationTest].
  */
 class ResolvedSeriesCallSiteAuditTest {
@@ -31,9 +31,9 @@ class ResolvedSeriesCallSiteAuditTest {
     private fun uiSourceDir(): File? {
         val userDir = File(System.getProperty("user.dir") ?: ".")
         return listOf(
-            File(userDir, "src/main/java/com/noop/ui"),
-            File(userDir, "app/src/main/java/com/noop/ui"),
-            File(userDir, "android/app/src/main/java/com/noop/ui"),
+            File(userDir, "src/main/java/com/mova/ui"),
+            File(userDir, "app/src/main/java/com/mova/ui"),
+            File(userDir, "android/app/src/main/java/com/mova/ui"),
         ).firstOrNull { it.isDirectory }
     }
 
@@ -81,7 +81,7 @@ class ResolvedSeriesCallSiteAuditTest {
     @Test
     fun everyUiResolvedSeriesCallThreadsTheActiveStrapId() {
         val dir = uiSourceDir()
-        assumeTrue("com/noop/ui sources not reachable from ${System.getProperty("user.dir")}", dir != null)
+        assumeTrue("com/mova/ui sources not reachable from ${System.getProperty("user.dir")}", dir != null)
 
         val offenders = mutableListOf<String>()
         var callCount = 0

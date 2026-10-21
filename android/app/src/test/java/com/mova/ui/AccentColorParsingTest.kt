@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals

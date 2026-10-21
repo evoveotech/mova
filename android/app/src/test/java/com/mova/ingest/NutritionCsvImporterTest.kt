@@ -1,4 +1,4 @@
-package com.noop.ingest
+package com.mova.ingest
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -9,7 +9,7 @@ import org.junit.Test
  * Pins NutritionCsvImporter.parse: nutrition CSV → long-format metricSeries rows under the
  * cross-platform contract shared with the Swift lane — source id "nutrition-csv" and keys
  * calories_in / protein_g / carbs_g / fat_g / weight (kg). Covers the three explicit header
- * shapes (NOOP native, MyFitnessPal per-meal, Cronometer daily summary), the tolerant
+ * shapes (MOVA native, MyFitnessPal per-meal, Cronometer daily summary), the tolerant
  * fallback (including lb→kg), and the skip rules.
  */
 class NutritionCsvImporterTest {
@@ -19,7 +19,7 @@ class NutritionCsvImporterTest {
     private fun parse(csv: String) =
         NutritionCsvImporter.parse(CsvTable.fromData(csv.trimIndent().toByteArray()), source)
 
-    private fun List<com.noop.data.MetricSeriesRow>.value(day: String, key: String): Double =
+    private fun List<com.mova.data.MetricSeriesRow>.value(day: String, key: String): Double =
         first { it.day == day && it.key == key }.value
 
     @Test
@@ -27,7 +27,7 @@ class NutritionCsvImporterTest {
         assertEquals("nutrition-csv", NutritionCsvImporter.SOURCE_ID)
     }
 
-    // MARK: Shape 1 — NOOP native
+    // MARK: Shape 1 — MOVA native
 
     @Test
     fun nativeHeaderShapeMapsAllFiveKeys() {

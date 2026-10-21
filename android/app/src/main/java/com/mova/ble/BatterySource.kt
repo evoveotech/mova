@@ -1,6 +1,6 @@
-package com.noop.ble
+package com.mova.ble
 
-import com.noop.protocol.DeviceFamily
+import com.mova.protocol.DeviceFamily
 
 /** Where a link's battery percentage may legitimately come from - see [batterySource]. */
 internal enum class BatterySource {

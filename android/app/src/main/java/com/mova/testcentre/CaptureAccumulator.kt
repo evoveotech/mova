@@ -1,6 +1,6 @@
-package com.noop.testcentre
+package com.mova.testcentre
 
-import com.noop.analytics.AnalyticsEngine
+import com.mova.analytics.AnalyticsEngine
 
 /**
  * The per-mode day/night capture accumulator (Kotlin twin of the Swift CaptureAccumulator, #965).

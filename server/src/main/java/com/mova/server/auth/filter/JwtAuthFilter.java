@@ -1,6 +1,6 @@
-package com.noop.server.auth.filter;
+package com.mova.server.auth.filter;
 
-import com.noop.server.auth.service.JwtService;
+import com.mova.server.auth.service.JwtService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

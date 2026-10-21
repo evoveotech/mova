@@ -1,9 +1,9 @@
-package com.noop.ble
+package com.mova.ble
 
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Base64
-import com.noop.data.SecurePrefs
+import com.mova.data.SecurePrefs
 
 /**
  * Secure, at-rest-encrypted storage for an Oura ring's 16-byte application install key.
@@ -11,7 +11,7 @@ import com.noop.data.SecurePrefs
  * Backed by Jetpack Security `EncryptedSharedPreferences` - values are encrypted with a key held in
  * the Android Keystore (hardware-backed where available), so the install key is never written to disk
  * in the clear. This is the Android counterpart to storing the key in the macOS Keychain, and the same
- * pattern the AI Coach key uses ([com.noop.ai.AiKeyStore]).
+ * pattern the AI Coach key uses ([com.mova.ai.AiKeyStore]).
  *
  * The install key is the 16-byte application-layer secret the ring's challenge handshake authenticates
  * against (docs/OURA_PROTOCOL.md s3). It is injected into [OuraLiveSource] via its `authKey` closure;
@@ -23,7 +23,7 @@ import com.noop.data.SecurePrefs
  */
 object OuraInstallKeyStore {
 
-    private const val FILE_NAME = "noop_oura_secure_prefs"
+    private const val FILE_NAME = "mova_oura_secure_prefs"
     private const val KEY_PREFIX = "install_key_"
 
     /** Prefix for the one-shot adopt-intent marker (see [setPendingAdopt]). Kept in the SAME encrypted
@@ -42,7 +42,7 @@ object OuraInstallKeyStore {
 
     /**
      * The encrypted preferences file. The master key uses the AES256_GCM key scheme and lives in the
-     * Android Keystore (mirrors [com.noop.ai.AiKeyStore]).
+     * Android Keystore (mirrors [com.mova.ai.AiKeyStore]).
      *
      * Delegated to [SecurePrefs] so both credential stores open their file the same way — and so the
      * Keystore and Tink setup happens once per process rather than on every read and write, which is
@@ -92,7 +92,7 @@ object OuraInstallKeyStore {
      * Record that the user explicitly consented to ADOPT [deviceId] (the wizard's destructive
      * factory-reset-and-adopt path, after its irreversible-consent gate). This is the ONLY signal that
      * permits [OuraLiveSource] to send the dangerous `0x24` install opcode: the live source reads it via
-     * [consumePendingAdopt] when it builds its [com.noop.oura.OuraDriver] and passes it straight to the
+     * [consumePendingAdopt] when it builds its [com.mova.oura.OuraDriver] and passes it straight to the
      * driver's `allowKeyInstall` gate (OURA_PROTOCOL.md s3.2). Default-absent means the Advanced-key and
      * every read-only connect NEVER provision a key.
      *

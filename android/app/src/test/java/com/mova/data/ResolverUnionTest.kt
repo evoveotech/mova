@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -9,10 +9,10 @@ import org.junit.Test
  *
  * After a strap remove+re-add the Collector writes LIVE data under a fresh "whoop-<uuid>" id while the
  * WHOOP-export import + the engine's computed write target stay anchored on the CANONICAL
- * "my-whoop"/"my-whoop-noop". Two reads never joined the union model the rest of the repository uses:
+ * "my-whoop"/"my-whoop-mova". Two reads never joined the union model the rest of the repository uses:
  *
  *   1. [WhoopRepository.sourceCandidates] , the daily-metric resolver's strap-preferred candidate list
- *      was [strap, strap-noop, apple] with NO canonical fallback, so a caller threading the ACTIVE id
+ *      was [strap, strap-mova, apple] with NO canonical fallback, so a caller threading the ACTIVE id
  *      orphaned the canonical history (and a caller passing the canonical default orphaned the live id).
  *      Fixed by appending the canonical pair, mirroring Swift Repository.sourceCandidates.
  *   2. [WhoopRepository.dedupSleepBlocks] , the union sleep reads ([WhoopRepository.sleepSessionsUnion] /
@@ -37,17 +37,17 @@ class ResolverUnionTest {
      *  candidate list , and therefore every resolver read , is byte-identical to the pre-fix behaviour. */
     @Test
     fun singleDeviceCandidatesCollapseToCanonicalPair() {
-        assertEquals(listOf("my-whoop", "my-whoop-noop"), candidateSources(strap = canonical))
+        assertEquals(listOf("my-whoop", "my-whoop-mova"), candidateSources(strap = canonical))
     }
 
     /** After a re-add the resolver tries the ACTIVE strap first (live/measured wins per day), then the
      *  CANONICAL "my-whoop" IMPORT, then the computed siblings — imports outrank computed estimates, so a
-     *  fresh strap's computed rows no longer shadow richer imported my-whoop history (ryanbr/noop#241
+     *  fresh strap's computed rows no longer shadow richer imported my-whoop history (#241
      *  precedence fix). Before #1008 the canonical fallback was missing entirely. */
     @Test
     fun reAddCandidatesUnionActiveThenCanonical() {
         assertEquals(
-            listOf(reAdded, "my-whoop", "$reAdded-noop", "my-whoop-noop"),
+            listOf(reAdded, "my-whoop", "$reAdded-mova", "my-whoop-mova"),
             candidateSources(strap = reAdded),
         )
     }
@@ -59,7 +59,7 @@ class ResolverUnionTest {
     fun appleFallbackAppendsLastWithMappedKey() {
         val candidates = WhoopRepository.sourceCandidates("rhr", canonical, reAdded)
         assertEquals(
-            listOf(reAdded, "my-whoop", "$reAdded-noop", "my-whoop-noop", "apple-health"),
+            listOf(reAdded, "my-whoop", "$reAdded-mova", "my-whoop-mova", "apple-health"),
             candidates.map { it.source },
         )
         assertEquals("resting_hr", candidates.last().key)
@@ -82,7 +82,7 @@ class ResolverUnionTest {
             WhoopRepository.sourceCandidates("hrv", "apple-health", reAdded).map { it.source },
         )
         assertEquals(
-            listOf("apple-health", "health-connect", "$reAdded-noop"),
+            listOf("apple-health", "health-connect", "$reAdded-mova"),
             WhoopRepository.sourceCandidates("steps", "apple-health", reAdded).map { it.source },
         )
         assertEquals(
@@ -144,24 +144,24 @@ class ResolverUnionTest {
     private fun row(source: String, day: String, value: Double) =
         MetricSeriesRow(deviceId = source, day = day, key = "fitness_age", value = value)
 
-    /** #349: the weekly computed scores (fitness_age / vitality / …) live under "<activeStrapId>-noop",
-     *  so a live-BLE strap banks them under "whoop-<mac>-noop". The union read must surface them (the
-     *  reported bug: a hardcoded "my-whoop-noop" read missed them → Fitness Age stuck "not ready"). The
+    /** #349: the weekly computed scores (fitness_age / vitality / …) live under "<activeStrapId>-mova",
+     *  so a live-BLE strap banks them under "whoop-<mac>-mova". The union read must surface them (the
+     *  reported bug: a hardcoded "my-whoop-mova" read missed them → Fitness Age stuck "not ready"). The
      *  active strap wins per shared day; the canonical import fills days it doesn't cover; day-sorted.
      *  [perSource] is active-strap-first, exactly as computedSourceIds orders it. */
     @Test
     fun computedUnionActiveWinsPerDayAndCanonicalFillsGaps() {
         val merged = WhoopRepository.mergeComputedSeriesUnion(
             listOf(
-                listOf(row("$reAdded-noop", "2026-07-11", 20.0), row("$reAdded-noop", "2026-07-04", 21.0)),
-                listOf(row("my-whoop-noop", "2026-07-11", 40.0), row("my-whoop-noop", "2026-06-27", 42.0)),
+                listOf(row("$reAdded-mova", "2026-07-11", 20.0), row("$reAdded-mova", "2026-07-04", 21.0)),
+                listOf(row("my-whoop-mova", "2026-07-11", 40.0), row("my-whoop-mova", "2026-06-27", 42.0)),
             ),
         )
         assertEquals(listOf("2026-06-27", "2026-07-04", "2026-07-11"), merged.map { it.day })
         // The shared day: the ACTIVE strap's value + id win over the canonical import's.
         val shared = merged.first { it.day == "2026-07-11" }
         assertEquals(20.0, shared.value, 0.0)
-        assertEquals("$reAdded-noop", shared.deviceId)
+        assertEquals("$reAdded-mova", shared.deviceId)
         // A canonical-only day still fills the gap.
         assertEquals(42.0, merged.first { it.day == "2026-06-27" }.value, 0.0)
     }
@@ -171,7 +171,7 @@ class ResolverUnionTest {
     @Test
     fun computedUnionSingleSourcePassesThroughSorted() {
         val merged = WhoopRepository.mergeComputedSeriesUnion(
-            listOf(listOf(row("my-whoop-noop", "2026-07-04", 21.0), row("my-whoop-noop", "2026-07-11", 20.0))),
+            listOf(listOf(row("my-whoop-mova", "2026-07-04", 21.0), row("my-whoop-mova", "2026-07-11", 20.0))),
         )
         assertEquals(listOf(21.0, 20.0), merged.map { it.value })
     }
@@ -184,25 +184,25 @@ class ResolverUnionTest {
     @Test
     fun latestPickMatchesFullMergeLastOrNull() {
         val perSourceFull = listOf(
-            listOf(row("$reAdded-noop", "2026-07-11", 20.0), row("$reAdded-noop", "2026-07-04", 21.0)),
-            listOf(row("my-whoop-noop", "2026-07-11", 40.0), row("my-whoop-noop", "2026-06-27", 42.0)),
+            listOf(row("$reAdded-mova", "2026-07-11", 20.0), row("$reAdded-mova", "2026-07-04", 21.0)),
+            listOf(row("my-whoop-mova", "2026-07-11", 40.0), row("my-whoop-mova", "2026-06-27", 42.0)),
         )
         val viaMerge = WhoopRepository.mergeComputedSeriesUnion(perSourceFull).lastOrNull()
         // Per-source LATEST rows, as the LIMIT-1 DAO read returns them (max day per source).
         val viaLatest = WhoopRepository.latestFromPerSourceLatest(
-            listOf(row("$reAdded-noop", "2026-07-11", 20.0), row("my-whoop-noop", "2026-07-11", 40.0)),
+            listOf(row("$reAdded-mova", "2026-07-11", 20.0), row("my-whoop-mova", "2026-07-11", 40.0)),
         )
         assertEquals(viaMerge, viaLatest)
-        assertEquals("$reAdded-noop", viaLatest?.deviceId)   // shared newest day → active wins
+        assertEquals("$reAdded-mova", viaLatest?.deviceId)   // shared newest day → active wins
     }
 
     /** The canonical import's row wins when it is STRICTLY newer than the active strap's. */
     @Test
     fun latestPickNewerCanonicalBeatsOlderActive() {
         val picked = WhoopRepository.latestFromPerSourceLatest(
-            listOf(row("$reAdded-noop", "2026-07-04", 21.0), row("my-whoop-noop", "2026-07-11", 40.0)),
+            listOf(row("$reAdded-mova", "2026-07-04", 21.0), row("my-whoop-mova", "2026-07-11", 40.0)),
         )
-        assertEquals("my-whoop-noop", picked?.deviceId)
+        assertEquals("my-whoop-mova", picked?.deviceId)
         assertEquals(40.0, picked!!.value, 0.0)
     }
 
@@ -210,9 +210,9 @@ class ResolverUnionTest {
     @Test
     fun latestPickSkipsNullsAndReturnsNullWhenEmpty() {
         assertEquals(
-            "$reAdded-noop",
+            "$reAdded-mova",
             WhoopRepository.latestFromPerSourceLatest(
-                listOf(null, row("$reAdded-noop", "2026-07-04", 21.0)),
+                listOf(null, row("$reAdded-mova", "2026-07-04", 21.0)),
             )?.deviceId,
         )
         assertNull(WhoopRepository.latestFromPerSourceLatest(listOf(null, null)))

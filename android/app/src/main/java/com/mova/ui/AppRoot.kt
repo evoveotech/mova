@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
 import androidx.annotation.StringRes
@@ -76,8 +76,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.noop.R
-import com.noop.analytics.FusionSource
+import com.mova.R
+import com.mova.analytics.FusionSource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -116,7 +116,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.noop.push.SelfHostedPushScreen
+import com.mova.push.SelfHostedPushScreen
 
 // MARK: - Navigation model
 //
@@ -176,8 +176,8 @@ private enum class Destination(
     // name fits. Route id stays "smart_alarm" (display string only).
     SmartAlarm("smart_alarm", R.string.nav_alarms, Icons.Filled.Alarm),
     Devices("devices", R.string.nav_devices, Icons.Filled.Sensors),
-    // The plain 4.0 vs 5.0/MG capability grid — what NOOP reads live off each strap vs import-only.
-    NoopLimitations("noop_limitations", R.string.nav_noop_limitations, Icons.AutoMirrored.Filled.Rule),
+    // The plain 4.0 vs 5.0/MG capability grid — what MOVA reads live off each strap vs import-only.
+    MovaLimitations("mova_limitations", R.string.nav_mova_limitations, Icons.AutoMirrored.Filled.Rule),
     DataSources("data_sources", R.string.nav_data_sources, Icons.Filled.Storage),
     BackupSync("backup_sync", R.string.nav_backup_sync, Icons.Filled.CloudSync),
     FusedRecord("fused_record", R.string.nav_fused_record, Icons.AutoMirrored.Filled.CompareArrows),
@@ -239,7 +239,7 @@ private val drawerGroups: List<DrawerGroup> = listOf(
     ), defaultExpanded = true),
     DrawerGroup("Data", R.string.more_group_data, listOf(
         Destination.FusedRecord, Destination.AppleHealth, Destination.DataSources,
-        Destination.BackupSync, Destination.Devices, Destination.NoopLimitations,
+        Destination.BackupSync, Destination.Devices, Destination.MovaLimitations,
     ), defaultExpanded = false),
     DrawerGroup("App", R.string.more_group_app, listOf(
         Destination.Automations, Destination.SmartAlarm, Destination.Notifications,
@@ -260,7 +260,7 @@ private fun defaultExpandedHeaders(): Set<String> =
  * stored string is a valid state (everything collapsed), distinct from "never set" (which yields the seed).
  */
 internal object MoreSectionPrefs {
-    const val KEY = "noop.more.expandedSections"
+    const val KEY = "mova.more.expandedSections"
 
     /** Read the expanded-header set; returns [default] when the key was never written (first run). */
     fun read(prefs: android.content.SharedPreferences, default: Set<String>): Set<String> {
@@ -413,15 +413,15 @@ object BottomBarStyleStore {
     fun setOpacityStep(ctx: Context, step: Int) {
         val clamped = step.coerceIn(MIN_OPACITY_STEP, MAX_OPACITY_STEP)
         opacityStep = clamped
-        NoopPrefs.of(ctx.applicationContext).edit()
-            .putInt(NoopPrefs.KEY_BOTTOM_BAR_OPACITY_STEP, clamped).apply()
+        MovaPrefs.of(ctx.applicationContext).edit()
+            .putInt(MovaPrefs.KEY_BOTTOM_BAR_OPACITY_STEP, clamped).apply()
     }
 
     fun setScale(ctx: Context, value: Float) {
         val clamped = nearestScale(value)
         scale = clamped
-        NoopPrefs.of(ctx.applicationContext).edit()
-            .putFloat(NoopPrefs.KEY_BOTTOM_BAR_SCALE, clamped).apply()
+        MovaPrefs.of(ctx.applicationContext).edit()
+            .putFloat(MovaPrefs.KEY_BOTTOM_BAR_SCALE, clamped).apply()
     }
 
     /** #1839: hide the overlay bar while scrolling down, bring it back on scrolling up. Default ON. */
@@ -430,25 +430,25 @@ object BottomBarStyleStore {
 
     fun setAutoHide(ctx: Context, value: Boolean) {
         autoHide = value
-        NoopPrefs.of(ctx.applicationContext).edit()
-            .putBoolean(NoopPrefs.KEY_BOTTOM_BAR_AUTO_HIDE, value).apply()
+        MovaPrefs.of(ctx.applicationContext).edit()
+            .putBoolean(MovaPrefs.KEY_BOTTOM_BAR_AUTO_HIDE, value).apply()
     }
 
     fun load(ctx: Context) {
-        val prefs = NoopPrefs.of(ctx.applicationContext)
-        overlay = prefs.getBoolean(NoopPrefs.KEY_OVERLAY_BOTTOM_BAR, true)
-        autoHide = prefs.getBoolean(NoopPrefs.KEY_BOTTOM_BAR_AUTO_HIDE, true)
+        val prefs = MovaPrefs.of(ctx.applicationContext)
+        overlay = prefs.getBoolean(MovaPrefs.KEY_OVERLAY_BOTTOM_BAR, true)
+        autoHide = prefs.getBoolean(MovaPrefs.KEY_BOTTOM_BAR_AUTO_HIDE, true)
         // Both are read through the same clamps the setters use, so a hand-edited or downgraded pref
         // cannot put the bar in a state the UI has no way to leave.
-        opacityStep = prefs.getInt(NoopPrefs.KEY_BOTTOM_BAR_OPACITY_STEP, DEFAULT_OPACITY_STEP)
+        opacityStep = prefs.getInt(MovaPrefs.KEY_BOTTOM_BAR_OPACITY_STEP, DEFAULT_OPACITY_STEP)
             .coerceIn(MIN_OPACITY_STEP, MAX_OPACITY_STEP)
-        scale = nearestScale(prefs.getFloat(NoopPrefs.KEY_BOTTOM_BAR_SCALE, DEFAULT_SCALE))
+        scale = nearestScale(prefs.getFloat(MovaPrefs.KEY_BOTTOM_BAR_SCALE, DEFAULT_SCALE))
     }
 
     fun set(ctx: Context, value: Boolean) {
         overlay = value
-        NoopPrefs.of(ctx.applicationContext).edit()
-            .putBoolean(NoopPrefs.KEY_OVERLAY_BOTTOM_BAR, value).apply()
+        MovaPrefs.of(ctx.applicationContext).edit()
+            .putBoolean(MovaPrefs.KEY_OVERLAY_BOTTOM_BAR, value).apply()
     }
 }
 
@@ -704,7 +704,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                     )
                 }
                 composable(Destination.DataSources.route) { DataSourcesScreen(viewModel) }
-                composable(Destination.NoopLimitations.route) { NoopLimitationsScreen() }
+                composable(Destination.MovaLimitations.route) { MovaLimitationsScreen() }
                 composable(Destination.BackupSync.route) { BackupSyncScreen() }
                 composable(Destination.Notifications.route) { NotificationsSettingsScreen(viewModel) }
                 composable(Destination.PowerSaving.route) { PowerSavingScreen(viewModel) }
@@ -775,13 +775,13 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                             showUpdatesInbox = true
                         },
                         icon = { Icon(Icons.Filled.Notifications, contentDescription = null) },
-                        label = { Text(uiString(R.string.l10n_app_root_updates_c76d1807), style = NoopType.body) },
+                        label = { Text(uiString(R.string.l10n_app_root_updates_c76d1807), style = MovaType.body) },
                         badge = {
                             val unread = updateStore.unreadCount
                             if (unread > 0) {
                                 Text(
                                     if (unread > 99) "99+" else unread.toString(),
-                                    style = NoopType.captionNumber,
+                                    style = MovaType.captionNumber,
                                     color = Palette.statusCritical,
                                 )
                             }
@@ -803,7 +803,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                                 }
                             },
                             icon = { Icon(action.icon, contentDescription = null) },
-                            label = { Text(stringResource(action.titleRes), style = NoopType.body) },
+                            label = { Text(stringResource(action.titleRes), style = MovaType.body) },
                             colors = NavigationDrawerItemDefaults.colors(
                                 unselectedContainerColor = Palette.surfaceRaised,
                                 unselectedIconColor = Palette.accent,
@@ -822,7 +822,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
             ModalBottomSheet(
                 onDismissRequest = { showUpdatesInbox = false },
                 // Open full-height (no half-pull) so it reads like the iOS Updates sheet, and use the
-                // BEIGE surfaceBase so the white NoopCards POP — surfaceRaised made white cards sit on a
+                // BEIGE surfaceBase so the white MovaCards POP — surfaceRaised made white cards sit on a
                 // white sheet (no contrast), which is why the Android inbox looked flat vs iOS.
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                 containerColor = Palette.surfaceBase,
@@ -922,7 +922,7 @@ private fun MoreScreen(onNavigate: (String) -> Unit) {
     // Insights+Body default; every toggle writes through so the next visit reflects the saved state.
     val context = androidx.compose.ui.platform.LocalContext.current
     val expanded = remember {
-        val stored = MoreSectionPrefs.read(NoopPrefs.of(context), defaultExpandedHeaders())
+        val stored = MoreSectionPrefs.read(MovaPrefs.of(context), defaultExpandedHeaders())
         androidx.compose.runtime.mutableStateMapOf<String, Boolean>().apply {
             drawerGroups.forEach { put(it.header, stored.contains(it.header)) }
         }
@@ -930,8 +930,8 @@ private fun MoreScreen(onNavigate: (String) -> Unit) {
     // Day-cycle sky backdrop + sky-behind-cards, the SAME two gates every other tab honours (Today /
     // Trends / Sleep / metric detail) — More was the one tab still on the flat canvas, so switching to
     // it visibly "lost" the theme. SharedPreferences isn't reactive; read once like the other tabs.
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
+    val showDayCycleBackground = remember { MovaPrefs.showDayCycleBackground(context) }
+    val skyBehindCards = remember { MovaPrefs.skyBehindCards(context) }
     ScreenScaffold(
         title = uiString(R.string.l10n_app_root_more_4bab2d8f),
         subtitle = "Everything else, one tap away",
@@ -940,7 +940,7 @@ private fun MoreScreen(onNavigate: (String) -> Unit) {
         fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         // Mirror the iOS More page: each group is a tappable UPPERCASE overline header (with a disclosure
-        // chevron) over a single grouped white NoopCard whose rows are tight (accent icon + title +
+        // chevron) over a single grouped white MovaCard whose rows are tight (accent icon + title +
         // chevron) and separated by inset hairlines (NOT loose NavigationDrawerItems on the bare surface).
         drawerGroups.forEach { group ->
             val isOpen = expanded[group.header] ?: group.defaultExpanded
@@ -953,11 +953,11 @@ private fun MoreScreen(onNavigate: (String) -> Unit) {
                         // Persist the new open set so the choice survives leaving + re-entering the page
                         // and relaunch (#860 item 2), mirroring the iOS @AppStorage write.
                         val open = drawerGroups.map { it.header }.filter { expanded[it] == true }.toSet()
-                        MoreSectionPrefs.write(NoopPrefs.of(context), open)
+                        MoreSectionPrefs.write(MovaPrefs.of(context), open)
                     },
                 )
                 if (isOpen) {
-                    NoopCard(padding = 0.dp) {
+                    MovaCard(padding = 0.dp) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             group.items.forEachIndexed { i, dest ->
                                 MoreRow(dest = dest, onClick = { onNavigate(dest.route) })
@@ -1022,7 +1022,7 @@ private fun MoreRow(dest: Destination, onClick: () -> Unit) {
     ) {
         Icon(dest.icon, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(14.dp))
-        Text(stringResource(dest.titleRes), style = NoopType.body, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+        Text(stringResource(dest.titleRes), style = MovaType.body, color = Palette.textPrimary, modifier = Modifier.weight(1f))
         Icon(
             Icons.Filled.ChevronRight,
             contentDescription = null,
@@ -1165,7 +1165,7 @@ private fun BarSlot(
              modifier = Modifier.size(Metrics.iconSmall * BottomBarStyleStore.scale))
         Text(
             label,
-            style = NoopType.footnote.copy(
+            style = MovaType.footnote.copy(
                 fontSize = 10.sp * BottomBarStyleStore.scale,
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
             ),
@@ -1199,10 +1199,10 @@ private val NavEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 private val navFadeSpec = tween<Float>(durationMillis = 240, easing = NavEasing)
 
 /**
- * BrandMark — the NOOP logo glyph at a small in-app size: an OPEN recovery ring (≈80%
+ * BrandMark — the MOVA logo glyph at a small in-app size: an OPEN recovery ring (≈80%
  * arc, round caps, starting at −90° / 12 o'clock, clockwise) in the gold gradient with a
  * solid gold core dot at the centre. This is the same brand glyph the RecoveryRing hero
- * carries (the "O" of NOOP), shrunk for the top bar / drawer header so the logo reads in
+ * carries (the "O" of MOVA), shrunk for the top bar / drawer header so the logo reads in
  * app. CLEAN/flat per the v3 restraint brief — no bloom, no halo, just the gradient ring.
  * Token-only (gold gradient + hairline track); decorative, so it carries no content label.
  */
@@ -1275,7 +1275,7 @@ fun ComingSoon(text: String, modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        NoopCard(padding = 28.dp) {
+        MovaCard(padding = 28.dp) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -1287,11 +1287,11 @@ fun ComingSoon(text: String, modifier: Modifier = Modifier) {
                     tint = Palette.textTertiary,
                 )
                 Spacer(Modifier.height(4.dp))
-                Text(text, style = NoopType.title2, color = Palette.textPrimary, textAlign = TextAlign.Center)
+                Text(text, style = MovaType.title2, color = Palette.textPrimary, textAlign = TextAlign.Center)
                 Overline("Coming soon", color = Palette.textSecondary)
                 Text(
                     uiString(R.string.l10n_app_root_this_section_is_on_the_way_ca7c4a32),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                     textAlign = TextAlign.Center,
                 )

@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 // HrvAnalyzerTrace.kt - Kotlin twin of HRVAnalyzer+Trace.swift. The HRV & Autonomic test-mode cleaning
 // trace.

@@ -1,4 +1,4 @@
-package com.noop.ingest
+package com.mova.ingest
 
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -25,7 +25,7 @@ import java.io.InputStream
  * preserved exactly — "Input exceeds …" everywhere except the zip-entry path, which says "Entry".
  *
  * `internal`, not public: every copy this replaces was file-private, and nothing outside
- * `com.noop.ingest` calls it. Kotlin has no package-private, so `internal` is the tightest scope that
+ * `com.mova.ingest` calls it. Kotlin has no package-private, so `internal` is the tightest scope that
  * still lets the five importers and the unit tests reach it — widening a private helper to public API
  * would be an unrelated change riding along with a refactor.
  *

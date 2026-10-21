@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.DismissedSleep
+import com.mova.data.DismissedSleep
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -46,8 +46,8 @@ class DismissedSleepGuardTest {
         // The engine reads the UNION of both ids (WhoopRepository.dismissedSleeps), so this tombstone
         // is now consulted and the computed re-detect is dropped.
         val importedTombstone = DismissedSleep(deviceId = "my-whoop", startTs = 200_000, endTs = 228_000)
-        val computedTombstone = DismissedSleep(deviceId = "my-whoop-noop", startTs = 100_000, endTs = 128_000)
-        // The union the repository returns (dao.dismissedSleeps("my-whoop") + dao.dismissedSleeps("my-whoop-noop")).
+        val computedTombstone = DismissedSleep(deviceId = "my-whoop-mova", startTs = 100_000, endTs = 128_000)
+        // The union the repository returns (dao.dismissedSleeps("my-whoop") + dao.dismissedSleeps("my-whoop-mova")).
         val union = listOf(importedTombstone, computedTombstone).map { it.startTs to it.endTs }
 
         // A computed re-detect over the IMPORTED tombstone's window (onset drifted 500s) is suppressed.
@@ -63,7 +63,7 @@ class DismissedSleepGuardTest {
         // Regression witness for the pre-fix behaviour: if the read consulted ONLY the computed id, an
         // imported night's tombstone would be invisible and the night would resurrect.
         val importedOnly = listOf(DismissedSleep("my-whoop", 200_000, 228_000))
-        val computedIdOnlyView = importedOnly.filter { it.deviceId == "my-whoop-noop" }.map { it.startTs to it.endTs }
+        val computedIdOnlyView = importedOnly.filter { it.deviceId == "my-whoop-mova" }.map { it.startTs to it.endTs }
         assertFalse(
             "the pre-fix computed-only read never saw the imported tombstone",
             DismissedSleepGuard.isSuppressed(200_500, 228_000, computedIdOnlyView),

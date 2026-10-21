@@ -1,8 +1,8 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.DaytimeBaselines
-import com.noop.analytics.DaytimeStress
-import com.noop.data.WhoopRepository
+import com.mova.analytics.DaytimeBaselines
+import com.mova.analytics.DaytimeStress
+import com.mova.data.WhoopRepository
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
@@ -22,7 +22,7 @@ import java.time.ZoneId
  * fifteen seconds; the card holds its previous curve meanwhile, by design, so the morning's curve stayed on
  * screen looking current. Warm from the same process, the resume is now immediate.
  *
- * In memory and per process, the same contract [com.noop.analytics.AnalyzeRecentDayCache] keeps: it never
+ * In memory and per process, the same contract [com.mova.analytics.AnalyzeRecentDayCache] keeps: it never
  * persists, never crosses the backup boundary, and a miss is byte-for-byte the full path. Nothing is banked
  * from here, so there is no data-loss surface.
  *

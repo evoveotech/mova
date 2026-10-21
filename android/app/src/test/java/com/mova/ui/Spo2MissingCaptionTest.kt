@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotEquals
@@ -18,7 +18,7 @@ import java.io.File
  * "No SpO₂ import or Health value" sitting beside a Raw SpO₂ tile displaying a live number, which reads
  * as a broken strap rather than a missing import. That is a real user report, not a hypothetical.
  *
- * `vitalsFor` resolves strings through `NoopApplication`, so it cannot run in a JVM unit test at all;
+ * `vitalsFor` resolves strings through `MovaApplication`, so it cannot run in a JVM unit test at all;
  * [spo2MissingCaptionRes] exists to make the BRANCH testable without the resource lookup.
  */
 class Spo2MissingCaptionTest {

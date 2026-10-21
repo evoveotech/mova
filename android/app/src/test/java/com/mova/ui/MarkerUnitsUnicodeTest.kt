@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals

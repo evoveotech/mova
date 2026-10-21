@@ -341,7 +341,7 @@ private func parseFrameWhoop5(_ frame: [UInt8], collectFields: Bool) -> ParsedFr
 /// Every other version falls through to the "unmapped layout" branch, which decodes nothing and only
 /// describes the payload as an opaque region.
 ///
-/// This is the single source of truth for "does NOOP understand this layout": the dispatch `switch` in
+/// This is the single source of truth for "does MOVA understand this layout": the dispatch `switch` in
 /// `decodeWhoop5Historical` reads nothing else, and `rejectedHistoricalRecords` uses it to decide which
 /// records must be archived raw. Keeping one set means the two can never disagree — the failure mode
 /// this replaced was a record from an unmapped layout that happened to decode a plausible `unix` and
@@ -351,7 +351,7 @@ public let mappedWhoop5HistoricalVersions: Set<Int> = [18, 20, 21, 26]
 
 /// True when `frame` is a WHOOP 5/MG type-47 record whose layout version has NO field map — the
 /// records that reach the unmapped branch of `decodeWhoop5Historical` and are therefore never
-/// re-derivable from anything NOOP stores. Non-type-47 and too-short frames are false.
+/// re-derivable from anything MOVA stores. Non-type-47 and too-short frames are false.
 public func isUnmappedWhoop5HistoricalRecord(_ frame: [UInt8]) -> Bool {
     guard frame.count > 9, Int(frame[8]) == 47 else { return false }
     return !mappedWhoop5HistoricalVersions.contains(Int(frame[9]))
@@ -478,7 +478,7 @@ private func decodeWhoop5Historical(_ frame: [UInt8], fb: FieldBuilder, payloadE
     if let wear = readDType(frame, 63, "u8"), (0...2).contains(wear) {
         fb.add(63, 1, "motion_wear_quality", "quality", value: .int(wear), note: "0=still/good, 1, 2=poor contact")
     }
-    // @63 also reads as a small validated ACTIVITY-CLASS enum (community finding, #316): 0=still, 1=walk,
+    // @63 also reads as a small validated ACTIVITY-CLASS enum (finding, #316): 0=still, 1=walk,
     // 2=run, 0xFF=invalid. A lightweight, no-cloud per-record activity readout that rides alongside the
     // step counter. Only the four known codes are surfaced — anything else (incl. 0xFF) stores nothing so
     // an unmapped firmware can't inject garbage.
@@ -512,7 +512,7 @@ private func decodeWhoop5Historical(_ frame: [UInt8], fb: FieldBuilder, payloadE
     }
     if let raw = readDType(frame, 75, "u16") {
         // A 16-bit status word. NOT a deep-sleep marker: across ~258k records its low nibble is 0 and it
-        // occurs as often awake as asleep (the community "80 = deep" reading is a misread).
+        // occurs as often awake as asleep (a reported "80 = deep" reading is a misread).
         fb.add(75, 2, "status_word", "status", value: .int(raw), note: "packed status word; not deep-sleep")
     }
     if let v = readDType(frame, 77, "u16") {

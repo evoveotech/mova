@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -19,14 +19,14 @@ class BanisterBaselineTest {
     private var clock = 0L
 
     /** [minutes] of samples held at a fixed fraction of HR reserve, one sample per second. */
-    private fun dayAt(hrrFraction: Double, minutes: Int): List<com.noop.data.HrSample> {
+    private fun dayAt(hrrFraction: Double, minutes: Int): List<com.mova.data.HrSample> {
         val bpm = (rest + hrrFraction * (max - rest)).toInt()
         return (0 until minutes * 60).map {
-            com.noop.data.HrSample(deviceId = "t", ts = clock++, bpm = bpm)
+            com.mova.data.HrSample(deviceId = "t", ts = clock++, bpm = bpm)
         }
     }
 
-    private fun score(hr: List<com.noop.data.HrSample>, method: StrainScorer.Method): Double? =
+    private fun score(hr: List<com.mova.data.HrSample>, method: StrainScorer.Method): Double? =
         StrainScorer.strain(hr = hr, maxHR = max, restingHR = rest, method = method, sex = "male")
 
     @Test

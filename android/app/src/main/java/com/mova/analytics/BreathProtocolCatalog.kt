@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /*
  * BreathProtocolCatalog.kt – mirror of Swift catalog.
@@ -7,7 +7,7 @@ package com.noop.analytics
  *
  * Technique list/timings inspired by publicly documented ANS breath protocols
  * (e.g. https://www.ultrahuman.com/blog/harness-the-power-of-breath-protocols-for-your-autonomic-nervous-system/)
- * and measured Presence Process guide tempos. Copy is original NOOP wording (non-clinical).
+ * and measured Presence Process guide tempos. Copy is original MOVA wording (non-clinical).
  */
 
 object BreathProtocolCatalog {
@@ -18,9 +18,9 @@ object BreathProtocolCatalog {
 Consciously Connected Breathing (CCB): inhale and exhale in one continuous loop with no hold at the top or bottom. Find a comfortable rhythm — connectedness matters more than intensity. Typical practice is about 15 minutes, twice daily. Regular is the sustainable starter tempo; Mid is a quicker start for later rounds; Punching Through is only when you need to push through drowsiness or stuckness (not a beginner default).
 """.trimIndent()
 
-    /** All catalog entries in picker order (legacy NOOP paces first, then ANS, then Presence). */
+    /** All catalog entries in picker order (legacy MOVA paces first, then ANS, then Presence). */
     val all: List<BreathProtocol> by lazy {
-        legacyNoop + ansPlayable + ansGuided + presence
+        legacyMova + ansPlayable + ansGuided + presence
     }
 
     fun protocolById(id: String): BreathProtocol? = all.firstOrNull { it.id == id }
@@ -43,9 +43,9 @@ Consciously Connected Breathing (CCB): inhale and exhale in one continuous loop 
     val watchSubset: List<BreathProtocol>
         get() = watchSubsetIds.mapNotNull { protocolById(it) }
 
-    // MARK: - Legacy NOOP
+    // MARK: - Legacy MOVA
 
-    private val legacyNoop: List<BreathProtocol> = listOf(
+    private val legacyMova: List<BreathProtocol> = listOf(
         BreathProtocol(
             id = "relax_4_6",
             title = "Relax 4-6",
@@ -303,7 +303,7 @@ Consciously Connected Breathing (CCB): inhale and exhale in one continuous loop 
             id = "holotropic",
             title = "Holotropic",
             subtitle = "Guided · continuous connected",
-            edu = "Holotropic-style work is continuous, often rapid connected breathing in a supported setting. NOOP only offers a session timer and education — not an auto-pacer — because intensity varies widely and is normally facilitated.",
+            edu = "Holotropic-style work is continuous, often rapid connected breathing in a supported setting. MOVA only offers a session timer and education — not an auto-pacer — because intensity varies widely and is normally facilitated.",
             caution = "Not for DIY high-intensity sessions if you have trauma history, cardiovascular issues, or pregnancy without professional guidance.",
             sessionHint = "Traditional sessions are long; use a short timer here as a check-in only.",
             mode = BreathProtocolMode.GUIDED,
@@ -315,7 +315,7 @@ Consciously Connected Breathing (CCB): inhale and exhale in one continuous loop 
             id = "wim_hof",
             title = "Wim Hof",
             subtitle = "Guided · rounds + holds",
-            edu = "Wim Hof–style rounds typically use ~30 deeper breaths, then an empty hold, then a recovery inhale hold (~15s). Because holds and intensity are personal, this entry is guided: follow a trusted protocol you already know; NOOP times the session and shows reminders — it does not force breath holds.",
+            edu = "Wim Hof–style rounds typically use ~30 deeper breaths, then an empty hold, then a recovery inhale hold (~15s). Because holds and intensity are personal, this entry is guided: follow a trusted protocol you already know; MOVA times the session and shows reminders — it does not force breath holds.",
             caution = "Never practice in water or while driving. Stop if dizzy. Not medical advice.",
             sessionHint = "About 15 minutes for a few rounds.",
             mode = BreathProtocolMode.GUIDED,

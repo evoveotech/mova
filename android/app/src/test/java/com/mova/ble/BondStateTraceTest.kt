@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import android.bluetooth.BluetoothDevice
 import org.junit.Assert.assertEquals
@@ -10,7 +10,7 @@ import org.junit.Test
 /**
  * Pins the OS bond-state trace (#1635).
  *
- * NOOP has never observed ACTION_BOND_STATE_CHANGED, so whether a CLIENT_HELLO triggers pairing at all —
+ * MOVA has never observed ACTION_BOND_STATE_CHANGED, so whether a CLIENT_HELLO triggers pairing at all —
  * and whether that pairing fails — has been invisible. Both readings decide the open question, so the
  * line has to be equally clear about a transition happening and about one not happening.
  */
@@ -128,7 +128,7 @@ class BondStateTraceTest {
         // answer no longer depends on the component under suspicion.
         val line = bondStatePollLine(android.bluetooth.BluetoothDevice.BOND_BONDING, sawTransitionLine = false)
         assertTrue(line.contains("receiver missed it"))
-        assertTrue(line.contains("a NOOP bug, not the strap"))
+        assertTrue(line.contains("a MOVA bug, not the strap"))
     }
 
     /**
@@ -147,7 +147,7 @@ class BondStateTraceTest {
         assertTrue("the known 5/MG answer belongs in the line", line.contains("Pairing Not Supported"))
         assertTrue(line.contains("SMP 0x05"))
         assertTrue("name the discriminator", line.contains("HCI capture"))
-        assertFalse(line.contains("NOOP bug"))
+        assertFalse(line.contains("MOVA bug"))
     }
 
     @Test

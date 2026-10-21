@@ -1,7 +1,7 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.Baselines
-import com.noop.data.DailyMetric
+import com.mova.analytics.Baselines
+import com.mova.data.DailyMetric
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -137,7 +137,7 @@ internal fun lastRestingHrRow(days: List<DailyMetric>, todayKey: String): DailyM
  * The OR here is deliberate and is NOT the #1842 defect. That bug read field X off a row selected on
  * (X or Y), so a row holding only Y blanked X. This selects a row for a value that is "whichever of the
  * two this night has", and the caller reads both fields off THAT row and lets
- * [com.noop.analytics.SkinTempDisplay.leadReading] pick — so the chosen row always supplies the number
+ * [com.mova.analytics.SkinTempDisplay.leadReading] pick — so the chosen row always supplies the number
  * shown, and the absolute and its deviation note always describe the same night.
  *
  * [lastSkinTempRow] stays as-is for the deviation-only surfaces. Twin of the Swift

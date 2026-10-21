@@ -1,8 +1,8 @@
-package com.noop.server.security;
+package com.mova.server.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.noop.server.BaseIntegrationTest;
-import com.noop.server.security.crypto.EnvelopeEncryptionService;
+import com.mova.server.BaseIntegrationTest;
+import com.mova.server.security.crypto.EnvelopeEncryptionService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -51,7 +51,7 @@ class EnvelopeEncryptionTest extends BaseIntegrationTest {
 
     @Test
     void blobPayload_isEncryptedAtRest_andRoundTrips() throws Exception {
-        String email = uniqueEmail("enc@noop.app");
+        String email = uniqueEmail("enc@mova.app");
         String token = registerAndGetToken(email);
         UUID userId = jdbc.queryForObject(
                 "SELECT id FROM user_account WHERE email = ?", UUID.class, email);
@@ -96,7 +96,7 @@ class EnvelopeEncryptionTest extends BaseIntegrationTest {
         UUID userId = UUID.randomUUID();
         // Ensure a user_account row exists for the FK.
         jdbc.update("INSERT INTO user_account (id, email) VALUES (?, ?) ON CONFLICT DO NOTHING",
-                userId, uniqueEmail("envelope-rt@noop.app"));
+                userId, uniqueEmail("envelope-rt@mova.app"));
         byte[] payload = "biometric-payload-HRV-12345".getBytes();
         byte[] ct = envelope.encrypt(userId, payload);
         assertNotEquals(payload.length, ct.length);

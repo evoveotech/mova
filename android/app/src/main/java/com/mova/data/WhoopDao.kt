@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import androidx.room.Dao
 import androidx.room.Insert
@@ -204,7 +204,7 @@ interface WhoopDao : DeviceRegistryDao {
      *  The `WHERE excluded.endTs IS NOT NULL OR liveSession.endTs IS NULL` guard makes a start-write
      *  refuse to overwrite an already-ended row: start/end persist as independent, unordered coroutines,
      *  so a late start-write would otherwise clobber the final row back to "in progress" and lose the
-     *  totals. Ordering-independent. Byte-parity with the Swift LiveSessionStore upsert. (@bhelm) */
+     *  totals. Ordering-independent. Byte-parity with the Swift LiveSessionStore upsert. () */
     @Query(
         """
         INSERT INTO liveSession
@@ -316,7 +316,7 @@ interface WhoopDao : DeviceRegistryDao {
      *  MetricsCache.insertManualSleepSession. `onConflict = IGNORE` makes it purely ADDITIVE: it can
      *  never clobber an existing detected/edited session that shares the exact onset second (it returns
      *  -1 then). The caller builds the row with userEdited = true (so the recompute overlap guard in
-     *  [com.noop.analytics.IntelligenceEngine] preserves it) and startTsAdjusted = null (a manual nap's
+     *  [com.mova.analytics.IntelligenceEngine] preserves it) and startTsAdjusted = null (a manual nap's
      *  onset IS the chosen onset). Returns the inserted rowid, or -1 on a conflicting onset. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertSleepSession(row: SleepSession): Long
@@ -325,7 +325,7 @@ interface WhoopDao : DeviceRegistryDao {
      * Replace ONLY the stage breakdown of an already user-edited night, leaving the corrected
      * bed/wake bounds (startTsAdjusted/endTs) and the userEdited flag untouched. Port of iOS
      * MetricsCache.updateSleepStages (PR #449). The post-sync self-heal
-     * ([com.noop.analytics.SleepStageHealer]) calls this when a strap sync finally delivers the raw
+     * ([com.mova.analytics.SleepStageHealer]) calls this when a strap sync finally delivers the raw
      * streams for a night that was edited BEFORE they arrived: at edit time the stages were
      * fabricated by SleepWindowReclip (a trailing "wake" block) because the raw wasn't present yet,
      * and userEdited then froze that breakdown against every later sync. This swaps in the real
@@ -811,7 +811,7 @@ interface WhoopDao : DeviceRegistryDao {
     /**
      * Delete a source's cached daily rows whose day-key is in [from, to] (inclusive, yyyy-MM-dd
      * lexicographic = chronological). The #277 local-day re-bucketing migration uses this to drop the
-     * computed ("-noop") UTC-keyed rows across the recompute window before re-upserting the LOCAL-keyed
+     * computed ("-mova") UTC-keyed rows across the recompute window before re-upserting the LOCAL-keyed
      * rows, so a UTC/local duplicate day can't linger. Source-scoped, so imported "my-whoop" rows are
      * never touched. Mirrors WhoopStore MetricsCache.deleteDailyMetrics.
      */
@@ -834,8 +834,8 @@ interface WhoopDao : DeviceRegistryDao {
      * Every distinct source id with at least one cached daily row. The Health Connect backfill's
      * covered-days gate filters these to the strap-native ids
      * (HealthConnectImporter.isStrapNativeSourceId), so its #112 skip-set also covers an actively
-     * paired strap's "whoop-<mac>" / "whoop-<mac>-noop" rows — not just the canonical
-     * "my-whoop" / "my-whoop-noop" pair.
+     * paired strap's "whoop-<mac>" / "whoop-<mac>-mova" rows — not just the canonical
+     * "my-whoop" / "my-whoop-mova" pair.
      */
     @Query("SELECT DISTINCT deviceId FROM dailyMetric")
     suspend fun dailyMetricDeviceIds(): List<String>
@@ -843,7 +843,7 @@ interface WhoopDao : DeviceRegistryDao {
     /**
      * #112 follow-up heal: delete un-edited "my-whoop" sleep sessions that carry NO signal beyond a
      * window (no efficiency / restingHr / avgHrv / motionJSON / sleepStateJSON — exactly the shape the
-     * Health Connect backfill writes) when a computed ("-noop") session overlaps the same window.
+     * Health Connect backfill writes) when a computed ("-mova") session overlaps the same window.
      * These are the shadow rows an HC import wrote while the covered-days gate missed active-strap
      * ids; once purged, the richer computed night wins the merge again. Rows a WHOOP CSV / wearable
      * export wrote carry efficiency (or HR/HRV), and userEdited rows are never touched, so real data
@@ -853,7 +853,7 @@ interface WhoopDao : DeviceRegistryDao {
         "DELETE FROM sleepSession WHERE deviceId = 'my-whoop' AND userEdited = 0 " +
             "AND efficiency IS NULL AND restingHr IS NULL AND avgHrv IS NULL " +
             "AND motionJSON IS NULL AND sleepStateJSON IS NULL " +
-            "AND EXISTS (SELECT 1 FROM sleepSession c WHERE c.deviceId LIKE '%-noop' " +
+            "AND EXISTS (SELECT 1 FROM sleepSession c WHERE c.deviceId LIKE '%-mova' " +
             "AND c.startTs < sleepSession.endTs AND c.endTs > sleepSession.startTs)"
     )
     suspend fun purgeHcShadowedSleepSessions(): Int
@@ -861,7 +861,7 @@ interface WhoopDao : DeviceRegistryDao {
     /**
      * #112 follow-up heal (daily half): delete "my-whoop" daily rows shaped like the Health Connect
      * backfill (no efficiency / stage minutes / disturbances / recovery / strain / steps — HC only
-     * writes totals + vitals) on a day a computed ("-noop") source also covers. A sparse row like
+     * writes totals + vitals) on a day a computed ("-mova") source also covers. A sparse row like
      * this shadows the computed day in the imported-wins merge (#112), blanking Today / regressing
      * Sleep stages. CSV-imported days carry stage minutes + efficiency and are never matched.
      */
@@ -870,7 +870,7 @@ interface WhoopDao : DeviceRegistryDao {
             "AND efficiency IS NULL AND deepMin IS NULL AND remMin IS NULL AND lightMin IS NULL " +
             "AND disturbances IS NULL AND recovery IS NULL AND strain IS NULL " +
             "AND steps IS NULL AND activeKcalEst IS NULL " +
-            "AND day IN (SELECT day FROM dailyMetric d WHERE d.deviceId LIKE '%-noop')"
+            "AND day IN (SELECT day FROM dailyMetric d WHERE d.deviceId LIKE '%-mova')"
     )
     suspend fun purgeHcShadowedDailyMetrics(): Int
 
@@ -1069,7 +1069,7 @@ interface WhoopDao : DeviceRegistryDao {
 
     /**
      * Delete one journal answer by natural key (the native logging card's "clear"). Source-scoped
-     * by deviceId, so clearing a native ("noop-journal") answer never removes an identical imported
+     * by deviceId, so clearing a native ("mova-journal") answer never removes an identical imported
      * row. Port of JournalWorkoutAppleCache.swift deleteJournal(deviceId:day:question:).
      */
     @Query("DELETE FROM journal WHERE deviceId = :deviceId AND day = :day AND question = :question")
@@ -1079,7 +1079,7 @@ interface WhoopDao : DeviceRegistryDao {
      * Delete a device's journal within a day range (#136). The WHOOP importer clears exactly the span
      * it re-writes before upserting, so the wake-day keying fix doesn't leave pre-fix onset-keyed rows
      * behind as duplicates. Bounded to [from, to] — journal outside the imported range is never touched.
-     * Source-scoped by deviceId, so the native ("noop-journal") log is never touched.
+     * Source-scoped by deviceId, so the native ("mova-journal") log is never touched.
      */
     @Query("DELETE FROM journal WHERE deviceId = :deviceId AND day >= :from AND day <= :to")
     suspend fun deleteJournalRange(deviceId: String, from: String, to: String)
@@ -1152,7 +1152,7 @@ interface WhoopDao : DeviceRegistryDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertDismissed(rows: List<DismissedWorkout>)
 
-    /** All dismissed markers for a [deviceId] (the computed "<id>-noop" source the detector writes). */
+    /** All dismissed markers for a [deviceId] (the computed "<id>-mova" source the detector writes). */
     @Query("SELECT * FROM dismissedWorkout WHERE deviceId = :deviceId")
     suspend fun dismissedWorkouts(deviceId: String): List<DismissedWorkout>
 
@@ -1161,7 +1161,7 @@ interface WhoopDao : DeviceRegistryDao {
     suspend fun insertDismissedSleep(rows: List<DismissedSleep>)
 
     /** All deleted-sleep markers for a [deviceId]. The engine reads the UNION of the imported id and its
-     *  computed "<id>-noop" id (see WhoopRepository.dismissedSleeps, #65 3A), since a tombstone is written
+     *  computed "<id>-mova" id (see WhoopRepository.dismissedSleeps, #65 3A), since a tombstone is written
      *  under whichever namespace owned the deleted row. */
     @Query("SELECT * FROM dismissedSleep WHERE deviceId = :deviceId")
     suspend fun dismissedSleeps(deviceId: String): List<DismissedSleep>
@@ -1290,7 +1290,7 @@ interface WhoopDao : DeviceRegistryDao {
     // pikapik's WHOOP 4.0 (#547) emitted records whose `unix` decoded to garbage (far-past / a 2027 spike
     // / a future date), which entered the DB verbatim before the ingest gate existed. These deletes purge
     // the already-stored pollution ONCE on upgrade across EVERY device id (the bad rows can sit under
-    // "my-whoop" raw streams AND the "-noop" computed daily/sleep rows), so a normal analyzeRecent rescore
+    // "my-whoop" raw streams AND the "-mova" computed daily/sleep rows), so a normal analyzeRecent rescore
     // recomputes the real days cleanly. Bounds are passed in from [MIN_PLAUSIBLE_UNIX]/[FUTURE_MARGIN]; the
     // future-day string is the local "today" key so a future-DATED computed day is removed. Each returns
     // the row count deleted (for the heal log). Re-running is harmless (idempotent — nothing left to match).
@@ -1344,15 +1344,15 @@ interface WhoopDao : DeviceRegistryDao {
     suspend fun pruneBatteryByTs(minTs: Long, maxTs: Long): Int
 
     /** Daily-metric rows whose `day` key is FUTURE (lexicographically after [today], valid for "yyyy-MM-dd",
-     *  any source) or implausibly old (before [minDay]) AND computed (`-noop`). The far-past floor is
-     *  `-noop`-scoped so a WHOOP CSV import (bare "my-whoop") carrying REAL multi-year history is never
+     *  any source) or implausibly old (before [minDay]) AND computed (`-mova`). The far-past floor is
+     *  `-mova`-scoped so a WHOOP CSV import (bare "my-whoop") carrying REAL multi-year history is never
      *  purged (v8.2.1). String compare is correct for ISO dates. */
-    @Query("DELETE FROM dailyMetric WHERE day > :today OR (day < :minDay AND deviceId LIKE '%-noop')")
+    @Query("DELETE FROM dailyMetric WHERE day > :today OR (day < :minDay AND deviceId LIKE '%-mova')")
     suspend fun pruneDailyMetricByDay(today: String, minDay: String): Int
 
     /** Sleep-session rows whose onset `startTs` is future (after [maxTs], any source) or implausibly old
-     *  (before [minTs]) AND computed (`-noop`), so an imported multi-year sleep history survives (v8.2.1). */
-    @Query("DELETE FROM sleepSession WHERE startTs > :maxTs OR (startTs < :minTs AND deviceId LIKE '%-noop')")
+     *  (before [minTs]) AND computed (`-mova`), so an imported multi-year sleep history survives (v8.2.1). */
+    @Query("DELETE FROM sleepSession WHERE startTs > :maxTs OR (startTs < :minTs AND deviceId LIKE '%-mova')")
     suspend fun pruneSleepSessionByTs(minTs: Long, maxTs: Long): Int
 
     // MARK: - PRD-K2: persisted Coach conversation

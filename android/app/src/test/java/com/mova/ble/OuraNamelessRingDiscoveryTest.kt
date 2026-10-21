@@ -1,7 +1,7 @@
-package com.noop.ble
+package com.mova.ble
 
-import com.noop.data.DeviceBrandCatalog
-import com.noop.oura.OuraRingGen
+import com.mova.data.DeviceBrandCatalog
+import com.mova.oura.OuraRingGen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

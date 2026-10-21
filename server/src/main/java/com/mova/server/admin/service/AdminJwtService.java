@@ -1,4 +1,4 @@
-package com.noop.server.admin.service;
+package com.mova.server.admin.service;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -25,8 +25,8 @@ public class AdminJwtService {
     private final Duration accessTokenTtl;
 
     public AdminJwtService(
-            @Value("${noop.jwt.secret}") String secret,
-            @Value("${noop.jwt.access-token-ttl-minutes:60}") long accessTtlMinutes
+            @Value("${mova.jwt.secret}") String secret,
+            @Value("${mova.jwt.access-token-ttl-minutes:60}") long accessTtlMinutes
     ) {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.accessTokenTtl = Duration.ofMinutes(accessTtlMinutes);

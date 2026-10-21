@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,7 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.noop.R
+import com.mova.R
 import kotlin.math.roundToInt
 
 /**
@@ -30,17 +30,17 @@ import kotlin.math.roundToInt
  * the Apple `PowerSavingView`.
  *
  * The controls, their prefs and their wiring are UNCHANGED: [AppViewModel.applyPowerSaving] still reads
- * every value from [NoopPrefs], so moving the surface cannot alter behaviour. The master gates the
+ * every value from [MovaPrefs], so moving the surface cannot alter behaviour. The master gates the
  * sub-options — the threshold slider, "Pause HRV capture" and "Low refresh" only appear (and only apply)
  * while Power saving is on.
  */
 @Composable
 fun PowerSavingScreen(vm: AppViewModel) {
     val context = LocalContext.current
-    var powerSaving by remember { mutableStateOf(NoopPrefs.powerSaving(context)) }
-    var powerSavingBatteryPct by remember { mutableStateOf(NoopPrefs.powerSavingBatteryPct(context)) }
-    var pauseHrvOnPowerSave by remember { mutableStateOf(NoopPrefs.pauseHrvOnPowerSave(context)) }
-    var lowRefresh by remember { mutableStateOf(NoopPrefs.lowRefresh(context)) }
+    var powerSaving by remember { mutableStateOf(MovaPrefs.powerSaving(context)) }
+    var powerSavingBatteryPct by remember { mutableStateOf(MovaPrefs.powerSavingBatteryPct(context)) }
+    var pauseHrvOnPowerSave by remember { mutableStateOf(MovaPrefs.pauseHrvOnPowerSave(context)) }
+    var lowRefresh by remember { mutableStateOf(MovaPrefs.lowRefresh(context)) }
 
     ScreenScaffold(
         title = stringResource(R.string.power_saving),
@@ -60,10 +60,10 @@ fun PowerSavingScreen(vm: AppViewModel) {
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.power_saving_mode), style = NoopType.subhead, color = Palette.textPrimary)
+                Text(stringResource(R.string.power_saving_mode), style = MovaType.subhead, color = Palette.textPrimary)
                 Text(
                     stringResource(R.string.power_saving_mode_desc),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -90,8 +90,8 @@ fun PowerSavingScreen(vm: AppViewModel) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(stringResource(R.string.power_saving_kick_in), style = NoopType.subhead, color = Palette.textPrimary)
-                    Text(stringResource(R.string.power_saving_pct, powerSavingBatteryPct), style = NoopType.subhead, color = Palette.accent)
+                    Text(stringResource(R.string.power_saving_kick_in), style = MovaType.subhead, color = Palette.textPrimary)
+                    Text(stringResource(R.string.power_saving_pct, powerSavingBatteryPct), style = MovaType.subhead, color = Palette.accent)
                 }
                 Slider(
                     value = powerSavingBatteryPct.toFloat(),
@@ -117,10 +117,10 @@ fun PowerSavingScreen(vm: AppViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.power_saving_hrv_pause), style = NoopType.subhead, color = Palette.textPrimary)
+                    Text(stringResource(R.string.power_saving_hrv_pause), style = MovaType.subhead, color = Palette.textPrimary)
                     Text(
                         stringResource(R.string.power_saving_hrv_pause_desc),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -147,10 +147,10 @@ fun PowerSavingScreen(vm: AppViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.power_saving_low_refresh), style = NoopType.subhead, color = Palette.textPrimary)
+                    Text(stringResource(R.string.power_saving_low_refresh), style = MovaType.subhead, color = Palette.textPrimary)
                     Text(
                         stringResource(R.string.power_saving_low_refresh_desc),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }

@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /**
  * User-selectable ownership rule for additive daily metrics.

@@ -2,11 +2,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "NoopLocalAccess",
+    name: "MovaLocalAccess",
     platforms: [.macOS(.v13)],
     products: [
-        .library(name: "NoopLocalAccessCore", targets: ["NoopLocalAccessCore"]),
-        .executable(name: "noop-local-access", targets: ["noop-local-access"]),
+        .library(name: "MovaLocalAccessCore", targets: ["MovaLocalAccessCore"]),
+        .executable(name: "mova-local-access", targets: ["mova-local-access"]),
     ],
     dependencies: [
         // Supply-chain: pinned EXACT (not `from:`) so a clean resolve can't auto-pull a newer —
@@ -16,19 +16,19 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "NoopLocalAccessCore",
+            name: "MovaLocalAccessCore",
             dependencies: [
                 .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),
         .executableTarget(
-            name: "noop-local-access",
-            dependencies: ["NoopLocalAccessCore"]
+            name: "mova-local-access",
+            dependencies: ["MovaLocalAccessCore"]
         ),
         .testTarget(
-            name: "NoopLocalAccessCoreTests",
+            name: "MovaLocalAccessCoreTests",
             dependencies: [
-                "NoopLocalAccessCore",
+                "MovaLocalAccessCore",
                 .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),

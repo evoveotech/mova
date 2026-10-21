@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /*
  * DoseResponsePriors.kt — documented, conservative POPULATION priors that the per-user

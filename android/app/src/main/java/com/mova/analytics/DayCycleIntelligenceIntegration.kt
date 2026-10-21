@@ -1,9 +1,9 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.DailyMetric
-import com.noop.data.MetricSeriesRow
-import com.noop.data.SleepSession
-import com.noop.data.WhoopRepository
+import com.mova.data.DailyMetric
+import com.mova.data.MetricSeriesRow
+import com.mova.data.SleepSession
+import com.mova.data.WhoopRepository
 
 /** Narrow adapter between the generic day-cycle domain and the legacy scoring orchestrator. */
 internal object DayCycleIntelligenceIntegration {

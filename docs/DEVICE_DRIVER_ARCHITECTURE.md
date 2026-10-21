@@ -125,13 +125,13 @@ behaviour change.
 
 ## Cross-platform parity (rule #1)
 
-The Android coordinator (`android/app/src/main/java/com/noop/ble/…`) mirrors the same shape and gets the
+The Android coordinator (`android/app/src/main/java/com/mova/ble/…`) mirrors the same shape and gets the
 **same** refactor in the **same PR**:
 
 - Kotlin `interface LiveHrSource { fun scan(); fun connect(id: …); fun stop() }`.
 - The Android source-coordinator's per-kind fields/branches collapse to one `activeSource` + a
   `makeSource(kind)` factory, identical control flow to Swift.
-- No stored value, dedup key, or `.noopbak` field changes — this is an **in-memory runtime refactor
+- No stored value, dedup key, or `.movabak` field changes — this is an **in-memory runtime refactor
   only**, so there is no migration and no schema/backup-contract surface. (Call this out explicitly in
   the PR: parity here is *behavioural*, and the "numbers" — analytics, stored samples — are untouched by
   construction.)
@@ -160,13 +160,14 @@ Per `CLAUDE.md`, know the coverage before claiming it works:
   for the single-WHOOP user) and one generic HR strap, switch active device both ways, confirm live HR
   streams and stops cleanly. State exactly what was tested on hardware in the PR.
 
-## Scope guardrails (unchanged NOOP constraints)
+## Scope guardrails (unchanged MOVA constraints)
 
 - **Clean-room only.** Recognition stays name-substring (see `ExperimentalBrand`); no decompiled app
   code, no vendor firmware, no DRM circumvention. Deep decoders are re-derived, never GPL-copied — see
   `DEVICE_SUPPORT_ROADMAP.md` and `BLE_REVERSE_ENGINEERING.md`.
-- **Offline, on-device, anonymous.** No account, no cloud, no telemetry. Cloud "import lanes" for
-  Oura/Fitbit remain off-by-default and out of scope for this refactor.
+- **Offline-first, on-device, anonymous.** No account required, no telemetry. Cloud "import lanes" for
+  Oura/Fitbit remain off-by-default and out of scope for this refactor; the opt-in hosted sync
+  (`docs/SYNC_PROTOCOL.md`) is governed separately by `docs/SCOPE.md`.
 - **Honest capability.** A brand with no open live stream (Oura live, Fitbit) must route to file import,
   never fake a connection or fabricate a value. The protocol does not change that stance.
 - **Design tokens only** for any UI touched.

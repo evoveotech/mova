@@ -1,7 +1,7 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.SleepStageTotals
-import com.noop.data.SleepSession
+import com.mova.analytics.SleepStageTotals
+import com.mova.data.SleepSession
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -31,7 +31,7 @@ class MainSleepReasonCopyTest {
     private fun atHour(hour: Int): Long = refMidnight + hour * 3_600L
     private fun sod(hour: Int, min: Int): Long = hour * 3_600L + min * 60L
     private fun block(start: Long, durSec: Long) =
-        SleepSession(deviceId = "my-whoop-noop", startTs = start, endTs = start + durSec)
+        SleepSession(deviceId = "my-whoop-mova", startTs = start, endTs = start + durSec)
 
     @Test
     fun emptyDayHasNoReason() {

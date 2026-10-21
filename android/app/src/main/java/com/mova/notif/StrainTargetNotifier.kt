@@ -1,4 +1,4 @@
-package com.noop.notif
+package com.mova.notif
 
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
@@ -8,9 +8,9 @@ import android.content.Context
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.noop.R
-import com.noop.ui.NoopPrefs
-import com.noop.ui.appLaunchIntent
+import com.mova.R
+import com.mova.ui.MovaPrefs
+import com.mova.ui.appLaunchIntent
 
 // MARK: - Target-strain notification (#593)
 //
@@ -18,8 +18,8 @@ import com.noop.ui.appLaunchIntent
 // LOW end of today's recovery-derived OPTIMAL strain band (the #43 coupled read), post a "reached your
 // optimal strain" notification.
 //
-// CLEAN-ROOM: this reimplements the BEHAVIOUR only. The copy is NOOP's own — NOT WHOOP's decompiled
-// strings — and the target is NOOP's own recovery→strain band (#43), not a value read off another app.
+// CLEAN-ROOM: this reimplements the BEHAVIOUR only. The copy is MOVA's own — NOT WHOOP's decompiled
+// strings — and the target is MOVA's own recovery→strain band (#43), not a value read off another app.
 //
 // The gate runs on the 0-21 coupled axis: the day's stored Effort (0-100) is converted with the shipped
 // UnitFormatter.effortValue(_, WHOOP) at the call site, and the target is the optimal band's `low` (already
@@ -46,7 +46,7 @@ object StrainTargetPolicy {
         dayStrain >= target &&
         lastNotifiedDay != today
 
-    /** Title + body for the nudge. [target] is the optimal-band low on the 0-21 coupled axis. NOOP's OWN
+    /** Title + body for the nudge. [target] is the optimal-band low on the 0-21 coupled axis. MOVA's OWN
      *  wording — the feature is reimplemented behaviour, not copied copy. */
     fun copy(target: Int): Pair<String, String> {
         val title = "Optimal strain reached"
@@ -57,7 +57,7 @@ object StrainTargetPolicy {
 
 object StrainTargetNotifier {
     // Reuse the daily-reports channel the scheduled reports post to (same family, same importance).
-    private const val CHANNEL_ID = "noop_scheduled_reports"
+    private const val CHANNEL_ID = "mova_scheduled_reports"
     // #297: distinct id so this never silently replaces another notifier's (4208 morning, 4209 workout).
     private const val STRAIN_TARGET_NOTIF_ID = 4210
 
@@ -70,10 +70,10 @@ object StrainTargetNotifier {
     @SuppressLint("MissingPermission") // guarded by areNotificationsEnabled() + runCatching
     fun onStrainTarget(context: Context, day: String, dayStrain21: Double?, target21: Int?) {
         if (!StrainTargetPolicy.shouldNotify(
-                enabled = NoopPrefs.strainTargetEnabled(context),
+                enabled = MovaPrefs.strainTargetEnabled(context),
                 dayStrain = dayStrain21,
                 target = target21?.toDouble(),
-                lastNotifiedDay = NoopPrefs.reportStrainTargetDay(context),
+                lastNotifiedDay = MovaPrefs.reportStrainTargetDay(context),
                 today = day,
             )
         ) return
@@ -85,7 +85,7 @@ object StrainTargetNotifier {
             post(context, STRAIN_TARGET_NOTIF_ID, copy.first, copy.second)
             // Mark fired only after a successful post, so a notifications-disabled day still notifies once
             // they're re-enabled while the same day still shows the reached target.
-            NoopPrefs.setReportStrainTargetDay(context, day)
+            MovaPrefs.setReportStrainTargetDay(context, day)
         }
     }
 

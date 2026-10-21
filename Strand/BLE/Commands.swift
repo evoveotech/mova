@@ -10,7 +10,7 @@ import WhoopProtocol
 ///
 /// TWO restart opcodes are included, both non-destructive (a restart keeps the strap's stored data)
 /// and both user-initiated + confirmation-gated, never sent automatically:
-///   - `rebootStrap` (29): the normal Restart. NOOP already triggers a reboot today via
+///   - `rebootStrap` (29): the normal Restart. MOVA already triggers a reboot today via
 ///     `setAdvertisingNameHarvard` (rename applies on reboot). See `BLEManager.rebootStrap()`.
 ///   - `powerCycleStrap` (32): a harder restart, included ONLY as a candidate for the WHOOP 4.0
 ///     reboot probe (Test Centre → Connection, 4.0 only). The 4.0 ignores opcode 29/empty (#235) and
@@ -24,10 +24,10 @@ public enum WhoopCommand: UInt8, CaseIterable {
     case getClock              = 11
     /// ABORT_HISTORICAL_TRANSMITS (20) — ask the strap to stop streaming the offload it is part-way
     /// through. NON-DESTRUCTIVE, and specifically not a trim: the strap only frees banked records when
-    /// NOOP acks a HISTORY_END, so anything unacked when the abort lands stays in flash and re-offloads
+    /// MOVA acks a HISTORY_END, so anything unacked when the abort lands stays in flash and re-offloads
     /// on the next sync. Nothing is deleted and no cursor moves.
     ///
-    /// The counterpart to `sendHistoricalData` (22), which NOOP has always had with no way to stop it:
+    /// The counterpart to `sendHistoricalData` (22), which MOVA has always had with no way to stop it:
     /// until now a drain ran to completion, the 15-minute timeout, or a dropped link.
     ///
     /// `BLEManager.abortBackfill()` tears the session down LOCALLY whether or not the strap honours the
@@ -100,11 +100,11 @@ public enum WhoopCommand: UInt8, CaseIterable {
     /// #690: read-only body-location/status probe. Documented in the WHOOP protocol; driven only by the
     /// user-triggered, Test-Centre-gated probeBodyLocationAndStatus(). Decoded to a diagnostic report only.
     case getBodyLocationAndStatus = 84
-    // ---- keep both: fork main's feature-flag enumeration probe AND the MG ECG family ----
+    // ---- keep both: main's feature-flag enumeration probe AND the MG ECG family ----
     /// START_FF_KEY_EXCHANGE (117 / 0x75) — ask the strap how many feature flags its firmware knows.
     /// READ-ONLY: the reply carries a count, and nothing on the strap changes. Payload `[0x01]` (the
     /// inner b3 byte the SET_CONFIG family and GET_HELLO use). This is the READ half of the flag surface
-    /// NOOP has only ever written (`setConfig`/120): the protocol's own `CommandNumber` table names
+    /// MOVA has only ever written (`setConfig`/120): the protocol's own `CommandNumber` table names
     /// 117/118 alongside 119/120, and only the SET pair was implemented. Driven ONLY by
     /// `BLEManager.probeFeatureFlags()` — user-initiated, Test Centre → Connection gated. Parsing lives in
     /// `FeatureFlagProbe` (pure, unit-tested). (#761, and #103 which it exists to answer.)
@@ -118,7 +118,7 @@ public enum WhoopCommand: UInt8, CaseIterable {
     // MARK: WHOOP MG ECG ("Labrador") family — experimental, MG-only, opt-in
     //
     // All four numbers are already in this repo's protocol table (`CommandNumber` in
-    // whoop_protocol.json) from the upstream whoomp/goose work. They are SAFE and REVERSIBLE: three are
+    // whoop_protocol.json) from the WHOOP 5.0 protocol work work. They are SAFE and REVERSIBLE: three are
     // data-stream toggles, and the fourth writes one persistent wrist-selection value that is re-writable
     // at any time. NONE of them wipes data, reflashes, ship-modes, force-trims or otherwise permanently
     // alters the strap, so the curated-safe-subset rule (docs/CONTRIBUTING.md §BLE safety contract) holds.
@@ -160,7 +160,7 @@ public enum WhoopCommand: UInt8, CaseIterable {
     /// gated. Parsing lives in `DeviceConfigReadProbe` (pure, unit-tested). (#103, follow-up to #761.)
     case getDeviceConfigValue = 121
     /// GET_FF_VALUE (128 / 0x80) — ask for ONE feature-flag value by key name.
-    /// READ-ONLY, same body shape as 121. The read half of the flag surface NOOP has only ever written
+    /// READ-ONLY, same body shape as 121. The read half of the flag surface MOVA has only ever written
     /// (`setConfig`/120): #761 read the flag NAMES, this reads a named flag's VALUE. **May not be
     /// implemented in firmware.** Driven ONLY by `BLEManager.probeDeviceConfigValues()`. (#103)
     case getFeatureFlagValue = 128
@@ -168,8 +168,8 @@ public enum WhoopCommand: UInt8, CaseIterable {
     case enableOpticalData     = 107
     /// SET_CONFIG / SET_FF_VALUE (0x78) — write one persistent device feature-flag. Used by the
     /// WHOOP 5.0/MG "enable R22 packets" sequence that switches on the deep biometric streams the
-    /// strap otherwise withholds from third-party apps (documented independently by judes.club and
-    /// Asherlc/dofek; see Whoop5Config). Payload = `[0x01] + Whoop5Config.payload(name:value:)`
+    /// strap otherwise withholds from third-party apps (documented independently by public protocol research and
+    /// public protocol research; see Whoop5Config). Payload = `[0x01] + Whoop5Config.payload(name:value:)`
     /// (a 40-byte NUL-padded ASCII flag name + an ASCII '1'/'2' value byte). Reversible — it only
     /// toggles which data the strap emits, and is gated behind an opt-in. iOS/Android only on real
     /// hardware (macOS cannot complete the authenticated bond required to write commands).
@@ -265,7 +265,7 @@ public enum WhoopCommand: UInt8, CaseIterable {
     ///
     /// The earlier 7-byte form dropped the trailing 2-byte haptic-mode field. On #428 the strap ACKed
     /// that shorter frame and logged "armed" but never buzzed (no STRAP_DRIVEN_ALARM_EXECUTED event).
-    /// @ujix's btsnoop capture of the official WHOOP app on a real 4.0 (PR #535) shows the official app
+    /// the btsnoop capture of the official WHOOP app on a real 4.0 (PR #535) shows the official app
     /// always sends 9 bytes — the two trailing zero bytes are the missing haptic-mode field. The byte
     /// layout is now pinned by SetAlarmPayloadTests against that capture.
     ///
@@ -280,7 +280,7 @@ public enum WhoopCommand: UInt8, CaseIterable {
          UInt8((epochSec >> 16) & 0xFF),
          UInt8((epochSec >> 24) & 0xFF),
          0x00, 0x00, // subseconds (always 0 — minute precision)
-         0x00, 0x00] // haptic-mode field (from @ujix's official-app wire capture, #535)
+         0x00, 0x00] // haptic-mode field (from the official-app wire capture, #535)
     }
 
     /// Max UTF-8 byte length for a strap advertising name. BLE caps the whole advertising payload at
@@ -326,18 +326,18 @@ public enum WhoopCommand: UInt8, CaseIterable {
 
 /// Candidate reboot frames for the WHOOP 4.0 reboot probe (Test Centre → Connection, WHOOP 4.0 only).
 ///
-/// A real WHOOP 4.0 silently ignores NOOP's production reboot frame (opcode 29 REBOOT_STRAP, empty
+/// A real WHOOP 4.0 silently ignores MOVA's production reboot frame (opcode 29 REBOOT_STRAP, empty
 /// body — #235: no reboot, no disconnect, no COMMAND_RESPONSE), and the correct 4.0 frame is unknown.
 /// These are the plausible NON-DESTRUCTIVE candidates — a restart / power-cycle only, never a
 /// data-wiping opcode — tried one at a time on real hardware so the strap log tells which one works:
 /// `reboot: link dropped …` = the strap acted; `reboot: no disconnect within 12s …` = ignored.
 ///
 /// The definitive fix is still an HCI capture of the official app rebooting a 4.0 (exactly how the
-/// alarm frame was pinned — @ujix's capture, #535). This probe is the interim way to find the frame
+/// alarm frame was pinned — the capture, #535). This probe is the interim way to find the frame
 /// when a 4.0 is in hand. The Kotlin twin is `RebootProbeVariant` (WhoopBleClient.kt); the `logTag`
 /// strings are byte-identical across platforms so a strap log reads the same either side.
 public enum RebootProbeVariant: String, CaseIterable, Sendable {
-    /// A — opcode 29 REBOOT_STRAP, empty body: NOOP's current production frame (ignored on 4.0).
+    /// A — opcode 29 REBOOT_STRAP, empty body: MOVA's current production frame (ignored on 4.0).
     case reboot29Empty
     /// B — opcode 32 POWER_CYCLE_STRAP, empty body: a harder restart, never tried.
     case powerCycle32Empty

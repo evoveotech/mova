@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
 import java.util.Locale
@@ -6,14 +6,14 @@ import kotlin.math.roundToInt
 
 // MARK: - Unit system preference
 //
-// NOOP stores EVERYTHING in SI (km, kg, cm, °C) — the importers normalise on the way in, so this is a
+// MOVA stores EVERYTHING in SI (km, kg, cm, °C) — the importers normalise on the way in, so this is a
 // purely cosmetic, display-only layer. There is no data migration and nothing in Room changes when the
 // user flips this. Body measurements and exercise distance each have their own Metric/Imperial choice,
 // with a SEPARATE temperature override, because regional conventions commonly mix pounds with kilometres
 // (or kg/cm with °F).
 // Default is Metric — most of the world, and it matches what we store.
 //
-// Persisted via NoopPrefs (SharedPreferences), the same mechanism every other Android preference uses.
+// Persisted via MovaPrefs (SharedPreferences), the same mechanism every other Android preference uses.
 // This mirrors the macOS Units.swift + @AppStorage side exactly.
 
 /** A Metric/Imperial display choice. Body measurements and exercise distance persist separate values. */
@@ -41,20 +41,20 @@ enum class TemperatureUnit(val raw: String) {
 }
 
 /**
- * How the Effort score is displayed (#268). NOOP stores Effort 0–100 (StrainScorer.maxStrain = 100);
+ * How the Effort score is displayed (#268). MOVA stores Effort 0–100 (StrainScorer.maxStrain = 100);
  * people coming from WHOOP often think in its 0–21 Day Strain axis, so this purely cosmetic toggle lets
- * the SAME stored value be shown on either scale. Default is NOOP's own 0–100 — the data never changes.
+ * the SAME stored value be shown on either scale. Default is MOVA's own 0–100 — the data never changes.
  * Mirrors the macOS [EffortScale].
  */
 enum class EffortScale(val raw: String) {
-    /** NOOP's native 0–100 axis (the stored value, one decimal). */
+    /** MOVA's native 0–100 axis (the stored value, one decimal). */
     HUNDRED("hundred"),
 
     /** WHOOP's 0–21 Day Strain axis — the stored 0–100 value rescaled down for display only. */
     WHOOP("whoop");
 
     companion object {
-        /** An unset/unknown value resolves to NOOP's native 0–100 axis. */
+        /** An unset/unknown value resolves to MOVA's native 0–100 axis. */
         fun fromRaw(raw: String?): EffortScale = entries.firstOrNull { it.raw == raw } ?: HUNDRED
     }
 }
@@ -79,20 +79,20 @@ enum class TrendChartStyle(val raw: String) {
 }
 
 /**
- * Which sleep window the nightly HRV is measured over (#141). NOOP historically averages RMSSD across the
+ * Which sleep window the nightly HRV is measured over (#141). MOVA historically averages RMSSD across the
  * WHOLE night (every stage); WHOOP/Polar/etc. sample the last slow-wave-sleep window, which reads lower.
  * This lets a user match that. It CHANGES the computed avgHrv (not display-only), so a switch re-scores +
  * re-baselines. Default is the historical whole-night value. Mirrors the macOS [HrvWindow].
  */
 enum class HrvWindow(val raw: String) {
-    /** RMSSD averaged over every 5-min window of the night (NOOP's long-standing value). */
+    /** RMSSD averaged over every 5-min window of the night (MOVA's long-standing value). */
     WHOLE_NIGHT("whole"),
 
     /**
      * RMSSD over DEEP (slow-wave) sleep windows only — the window WHOOP samples.
      *
      * "Comparable to WHOOP" describes the METHOD, not the accuracy of the resulting number: the deep
-     * windows come from NOOP's own stager, not the strap. `Tools/SleepPSG` scores that stager against
+     * windows come from MOVA's own stager, not the strap. `Tools/SleepPSG` scores that stager against
      * PSG truth over 31 subjects / 26 773 epochs and measures deep at 18.94 % predicted vs 13.76 %
      * truth — a +5.18 pp bias, roughly 38 % more deep epochs than exist, at four-class kappa 0.356.
      * An over-inclusive deep window pulls this value back toward the whole-night mean, which is the
@@ -118,7 +118,7 @@ enum class SleepChartStyle(val raw: String) {
     /** The long-standing per-stage-rows timeline (Awake/Light/Deep/REM each on their own track). */
     CLASSIC("classic"),
 
-    /** A single stepped hypnogram FILLED to the baseline, in NOOP's sleep colours. Needs the night's real
+    /** A single stepped hypnogram FILLED to the baseline, in MOVA's sleep colours. Needs the night's real
      *  timestamped segments, else falls back to CLASSIC. */
     FILLED("filled"),
 
@@ -135,7 +135,7 @@ enum class SleepChartStyle(val raw: String) {
     /** The stage-colour ramp this style draws with. */
     val stagePalette: SleepStagePalette
         get() = when (this) {
-            CLASSIC, FILLED -> SleepStagePalette.NOOP
+            CLASSIC, FILLED -> SleepStagePalette.MOVA
             GARMIN_FILLED -> SleepStagePalette.GARMIN
             RIBBON -> SleepStagePalette.OURA
         }
@@ -146,7 +146,7 @@ enum class SleepChartStyle(val raw: String) {
 }
 
 /** Which stage-colour ramp a sleep chart draws with. Twin of the Swift `SleepStagePalette`. */
-enum class SleepStagePalette { NOOP, OURA, GARMIN }
+enum class SleepStagePalette { MOVA, OURA, GARMIN }
 
 /**
  * Reads the display preferences and resolves backwards-compatible fallbacks. SharedPreferences isn't
@@ -155,12 +155,12 @@ enum class SleepStagePalette { NOOP, OURA, GARMIN }
 object UnitPrefs {
     /** Body measurement system (default Metric); retains the original combined preference key. */
     fun system(context: Context): UnitSystem =
-        UnitSystem.fromRaw(NoopPrefs.of(context).getString(NoopPrefs.KEY_UNIT_SYSTEM, null))
+        UnitSystem.fromRaw(MovaPrefs.of(context).getString(MovaPrefs.KEY_UNIT_SYSTEM, null))
 
     /** Exercise distance + pace. Unset/unknown follows the original combined preference. */
     fun distanceSystem(context: Context): UnitSystem = resolveDistance(
         system(context),
-        NoopPrefs.of(context).getString(NoopPrefs.KEY_DISTANCE_UNIT_SYSTEM, null),
+        MovaPrefs.of(context).getString(MovaPrefs.KEY_DISTANCE_UNIT_SYSTEM, null),
     )
 
     /** Pure resolver shared with tests and Apple: an explicit valid value wins, otherwise legacy wins. */
@@ -170,18 +170,18 @@ object UnitPrefs {
     /**
      * Which skin-temp number the cards LEAD with (#1846). Absolute by default — a temperature is what a
      * temperature reading should say — with DEVIATION for wearers who track the ±baseline move. Only a
-     * preference: [com.noop.analytics.SkinTempDisplay.leadReading] still falls back to the other number,
+     * preference: [com.mova.analytics.SkinTempDisplay.leadReading] still falls back to the other number,
      * so a night that measured only one is never blanked by this choice.
      */
-    fun skinTempPreferred(context: Context): com.noop.analytics.SkinTempDisplay.Kind =
-        com.noop.analytics.SkinTempDisplay.Kind.fromRaw(
-            NoopPrefs.of(context).getString(NoopPrefs.KEY_SKIN_TEMP_DISPLAY, null),
-        ) ?: com.noop.analytics.SkinTempDisplay.Kind.ABSOLUTE
+    fun skinTempPreferred(context: Context): com.mova.analytics.SkinTempDisplay.Kind =
+        com.mova.analytics.SkinTempDisplay.Kind.fromRaw(
+            MovaPrefs.of(context).getString(MovaPrefs.KEY_SKIN_TEMP_DISPLAY, null),
+        ) ?: com.mova.analytics.SkinTempDisplay.Kind.ABSOLUTE
 
     /** The resolved temperature unit, following body measurements by default. */
     fun temperature(context: Context): TemperatureUnit {
         val override = TemperatureUnit.fromRaw(
-            NoopPrefs.of(context).getString(NoopPrefs.KEY_TEMPERATURE_UNIT, null),
+            MovaPrefs.of(context).getString(MovaPrefs.KEY_TEMPERATURE_UNIT, null),
         )
         return override ?: system(context).temperatureMatching
     }
@@ -195,11 +195,11 @@ object UnitPrefs {
 
     /** The Effort display scale (default 0–100). Read once into Compose state like the other prefs. */
     fun effortScale(context: Context): EffortScale =
-        EffortScale.fromRaw(NoopPrefs.of(context).getString(KEY_EFFORT_SCALE, null))
+        EffortScale.fromRaw(MovaPrefs.of(context).getString(KEY_EFFORT_SCALE, null))
 
     /** Persist the Effort display scale. */
     fun setEffortScale(context: Context, scale: EffortScale) {
-        NoopPrefs.of(context).edit().putString(KEY_EFFORT_SCALE, scale.raw).apply()
+        MovaPrefs.of(context).edit().putString(KEY_EFFORT_SCALE, scale.raw).apply()
     }
 
     /** SharedPreferences key for the Trends chart style. Mirrors macOS @AppStorage("trend.chart.style"). */
@@ -207,11 +207,11 @@ object UnitPrefs {
 
     /** The Trends chart style (default line). Read once into Compose state like the other prefs. */
     fun trendChartStyle(context: Context): TrendChartStyle =
-        TrendChartStyle.fromRaw(NoopPrefs.of(context).getString(KEY_TREND_CHART_STYLE, null))
+        TrendChartStyle.fromRaw(MovaPrefs.of(context).getString(KEY_TREND_CHART_STYLE, null))
 
     /** Persist the Trends chart style. */
     fun setTrendChartStyle(context: Context, style: TrendChartStyle) {
-        NoopPrefs.of(context).edit().putString(KEY_TREND_CHART_STYLE, style.raw).apply()
+        MovaPrefs.of(context).edit().putString(KEY_TREND_CHART_STYLE, style.raw).apply()
     }
 
     /** SharedPreferences key for the nightly-HRV window (#141). Mirrors macOS @AppStorage("hrv.window"). */
@@ -219,11 +219,11 @@ object UnitPrefs {
 
     /** The nightly-HRV window (default whole-night). Threaded into the engine's avgHrv computation. */
     fun hrvWindow(context: Context): HrvWindow =
-        HrvWindow.fromRaw(NoopPrefs.of(context).getString(KEY_HRV_WINDOW, null))
+        HrvWindow.fromRaw(MovaPrefs.of(context).getString(KEY_HRV_WINDOW, null))
 
     /** Persist the nightly-HRV window. Changing it re-scores + re-baselines (the value itself moves). */
     fun setHrvWindow(context: Context, window: HrvWindow) {
-        NoopPrefs.of(context).edit().putString(KEY_HRV_WINDOW, window.raw).apply()
+        MovaPrefs.of(context).edit().putString(KEY_HRV_WINDOW, window.raw).apply()
     }
 
     /** SharedPreferences key for the Sleep tab's stage-chart style (#sleep-chart-style). */
@@ -231,11 +231,11 @@ object UnitPrefs {
 
     /** The Sleep stage-chart style (default CLASSIC per-stage rows). Display-only. */
     fun sleepChartStyle(context: Context): SleepChartStyle =
-        SleepChartStyle.fromRaw(NoopPrefs.of(context).getString(KEY_SLEEP_CHART_STYLE, null))
+        SleepChartStyle.fromRaw(MovaPrefs.of(context).getString(KEY_SLEEP_CHART_STYLE, null))
 
     /** Persist the Sleep stage-chart style. Display-only — no re-score. */
     fun setSleepChartStyle(context: Context, style: SleepChartStyle) {
-        NoopPrefs.of(context).edit().putString(KEY_SLEEP_CHART_STYLE, style.raw).apply()
+        MovaPrefs.of(context).edit().putString(KEY_SLEEP_CHART_STYLE, style.raw).apply()
     }
 }
 
@@ -384,7 +384,7 @@ object UnitFormatter {
     // MARK: Effort scale (stored 0–100 — #268)
 
     /**
-     * NOOP stores Effort 0–100 (StrainScorer.maxStrain = 100). WHOOP's Day Strain axis is 0–21, and the
+     * MOVA stores Effort 0–100 (StrainScorer.maxStrain = 100). WHOOP's Day Strain axis is 0–21, and the
      * import boundary rescales by 100/21 (WhoopCsvImporter / WhoopExportImporter.dayStrainToEffortScale),
      * so the exact inverse for a display-only 0–100 → 0–21 conversion is ×21/100. Kept byte-identical to
      * that factor and to the macOS `UnitFormatter.effortScaleFactor`.

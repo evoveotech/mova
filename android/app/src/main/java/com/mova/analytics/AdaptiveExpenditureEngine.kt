@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /**
  * One day's inputs for the retrospective expenditure estimate. Both fields are nullable because the two
@@ -19,7 +19,7 @@ enum class AdaptiveExpenditureConfidence { BUILDING, MODERATE, HIGH }
  * A retrospective estimate of average daily energy expenditure, with an interval.
  *
  * Never a single number: the error is dominated by things this engine cannot see (hydration swings, an
- * under-logged weekend), so a bare figure would be the fabrication the rest of NOOP refuses to make.
+ * under-logged weekend), so a bare figure would be the fabrication the rest of MOVA refuses to make.
  */
 data class AdaptiveExpenditureEstimate(
     val estimatedDailyKcal: Double,

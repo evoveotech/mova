@@ -1,10 +1,10 @@
-package com.noop.ble
+package com.mova.ble
 
 /**
  * Which "last sync" timestamp belongs to a strap, given what is known about it.
  *
  * The same bug [resolveFirmware] fixed for firmware, in the field again and reported three times before
- * it was believed. `noop.lastSyncAtSec` is ONE global key, stamped on any strap's HISTORY_COMPLETE and
+ * it was believed. `mova.lastSyncAtSec` is ONE global key, stamped on any strap's HISTORY_COMPLETE and
  * read back for whichever strap is active. On a single-strap install those are the same strap, which is
  * why it went unnoticed. With two paired it reports the OTHER strap's sync: a capture showing
  * "Last sync: 4d ago" beside `Days: whoop-MGB…=0` and a 4.0 last seen 3 days earlier — the 5/MG had never
@@ -49,7 +49,7 @@ internal fun resolveLastSync(
  * device.
  */
 internal fun lastSyncPrefKey(peripheralId: String?): String? =
-    peripheralId?.trim()?.takeIf { it.isNotEmpty() }?.let { "noop.lastSyncAt.${it.lowercase()}" }
+    peripheralId?.trim()?.takeIf { it.isNotEmpty() }?.let { "mova.lastSyncAt.${it.lowercase()}" }
 
 /**
  * The per-device preference key for the #57 write-health stamps ("rows last landed", "offload stalled").

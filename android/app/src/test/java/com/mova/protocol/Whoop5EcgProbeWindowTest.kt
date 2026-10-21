@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -11,7 +11,7 @@ import org.junit.Test
  *
  * Both defects they pin were invisible to every existing test, because the probe's own report looked
  * correct: the packet count was honest, the verdict wording was honest, and the run simply never reached
- * the frame that carries the answer. @meta1971's field timing (terminal frame at 38 to 39 s across five
+ * the frame that carries the answer. the field timing (terminal frame at 38 to 39 s across five
  * MG sessions, variability unset for 2 to 9 s after it) is the evidence behind the numbers.
  *
  * Twin of Swift `Whoop5EcgProbeWindowTests`, pinning the same cases.

@@ -5,7 +5,7 @@ import Foundation
 // The 5/MG ships a 1244-byte buffer during the connect-time offload burst that carries a full second
 // of raw inertial data: 100 accelerometer samples + 100 gyroscope samples, stored COLUMNAR (all ax,
 // then all ay, then all az; likewise the gyro), i16 little-endian. This is the SAME shape the WHOOP
-// app captures (documented in Asherlc/dofek `docs/whoop-ble-protocol.md` as the type-0x2B raw packet)
+// app captures (documented in public protocol research `docs/whoop-ble-protocol.md` as the type-0x2B raw packet)
 // and the same columnar convention as the 4.0's 1917 REALTIME_RAW_DATA variant.
 //
 // Hardware validation on a WHOOP 5/MG established that live raw IMU requires START_RAW_DATA (81)

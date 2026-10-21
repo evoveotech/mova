@@ -1,6 +1,6 @@
-package com.noop.ble
+package com.mova.ble
 
-import com.noop.testcentre.TestDomain
+import com.mova.testcentre.TestDomain
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

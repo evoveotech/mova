@@ -1,6 +1,6 @@
-package com.noop.location
+package com.mova.location
 
-import com.noop.analytics.RouteMath.LatLng
+import com.mova.analytics.RouteMath.LatLng
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

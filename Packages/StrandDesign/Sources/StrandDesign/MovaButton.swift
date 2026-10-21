@@ -1,14 +1,14 @@
 import SwiftUI
 
-// MARK: - NoopButton — the unified button system (Design Reset, 2026-06-22)
+// MARK: - MovaButton — the unified button system (Design Reset, 2026-06-22)
 //
 // One button, four kinds, no glow. Beauty comes from a crisp filled accent, honest
 // surface fills, restrained spacing and a subtle press — never neon, bloom or a halo.
-// Every colour is a token from `StrandPalette`; every dimension reads off `NoopMetrics`.
+// Every colour is a token from `StrandPalette`; every dimension reads off `MovaMetrics`.
 //
 // Two front doors:
-//   • `NoopButton("Save", kind: .primary) { … }`     — the convenience view.
-//   • `Button("Save") { … }.buttonStyle(NoopButtonStyle(.primary))`  — adopt on an
+//   • `MovaButton("Save", kind: .primary) { … }`     — the convenience view.
+//   • `Button("Save") { … }.buttonStyle(MovaButtonStyle(.primary))`  — adopt on an
 //     existing Button (e.g. a Menu/role button) without rewriting it.
 //
 // Labels are sentence-case (never ALL CAPS), single line, optical-centred with the
@@ -16,7 +16,7 @@ import SwiftUI
 // press scale drops; only the dim remains).
 
 /// The four button roles. Colour + emphasis differ; geometry is identical across all four.
-public enum NoopButtonKind: Sendable {
+public enum MovaButtonKind: Sendable {
     /// Filled accent (blue), white label — the one primary action on a screen.
     case primary
     /// Raised-surface fill, primary-text label, hairline edge — secondary actions.
@@ -31,9 +31,9 @@ public enum NoopButtonKind: Sendable {
 
 /// Fixed geometry shared by the convenience view and the ButtonStyle so the two paths
 /// are pixel-identical. The single source of truth for button shape.
-public enum NoopButtonMetrics {
+public enum MovaButtonMetrics {
     /// Standard control height (48) — also the source for the min hit target floor.
-    public static let height: CGFloat = NoopMetrics.controlHeight
+    public static let height: CGFloat = MovaMetrics.controlHeight
     /// Corner radius (14) — softer than a card, not a pill.
     public static let cornerRadius: CGFloat = 14
     /// Horizontal label inset.
@@ -52,15 +52,15 @@ public enum NoopButtonMetrics {
     public static let disabledOpacity: Double = 0.4
 }
 
-/// Resolves a `NoopButtonKind` to its concrete fill / label / border tokens. Internal
+/// Resolves a `MovaButtonKind` to its concrete fill / label / border tokens. Internal
 /// so the fill model stays in one place; both the style and the view read from here.
-struct NoopButtonAppearance {
+struct MovaButtonAppearance {
     let fill: Color?          // nil = no fill (tertiary)
     let label: Color
     let border: Color?        // nil = no hairline edge
     let usesPanelSurface: Bool
 
-    init(_ kind: NoopButtonKind) {
+    init(_ kind: MovaButtonKind) {
         switch kind {
         case .primary:
             fill = StrandPalette.accent
@@ -90,14 +90,14 @@ struct NoopButtonAppearance {
 
 /// The flat, glow-free button background: a filled (or unfilled) rounded rect with an
 /// optional hairline edge. No shadow, no blur halo, no additive bloom — restraint only.
-private struct NoopButtonBackground: View {
-    let appearance: NoopButtonAppearance
+private struct MovaButtonBackground: View {
+    let appearance: MovaButtonAppearance
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: NoopButtonMetrics.cornerRadius, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: MovaButtonMetrics.cornerRadius, style: .continuous)
         ZStack {
             if appearance.usesPanelSurface {
-                NoopPanelSurface(cornerRadius: NoopButtonMetrics.cornerRadius)
+                MovaPanelSurface(cornerRadius: MovaButtonMetrics.cornerRadius)
             }
             if let fill = appearance.fill {
                 shape.fill(fill)
@@ -111,69 +111,69 @@ private struct NoopButtonBackground: View {
 
 // MARK: - ButtonStyle (adopt on any existing Button)
 
-/// Apply the NOOP button look to ANY `Button` — e.g. a role/`Menu` button you can't
-/// replace with `NoopButton`. Honours Reduce Motion: the press scale drops to a dim-only
-/// state. Pixel-identical to `NoopButton` since both share `NoopButtonMetrics`/appearance.
-public struct NoopButtonStyle: ButtonStyle {
-    private let kind: NoopButtonKind
+/// Apply the MOVA button look to ANY `Button` — e.g. a role/`Menu` button you can't
+/// replace with `MovaButton`. Honours Reduce Motion: the press scale drops to a dim-only
+/// state. Pixel-identical to `MovaButton` since both share `MovaButtonMetrics`/appearance.
+public struct MovaButtonStyle: ButtonStyle {
+    private let kind: MovaButtonKind
     private let fullWidth: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isEnabled) private var isEnabled
 
-    public init(_ kind: NoopButtonKind = .primary, fullWidth: Bool = false) {
+    public init(_ kind: MovaButtonKind = .primary, fullWidth: Bool = false) {
         self.kind = kind
         self.fullWidth = fullWidth
     }
 
     public func makeBody(configuration: Configuration) -> some View {
-        let appearance = NoopButtonAppearance(kind)
+        let appearance = MovaButtonAppearance(kind)
         let pressed = configuration.isPressed
         // Reduce Motion: no scale, dim only. Otherwise subtle scale + dim.
-        let scale: CGFloat = (pressed && !reduceMotion) ? NoopButtonMetrics.pressedScale : 1
-        let opacity: Double = pressed ? NoopButtonMetrics.pressedOpacity : 1
+        let scale: CGFloat = (pressed && !reduceMotion) ? MovaButtonMetrics.pressedScale : 1
+        let opacity: Double = pressed ? MovaButtonMetrics.pressedOpacity : 1
 
         configuration.label
             .labelStyle(.titleAndIcon)
             .font(StrandFont.headline.weight(.semibold))
-            .tracking(NoopButtonMetrics.tracking)
+            .tracking(MovaButtonMetrics.tracking)
             .lineLimit(1)
             .minimumScaleFactor(0.9)
             .foregroundStyle(appearance.label)
             .frame(maxWidth: fullWidth ? .infinity : nil)
-            .padding(.horizontal, NoopButtonMetrics.hPadding)
-            .frame(height: NoopButtonMetrics.height)
-            .frame(minHeight: NoopButtonMetrics.minHitTarget)
+            .padding(.horizontal, MovaButtonMetrics.hPadding)
+            .frame(height: MovaButtonMetrics.height)
+            .frame(minHeight: MovaButtonMetrics.minHitTarget)
             .contentShape(Rectangle())
-            .background(NoopButtonBackground(appearance: appearance))
-            .clipShape(RoundedRectangle(cornerRadius: NoopButtonMetrics.cornerRadius, style: .continuous))
-            .opacity(isEnabled ? opacity : NoopButtonMetrics.disabledOpacity)
+            .background(MovaButtonBackground(appearance: appearance))
+            .clipShape(RoundedRectangle(cornerRadius: MovaButtonMetrics.cornerRadius, style: .continuous))
+            .opacity(isEnabled ? opacity : MovaButtonMetrics.disabledOpacity)
             .scaleEffect(scale)
             .animation(reduceMotion ? nil : StrandMotion.interactive, value: pressed)
     }
 }
 
-// MARK: - NoopButton (the convenience view)
+// MARK: - MovaButton (the convenience view)
 
 /// The unified button. A title (sentence-case `LocalizedStringKey`), an optional leading
-/// SF Symbol, a `NoopButtonKind`, an optional `fullWidth`, and an action. Crisp, flat,
+/// SF Symbol, a `MovaButtonKind`, an optional `fullWidth`, and an action. Crisp, flat,
 /// glow-free; subtle press; 44pt hit floor; Reduce-Motion aware.
 ///
 /// ```swift
-/// NoopButton("Save changes", systemImage: "checkmark", kind: .primary, fullWidth: true) {
+/// MovaButton("Save changes", systemImage: "checkmark", kind: .primary, fullWidth: true) {
 ///     save()
 /// }
 /// ```
-public struct NoopButton: View {
+public struct MovaButton: View {
     private let title: LocalizedStringKey
     private let systemImage: String?
-    private let kind: NoopButtonKind
+    private let kind: MovaButtonKind
     private let fullWidth: Bool
     private let action: () -> Void
 
     public init(
         _ title: LocalizedStringKey,
         systemImage: String? = nil,
-        kind: NoopButtonKind = .primary,
+        kind: MovaButtonKind = .primary,
         fullWidth: Bool = false,
         action: @escaping () -> Void
     ) {
@@ -189,7 +189,7 @@ public struct NoopButton: View {
             // The ButtonStyle owns the chrome (fill / colour / press / padding). The label here is
             // just the icon + word as one centred unit at the exact 8pt token spacing. When there's
             // no icon the HStack holds a single Text, so the word sits dead-centre with no phantom gap.
-            HStack(spacing: NoopButtonMetrics.iconSpacing) {
+            HStack(spacing: MovaButtonMetrics.iconSpacing) {
                 if let systemImage {
                     Image(systemName: systemImage)
                         .imageScale(.medium)  // optically centres to the cap height of the label
@@ -197,33 +197,33 @@ public struct NoopButton: View {
                 Text(title)
             }
         }
-        .buttonStyle(NoopButtonStyle(kind, fullWidth: fullWidth))
+        .buttonStyle(MovaButtonStyle(kind, fullWidth: fullWidth))
     }
 }
 
 #if DEBUG
-#Preview("NoopButton") {
+#Preview("MovaButton") {
     ScrollView {
-        VStack(spacing: NoopMetrics.rowSpacing) {
-            NoopButton("Primary action", systemImage: "checkmark", kind: .primary) {}
-            NoopButton("Secondary action", systemImage: "square.and.arrow.up", kind: .secondary) {}
-            NoopButton("Tertiary action", kind: .tertiary) {}
-            NoopButton("Delete recording", systemImage: "trash", kind: .destructive) {}
+        VStack(spacing: MovaMetrics.rowSpacing) {
+            MovaButton("Primary action", systemImage: "checkmark", kind: .primary) {}
+            MovaButton("Secondary action", systemImage: "square.and.arrow.up", kind: .secondary) {}
+            MovaButton("Tertiary action", kind: .tertiary) {}
+            MovaButton("Delete recording", systemImage: "trash", kind: .destructive) {}
 
             Divider().overlay(StrandPalette.hairline)
 
-            NoopButton("Full-width primary", systemImage: "bolt.fill", kind: .primary, fullWidth: true) {}
-            NoopButton("Full-width secondary", kind: .secondary, fullWidth: true) {}
+            MovaButton("Full-width primary", systemImage: "bolt.fill", kind: .primary, fullWidth: true) {}
+            MovaButton("Full-width secondary", kind: .secondary, fullWidth: true) {}
 
             // Adopting the style on a vanilla Button.
-            Button("Adopted via NoopButtonStyle") {}
-                .buttonStyle(NoopButtonStyle(.secondary, fullWidth: true))
+            Button("Adopted via MovaButtonStyle") {}
+                .buttonStyle(MovaButtonStyle(.secondary, fullWidth: true))
 
-            NoopButton("Disabled", kind: .primary) {}
+            MovaButton("Disabled", kind: .primary) {}
                 .disabled(true)
         }
         .screenPadding()
-        .padding(.vertical, NoopMetrics.space6)
+        .padding(.vertical, MovaMetrics.space6)
     }
     .frame(width: 380, height: 560)
     .background(StrandPalette.surfaceBase)

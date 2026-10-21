@@ -1,4 +1,4 @@
-package com.noop.server.auth.dto;
+package com.mova.server.auth.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

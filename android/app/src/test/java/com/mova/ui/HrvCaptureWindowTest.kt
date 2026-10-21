@@ -1,7 +1,7 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.HrvAnalyzer
-import com.noop.ble.LiveState
+import com.mova.analytics.HrvAnalyzer
+import com.mova.ble.LiveState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch

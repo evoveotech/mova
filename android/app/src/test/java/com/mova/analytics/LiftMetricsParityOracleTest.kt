@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.LiftMuscle
+import com.mova.data.LiftMuscle
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Test

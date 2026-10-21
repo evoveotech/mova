@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -56,14 +56,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.noop.analytics.LabBookProjection
-import com.noop.analytics.LabMarkerCategory
-import com.noop.analytics.MarkerCatalog
-import com.noop.analytics.WindowedPair
-import com.noop.data.ImportSummary
-import com.noop.data.LabMarkerRow
-import com.noop.data.WhoopDao
-import com.noop.ingest.LabMarkerCsvImport
+import com.mova.analytics.LabBookProjection
+import com.mova.analytics.LabMarkerCategory
+import com.mova.analytics.MarkerCatalog
+import com.mova.analytics.WindowedPair
+import com.mova.data.ImportSummary
+import com.mova.data.LabMarkerRow
+import com.mova.data.WhoopDao
+import com.mova.ingest.LabMarkerCsvImport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -78,7 +78,7 @@ import kotlin.math.sqrt
 //
 // "Your own logbook." A private place to KEEP the numbers you already get from your
 // doctor or pharmacy — bloods, BP, body measurements — and SEE them next to your
-// wearable signals, entirely on this phone. NOOP never tests you, never reads a result,
+// wearable signals, entirely on this phone. MOVA never tests you, never reads a result,
 // and never tells you what a number means medically.
 // (Spec: docs/superpowers/specs/2026-06-19-v5-health-records-design.md.)
 //
@@ -167,7 +167,7 @@ fun LabBookScreen(vm: AppViewModel) {
     ) {
         // Header card: count + scope + add action.
         item {
-        NoopCard(padding = 18.dp, tint = Palette.metricCyan) {
+        MovaCard(padding = 18.dp, tint = Palette.metricCyan) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(
@@ -180,10 +180,10 @@ fun LabBookScreen(vm: AppViewModel) {
                         Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, tint = Palette.metricCyan, modifier = Modifier.size(16.dp))
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(countLine(markers), style = NoopType.headline, color = Palette.textPrimary)
+                        Text(countLine(markers), style = MovaType.headline, color = Palette.textPrimary)
                         Text(
                             uiString(R.string.l10n_lab_book_screen_all_stays_on_this_phone_nothing_9a966c1c),
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                     }
@@ -200,7 +200,7 @@ fun LabBookScreen(vm: AppViewModel) {
                 }
                 Text(
                     uiString(R.string.l10n_lab_book_screen_it_s_a_notebook_not_a_45835e98),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
                 PrimaryActionButton("Add a reading", Icons.Filled.Add) { showEditor = true }
@@ -212,7 +212,7 @@ fun LabBookScreen(vm: AppViewModel) {
         // value, unit) rows with tolerant headers, catalog + custom marker mapping, and
         // skip-and-count on anything unreadable. Twin of LabBookView's importCard.
         item {
-        NoopCard(padding = 18.dp, tint = Palette.metricAmber) {
+        MovaCard(padding = 18.dp, tint = Palette.metricAmber) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(
@@ -224,14 +224,14 @@ fun LabBookScreen(vm: AppViewModel) {
                     ) {
                         Icon(Icons.Filled.FileUpload, contentDescription = null, tint = Palette.metricAmber, modifier = Modifier.size(16.dp))
                     }
-                    Text(uiString(R.string.l10n_lab_book_screen_import_readings_7ad0d28f), style = NoopType.headline, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+                    Text(uiString(R.string.l10n_lab_book_screen_import_readings_7ad0d28f), style = MovaType.headline, color = Palette.textPrimary, modifier = Modifier.weight(1f))
                 }
                 Text(
                     uiString(R.string.l10n_lab_book_screen_bring_in_a_markers_csv_date_1090bec2) +
                         " fold onto your existing markers; anything else comes in as a custom marker. " +
                         "Rows that can't be read are skipped and counted, never guessed. Everything " +
                         "you import stays on this phone.",
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
                 PrimaryActionButton(
@@ -242,7 +242,7 @@ fun LabBookScreen(vm: AppViewModel) {
                 csvSummary?.let { s ->
                     Text(
                         s,
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = if (csvFailed) Palette.statusWarning else Palette.statusPositive,
                     )
                 }
@@ -253,17 +253,17 @@ fun LabBookScreen(vm: AppViewModel) {
         item {
         when {
             !loaded -> {
-                Text(uiString(R.string.l10n_lab_book_screen_reading_your_logbook_e31992b0), style = NoopType.subhead, color = Palette.textTertiary)
+                Text(uiString(R.string.l10n_lab_book_screen_reading_your_logbook_e31992b0), style = MovaType.subhead, color = Palette.textTertiary)
             }
             markers.isEmpty() -> {
-                NoopCard {
+                MovaCard {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(uiString(R.string.l10n_lab_book_screen_keep_your_own_numbers_here_1ca6c8ed), style = NoopType.headline, color = Palette.textPrimary)
+                        Text(uiString(R.string.l10n_lab_book_screen_keep_your_own_numbers_here_1ca6c8ed), style = MovaType.headline, color = Palette.textPrimary)
                         Text(
                             uiString(R.string.l10n_lab_book_screen_type_in_a_blood_pressure_reading_c276d418) +
                                 " It stays on this phone, and over time you'll see how it lines up with your sleep, " +
                                 "heart rate and recovery.",
-                            style = NoopType.subhead,
+                            style = MovaType.subhead,
                             color = Palette.textSecondary,
                         )
                     }
@@ -292,12 +292,12 @@ fun LabBookScreen(vm: AppViewModel) {
                     " you enter. It doesn't test, read, diagnose, or advise. Your records never leave this phone; " +
                     "there's no account or cloud, so it isn't \"HIPAA-covered.\" Always rely on your doctor or " +
                     "pharmacist to interpret results.",
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
             Text(
                 uiString(R.string.l10n_lab_book_screen_read_the_full_note_3fd0e4d1),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.accent,
                 modifier = Modifier
                     .clickable { showDisclaimer = true }
@@ -347,16 +347,16 @@ fun LabBookScreen(vm: AppViewModel) {
 private fun MarkerRow(key: String, readings: List<LabMarkerRow>, onClick: () -> Unit) {
     val numeric = readings.mapNotNull { it.value }
     val latest = readings.lastOrNull()
-    NoopCard(modifier = Modifier.clickable(onClick = onClick)) {
+    MovaCard(modifier = Modifier.clickable(onClick = onClick)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(displayName(key), style = NoopType.headline, color = Palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(lastTakenCaption(latest), style = NoopType.footnote, color = Palette.textTertiary)
+                Text(displayName(key), style = MovaType.headline, color = Palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(lastTakenCaption(latest), style = MovaType.footnote, color = Palette.textTertiary)
             }
             if (numeric.size > 1) {
                 MiniSpark(values = numeric, color = Palette.metricCyan, modifier = Modifier.width(64.dp).height(28.dp))
             }
-            Text(latestLabel(latest, key), style = NoopType.number(18f), color = Palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(latestLabel(latest, key), style = MovaType.number(18f), color = Palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Palette.textTertiary, modifier = Modifier.size(16.dp))
         }
     }
@@ -403,28 +403,28 @@ private fun MarkerDetailSheet(
         computing = false
     }
 
-    NoopBottomSheet(onDismiss = onDismiss) {
+    MovaBottomSheet(onDismiss = onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.sectionGap)) {
-            Text(name, style = NoopType.title2, color = Palette.textPrimary)
+            Text(name, style = MovaType.title2, color = Palette.textPrimary)
             Text(
                 uiPlural(R.plurals.lab_book_readings_count, readings.size, readings.size),
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
 
             // Trend (descriptive arithmetic, never interpretation).
             SectionHeader("Trend", overline = "your readings over time")
-            NoopCard(tint = Palette.metricCyan) {
+            MovaCard(tint = Palette.metricCyan) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     val nums = numeric.mapNotNull { it.value }
                     if (nums.size > 1) {
                         MiniSpark(values = nums, color = Palette.metricCyan, modifier = Modifier.fillMaxWidth().height(64.dp))
                     }
-                    Text(trendSentence(markerKey, numeric, unit), style = NoopType.subhead, color = Palette.textSecondary)
+                    Text(trendSentence(markerKey, numeric, unit), style = MovaType.subhead, color = Palette.textSecondary)
                     latestReferenceText(readings)?.let { ref ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             SourceBadge("from your report", tint = Palette.textTertiary)
-                            Text(ref, style = NoopType.footnote, color = Palette.textSecondary)
+                            Text(ref, style = MovaType.footnote, color = Palette.textSecondary)
                         }
                     }
                 }
@@ -433,7 +433,7 @@ private fun MarkerDetailSheet(
             // Compare with a signal (reuses the Pearson idiom + restrained copy).
             if (numeric.isNotEmpty()) {
                 SectionHeader("Compare with a signal", overline = "side by side · ${window.phrase} before each reading")
-                NoopCard {
+                MovaCard {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             SignalPicker(selected = signal) { signal = it }
@@ -459,7 +459,7 @@ private fun MarkerDetailSheet(
 
             // History table.
             SectionHeader("History", overline = "every reading you've entered")
-            NoopCard {
+            MovaCard {
                 Column {
                     val reversed = readings.reversed()
                     reversed.forEachIndexed { idx, row ->
@@ -473,7 +473,7 @@ private fun MarkerDetailSheet(
 
             Text(
                 uiString(R.string.l10n_lab_book_screen_these_are_your_own_numbers_shown_7667508d),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
         }
@@ -493,20 +493,20 @@ private fun CorrelationResult(
     when {
         signal == null -> Text(
             uiString(R.string.l10n_lab_book_screen_pick_a_wearable_signal_resting_hr_8d8b01a2) +
-                " marker. NOOP averages the signal over the ${window.phrase} before each reading.",
-            style = NoopType.subhead,
+                " marker. MOVA averages the signal over the ${window.phrase} before each reading.",
+            style = MovaType.subhead,
             color = Palette.textTertiary,
         )
-        computing -> Text(uiString(R.string.l10n_lab_book_screen_lining_them_up_c59ee297), style = NoopType.subhead, color = Palette.textTertiary)
+        computing -> Text(uiString(R.string.l10n_lab_book_screen_lining_them_up_c59ee297), style = MovaType.subhead, color = Palette.textTertiary)
         n < LAB_FLOOR -> Text(
             if (n == 0) {
                 "No overlap yet between this marker and ${signal.title.lowercase()}. Log a few more readings " +
                     "(and keep wearing your strap)."
             } else {
                 "$n reading${if (n == 1) "" else "s"} line up so far, not enough to read a trend yet " +
-                    "(NOOP waits for $LAB_FLOOR)."
+                    "(MOVA waits for $LAB_FLOOR)."
             },
-            style = NoopType.subhead,
+            style = MovaType.subhead,
             color = Palette.textTertiary,
         )
         correlation != null -> {
@@ -514,23 +514,23 @@ private fun CorrelationResult(
             val tint = correlationColor(r)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(uiString(R.string.l10n_lab_book_screen_markername_signal_title_e9c07909, markerName, signal.title), style = NoopType.headline, color = Palette.textPrimary, modifier = Modifier.weight(1f), maxLines = 2)
+                    Text(uiString(R.string.l10n_lab_book_screen_markername_signal_title_e9c07909, markerName, signal.title), style = MovaType.headline, color = Palette.textPrimary, modifier = Modifier.weight(1f), maxLines = 2)
                     TrendChip(text = signedR(r), color = tint)
                     Spacer(Modifier.width(8.dp))
-                    Text(uiString(R.string.l10n_lab_book_screen_r_signedr_r_fb21be90, signedR(r)), style = NoopType.number(18f), color = tint)
+                    Text(uiString(R.string.l10n_lab_book_screen_r_signedr_r_fb21be90, signedR(r)), style = MovaType.number(18f), color = tint)
                 }
-                Text(insightSentence(markerName, signal.title, r), style = NoopType.subhead, color = Palette.textSecondary)
+                Text(insightSentence(markerName, signal.title, r), style = MovaType.subhead, color = Palette.textSecondary)
                 Text(
                     uiString(R.string.l10n_lab_book_screen_n_readings_used_strengthword_r_directionword_298baf9e, n, strengthWord(r), directionWord(r)) +
                         "sitting side by side. It's not a medical finding, and it shows association, not cause.",
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
         }
         else -> Text(
             uiString(R.string.l10n_lab_book_screen_n_readings_line_up_but_there_27bfb506, n),
-            style = NoopType.subhead,
+            style = MovaType.subhead,
             color = Palette.textTertiary,
         )
     }
@@ -548,7 +548,7 @@ private fun SignalPicker(selected: LabSignal?, onSelect: (LabSignal?) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Icon(Icons.Filled.Add, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(16.dp))
-            Text(selected?.title ?: "Choose a signal", style = NoopType.subhead, color = Palette.accent)
+            Text(selected?.title ?: "Choose a signal", style = MovaType.subhead, color = Palette.accent)
         }
         androidx.compose.material3.DropdownMenu(
             expanded = expanded,
@@ -556,13 +556,13 @@ private fun SignalPicker(selected: LabSignal?, onSelect: (LabSignal?) -> Unit) {
         ) {
             LAB_SIGNALS.forEach { s ->
                 androidx.compose.material3.DropdownMenuItem(
-                    text = { Text(s.title, style = NoopType.body, color = Palette.textPrimary) },
+                    text = { Text(s.title, style = MovaType.body, color = Palette.textPrimary) },
                     onClick = { onSelect(s); expanded = false },
                 )
             }
             if (selected != null) {
                 androidx.compose.material3.DropdownMenuItem(
-                    text = { Text(uiString(R.string.l10n_lab_book_screen_clear_719ea396), style = NoopType.body, color = Palette.textSecondary) },
+                    text = { Text(uiString(R.string.l10n_lab_book_screen_clear_719ea396), style = MovaType.body, color = Palette.textSecondary) },
                     onClick = { onSelect(null); expanded = false },
                 )
             }
@@ -578,10 +578,10 @@ private fun HistoryRow(markerKey: String, row: LabMarkerRow, onDelete: (String) 
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(valueLabel(markerKey, row), style = NoopType.number(16f), color = Palette.textPrimary)
-            Text(labDayFromKey(row.day), style = NoopType.footnote, color = Palette.textTertiary)
+            Text(valueLabel(markerKey, row), style = MovaType.number(16f), color = Palette.textPrimary)
+            Text(labDayFromKey(row.day), style = MovaType.footnote, color = Palette.textTertiary)
             row.note?.takeIf { it.isNotEmpty() }?.let {
-                Text(it, style = NoopType.footnote, color = Palette.textSecondary)
+                Text(it, style = MovaType.footnote, color = Palette.textSecondary)
             }
         }
         Box(
@@ -601,14 +601,14 @@ private fun HistoryRow(markerKey: String, row: LabMarkerRow, onDelete: (String) 
 
 @Composable
 private fun LabBookDisclaimerSheet(onDismiss: () -> Unit) {
-    NoopBottomSheet(onDismiss = onDismiss) {
+    MovaBottomSheet(onDismiss = onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(uiString(R.string.l10n_lab_book_screen_about_lab_book_37bf2691), style = NoopType.title2, color = Palette.textPrimary)
-            Text(uiString(R.string.l10n_lab_book_screen_a_private_notebook_not_a_medical_f63242cb), style = NoopType.subhead, color = Palette.textSecondary)
-            DisclaimerBullet("NOOP stores and lines up the numbers you enter yourself. It does not test you, read your results, give medical advice, or diagnose anything.")
+            Text(uiString(R.string.l10n_lab_book_screen_about_lab_book_37bf2691), style = MovaType.title2, color = Palette.textPrimary)
+            Text(uiString(R.string.l10n_lab_book_screen_a_private_notebook_not_a_medical_f63242cb), style = MovaType.subhead, color = Palette.textSecondary)
+            DisclaimerBullet("MOVA stores and lines up the numbers you enter yourself. It does not test you, read your results, give medical advice, or diagnose anything.")
             DisclaimerBullet("Anything you see here (including any side-by-side trend) is your own information shown back to you. It's an association, never a cause, and never a medical finding.")
-            DisclaimerBullet("NOOP never decides whether a value is \"normal,\" \"high,\" or \"low.\" Any reference range shown is exactly what you typed from your own report.")
-            DisclaimerBullet("Your records never leave this phone. There's no account, no cloud, no NOOP server. Because NOOP is an independent app you run yourself (not a healthcare provider), it isn't \"HIPAA-covered,\" and that protection doesn't apply here; the safety comes from the data being local-only and yours.")
+            DisclaimerBullet("MOVA never decides whether a value is \"normal,\" \"high,\" or \"low.\" Any reference range shown is exactly what you typed from your own report.")
+            DisclaimerBullet("Your records never leave this phone. There's no account, no cloud, no MOVA server. Because MOVA is an independent app you run yourself (not a healthcare provider), it isn't \"HIPAA-covered,\" and that protection doesn't apply here; the safety comes from the data being local-only and yours.")
             DisclaimerBullet("Always rely on your doctor, pharmacist, or a qualified professional to interpret results and make decisions. If a number worries you, talk to them, not to an app.")
             PrimaryActionButton("Got it", Icons.Filled.Check, onClick = onDismiss)
         }
@@ -625,7 +625,7 @@ private fun DisclaimerBullet(text: String) {
                 .clip(RoundedCornerShape(50))
                 .background(Palette.metricCyan),
         )
-        Text(text, style = NoopType.subhead, color = Palette.textSecondary)
+        Text(text, style = MovaType.subhead, color = Palette.textSecondary)
     }
 }
 
@@ -804,7 +804,7 @@ internal fun labDay(deltaDays: Int): String {
  *  marker editor and the disclaimer. Mirrors the WorkoutDetailSheet idiom. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun NoopBottomSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+internal fun MovaBottomSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -823,7 +823,7 @@ internal fun NoopBottomSheet(onDismiss: () -> Unit, content: @Composable () -> U
     }
 }
 
-/** The accent primary CTA, matching the .noopPrimary button style on Apple. */
+/** The accent primary CTA, matching the .movaPrimary button style on Apple. */
 @Composable
 internal fun PrimaryActionButton(
     label: String,
@@ -838,7 +838,7 @@ internal fun PrimaryActionButton(
             .fillMaxWidth()
             .height(46.dp)
             // A crisp, subtle NEUTRAL elevation (soft dark lift, no bloom) — matching the iOS
-            // .noopPrimary refresh, which trades any cast-glow for a clean neutral shadow.
+            // .movaPrimary refresh, which trades any cast-glow for a clean neutral shadow.
             .let { if (enabled) it.shadow(elevation = 4.dp, shape = shape, clip = false) else it }
             .clip(shape)
             .background(container)
@@ -850,7 +850,7 @@ internal fun PrimaryActionButton(
     ) {
         Icon(icon, contentDescription = null, tint = Palette.surfaceBase, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
-        Text(label, style = NoopType.body, color = Palette.surfaceBase)
+        Text(label, style = MovaType.body, color = Palette.surfaceBase)
     }
 }
 

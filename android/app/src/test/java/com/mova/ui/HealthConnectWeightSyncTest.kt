@@ -1,8 +1,8 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.SharedPreferences
-import com.noop.analytics.WeightReading
-import com.noop.data.AppleDaily
+import com.mova.analytics.WeightReading
+import com.mova.data.AppleDaily
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

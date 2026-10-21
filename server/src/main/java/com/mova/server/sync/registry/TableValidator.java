@@ -1,6 +1,6 @@
-package com.noop.server.sync.registry;
+package com.mova.server.sync.registry;
 
-import com.noop.server.sync.registry.TableRegistry.TableDescriptor;
+import com.mova.server.sync.registry.TableRegistry.TableDescriptor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;

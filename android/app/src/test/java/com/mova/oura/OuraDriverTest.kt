@@ -1,4 +1,4 @@
-package com.noop.oura
+package com.mova.oura
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -627,7 +627,7 @@ class OuraDriverTest {
         )
     }
 
-    // MARK: - 0x7F's +2 block offset (NOOP finding, 2026-08-01)
+    // MARK: - 0x7F's +2 block offset (MOVA finding, 2026-08-01)
 
     @Test
     fun testRealStepsBlockOffsetIsTagDependent() {

@@ -2,7 +2,7 @@ import XCTest
 @testable import StrandAnalytics
 import WhoopProtocol
 
-/// Basic coverage for `SleepStagerV2` (V7 Pillar 3b, reimplemented from @sunny-noop's recipe) — the recipe
+/// Basic coverage for `SleepStagerV2` (V7 Pillar 3b, reimplemented from the recipe) — the recipe
 /// that stages a normal user's nights, since `PuffinExperiment.experimentalSleepV2Enabled` is default ON
 /// (#277 promoted it over V1; #351 extended it to every strap family). These assert the drop-in CONTRACT —
 /// same `stageSession` signature + return shape as V1, segments that tile `[start, end]` with canonical
@@ -38,7 +38,7 @@ final class SleepStagerV2Tests: XCTestCase {
 
     // MARK: - drop-in contract
 
-    /// bhelm/noop#67: the public entry accepts caller streams in any order. Binary-search clipping must not
+    /// evoveotech/mova#67: the public entry accepts caller streams in any order. Binary-search clipping must not
     /// run until timestamp order is established, otherwise this deterministic permutation drops valid rows.
     func testShuffledInputsMatchSortedInputs() {
         let start = 1_751_513_600

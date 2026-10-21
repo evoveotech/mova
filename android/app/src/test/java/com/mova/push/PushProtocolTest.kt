@@ -1,4 +1,4 @@
-package com.noop.push
+package com.mova.push
 
 import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals

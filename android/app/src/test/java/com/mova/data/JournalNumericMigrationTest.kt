@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -55,9 +55,9 @@ class JournalNumericMigrationTest {
      */
     @Test
     fun numericValue_entityShape() {
-        val numeric = JournalEntry("noop-journal", "2026-06-20", "Caffeine (mg)",
+        val numeric = JournalEntry("mova-journal", "2026-06-20", "Caffeine (mg)",
             answeredYes = true, numericValue = 180.0)
-        val plain = JournalEntry("noop-journal", "2026-06-20", "Alcohol?", answeredYes = false)
+        val plain = JournalEntry("mova-journal", "2026-06-20", "Alcohol?", answeredYes = false)
         assertEquals(180.0, numeric.numericValue!!, 0.0001)
         assertTrue("a numeric log is also a yes for the with/without split", numeric.answeredYes)
         assertNull("a plain answer carries no numeric reading", plain.numericValue)

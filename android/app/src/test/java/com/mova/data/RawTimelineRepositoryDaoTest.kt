@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import java.lang.reflect.Proxy
 import kotlinx.coroutines.runBlocking
@@ -132,7 +132,7 @@ class RawTimelineRepositoryDaoTest {
                 "sessionMotionJson" -> {
                     val id = args[0] as String
                     queried += id
-                    if (id == "whoop-old-noop") "[3,4]" else null
+                    if (id == "whoop-old-mova") "[3,4]" else null
                 }
                 else -> throw UnsupportedOperationException(method)
             }
@@ -143,7 +143,7 @@ class RawTimelineRepositoryDaoTest {
             listOf(SleepSession(deviceId = "unknown-owner", startTs = 1_000, endTs = 2_000)),
         )
 
-        assertEquals(listOf("unknown-owner-noop", "whoop-new-noop", "whoop-old-noop"), queried)
+        assertEquals(listOf("unknown-owner-mova", "whoop-new-mova", "whoop-old-mova"), queried)
         assertEquals(listOf(3.0, 4.0), result[1_000L])
     }
 
@@ -153,8 +153,8 @@ class RawTimelineRepositoryDaoTest {
         val rows = mapOf(
             "whoop-new" to listOf(SleepSession("whoop-new", 3_000, 4_000)),
             "whoop-old" to listOf(SleepSession("whoop-old", 1_000, 2_000)),
-            "whoop-new-noop" to listOf(SleepSession("whoop-new-noop", 7_000, 8_000)),
-            "whoop-old-noop" to listOf(SleepSession("whoop-old-noop", 5_000, 6_000)),
+            "whoop-new-mova" to listOf(SleepSession("whoop-new-mova", 7_000, 8_000)),
+            "whoop-old-mova" to listOf(SleepSession("whoop-old-mova", 5_000, 6_000)),
         )
         val repo = WhoopRepository(proxyDao { method, args ->
             when (method) {
@@ -172,11 +172,11 @@ class RawTimelineRepositoryDaoTest {
         val computed = repo.computedSleepSessionsUnion("whoop-new", 0, 10_000)
 
         assertEquals(
-            listOf("whoop-new", "whoop-old", "my-whoop", "whoop-new-noop", "whoop-old-noop", "my-whoop-noop"),
+            listOf("whoop-new", "whoop-old", "my-whoop", "whoop-new-mova", "whoop-old-mova", "my-whoop-mova"),
             queried,
         )
         assertEquals(listOf("whoop-new", "whoop-old"), raw.map { it.deviceId })
-        assertEquals(listOf("whoop-new-noop", "whoop-old-noop"), computed.map { it.deviceId })
+        assertEquals(listOf("whoop-new-mova", "whoop-old-mova"), computed.map { it.deviceId })
     }
 
     @Test
@@ -189,7 +189,7 @@ class RawTimelineRepositoryDaoTest {
         }
         val rows = mapOf(
             "whoop-new" to nights("whoop-new", 1..7),
-            "whoop-old-noop" to nights("whoop-old-noop", 8..14),
+            "whoop-old-mova" to nights("whoop-old-mova", 8..14),
         )
         val repo = WhoopRepository(proxyDao { method, args ->
             when (method) {
@@ -206,7 +206,7 @@ class RawTimelineRepositoryDaoTest {
         val habitual = repo.habitualMidsleepSec("whoop-new", days = 30)
 
         assertEquals(
-            listOf("whoop-new", "whoop-old", "my-whoop", "whoop-new-noop", "whoop-old-noop", "my-whoop-noop"),
+            listOf("whoop-new", "whoop-old", "my-whoop", "whoop-new-mova", "whoop-old-mova", "my-whoop-mova"),
             queried,
         )
         org.junit.Assert.assertNotNull(habitual)
@@ -217,9 +217,9 @@ class RawTimelineRepositoryDaoTest {
         val queried = mutableListOf<Pair<String, Long>>()
         val start = 1_000L
         val values = mapOf(
-            "whoop-old-noop" to "[1,2]",
-            "whoop-new-noop" to "[8,8]",
-            "my-whoop-noop" to "[9,9]",
+            "whoop-old-mova" to "[1,2]",
+            "whoop-new-mova" to "[8,8]",
+            "my-whoop-mova" to "[9,9]",
         )
         val repo = WhoopRepository(proxyDao { method, args ->
             when (method) {
@@ -238,7 +238,7 @@ class RawTimelineRepositoryDaoTest {
             sessions = listOf(SleepSession(deviceId = "whoop-old", startTs = start, endTs = start + 3600)),
         )
 
-        assertEquals(listOf("whoop-old-noop" to start), queried)
+        assertEquals(listOf("whoop-old-mova" to start), queried)
         assertEquals(listOf(1.0, 2.0), result[start])
     }
 

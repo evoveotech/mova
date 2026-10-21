@@ -1,4 +1,4 @@
-package com.noop.testcentre
+package com.mova.testcentre
 
 /**
  * Guided "wear it N days, then Report" capture for the Battery test mode (#713, Test Centre). Twin of the

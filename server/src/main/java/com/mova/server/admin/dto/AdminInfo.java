@@ -1,4 +1,4 @@
-package com.noop.server.admin.dto;
+package com.mova.server.admin.dto;
 
 import java.time.Instant;
 import java.util.List;

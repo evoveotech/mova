@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -11,13 +11,13 @@ import kotlin.math.sqrt
  * [SpotHrvReading] — the on-demand "take an HRV reading now" spot RMSSD path (#537).
  *
  * The headline guarantee these tests pin is CONSISTENCY: the spot value uses the SAME RMSSD math as
- * NOOP's nightly HRV ([HrvAnalyzer.rmssdRaw], Task Force 1996, sample (n-1) denominator), so a spot
+ * MOVA's nightly HRV ([HrvAnalyzer.rmssdRaw], Task Force 1996, sample (n-1) denominator), so a spot
  * reading is comparable to the overnight number, not a few percent off it. We assert the value against
  * a hand-computed (n-1) RMSSD on a known RR series, and against [HrvAnalyzer] directly.
  */
 class SpotHrvReadingTest {
 
-    /** Textbook RMSSD with the Task Force (1996) SAMPLE denominator (n-1) — the reference NOOP uses. */
+    /** Textbook RMSSD with the Task Force (1996) SAMPLE denominator (n-1) — the reference MOVA uses. */
     private fun rmssdSampleDenom(rr: List<Double>): Double {
         var sumSq = 0.0
         for (i in 1 until rr.size) {

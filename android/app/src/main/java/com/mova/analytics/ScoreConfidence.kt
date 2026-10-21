@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /*
  * ScoreConfidence.kt — per-score certainty tier for Charge / Effort / Rest.

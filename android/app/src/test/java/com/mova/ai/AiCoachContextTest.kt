@@ -1,8 +1,8 @@
-package com.noop.ai
+package com.mova.ai
 
-import com.noop.data.DailyMetric
-import com.noop.data.WhoopDao
-import com.noop.data.WhoopRepository
+import com.mova.data.DailyMetric
+import com.mova.data.WhoopDao
+import com.mova.data.WhoopRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -12,7 +12,7 @@ import java.lang.reflect.Proxy
 /**
  * Pins the #124 fix: the coach grounds itself in the MERGED raw+computed daily view
  * ([WhoopRepository.daysMerged]) — the same per-field-coalesce path every screen reads — so a
- * strap-only user whose scores live under the computed "my-whoop-noop" source gets real numbers
+ * strap-only user whose scores live under the computed "my-whoop-mova" source gets real numbers
  * in the context instead of the no-data sentinel.
  *
  * Exercises the pure [AiCoach.buildContext] on lists shaped by the real
@@ -34,7 +34,7 @@ class AiCoachContextTest {
 
     /** A fully populated on-device computed day — what IntelligenceEngine writes for strap-only users. */
     private fun computedRow(day: String) = DailyMetric(
-        deviceId = "my-whoop-noop",
+        deviceId = "my-whoop-mova",
         day = day,
         totalSleepMin = 450.0, // 7.5h
         restingHr = 52,

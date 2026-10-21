@@ -1,8 +1,8 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.RestScorer
-import com.noop.data.DailyMetric
-import com.noop.data.SleepSession
+import com.mova.analytics.RestScorer
+import com.mova.data.DailyMetric
+import com.mova.data.SleepSession
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue

@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -27,7 +27,7 @@ class HrOnlyPhysiologyIsolationTest {
         var root = java.io.File(System.getProperty("user.dir") ?: ".").canonicalFile
         val src = run {
             repeat(4) {
-                val f = java.io.File(root, "android/app/src/main/java/com/noop/analytics/AnalyticsEngine.kt")
+                val f = java.io.File(root, "android/app/src/main/java/com/mova/analytics/AnalyticsEngine.kt")
                 if (f.isFile) return@run f.readText()
                 root = root.parentFile ?: root
             }
@@ -49,7 +49,7 @@ class HrOnlyPhysiologyIsolationTest {
         var root = java.io.File(System.getProperty("user.dir") ?: ".").canonicalFile
         val src = run {
             repeat(4) {
-                val f = java.io.File(root, "android/app/src/main/java/com/noop/analytics/AnalyticsEngine.kt")
+                val f = java.io.File(root, "android/app/src/main/java/com/mova/analytics/AnalyticsEngine.kt")
                 if (f.isFile) return@run f.readText()
                 root = root.parentFile ?: root
             }

@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -44,11 +44,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.R
-import com.noop.data.DailyMetric
-import com.noop.data.MoodStore
-import com.noop.data.WhoopRepository
-import com.noop.ingest.NutritionCsvImporter
+import com.mova.R
+import com.mova.data.DailyMetric
+import com.mova.data.MoodStore
+import com.mova.data.WhoopRepository
+import com.mova.ingest.NutritionCsvImporter
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -112,7 +112,7 @@ private data class MetricSpec(
     val dailyPick: ((DailyMetric) -> Double?)? = null,
     val seriesKey: String? = null,
     /** Source (deviceId) the [seriesKey] lives under when it is NOT the strap's own , e.g. the
-     *  nutrition-csv import or the noop-mood check-in write under dedicated source ids (v2.2.0
+     *  nutrition-csv import or the mova-mood check-in write under dedicated source ids (v2.2.0
      *  parity with the macOS MetricCatalog, whose descriptors carry key+source). */
     val seriesSource: String? = null,
     /** A short localized one-liner (the Explore header subtitle / catalog blurb). Only the
@@ -267,7 +267,7 @@ fun TrendsExploreScreen(vm: AppViewModel) {
 
     // Extra long-format keys from the metricSeries table (anything beyond the built-ins) , from the
     // strap source AND the dedicated import/check-in sources, which write under their OWN deviceIds
-    // (nutrition-csv, noop-mood) and were invisible to a strap-only key scan (v2.2.0 parity).
+    // (nutrition-csv, mova-mood) and were invisible to a strap-only key scan (v2.2.0 parity).
     var extraKeys by remember { mutableStateOf<List<Pair<String, String?>>>(emptyList()) }
     LaunchedEffect(deviceId) {
         // Scan the strap's series keys across the active-id ∪ canonical "my-whoop" union (SPINE / #814), so a
@@ -336,7 +336,7 @@ fun TrendsExploreScreen(vm: AppViewModel) {
             seriesKeyLoaded = selected.key
         } else if (selected.seriesKey != null) {
             // Series-backed metrics live under their own source id when imported/checked-in (nutrition-csv,
-            // noop-mood): read from that source. A STRAP series (seriesSource == null) is read across the
+            // mova-mood): read from that source. A STRAP series (seriesSource == null) is read across the
             // active-id ∪ canonical "my-whoop" union (SPINE / #814), deduped per day with the active id
             // winning, so a re-added strap still shows the canonically-stored series; a single-WHOOP install
             // reads just "my-whoop" (v2.2.0 parity).
@@ -410,13 +410,13 @@ fun TrendsExploreScreen(vm: AppViewModel) {
         Row(verticalAlignment = Alignment.Top) {
             Column(modifier = Modifier.weight(1f)) {
                 Overline(selected.category)
-                Text(selected.title, style = NoopType.title2, color = Palette.textPrimary)
+                Text(selected.title, style = MovaType.title2, color = Palette.textPrimary)
                 // The plain-English one-liner for the three headline scores (Charge/Effort/Rest);
                 // null for every other metric, so only the scores show a subtitle here.
                 selected.description?.let { blurb ->
                     Text(
                         blurb,
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                         modifier = Modifier.padding(top = Metrics.space2),
                     )
@@ -433,7 +433,7 @@ fun TrendsExploreScreen(vm: AppViewModel) {
         item {
         Text(
             text = rangeCaption(series, windowed, range, effectiveRange, fellBack),
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = if (fellBack) Palette.statusWarning else Palette.textTertiary,
         )
         }
@@ -467,7 +467,7 @@ fun TrendsExploreScreen(vm: AppViewModel) {
 /** The hero entry that opens the Deep Timeline , a full-bleed card above the per-metric catalog. */
 @Composable
 private fun DeepTimelineEntry(onClick: () -> Unit) {
-    NoopCard(modifier = Modifier.clickable(onClick = onClick)) {
+    MovaCard(modifier = Modifier.clickable(onClick = onClick)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -479,13 +479,13 @@ private fun DeepTimelineEntry(onClick: () -> Unit) {
                     .background(Palette.metricRose.copy(alpha = StrandAlpha.chartFillStrong)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("∿", style = NoopType.title2, color = Palette.metricRose)
+                Text("∿", style = MovaType.title2, color = Palette.metricRose)
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.deep_timeline_title), style = NoopType.headline, color = Palette.textPrimary)
+                Text(stringResource(R.string.deep_timeline_title), style = MovaType.headline, color = Palette.textPrimary)
                 Text(
                     stringResource(R.string.explore_deep_timeline_hint),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -529,7 +529,7 @@ private fun MetricDropdown(
             Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(selected.accent))
             Column(modifier = Modifier.weight(1f)) {
                 Overline(selected.category, color = Palette.textTertiary)
-                Text(selected.title, style = NoopType.headline, color = Palette.textPrimary)
+                Text(selected.title, style = MovaType.headline, color = Palette.textPrimary)
             }
             Icon(
                 if (expanded) Icons.Filled.ArrowDropUp else Icons.Filled.ArrowDropDown,
@@ -575,7 +575,7 @@ private fun MetricDropdown(
                                 Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(metric.accent))
                                 Text(
                                     metric.title,
-                                    style = NoopType.body,
+                                    style = MovaType.body,
                                     color = if (isSelected) Palette.accent else Palette.textPrimary,
                                     modifier = Modifier.weight(1f),
                                 )
@@ -621,16 +621,16 @@ private fun HeroChartCard(
         "Trailing ${range.windowName}"
     }
     // Wash the hero card in the metric's domain world (Charge green / Effort amber / Rest indigo).
-    NoopCard(tint = domainTint(metric.category)) {
+    MovaCard(tint = domainTint(metric.category)) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(modifier = Modifier.weight(1f)) {
                     Overline(metric.title)
-                    Text(subtitle, style = NoopType.footnote, color = Palette.textTertiary)
+                    Text(subtitle, style = MovaType.footnote, color = Palette.textTertiary)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(heroValue, style = NoopType.number(20f), color = metric.accent)
-                    Text(asOf, style = NoopType.footnote, color = Palette.textTertiary)
+                    Text(heroValue, style = MovaType.number(20f), color = metric.accent)
+                    Text(asOf, style = MovaType.footnote, color = Palette.textTertiary)
                 }
             }
 
@@ -653,9 +653,9 @@ private fun HeroChartCard(
                             modifier = Modifier.height(Metrics.chartHeight),
                             verticalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text(fmtY(maxV), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
-                            Text(fmtY(avgV), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
-                            Text(fmtY(minV), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
+                            Text(fmtY(maxV), style = MovaType.footnote, color = Palette.textTertiary, maxLines = 1)
+                            Text(fmtY(avgV), style = MovaType.footnote, color = Palette.textTertiary, maxLines = 1)
+                            Text(fmtY(minV), style = MovaType.footnote, color = Palette.textTertiary, maxLines = 1)
                         }
                         // The shared LineChart with a glowing "now" end-cap on its latest sample ,
                         // the Bevel idiom from Today's OverviewHRChart.
@@ -683,7 +683,7 @@ private fun HeroChartCard(
                         listOf(days.first(), days.getOrNull(days.lastIndex / 2), days.last()).forEach { d ->
                             Text(
                                 prettyExploreDate(d),
-                                style = NoopType.footnote,
+                                style = MovaType.footnote,
                                 color = Palette.textTertiary,
                                 modifier = Modifier.weight(1f),
                                 maxLines = 1,
@@ -705,7 +705,7 @@ private fun HeroChartCard(
                         } else {
                             stringResource(R.string.explore_single_reading)
                         },
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textTertiary,
                     )
                 }
@@ -732,7 +732,7 @@ private fun prettyExploreDate(day: String?): String =
 private fun ChartFootItem(label: String, value: String) {
     Column {
         Overline(label, color = Palette.textTertiary)
-        Text(value, style = NoopType.captionNumber, color = Palette.textSecondary)
+        Text(value, style = MovaType.captionNumber, color = Palette.textSecondary)
     }
 }
 

@@ -1,8 +1,8 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.ScoreConfidence
-import com.noop.analytics.ChargeDriverLabel
-import com.noop.data.DailyMetric
+import com.mova.analytics.ScoreConfidence
+import com.mova.analytics.ChargeDriverLabel
+import com.mova.data.DailyMetric
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -25,7 +25,7 @@ class RecoveryDriversUiTest {
         sleepMin: Double? = 450.0,
         skinTempDevC: Double? = null,
     ) = DailyMetric(
-        deviceId = "my-whoop-noop", day = d, avgHrv = hrv, restingHr = rhr, respRateBpm = resp,
+        deviceId = "my-whoop-mova", day = d, avgHrv = hrv, restingHr = rhr, respRateBpm = resp,
         recovery = recovery, efficiency = efficiency, totalSleepMin = sleepMin, skinTempDevC = skinTempDevC,
     )
 

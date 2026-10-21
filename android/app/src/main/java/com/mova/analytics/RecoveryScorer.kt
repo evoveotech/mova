@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.HrSample
+import com.mova.data.HrSample
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.max
@@ -9,7 +9,7 @@ import kotlin.math.roundToInt
 
 /*
  * RecoveryScorer.kt — resting HR during sleep + a transparent 0–100 recovery score
- * (NOOP "Charge").
+ * (MOVA "Charge").
  *
  * Faithful Kotlin port of StrandAnalytics/RecoveryScorer.swift (verified on macOS),
  * itself ported from server/ingest/app/analysis/recovery.py.
@@ -52,7 +52,7 @@ import kotlin.math.roundToInt
  * (< MIN_NIGHTS_SEED valid nights), recovery() returns null. Callers may use
  * [populationMean] (58.0) as a fallback but should flag it.
  *
- * `start` / `end` are wall-clock unix SECONDS (Long), matching the com.noop.data
+ * `start` / `end` are wall-clock unix SECONDS (Long), matching the com.mova.data
  * layer and HrSample.ts (the Swift source uses Int seconds).
  */
 

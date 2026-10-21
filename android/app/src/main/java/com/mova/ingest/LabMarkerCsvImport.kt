@@ -1,12 +1,12 @@
-package com.noop.ingest
+package com.mova.ingest
 
 import android.content.Context
 import android.net.Uri
-import com.noop.analytics.LabMarkerCategory
-import com.noop.analytics.MarkerCatalog
-import com.noop.data.ImportSummary
-import com.noop.data.LabMarkerRow
-import com.noop.data.WhoopRepository
+import com.mova.analytics.LabMarkerCategory
+import com.mova.analytics.MarkerCatalog
+import com.mova.data.ImportSummary
+import com.mova.data.LabMarkerRow
+import com.mova.data.WhoopRepository
 import java.text.Normalizer
 import java.text.SimpleDateFormat
 import java.util.Locale

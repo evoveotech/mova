@@ -2,11 +2,11 @@ import XCTest
 @testable import WhoopProtocol
 
 /// WHOOP 4.0 **v25** PPG → HR feasibility guard (issue #194, RFC — NOT a live decode).
-/// Reimplemented from @vulnix0x4's PR #307 (RFC for #194); the disproof + retraction are @ryanbr's.
+/// Reimplemented from the PR #307 (RFC for #194); the disproof + retraction are the.
 ///
 /// #194 proposed reading the v25 record's optical PPG waveform on an odd byte grid and routing it through
 /// the existing `PpgHr` lane to recover HR (the way v26/WHOOP-5 does). The original evidence was "60 bpm
-/// on 3 resting sessions". @ryanbr then **withdrew** that result: concatenating N samples/record before
+/// on 3 resting sessions". @legacy then **withdrew** that result: concatenating N samples/record before
 /// autocorrelating manufactures a self-similarity at lag = N, which peaks at `60·fs/N` (= 60 bpm at
 /// fs=N=24) *regardless of the real HR* — it reports the record PERIOD, not physiology. We accepted this,
 /// audited the shipped v26 lane for the same trap, and added the boundary-gated
@@ -16,7 +16,7 @@ import XCTest
 /// (`Whoop4HistoricalV25Tests`), and documents two facts a future v25-PPG decoder must respect:
 ///
 ///   1. **The bare-autocorrelation "60 bpm" is the concatenation artifact.** At the start offset where
-///      ryanbr saw it (15), varying samples-per-record N makes the reported bpm track `1440/N` EXACTLY
+///      legacy saw it (15), varying samples-per-record N makes the reported bpm track `1440/N` EXACTLY
 ///      (16→90 … 24→60 … 30→48) — the record period 60·fs/N, with no stable pulse underneath.
 ///
 ///   2. **The v2.8.6 notch does NOT fully neutralise this artifact, so the START BYTE is load-bearing.**
@@ -59,7 +59,7 @@ final class Whoop4HistoricalV25PpgTests: XCTestCase {
         (0..<count).compactMap { i16(f, start + $0 * 2) }
     }
 
-    /// Bare windowed autocorrelation (ryanbr's original method): concat → mean-remove → global-peak bpm
+    /// Bare windowed autocorrelation (the original original method): concat → mean-remove → global-peak bpm
     /// over the 30…220 bpm band, using the EXACT band of the #194 repro. NO record-rate notch.
     private func bareBpm(_ sig: [Int], fs: Int = 24) -> Int {
         let mean = Double(sig.reduce(0, +)) / Double(sig.count)
@@ -85,9 +85,9 @@ final class Whoop4HistoricalV25PpgTests: XCTestCase {
         }
     }
 
-    /// The decisive disproof: at ryanbr's offset (15) the bare-autocorrelation "bpm" is the concatenation
+    /// The decisive disproof: at the original offset (15) the bare-autocorrelation "bpm" is the concatenation
     /// artifact, not HR. Vary samples-per-record N and the reported bpm tracks `1440/N` EXACTLY
-    /// (16→90 … 24→60 … 30→48), i.e. the record period 60·fs/N. (#194, ryanbr.)
+    /// (16→90 … 24→60 … 30→48), i.e. the record period 60·fs/N. (#194, legacy.)
     func testConcatenationArtifactTracksRecordPeriodNotHr() {
         let start = 15
         for N in [16, 18, 20, 24, 30] {

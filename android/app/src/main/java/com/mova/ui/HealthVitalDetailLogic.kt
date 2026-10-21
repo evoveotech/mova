@@ -1,13 +1,13 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.Baselines
-import com.noop.data.Vo2MaxEstimator
+import com.mova.analytics.Baselines
+import com.mova.data.Vo2MaxEstimator
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** One windowed reading behind a vital's detail chart: its day ("YYYY-MM-DD"), the value, and the RAW
- *  source id it came from (a strap id, the "-noop" computed sibling, "apple-health", or "health-connect").
+ *  source id it came from (a strap id, the "-mova" computed sibling, "apple-health", or "health-connect").
  *  The readings TABLE and the "N readings" header both derive from this ONE list, so they can never
  *  disagree; the raw source maps to a human label via [provenanceDisplayLabel] — the SAME resolver Today
  *  uses, so we never invent a source vocabulary (task #8). */
@@ -224,7 +224,7 @@ internal data class VitalReadingRow(
  * vital series carry one aggregated reading per night, so a row's "time" is its calendar date, localized;
  * the date always shows since a charted window spans 2+ days) with the model's own [format]ted value +
  * [unit] and the source label resolved by [provenanceDisplayLabel] — no new source vocabulary (a strap id
- * → "Whoop", its "-noop" sibling → "On-device", "apple-health" → "Apple Health", "health-connect" →
+ * → "Whoop", its "-mova" sibling → "On-device", "apple-health" → "Apple Health", "health-connect" →
  * "Health Connect"). [strapDeviceId] is the active strap id the label resolver needs.
  */
 internal fun vitalReadingRows(
@@ -272,7 +272,7 @@ internal fun vitalHistorySpanDays(points: List<Pair<String, Double>>): Long {
     return (last.toEpochDay() - first.toEpochDay()).coerceAtLeast(0L)
 }
 
-/** #943 (ryanbr): which range chips have anything NEW to show. filterVitalPoints windows off the
+/** #943 (legacy): which range chips have anything NEW to show. filterVitalPoints windows off the
  *  LATEST reading, so with under a week of history every window returned the identical full point set
  *  and all six chips drew the same line (a week of data stretched full-width under a "1Y" label). A
  *  range only differs from its predecessor once the data span EXCEEDS the predecessor's window, so the

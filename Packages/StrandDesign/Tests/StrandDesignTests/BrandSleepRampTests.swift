@@ -14,7 +14,7 @@ import SwiftUI
 /// the same colour. A uniform per-ramp lightness scale is used instead. Twin: `BrandSleepRampTest` (Android).
 final class BrandSleepRampTests: XCTestCase {
 
-    /// `NoopVisualStyle.surface` — the card the stepped hypnogram is drawn on (ChartCard → NoopCard).
+    /// `MovaVisualStyle.surface` — the card the stepped hypnogram is drawn on (ChartCard → MovaCard).
     private let lightSurface = "#FFFFFF"
     private let darkSurface  = "#2A2C34"
 
@@ -60,7 +60,7 @@ final class BrandSleepRampTests: XCTestCase {
         }
     }
 
-    /// The dark ramp is @ryanbr's and is NOT changed here. Pinned so this file notices if a later light-mode
+    /// The dark ramp is the and is NOT changed here. Pinned so this file notices if a later light-mode
     /// tweak reaches across and edits it. 2:1 rather than 3:1 because the shipped Oura `deep` is 2.02:1 on
     /// the dark card — a real weak spot, but a pre-existing one and not this change's business.
     func testDarkRampIsUnchangedAndStillClearsTwoToOneOnTheDarkCard() {

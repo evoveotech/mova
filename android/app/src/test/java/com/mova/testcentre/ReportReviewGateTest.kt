@@ -1,4 +1,4 @@
-package com.noop.testcentre
+package com.mova.testcentre
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -12,7 +12,7 @@ import org.junit.Test
 class ReportReviewGateTest {
 
     private fun sampleEntries(): List<Pair<String, ByteArray>> =
-        listOf("report.txt" to "NOOP strap log\nline 1\nline 2".toByteArray())
+        listOf("report.txt" to "MOVA strap log\nline 1\nline 2".toByteArray())
 
     @Test
     fun freshGateIsNotCleared() {

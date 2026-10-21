@@ -1,4 +1,4 @@
-package com.noop.ingest
+package com.mova.ingest
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * #1677: a Health Connect record NOOP stops writing is a record NOOP can no longer take back, because
+ * #1677: a Health Connect record MOVA stops writing is a record MOVA can no longer take back, because
  * Health Connect never removes an id you simply stop producing. These rules decide which previously
  * written ids an export retracts — and, far more importantly, which it must leave alone.
  */
@@ -92,7 +92,7 @@ class HealthConnectLedgerTest {
      */
     @Test
     fun `an unparseable id is never retracted`() {
-        val junk = setOf("${p}not-a-number", "noop-sleep-", "some-other-app-record")
+        val junk = setOf("${p}not-a-number", "mova-sleep-", "some-other-app-record")
         assertTrue(
             HealthConnectLedger.staleClientIds(
                 previous = junk, current = emptySet(),

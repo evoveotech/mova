@@ -1,4 +1,4 @@
-package com.noop.server.security.crypto;
+package com.mova.server.security.crypto;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

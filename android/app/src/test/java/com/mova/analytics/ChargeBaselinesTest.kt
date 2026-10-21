@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.DailyMetric
+import com.mova.data.DailyMetric
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -11,7 +11,7 @@ import org.junit.Test
  * Which nights the Charge baselines are folded from (#2525).
  *
  * The defect these pin: the imported vendor history was folded in full while the wearer's own nights entered
- * only from the scan window, so the import kept about a third of the weight however long NOOP had been worn.
+ * only from the scan window, so the import kept about a third of the weight however long MOVA had been worn.
  * Byte-identical twin of the Swift `ChargeBaselinesTests` (same cases, same oracle literal).
  */
 class ChargeBaselinesTest {
@@ -162,7 +162,7 @@ class ChargeBaselinesTest {
 
     /** A wearer whose resting HR fell from 58 during their vendor subscription to 52 since. Under the old rule
      *  (the whole import plus the last 21 own nights) the baseline stays about a third of the way back towards
-     *  58 however long NOOP has been worn; under this rule it follows the wearer to 52. */
+     *  58 however long MOVA has been worn; under this rule it follows the wearer to 52. */
     @Test fun theBaselineFollowsTheWearerInsteadOfTheImport() {
         val imported = run(700, 181, 58.0)
         val own = run(180, 0, 52.0)
@@ -209,7 +209,7 @@ class ChargeBaselinesTest {
     @Test fun resolveFoldsRestingHROnTheRecoveryEpoch() {
         val own = (0 until 20).map { back ->
             DailyMetric(
-                deviceId = "my-whoop-noop", day = dayKey(anchorEpochDay - back),
+                deviceId = "my-whoop-mova", day = dayKey(anchorEpochDay - back),
                 restingHr = if (back < 5) 50 else 60, avgHrv = 50.0,
             )
         }

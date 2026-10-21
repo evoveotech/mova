@@ -1,6 +1,6 @@
-package com.noop.analytics.agreement
+package com.mova.analytics.agreement
 
-import com.noop.analytics.HrvAnalyzer
+import com.mova.analytics.HrvAnalyzer
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -13,9 +13,9 @@ import kotlin.math.abs
  * M2 (R-R optimization): HRV math vs GOLD beat-to-beat R-R.
  *
  * Feeds clean NN series derived from public GOLD datasets (GalaxyPPG Polar H10 chest belt, AAUWSS
- * Empatica E4 wrist IBI, AAUWSS PSG 200 Hz ECG) into noop's [HrvAnalyzer] and asserts RMSSD / SDNN /
+ * Empatica E4 wrist IBI, AAUWSS PSG 200 Hz ECG) into mova's [HrvAnalyzer] and asserts RMSSD / SDNN /
  * pNN50 match an INDEPENDENT numpy textbook reference computed on the identical NN series to 1e-6. This
- * proves noop's HRV math is a correct Task Force (1996) implementation, independent of any WHOOP label.
+ * proves mova's HRV math is a correct Task Force (1996) implementation, independent of any WHOOP label.
  *
  * The NN in each fixture is already range-cleaned, so feeding it through the pure primitives
  * (rmssdRaw / sdnnRaw / pnn50GapAware with all-contiguous flags) isolates the FORMULA — no cleaning,
@@ -23,11 +23,11 @@ import kotlin.math.abs
  *
  * Fixtures are generated locally from the public datasets and are NOT committed (public research data,
  * kept out of the tree). The test SKIPS when the fixture dir is absent so CI stays green; override with
- * -Dnoop.hrvGoldFixtures=<dir>.
+ * -Dmova.hrvGoldFixtures=<dir>.
  */
 class HrvGoldAgreementTest {
 
-    private val dir: String = System.getProperty("noop.hrvGoldFixtures")
+    private val dir: String = System.getProperty("mova.hrvGoldFixtures")
         ?: "C:/Users/DavidGillot/Projects/whoop/whoop data/datasets/agreement-fixtures"
 
     private val tol = 1e-6

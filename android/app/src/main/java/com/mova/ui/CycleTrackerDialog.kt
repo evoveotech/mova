@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.app.DatePickerDialog
 import androidx.compose.foundation.background
@@ -32,7 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import com.noop.analytics.CyclePhaseEngine
+import com.mova.analytics.CyclePhaseEngine
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -58,29 +58,29 @@ fun CycleTrackerDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(com.noop.R.string.cycle_tracker_title), style = NoopType.title2, color = Palette.textPrimary) },
+        title = { Text(uiString(com.mova.R.string.cycle_tracker_title), style = MovaType.title2, color = Palette.textPrimary) },
         text = {
             Column(
                 modifier = Modifier.heightIn(max = Metrics.dialogScrollableMaxHeight).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(Metrics.gap),
             ) {
-                Text(uiString(com.noop.R.string.cycle_tracker_current_estimate).uppercase(Locale.getDefault()), style = NoopType.overline, color = Palette.textTertiary)
+                Text(uiString(com.mova.R.string.cycle_tracker_current_estimate).uppercase(Locale.getDefault()), style = MovaType.overline, color = Palette.textTertiary)
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                    Text(cycleTrackerPhase(result.phase), style = NoopType.headline, color = Palette.textPrimary)
+                    Text(cycleTrackerPhase(result.phase), style = MovaType.headline, color = Palette.textPrimary)
                     Spacer(Modifier.weight(1f))
-                    cycleTrackerDay(result)?.let { Text(it, style = NoopType.bodyNumber, color = Palette.textSecondary) }
+                    cycleTrackerDay(result)?.let { Text(it, style = MovaType.bodyNumber, color = Palette.textSecondary) }
                 }
-                Text(result.note, style = NoopType.subhead, color = Palette.textSecondary)
+                Text(result.note, style = MovaType.subhead, color = Palette.textSecondary)
                 result.nextPeriodWindow?.let {
                     Text(
-                        uiString(com.noop.R.string.cycle_tracker_likely_window, cycleTrackerPrettyDay(it.earliestDay), cycleTrackerPrettyDay(it.latestDay)),
-                        style = NoopType.footnote,
+                        uiString(com.mova.R.string.cycle_tracker_likely_window, cycleTrackerPrettyDay(it.earliestDay), cycleTrackerPrettyDay(it.latestDay)),
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
 
                 HorizontalDivider(color = Palette.hairline)
-                Text(uiString(com.noop.R.string.cycle_tracker_log_heading).uppercase(Locale.getDefault()), style = NoopType.overline, color = Palette.textTertiary)
+                Text(uiString(com.mova.R.string.cycle_tracker_log_heading).uppercase(Locale.getDefault()), style = MovaType.overline, color = Palette.textTertiary)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -100,36 +100,36 @@ fun CycleTrackerDialog(
                     horizontalArrangement = Arrangement.spacedBy(Metrics.space8),
                 ) {
                     Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = Palette.restColor, modifier = Modifier.size(Metrics.iconSmall))
-                    Text(selectedDay.format(cycleTrackerDateFormatter()), style = NoopType.body, color = Palette.textPrimary)
+                    Text(selectedDay.format(cycleTrackerDateFormatter()), style = MovaType.body, color = Palette.textPrimary)
                 }
                 TextButton(onClick = { onLog(selectedKey) }, enabled = !alreadyLogged) {
-                    Text(if (alreadyLogged) uiString(com.noop.R.string.cycle_tracker_already_logged) else uiString(com.noop.R.string.cycle_tracker_log_action), color = if (alreadyLogged) Palette.textTertiary else Palette.restColor)
+                    Text(if (alreadyLogged) uiString(com.mova.R.string.cycle_tracker_already_logged) else uiString(com.mova.R.string.cycle_tracker_log_action), color = if (alreadyLogged) Palette.textTertiary else Palette.restColor)
                 }
                 Text(
-                    uiString(com.noop.R.string.cycle_tracker_anchor_help),
-                    style = NoopType.footnote,
+                    uiString(com.mova.R.string.cycle_tracker_anchor_help),
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
 
                 HorizontalDivider(color = Palette.hairline)
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(uiString(com.noop.R.string.cycle_tracker_logged_starts).uppercase(Locale.getDefault()), style = NoopType.overline, color = Palette.textTertiary)
+                    Text(uiString(com.mova.R.string.cycle_tracker_logged_starts).uppercase(Locale.getDefault()), style = MovaType.overline, color = Palette.textTertiary)
                     Spacer(Modifier.weight(1f))
                     if (starts.isNotEmpty()) {
                         TextButton(onClick = { confirmingDeleteAll = true }) {
-                            Text(uiString(com.noop.R.string.cycle_tracker_delete_all), color = Palette.statusCritical)
+                            Text(uiString(com.mova.R.string.cycle_tracker_delete_all), color = Palette.statusCritical)
                         }
                     }
                 }
                 if (starts.isEmpty()) {
-                    Text(uiString(com.noop.R.string.cycle_tracker_empty), style = NoopType.subhead, color = Palette.textSecondary)
+                    Text(uiString(com.mova.R.string.cycle_tracker_empty), style = MovaType.subhead, color = Palette.textSecondary)
                 } else {
                     starts.asReversed().forEachIndexed { index, day ->
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(cycleTrackerPrettyDay(day), style = NoopType.bodyNumber, color = Palette.textPrimary)
+                            Text(cycleTrackerPrettyDay(day), style = MovaType.bodyNumber, color = Palette.textPrimary)
                             Spacer(Modifier.weight(1f))
                             TextButton(onClick = { onDelete(day) }) {
-                                Icon(Icons.Filled.Delete, contentDescription = uiString(com.noop.R.string.cycle_tracker_delete_day, cycleTrackerPrettyDay(day)), tint = Palette.statusCritical)
+                                Icon(Icons.Filled.Delete, contentDescription = uiString(com.mova.R.string.cycle_tracker_delete_day, cycleTrackerPrettyDay(day)), tint = Palette.statusCritical)
                             }
                         }
                         if (index < starts.lastIndex) HorizontalDivider(color = Palette.hairline)
@@ -137,28 +137,28 @@ fun CycleTrackerDialog(
                 }
 
                 HorizontalDivider(color = Palette.hairline)
-                Text(CyclePhaseEngine.awarenessLine, style = NoopType.footnote, color = Palette.textTertiary)
+                Text(CyclePhaseEngine.awarenessLine, style = MovaType.footnote, color = Palette.textTertiary)
                 Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space8), verticalAlignment = Alignment.Top) {
                     Icon(Icons.Filled.Lock, contentDescription = null, tint = Palette.textTertiary, modifier = Modifier.size(Metrics.iconTiny))
-                    Text(uiString(com.noop.R.string.cycle_tracker_privacy), style = NoopType.footnote, color = Palette.textTertiary)
+                    Text(uiString(com.mova.R.string.cycle_tracker_privacy), style = MovaType.footnote, color = Palette.textTertiary)
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(uiString(com.noop.R.string.cycle_tracker_done), color = Palette.restColor) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(uiString(com.mova.R.string.cycle_tracker_done), color = Palette.restColor) } },
     )
 
     if (confirmingDeleteAll) {
         AlertDialog(
             onDismissRequest = { confirmingDeleteAll = false },
             containerColor = Palette.surfaceOverlay,
-            title = { Text(uiString(com.noop.R.string.cycle_tracker_delete_title), style = NoopType.title2, color = Palette.textPrimary) },
-            text = { Text(uiString(com.noop.R.string.cycle_tracker_delete_message), style = NoopType.body, color = Palette.textSecondary) },
+            title = { Text(uiString(com.mova.R.string.cycle_tracker_delete_title), style = MovaType.title2, color = Palette.textPrimary) },
+            text = { Text(uiString(com.mova.R.string.cycle_tracker_delete_message), style = MovaType.body, color = Palette.textSecondary) },
             confirmButton = {
                 TextButton(onClick = { confirmingDeleteAll = false; onDeleteAll() }) {
-                    Text(uiString(com.noop.R.string.cycle_tracker_delete_all), color = Palette.statusCritical)
+                    Text(uiString(com.mova.R.string.cycle_tracker_delete_all), color = Palette.statusCritical)
                 }
             },
-            dismissButton = { TextButton(onClick = { confirmingDeleteAll = false }) { Text(uiString(com.noop.R.string.cycle_tracker_cancel), color = Palette.textSecondary) } },
+            dismissButton = { TextButton(onClick = { confirmingDeleteAll = false }) { Text(uiString(com.mova.R.string.cycle_tracker_cancel), color = Palette.textSecondary) } },
         )
     }
 }
@@ -176,7 +176,7 @@ fun MenstrualCycleHomeCard(
     val today = LocalDate.now().toString()
     val todayLogged = today in starts
 
-    NoopCard(tint = Palette.restColor) {
+    MovaCard(tint = Palette.restColor) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
                 Icon(
@@ -186,8 +186,8 @@ fun MenstrualCycleHomeCard(
                     modifier = Modifier.size(Metrics.iconSmall),
                 )
                 Column {
-                    Text(uiString(com.noop.R.string.cycle_home_title), style = NoopType.headline, color = Palette.textPrimary)
-                    Text(uiString(com.noop.R.string.cycle_home_private), style = NoopType.footnote, color = Palette.textTertiary)
+                    Text(uiString(com.mova.R.string.cycle_home_title), style = MovaType.headline, color = Palette.textPrimary)
+                    Text(uiString(com.mova.R.string.cycle_home_private), style = MovaType.footnote, color = Palette.textTertiary)
                 }
             }
 
@@ -195,30 +195,30 @@ fun MenstrualCycleHomeCard(
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                     Text(
                         result?.let { cycleTrackerPhase(it.phase) }
-                            ?: uiString(com.noop.R.string.cycle_home_learning),
-                        style = NoopType.headline,
+                            ?: uiString(com.mova.R.string.cycle_home_learning),
+                        style = MovaType.headline,
                         color = Palette.textPrimary,
                     )
                     Spacer(Modifier.weight(1f))
                     result?.let(::cycleTrackerDay)?.let {
-                        Text(it, style = NoopType.bodyNumber, color = Palette.textSecondary)
+                        Text(it, style = MovaType.bodyNumber, color = Palette.textSecondary)
                     }
                 }
             } else {
                 Text(
-                    uiString(com.noop.R.string.cycle_home_description),
-                    style = NoopType.subhead,
+                    uiString(com.mova.R.string.cycle_home_description),
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
             }
 
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(uiString(com.noop.R.string.cycle_home_latest), style = NoopType.subhead, color = Palette.textSecondary)
+                Text(uiString(com.mova.R.string.cycle_home_latest), style = MovaType.subhead, color = Palette.textSecondary)
                 Spacer(Modifier.weight(1f))
                 Text(
                     starts.lastOrNull()?.let(::cycleTrackerPrettyDay)
-                        ?: uiString(com.noop.R.string.cycle_tracker_empty),
-                    style = NoopType.bodyNumber,
+                        ?: uiString(com.mova.R.string.cycle_tracker_empty),
+                    style = MovaType.bodyNumber,
                     color = if (starts.isEmpty()) Palette.textTertiary else Palette.textPrimary,
                 )
             }
@@ -226,14 +226,14 @@ fun MenstrualCycleHomeCard(
             Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
                 TextButton(onClick = if (enabled) onOpen else onSetUp) {
                     Text(
-                        uiString(if (enabled) com.noop.R.string.cycle_home_open else com.noop.R.string.cycle_home_setup),
+                        uiString(if (enabled) com.mova.R.string.cycle_home_open else com.mova.R.string.cycle_home_setup),
                         color = Palette.restColor,
                     )
                 }
                 if (enabled) {
                     TextButton(onClick = onLogToday, enabled = !todayLogged) {
                         Text(
-                            uiString(if (todayLogged) com.noop.R.string.cycle_home_logged_today else com.noop.R.string.cycle_home_log_today),
+                            uiString(if (todayLogged) com.mova.R.string.cycle_home_logged_today else com.mova.R.string.cycle_home_log_today),
                             color = if (todayLogged) Palette.textTertiary else Palette.restColor,
                         )
                     }
@@ -242,25 +242,25 @@ fun MenstrualCycleHomeCard(
 
             Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space8), verticalAlignment = Alignment.Top) {
                 Icon(Icons.Filled.Lock, contentDescription = null, tint = Palette.textTertiary, modifier = Modifier.size(Metrics.iconTiny))
-                Text(uiString(com.noop.R.string.cycle_tracker_privacy), style = NoopType.footnote, color = Palette.textTertiary)
+                Text(uiString(com.mova.R.string.cycle_tracker_privacy), style = MovaType.footnote, color = Palette.textTertiary)
             }
         }
     }
 }
 
 private fun cycleTrackerPhase(phase: CyclePhaseEngine.Phase): String = when (phase) {
-    CyclePhaseEngine.Phase.FOLLICULAR -> uiString(com.noop.R.string.cycle_phase_follicular)
-    CyclePhaseEngine.Phase.PERI_OVULATORY -> uiString(com.noop.R.string.cycle_phase_mid_cycle)
-    CyclePhaseEngine.Phase.LUTEAL -> uiString(com.noop.R.string.cycle_phase_luteal)
-    CyclePhaseEngine.Phase.UNKNOWN -> uiString(com.noop.R.string.cycle_phase_unclear)
-    CyclePhaseEngine.Phase.LEARNING -> uiString(com.noop.R.string.cycle_phase_learning)
+    CyclePhaseEngine.Phase.FOLLICULAR -> uiString(com.mova.R.string.cycle_phase_follicular)
+    CyclePhaseEngine.Phase.PERI_OVULATORY -> uiString(com.mova.R.string.cycle_phase_mid_cycle)
+    CyclePhaseEngine.Phase.LUTEAL -> uiString(com.mova.R.string.cycle_phase_luteal)
+    CyclePhaseEngine.Phase.UNKNOWN -> uiString(com.mova.R.string.cycle_phase_unclear)
+    CyclePhaseEngine.Phase.LEARNING -> uiString(com.mova.R.string.cycle_phase_learning)
 }
 
 private fun cycleTrackerDay(result: CyclePhaseEngine.Result): String? {
     val lo = result.cycleDayLow ?: return null
     val hi = result.cycleDayHigh ?: return null
-    return if (lo == hi) uiString(com.noop.R.string.cycle_tracker_day_single, lo)
-    else uiString(com.noop.R.string.cycle_tracker_day_range, lo, hi)
+    return if (lo == hi) uiString(com.mova.R.string.cycle_tracker_day_single, lo)
+    else uiString(com.mova.R.string.cycle_tracker_day_range, lo, hi)
 }
 
 private fun cycleTrackerPrettyDay(day: String): String = runCatching {

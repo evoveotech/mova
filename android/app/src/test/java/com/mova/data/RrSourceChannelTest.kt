@@ -1,15 +1,15 @@
-package com.noop.data
+package com.mova.data
 
-import com.noop.oura.OuraDecoders
-import com.noop.oura.OuraDriver
-import com.noop.oura.OuraEvent
-import com.noop.oura.OuraFraming
-import com.noop.oura.OuraIBI
-import com.noop.oura.OuraIbiChannel
-import com.noop.oura.OuraRecord
-import com.noop.oura.OuraRingGen
-import com.noop.oura.OuraTestHex
-import com.noop.protocol.RrSourceChannel
+import com.mova.oura.OuraDecoders
+import com.mova.oura.OuraDriver
+import com.mova.oura.OuraEvent
+import com.mova.oura.OuraFraming
+import com.mova.oura.OuraIBI
+import com.mova.oura.OuraIbiChannel
+import com.mova.oura.OuraRecord
+import com.mova.oura.OuraRingGen
+import com.mova.oura.OuraTestHex
+import com.mova.protocol.RrSourceChannel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -176,7 +176,7 @@ class RrSourceChannelTest {
     }
 
     /**
-     * The raw codes are a DURABLE storage format (`rrInterval.srcChannel`, and the `.noopbak` that
+     * The raw codes are a DURABLE storage format (`rrInterval.srcChannel`, and the `.movabak` that
      * carries it between platforms), so renumbering a case would silently relabel stored history.
      * Pinned here rather than trusted to declaration order. Twin of the Swift assertion.
      */
@@ -276,7 +276,7 @@ class RrSourceChannelTest {
     /** The `@Query` body attached to `rrIntervals`, string fragments joined, comments excluded. */
     private fun rrIntervalsQuery(): String {
         val userDir = File(System.getProperty("user.dir") ?: ".")
-        val rel = "src/main/java/com/noop/data/WhoopDao.kt"
+        val rel = "src/main/java/com/mova/data/WhoopDao.kt"
         val found = listOf(File(userDir, rel), File(userDir, "app/$rel"), File(userDir, "android/app/$rel"))
             .firstOrNull { it.isFile }
         assertNotNull(

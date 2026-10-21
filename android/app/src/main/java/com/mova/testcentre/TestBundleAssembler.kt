@@ -1,10 +1,10 @@
-package com.noop.testcentre
+package com.mova.testcentre
 
 import android.content.Context
 import android.os.Build
-import com.noop.BuildConfig
-import com.noop.CrashCapture
-import com.noop.ble.redactStrapLogPii
+import com.mova.BuildConfig
+import com.mova.CrashCapture
+import com.mova.ble.redactStrapLogPii
 
 /**
  * Twin of the Swift TestBundleAssembler: gathers the bundle files, re-runs the redaction pass over EVERY
@@ -104,7 +104,7 @@ object TestBundleAssembler {
         // 1. report.txt: header (app + Android diagnostics) + the strap-log body, the same shape the
         //    strap-log share writes. Already scrubbed by the log() sink; the redactEntries pass re-scrubs.
         val header = buildString {
-            appendLine("NOOP strap log")
+            appendLine("MOVA strap log")
             appendLine("App:     ${BuildConfig.VERSION_NAME} (${BuildConfig.TIER}) build ${BuildConfig.VERSION_CODE}")
             for (line in AndroidDiagnostics.summaryLines(context)) appendLine(line)
             appendLine("-".repeat(40))

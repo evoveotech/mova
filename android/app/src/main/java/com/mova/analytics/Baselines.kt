@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import kotlin.math.abs
 import kotlin.math.max
@@ -119,7 +119,7 @@ object Baselines {
     /** SharedPreferences key for the manual HRV-baseline recalibration epoch (epoch SECONDS).
      *  0 / absent = no recalibration. Written by the Settings "Recalibrate HRV baseline" button.
      *  EXACT same key string as the iOS UserDefaults key. */
-    const val hrvBaselineEpochKey: String = "noop.hrvBaselineEpoch"
+    const val hrvBaselineEpochKey: String = "mova.hrvBaselineEpoch"
 
     /** SharedPreferences key for the manual RECOVERY-baseline recalibration epoch (epoch SECONDS).
      *  0 / absent = no recalibration. The Charge-wide sibling of [hrvBaselineEpochKey]: HRV (the
@@ -127,7 +127,7 @@ object Baselines {
      *  skin-temp baselines that also feed Charge re-anchor on THIS epoch. The Settings "Recalibrate
      *  Charge baseline" button writes BOTH keys to now (see [recalibrateRecoveryBaselines]) so the whole
      *  Charge build-up restarts cleanly. EXACT same key string as the iOS UserDefaults key. */
-    const val recoveryBaselineEpochKey: String = "noop.recoveryBaselineEpoch"
+    const val recoveryBaselineEpochKey: String = "mova.recoveryBaselineEpoch"
 
     /**
      * Default per-metric configurations (HRV, resting HR, respiration, skin temp, daily
@@ -505,7 +505,7 @@ object Baselines {
      *
      * The brand bucket is intentionally coarse and NOT [DeviceFamily] (that only splits WHOOP 4 vs 5,
      * both the same HRV scale): every WHOOP-origin id (the canonical import, the active strap, the
-     * "-noop" computed sibling, Health-Connect/Apple rows that ride the strap source) is ONE brand;
+     * "-mova" computed sibling, Health-Connect/Apple rows that ride the strap source) is ONE brand;
      * each wearable-export brand (oura/fitbit/garmin) is its own. Pure + unit-pinned; the caller
      * assembles [sourceDays] from the ORIGINAL per-source reads (brand is lost once a wearable day is
      * re-homed under the computed WHOOP id, so detection must precede the merge). Mirrors the Swift twin.
@@ -543,7 +543,7 @@ object Baselines {
         sourceId.startsWith("oura") -> "oura"
         sourceId.startsWith("fitbit") -> "fitbit"
         sourceId.startsWith("garmin") -> "garmin"
-        // "apple-health" / "health-connect" fall through to "whoop" ON PURPOSE: NOOP's Apple/HC daily
+        // "apple-health" / "health-connect" fall through to "whoop" ON PURPOSE: MOVA's Apple/HC daily
         // rows ride the strap source's scale, and HC is a pass-through whose true origin is unknowable,
         // so they must NOT open a false era boundary against WHOOP nights.
         else -> "whoop"

@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -24,7 +24,7 @@ class GlowRingFlatArcTest {
     private fun glowRingSource(): String {
         var root = java.io.File(System.getProperty("user.dir") ?: ".").canonicalFile
         repeat(4) {
-            val f = java.io.File(root, "android/app/src/main/java/com/noop/ui/Components.kt")
+            val f = java.io.File(root, "android/app/src/main/java/com/mova/ui/Components.kt")
             if (f.isFile) {
                 val src = f.readText()
                 val body = src.substringAfter("fun GlowRing(", "")

@@ -2,7 +2,7 @@ import WidgetKit
 import SwiftUI
 import StrandDesign
 
-// MARK: - NOOP watch-face complication
+// MARK: - MOVA watch-face complication
 //
 // The headline feature of M3: Charge (recovery) on the wrist. The iPhone is the brain
 // (M1 computes Charge / Effort / Rest with confidence + provenance); this complication ONLY
@@ -11,7 +11,7 @@ import StrandDesign
 //
 // The honesty rule carries through from M1: a CALIBRATING score has a nil number plus its
 // Calibrating flag set, and we render a dash with a subtle "cal" marker, never a fabricated
-// number. When there is no snapshot at all we show a NEUTRAL placeholder (a dash + the NOOP
+// number. When there is no snapshot at all we show a NEUTRAL placeholder (a dash + the MOVA
 // glyph), not a zero, so an empty face never reads as "your Charge is 0".
 //
 // Families: accessoryCircular (ring + number), accessoryCorner, accessoryInline (text), and
@@ -24,7 +24,7 @@ import StrandDesign
 // suite + key match the cross-lane contract: the phone-side bridge writes the latest snapshot under
 // `latestWatchSnapshot` to whatever app group `WatchScoreSnapshot.appGroupId` resolves to (the
 // extension's own AppGroupIdentifier Info.plist key, injected from $(APP_GROUP_ID)/$(BUNDLE_ID_PREFIX)
-// in project.yml, falling back to the canonical upstream group), and the watch app + this
+// in project.yml, falling back to the canonical app group), and the watch app + this
 // complication read the same value.
 
 enum WatchSnapshotAccess {
@@ -133,7 +133,7 @@ private enum ScoreReadout {
 
 // MARK: - The complication view
 
-struct NOOPChargeView: View {
+struct MOVAChargeView: View {
     @Environment(\.widgetFamily) private var family
     let entry: ChargeEntry
 
@@ -208,7 +208,7 @@ struct NOOPChargeView: View {
 
     // MARK: accessoryCircular — a ring + the Charge number
     //
-    // The clean NOOP ring, scaled to the watch face. WidgetKit tints accessory complications with the
+    // The clean MOVA ring, scaled to the watch face. WidgetKit tints accessory complications with the
     // face's vibrant colour by default; we use a Gauge so the system renders a crisp circular ring,
     // and tint it to the Charge colour where we have a real value. A small "cal" marker replaces the
     // number when Charge is calibrating.
@@ -312,7 +312,7 @@ struct NOOPChargeView: View {
 
     // MARK: accessoryRectangular — a compact card showing all three scores
     //
-    // The richest family: a small NOOP header line plus the Charge / Effort / Rest triplet, each a
+    // The richest family: a small MOVA header line plus the Charge / Effort / Rest triplet, each a
     // number (or a dash + cal marker) over its label. This is the only place all three scores live, so
     // it doubles as the "everything at a glance" face.
 
@@ -445,12 +445,12 @@ struct NOOPChargeView: View {
 
 // MARK: - Widget declaration
 
-struct NOOPChargeComplication: Widget {
-    let kind = "NOOPChargeComplication"
+struct MOVAChargeComplication: Widget {
+    let kind = "MOVAChargeComplication"
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: ChargeProvider()) { entry in
-            NOOPChargeView(entry: entry)
+            MOVAChargeView(entry: entry)
                 .containerBackground(StrandPalette.surfaceBase, for: .widget)
         }
         .configurationDisplayName("MOVA Charge")

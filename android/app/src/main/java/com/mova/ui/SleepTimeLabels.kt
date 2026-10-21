@@ -1,8 +1,8 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.data.DailyMetric
-import com.noop.data.SleepSession
-import com.noop.analytics.ClockFormat
+import com.mova.data.DailyMetric
+import com.mova.data.SleepSession
+import com.mova.analytics.ClockFormat
 import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter

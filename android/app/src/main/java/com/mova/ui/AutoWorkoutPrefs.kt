@@ -1,7 +1,7 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
-import com.noop.analytics.AutoWorkoutDetector
+import com.mova.analytics.AutoWorkoutDetector
 
 /**
  * AutoWorkoutPrefs — durable dismissed-span store for the opt-in auto-detect Today card.
@@ -9,7 +9,7 @@ import com.noop.analytics.AutoWorkoutDetector
  * Byte-mirror of the iOS `Repository.autoDetectDismissedSpans` (UserDefaults key
  * "workouts.autoDetectDismissed"): a flat list of "startSec:endSec" tokens (the detector's integer
  * seconds). Kept DELIBERATELY SEPARATE from the gravity detector's `dismissedWorkout` table
- * ([com.noop.data.WhoopRepository.dismissedDetected]) so the two features never cross-suppress each
+ * ([com.mova.data.WhoopRepository.dismissedDetected]) so the two features never cross-suppress each
  * other — exactly as the iOS twin does. A dismissed suggestion is remembered here so the same window
  * never re-prompts after a relaunch.
  *
@@ -17,7 +17,7 @@ import com.noop.analytics.AutoWorkoutDetector
  * created or deleted by the auto-detect feature unless the user taps Save.
  */
 object AutoWorkoutPrefs {
-    private const val FILE = "noop_auto_workout_prefs"
+    private const val FILE = "mova_auto_workout_prefs"
     private const val KEY_DISMISSED = "workouts.autoDetectDismissed"
 
     /**

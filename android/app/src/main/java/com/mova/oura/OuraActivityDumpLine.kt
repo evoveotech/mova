@@ -1,4 +1,4 @@
-package com.noop.oura
+package com.mova.oura
 
 /**
  * Pure, deterministic encoder for ONE line of the Oura activity (0x50 MET) research corpus — the Kotlin

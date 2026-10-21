@@ -1,4 +1,4 @@
-package com.noop
+package com.mova
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,13 +28,13 @@ class CrashCaptureTest {
             threadName = "DefaultDispatcher-worker-6",
             appVersion = "10.6.1-staging",
             versionCode = 388,
-            packageName = "com.noop.whoop.staging",
+            packageName = "com.mova.whoop.staging",
             androidRelease = "16",
             sdk = 36,
             manufacturer = "Google",
             model = "Pixel 9",
         )
-        assertTrue(header.contains("app:    10.6.1-staging (388) · com.noop.whoop.staging"))
+        assertTrue(header.contains("app:    10.6.1-staging (388) · com.mova.whoop.staging"))
         assertTrue(header.contains("os:     Android 16 (API 36)"))
         assertTrue(header.contains("device: Google Pixel 9"))
         assertTrue(header.contains("thread: DefaultDispatcher-worker-6"))
@@ -50,7 +50,7 @@ class CrashCaptureTest {
      */
     @Test fun redactingForDisplayWouldChangeTheFingerprint() {
         val raw = "when: now\nthread: main\njava.lang.IllegalStateException: no device FD:12:34:56:78:9A"
-        val shown = com.noop.ble.redactStrapLogPii(raw)
+        val shown = com.mova.ble.redactStrapLogPii(raw)
         assertNotEquals("redaction must actually change this fixture, or the test proves nothing", raw, shown)
         assertNotEquals(
             "so acknowledge() must be given the RAW text, never the shown one",
@@ -62,7 +62,7 @@ class CrashCaptureTest {
     /** What the screen renders must carry no MAC, whatever the exception message held. */
     @Test fun theShownCrashHasItsMacMasked() {
         val raw = "java.lang.IllegalStateException: no device FD:12:34:56:78:9A"
-        val shown = com.noop.ble.redactStrapLogPii(raw)
+        val shown = com.mova.ble.redactStrapLogPii(raw)
         assertFalse("a full MAC must not survive to the clipboard", shown.contains("FD:12:34:56:78:9A"))
         assertTrue("and the masked shape is what the rest of the export uses", shown.contains("••"))
     }
@@ -71,7 +71,7 @@ class CrashCaptureTest {
 
     /**
      * The capture handler has written last_crash.txt since June; the screen that surfaces it landed in
-     * August. Without this gate, the first launch after upgrading opened on "NOOP stopped unexpectedly"
+     * August. Without this gate, the first launch after upgrading opened on "MOVA stopped unexpectedly"
      * for a crash survived weeks earlier — found in the field on a staging build that had not crashed at
      * all, showing a 53-day-old file.
      */

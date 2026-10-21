@@ -1,4 +1,4 @@
-package com.noop.notif
+package com.mova.notif
 
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
@@ -8,9 +8,9 @@ import android.content.Context
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.noop.R
-import com.noop.ui.NoopPrefs
-import com.noop.ui.appLaunchIntent
+import com.mova.R
+import com.mova.ui.MovaPrefs
+import com.mova.ui.appLaunchIntent
 import kotlin.math.roundToInt
 
 // MARK: - Scheduled report notifications (#517)
@@ -19,12 +19,12 @@ import kotlin.math.roundToInt
 //   1. A MORNING RECAP (Charge + Rest) once a fresh night has been processed.
 //   2. A POST-WORKOUT SUMMARY (Effort + duration + avg HR) when a newly synced workout is first seen.
 //
-// Neither is alarm-precise: NOOP reads the strap over BLE and scores on a ~15-minute analytics pass, so a
+// Neither is alarm-precise: MOVA reads the strap over BLE and scores on a ~15-minute analytics pass, so a
 // report lands when the next sync + pass completes — NOT the instant you wake or finish a session. The copy
 // is honest about that timing ("after your strap synced"). Everything is on-device.
 //
 // The pure [ScheduledReportPolicy] + the copy builders are JVM-testable (the CallAlertPolicy idiom); the
-// notifier wires them to a real channel + the persisted dedupe markers in NoopPrefs. Call sites:
+// notifier wires them to a real channel + the persisted dedupe markers in MovaPrefs. Call sites:
 //   - morning recap: the AppViewModel days collector, when a new local-day row with a banked night appears.
 //   - post-workout: after loadWorkouts(), when the newest workout start-ts is newer than the last fired.
 // Both gates survive process death, so the app-open and (future) background call sites can't double-post.
@@ -97,7 +97,7 @@ object ScheduledReportPolicy {
 }
 
 object ScheduledReportNotifier {
-    private const val CHANNEL_ID = "noop_scheduled_reports"
+    private const val CHANNEL_ID = "mova_scheduled_reports"
     // #297: distinct ids so a report never silently replaces another notifier's (tagless notify()).
     // Map: 4201 connection, 4202 illness, 4203 inactivity, 4204 smart alarm, 4205/4206/4207 battery.
     private const val MORNING_NOTIF_ID = 4208
@@ -114,9 +114,9 @@ object ScheduledReportNotifier {
         // calendar day rolls at midnight while the row still resolves to last night's until a new night is
         // banked, which re-fired the recap at the start of a new day for late-nighters (#567).
         if (!ScheduledReportPolicy.shouldNotifyMorning(
-                enabled = NoopPrefs.morningReportEnabled(context),
+                enabled = MovaPrefs.morningReportEnabled(context),
                 chargeOrRestPresent = chargePct != null || restPct != null,
-                lastNotifiedDay = NoopPrefs.reportMorningDay(context),
+                lastNotifiedDay = MovaPrefs.reportMorningDay(context),
                 reportDay = reportDay,
             )
         ) return
@@ -127,7 +127,7 @@ object ScheduledReportNotifier {
             post(context, MORNING_NOTIF_ID, copy.first, copy.second)
             // Mark fired only after a successful post, so a notifications-disabled night still notifies
             // once they're re-enabled while the same night's row is showing.
-            NoopPrefs.setReportMorningDay(context, reportDay)
+            MovaPrefs.setReportMorningDay(context, reportDay)
         }
     }
 
@@ -144,16 +144,16 @@ object ScheduledReportNotifier {
         body: String,
     ) {
         if (!ScheduledReportPolicy.shouldNotifyWorkout(
-                enabled = NoopPrefs.postWorkoutReportEnabled(context),
+                enabled = MovaPrefs.postWorkoutReportEnabled(context),
                 newestWorkoutTs = newestWorkoutTs,
-                lastWorkoutTs = NoopPrefs.reportLastWorkoutTs(context),
+                lastWorkoutTs = MovaPrefs.reportLastWorkoutTs(context),
             )
         ) return
         runCatching {
             if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
             ensureChannel(context)
             post(context, WORKOUT_NOTIF_ID, title, body)
-            newestWorkoutTs?.let { NoopPrefs.setReportLastWorkoutTs(context, it) }
+            newestWorkoutTs?.let { MovaPrefs.setReportLastWorkoutTs(context, it) }
         }
     }
 
@@ -163,8 +163,8 @@ object ScheduledReportNotifier {
      * already in history. Only advances the marker forward.
      */
     fun seedWorkoutFrontier(context: Context, newestWorkoutTs: Long?) {
-        if (newestWorkoutTs != null && newestWorkoutTs > NoopPrefs.reportLastWorkoutTs(context)) {
-            NoopPrefs.setReportLastWorkoutTs(context, newestWorkoutTs)
+        if (newestWorkoutTs != null && newestWorkoutTs > MovaPrefs.reportLastWorkoutTs(context)) {
+            MovaPrefs.setReportLastWorkoutTs(context, newestWorkoutTs)
         }
     }
 

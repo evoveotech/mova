@@ -1,4 +1,4 @@
-package com.noop.sync
+package com.mova.sync
 
 /**
  * Configuration for the opt-in hosted sync client. The server URL and auth
@@ -10,9 +10,9 @@ package com.noop.sync
  * features (local-first, per [docs/SCOPE.md] and [docs/SYNC_PROTOCOL.md]).
  */
 data class SyncConfig(
-    /** Base URL of the NOOP hosted backend, e.g. "https://sync.noop.app". No trailing slash. */
+    /** Base URL of the MOVA hosted backend, e.g. "https://sync.mova.app". No trailing slash. */
     val serverUrl: String,
-    /** Sync protocol version sent as the `NOOP-Sync-Version` header. */
+    /** Sync protocol version sent as the `MOVA-Sync-Version` header. */
     val protocolVersion: String = "1.0",
     /** Max rows per upload batch (server enforces 5,000). */
     val maxBatchSize: Int = 5_000,
@@ -23,7 +23,7 @@ data class SyncConfig(
 )
 
 object SyncProtocol {
-    const val VERSION_HEADER = "NOOP-Sync-Version"
+    const val VERSION_HEADER = "MOVA-Sync-Version"
     const val VERSION = "1.0"
     const val MAX_BATCH_SIZE = 5_000
     const val MAX_PAGE_SIZE = 5_000

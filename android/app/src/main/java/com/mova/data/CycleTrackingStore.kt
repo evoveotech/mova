@@ -1,10 +1,10 @@
-package com.noop.data
+package com.mova.data
 
 import java.time.LocalDate
 
 /**
  * Local-only menstrual cycle tracker storage. A period start is one value-1 [MetricSeriesRow] under
- * the dedicated `noop-cycle` source. This is the value-for-value twin of Swift
+ * the dedicated `mova-cycle` source. This is the value-for-value twin of Swift
  * `CycleTrackingStore`: same source, key, day format, ordering, idempotent upsert and physical delete.
  * Imports and strap analysis use different source ids, so they cannot overwrite user-entered history.
  */
@@ -44,7 +44,7 @@ class CycleTrackingStore(
     }
 
     companion object {
-        const val SOURCE_ID = "noop-cycle"
+        const val SOURCE_ID = "mova-cycle"
         const val PERIOD_START_KEY = "period_start"
         const val LOGGED_VALUE = 1.0
         private const val DAY_MIN = "0000-01-01"

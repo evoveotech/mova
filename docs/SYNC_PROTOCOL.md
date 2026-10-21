@@ -1,7 +1,7 @@
 # Hosted sync protocol
 
-This document specifies the wire contract for NOOP's **opt-in hosted backend** — the
-NOOP-operated secondary store that lives in `server/` in this repository. Protocol
+This document specifies the wire contract for MOVA's **opt-in hosted backend** — the
+MOVA-operated secondary store that lives in `server/` in this repository. Protocol
 version **1.0**. It is the two-way counterpart to the one-way
 [`PUSH_PROTOCOL.md`](PUSH_PROTOCOL.md): the on-device SQLite store stays
 authoritative (local-first), the server is a secondary copy, and sync is strictly
@@ -12,13 +12,13 @@ The boundaries that hold (from [`SCOPE.md`](SCOPE.md) §"Hosted backend" and
 [`proposals/scope-change-hosted-backend.md`](proposals/scope-change-hosted-backend.md)
 §3, accepted 2026-09-10):
 
-- **Opt-in only.** No account is required to use NOOP. The server never becomes a
+- **Opt-in only.** No account is required to use MOVA. The server never becomes a
   prerequisite for the BLE strap path or any local feature.
 - **Local-first.** The on-device SQLite store remains the sole authority for offline
   use. Sync runs in an independent background job and must never delay or interfere
   with strap sync (the #1314 precedent).
 - **Parity.** The sync client is built on **both** Swift (`Strand/`) and Android
-  (`com.noop.*`) with byte-identical stored values and platform-neutral dedup keys
+  (`com.mova.*`) with byte-identical stored values and platform-neutral dedup keys
   (FNV-1a over UTF-16), per the cross-platform parity contract in
   [`CLAUDE.md`](../CLAUDE.md). A sync layer on one platform only is a parity violation.
 - **Security.** TLS 1.2+ in transit; envelope encryption at rest with KMS-managed
@@ -27,7 +27,7 @@ The boundaries that hold (from [`SCOPE.md`](SCOPE.md) §"Hosted backend" and
   via a secret manager (never in-repo). See §"Security".
 
 This protocol is **versioned**. A breaking change bumps the major version and is
-negotiated via the `NOOP-Sync-Version` header before any health data is read.
+negotiated via the `MOVA-Sync-Version` header before any health data is read.
 
 ## 1. Transport and authentication
 
@@ -39,20 +39,20 @@ Plain HTTP is never accepted. The base path is `/api/v1`.
 The mobile client performs the OAuth 2.1 Authorization Code flow with **PKCE**
 natively against the user's chosen provider (Google / Apple Sign-In). The client
 generates a `code_verifier` and `code_challenge`, completes the provider consent,
-and receives the provider's **OIDC ID token**. The ID token is sent to NOOP once:
+and receives the provider's **OIDC ID token**. The ID token is sent to MOVA once:
 
 ```http
 POST /api/v1/auth/oauth HTTP/1.1
 Content-Type: application/json
-NOOP-Sync-Version: 1.0
+MOVA-Sync-Version: 1.0
 
 {"provider":"google","idToken":"<provider-id-token>","email":"user@example.com"}
 ```
 
 The server **verifies** the ID token (issuer, audience, signature against the
-provider JWKS, `sub` claim) and issues NOOP's own access + refresh tokens. NOOP
+provider JWKS, `sub` claim) and issues MOVA's own access + refresh tokens. MOVA
 never stores the provider refresh token; only a stable `(provider, providerUserId)`
-link is persisted. From then on, the client uses NOOP tokens, not provider tokens.
+link is persisted. From then on, the client uses MOVA tokens, not provider tokens.
 
 Password accounts (email + password) are also supported for users who prefer them:
 
@@ -82,7 +82,7 @@ All sync requests carry the access token:
 
 ```http
 Authorization: Bearer <access-token>
-NOOP-Sync-Version: 1.0
+MOVA-Sync-Version: 1.0
 ```
 
 A `401` (expired/invalid access token) triggers a single refresh; a second `401`
@@ -112,7 +112,7 @@ the server applies rows as idempotent upserts on the natural key + user_id.
 POST /api/v1/sync/upload HTTP/1.1
 Content-Type: application/json
 Authorization: Bearer <access-token>
-NOOP-Sync-Version: 1.0
+MOVA-Sync-Version: 1.0
 
 {"table":"hr_sample","rows":[
   {"device_id":"my-whoop","ts":1723939201,"bpm":61,"synced":1},
@@ -165,7 +165,7 @@ Errors: `400` (unknown table / validation failure / oversized batch), `401`
 ```http
 GET /api/v1/sync/pull?table=hr_sample&since=0&limit=1000 HTTP/1.1
 Authorization: Bearer <access-token>
-NOOP-Sync-Version: 1.0
+MOVA-Sync-Version: 1.0
 ```
 
 - `since` is the client's last `upTo` highwater (server `server_updated_at`, epoch
@@ -277,7 +277,7 @@ client uploads the current rows for the window and the server reconciles.
 | `cursors` | `name` | Local bookkeeping |
 | `apple_daily` | `device_id`, `day` | Apple Health daily |
 | `apple_step_hour` | `device_id`, `ts` | Apple Health hourly steps (iOS v38) |
-| `coach_message` | `id` | Coach conversation history (iOS v43 / PRD-K2); not in `.noopbak` |
+| `coach_message` | `id` | Coach conversation history (iOS v43 / PRD-K2); not in `.movabak` |
 | `metric_series` | `device_id`, `day`, `key` | Imported metric series |
 | `day_ownership` | `day` | Day→device ownership |
 | `lab_marker` | `id` | Lab Book |
@@ -328,7 +328,7 @@ to the same row. This is the #1 parity rule from [`CLAUDE.md`](../CLAUDE.md).
 
 ## 9. Versioning and negotiation
 
-`NOOP-Sync-Version: 1.0` is sent on every sync request. The server selects the
+`MOVA-Sync-Version: 1.0` is sent on every sync request. The server selects the
 first version it supports. No common version fails with `406` before health data is
 read. Unknown optional object members are ignored within a supported major version.
 Adding a table or an optional column is a minor-version change; a breaking change

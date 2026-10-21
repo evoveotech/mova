@@ -1,8 +1,8 @@
-package com.noop.widget
+package com.mova.widget
 
-import com.noop.analytics.DaytimeStress
-import com.noop.data.WhoopRepository
-import com.noop.ui.stressLocalDayWindowContaining
+import com.mova.analytics.DaytimeStress
+import com.mova.data.WhoopRepository
+import com.mova.ui.stressLocalDayWindowContaining
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers

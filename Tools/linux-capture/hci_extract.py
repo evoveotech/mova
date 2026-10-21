@@ -29,7 +29,7 @@ import whoop_frame as wf
 # --- HCI log container parsing ---------------------------------------------------------------------
 
 # btsnoop timestamps are µs since year 0; this is the µs delta to the unix epoch (Wireshark's value).
-BTSNOOP_EPOCH_DELTA_US = 0x00E03AB44A676000
+BTSMOVA_EPOCH_DELTA_US = 0x00E03AB44A676000
 
 # HCI H4 packet-type bytes (prefixed on datalink 1002; synthesised from flags on 1001).
 H4_ACL = 0x02
@@ -59,7 +59,7 @@ def parse_btsnoop(data: bytes):
             break                                   # truncated capture — keep what we have
         pkt = data[off:off + incl]
         off += incl
-        ts_ms = (ts - BTSNOOP_EPOCH_DELTA_US) // 1000
+        ts_ms = (ts - BTSMOVA_EPOCH_DELTA_US) // 1000
         direction = "rx" if (flags & 1) else "tx"
         if datalink == 1002:
             if not pkt or pkt[0] != H4_ACL:

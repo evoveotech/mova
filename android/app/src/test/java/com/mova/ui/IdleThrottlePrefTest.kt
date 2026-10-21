@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -19,38 +19,38 @@ class IdleThrottlePrefTest {
     /** The offered range passes through unchanged — these are the values every sibling threshold uses. */
     @Test fun inRangeValuesSurvive() {
         for (pct in listOf(10, 15, 20, 25, 30)) {
-            assertEquals(pct, NoopPrefs.clampIdleThrottlePct(pct))
+            assertEquals(pct, MovaPrefs.clampIdleThrottlePct(pct))
         }
-        assertEquals(11, NoopPrefs.clampIdleThrottlePct(11))
-        assertEquals(29, NoopPrefs.clampIdleThrottlePct(29))
+        assertEquals(11, MovaPrefs.clampIdleThrottlePct(11))
+        assertEquals(29, MovaPrefs.clampIdleThrottlePct(29))
     }
 
     /** 0 is OFF and must stay 0 rather than being clamped up into the armed range. */
     @Test fun zeroStaysOff() {
-        assertEquals(0, NoopPrefs.clampIdleThrottlePct(0))
+        assertEquals(0, MovaPrefs.clampIdleThrottlePct(0))
     }
 
     /** The foot-gun: a high value would engage the throttle whenever the strap is discharging at all. */
     @Test fun aHighValueReadsAsOffNotAsAlwaysOn() {
-        assertEquals(0, NoopPrefs.clampIdleThrottlePct(95))
-        assertEquals(0, NoopPrefs.clampIdleThrottlePct(100))
-        assertEquals(0, NoopPrefs.clampIdleThrottlePct(31))
+        assertEquals(0, MovaPrefs.clampIdleThrottlePct(95))
+        assertEquals(0, MovaPrefs.clampIdleThrottlePct(100))
+        assertEquals(0, MovaPrefs.clampIdleThrottlePct(31))
     }
 
     /** Below the range is off too — 5% of strap battery is close enough to flat that throttling then
      *  buys nothing, and negative values are simply nonsense. */
     @Test fun belowRangeAndNegativeReadAsOff() {
-        assertEquals(0, NoopPrefs.clampIdleThrottlePct(9))
-        assertEquals(0, NoopPrefs.clampIdleThrottlePct(5))
-        assertEquals(0, NoopPrefs.clampIdleThrottlePct(-1))
-        assertEquals(0, NoopPrefs.clampIdleThrottlePct(Int.MIN_VALUE))
+        assertEquals(0, MovaPrefs.clampIdleThrottlePct(9))
+        assertEquals(0, MovaPrefs.clampIdleThrottlePct(5))
+        assertEquals(0, MovaPrefs.clampIdleThrottlePct(-1))
+        assertEquals(0, MovaPrefs.clampIdleThrottlePct(Int.MIN_VALUE))
     }
 
     /** The boundaries themselves, stated once so a future range change has to touch this line. */
     @Test fun boundariesAreInclusive() {
-        assertEquals(10, NoopPrefs.clampIdleThrottlePct(10))
-        assertEquals(30, NoopPrefs.clampIdleThrottlePct(30))
-        assertEquals(0, NoopPrefs.clampIdleThrottlePct(9))
-        assertEquals(0, NoopPrefs.clampIdleThrottlePct(31))
+        assertEquals(10, MovaPrefs.clampIdleThrottlePct(10))
+        assertEquals(30, MovaPrefs.clampIdleThrottlePct(30))
+        assertEquals(0, MovaPrefs.clampIdleThrottlePct(9))
+        assertEquals(0, MovaPrefs.clampIdleThrottlePct(31))
     }
 }

@@ -1,4 +1,4 @@
-package com.noop.widget
+package com.mova.widget
 
 import android.content.Context
 import androidx.work.CoroutineWorker
@@ -6,8 +6,8 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.noop.NoopApplication
-import com.noop.ui.stressLocalDayWindowContaining
+import com.mova.MovaApplication
+import com.mova.ui.stressLocalDayWindowContaining
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
  * Periodic rescore for the stress widget, so it stops depending on the app being opened (#2185).
  *
  * The widget had no refresh of its own. Both widget XMLs carry `updatePeriodMillis="0"`, so Android
- * never rebuilds them, and the only thing that pushed a snapshot was [com.noop.ble.WhoopConnectionService],
+ * never rebuilds them, and the only thing that pushed a snapshot was [com.mova.ble.WhoopConnectionService],
  * whose scoring sits inside a collector driven by `ble.state` and therefore ticks at the live heart-rate
  * rate. No live link meant no push: with background connection off the service is not even running, and
  * with it on a strap that is charging or out of range stops the collector just as effectively. Either way
@@ -28,7 +28,7 @@ import java.util.concurrent.TimeUnit
  */
 object StressWidgetRefresh {
 
-    private const val WORK = "noop.stressWidgetRefresh"
+    private const val WORK = "mova.stressWidgetRefresh"
 
     /**
      * Fifteen minutes because that is WorkManager's floor AND the cadence the service already rescores
@@ -39,7 +39,7 @@ object StressWidgetRefresh {
 
     /**
      * KEEP rather than REPLACE: replacing on every call would restart the period each app launch, so a
-     * user who opens NOOP more often than every fifteen minutes would never reach a single run.
+     * user who opens MOVA more often than every fifteen minutes would never reach a single run.
      *
      * Called from [StressWidgetReceiver.onEnabled] when the first widget is placed, and again at app
      * start. The second is not redundant: a widget placed by an older version fired its `onEnabled`
@@ -89,7 +89,7 @@ class StressWidgetRefreshWorker(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        val app = applicationContext as? NoopApplication ?: return Result.success()
+        val app = applicationContext as? MovaApplication ?: return Result.success()
         val nowMs = System.currentTimeMillis()
         // Skip defers to whoever scored last: the BLE service rescores on this same cadence while it is
         // running, so with background connection on the widget is already fresh and a second full pass

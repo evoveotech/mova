@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -22,9 +22,9 @@ class MoreNavigationContractTest {
     private fun appRootSource(): File? {
         val userDir = File(System.getProperty("user.dir") ?: ".")
         return listOf(
-            File(userDir, "src/main/java/com/noop/ui/AppRoot.kt"),
-            File(userDir, "app/src/main/java/com/noop/ui/AppRoot.kt"),
-            File(userDir, "android/app/src/main/java/com/noop/ui/AppRoot.kt"),
+            File(userDir, "src/main/java/com/mova/ui/AppRoot.kt"),
+            File(userDir, "app/src/main/java/com/mova/ui/AppRoot.kt"),
+            File(userDir, "android/app/src/main/java/com/mova/ui/AppRoot.kt"),
         ).firstOrNull { it.isFile }
     }
 

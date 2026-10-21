@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 /**
  * Why a 5/MG link reaches "live HR works, nothing ever syncs" — said once, in the log, instead of left

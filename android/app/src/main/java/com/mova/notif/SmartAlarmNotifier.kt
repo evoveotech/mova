@@ -1,4 +1,4 @@
-package com.noop.notif
+package com.mova.notif
 
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
@@ -8,9 +8,9 @@ import android.content.Context
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.noop.R
-import com.noop.ui.NotifPrefs
-import com.noop.ui.appLaunchIntent
+import com.mova.R
+import com.mova.ui.NotifPrefs
+import com.mova.ui.appLaunchIntent
 
 /**
  * #577 — posts the smart-alarm wake as a local notification, mirroring the iOS `AppModel.postSmartAlarm`.
@@ -22,7 +22,7 @@ import com.noop.ui.appLaunchIntent
  * turning wrist alerts off silences it. Twin of [InactivityNotifier].
  */
 object SmartAlarmNotifier {
-    private const val CHANNEL_ID = "noop_smart_alarm"
+    private const val CHANNEL_ID = "mova_smart_alarm"
     private const val NOTIF_ID = 4204   // 4201 = connection, 4202 = illness, 4203 = inactivity
 
     @SuppressLint("MissingPermission") // guarded by areNotificationsEnabled() + runCatching

@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * #386: the aggressive-OEM vendor classifier that gates the Settings "Keep NOOP alive overnight" row
+ * #386: the aggressive-OEM vendor classifier that gates the Settings "Keep MOVA alive overnight" row
  * and (via delegation) the Test Centre `oemKillHeuristic`. Pure + Context-free — the ONE canonical set,
  * so a phone that actually kills background apps is offered the whitelist. Case-insensitive, substring
  * match (real `Build.MANUFACTURER` values vary in casing and extra words).

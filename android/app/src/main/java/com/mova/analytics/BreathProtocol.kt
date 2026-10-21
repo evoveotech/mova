@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /*
  * BreathProtocol.kt — content-driven breath sessions (stages + catalog + player).

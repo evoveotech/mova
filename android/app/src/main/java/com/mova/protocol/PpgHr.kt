@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 /**
  * Derive heart rate from the WHOOP 5.0/MG **v26** optical PPG waveform (#156).
@@ -158,7 +158,7 @@ object PpgHr {
     /**
      * Subtract the record-synchronous (period = fs) component — the artifact a per-record DC step /
      * phase reset injects, which autocorrelates at lag = fs (60 bpm) and would SNAP a sub-60-bpm
-     * sleeper to 60 via the fundamental-period preference (#194, ryanbr). A true ~60-bpm pulse is also
+     * sleeper to 60 via the fundamental-period preference (#194, legacy). A true ~60-bpm pulse is also
      * period-fs, so we only de-artifact when the record BOUNDARY is discontinuous (the artifact's
      * signature) — a real pulse flows smoothly across it and is left untouched, preserving a true
      * 60 bpm. Mirror of the Swift PpgHr.removeRecordRateComponent.

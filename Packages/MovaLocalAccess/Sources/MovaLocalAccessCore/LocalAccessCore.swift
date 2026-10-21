@@ -17,11 +17,11 @@ public enum LocalAccessError: Error, CustomStringConvertible, Equatable {
         case .methodNotFound(let method):
             return "Unsupported MCP method: \(method)"
         case .toolNotFound(let tool):
-            return "Unknown NOOP tool: \(tool)"
+            return "Unknown MOVA tool: \(tool)"
         case .resourceNotFound(let uri):
-            return "Unknown NOOP resource: \(uri)"
+            return "Unknown MOVA resource: \(uri)"
         case .promptNotFound(let name):
-            return "Unknown NOOP prompt: \(name)"
+            return "Unknown MOVA prompt: \(name)"
         }
     }
 
@@ -50,9 +50,9 @@ public struct LocalAccessConfiguration: Equatable, Sendable {
 
     public static func environment(_ env: [String: String] = ProcessInfo.processInfo.environment) -> LocalAccessConfiguration {
         LocalAccessConfiguration(
-            databasePath: nonEmpty(env["NOOP_DB_PATH"]),
-            bundleID: nonEmpty(env["NOOP_BUNDLE_ID"]),
-            deviceID: nonEmpty(env["NOOP_DEVICE_ID"]) ?? "my-whoop"
+            databasePath: nonEmpty(env["MOVA_DB_PATH"]),
+            bundleID: nonEmpty(env["MOVA_BUNDLE_ID"]),
+            deviceID: nonEmpty(env["MOVA_DEVICE_ID"]) ?? "my-whoop"
         )
     }
 
@@ -63,14 +63,14 @@ public struct LocalAccessConfiguration: Equatable, Sendable {
 }
 
 public enum DatabasePathResolver {
-    public static let productionBundleID = "com.evoveo.noop"
+    public static let productionBundleID = "com.evoveo.mova"
 
     public static func resolve(configuration: LocalAccessConfiguration) throws -> String {
         let fm = FileManager.default
         if let explicit = configuration.databasePath {
             let expanded = expandHome(explicit)
             guard fm.fileExists(atPath: expanded) else {
-                throw LocalAccessError.databaseUnavailable("NOOP database not found at NOOP_DB_PATH.")
+                throw LocalAccessError.databaseUnavailable("MOVA database not found at MOVA_DB_PATH.")
             }
             return expanded
         }
@@ -80,7 +80,7 @@ public enum DatabasePathResolver {
         }
 
         throw LocalAccessError.databaseUnavailable(
-            "No official NOOP database was found. Start NOOP once, or set NOOP_DB_PATH explicitly."
+            "No official MOVA database was found. Start MOVA once, or set MOVA_DB_PATH explicitly."
         )
     }
 
@@ -175,7 +175,7 @@ public struct StorageStats: Equatable, Sendable {
     public let rawBytes: Int
 }
 
-public final class ReadonlyNoopStore {
+public final class ReadonlyMovaStore {
     private let dbQueue: DatabaseQueue
     private let tableNames: Set<String>
 
@@ -339,7 +339,7 @@ public final class ReadonlyNoopStore {
             //
             // This list is a DELIBERATE fourth copy, not drift. The other three (`WhoopStore.rawTableKeys`,
             // the footprint total and the timestamp heal) now share one list; this module cannot, because
-            // NoopLocalAccess depends on GRDB alone and stays independent of WhoopStore on purpose — it is
+            // MovaLocalAccess depends on GRDB alone and stays independent of WhoopStore on purpose — it is
             // the read-only access tool, and a dependency on the app's store package would defeat that.
             // Guarded by `tableNames.contains` so a store predating any of these migrations still reports.
             let decodedTables = [
@@ -363,7 +363,7 @@ public final class ReadonlyNoopStore {
 
     internal func writeProbeForTest() throws {
         try dbQueue.write { db in
-            try db.execute(sql: "CREATE TABLE __noop_local_access_write_probe(id INTEGER)")
+            try db.execute(sql: "CREATE TABLE __mova_local_access_write_probe(id INTEGER)")
         }
     }
 
@@ -375,25 +375,25 @@ public final class ReadonlyNoopStore {
         if !tableNames.contains("grdb_migrations"),
            tableNames.contains("device") || tableNames.contains("hrSample") {
             throw LocalAccessError.databaseUnavailable(
-                "This looks like a NOOP-like SQLite file without GRDB migration metadata. Open NOOP to repair it before using local access."
+                "This looks like a MOVA-like SQLite file without GRDB migration metadata. Open MOVA to repair it before using local access."
             )
         }
     }
 }
 
-public final class NoopDataAccess {
-    private let store: ReadonlyNoopStore
+public final class MovaDataAccess {
+    private let store: ReadonlyMovaStore
     private let deviceId: String
-    private var computedDeviceId: String { deviceId + "-noop" }
+    private var computedDeviceId: String { deviceId + "-mova" }
 
-    public init(store: ReadonlyNoopStore, deviceId: String = "my-whoop") {
+    public init(store: ReadonlyMovaStore, deviceId: String = "my-whoop") {
         self.store = store
         self.deviceId = deviceId
     }
 
-    public static func open(configuration: LocalAccessConfiguration = .environment()) throws -> NoopDataAccess {
+    public static func open(configuration: LocalAccessConfiguration = .environment()) throws -> MovaDataAccess {
         let path = try DatabasePathResolver.resolve(configuration: configuration)
-        return try NoopDataAccess(store: ReadonlyNoopStore(path: path), deviceId: configuration.deviceID)
+        return try MovaDataAccess(store: ReadonlyMovaStore(path: path), deviceId: configuration.deviceID)
     }
 
     public func healthSnapshot(days: Int) throws -> JSONValue {
@@ -545,18 +545,18 @@ public final class NoopDataAccess {
                 "body_fat", "lean_mass", "bmi", "stress", "mood", "calories_in",
                 "protein_g", "carbs_g", "fat_g",
             ].map { .string($0) }),
-            "resolutionRule": .string("my-whoop resolves imported my-whoop first, then my-whoop-noop computed rows, then compatible Apple Health fill-ins for rhr/hrv/spo2/resp_rate."),
+            "resolutionRule": .string("my-whoop resolves imported my-whoop first, then my-whoop-mova computed rows, then compatible Apple Health fill-ins for rhr/hrv/spo2/resp_rate."),
         ])
     }
 
     public static func sources() -> JSONValue {
         .object([
             "whoopImported": .string("my-whoop"),
-            "noopComputed": .string("my-whoop-noop"),
+            "movaComputed": .string("my-whoop-mova"),
             "appleHealth": .string("apple-health"),
             "nutrition": .string("nutrition-csv"),
-            "mood": .string("noop-mood"),
-            "journal": .string("noop-journal"),
+            "mood": .string("mova-mood"),
+            "journal": .string("mova-journal"),
         ])
     }
 
@@ -596,7 +596,7 @@ public final class NoopDataAccess {
         if preferredSource == "my-whoop" || preferredSource == actualWhoopSource {
             var candidates = [
                 MetricSourceCandidate(source: actualWhoopSource, key: key),
-                MetricSourceCandidate(source: actualWhoopSource + "-noop", key: key),
+                MetricSourceCandidate(source: actualWhoopSource + "-mova", key: key),
             ]
             if let appleKey = appleCompatibleKey(forWhoopKey: key) {
                 candidates.append(MetricSourceCandidate(source: "apple-health", key: appleKey))

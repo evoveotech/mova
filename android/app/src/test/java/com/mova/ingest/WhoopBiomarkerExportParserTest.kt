@@ -1,6 +1,6 @@
-package com.noop.ingest
+package com.mova.ingest
 
-import com.noop.analytics.LabMarkerCategory
+import com.mova.analytics.LabMarkerCategory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -64,7 +64,7 @@ class WhoopBiomarkerExportParserTest {
         val rows = WhoopBiomarkerExportParser.parse(fixture).rows
         assertEquals("WHOOP: Optimal", rows.first { it.markerKey == "ferritin" }.note)
         assertEquals("WHOOP: Sufficient", rows.first { it.markerKey == "vitamin_d" }.note)
-        // A verdict is carried verbatim + attributed — NOOP never asserts it itself.
+        // A verdict is carried verbatim + attributed — MOVA never asserts it itself.
         assertEquals("WHOOP: Out of Range", rows.first { it.markerKey == "ldl" }.note)
     }
 

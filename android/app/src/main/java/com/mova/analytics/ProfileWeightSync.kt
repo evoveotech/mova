@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter

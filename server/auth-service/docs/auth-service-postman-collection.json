@@ -2,13 +2,13 @@
   "info": {
     "name": "Auth Service API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Enterprise Multi-Tenant Authentication Service — Postman Collection\n\n## Setup\n1. Start the service: `docker-compose up --build` (port 8081)\n   Or locally: `mvn spring-boot:run` (port 8080, update baseUrl variable)\n2. Run requests in order — each request extracts real data from the API response and chains it to subsequent requests.\n\n## Seed Data (V2 Migration)\n- Noop Tenant: 00000000-0000-0000-0000-000000000001\n- Google Client: 00000000-0000-0000-0000-000000000101\n- Apple Client: 00000000-0000-0000-0000-000000000102\n- Microsoft Client: 00000000-0000-0000-0000-000000000103\n- Evoveo Client: 00000000-0000-0000-0000-000000000104\n\n## Bootstrap Super Admin\n- Email: superadmin@auth.local\n- Password: ChangeMe@123!\n\nAll data flows from real API responses — no mock data."
+    "description": "Enterprise Multi-Tenant Authentication Service — Postman Collection\n\n## Setup\n1. Start the service: `docker-compose up --build` (port 8081)\n   Or locally: `mvn spring-boot:run` (port 8080, update baseUrl variable)\n2. Run requests in order — each request extracts real data from the API response and chains it to subsequent requests.\n\n## Seed Data (V2 Migration)\n- Mova Tenant: 00000000-0000-0000-0000-000000000001\n- Google Client: 00000000-0000-0000-0000-000000000101\n- Apple Client: 00000000-0000-0000-0000-000000000102\n- Microsoft Client: 00000000-0000-0000-0000-000000000103\n- Evoveo Client: 00000000-0000-0000-0000-000000000104\n\n## Bootstrap Super Admin\n- Email: superadmin@auth.local\n- Password: ChangeMe@123!\n\nAll data flows from real API responses — no mock data."
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:8081", "type": "string" },
     { "key": "superAdminEmail", "value": "superadmin@auth.local", "type": "string" },
     { "key": "superAdminPassword", "value": "ChangeMe@123!", "type": "string" },
-    { "key": "noopTenantId", "value": "00000000-0000-0000-0000-000000000001", "type": "string" },
+    { "key": "movaTenantId", "value": "00000000-0000-0000-0000-000000000001", "type": "string" },
     { "key": "googleClientId", "value": "00000000-0000-0000-0000-000000000101", "type": "string" },
     { "key": "appleClientId", "value": "00000000-0000-0000-0000-000000000102", "type": "string" },
     { "key": "microsoftClientId", "value": "00000000-0000-0000-0000-000000000103", "type": "string" },
@@ -141,7 +141,7 @@
             "url": { "raw": "{{baseUrl}}/signup", "host": ["{{baseUrl}}"], "path": ["signup"] },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"hardik@evoveo.tech\",\n  \"password\": \"Evoveo@Secure2026\",\n  \"name\": \"Hardik Mangukiya\",\n  \"tenantId\": \"{{noopTenantId}}\",\n  \"clientId\": \"{{evoveoClientId}}\"\n}"
+              "raw": "{\n  \"email\": \"hardik@evoveo.tech\",\n  \"password\": \"Evoveo@Secure2026\",\n  \"name\": \"Hardik Mangukiya\",\n  \"tenantId\": \"{{movaTenantId}}\",\n  \"clientId\": \"{{evoveoClientId}}\"\n}"
             }
           }
         },
@@ -383,7 +383,7 @@
                   "    pm.expect(body.totalPages).to.be.a('number');",
                   "});",
                   "",
-                  "pm.test('Noop tenant exists in results', () => {",
+                  "pm.test('Mova tenant exists in results', () => {",
                   "    var noop = body.content.find(t => t.slug === 'noop');",
                   "    pm.expect(noop).to.not.be.undefined;",
                   "    pm.expect(noop.name).to.eql('Noop');",
@@ -413,7 +413,7 @@
           }
         },
         {
-          "name": "2.2 Get Noop Tenant by ID",
+          "name": "2.2 Get Mova Tenant by ID",
           "event": [
             {
               "listen": "test",
@@ -439,9 +439,9 @@
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}", "type": "text" }],
             "url": {
-              "raw": "{{baseUrl}}/admin/tenants/{{noopTenantId}}",
+              "raw": "{{baseUrl}}/admin/tenants/{{movaTenantId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["admin", "tenants", "{{noopTenantId}}"]
+              "path": ["admin", "tenants", "{{movaTenantId}}"]
             }
           }
         },
@@ -580,10 +580,10 @@
     },
     {
       "name": "3. Admin — Clients (SUPER_ADMIN, TENANT_ADMIN)",
-      "description": "CRUD on clients. Uses Noop tenant ID from seed data. Run 1.1 first.",
+      "description": "CRUD on clients. Uses Mova tenant ID from seed data. Run 1.1 first.",
       "item": [
         {
-          "name": "3.1 List Clients (Paginated, Noop Tenant)",
+          "name": "3.1 List Clients (Paginated, Mova Tenant)",
           "event": [
             {
               "listen": "test",
@@ -628,7 +628,7 @@
           }
         },
         {
-          "name": "3.2 Create Client under Noop Tenant",
+          "name": "3.2 Create Client under Mova Tenant",
           "event": [
             {
               "listen": "test",
@@ -641,9 +641,9 @@
                   "",
                   "pm.test('Client created correctly', () => {",
                   "    pm.expect(body.id).to.be.a('string').and.not.empty;",
-                  "    pm.expect(body.tenantId).to.eql(pm.collectionVariables.get('noopTenantId'));",
-                  "    pm.expect(body.name).to.eql('NOOP Web App');",
-                  "    pm.expect(body.slug).to.eql('noop-web');",
+                  "    pm.expect(body.tenantId).to.eql(pm.collectionVariables.get('movaTenantId'));",
+                  "    pm.expect(body.name).to.eql('MOVA Web App');",
+                  "    pm.expect(body.slug).to.eql('mova-web');",
                   "    pm.expect(body.status).to.eql('ACTIVE');",
                   "});",
                   "",
@@ -662,7 +662,7 @@
             "url": { "raw": "{{baseUrl}}/admin/clients", "host": ["{{baseUrl}}"], "path": ["admin", "clients"] },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tenantId\": \"{{noopTenantId}}\",\n  \"name\": \"NOOP Web App\",\n  \"slug\": \"noop-web\"\n}"
+              "raw": "{\n  \"tenantId\": \"{{movaTenantId}}\",\n  \"name\": \"MOVA Web App\",\n  \"slug\": \"mova-web\"\n}"
             }
           }
         },
@@ -755,7 +755,7 @@
                   "",
                   "pm.test('User created correctly', () => {",
                   "    pm.expect(body.id).to.be.a('string').and.not.empty;",
-                  "    pm.expect(body.tenantId).to.eql(pm.collectionVariables.get('noopTenantId'));",
+                  "    pm.expect(body.tenantId).to.eql(pm.collectionVariables.get('movaTenantId'));",
                   "    pm.expect(body.clientId).to.eql(pm.collectionVariables.get('evoveoClientId'));",
                   "    pm.expect(body.email).to.eql('admin@evoveo.tech');",
                   "    pm.expect(body.status).to.eql('ACTIVE');",

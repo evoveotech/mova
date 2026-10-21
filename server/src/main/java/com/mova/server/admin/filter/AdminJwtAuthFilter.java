@@ -1,6 +1,6 @@
-package com.noop.server.admin.filter;
+package com.mova.server.admin.filter;
 
-import com.noop.server.admin.service.AdminJwtService;
+import com.mova.server.admin.service.AdminJwtService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

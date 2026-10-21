@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -134,7 +134,7 @@ class BackupSettingsCodecTest {
         val settingsJson = requireNotNull(
             BackupSettingsCodec.encode(mapOf("profile.age" to 41, "profile.weightKg" to 90.5)),
         )
-        val backup = tmp.newFile("with-settings.noopbak")
+        val backup = tmp.newFile("with-settings.movabak")
         DataBackup.writeBackupZip(liveDb, backup, settingsJson)
 
         val stagedDb = tmp.newFile()
@@ -153,7 +153,7 @@ class BackupSettingsCodecTest {
 
     @Test fun legacySingleEntryZipStagesDbAndNoSettings() {
         val liveDb = fakeSqlite("legacy-rows")
-        val backup = tmp.newFile("legacy.noopbak")
+        val backup = tmp.newFile("legacy.movabak")
         DataBackup.writeBackupZip(liveDb, backup) // settingsJson defaults null → pre-#1000 shape
 
         val stagedDb = tmp.newFile()
@@ -170,7 +170,7 @@ class BackupSettingsCodecTest {
     @Test fun stagingWithoutSettingsDestStillWorksAsBefore() {
         // The pre-#1000 call shape (no settingsDest) keeps working for a 2-entry zip.
         val liveDb = fakeSqlite("rows2")
-        val backup = tmp.newFile("two-entry.noopbak")
+        val backup = tmp.newFile("two-entry.movabak")
         DataBackup.writeBackupZip(liveDb, backup, """{"profile.age":30}""")
 
         val stagedDb = tmp.newFile()
@@ -180,7 +180,7 @@ class BackupSettingsCodecTest {
     }
 
     @Test fun zipWithNonCanonicalSqliteEntryIsRejected() {
-        val backup = tmp.newFile("wrong-entry.noopbak")
+        val backup = tmp.newFile("wrong-entry.movabak")
         ZipOutputStream(backup.outputStream()).use { zip ->
             zip.putNextEntry(ZipEntry("evil.sqlite"))
             zip.write(sqliteMagic)

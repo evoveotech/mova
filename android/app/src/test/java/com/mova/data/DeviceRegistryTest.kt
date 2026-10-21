@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -316,7 +316,7 @@ class DeviceRegistryTest {
             "scoreInputProvenance",
             "sleepStateSample", "labMarker", "liveSession", "dismissedWorkout", "dismissedSleep",
             // v38-apple-step-hour: hourly Apple-Health steps. No Android importer writes this table, but a
-            // `.noopbak` restored from iOS carries its rows — and THIS path is "Remove Apple Health
+            // `.movabak` restored from iOS carries its rows — and THIS path is "Remove Apple Health
             // imported data", so leaving them behind would be the plainest form of the defect.
             "appleStepHour",
         )

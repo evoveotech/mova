@@ -11,13 +11,13 @@ import Foundation
 // Provenance — and the line this file does not cross.
 //
 // The four command NUMBERS are already in this repo's own protocol table
-// (`Resources/whoop_protocol.json`, `CommandNumber`), carried over from the upstream whoomp/goose
-// reverse-engineering credited in ATTRIBUTION.md:
+// (`Resources/whoop_protocol.json`, `CommandNumber`), carried over from the WHOOP 5.0 protocol work
+// reverse-engineering credited in README.md:
 //     123 (0x7B) SELECT_WRIST · 124 (0x7C) TOGGLE_LABRADOR_DATA_GENERATION
 //     125 (0x7D) TOGGLE_LABRADOR_RAW_SAVE · 139 (0x8B) TOGGLE_LABRADOR_FILTERED
 // The packet FIELD LAYOUTS and the command PAYLOAD shapes below are protocol facts sourced from static
 // analysis of the official iOS client (per the #822 precedent: facts are admissible with attribution;
-// implementation expression is not). Nothing here is copied — every line is NOOP's own code, in NOOP's
+// implementation expression is not). Nothing here is copied — every line is MOVA's own code, in MOVA's
 // own style, and no WHOOP code, firmware or asset is present.
 //
 // What is NOT established, and is therefore never asserted:
@@ -32,10 +32,10 @@ import Foundation
 //     timed-out case; the sentinel VALUE is not attested, so an out-of-range byte is carried raw rather
 //     than renamed into a state we cannot prove it means.
 //   • Any clinical meaning whatsoever. `ArrhythmiaCheckResult` is computed ON-STRAP by an embedded
-//     third-party classifier and simply arrives in every packet. NOOP decodes the byte. NOOP is not a
-//     medical device and this value is not a diagnosis — see DISCLAIMER.md and the UI copy.
+//     third-party classifier and simply arrives in every packet. MOVA decodes the byte. MOVA is not a
+//     medical device and this value is not a diagnosis — see README.md and the UI copy.
 //
-// The Kotlin twin is `com.noop.protocol.Whoop5Ecg` — keep the two byte-identical.
+// The Kotlin twin is `com.mova.protocol.Whoop5Ecg` — keep the two byte-identical.
 
 // MARK: - Enums
 
@@ -58,7 +58,7 @@ public enum EcgSignalQuality: UInt8, Equatable, Sendable, CaseIterable {
 
 /// The on-strap classifier's verdict, as carried in every Labrador packet.
 ///
-/// This is DECODE ONLY. NOOP does not compute it, cannot validate it, and must never present it as a
+/// This is DECODE ONLY. MOVA does not compute it, cannot validate it, and must never present it as a
 /// finding — see the file header and the non-medical framing in the app layer. The enum's declaration
 /// order is its raw value.
 public enum EcgArrhythmiaCheckResult: UInt8, Equatable, Sendable, CaseIterable {

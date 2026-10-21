@@ -6,7 +6,7 @@
 
 ## Summary
 
-All 11 milestones (M0-M10) of the NOOP Cloud Server backend roadmap have been completed. The server is production-ready with security hardening, RBAC, operational KPIs, per-user quotas, anomaly detection, compliance reporting, API documentation, observability, CI/CD, and Docker deployment hardening.
+All 11 milestones (M0-M10) of the MOVA Cloud Server backend roadmap have been completed. The server is production-ready with security hardening, RBAC, operational KPIs, per-user quotas, anomaly detection, compliance reporting, API documentation, observability, CI/CD, and Docker deployment hardening.
 
 ## Milestone Summary
 

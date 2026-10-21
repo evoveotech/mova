@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -25,17 +25,17 @@ import java.io.File
  * Apple change this mirrors gated only its `TimelineView`s. They keep asking `rememberReduceMotion` alone.
  *
  * Fails rather than skips when it cannot find the source, for the reason
- * [com.noop.data.HrFrontierQueryShapeTest] documents: a guard whose absence reads as a pass is not a guard.
+ * [com.mova.data.HrFrontierQueryShapeTest] documents: a guard whose absence reads as a pass is not a guard.
  */
 class PoseStillCoverageTest {
 
     private fun uiDir(): File {
         val userDir = File(System.getProperty("user.dir") ?: ".")
-        val rel = "src/main/java/com/noop/ui"
+        val rel = "src/main/java/com/mova/ui"
         val found = listOf(File(userDir, rel), File(userDir, "app/$rel"), File(userDir, "android/app/$rel"))
             .firstOrNull { it.isDirectory }
         assertNotNull(
-            "com/noop/ui not found from user.dir=$userDir — this guard cannot run, and a skip reads as a " +
+            "com/mova/ui not found from user.dir=$userDir — this guard cannot run, and a skip reads as a " +
                 "pass. Add this host's working dir to the list rather than letting it slide.",
             found,
         )
@@ -105,8 +105,8 @@ class PoseStillCoverageTest {
     /** The gate combines all three live signals. Losing one is silent, so pin their exact census here. */
     @Test
     fun poseStillGateCombinesAllThreeLiveSignals() {
-        val motion = File(uiDir(), "NoopMotion.kt")
-        assertTrue("NoopMotion.kt missing", motion.isFile)
+        val motion = File(uiDir(), "MovaMotion.kt")
+        assertTrue("MovaMotion.kt missing", motion.isFile)
         val code = stripComments(motion.readText()).replace(Regex("\\s+"), " ")
         assertTrue(
             "rememberPoseStill must OR system motion, battery saver, and the in-app preference: $code",
@@ -124,7 +124,7 @@ class PoseStillCoverageTest {
         )
         assertTrue(
             "the in-app preference must use the cross-platform key",
-            code.contains("NoopPrefs.KEY_QUIET_MOTION"),
+            code.contains("MovaPrefs.KEY_QUIET_MOTION"),
         )
         assertTrue(
             "and stay live without leaving the screen",

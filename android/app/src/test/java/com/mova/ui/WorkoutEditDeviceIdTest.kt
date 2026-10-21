@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.data.WhoopRepository
+import com.mova.data.WhoopRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -71,12 +71,12 @@ class WorkoutEditDeviceIdTest {
     /**
      * A DETECTED bout never reaches the delete branch above — it is dismissed durably instead, because the
      * re-detector would otherwise recreate it. Pins the classification that routes it there, and that a
-     * computed "<id>-noop" source is read as detected rather than as an import.
+     * computed "<id>-mova" source is read as detected rather than as an import.
      */
     @Test fun detectedBoutsRouteToDismissalNotDeletion() {
         assertEquals(WorkoutSource.MANUAL, WorkoutEditing.classify("manual"))
-        assertEquals(WorkoutSource.DETECTED, WorkoutEditing.classify("my-whoop-noop"))
-        assertEquals(WorkoutSource.DETECTED, WorkoutEditing.classify("whoop-ABC123-noop"))
+        assertEquals(WorkoutSource.DETECTED, WorkoutEditing.classify("my-whoop-mova"))
+        assertEquals(WorkoutSource.DETECTED, WorkoutEditing.classify("whoop-ABC123-mova"))
         assertEquals(WorkoutSource.APPLE, WorkoutEditing.classify("apple-health"))
         assertEquals(WorkoutSource.APPLE, WorkoutEditing.classify("health-connect"))
     }

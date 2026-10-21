@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 // MARK: - WhatsNewSheet (ported from Strand/Screens/WhatsNewView.swift)
 //
 // A proper in-app changelog, shown automatically after an update and reachable any time
-// from Settings. It also restates, up top, what NOOP is and what to expect, so people who
+// from Settings. It also restates, up top, what MOVA is and what to expect, so people who
 // never open GitHub still understand the experimental footing and the WHOOP 5/MG status.
 //
 // macOS parity notes:
@@ -104,7 +104,7 @@ fun WhatsNewSheet(onClose: () -> Unit) {
     }
 }
 
-// MARK: - Header ("What's new" + "NOOP <version>" + close X)
+// MARK: - Header ("What's new" + "MOVA <version>" + close X)
 
 @Composable
 private fun Header(onClose: () -> Unit) {
@@ -120,8 +120,8 @@ private fun Header(onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Overline("What's new", color = Palette.textTertiary)
-            Text(uiString(R.string.l10n_whats_new_sheet_noop_appchangelog_current_version_05dae27c, AppChangelog.CURRENT_VERSION), style = NoopType.display(26f), color = Palette.textPrimary)
-            Text(uiString(R.string.l10n_whats_new_sheet_release_notes_cd5af734), style = NoopType.caption, color = Palette.textSecondary)
+            Text(uiString(R.string.l10n_whats_new_sheet_mova_appchangelog_current_version_05dae27c, AppChangelog.CURRENT_VERSION), style = MovaType.display(26f), color = Palette.textPrimary)
+            Text(uiString(R.string.l10n_whats_new_sheet_release_notes_cd5af734), style = MovaType.caption, color = Palette.textSecondary)
         }
         IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
             Icon(
@@ -138,7 +138,7 @@ private fun Header(onClose: () -> Unit) {
 
 @Composable
 private fun ExpectationsCard() {
-    NoopCard(padding = 20.dp, tint = Palette.accent) {
+    MovaCard(padding = 20.dp, tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Overline("What to expect")
             AppChangelog.expectations.forEach { e ->
@@ -159,8 +159,8 @@ private fun ExpectationsCard() {
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
-                        Text(e.title, style = NoopType.headline, color = Palette.textPrimary)
-                        Text(e.body, style = NoopType.subhead, color = Palette.textSecondary)
+                        Text(e.title, style = MovaType.headline, color = Palette.textPrimary)
+                        Text(e.body, style = MovaType.subhead, color = Palette.textSecondary)
                     }
                 }
             }
@@ -172,7 +172,7 @@ private fun ExpectationsCard() {
 
 @Composable
 private fun ReleaseCard(release: AppChangelog.Release, isLatest: Boolean = false) {
-    NoopCard(padding = 20.dp, tint = if (isLatest) Palette.accent else null) {
+    MovaCard(padding = 20.dp, tint = if (isLatest) Palette.accent else null) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -182,11 +182,11 @@ private fun ReleaseCard(release: AppChangelog.Release, isLatest: Boolean = false
                 SourceBadge("v${release.version}")
                 Text(
                     release.title,
-                    style = NoopType.headline,
+                    style = MovaType.headline,
                     color = Palette.textPrimary,
                     modifier = Modifier.weight(1f),
                 )
-                Text(release.date, style = NoopType.caption, color = Palette.textTertiary)
+                Text(release.date, style = MovaType.caption, color = Palette.textTertiary)
             }
             release.items.forEach { item ->
                 Row(
@@ -203,7 +203,7 @@ private fun ReleaseCard(release: AppChangelog.Release, isLatest: Boolean = false
                     )
                     Text(
                         item,
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textSecondary,
                         modifier = Modifier.weight(1f),
                     )
@@ -230,7 +230,7 @@ private fun Footer(onClose: () -> Unit) {
                 contentColor = Palette.surfaceBase,
             ),
         ) {
-            Text(uiString(R.string.l10n_whats_new_sheet_got_it_5b8027fa), style = NoopType.captionNumber)
+            Text(uiString(R.string.l10n_whats_new_sheet_got_it_5b8027fa), style = MovaType.captionNumber)
         }
     }
 }

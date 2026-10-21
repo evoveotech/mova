@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import org.json.JSONArray
 
@@ -6,10 +6,10 @@ import org.json.JSONArray
  * How much of a sleep session's `[startTs, endTs)` span its stage segments actually account for.
  *
  * WHY THIS EXISTS. A session's stage timeline is supposed to TILE its span — `SleepStageTotals` says so
- * explicitly ("the segment stages noop stores ... TILE the window ... Σ stage minutes equals the clock
+ * explicitly ("the segment stages mova stores ... TILE the window ... Σ stage minutes equals the clock
  * span"), and every consumer is written as though it does. One producer breaks that invariant: a
  * device-PROVIDED hypnogram assembled from records that arrived INCOMPLETE. The Oura path
- * ([com.noop.oura.OuraSleepSessionMapping]) merges only CONTIGUOUS codes, so a sleep-phase page that
+ * ([com.mova.oura.OuraSleepSessionMapping]) merges only CONTIGUOUS codes, so a sleep-phase page that
  * never arrived leaves a hole in `stagesJSON` while `startTs`/`endTs` still span the whole night. The
  * result is a session that looks well-formed — non-empty, many segments, a plausible efficiency — but
  * describes a fraction of the night it claims.

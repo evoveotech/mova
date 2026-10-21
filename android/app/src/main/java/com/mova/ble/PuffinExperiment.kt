@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -13,15 +13,15 @@ import android.content.SharedPreferences
  * to the puffin command characteristic (fd4b0002). A 5/MG owner can flip this on under Settings →
  * Experimental to help map the protocol; everyone else is unaffected. It never touches WHOOP 4.0.
  *
- * The macOS app stored this in `UserDefaults` under the key `noopPuffinExperiments`; the Android
+ * The macOS app stored this in `UserDefaults` under the key `movaPuffinExperiments`; the Android
  * equivalent is [SharedPreferences]. The same key name is reused for parity.
  */
 class PuffinExperiment(
     private val prefs: SharedPreferences,
-    /** NoopPrefs, where the per-strap refusal latch lives. Required, not defaulted: a caller that omitted
+    /** MovaPrefs, where the per-strap refusal latch lives. Required, not defaulted: a caller that omitted
      *  it would silently re-arm into the very state #2135 is about, and [from] is the only construction
      *  site there is, so nothing is served by making it skippable. */
-    private val noopPrefs: SharedPreferences,
+    private val movaPrefs: SharedPreferences,
 ) {
 
     /** True if the user opted in to the WHOOP 5/MG protocol probes (default false). */
@@ -44,7 +44,7 @@ class PuffinExperiment(
         get() = prefs.getBoolean(KEY_DEEP_DATA, false)
         set(v) = prefs.edit().putBoolean(KEY_DEEP_DATA, v).apply()
 
-    /** True if the user opted in to "Broadcast heart rate": NOOP writes the device-config flag
+    /** True if the user opted in to "Broadcast heart rate": MOVA writes the device-config flag
      *  whoop_live_hr_in_adv_ind_pkt="1" so the strap advertises the standard Heart Rate Service
      *  (0x180D) + its live HR, pairable by a Garmin/Zwift/gym HR client. Reversible. Default false.
      *  Mirrors the macOS `PuffinExperiment.broadcastHrKey`. (#181) */
@@ -52,7 +52,7 @@ class PuffinExperiment(
         get() = prefs.getBoolean(KEY_BROADCAST_HR, false)
         set(v) = prefs.edit().putBoolean(KEY_BROADCAST_HR, v).apply()
 
-    /** True if the user opted in to the "ECG raw-data gate" (#891): NOOP writes the device-config key
+    /** True if the user opted in to the "ECG raw-data gate" (#891): MOVA writes the device-config key
      *  `enable_raw_data_w_ecg` — the key the strap's own 115/116 enumeration listed, which reads '0' on a
      *  subscription-free WHOOP MG whose three TOGGLE_LABRADOR commands all ack SUCCESS and emit nothing.
      *
@@ -68,8 +68,8 @@ class PuffinExperiment(
         set(v) = prefs.edit().putBoolean(KEY_ECG_RAW_DATA, v).apply()
 
     /** True if the user opted in to "Experimental sleep staging (V2)": detected nights are re-staged with
-     *  [com.noop.analytics.SleepStagerV2] (the transparent cardiorespiratory recipe, reimplemented from
-     *  contributor PR #600) instead of the older V1 [com.noop.analytics.SleepStager]. Pure analysis switch
+     *  [com.mova.analytics.SleepStagerV2] (the transparent cardiorespiratory recipe, reimplemented from
+     *  contributor PR #600) instead of the older V1 [com.mova.analytics.SleepStager]. Pure analysis switch
      *  — it changes ONLY which staging engine runs over an already-detected sleep window; detection, scoring
      *  and the V1 code path itself are untouched. Model-agnostic (works on WHOOP 4 and 5). **Default true —
      *  V2, not V1, is what stages a normal user's nights**:
@@ -82,11 +82,11 @@ class PuffinExperiment(
         set(v) = prefs.edit().putBoolean(KEY_EXPERIMENTAL_SLEEP_V2, v).apply()
 
     /** True if the user opted in to "HR-from-PPG sub-lag interpolation" (default false): the v26 optical-PPG
-     *  gap-fill HR estimator ([com.noop.protocol.PpgHr]) refines its integer autocorrelation lag with a
+     *  gap-fill HR estimator ([com.mova.protocol.PpgHr]) refines its integer autocorrelation lag with a
      *  parabolic (Variant A) interpolation of the ACF peak, removing the ~+-8 bpm lag-quantization near a
      *  high HR. Pure OPT-IN research variant: default OFF is byte-identical to the integer-lag estimate, and
      *  it only ever fills seconds the strap never reported an HR for (it NEVER overrides a WHOOP-stored HR).
-     *  The pure [com.noop.protocol.PpgHr] package cannot read prefs, so this flag is read at the app-layer
+     *  The pure [com.mova.protocol.PpgHr] package cannot read prefs, so this flag is read at the app-layer
      *  call site (the Backfiller / archive replay / capture import) and threaded into the estimator. Mirrors
      *  the macOS `PuffinExperiment.ppgHrSubLagInterpKey`. */
     var ppgHrSubLagInterp: Boolean
@@ -94,7 +94,7 @@ class PuffinExperiment(
         set(v) = prefs.edit().putBoolean(KEY_PPG_HR_SUBLAG_INTERP, v).apply()
 
     /** True if the user opted in to the experimental "HRV readiness (Plews/Altini)" tier readout (default
-     *  false): a read-only Test Centre readout of the SWC log-HRV tier ([com.noop.analytics.HRVReadiness]).
+     *  false): a read-only Test Centre readout of the SWC log-HRV tier ([com.mova.analytics.HRVReadiness]).
      *  It changes NOTHING downstream — the Charge ring stays byte-identical whether on or off; it only
      *  surfaces the tier + baseline band in the Experimental algorithms card. Rough / early (n=1, not yet
      *  validated against varying real data). Mirrors the macOS `PuffinExperiment.hrvReadinessKey`. */
@@ -103,7 +103,7 @@ class PuffinExperiment(
         set(v) = prefs.edit().putBoolean(KEY_HRV_READINESS, v).apply()
 
     /** True if the user opted in to "Motion-aware wake refinement" (default false, #364 "Proposal 2"
-     *  follow-up): a post-pass ([com.noop.analytics.WakeMotionRefinement]) over the already-staged
+     *  follow-up): a post-pass ([com.mova.analytics.WakeMotionRefinement]) over the already-staged
      *  hypnogram that reclassifies a scored WAKE segment to `light` when its per-minute step-tick cadence
      *  shows no locomotion AND its per-minute gravity posture stays stable outside a minority of isolated
      *  "turn-over" burst minutes (which are kept as wake). Targets the HR-led wake call misreading a
@@ -177,8 +177,8 @@ class PuffinExperiment(
                 // #2135: and the refusal latch, the one retirement reason a sweep of THIS file cannot
                 // reach. Same prefix rule, same edge, other file, because it is written at connect time
                 // with a device in hand and so cannot live here.
-                val ne = noopPrefs.edit()
-                noopPrefs.all.keys
+                val ne = movaPrefs.edit()
+                movaPrefs.all.keys
                     .filter { it.startsWith(UNBONDED_OFFLOAD_REFUSED_KEY_PREFIX) }
                     .forEach { ne.remove(it) }
                 ne.apply()
@@ -190,15 +190,15 @@ class PuffinExperiment(
      * The probe's persisted silence budget for one strap — links that subscribed the puffin
      * characteristics and drew no answer, capped by [UNBONDED_PROBE_MAX_SILENT_LINKS].
      *
-     * It lives HERE, and not beside the refusal latch in `NoopPrefs`, on purpose. The setter above clears
+     * It lives HERE, and not beside the refusal latch in `MovaPrefs`, on purpose. The setter above clears
      * these by prefix because it has no device in hand, and a sweep can only reach its own prefs file:
-     * written to `NoopPrefs` and swept from `noop_experiments`, re-enabling the switch would clear nothing
+     * written to `MovaPrefs` and swept from `mova_experiments`, re-enabling the switch would clear nothing
      * and the probe would stay retired forever, silently. Keeping the budget on the object that owns the
      * switch makes that drift unrepresentable rather than merely documented.
      *
      * The refusal latch could not move here, being written at connect time with a device in hand, and it
      * is exactly the "retired forever, silently" case this paragraph warns about: #2135. The setter is
-     * now handed `NoopPrefs` as well and sweeps the latch by its own prefix, so both files are reachable
+     * now handed `MovaPrefs` as well and sweeps the latch by its own prefix, so both files are reachable
      * from the one place the intent is unambiguous.
      *
      * Unreadable prefs read as 0 — the probe's other gates bound it, and a prefs failure must not be the
@@ -242,7 +242,7 @@ class PuffinExperiment(
         }
     }
 
-    /** True if the user opted in to "Ask Android to pair" (#1635, default false): NOOP calls
+    /** True if the user opted in to "Ask Android to pair" (#1635, default false): MOVA calls
      *  `BluetoothDevice.createBond()` explicitly instead of relying on a write to the encrypted
      *  characteristic to provoke pairing — which the #1639 bond-state trace showed never happens at all.
      *  Its own switch, like every other probe that changes state outside the app: this one asks the OS to
@@ -273,7 +273,7 @@ class PuffinExperiment(
     }
 
     /**
-     * "Clear a stale phone pairing" - may NOOP call removeBond() when the OS holds a pairing the strap
+     * "Clear a stale phone pairing" - may MOVA call removeBond() when the OS holds a pairing the strap
      * no longer honours? Default OFF, like every other switch here that changes hardware or OS state.
      * See [shouldRemoveStaleBond] for the gate and why the threshold is above the guide's.
      */
@@ -283,37 +283,37 @@ class PuffinExperiment(
 
     companion object {
         /** Persisted preferences file. Internal so a UI screen can observe external writes to it. */
-        internal const val PREFS = "noop_experiments"
+        internal const val PREFS = "mova_experiments"
 
         /** Shared key name with the macOS build (`PuffinExperiment.defaultsKey`). */
-        const val KEY = "noopPuffinExperiments"
+        const val KEY = "movaPuffinExperiments"
 
         /** 5/MG raw backfill capture (research aid for the puffin biometric decode). */
-        const val KEY_CAPTURE = "noopWhoop5Capture"
+        const val KEY_CAPTURE = "movaWhoop5Capture"
 
         /** 5/MG R22 deep-data unlock opt-in (mirrors macOS `PuffinExperiment.deepDataKey`). */
-        const val KEY_DEEP_DATA = "noopWhoop5DeepData"
+        const val KEY_DEEP_DATA = "movaWhoop5DeepData"
 
         /** "Broadcast heart rate" opt-in (mirrors macOS `PuffinExperiment.broadcastHrKey`). */
-        const val KEY_BROADCAST_HR = "noopBroadcastHr"
+        const val KEY_BROADCAST_HR = "movaBroadcastHr"
 
         /** "ECG raw-data gate" opt-in — the `enable_raw_data_w_ecg` strap write (mirrors macOS
          *  `PuffinExperiment.ecgRawDataKey`). (#891) */
-        const val KEY_ECG_RAW_DATA = "noopEcgRawDataGate"
+        const val KEY_ECG_RAW_DATA = "movaEcgRawDataGate"
 
         /** "Ask Android to pair" opt-in — the explicit `createBond()` experiment (#1635). Android-only,
          *  so no macOS key to mirror. */
-        const val KEY_EXPLICIT_BOND = "noopWhoop5ExplicitBond"
+        const val KEY_EXPLICIT_BOND = "movaWhoop5ExplicitBond"
 
         /** "Clear a stale phone pairing" opt-in — see [shouldRemoveStaleBond]. */
-        const val KEY_CLEAR_STALE_BOND = "noopWhoop5ClearStaleBond"
+        const val KEY_CLEAR_STALE_BOND = "movaWhoop5ClearStaleBond"
 
         /** "Try history sync without pairing" opt-in — the unbonded offload probe (#1635). Android-only,
          *  so no macOS key to mirror. */
-        const val KEY_UNBONDED_OFFLOAD = "noopWhoop5UnbondedOffload"
+        const val KEY_UNBONDED_OFFLOAD = "movaWhoop5UnbondedOffload"
 
         /** #1635: send the CLIENT_HELLO even when the suppression latch is set. Default OFF. */
-        const val KEY_HELLO_DESPITE_REFUSAL = "noopWhoop5HelloDespiteRefusal"
+        const val KEY_HELLO_DESPITE_REFUSAL = "movaWhoop5HelloDespiteRefusal"
 
         /** The 5/MG-only probe keys, in ONE place: [resetFiveMGGatedProbes] clears exactly these, and
          *  SettingsScreen watches exactly these for external writes. Two lists would drift. */
@@ -322,21 +322,21 @@ class PuffinExperiment(
                    KEY_UNBONDED_OFFLOAD, KEY_CLEAR_STALE_BOND)
 
         /** "Experimental sleep staging (V2)" opt-in (mirrors macOS `PuffinExperiment.experimentalSleepV2Key`). */
-        const val KEY_EXPERIMENTAL_SLEEP_V2 = "noopExperimentalSleepV2"
+        const val KEY_EXPERIMENTAL_SLEEP_V2 = "movaExperimentalSleepV2"
 
         /** "HR-from-PPG sub-lag interpolation" opt-in (mirrors macOS `PuffinExperiment.ppgHrSubLagInterpKey`). */
-        const val KEY_PPG_HR_SUBLAG_INTERP = "noopPpgHrSubLagInterp"
+        const val KEY_PPG_HR_SUBLAG_INTERP = "movaPpgHrSubLagInterp"
 
         /** "HRV readiness (Plews/Altini)" readout opt-in (mirrors macOS `PuffinExperiment.hrvReadinessKey`). */
-        const val KEY_HRV_READINESS = "noopHrvReadiness"
+        const val KEY_HRV_READINESS = "movaHrvReadiness"
 
         /** "Motion-aware wake refinement" opt-in (mirrors macOS `PuffinExperiment.motionAwareWakeKey`). */
-        const val KEY_MOTION_AWARE_WAKE = "noopMotionAwareWake"
+        const val KEY_MOTION_AWARE_WAKE = "movaMotionAwareWake"
 
         fun from(context: Context): PuffinExperiment =
             PuffinExperiment(
                 context.getSharedPreferences(PREFS, Context.MODE_PRIVATE),
-                context.getSharedPreferences(com.noop.ui.NoopPrefs.NAME, Context.MODE_PRIVATE),
+                context.getSharedPreferences(com.mova.ui.MovaPrefs.NAME, Context.MODE_PRIVATE),
             )
     }
 }

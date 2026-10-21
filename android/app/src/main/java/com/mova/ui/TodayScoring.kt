@@ -1,13 +1,13 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
-import com.noop.analytics.BaselineState
-import com.noop.analytics.Baselines
-import com.noop.analytics.ChargeDriver
-import com.noop.analytics.RecoveryDrivers
-import com.noop.analytics.RestScorer
-import com.noop.analytics.ScoreConfidence
-import com.noop.data.DailyMetric
+import com.mova.R
+import com.mova.analytics.BaselineState
+import com.mova.analytics.Baselines
+import com.mova.analytics.ChargeDriver
+import com.mova.analytics.RecoveryDrivers
+import com.mova.analytics.RestScorer
+import com.mova.analytics.ScoreConfidence
+import com.mova.data.DailyMetric
 import java.time.LocalDate
 import java.time.Instant
 import java.time.ZoneId
@@ -435,7 +435,7 @@ sealed class SyncChipState {
          *  is what keeps "pure" true — same injected-clock style as [recordingStateFor] just above.
          *
          *  There used to be a `nowLabel` parameter too, carrying the already-translated "now" word for the
-         *  `< 60s` branch, because resolving it in here goes through `NoopApplication` and throws under a
+         *  `< 60s` branch, because resolving it in here goes through `MovaApplication` and throws under a
          *  plain JVM unit test (no Robolectric, so no Application is ever attached). #1472 removed the
          *  word itself — see [shortSyncAgo] — so there is no lookup left to inject, and this signature now
          *  matches Swift's. */

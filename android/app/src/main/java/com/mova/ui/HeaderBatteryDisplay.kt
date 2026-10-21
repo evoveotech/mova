@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 /**
  * What the Today header's battery ring can honestly show for the ACTIVE device. Pure, so the truth table

@@ -12,7 +12,7 @@ Without storage quotas, a single user could upload unlimited data, potentially e
 
 ### Database (V7 migration)
 - **`user_quota`** table: one row per user with `max_rows`, `max_tables`, `enforced` flag
-- Default quota: 100,000 rows (configurable via `noop.sync.default-quota-rows`)
+- Default quota: 100,000 rows (configurable via `mova.sync.default-quota-rows`)
 - If no explicit quota row exists for a user, the default applies
 
 ### QuotaService
@@ -27,8 +27,8 @@ Without storage quotas, a single user could upload unlimited data, potentially e
 - `QuotaExceededException` handled by `GlobalExceptionHandler` → HTTP 413 (Payload Too Large)
 
 ### Configuration
-- `noop.sync.quota-enabled` (default: `false`) — feature flag for gradual rollout
-- `noop.sync.default-quota-rows` (default: `100000`) — default row limit
+- `mova.sync.quota-enabled` (default: `false`) — feature flag for gradual rollout
+- `mova.sync.default-quota-rows` (default: `100000`) — default row limit
 
 ### Error Response
 ```json

@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /**
  * How to present the bimodal `skinTempDevC` / `skin_temp` field (#622).

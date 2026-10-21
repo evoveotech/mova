@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
 import android.content.res.Configuration
@@ -35,8 +35,8 @@ enum class AppLanguage(val storageValue: String?, val autonym: String) {
  * selected UI language instead of leaking the phone language into otherwise translated copy.
  */
 object AppLanguagePrefs {
-    private const val FILE = "noop_prefs"
-    private const val KEY = "noop.appLanguage"
+    private const val FILE = "mova_prefs"
+    private const val KEY = "mova.appLanguage"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE)

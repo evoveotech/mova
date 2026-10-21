@@ -1,4 +1,4 @@
-package com.noop.server.admin.dto;
+package com.mova.server.admin.dto;
 
 import java.util.List;
 import java.util.UUID;

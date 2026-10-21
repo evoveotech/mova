@@ -1,7 +1,7 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.GravitySample
-import com.noop.data.HrSample
+import com.mova.data.GravitySample
+import com.mova.data.HrSample
 
 // AutoWorkoutDetectorTrace.kt - Kotlin twin of AutoWorkoutDetector+Trace.swift. The Workouts & GPS
 // test-mode auto-detect trace + line formatters.
@@ -182,7 +182,7 @@ object WorkoutsTrace {
 
     /**
      * An engine detected-bout decision line (#975): the IntelligenceEngine derives a bout from raw HR then
-     * either PERSISTS it (source "-noop", sport "detected") or DROPS it because it overlaps a real logged
+     * either PERSISTS it (source "-mova", sport "detected") or DROPS it because it overlaps a real logged
      * session (manual / imported), so the same bout is never counted twice. `verdict` is "persisted" /
      * "droppedOverlap" / "droppedShadow"; `durMin` is the whole-minute bout length; on a drop, `overlapSource`
      * names the real row it collided with. No PII (a source label + minutes + bpm only). Swift twin

@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -135,7 +135,7 @@ class ChargingAndReleaseTest {
     private fun clientSource(): String {
         var root = java.io.File(System.getProperty("user.dir") ?: ".").canonicalFile
         repeat(4) {
-            val f = java.io.File(root, "android/app/src/main/java/com/noop/ble/WhoopBleClient.kt")
+            val f = java.io.File(root, "android/app/src/main/java/com/mova/ble/WhoopBleClient.kt")
             if (f.isFile) return f.readText()
             root = root.parentFile ?: root
         }

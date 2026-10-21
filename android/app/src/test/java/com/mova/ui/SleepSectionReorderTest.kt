@@ -1,14 +1,14 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.ui.SleepSection.ASLEEP_DURATION
-import com.noop.ui.SleepSection.BODY_CLOCK
-import com.noop.ui.SleepSection.CONSISTENCY
-import com.noop.ui.SleepSection.HOURS_VS_NEEDED
-import com.noop.ui.SleepSection.NIGHT_DETAIL
-import com.noop.ui.SleepSection.SLEEP_DEBT
-import com.noop.ui.SleepSection.SLEEP_MARKS
-import com.noop.ui.SleepSection.STAGES
-import com.noop.ui.SleepSection.STAGES_VS_TYPICAL
+import com.mova.ui.SleepSection.ASLEEP_DURATION
+import com.mova.ui.SleepSection.BODY_CLOCK
+import com.mova.ui.SleepSection.CONSISTENCY
+import com.mova.ui.SleepSection.HOURS_VS_NEEDED
+import com.mova.ui.SleepSection.NIGHT_DETAIL
+import com.mova.ui.SleepSection.SLEEP_DEBT
+import com.mova.ui.SleepSection.SLEEP_MARKS
+import com.mova.ui.SleepSection.STAGES
+import com.mova.ui.SleepSection.STAGES_VS_TYPICAL
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.SharedPreferences
 import org.junit.Assert.assertEquals
@@ -18,8 +18,8 @@ class MoreSectionPrefsTest {
 
     @Test
     fun keyMatchesIosAppStorageSuffix() {
-        // iOS @AppStorage("more.expandedSections"); Android namespaces it under noop.
-        assertEquals("noop.more.expandedSections", MoreSectionPrefs.KEY)
+        // iOS @AppStorage("more.expandedSections"); Android namespaces it under mova.
+        assertEquals("mova.more.expandedSections", MoreSectionPrefs.KEY)
     }
 
     @Test

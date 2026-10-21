@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -93,7 +93,7 @@ interface DeviceRegistryDao {
     @Query("DELETE FROM journal WHERE deviceId = :deviceId") suspend fun deleteJournalFor(deviceId: String)
     @Query("DELETE FROM workout WHERE deviceId = :deviceId") suspend fun deleteWorkoutsFor(deviceId: String)
     @Query("DELETE FROM appleDaily WHERE deviceId = :deviceId") suspend fun deleteAppleDailyFor(deviceId: String)
-    // v38-apple-step-hour: no Android importer writes this table, but a `.noopbak` restored FROM iOS
+    // v38-apple-step-hour: no Android importer writes this table, but a `.movabak` restored FROM iOS
     // carries its rows, so "delete this device's data" must clear them here too — otherwise the hourly
     // step history survives a delete on Android alone (the defect this set exists to close).
     @Query("DELETE FROM appleStepHour WHERE deviceId = :deviceId") suspend fun deleteAppleStepHoursFor(deviceId: String)

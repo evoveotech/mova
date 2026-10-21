@@ -1,7 +1,7 @@
-package com.noop.server.auth;
+package com.mova.server.auth;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.noop.server.BaseIntegrationTest;
+import com.mova.server.BaseIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -29,7 +29,7 @@ class AuthApiTest extends BaseIntegrationTest {
 
     @Test
     void register_then_login_returnsTokens() throws Exception {
-        String email = uniqueEmail("test@noop.app");
+        String email = uniqueEmail("test@mova.app");
         String body = json.writeValueAsString(java.util.Map.of(
                 "email", email,
                 "password", "supersecret",
@@ -55,7 +55,7 @@ class AuthApiTest extends BaseIntegrationTest {
     @Test
     void register_duplicateEmail_returns400() throws Exception {
         String body = json.writeValueAsString(java.util.Map.of(
-                "email", uniqueEmail("dup@noop.app"),
+                "email", uniqueEmail("dup@mova.app"),
                 "password", "supersecret"));
         mvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -70,7 +70,7 @@ class AuthApiTest extends BaseIntegrationTest {
 
     @Test
     void login_wrongPassword_returns401() throws Exception {
-        String email = uniqueEmail("wrong@noop.app");
+        String email = uniqueEmail("wrong@mova.app");
         String regBody = json.writeValueAsString(java.util.Map.of(
                 "email", email,
                 "password", "correctpass"));
@@ -90,7 +90,7 @@ class AuthApiTest extends BaseIntegrationTest {
 
     @Test
     void login_emailIsCaseInsensitive() throws Exception {
-        String email = uniqueEmail("case@noop.app");
+        String email = uniqueEmail("case@mova.app");
         String regBody = json.writeValueAsString(java.util.Map.of(
                 "email", email.toUpperCase(java.util.Locale.ROOT),
                 "password", "correctpass"));
@@ -112,7 +112,7 @@ class AuthApiTest extends BaseIntegrationTest {
     @Test
     void refresh_returnsNewTokens() throws Exception {
         String regBody = json.writeValueAsString(java.util.Map.of(
-                "email", uniqueEmail("refresh@noop.app"),
+                "email", uniqueEmail("refresh@mova.app"),
                 "password", "supersecret"));
         MvcResult result = mvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -135,7 +135,7 @@ class AuthApiTest extends BaseIntegrationTest {
     @Test
     void refresh_reusedRevokedToken_returns401() throws Exception {
         String regBody = json.writeValueAsString(java.util.Map.of(
-                "email", uniqueEmail("reuse@noop.app"),
+                "email", uniqueEmail("reuse@mova.app"),
                 "password", "supersecret"));
         MvcResult result = mvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -175,7 +175,7 @@ class AuthApiTest extends BaseIntegrationTest {
     void refresh_accessTokenRejected_returns401() throws Exception {
         // An access token must not be usable as a refresh token.
         String regBody = json.writeValueAsString(java.util.Map.of(
-                "email", uniqueEmail("accesstoken@noop.app"),
+                "email", uniqueEmail("accesstoken@mova.app"),
                 "password", "supersecret"));
         MvcResult result = mvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)

@@ -1,9 +1,9 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.DeviceRegistry
-import com.noop.data.DeviceStatus
-import com.noop.data.SourceKind
-import com.noop.protocol.DeviceFamily
+import com.mova.data.DeviceRegistry
+import com.mova.data.DeviceStatus
+import com.mova.data.SourceKind
+import com.mova.protocol.DeviceFamily
 
 /**
  * [IntelligenceEngine.DayOwnerSource] backed by the [DeviceRegistry] (Phase 1B-4). Supplies the engine

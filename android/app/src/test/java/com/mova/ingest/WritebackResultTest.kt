@@ -1,6 +1,6 @@
-package com.noop.ingest
+package com.mova.ingest
 
-import com.noop.ui.NoopPrefs
+import com.mova.ui.MovaPrefs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -36,12 +36,12 @@ class WritebackResultTest {
         assertEquals("PERMISSION_DENIED", WritebackResult(0, listOf(WritebackFailure.PERMISSION_DENIED)).statusCode)
     }
 
-    /** The code strings cross into the UI as [NoopPrefs] constants; pin them equal so the writer's
+    /** The code strings cross into the UI as [MovaPrefs] constants; pin them equal so the writer's
      *  persisted status and the Data Sources `when` branches can never drift apart. */
     @Test
     fun statusCode_matchesTheUiConstants() {
-        assertEquals(NoopPrefs.HC_WB_OK, WritebackResult(1, emptyList()).statusCode)
-        assertEquals(NoopPrefs.HC_WB_REMOTE_ERROR, WritebackResult(0, listOf(WritebackFailure.REMOTE_ERROR)).statusCode)
-        assertEquals(NoopPrefs.HC_WB_PERMISSION_DENIED, WritebackResult(0, listOf(WritebackFailure.PERMISSION_DENIED)).statusCode)
+        assertEquals(MovaPrefs.HC_WB_OK, WritebackResult(1, emptyList()).statusCode)
+        assertEquals(MovaPrefs.HC_WB_REMOTE_ERROR, WritebackResult(0, listOf(WritebackFailure.REMOTE_ERROR)).statusCode)
+        assertEquals(MovaPrefs.HC_WB_PERMISSION_DENIED, WritebackResult(0, listOf(WritebackFailure.PERMISSION_DENIED)).statusCode)
     }
 }

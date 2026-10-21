@@ -455,7 +455,7 @@ final class WatchWorkoutSession: NSObject, ObservableObject {
     /// advances continuously while recording — independent of whether samples arrive — so read it live on
     /// each TimelineView tick rather than only in the sample/event callbacks, which left the clock frozen
     /// at 0:00 when no samples landed (loose watch, denied HR-read). Falls back to the last stored value
-    /// once the builder is gone (the saved recap, where `elapsed` holds the finalized duration). (@bhelm)
+    /// once the builder is gone (the saved recap, where `elapsed` holds the finalized duration). ()
     func liveElapsed() -> TimeInterval {
         #if canImport(HealthKit) && os(watchOS)
         return builder?.elapsedTime ?? elapsed
@@ -473,7 +473,7 @@ final class WatchWorkoutSession: NSObject, ObservableObject {
         session.stopActivity(with: stop)
         // Freeze the final duration for the recap NOW: the builder is niled below, and the stored `elapsed`
         // was otherwise only ever advanced by sample callbacks — so a sparse-sample session showed a
-        // too-short recap. finishWorkout's authoritative HKWorkout.duration overrides it just below. (@bhelm)
+        // too-short recap. finishWorkout's authoritative HKWorkout.duration overrides it just below. ()
         elapsed = builder.elapsedTime
         builder.endCollection(withEnd: stop) { [weak self] _, _ in
             builder.finishWorkout { [weak self] hkWorkout, _ in

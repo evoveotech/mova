@@ -1,24 +1,24 @@
 import XCTest
 @testable import Strand
 
-/// The temp sweep removes only what NOOP wrote, never a sibling it found (#2446).
+/// The temp sweep removes only what MOVA wrote, never a sibling it found (#2446).
 ///
-/// The sweep used to take every item in the temporary directory whose name began `noop-`, on the
-/// premise that "the temp dir is NOOP's private sandbox". That is true on iOS and false on the shipped
+/// The sweep used to take every item in the temporary directory whose name began `mova-`, on the
+/// premise that "the temp dir is MOVA's private sandbox". That is true on iOS and false on the shipped
 /// Mac build, which is ad-hoc signed with no entitlements and so is not sandboxed: its temporary
 /// directory is the shared per-user one. The reporter lost a live `xcodebuild`'s derived data to it.
 ///
 /// These run against an injected root rather than the real temporary directory, which is also the
 /// reason the old sweep had no tests: it read `FileManager.default.temporaryDirectory` directly, so
 /// there was no way to exercise it without deleting the tester's own files.
-final class NoopScratchTests: XCTestCase {
+final class MovaScratchTests: XCTestCase {
 
     private var root: URL!
     private let fm = FileManager.default
 
     override func setUpWithError() throws {
         root = fm.temporaryDirectory
-            .appendingPathComponent("noop-scratch-tests-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("mova-scratch-tests-\(UUID().uuidString)", isDirectory: true)
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
     }
 
@@ -45,24 +45,24 @@ final class NoopScratchTests: XCTestCase {
         fm.fileExists(atPath: root.appendingPathComponent(name).path)
     }
 
-    /// The reported case, verbatim: another program's `noop-*` items must survive the sweep.
-    func testASiblingNoopItemThisAppDidNotWriteSurvives() throws {
-        try make("noop-canary-a", directory: true)
-        try make("noop-verify", directory: true)
-        try make("noop-measure", directory: true)
-        try make("canary-b-noop", directory: true)
+    /// The reported case, verbatim: another program's `mova-*` items must survive the sweep.
+    func testASiblingMovaItemThisAppDidNotWriteSurvives() throws {
+        try make("mova-canary-a", directory: true)
+        try make("mova-verify", directory: true)
+        try make("mova-measure", directory: true)
+        try make("canary-b-mova", directory: true)
 
-        NoopScratch.purge(in: root)
+        MovaScratch.purge(in: root)
 
-        XCTAssertTrue(exists("noop-canary-a"), "#2446: a sibling NOOP never wrote was deleted")
-        XCTAssertTrue(exists("noop-verify"), "#2446: the reporter's verification folder was deleted")
-        XCTAssertTrue(exists("noop-measure"), "#2446: the reporter's measurement folder was deleted")
-        XCTAssertTrue(exists("canary-b-noop"))
+        XCTAssertTrue(exists("mova-canary-a"), "#2446: a sibling MOVA never wrote was deleted")
+        XCTAssertTrue(exists("mova-verify"), "#2446: the reporter's verification folder was deleted")
+        XCTAssertTrue(exists("mova-measure"), "#2446: the reporter's measurement folder was deleted")
+        XCTAssertTrue(exists("canary-b-mova"))
     }
 
-    /// Everything inside the owned folder is NOOP's, so it goes without being matched by name.
+    /// Everything inside the owned folder is MOVA's, so it goes without being matched by name.
     func testEverythingInsideTheOwnedFolderIsReclaimed() throws {
-        let mine = NoopScratch.directory(in: root)
+        let mine = MovaScratch.directory(in: root)
         for name in ["health-1.xml", "import-2", "anything-at-all.bin"] {
             let url = mine.appendingPathComponent(name)
             try Data("x".utf8).write(to: url)
@@ -70,7 +70,7 @@ final class NoopScratchTests: XCTestCase {
                                  ofItemAtPath: url.path)
         }
 
-        NoopScratch.purge(in: root)
+        MovaScratch.purge(in: root)
 
         let left = try fm.contentsOfDirectory(at: mine, includingPropertiesForKeys: nil)
         XCTAssertEqual([], left.map(\.lastPathComponent))
@@ -78,11 +78,11 @@ final class NoopScratchTests: XCTestCase {
 
     /// The 60 s in-flight guard still protects a running import or export.
     func testAnInFlightFileInsideTheFolderIsKept() throws {
-        let mine = NoopScratch.directory(in: root)
+        let mine = MovaScratch.directory(in: root)
         let live = mine.appendingPathComponent("health-live.xml")
         try Data("x".utf8).write(to: live)   // just written, so inside the guard
 
-        NoopScratch.purge(in: root)
+        MovaScratch.purge(in: root)
 
         XCTAssertTrue(fm.fileExists(atPath: live.path), "a live import was pulled out from under itself")
     }
@@ -90,11 +90,11 @@ final class NoopScratchTests: XCTestCase {
     /// Flat scratch an EARLIER build wrote is still reclaimed, so #590's multi-GB extraction does not
     /// become permanent once the folder is owned.
     func testLegacyFlatScratchThisAppWroteIsStillReclaimed() throws {
-        try make("noop-health-\(UUID().uuidString).xml")
-        try make("noop-import-\(UUID().uuidString)", directory: true)
-        try make("noop-rhythm.csv")
+        try make("mova-health-\(UUID().uuidString).xml")
+        try make("mova-import-\(UUID().uuidString)", directory: true)
+        try make("mova-rhythm.csv")
 
-        NoopScratch.purge(in: root)
+        MovaScratch.purge(in: root)
 
         let left = try fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
             .map(\.lastPathComponent)
@@ -105,26 +105,26 @@ final class NoopScratchTests: XCTestCase {
     /// and the scheduled raw capture live in caches and documents, so matching them here would start
     /// deleting in directories the sweep never owned.
     func testTheLegacyPredicateIsNarrow() {
-        for mine in ["noop-health-x.xml", "noop-import-x", "noop-xiaomi-x", "noop-rhythm.csv",
-                     "noop-export-2026-09-25.zip", "noop-strap-log-260617-1042.txt"] {
-            XCTAssertTrue(NoopScratch.isLegacyFlatScratch(mine), "\(mine) should be reclaimed")
+        for mine in ["mova-health-x.xml", "mova-import-x", "mova-xiaomi-x", "mova-rhythm.csv",
+                     "mova-export-2026-09-25.zip", "mova-strap-log-260617-1042.txt"] {
+            XCTAssertTrue(MovaScratch.isLegacyFlatScratch(mine), "\(mine) should be reclaimed")
         }
-        for theirs in ["noop-verify", "noop-measure", "noop-canary-a", "noop", "noop-",
-                       "noop-last-crash.txt", "noop-raw-capture-260617.json"] {
-            XCTAssertFalse(NoopScratch.isLegacyFlatScratch(theirs), "\(theirs) is not ours to delete")
+        for theirs in ["mova-verify", "mova-measure", "mova-canary-a", "mova", "mova-",
+                       "mova-last-crash.txt", "mova-raw-capture-260617.json"] {
+            XCTAssertFalse(MovaScratch.isLegacyFlatScratch(theirs), "\(theirs) is not ours to delete")
         }
     }
 
     /// The three writers outside the app target must name the SAME folder this owns.
     ///
-    /// `StrandImport` and `WhoopStore` cannot see `NoopScratch`, so they spell the folder themselves.
+    /// `StrandImport` and `WhoopStore` cannot see `MovaScratch`, so they spell the folder themselves.
     /// Three independent spellings of one name is a drift waiting to happen, and a drift here is not
     /// cosmetic: a writer staging into a folder the sweep does not own leaks forever, and one staging
     /// into a folder it does not own hands its files to someone else's sweep.
     func testThePackageWritersSpellTheSameFolder() throws {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
-        let expected = #"(Bundle.main.bundleIdentifier ?? "com.noopapp.noop") + ".scratch""#
+        let expected = #"(Bundle.main.bundleIdentifier ?? "com.evoveo.mova") + ".scratch""#
         for relative in [
             "Packages/StrandImport/Sources/StrandImport/AppleHealthImporter.swift",
             "Packages/StrandImport/Sources/StrandImport/XiaomiBandImporter.swift",
@@ -132,21 +132,21 @@ final class NoopScratchTests: XCTestCase {
         ] {
             let source = try String(contentsOf: root.appendingPathComponent(relative), encoding: .utf8)
             XCTAssertTrue(source.contains(expected),
-                          "\(relative) does not stage into the folder NoopScratch sweeps")
+                          "\(relative) does not stage into the folder MovaScratch sweeps")
         }
         // And the app side is the same expression, so the tripwire above cannot pass while this drifts.
-        XCTAssertEqual(NoopScratch.folderName,
-                       (Bundle.main.bundleIdentifier ?? "com.noopapp.noop") + ".scratch")
+        XCTAssertEqual(MovaScratch.folderName,
+                       (Bundle.main.bundleIdentifier ?? "com.evoveo.mova") + ".scratch")
     }
 
-    /// The Storage screen must not attribute another program's disk to NOOP.
+    /// The Storage screen must not attribute another program's disk to MOVA.
     func testSizeCountsOnlyWhatTheSweepWouldReclaim() throws {
-        let mine = NoopScratch.directory(in: root)
+        let mine = MovaScratch.directory(in: root)
         try Data(repeating: 0, count: 100).write(to: mine.appendingPathComponent("a.bin"))
-        try Data(repeating: 0, count: 10).write(to: root.appendingPathComponent("noop-rhythm.csv"))
-        try Data(repeating: 0, count: 5000).write(to: root.appendingPathComponent("noop-verify.log"))
+        try Data(repeating: 0, count: 10).write(to: root.appendingPathComponent("mova-rhythm.csv"))
+        try Data(repeating: 0, count: 5000).write(to: root.appendingPathComponent("mova-verify.log"))
 
-        let counted = NoopScratch.sizeBytes(in: root) { url in
+        let counted = MovaScratch.sizeBytes(in: root) { url in
             let vals = try? url.resourceValues(forKeys: [.fileSizeKey, .isDirectoryKey])
             if vals?.isDirectory == true {
                 let inner = (try? self.fm.contentsOfDirectory(at: url, includingPropertiesForKeys: [.fileSizeKey])) ?? []
@@ -155,6 +155,6 @@ final class NoopScratchTests: XCTestCase {
             return Int64(vals?.fileSize ?? 0)
         }
 
-        XCTAssertEqual(110, counted, "the 5000-byte sibling is not NOOP's scratch")
+        XCTAssertEqual(110, counted, "the 5000-byte sibling is not MOVA's scratch")
     }
 }

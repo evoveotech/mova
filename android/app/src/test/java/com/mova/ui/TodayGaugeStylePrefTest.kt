@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
 import org.junit.Assert.assertFalse
@@ -16,7 +16,7 @@ import org.robolectric.RuntimeEnvironment
  * shipped change for everyone. Asserting the absent-key case is what pins that, since reading a key
  * nobody has written is exactly the state most installs are in.
  *
- * The key is deliberately NOT Apple's `noop.liquidTodayEnabled`. That one switches between two whole
+ * The key is deliberately NOT Apple's `mova.liquidTodayEnabled`. That one switches between two whole
  * Today screens there; this chooses a gauge inside the single Android one, and binding the two together
  * would make a later divergence on either platform quietly wrong.
  */
@@ -28,24 +28,24 @@ class TodayGaugeStylePrefTest {
     @Test
     fun `an install that never opened settings gets the rings`() {
         val c = ctx()
-        NoopPrefs.of(c).edit().remove(NoopPrefs.KEY_TODAY_RING_GAUGES).apply()
+        MovaPrefs.of(c).edit().remove(MovaPrefs.KEY_TODAY_RING_GAUGES).apply()
         assertTrue("rings are what #2311 shipped, so the absent key must read as true",
-                   NoopPrefs.todayRingGauges(c))
+                   MovaPrefs.todayRingGauges(c))
     }
 
     @Test
     fun `turning it off selects the vessels and survives a read`() {
         val c = ctx()
-        NoopPrefs.setTodayRingGauges(c, false)
-        assertFalse(NoopPrefs.todayRingGauges(c))
-        NoopPrefs.setTodayRingGauges(c, true)
-        assertTrue(NoopPrefs.todayRingGauges(c))
+        MovaPrefs.setTodayRingGauges(c, false)
+        assertFalse(MovaPrefs.todayRingGauges(c))
+        MovaPrefs.setTodayRingGauges(c, true)
+        assertTrue(MovaPrefs.todayRingGauges(c))
     }
 
     @Test
     fun `the key is its own, not Apple's whole-screen toggle`() {
-        // Sharing `noop.liquidTodayEnabled` would tie a gauge choice here to a screen choice there.
-        assertTrue(NoopPrefs.KEY_TODAY_RING_GAUGES == "noop.todayRingGauges")
-        assertFalse(NoopPrefs.KEY_TODAY_RING_GAUGES == "noop.liquidTodayEnabled")
+        // Sharing `mova.liquidTodayEnabled` would tie a gauge choice here to a screen choice there.
+        assertTrue(MovaPrefs.KEY_TODAY_RING_GAUGES == "mova.todayRingGauges")
+        assertFalse(MovaPrefs.KEY_TODAY_RING_GAUGES == "mova.liquidTodayEnabled")
     }
 }

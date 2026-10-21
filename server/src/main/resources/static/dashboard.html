@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NOOP Cloud — Admin Dashboard</title>
+<title>MOVA Cloud — Admin Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
   :root {
@@ -119,7 +119,7 @@
 
 <div class="header">
   <div class="logo">N</div>
-  <h1>NOOP Cloud — Admin Dashboard</h1>
+  <h1>MOVA Cloud — Admin Dashboard</h1>
   <div style="flex:1"></div>
   <div class="admin-info" id="adminInfo">
     <span class="email" id="adminEmail">—</span> <span class="role" id="adminRole"></span>
@@ -537,7 +537,7 @@ async function showChartsView() {
     const heatmapData = await heatmapResp.json();
 
     if (!dailyMetrics.length && !sleepSessions.length && !workouts.length) {
-      view.innerHTML = '<div class="empty">No chartable data for this user yet. Import a .noopbak backup to see visualizations.</div>';
+      view.innerHTML = '<div class="empty">No chartable data for this user yet. Import a .movabak backup to see visualizations.</div>';
       return;
     }
     renderChartsView(dailyMetrics, sleepSessions, workouts, heatmapData);

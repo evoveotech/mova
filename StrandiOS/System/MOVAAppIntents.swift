@@ -8,10 +8,10 @@ import AppIntents
 enum PendingIntents {
     enum Action: String { case markMoment, buzz, askCoach }
 
-    private static let key = "noop.pendingIntents"
+    private static let key = "mova.pendingIntents"
     /// K9: the question text for a pending `.askCoach` action. Stored separately because the
     /// action queue encodes as `[String]` and a question can contain colons.
-    private static let coachQuestionKey = "noop.pendingCoachQuestion"
+    private static let coachQuestionKey = "mova.pendingCoachQuestion"
     private static var defaults: UserDefaults? { UserDefaults(suiteName: WidgetSnapshot.suiteName) }
 
     /// Optional `at` is the invocation time, captured now and consumed on drain. Encoded into the
@@ -82,8 +82,8 @@ struct BuzzStrapIntent: AppIntent {
     }
 }
 
-/// Pull the strap's stored history now: the Shortcuts twin of the "Sync now" button, run WITHOUT opening NOOP.
-/// iOS runs an in-app intent inside NOOP's own process (launching or resuming it in the background), where the
+/// Pull the strap's stored history now: the Shortcuts twin of the "Sync now" button, run WITHOUT opening MOVA.
+/// iOS runs an in-app intent inside MOVA's own process (launching or resuming it in the background), where the
 /// strap link lives under the bluetooth-central background mode, so the offload carries on after this returns.
 /// The spoken/shown reply reports only what this path observed about the sync starting.
 ///
@@ -125,8 +125,8 @@ struct AskCoachIntent: AppIntent {
     }
 }
 
-/// Surfaces NOOP's intents to Siri, Spotlight, and the Shortcuts gallery without any user setup.
-struct NOOPShortcuts: AppShortcutsProvider {
+/// Surfaces MOVA's intents to Siri, Spotlight, and the Shortcuts gallery without any user setup.
+struct MOVAShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: SyncStrapIntent(),
                     phrases: [

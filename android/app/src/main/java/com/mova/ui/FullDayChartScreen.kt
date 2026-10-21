@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -27,11 +27,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.noop.R
-import com.noop.analytics.HrvAnalyzer
-import com.noop.data.OuraRespScale
-import com.noop.protocol.DeviceFamily
-import com.noop.protocol.skinTempCelsius
+import com.mova.R
+import com.mova.analytics.HrvAnalyzer
+import com.mova.data.OuraRespScale
+import com.mova.protocol.DeviceFamily
+import com.mova.protocol.skinTempCelsius
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -56,7 +56,7 @@ private enum class TimelineMetric(val title: String) {
     Respiration(uiString(R.string.timeline_metric_respiration)),
     Motion(uiString(R.string.timeline_metric_motion)),
     // #175: the strap's OWN band sleep_state track (0 wake/1 still/2 asleep/3 up), shown as a distinct
-    // stepped track alongside the derived hypnogram. This is the band's REPORTED state, NOT a stage NOOP
+    // stepped track alongside the derived hypnogram. This is the band's REPORTED state, NOT a stage MOVA
     // trusts as truth — the pill names it "Band Sleep State" so it can't be mistaken for the derived stages.
     BandSleepState(uiString(R.string.timeline_metric_band_sleep_state)),
 
@@ -211,7 +211,7 @@ fun FullDayChartScreen(vm: AppViewModel, onBack: () -> Unit) {
 
         // SOURCE PILL — the owned strap, with the #574 owned/all scope toggle.
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.timeline_my_whoop), style = NoopType.footnote, color = Palette.textSecondary)
+            Text(stringResource(R.string.timeline_my_whoop), style = MovaType.footnote, color = Palette.textSecondary)
             Spacer(Modifier.weight(1f))
             val ownedLabel = stringResource(R.string.timeline_owned)
             val allLabel = stringResource(R.string.timeline_all)
@@ -229,41 +229,41 @@ fun FullDayChartScreen(vm: AppViewModel, onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
         ) {
             Text(
-                "‹", style = NoopType.title2, color = Palette.accent,
+                "‹", style = MovaType.title2, color = Palette.accent,
                 modifier = Modifier
                     .clickable { dayStartSec -= 86_400; window = null }
                     .padding(horizontal = 12.dp, vertical = 2.dp),
             )
             Spacer(Modifier.weight(1f))
-            Text(dayLabel(dayStartSec, todayStart), style = NoopType.headline, color = Palette.textPrimary)
+            Text(dayLabel(dayStartSec, todayStart), style = MovaType.headline, color = Palette.textPrimary)
             Spacer(Modifier.weight(1f))
             val onLatest = dayStartSec >= todayStart
             Text(
-                "›", style = NoopType.title2, color = if (onLatest) Palette.textTertiary else Palette.accent,
+                "›", style = MovaType.title2, color = if (onLatest) Palette.textTertiary else Palette.accent,
                 modifier = Modifier
                     .then(if (onLatest) Modifier else Modifier.clickable { dayStartSec += 86_400; window = null })
                     .padding(horizontal = 12.dp, vertical = 2.dp),
             )
         }
 
-        NoopCard(tint = Palette.metricRose) {
+        MovaCard(tint = Palette.metricRose) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.Top) {
                     Column(modifier = Modifier.weight(1f)) {
                         Overline(metric.title)
                         Text(resolutionSubtitle(points, isRaw, bucketSeconds),
-                            style = NoopType.footnote, color = Palette.textTertiary)
+                            style = MovaType.footnote, color = Palette.textTertiary)
                     }
                     displayPoints.lastOrNull()?.let {
                         Text(formatValue(metric, it.value) + unitSuffix(metric, tempUnit),
-                            style = NoopType.bodyNumber, color = Palette.textPrimary)
+                            style = MovaType.bodyNumber, color = Palette.textPrimary)
                     }
                 }
 
                 Box(modifier = Modifier.fillMaxWidth().height(280.dp), contentAlignment = Alignment.Center) {
                     when {
                         loading && points.isEmpty() ->
-                            Text(stringResource(R.string.timeline_loading_day), style = NoopType.footnote, color = Palette.textTertiary)
+                            Text(stringResource(R.string.timeline_loading_day), style = MovaType.footnote, color = Palette.textTertiary)
                         points.isEmpty() -> {
                             // #623: the metric is genuinely UNSUPPORTED on this strap only when it's a
                             // 5.0-family strap that has never produced it — not merely an empty window.
@@ -301,13 +301,13 @@ fun FullDayChartScreen(vm: AppViewModel, onBack: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (window == null) stringResource(R.string.timeline_pinch_to_zoom) else stringResource(R.string.timeline_zoomed_in),
-                style = NoopType.footnote, color = Palette.textTertiary,
+                style = MovaType.footnote, color = Palette.textTertiary,
             )
             Spacer(Modifier.weight(1f))
             if (window != null) {
                 Text(
                     stringResource(R.string.timeline_reset),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.accent,
                     modifier = Modifier.clickable { window = null },
                 )
@@ -324,7 +324,7 @@ private fun EmptyTimelineState(metric: TimelineMetric, ownedOnly: Boolean, metri
         modifier = Modifier.padding(horizontal = 24.dp),
     ) {
         Text(stringResource(R.string.timeline_empty_metric, metric.title.lowercase(Locale.US)),
-            style = NoopType.body, color = Palette.textSecondary)
+            style = MovaType.body, color = Palette.textSecondary)
         // #623: when SpO2 / raw respiration is genuinely unsupported on this strap (a 5.0-family strap that
         // has never produced it — those are 4.0-only wire signals), say so instead of a generic "nothing
         // offloaded" that reads as broken, and point respiration at the Health screen where the R-R/RSA
@@ -338,15 +338,15 @@ private fun EmptyTimelineState(metric: TimelineMetric, ownedOnly: Boolean, metri
             ownedOnly -> stringResource(R.string.timeline_nothing_offloaded)
             else -> stringResource(R.string.timeline_other_sources_no_offload)
         }
-        Text(reason, style = NoopType.footnote, color = Palette.textTertiary, textAlign = TextAlign.Center)
+        Text(reason, style = MovaType.footnote, color = Palette.textTertiary, textAlign = TextAlign.Center)
     }
 }
 
 @Composable
 private fun TimelineStat(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
-        Text(label, style = NoopType.footnote, color = Palette.textTertiary)
-        Text(value, style = NoopType.captionNumber, color = Palette.textSecondary)
+        Text(label, style = MovaType.footnote, color = Palette.textTertiary)
+        Text(value, style = MovaType.captionNumber, color = Palette.textSecondary)
     }
 }
 
@@ -390,7 +390,7 @@ private suspend fun readTimeline(
             // windowing IS the smoothing) by returning here. A thinning stride (window/8, mirroring the
             // Swift Repository caller) keeps a 1 Hz RR stream from emitting a point per beat and flooding
             // the chart at day scale (the #575 point-count risk downsampleTimeline handles for the others).
-            // #1036 (ryanbr): stepSec closes this Android-only day-scale flood gap.
+            // #1036 (legacy): stepSec closes this Android-only day-scale flood gap.
             val hrvWindow = HrvAnalyzer.DEFAULT_ROLLING_WINDOW_SEC
             return@withContext runCatching {
                 repo.rrIntervalsUnion(deviceId, from, to, 200_000)
@@ -435,7 +435,7 @@ private suspend fun readTimeline(
             // (0 when still, up to 31 s in the ~30 s window). Honest activity, NEVER scored/steps; empty
             // for a WHOOP strap. Twin of Swift's ouraMovement series.
             runCatching { repo.events(deviceId, from, to, 200_000) }.getOrDefault(emptyList())
-                .filter { it.kind == com.noop.data.OuraStreamMapping.EVENT_MOTION }
+                .filter { it.kind == com.mova.data.OuraStreamMapping.EVENT_MOTION }
                 .mapNotNull { row ->
                     val ms = runCatching { org.json.JSONObject(row.payloadJSON).optInt("motion_seconds", -1) }
                         .getOrDefault(-1)

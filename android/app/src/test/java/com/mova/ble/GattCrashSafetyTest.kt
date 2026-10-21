@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import android.os.DeadObjectException
 import org.junit.Assert.assertEquals

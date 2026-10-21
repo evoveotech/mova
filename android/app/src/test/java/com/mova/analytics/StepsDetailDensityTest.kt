@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals

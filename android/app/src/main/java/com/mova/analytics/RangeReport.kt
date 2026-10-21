@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -134,7 +134,7 @@ enum class ReportMetric {
 /**
  * The user's display preferences, resolved by the app layer and passed in (#1637).
  *
- * NOOP stores everything in SI and on its own native scales; two settings change only how a number is
+ * MOVA stores everything in SI and on its own native scales; two settings change only how a number is
  * *shown* — the temperature unit (°C / °F) and the Effort axis (native 0–100 / WHOOP 0–21). Every
  * in-app screen honours both, but the exported trends report rendered raw stored values with a
  * hardcoded unit, so a reader comparing the export against the app saw two different numbers for the
@@ -147,7 +147,7 @@ enum class ReportMetric {
  * Twin of Swift `ReportDisplayUnits`.
  *
  * @property fahrenheit render temperatures in °F. A DEVIATION scales ×9/5 with no +32 offset.
- * @property effortFactor multiplier onto the stored 0–100 Effort value: 1.0 for NOOP's native axis,
+ * @property effortFactor multiplier onto the stored 0–100 Effort value: 1.0 for MOVA's native axis,
  *   21/100 for WHOOP's 0–21 Day Strain axis. Matches `UnitFormatter.EFFORT_SCALE_FACTOR`.
  */
 data class ReportDisplayUnits(

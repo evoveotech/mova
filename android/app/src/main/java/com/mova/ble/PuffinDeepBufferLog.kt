@@ -1,19 +1,19 @@
-package com.noop.ble
+package com.mova.ble
 
-import com.noop.analytics.ImuActivityFeatures
-import com.noop.analytics.ImuFeatureExtractor
-import com.noop.protocol.Whoop5RawImu
+import com.mova.analytics.ImuActivityFeatures
+import com.mova.analytics.ImuFeatureExtractor
+import com.mova.protocol.Whoop5RawImu
 
 /**
  * Pure predicates + inline-IMU summary for the durable WHOOP 5.0/MG **high-rate deep-buffer** research
  * log (#423) — the large type-0x2F (R22) packets that carry tens-of-Hz sensor data (motion + optical)
- * rather than the 1 Hz historical rollup NOOP already decodes. Kotlin twin of the Swift
+ * rather than the 1 Hz historical rollup MOVA already decodes. Kotlin twin of the Swift
  * `PuffinDeepBufferLog` (its pure, unit-testable core); the file I/O + capture-toggle gating live in
  * [WhoopBleClient.writeWhoop5DeepBufferIfBig], mirroring the existing `whoop5-events.jsonl` writer.
  *
  * On-strap probing (#423) established that the 5/MG banks high-rate motion and can stream it live
  * during an explicitly armed raw-data session; history also ships it in big type-0x2F offload buffers —
- * 124 B (~1 Hz record), 1244 B and 2140 B (~32 and ~59 sub-records per timestamped second). NOOP's
+ * 124 B (~1 Hz record), 1244 B and 2140 B (~32 and ~59 sub-records per timestamped second). MOVA's
  * historical decoder pulls the 1 Hz gravity vector out and DISCARDS the high-rate remainder. Keeping the
  * big (>= [minBufferBytes]) type-0x2F buffers raw, in their own file, lets a byte-perfect decoder be
  * reversed offline from many (raw buffer, wall-clock) pairs across days of ordinary wear.
@@ -61,7 +61,7 @@ object PuffinDeepBufferLog {
      *  value is non-finite (Swift's JSONEncoder throws on non-conforming floats → the field is dropped),
      *  matching parity. VALUE-parity, not byte-text-parity: a near-zero Double serializes as e.g. `5.0E-4`
      *  here vs `0.0005` from Swift's JSONEncoder — both valid JSON that parse to the identical number (this
-     *  is a research JSONL the analysis tool parses, not a byte-stable stored value crossing `.noopbak`). */
+     *  is a research JSONL the analysis tool parses, not a byte-stable stored value crossing `.movabak`). */
     private fun encodeFeatures(f: ImuActivityFeatures): String? {
         val nums = listOfNotNull(f.accelEnergyG, f.gyroEnergyDps, f.jerkRms, f.cadenceHz, f.cadenceStrength)
         if (nums.any { !it.isFinite() }) return null

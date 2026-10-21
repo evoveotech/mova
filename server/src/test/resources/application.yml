@@ -16,7 +16,7 @@ management:
     health:
       show-details: always
 
-noop:
+mova:
   jwt:
     secret: test-secret-key-that-is-at-least-256-bits-long-for-HS256-signing
     access-token-ttl-minutes: 60

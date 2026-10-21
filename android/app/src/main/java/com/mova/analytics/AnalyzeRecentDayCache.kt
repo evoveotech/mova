@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /**
  * Per-day reuse identity for [IntelligenceEngine.analyzeRecent]'s pass-1 loop. Kotlin twin of the Swift
@@ -14,7 +14,7 @@ package com.noop.analytics
  * `analyzeDay`. A miss is byte-for-byte the current full path; the cache never touches banking (every night
  * still flows into pass 2), so there is no data-loss surface.
  *
- * The cache is in-memory and per-process — it never persists and never crosses the `.noopbak` boundary — so
+ * The cache is in-memory and per-process — it never persists and never crosses the `.movabak` boundary — so
  * it only has to invalidate correctly within one platform; the two key strings are NOT required to match the
  * Swift ones byte-for-byte. The set of changes that must / must not invalidate a reused night IS a shared
  * contract (see the tests, kept in lockstep with the Swift oracle).

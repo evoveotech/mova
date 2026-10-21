@@ -1,4 +1,4 @@
-package com.noop.server.auth.service;
+package com.mova.server.auth.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -62,12 +62,12 @@ public class OAuthTokenVerifier {
     private final Map<String, JwksCache> jwksCache = new ConcurrentHashMap<>();
 
     public OAuthTokenVerifier(
-            @Value("${noop.oauth.google-client-id:}") String googleClientId,
-            @Value("${noop.oauth.apple-client-id:}") String appleClientId,
-            @Value("${noop.oauth.google-jwks-uri:" + GOOGLE_JWKS_URI + "}") String googleJwksUri,
-            @Value("${noop.oauth.google-issuer:" + GOOGLE_ISSUER + "}") String googleIssuer,
-            @Value("${noop.oauth.apple-jwks-uri:" + APPLE_JWKS_URI + "}") String appleJwksUri,
-            @Value("${noop.oauth.apple-issuer:" + APPLE_ISSUER + "}") String appleIssuer) {
+            @Value("${mova.oauth.google-client-id:}") String googleClientId,
+            @Value("${mova.oauth.apple-client-id:}") String appleClientId,
+            @Value("${mova.oauth.google-jwks-uri:" + GOOGLE_JWKS_URI + "}") String googleJwksUri,
+            @Value("${mova.oauth.google-issuer:" + GOOGLE_ISSUER + "}") String googleIssuer,
+            @Value("${mova.oauth.apple-jwks-uri:" + APPLE_JWKS_URI + "}") String appleJwksUri,
+            @Value("${mova.oauth.apple-issuer:" + APPLE_ISSUER + "}") String appleIssuer) {
         this.googleClientId = googleClientId;
         this.appleClientId = appleClientId;
         this.googleJwksUri = googleJwksUri;

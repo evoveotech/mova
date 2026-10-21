@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -30,7 +30,7 @@ class MaterialAccentSchemeTest {
             Palette.active = tokens
             for (accent in AccentColor.entries) {
                 AccentPrefs.setColor(context, accent)
-                val scheme = noopColorScheme(tokens, dark)
+                val scheme = movaColorScheme(tokens, dark)
                 assertEquals("primary: $accent, dark=$dark", Palette.accent, scheme.primary)
                 assertEquals(Palette.accentMuted, scheme.primaryContainer)
                 assertEquals(if (dark) Palette.accentHover else Palette.accent, scheme.onPrimaryContainer)

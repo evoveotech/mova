@@ -1,4 +1,4 @@
-package com.noop.sync
+package com.mova.sync
 
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
@@ -93,7 +93,7 @@ data class SyncSummary(
 
 /**
  * Abstraction over the local data layer (Room). The app's existing
- * [com.noop.data.WhoopRepository] implements this so the sync client stays
+ * [com.mova.data.WhoopRepository] implements this so the sync client stays
  * decoupled from the Room schema and DAO specifics.
  */
 interface SyncLocalDataSource {

@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
 import org.json.JSONArray
@@ -290,14 +290,14 @@ fun decodeJournalCatalog(json: String): List<JournalCatalogItem> {
 
 // MARK: - SharedPreferences-backed store accessors (the one-time legacy fold lives here)
 
-private const val JOURNAL_CATALOG_V2_KEY = "noop.journalCatalogV2"
+private const val JOURNAL_CATALOG_V2_KEY = "mova.journalCatalogV2"
 
 /**
  * Load the v2 catalog items. On first run (no v2 blob) folds the legacy custom/hidden arrays into
  * items once and persists them, then never reads the legacy keys again. Mirrors macOS init().
  */
 fun loadJournalCatalogItems(context: Context): List<JournalCatalogItem> {
-    val prefs = context.getSharedPreferences("noop_prefs", Context.MODE_PRIVATE)
+    val prefs = context.getSharedPreferences("mova_prefs", Context.MODE_PRIVATE)
     val blob = prefs.getString(JOURNAL_CATALOG_V2_KEY, null)
     if (blob != null) return decodeJournalCatalog(blob)
     val migrated = migrateLegacyJournalCatalog(
@@ -309,6 +309,6 @@ fun loadJournalCatalogItems(context: Context): List<JournalCatalogItem> {
 }
 
 fun saveJournalCatalogItems(context: Context, items: List<JournalCatalogItem>) {
-    context.getSharedPreferences("noop_prefs", Context.MODE_PRIVATE)
+    context.getSharedPreferences("mova_prefs", Context.MODE_PRIVATE)
         .edit().putString(JOURNAL_CATALOG_V2_KEY, encodeJournalCatalog(items)).apply()
 }

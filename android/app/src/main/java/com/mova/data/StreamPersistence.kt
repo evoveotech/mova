@@ -1,10 +1,10 @@
-package com.noop.data
+package com.mova.data
 
-import com.noop.protocol.Streams
+import com.mova.protocol.Streams
 import org.json.JSONObject
 
 /**
- * Bridge between the protocol-layer decode (`com.noop.protocol.Streams`) and the Room data layer's
+ * Bridge between the protocol-layer decode (`com.mova.protocol.Streams`) and the Room data layer's
  * insert shape ([StreamBatch]).
  *
  * The live persistence path decodes frames with `extractStreams(...)` (which yields a protocol
@@ -49,7 +49,7 @@ object StreamPersistence {
     /**
      * Pack a decoded v26 PPG waveform's samples as little-endian i16 (2 bytes/sample) — a single compact
      * BLOB per (deviceId, ts) row instead of 24 scalar rows (issue #156 follow-up, MIGRATION_19_20). Port
-     * of Swift `WhoopStore.packPpgSamples`, BYTE-IDENTICAL so a `.noopbak` round-trips across platforms.
+     * of Swift `WhoopStore.packPpgSamples`, BYTE-IDENTICAL so a `.movabak` round-trips across platforms.
      * Any sample count is handled (a truncated frame can decode fewer than 24); each value is truncated to
      * Int16's range (`toShort()`), matching the i16 wire format the decoder read it from.
      */
@@ -107,7 +107,7 @@ object StreamPersistence {
      * sorted ascending (the same ordering `JSONEncoder.outputFormatting = [.sortedKeys]` produces),
      * quoting each value by its Kotlin type. Empty payloads encode to `{}`, matching Swift.
      *
-     * Public so the historical-offload extractor (`com.noop.protocol.extractHistoricalStreams`) can
+     * Public so the historical-offload extractor (`com.mova.protocol.extractHistoricalStreams`) can
      * encode offloaded EVENT payloads through the SAME canonical encoder the live path uses.
      */
     fun encodePayload(payload: Map<String, Any?>): String {

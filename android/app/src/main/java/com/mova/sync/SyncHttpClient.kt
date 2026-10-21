@@ -1,4 +1,4 @@
-package com.noop.sync
+package com.mova.sync
 
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
@@ -17,7 +17,7 @@ import kotlin.coroutines.resumeWithException
 
 /**
  * OkHttp transport for the hosted sync API. Handles auth headers, the
- * `NOOP-Sync-Version` header, and 401 → refresh-token rotation. No redirects
+ * `MOVA-Sync-Version` header, and 401 → refresh-token rotation. No redirects
  * are followed (security: never follow a server redirect for health data).
  *
  * A 401 response triggers a single refresh attempt via [SyncAuthManager]; a

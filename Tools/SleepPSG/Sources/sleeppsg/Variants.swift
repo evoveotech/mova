@@ -28,8 +28,8 @@ enum Variants {
 
     /// The #987 comparison, whichever side of it this branch is on.
     ///
-    /// This matters because the fork and upstream disagree about the incumbent: this repository's `main`
-    /// carries #987 already, upstream's does not until the PR merges, and `RecipeConfig.shipped` must track
+    /// This matters because the branches disagree about the incumbent: this repository's `main`
+    /// carries #987 already, the reference branch does not until the PR merges, and `RecipeConfig.shipped` must track
     /// whatever `SleepStagerV2` says on the branch it is compiled against (that is exactly what
     /// `PortValidation` enforces). Rather than hard-code one direction and be wrong half the time, the
     /// variant reads the shipped awake row and offers the OTHER one. The comparison is the same either way;

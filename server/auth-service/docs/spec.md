@@ -25,7 +25,7 @@ Docker:    docker-compose up --build
 ## Project Structure
 ```
 auth-service/
-├── src/main/java/com/noop/auth/
+├── src/main/java/com/mova/auth/
 │   ├── domain/          # Entities, enums, value objects, domain exceptions
 │   ├── application/     # Service layer (use cases)
 │   ├── infrastructure/  # Config, external adapters

@@ -1,4 +1,4 @@
-package com.noop.oura
+package com.mova.oura
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * The read-only feature-status diagnostic (Kotlin twin of Swift's OuraFeatureStatusTests): NOOP asks the
+ * The read-only feature-status diagnostic (Kotlin twin of Swift's OuraFeatureStatusTests): MOVA asks the
  * ring its SpO2 (0x04) / real_steps (0x0b) feature status with the SAME 0x20 read verb as dhr_read, decodes
  * the 0x21 reply, and logs it once. Must never enable anything (no 0x22 set-mode) nor disturb the live-HR
  * triplet.

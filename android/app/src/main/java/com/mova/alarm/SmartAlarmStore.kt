@@ -1,4 +1,4 @@
-package com.noop.alarm
+package com.mova.alarm
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -6,7 +6,7 @@ import android.content.SharedPreferences
 /**
  * Persisted state for the PHONE-based smart alarm (#207).
  *
- * This is deliberately SEPARATE from the strap's firmware buzz-alarm (NoopPrefs.smartAlarm*, which
+ * This is deliberately SEPARATE from the strap's firmware buzz-alarm (MovaPrefs.smartAlarm*, which
  * arms the WHOOP itself). This one is a guaranteed phone alarm: a hard OS alarm is scheduled at the
  * LATEST edge of the wake window via AlarmManager, and the overnight sleep watcher may only move it
  * EARLIER inside the window when it detects light sleep — it can never cancel the fallback. So the
@@ -20,7 +20,7 @@ import android.content.SharedPreferences
  */
 class SmartAlarmStore(private val prefs: SharedPreferences) {
 
-    /** Master enable. Default OFF (every automation in NOOP is opt-in). */
+    /** Master enable. Default OFF (every automation in MOVA is opt-in). */
     var enabled: Boolean
         get() = prefs.getBoolean(KEY_ENABLED, false)
         set(v) = prefs.edit().putBoolean(KEY_ENABLED, v).apply()
@@ -42,7 +42,7 @@ class SmartAlarmStore(private val prefs: SharedPreferences) {
      *  EMPTY MEANS EVERY DAY — the backward-compatible default, so an existing install with no key set
      *  keeps firing daily exactly as before. Only 1..7 survive a load, so a corrupted entry cannot
      *  schedule a bogus day. Same encoding and same empty-set semantics as the STRAP alarm's
-     *  `NoopPrefs.smartAlarmWeekdays`, deliberately: the two are edited by the same
+     *  `MovaPrefs.smartAlarmWeekdays`, deliberately: the two are edited by the same
      *  `AlarmWeekdayPicker`, and a user toggling identical-looking circles on one screen would not
      *  forgive them meaning different things.
      *
@@ -108,7 +108,7 @@ class SmartAlarmStore(private val prefs: SharedPreferences) {
         set(v) = prefs.edit().putLong(KEY_WINDOW_START_MS, v).apply()
 
     companion object {
-        private const val PREFS = "noop_smart_alarm"
+        private const val PREFS = "mova_smart_alarm"
         private const val KEY_ENABLED = "alarm.enabled"
         private const val KEY_TARGET = "alarm.targetMinutes"
         private const val KEY_WINDOW = "alarm.windowMinutes"

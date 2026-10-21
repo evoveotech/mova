@@ -1,7 +1,7 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
-import com.noop.data.Vo2MaxEstimator
+import com.mova.R
+import com.mova.data.Vo2MaxEstimator
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

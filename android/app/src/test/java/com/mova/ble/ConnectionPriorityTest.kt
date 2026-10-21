@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import android.bluetooth.BluetoothGatt
 import org.junit.Assert.assertEquals

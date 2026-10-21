@@ -1,4 +1,4 @@
-package com.noop.sync
+package com.mova.sync
 
 import android.content.Context
 import androidx.security.crypto.EncryptedSharedPreferences
@@ -14,7 +14,7 @@ class SyncCursorStore(context: Context) {
 
     private val prefs = EncryptedSharedPreferences.create(
         context,
-        "noop_sync_cursors",
+        "mova_sync_cursors",
         MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
         EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
         EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,

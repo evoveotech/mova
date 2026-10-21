@@ -380,7 +380,7 @@ final class Whoop5EcgTests: XCTestCase {
 
     func testCommandOpcodesMatchTheRepoProtocolTable() {
         // These four numbers are already in Resources/whoop_protocol.json (CommandNumber) from the
-        // upstream whoomp/goose work — this file must not drift from the shipped table.
+        // WHOOP 5.0 protocol work work — this file must not drift from the shipped table.
         let schema = loadSchema()
         XCTAssertTrue(schema.enumName("CommandNumber", Int(Whoop5Ecg.selectWristCmd)).hasPrefix("SELECT_WRIST"))
         XCTAssertTrue(schema.enumName("CommandNumber", Int(Whoop5Ecg.mainControlEcgDataGenerationCmd))

@@ -1,6 +1,6 @@
-package com.noop.server.config;
+package com.mova.server.config;
 
-import com.noop.server.admin.service.AdminAuthService;
+import com.mova.server.admin.service.AdminAuthService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,9 +17,9 @@ public class AdminBootstrapRunner {
 
     @Bean
     public ApplicationRunner bootstrapAdmin(
-            @Value("${noop.admin.bootstrap-email:}") String email,
-            @Value("${noop.admin.bootstrap-password:}") String password,
-            @Value("${noop.admin.bootstrap-name:Super Admin}") String displayName,
+            @Value("${mova.admin.bootstrap-email:}") String email,
+            @Value("${mova.admin.bootstrap-password:}") String password,
+            @Value("${mova.admin.bootstrap-name:Super Admin}") String displayName,
             AdminAuthService adminAuthService) {
         return args -> {
             if (email != null && !email.isEmpty() && password != null && !password.isEmpty()) {

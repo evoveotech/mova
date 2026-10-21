@@ -1,13 +1,13 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.GravitySample
-import com.noop.data.HrSample
-import com.noop.data.OuraRespScale
-import com.noop.data.RespSample
-import com.noop.data.RrInterval
-import com.noop.data.SleepSession
-import com.noop.data.StepSample
-import com.noop.data.WhoopRepository
+import com.mova.data.GravitySample
+import com.mova.data.HrSample
+import com.mova.data.OuraRespScale
+import com.mova.data.RespSample
+import com.mova.data.RrInterval
+import com.mova.data.SleepSession
+import com.mova.data.StepSample
+import com.mova.data.WhoopRepository
 import kotlin.math.max
 
 /**
@@ -27,7 +27,7 @@ import kotlin.math.max
  * scoring loop) re-derives stages from the now-available raw over each edited night's LOCKED bounds
  * (effective onset → wake) and rewrites the stage breakdown ONLY — never the user's bed/wake
  * correction, never the `userEdited` flag. Lives in the analytics package (not the repository, as on
- * iOS) because [SleepStager.stageSession] is `internal` to `com.noop.analytics`; it takes the
+ * iOS) because [SleepStager.stageSession] is `internal` to `com.mova.analytics`; it takes the
  * [WhoopRepository] as a parameter, exactly as [IntelligenceEngine] already does.
  *
  * Idempotent + safe:

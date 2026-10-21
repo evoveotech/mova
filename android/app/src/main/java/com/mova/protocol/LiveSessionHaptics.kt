@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 // LiveSessionHaptics.kt — the two, and only two, wrist signals the Live Session coach sends. Pure,
 // platform-agnostic: signal-in, pulse-list-out, no I/O and no BLE. Byte-for-byte mirror of

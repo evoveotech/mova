@@ -1,8 +1,8 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.HrSample
-import com.noop.data.RrInterval
-import com.noop.protocol.DeviceFamily
+import com.mova.data.HrSample
+import com.mova.data.RrInterval
+import com.mova.protocol.DeviceFamily
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -130,7 +130,7 @@ class AnalyticsEngineProvidedSleepTest {
             deepHrvWindow = false,
         )
 
-    /** bhelm/noop#74: an all-wake provided session has no TST and therefore no Rest score. */
+    /** bhelm/mova#74: an all-wake provided session has no TST and therefore no Rest score. */
     @Test
     fun wakeOnlyProvidedSessionHasNoRestScore() {
         val fixtureDay = "2025-06-10"

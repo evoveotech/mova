@@ -1,5 +1,5 @@
 import XCTest
-@testable import NoopLocalAccessCore
+@testable import MovaLocalAccessCore
 
 final class CLIQueryTests: XCTestCase {
     func testAllFiveQueriesDispatchThroughTheSamePayloadAsMCP() throws {
@@ -14,14 +14,14 @@ final class CLIQueryTests: XCTestCase {
         ]
 
         for (tool, flags) in queries {
-            let parsed = try NoopCLIQuery.parse(arguments: [tool] + flags)
-            let request = NoopCLIQueryRequest(
+            let parsed = try MovaCLIQuery.parse(arguments: [tool] + flags)
+            let request = MovaCLIQueryRequest(
                 toolName: parsed.toolName,
                 arguments: parsed.arguments,
                 configuration: configuration
             )
-            let cliPayload = try NoopCLIQuery.dispatch(request)
-            let response = try XCTUnwrap(try NoopMCPServer(configuration: configuration).handle(RPCRequest(
+            let cliPayload = try MovaCLIQuery.dispatch(request)
+            let response = try XCTUnwrap(try MovaMCPServer(configuration: configuration).handle(RPCRequest(
                 id: .int(1),
                 method: "tools/call",
                 params: .object([
@@ -54,7 +54,7 @@ final class CLIQueryTests: XCTestCase {
     }
 
     func testMetricSeriesParsesTheCompleteFlagContract() throws {
-        let parsed = try NoopCLIQuery.parse(arguments: [
+        let parsed = try MovaCLIQuery.parse(arguments: [
             "metric_series",
             "--key", "hrv",
             "--source", "apple-health",
@@ -62,7 +62,7 @@ final class CLIQueryTests: XCTestCase {
             "--from-day", "2026-06-01",
             "--to-day", "2026-06-30",
             "--limit", "42",
-            "--db-path", "/tmp/noop.sqlite",
+            "--db-path", "/tmp/mova.sqlite",
         ])
 
         XCTAssertEqual(parsed.toolName, "metric_series")
@@ -74,34 +74,34 @@ final class CLIQueryTests: XCTestCase {
             "to_day": .string("2026-06-30"),
             "limit": .int(42),
         ])
-        XCTAssertEqual(parsed.configuration.databasePath, "/tmp/noop.sqlite")
+        XCTAssertEqual(parsed.configuration.databasePath, "/tmp/mova.sqlite")
     }
 
     func testCLIValuesArePassedToTheExistingBounds() throws {
-        let parsed = try NoopCLIQuery.parse(arguments: ["sleep_summary", "--days", "0"])
+        let parsed = try MovaCLIQuery.parse(arguments: ["sleep_summary", "--days", "0"])
         XCTAssertEqual(parsed.arguments["days"], .int(0))
 
-        let request = NoopCLIQueryRequest(
+        let request = MovaCLIQueryRequest(
             toolName: parsed.toolName,
             arguments: parsed.arguments,
             configuration: LocalAccessConfiguration(databasePath: try TemporaryDatabase.seeded().path)
         )
-        let payload = try NoopCLIQuery.dispatch(request)
+        let payload = try MovaCLIQuery.dispatch(request)
         XCTAssertEqual(payload.objectValue?["range"]?.objectValue?["days"], .int(1))
     }
 
     func testSuccessfulOutputIsOneJSONValueAndEncodingFailuresPropagate() throws {
         let value: JSONValue = .object(["ok": .bool(true)])
-        let line = try NoopCLIQuery.encodeLine(value)
+        let line = try MovaCLIQuery.encodeLine(value)
 
         XCTAssertEqual(line.last, 0x0A)
         XCTAssertEqual(try JSONDecoder().decode(JSONValue.self, from: Data(line.dropLast())), value)
-        XCTAssertThrowsError(try NoopCLIQuery.encodeLine(.double(.infinity)))
+        XCTAssertThrowsError(try MovaCLIQuery.encodeLine(.double(.infinity)))
     }
 
     private func assertUsageError(_ arguments: [String], file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertThrowsError(try NoopCLIQuery.parse(arguments: arguments), file: file, line: line) { error in
-            guard let error = error as? NoopCLIQueryError else {
+        XCTAssertThrowsError(try MovaCLIQuery.parse(arguments: arguments), file: file, line: line) { error in
+            guard let error = error as? MovaCLIQueryError else {
                 return XCTFail("Expected usage error, got \(error)", file: file, line: line)
             }
             XCTAssertEqual(error.exitCode, 64, file: file, line: line)

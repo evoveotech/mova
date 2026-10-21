@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import android.text.format.DateUtils
 import android.widget.Toast
@@ -57,29 +57,29 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
-import com.noop.data.DataBackup
-import com.noop.data.DeviceStatus
-import com.noop.data.ImportSummary
-import com.noop.data.Metric
-import com.noop.data.PairedDeviceRow
-import com.noop.data.SourceKind
-import com.noop.ingest.AppleHealthImporter
-import com.noop.ingest.HealthConnectImporter
-import com.noop.ingest.HealthConnectWriter
-import com.noop.ingest.ActivityFileImporter
-import com.noop.ingest.LiftingImporter
-import com.noop.ingest.NutritionCsvImporter
-import com.noop.ingest.XiaomiBandImporter
-import com.noop.ingest.WhoopCsvImporter
-import com.noop.ingest.WearableExportImporter
+import com.mova.data.DataBackup
+import com.mova.data.DeviceStatus
+import com.mova.data.ImportSummary
+import com.mova.data.Metric
+import com.mova.data.PairedDeviceRow
+import com.mova.data.SourceKind
+import com.mova.ingest.AppleHealthImporter
+import com.mova.ingest.HealthConnectImporter
+import com.mova.ingest.HealthConnectWriter
+import com.mova.ingest.ActivityFileImporter
+import com.mova.ingest.LiftingImporter
+import com.mova.ingest.NutritionCsvImporter
+import com.mova.ingest.XiaomiBandImporter
+import com.mova.ingest.WhoopCsvImporter
+import com.mova.ingest.WearableExportImporter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
  * Data Sources — ports the macOS DataSourcesView (Strand/Screens/DataSourcesView.swift)
- * onto the locked Android component system (ScreenScaffold / NoopCard / StatePill /
- * Overline / NoopType / Palette).
+ * onto the locked Android component system (ScreenScaffold / MovaCard / StatePill /
+ * Overline / MovaType / Palette).
  *
  * The macOS screen is built around "bring your history in once, then it's yours": three
  * source cards (WHOOP Export, Apple Health, Live BLE) plus on-device file import. On
@@ -90,15 +90,15 @@ import kotlinx.coroutines.withContext
  *
  *   - WHOOP data    — live counts of the cached "my-whoop" history, plus a working import
  *                     of a WHOOP .zip/.csv export (app.whoop.com → Data Management) via
- *                     [com.noop.ingest.WhoopCsvImporter].
+ *                     [com.mova.ingest.WhoopCsvImporter].
  *   - Apple Health  — live counts of cached "apple-health" data, plus a working streaming
  *                     import of an Apple Health export.zip/export.xml via
- *                     [com.noop.ingest.AppleHealthImporter].
+ *                     [com.mova.ingest.AppleHealthImporter].
  *   - Health Connect— native Android import (steps/HR/HRV/sleep/SpO₂/weight/workouts) via
- *                     [com.noop.ingest.HealthConnectImporter], gated on runtime permission.
+ *                     [com.mova.ingest.HealthConnectImporter], gated on runtime permission.
  *   - Nutrition CSV — daily calories / macros / body weight from a nutrition CSV
  *                     (MyFitnessPal, Cronometer, or any date+columns spreadsheet) via
- *                     [com.noop.ingest.NutritionCsvImporter], stored as metricSeries rows
+ *                     [com.mova.ingest.NutritionCsvImporter], stored as metricSeries rows
  *                     under source "nutrition-csv".
  *   - WHOOP Strap   — the live BLE bond/stream status, straight from the LiveState flow.
  *   - Backup        — Export / Import the whole on-device database through [DataBackup],
@@ -157,7 +157,7 @@ fun DataSourcesScreen(vm: AppViewModel) {
         // under "whoop-<uuid>" is included instead of silently under-reported. `daysMerged` is Android's
         // merged-history counterpart to Swift `Repository.days`
         // (mergeActivityFileSteps(mergeDaily(imported, computed))), so this
-        // matches the iOS badge count, including a strap-only user's computed-only ("-noop") days that an
+        // matches the iOS badge count, including a strap-only user's computed-only ("-mova") days that an
         // imported-only count would miss. workoutsUnion mirrors Swift's dataVolumeSnapshot workout union.
         whoopDays = vm.repo.daysMerged(vm.activeStrapId).size
         whoopWorkouts = vm.repo.workoutsUnion(vm.activeStrapId, 0L, nowS).size
@@ -338,7 +338,7 @@ fun DataSourcesScreen(vm: AppViewModel) {
     ) { granted ->
         // #1525: this prompt already included VO2 max, so whatever the answer was, do not ask again
         // through the targeted one-shot below.
-        NoopPrefs.setHcVo2MaxAsked(context, true)
+        MovaPrefs.setHcVo2MaxAsked(context, true)
         if (granted.containsAll(HealthConnectWriter.PERMISSIONS)) {
             vm.writebackHealthConnectNow()
         } else {
@@ -358,7 +358,7 @@ fun DataSourcesScreen(vm: AppViewModel) {
     val hcVo2MaxPermissionLauncher = rememberLauncherForActivityResult(
         PermissionController.createRequestPermissionResultContract(),
     ) { _ ->
-        NoopPrefs.setHcVo2MaxAsked(context, true)
+        MovaPrefs.setHcVo2MaxAsked(context, true)
         vm.writebackHealthConnectNow()
     }
 
@@ -379,7 +379,7 @@ fun DataSourcesScreen(vm: AppViewModel) {
                 // existed at the time, so it never reaches the launcher below and would never be offered
                 // VO2 max. Ask exactly once, then write regardless of the answer.
                 if (!granted.containsAll(HealthConnectWriter.VO2MAX_PERMISSIONS) &&
-                    !NoopPrefs.hcVo2MaxAsked(context)
+                    !MovaPrefs.hcVo2MaxAsked(context)
                 ) {
                     hcVo2MaxPermissionLauncher.launch(HealthConnectWriter.VO2MAX_PERMISSIONS)
                 } else {
@@ -507,7 +507,7 @@ fun DataSourcesScreen(vm: AppViewModel) {
                     modifier = Modifier.fillMaxWidth(),
                 ) { startHealthConnect() }
 
-                // Auto-sync: pull new Health Connect data when you open NOOP, if it's been longer than
+                // Auto-sync: pull new Health Connect data when you open MOVA, if it's been longer than
                 // the chosen interval — no manual taps. On-open only (no background worker): it avoids a
                 // sensitive background-health permission and is reliable, and opening the app is enough.
                 Row(
@@ -516,12 +516,12 @@ fun DataSourcesScreen(vm: AppViewModel) {
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(uiString(R.string.l10n_data_sources_screen_auto_sync_periodically_5f3041e8), style = NoopType.subhead, color = Palette.textPrimary)
+                        Text(uiString(R.string.l10n_data_sources_screen_auto_sync_periodically_5f3041e8), style = MovaType.subhead, color = Palette.textPrimary)
                         Text(
                             uiString(R.string.l10n_data_sources_screen_re_pull_new_health_connect_data_3e9c3914) +
-                                " time you open NOOP, if it's been longer than the interval below. " +
+                                " time you open MOVA, if it's been longer than the interval below. " +
                                 "Read-only; never overwrites strap data.",
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                     }
@@ -550,7 +550,7 @@ fun DataSourcesScreen(vm: AppViewModel) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text(uiString(R.string.l10n_data_sources_screen_every_3560d90b), style = NoopType.footnote, color = Palette.textSecondary)
+                        Text(uiString(R.string.l10n_data_sources_screen_every_3560d90b), style = MovaType.footnote, color = Palette.textSecondary)
                         SegmentedPillControl(
                             items = listOf(6, 12, 24),
                             selection = hcSyncHours,
@@ -561,7 +561,7 @@ fun DataSourcesScreen(vm: AppViewModel) {
                     Text(
                         uiString(R.string.l10n_data_sources_screen_last_sync_b793ffab) + " " + if (hcLastSync == 0L) "not yet"
                         else DateUtils.getRelativeTimeSpanString(hcLastSync).toString(),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -573,13 +573,13 @@ fun DataSourcesScreen(vm: AppViewModel) {
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(uiString(R.string.l10n_data_sources_screen_share_back_to_health_connect_1d578f4a), style = NoopType.subhead, color = Palette.textPrimary)
+                        Text(uiString(R.string.l10n_data_sources_screen_share_back_to_health_connect_1d578f4a), style = MovaType.subhead, color = Palette.textPrimary)
                         Text(
-                            uiString(R.string.l10n_data_sources_screen_write_the_metrics_noop_computes_from_439940c2) +
+                            uiString(R.string.l10n_data_sources_screen_write_the_metrics_mova_computes_from_439940c2) +
                                 " respiratory rate, heart rate, steps, active energy and sleep) into " +
-                                "Health Connect so other apps can use them. Only NOOP's own values are " +
+                                "Health Connect so other apps can use them. Only MOVA's own values are " +
                                 "shared. Imported data is never echoed back.",
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                     }
@@ -607,23 +607,23 @@ fun DataSourcesScreen(vm: AppViewModel) {
                 // while enabled and after at least one attempt (empty status = never tried).
                 if (hcWriteback && hcWbStatus.code.isNotEmpty()) {
                     when (hcWbStatus.code) {
-                        NoopPrefs.HC_WB_PERMISSION_DENIED -> Text(
+                        MovaPrefs.HC_WB_PERMISSION_DENIED -> Text(
                             uiString(R.string.l10n_data_sources_screen_sharing_paused_health_connect_permission_was_e8950315),
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.accent,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { startWriteback() },   // tap re-requests the WRITE permissions
                         )
-                        NoopPrefs.HC_WB_REMOTE_ERROR -> Text(
-                            uiString(R.string.l10n_data_sources_screen_last_share_didn_t_finish_noop_0d6c27f0),
-                            style = NoopType.footnote,
+                        MovaPrefs.HC_WB_REMOTE_ERROR -> Text(
+                            uiString(R.string.l10n_data_sources_screen_last_share_didn_t_finish_mova_0d6c27f0),
+                            style = MovaType.footnote,
                             color = Palette.accent,
                         )
                         else -> Text(   // HC_WB_OK
                             uiString(R.string.l10n_data_sources_screen_last_shared_6bf8389c) +
                                 DateUtils.getRelativeTimeSpanString(hcWbStatus.atMs).toString(),
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                     }
@@ -783,7 +783,7 @@ fun DataSourcesScreen(vm: AppViewModel) {
         }
         }
 
-        // --- Broadcast heart rate (NOOP as a standard BLE HR peripheral) ---
+        // --- Broadcast heart rate (MOVA as a standard BLE HR peripheral) ---
         item {
         SourceCard(
             title = uiString(R.string.l10n_data_sources_screen_broadcast_hr_from_this_phone_10e5605c),
@@ -815,7 +815,7 @@ fun DataSourcesScreen(vm: AppViewModel) {
                 StatePill(title = uiString(R.string.l10n_data_sources_screen_off_e3de5ab0), tone = StrandTone.Neutral, showsDot = false)
             }
             hrBroadcastStatus?.let { note ->
-                Text(note, style = NoopType.footnote, color = Palette.statusWarning)
+                Text(note, style = MovaType.footnote, color = Palette.statusWarning)
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -823,10 +823,10 @@ fun DataSourcesScreen(vm: AppViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(uiString(R.string.l10n_data_sources_screen_broadcast_hr_from_this_phone_10e5605c), style = NoopType.subhead, color = Palette.textPrimary)
+                    Text(uiString(R.string.l10n_data_sources_screen_broadcast_hr_from_this_phone_10e5605c), style = MovaType.subhead, color = Palette.textPrimary)
                     Text(
                         uiString(R.string.l10n_data_sources_screen_acts_as_a_standard_bluetooth_heart_f8d13439),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -868,7 +868,7 @@ fun DataSourcesScreen(vm: AppViewModel) {
                     )
                     Text(
                         uiString(R.string.l10n_data_sources_screen_broadcast_hr_is_on_your_strap_0ad5368a),
-                        style = NoopType.caption,
+                        style = MovaType.caption,
                         color = Palette.statusWarning,
                     )
                 }
@@ -912,12 +912,12 @@ fun DataSourcesScreen(vm: AppViewModel) {
             onDismissRequest = { confirmDeleteApple = false },
             containerColor = Palette.surfaceOverlay,
             title = {
-                Text(uiString(R.string.l10n_data_sources_screen_remove_apple_health_imported_data_5f878502), style = NoopType.title2, color = Palette.textPrimary)
+                Text(uiString(R.string.l10n_data_sources_screen_remove_apple_health_imported_data_5f878502), style = MovaType.title2, color = Palette.textPrimary)
             },
             text = {
                 Text(
                     uiString(R.string.l10n_data_sources_screen_this_permanently_deletes_everything_imported_from_f42e760e),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
             },
@@ -936,12 +936,12 @@ fun DataSourcesScreen(vm: AppViewModel) {
                         Toast.makeText(context, "Removed Apple Health imported data.", Toast.LENGTH_LONG).show()
                     }
                 }) {
-                    Text(uiString(R.string.l10n_data_sources_screen_remove_e963907d), style = NoopType.body, color = Palette.statusCritical)
+                    Text(uiString(R.string.l10n_data_sources_screen_remove_e963907d), style = MovaType.body, color = Palette.statusCritical)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmDeleteApple = false }) {
-                    Text(uiString(R.string.l10n_data_sources_screen_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary)
+                    Text(uiString(R.string.l10n_data_sources_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
                 }
             },
         )
@@ -960,7 +960,7 @@ private fun SourceCard(
 ) {
     // A frosted, domain-tinted card: a tinted source glyph chip + title, the explainer line, then
     // the source's status pill + connect/import action(s). Replaces the old flat surface.
-    NoopCard(padding = 18.dp, tint = tint) {
+    MovaCard(padding = 18.dp, tint = tint) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -980,9 +980,9 @@ private fun SourceCard(
                         modifier = Modifier.size(16.dp),
                     )
                 }
-                Text(title, style = NoopType.headline, color = Palette.textPrimary)
+                Text(title, style = MovaType.headline, color = Palette.textPrimary)
             }
-            Text(subtitle, style = NoopType.subhead, color = Palette.textSecondary)
+            Text(subtitle, style = MovaType.subhead, color = Palette.textSecondary)
             content()
         }
     }
@@ -993,15 +993,15 @@ private fun SourceCard(
 @Composable
 private fun CountLine(primary: String, secondary: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(primary, style = NoopType.captionNumber, color = Palette.textSecondary)
-        Text("  ·  ", style = NoopType.footnote, color = Palette.textTertiary)
-        Text(secondary, style = NoopType.footnote, color = Palette.textTertiary)
+        Text(primary, style = MovaType.captionNumber, color = Palette.textSecondary)
+        Text("  ·  ", style = MovaType.footnote, color = Palette.textTertiary)
+        Text(secondary, style = MovaType.footnote, color = Palette.textTertiary)
     }
 }
 
 @Composable
 private fun RoadmapNote(text: String) {
-    Text(text, style = NoopType.footnote, color = Palette.textTertiary)
+    Text(text, style = MovaType.footnote, color = Palette.textTertiary)
 }
 
 // MARK: - Backup action button (matches the accent fill used by CoachPrimaryButton)
@@ -1031,7 +1031,7 @@ private fun BackupButton(
     ) {
         Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
-        Text(label, style = NoopType.headline, color = ink)
+        Text(label, style = MovaType.headline, color = ink)
     }
 }
 
@@ -1052,25 +1052,25 @@ private fun BackupButton(
 internal fun emitImportTrace(
     context: android.content.Context,
     vm: AppViewModel,
-    summary: com.noop.data.ImportSummary,
+    summary: com.mova.data.ImportSummary,
 ) {
-    if (!com.noop.testcentre.TestCentre.from(context).active(com.noop.testcentre.TestDomain.IMPORT)) return
+    if (!com.mova.testcentre.TestCentre.from(context).active(com.mova.testcentre.TestDomain.IMPORT)) return
     if (summary.totalRows <= 0) return   // a failed/empty import already logged its reason above
-    val kind = com.noop.analytics.ImportTrace.kindWire(summary.source)
+    val kind = com.mova.analytics.ImportTrace.kindWire(summary.source)
     vm.ble.externalLog(
-        com.noop.analytics.ImportTrace.parserVersionLine(kind, importerVersion = 1),
-        com.noop.testcentre.TestDomain.IMPORT,
+        com.mova.analytics.ImportTrace.parserVersionLine(kind, importerVersion = 1),
+        com.mova.testcentre.TestDomain.IMPORT,
     )
     // Reject keys are NOT writes: they are rows/spans the import dropped (the opposite of "written"), so
     // they must never become a stage line. skippedSpans is the only one an Android importer emits today.
     val skippedSpans = summary.counts["skippedSpans"] ?: 0
     for ((rawKey, count) in summary.counts) {
         if (rawKey == "skippedSpans") continue   // routed through the reject line below, not as a stage
-        val category = com.noop.analytics.ImportTrace.categoryWire(summary.source, rawKey)
+        val category = com.mova.analytics.ImportTrace.categoryWire(summary.source, rawKey)
         // rowsOut is UNVERIFIED on Android (Room reports no store-write count); never claim "(all written)".
         vm.ble.externalLog(
-            com.noop.analytics.ImportTrace.stageLineUnverified(category, rowsIn = count),
-            com.noop.testcentre.TestDomain.IMPORT,
+            com.mova.analytics.ImportTrace.stageLineUnverified(category, rowsIn = count),
+            com.mova.testcentre.TestDomain.IMPORT,
         )
     }
     // #1617: which metric COLUMNS the file actually carried. rowsOut stays unverified here because Room
@@ -1082,7 +1082,7 @@ internal fun emitImportTrace(
     // Android and silently not on Swift. Give it the Swift twin at the same time.
     if (summary.columnCoverage.isNotEmpty()) {
         vm.ble.externalLog(
-            com.noop.analytics.ImportTrace.columnCoverageLine(
+            com.mova.analytics.ImportTrace.columnCoverageLine(
                 // The literal, not categoryWire: that function maps RAW TABLE KEYS to wire categories
                 // ("dailyMetric" -> "cycles"), so handing it a category already in wire form only works
                 // through its `else -> rawKey` fallthrough, and would break the day anyone adds a
@@ -1091,22 +1091,22 @@ internal fun emitImportTrace(
                 rows = summary.columnCoverageRows,
                 counts = summary.columnCoverage,
             ),
-            com.noop.testcentre.TestDomain.IMPORT,
+            com.mova.testcentre.TestDomain.IMPORT,
         )
     }
     // The reject line mirrors AppleHealthImport.swift: the app map drops nothing further here, so
     // droppedRows = 0; skippedSpans carries the tolerant-import scrubbed-span count (0 on non-Apple).
     vm.ble.externalLog(
-        com.noop.analytics.ImportTrace.rejectLine(droppedRows = 0, skippedSpans = skippedSpans),
-        com.noop.testcentre.TestDomain.IMPORT,
+        com.mova.analytics.ImportTrace.rejectLine(droppedRows = 0, skippedSpans = skippedSpans),
+        com.mova.testcentre.TestDomain.IMPORT,
     )
     // Day delta: pick the source's day-keyed table (Apple -> appleDaily, WHOOP/others -> dailyMetric) so a
     // real Apple import reports the right day count, and label the stage with the Swift category vocabulary.
     val dayKey = if (summary.counts.containsKey("appleDaily")) "appleDaily" else "dailyMetric"
     val days = summary.counts[dayKey] ?: summary.counts["days"] ?: 0
-    val dayCategory = com.noop.analytics.ImportTrace.categoryWire(summary.source, dayKey)
+    val dayCategory = com.mova.analytics.ImportTrace.categoryWire(summary.source, dayKey)
     vm.ble.externalLog(
-        com.noop.analytics.ImportTrace.dayDeltaLineUnverified(dayCategory, daysMapped = days),
-        com.noop.testcentre.TestDomain.IMPORT,
+        com.mova.analytics.ImportTrace.dayDeltaLineUnverified(dayCategory, daysMapped = days),
+        com.mova.testcentre.TestDomain.IMPORT,
     )
 }

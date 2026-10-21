@@ -1,4 +1,4 @@
-package com.noop.alarm
+package com.mova.alarm
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -11,15 +11,15 @@ import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
-import com.noop.R
-import com.noop.ui.appLaunchIntent
+import com.mova.R
+import com.mova.ui.appLaunchIntent
 
 /**
  * Fires when the guaranteed wake alarm goes off (scheduled by [SmartAlarmScheduler] via AlarmManager).
  *
  * Raises a FULL-SCREEN, high-priority, alarm-category notification with the device alarm sound and a
  * vibration pattern — the standard way a sideloaded app delivers a dependable wake without owning a
- * foreground Activity. The full-screen intent re-opens NOOP; on a locked screen the system promotes
+ * foreground Activity. The full-screen intent re-opens MOVA; on a locked screen the system promotes
  * the notification to a heads-up / full-screen alarm. This path is reached whether the alarm fired at
  * the smart (light-sleep) time or the hard deadline, so the user is woken either way.
  *
@@ -91,7 +91,7 @@ class SmartAlarmReceiver : BroadcastReceiver() {
                 "Smart alarm",
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
-                description = "The phone wake alarm NOOP fires inside your chosen wake window."
+                description = "The phone wake alarm MOVA fires inside your chosen wake window."
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 600, 400, 600, 400, 600)
                 setBypassDnd(true)   // a wake alarm should sound through Do Not Disturb
@@ -110,7 +110,7 @@ class SmartAlarmReceiver : BroadcastReceiver() {
     }
 
     companion object {
-        const val CHANNEL_ID = "noop_smart_alarm"
+        const val CHANNEL_ID = "mova_smart_alarm"
         private const val NOTIF_ID = 4307
     }
 }

@@ -1,11 +1,11 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.StepSample
+import com.mova.data.StepSample
 import kotlin.math.max
 
 // StepsEstimateEngineTrace.kt - Kotlin twin of StepsEstimateEngine+Trace.swift. The Steps test-mode traces.
 //
-// Two pure, side-effect-free twins for the two ways NOOP produces a step number:
+// Two pure, side-effect-free twins for the two ways MOVA produces a step number:
 //
 //  1. calibrationTrace(...) - the WHOOP-4 motion-volume path. Reports each calibration day's motion VOLUME
 //     and phone reference count, then the fitted (or manual) calibration state (k / sampleDays / confidence

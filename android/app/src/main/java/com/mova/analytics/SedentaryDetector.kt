@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.GravitySample
+import com.mova.data.GravitySample
 
 /*
  * SedentaryDetector.kt — the pure core of the "inactivity reminder" (wrist buzz after sitting too long).

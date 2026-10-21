@@ -1,13 +1,13 @@
-package com.noop.testcentre
+package com.mova.testcentre
 
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.content.FileProvider
-import com.noop.BuildConfig
-import com.noop.data.WhoopRepository
-import com.noop.ingest.RawSensorExport
-import com.noop.protocol.Whoop5RawImu
+import com.mova.BuildConfig
+import com.mova.data.WhoopRepository
+import com.mova.ingest.RawSensorExport
+import com.mova.protocol.Whoop5RawImu
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -150,7 +150,7 @@ class GroundTruthCollector private constructor(private val context: Context) {
         if (current.active && current.sessionId == sessionId) return false
         if (sessions().none { it.id == sessionId }) return false
 
-        val payloadFiles = listOf(File(context.cacheDir, "logs/noop-5mg-raw-$sessionId.zip"))
+        val payloadFiles = listOf(File(context.cacheDir, "logs/mova-5mg-raw-$sessionId.zip"))
         // Each step aborts on the first failure, so a delete is all-or-nothing from the user's side:
         // whatever survives is still owned by a session that is still listed, never orphaned. That
         // relies on deleteFiles() being idempotent - a missing directory reads as success - so the
@@ -294,7 +294,7 @@ class GroundTruthCollector private constructor(private val context: Context) {
             else fullFrom
         val imuComplete = covers(imuSegments, coverageFrom, fullTo)
         val outDir = File(context.cacheDir, "logs").apply { mkdirs() }
-        val zip = File(outDir, "noop-5mg-raw-$id.zip")
+        val zip = File(outDir, "mova-5mg-raw-$id.zip")
         ZipOutputStream(zip.outputStream().buffered()).use { out ->
             var v18Count: Int
             out.putNextEntry(ZipEntry("v18-aux.csv"))
@@ -367,7 +367,7 @@ class GroundTruthCollector private constructor(private val context: Context) {
         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
             type = "application/zip"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "NOOP 5/MG raw-data session")
+            putExtra(Intent.EXTRA_SUBJECT, "MOVA 5/MG raw-data session")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }, "Export raw-data session").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
@@ -469,7 +469,7 @@ class GroundTruthCollector private constructor(private val context: Context) {
 
     companion object {
         private const val KIND_MARKER = "marker"
-        private const val PREFS = "noop_ground_truth_collector"
+        private const val PREFS = "mova_ground_truth_collector"
         private const val MAX_RANGE_MS = 7L * 24 * 60 * 60 * 1_000
 
         fun from(context: Context) = GroundTruthCollector(context.applicationContext)

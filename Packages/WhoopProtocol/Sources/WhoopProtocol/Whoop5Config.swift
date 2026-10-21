@@ -6,9 +6,9 @@ import Foundation
 // packets, type 0x2F) from a freshly-connected client. The official app switches them on by writing a
 // short burst of persistent feature-flag config values right after the hello handshake — a sequence
 // independently documented by two third parties:
-//   • judes.club, "Cracking the WHOOP 5 Bluetooth Protocol" (decrypted HCI capture of the official app),
+//   • public protocol research, "Cracking the WHOOP 5 Bluetooth Protocol" (decrypted HCI capture of the official app),
 //     whose interactive frame-builder is the byte-level ground truth this file is validated against.
-//   • Asherlc/dofek docs/whoop-ble-protocol.md (Android APK decompilation), corroborating the key names,
+//   • public protocol research docs/whoop-ble-protocol.md (Android APK decompilation), corroborating the key names,
 //     values and the SET_FF_VALUE (0x78) opcode.
 //
 // Each flag is ONE `SET_CONFIG` (0x78) command whose 40-byte payload is the flag NAME as ASCII, NUL-padded
@@ -48,7 +48,7 @@ public enum Whoop5Config {
     /// `enable_r22_packets` is what opens the type-0x2F biometric stream; the rest tune channel
     /// selection, wear detection and sleep behaviour.
     ///
-    /// Flags 1–15 are transcribed verbatim from judes.club's frame-builder `FLAGS` array. Flag 16,
+    /// Flags 1–15 are transcribed verbatim from public protocol research's frame-builder `FLAGS` array. Flag 16,
     /// `enable_sig12`, is NOT in that array: it was observed as a 16th `SET_FF_VALUE` write in a real
     /// on-strap iOS HCI capture of the official app (WHOOP 5.0, #103), which otherwise reproduced flags
     /// 1–15 byte-for-byte in this exact order. Its effect is undocumented (like `enable_sig11_during_sleep`);
@@ -75,7 +75,7 @@ public enum Whoop5Config {
     ]
 
     /// The 40-byte SET_CONFIG payload body: flag name as UTF-8/ASCII NUL-padded to 32 bytes, value byte
-    /// at offset 32, then 7 zero bytes. (Mirrors judes.club `setConfigPayload(name, value)`.)
+    /// at offset 32, then 7 zero bytes. (Mirrors public protocol research `setConfigPayload(name, value)`.)
     public static func payloadBody(name: String, value: UInt8) -> [UInt8] {
         var p = [UInt8](repeating: 0, count: 40)
         let bytes = Array(name.utf8)
@@ -120,7 +120,7 @@ public enum Whoop5Config {
     /// **Confirmed for the sibling opcode, inferred here by shared convention.** The distinction is worth
     /// stating precisely, because it is stronger than a guess and weaker than a measurement.
     ///
-    /// *Confirmed, on real hardware:* `0x30` is how this firmware spells "off" for a config key. NOOP has
+    /// *Confirmed, on real hardware:* `0x30` is how this firmware spells "off" for a config key. MOVA has
     /// shipped that write since #181 — `setBroadcastHr(false)` writes `0x30` to
     /// `whoop_live_hr_in_adv_ind_pkt` through `SET_DEVICE_CONFIG_VALUE` (119 / 0x77) and a Garmin Edge 840
     /// stops seeing the broadcast. `enable_raw_data_w_ecg` independently *reads* `'0'` on an MG whose ECG
@@ -138,7 +138,7 @@ public enum Whoop5Config {
     ///
     /// *Inferred, and stated plainly:* **`'0'` has never been observed in the feature-flag namespace.** Every
     /// `GET_FF_VALUE(128)` read ever taken returned `'1'` or `'2'` — and those sixteen readings are a
-    /// round-trip of NOOP's own `enableR22Sequence` writes, so they say nothing about what the firmware does
+    /// round-trip of MOVA's own `enableR22Sequence` writes, so they say nothing about what the firmware does
     /// with a value it was not handed. The two namespaces are also proven separate at the verb level: a key
     /// asked through the wrong verb answers FAILURE. So the device-config evidence above is a strong
     /// argument by shared convention, not a measurement of this opcode.
@@ -204,10 +204,10 @@ public enum Whoop5Config {
     /// are milder versions of the same story: they tune behaviour rather than gate a stream, and clearing
     /// them returns that tuning to whatever the firmware does with the flag unset.
     ///
-    /// **What this does NOT do: restore a snapshot.** NOOP has never read these values *before* writing
-    /// them, so the strap's pre-NOOP state is unknown and unrecoverable. If the firmware's own default for
+    /// **What this does NOT do: restore a snapshot.** MOVA has never read these values *before* writing
+    /// them, so the strap's pre-MOVA state is unknown and unrecoverable. If the firmware's own default for
     /// some key is `'1'` rather than unset, this writes a value the factory never used. The honest claim
-    /// is "clears the sixteen flags NOOP set", not "restores the strap to how it shipped". Making the
+    /// is "clears the sixteen flags MOVA set", not "restores the strap to how it shipped". Making the
     /// stronger claim true needs a read-before-write snapshot on the ENABLE path; see #174.
     public static let disableR22Sequence: [Flag] = enableR22Sequence.map {
         Flag($0.name, featureFlagOffValue)

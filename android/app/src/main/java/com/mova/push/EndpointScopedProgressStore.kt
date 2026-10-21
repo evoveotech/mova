@@ -1,4 +1,4 @@
-package com.noop.push
+package com.mova.push
 
 /** Keeps cursor/window progress independent per normalized endpoint without exposing the URL to Room. */
 class EndpointScopedProgressStore(

@@ -1,12 +1,12 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import android.app.TimePickerDialog
 import android.widget.Toast
-import com.noop.analytics.SleepMark
-import com.noop.analytics.SleepMarkType
-import com.noop.analytics.SleepWindowReclip
+import com.mova.analytics.SleepMark
+import com.mova.analytics.SleepMarkType
+import com.mova.analytics.SleepWindowReclip
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -48,7 +48,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import com.noop.data.HrBucket
+import com.mova.data.HrBucket
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -70,16 +70,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.analytics.AnalyticsEngine
-import com.noop.analytics.CircadianEngine
-import com.noop.analytics.HypnogramCoverage
-import com.noop.analytics.SleepEditGuard
-import com.noop.analytics.SleepGroupEdit
-import com.noop.analytics.SleepStageTotals
-import com.noop.analytics.StagePercentages
-import com.noop.data.DismissedSleep
-import com.noop.data.SleepSession
-import com.noop.data.WhoopRepository
+import com.mova.analytics.AnalyticsEngine
+import com.mova.analytics.CircadianEngine
+import com.mova.analytics.HypnogramCoverage
+import com.mova.analytics.SleepEditGuard
+import com.mova.analytics.SleepGroupEdit
+import com.mova.analytics.SleepStageTotals
+import com.mova.analytics.StagePercentages
+import com.mova.data.DismissedSleep
+import com.mova.data.SleepSession
+import com.mova.data.WhoopRepository
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.Instant
@@ -93,7 +93,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import com.noop.analytics.ClockFormat
+import com.mova.analytics.ClockFormat
 
 internal enum class SleepFreshnessStatus {
     SYNCING, CALCULATING, SYNC_FAILED, AWAITING_SYNC, NOT_DETECTED,
@@ -156,7 +156,7 @@ private fun SleepFreshnessNote(status: SleepFreshnessStatus, chunks: Int) {
 }
 
 /**
- * Sleep — Whoop-sleep clarity on the locked Noop component system. Mirrors the macOS
+ * Sleep — Whoop-sleep clarity on the locked Mova component system. Mirrors the macOS
  * SleepView (Strand/Screens/SleepView.swift) section-for-section:
  *
  *   1. HERO — the stage breakdown for the navigated night. ◀/▶ chevrons flank the
@@ -192,7 +192,7 @@ fun SleepScreen(
     // Whether the ACTIVE strap is an Oura ring, off the canonical brand table (not an "oura" literal) — so
     // the sleep surfaces name a ring-PROVIDED night's provenance "Oura" and flag its split as the ring's
     // RAW on-device stages. Read/UI only, no stored value. Mirrors macOS Repository.activeDeviceIsOura.
-    val activeIsOura = com.noop.data.DeviceBrandCatalog.isOura(vm.activeStrapId)
+    val activeIsOura = com.mova.data.DeviceBrandCatalog.isOura(vm.activeStrapId)
     // #1680: the body-clock phase behind the 24 h dial section. Same snapshot the Health screen reads for
     // BodyClockCard, so the two surfaces cannot disagree about the estimate.
     val v5Signals by vm.v5Signals.collectAsStateWithLifecycle()
@@ -226,7 +226,7 @@ fun SleepScreen(
     // Every recorded sleep BLOCK, oldest→newest — the hero's ◀/▶ chevrons walk this whole list,
     // including same-day naps / split sleep that `sleepSessionsMerged` collapses to one-per-night
     // for the dashboard (#170). Derived un-deduplicated: every imported session, plus the computed
-    // "-noop" sessions on days the import doesn't cover (imported-wins / computed-fills, mirroring
+    // "-mova" sessions on days the import doesn't cover (imported-wins / computed-fills, mirroring
     // mergeSleep but WITHOUT the per-night collapse). Keyed on `days` so a sync/import (which always
     // rewrites dailyMetric too) reloads; these reads have no Flow. (#160, #170)
     var sleeps by remember { mutableStateOf<List<SleepSession>>(emptyList()) }
@@ -335,10 +335,10 @@ fun SleepScreen(
     // Day-cycle sky backdrop (#698). Default ON. When off, the screen drops the liquid sky and the
     // scaffold paints the plain dark surface canvas instead — the SAME gate the liquid Today honours.
     // SharedPreferences isn't reactive, so it's read once into local state (mirrors iOS @AppStorage).
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
+    val showDayCycleBackground = remember { MovaPrefs.showDayCycleBackground(context) }
     // Sky-behind-cards (#434 family): when on, the sky fills the whole viewport so the transparent
     // cards reveal it the whole way down, exactly like Today and the metric-detail screens.
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
+    val skyBehindCards = remember { MovaPrefs.skyBehindCards(context) }
 
     // Morning-journal nudge: once per calendar day, when the freshest night ended within the last
     // 12 hours, invite the user to log how they felt. The shown-day is persisted so the sheet never
@@ -386,7 +386,7 @@ fun SleepScreen(
     LaunchedEffect(sleeps) {
         // #627: the journal-reminder toggle (default ON) gates this morning sheet too, so disabling the
         // reminder silences both the Today card and this sheet with one switch.
-        if (!NoopPrefs.journalReminderEnabled(context)) return@LaunchedEffect
+        if (!MovaPrefs.journalReminderEnabled(context)) return@LaunchedEffect
         val latestEnd = sleeps.lastOrNull()?.endTs ?: return@LaunchedEffect
         val nowS = System.currentTimeMillis() / 1000L
         val hoursAgo = (nowS - latestEnd) / 3600.0
@@ -399,10 +399,10 @@ fun SleepScreen(
                 vm.repo.journal(JOURNAL_DEVICE_ID, today, today).any { it.day == today }
             }.getOrDefault(false)
             if (loggedToday) return@LaunchedEffect
-            val prefs = NoopPrefs.of(context)
-            val lastPrompted = prefs.getString(NoopPrefs.KEY_LAST_JOURNAL_PROMPT, "")
+            val prefs = MovaPrefs.of(context)
+            val lastPrompted = prefs.getString(MovaPrefs.KEY_LAST_JOURNAL_PROMPT, "")
             if (lastPrompted != today) {
-                prefs.edit().putString(NoopPrefs.KEY_LAST_JOURNAL_PROMPT, today).apply()
+                prefs.edit().putString(MovaPrefs.KEY_LAST_JOURNAL_PROMPT, today).apply()
                 showJournalPrompt = true
             }
         }
@@ -419,10 +419,10 @@ fun SleepScreen(
                 modifier = Modifier.fillMaxWidth().padding(Metrics.space24),
                 verticalArrangement = Arrangement.spacedBy(Metrics.space16),
             ) {
-                Text(uiString(R.string.l10n_sleep_screen_good_morning_33e88869), style = NoopType.title2, color = Palette.textPrimary)
+                Text(uiString(R.string.l10n_sleep_screen_good_morning_33e88869), style = MovaType.title2, color = Palette.textPrimary)
                 Text(
                     uiString(R.string.l10n_sleep_screen_your_night_data_is_in_logging_ec461720),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
                 Button(
@@ -430,13 +430,13 @@ fun SleepScreen(
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = Palette.accent),
                 ) {
-                    Text(uiString(R.string.l10n_sleep_screen_open_journal_4bf0daee), style = NoopType.headline, color = Palette.surfaceBase)
+                    Text(uiString(R.string.l10n_sleep_screen_open_journal_4bf0daee), style = MovaType.headline, color = Palette.surfaceBase)
                 }
                 TextButton(
                     onClick = { showJournalPrompt = false },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(uiString(R.string.l10n_sleep_screen_maybe_later_27ad1d83), style = NoopType.subhead, color = Palette.textTertiary)
+                    Text(uiString(R.string.l10n_sleep_screen_maybe_later_27ad1d83), style = MovaType.subhead, color = Palette.textTertiary)
                 }
             }
         }
@@ -689,7 +689,7 @@ fun SleepScreen(
                         Spacer(Modifier.width(Metrics.space4))
                         // Concise verb on the affordance (the full "Customize Sleep" title is the icon's a11y
                         // label + the sheet header); reuses Today's generic "Customize" action string.
-                        Text(stringResource(R.string.today_customize_action), style = NoopType.footnote)
+                        Text(stringResource(R.string.today_customize_action), style = MovaType.footnote)
                     }
                 }
             }
@@ -969,11 +969,11 @@ fun SleepScreen(
 internal fun SleepMarkCard(onMark: (SleepMarkType) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader(title = uiString(R.string.l10n_sleep_screen_sleep_marks_8e9b86f0), overline = "Tap to log", trailing = "Phase 1")
-        NoopCard(tint = Palette.restColor) {
+        MovaCard(tint = Palette.restColor) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     uiString(R.string.l10n_sleep_screen_tap_when_you_re_heading_to_1f401690),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
@@ -987,7 +987,7 @@ internal fun SleepMarkCard(onMark: (SleepMarkType) -> Unit) {
                     ) {
                         Icon(Icons.Filled.Bedtime, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(uiString(R.string.l10n_sleep_screen_going_to_sleep_9c6c63fd), style = NoopType.subhead)
+                        Text(uiString(R.string.l10n_sleep_screen_going_to_sleep_9c6c63fd), style = MovaType.subhead)
                     }
                     Button(
                         onClick = { onMark(SleepMarkType.WAKE) },
@@ -999,7 +999,7 @@ internal fun SleepMarkCard(onMark: (SleepMarkType) -> Unit) {
                     ) {
                         Icon(Icons.Filled.WbSunny, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(uiString(R.string.l10n_sleep_screen_i_m_awake_2caf0e7f), style = NoopType.subhead)
+                        Text(uiString(R.string.l10n_sleep_screen_i_m_awake_2caf0e7f), style = MovaType.subhead)
                     }
                 }
             }
@@ -1019,7 +1019,7 @@ private data class SleepUndoState(val sessions: List<SleepSession>, val fromEdit
 
 /**
  * #65: the transient UNDO strip after a suppressing sleep delete. A Rest-tinted card stating the window
- * NOOP won't re-detect + a real Undo button. The banner auto-clears after ~7s (the caller's keyed
+ * MOVA won't re-detect + a real Undo button. The banner auto-clears after ~7s (the caller's keyed
  * LaunchedEffect); Undo restores the deleted row into its ORIGINAL namespace and lifts the tombstone.
  * Mirrors the macOS SleepView.sleepUndoBanner (role-alert-ish, explicit Undo label).
  */
@@ -1046,9 +1046,9 @@ private fun SleepUndoBanner(undo: SleepUndoState, onUndo: () -> Unit) {
     val message = when {
         undo.fromEdit -> uiString(R.string.l10n_sleep_screen_sleep_outside_the_new_times_was_6229881e)
         session.userEdited -> "Sleep deleted."
-        else -> "Sleep deleted. NOOP won't detect sleep between $startText and $endText again."
+        else -> "Sleep deleted. MOVA won't detect sleep between $startText and $endText again."
     }
-    NoopCard(tint = Palette.restColor) {
+    MovaCard(tint = Palette.restColor) {
         Row(
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = message },
             verticalAlignment = Alignment.CenterVertically,
@@ -1056,7 +1056,7 @@ private fun SleepUndoBanner(undo: SleepUndoState, onUndo: () -> Unit) {
         ) {
             Text(
                 message,
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textSecondary,
                 modifier = Modifier.weight(1f),
             )
@@ -1064,7 +1064,7 @@ private fun SleepUndoBanner(undo: SleepUndoState, onUndo: () -> Unit) {
                 onClick = onUndo,
                 modifier = Modifier.semantics { contentDescription = uiString(R.string.l10n_sleep_screen_undo_sleep_deletion_1774a23c) },
             ) {
-                Text(uiString(R.string.l10n_sleep_screen_undo_39fc7212), style = NoopType.subhead, color = Palette.restColor)
+                Text(uiString(R.string.l10n_sleep_screen_undo_39fc7212), style = MovaType.subhead, color = Palette.restColor)
             }
         }
     }
@@ -1081,17 +1081,17 @@ private fun DeletedSleepWindowsCard(
     onRecompute: (DismissedSleep) -> Unit,
 ) {
     val dateFmt = remember { SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()) }
-    NoopCard(tint = Palette.restColor) {
+    MovaCard(tint = Palette.restColor) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
             Column(verticalArrangement = Arrangement.spacedBy(Metrics.space2)) {
                 Text(
                     uiString(R.string.l10n_sleep_screen_deleted_sleep_windows_46fea77a),
-                    style = NoopType.headline,
+                    style = MovaType.headline,
                     color = Palette.textPrimary,
                 )
                 Text(
                     uiString(R.string.l10n_sleep_screen_recompute_a_night_to_clear_its_fd9e15c3),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textSecondary,
                 )
             }
@@ -1109,7 +1109,7 @@ private fun DeletedSleepWindowsCard(
                             dateFmt.format(Date(marker.startTs * 1000L)),
                             dateFmt.format(Date(marker.endTs * 1000L)),
                         ),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textSecondary,
                         modifier = Modifier.weight(1f),
                     )
@@ -1124,7 +1124,7 @@ private fun DeletedSleepWindowsCard(
                     ) {
                         Text(
                             uiString(R.string.l10n_sleep_screen_hide_7aee4b04),
-                            style = NoopType.subhead,
+                            style = MovaType.subhead,
                             color = if (recomputing == null) Palette.textSecondary else Palette.textTertiary,
                         )
                     }
@@ -1143,7 +1143,7 @@ private fun DeletedSleepWindowsCard(
                             } else {
                                 uiString(R.string.l10n_sleep_screen_recompute_this_night_5ba0d05c)
                             },
-                            style = NoopType.subhead,
+                            style = MovaType.subhead,
                             color = if (recomputing == null) Palette.restColor else Palette.textTertiary,
                         )
                     }
@@ -1151,7 +1151,7 @@ private fun DeletedSleepWindowsCard(
             }
             Text(
                 uiString(R.string.l10n_sleep_screen_if_this_sleep_came_only_from_d0892088),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
         }
@@ -1172,7 +1172,7 @@ private val LIQUID_HERO_RADIUS: Dp = 26.dp
 // the screen-level liquid sky (the scaffold's topBackground), carrying — when the night has a 0–100
 // sleep-performance score — a [LiquidVessel] filled to score/100 in the Rest colour with the number counting
 // up over it (the Today HeroScoreVessel idiom). No score → the big count-up hours-slept headline. A
-// [SourceBadge] states whether the score is WHOOP's imported figure or NOOP's on-device estimate. The
+// [SourceBadge] states whether the score is WHOOP's imported figure or MOVA's on-device estimate. The
 // figures, fraction math and Rest tint are UNCHANGED from the BevelGauge this replaced — presentation-only.
 
 @Composable
@@ -1206,7 +1206,7 @@ private fun RestHero(score: Double?, asleepMin: Double?, source: String, overlin
                         tint = Palette.restColor,
                         diameter = 184.dp,
                     )
-                    Text(sleepScoreWord(score), style = NoopType.subhead, color = Palette.textSecondary)
+                    Text(sleepScoreWord(score), style = MovaType.subhead, color = Palette.textSecondary)
                 } else {
                     // No 0–100 score for the night — lead with hours slept as a big rounded headline
                     // whose minutes tick up on appear (the same count-up the scored hero rolls). Mirrors the
@@ -1219,10 +1219,10 @@ private fun RestHero(score: Double?, asleepMin: Double?, source: String, overlin
                         CountUpText(
                             value = asleepMin ?: 0.0,
                             format = { durationText(it) },
-                            style = NoopType.number(46f),
+                            style = MovaType.number(46f),
                             color = Palette.restBright,
                         )
-                        Text(uiString(R.string.l10n_sleep_screen_asleep_last_night_b969b068), style = NoopType.subhead, color = Palette.textSecondary)
+                        Text(uiString(R.string.l10n_sleep_screen_asleep_last_night_b969b068), style = MovaType.subhead, color = Palette.textSecondary)
                     }
                 }
                 SourceBadge(text = source, tint = Palette.restColor)
@@ -1254,7 +1254,7 @@ private fun SleepHeroVessel(fraction: Double, value: Double, tint: Color, diamet
         CountUpText(
             value = value,
             format = { it.roundToInt().toString() },
-            style = NoopType.number(numberSp, weight = FontWeight.Bold)
+            style = MovaType.number(numberSp, weight = FontWeight.Bold)
                 .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
             color = Color.White,
             modifier = Modifier.clearAndSetSemantics {},
@@ -1328,10 +1328,10 @@ private fun Hero(
         if (display == null) {
             // Honest fallback: this night recorded no usable stage data — never silently
             // substitute another night's hypnogram. (#160)
-            NoopCard(tint = Palette.restColor) {
+            MovaCard(tint = Palette.restColor) {
                 Text(
                     uiString(R.string.l10n_sleep_screen_no_stage_data_recorded_for_this_93a86806),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textTertiary,
                 )
             }
@@ -1346,8 +1346,8 @@ private fun Hero(
                 ?: session?.let { (it.endTs - it.effectiveStartTs) / 60.0 }
                 ?: s.total
             // An Oura night's stages are the ring's RAW on-device SleepNet classification (decoded off the
-            // 0x49 phase stream), NOT a NOOP approximation — so it gets its own honest caption instead of the
-            // "approx. stages (on-device)" one that describes NOOP's own sparse-motion staging.
+            // 0x49 phase stream), NOT a MOVA approximation — so it gets its own honest caption instead of the
+            // "approx. stages (on-device)" one that describes MOVA's own sparse-motion staging.
             val stageCaption = if (activeIsOura) " · raw on-device stages" else " · approx. stages (on-device)"
             val subtitle = "${durationText(inBedMin)} in bed · ${display.efficiencyText} efficiency" +
                 (if (display.realSegments != null) stageCaption else "")
@@ -1444,7 +1444,7 @@ private fun Hero(
                     } else {
                         Text(
                             uiString(R.string.l10n_sleep_screen_no_stage_breakdown_for_this_night_b74bf9c3),
-                            style = NoopType.subhead,
+                            style = MovaType.subhead,
                             color = Palette.textTertiary,
                         )
                     }
@@ -1529,10 +1529,10 @@ private fun NapsCard(
     activeIsOura: Boolean = false,
 ) {
     val napMin = naps.sumOf { (it.endTs - it.effectiveStartTs) / 60.0 }
-    NoopCard(padding = Metrics.space14, tint = Palette.restColor) {
+    MovaCard(padding = Metrics.space14, tint = Palette.restColor) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
-            Text(uiString(R.string.l10n_sleep_screen_daytime_sleep_871c03ca), style = NoopType.overline, color = Palette.textTertiary)
-            Text(uiString(R.string.l10n_sleep_screen_naps_2f83e350), style = NoopType.subhead, color = Palette.textPrimary)
+            Text(uiString(R.string.l10n_sleep_screen_daytime_sleep_871c03ca), style = MovaType.overline, color = Palette.textTertiary)
+            Text(uiString(R.string.l10n_sleep_screen_naps_2f83e350), style = MovaType.subhead, color = Palette.textPrimary)
             if (naps.isNotEmpty()) {
                 // Main / Nap(s) / Total split — only meaningful once a nap exists. Total = main + naps.
                 Row(modifier = Modifier.fillMaxWidth()) {
@@ -1544,7 +1544,7 @@ private fun NapsCard(
             if (naps.isEmpty()) {
                 Text(
                     uiString(R.string.l10n_sleep_screen_no_naps_recorded_for_this_day_b17c148f),
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textTertiary,
                 )
             } else {
@@ -1583,7 +1583,7 @@ private fun OuraRawStagesNote() {
             "This split is the ring's raw on-device classification read over Bluetooth, not the adjusted " +
                 "stages the Oura app shows. Expect more Awake and less Deep/REM here than in the Oura app " +
                 "for the same night.",
-            style = NoopType.caption,
+            style = MovaType.caption,
             color = Palette.textTertiary,
         )
     }
@@ -1601,7 +1601,7 @@ private fun SleepIncompleteNote() {
         SourceBadge(text = uiString(R.string.l10n_sleep_screen_may_be_incomplete_7230dc27), tint = Palette.statusWarning)
         Text(
             uiString(R.string.l10n_sleep_screen_little_motion_was_recorded_over_f061b7e4),
-            style = NoopType.caption,
+            style = MovaType.caption,
             color = Palette.textTertiary,
         )
     }
@@ -1632,7 +1632,7 @@ private fun SleepPartialNote(coverage: Double) {
         Text(
             uiString(R.string.l10n_sleep_screen_only_of_this_night_s_window_9660332a,
                      floor(coverage * 100.0).toInt()),
-            style = NoopType.caption,
+            style = MovaType.caption,
             color = Palette.textTertiary,
         )
     }
@@ -1680,13 +1680,13 @@ private fun MainSleepFooter(
                         tint = Palette.restColor,
                         modifier = Modifier.size(16.dp),
                     )
-                    Text(uiString(R.string.l10n_sleep_screen_why_this_sleep_ab42b016), style = NoopType.footnote, color = Palette.restColor)
+                    Text(uiString(R.string.l10n_sleep_screen_why_this_sleep_ab42b016), style = MovaType.footnote, color = Palette.restColor)
                 }
             }
         }
         if (showWhy && reason != null) {
-            Text(uiString(R.string.l10n_sleep_screen_about_your_main_sleep_1da8a640), style = NoopType.subhead, color = Palette.textPrimary)
-            Text(reason, style = NoopType.footnote, color = Palette.textSecondary)
+            Text(uiString(R.string.l10n_sleep_screen_about_your_main_sleep_1da8a640), style = MovaType.subhead, color = Palette.textPrimary)
+            Text(reason, style = MovaType.footnote, color = Palette.textSecondary)
         }
     }
 }
@@ -1723,8 +1723,8 @@ internal fun mainSleepReasonText(blocks: List<SleepSession>, habitualMidsleepSec
 @Composable
 private fun NapSummaryCell(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
-        Text(label, style = NoopType.overline, color = Palette.textTertiary)
-        Text(value, style = NoopType.captionNumber, color = Palette.textPrimary)
+        Text(label, style = MovaType.overline, color = Palette.textTertiary)
+        Text(value, style = MovaType.captionNumber, color = Palette.textPrimary)
     }
 }
 
@@ -1768,8 +1768,8 @@ private fun NapRow(
                 Icon(Icons.Filled.Bedtime, contentDescription = null, tint = Palette.restColor, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(Metrics.space10))
                 Column {
-                    Text(window, style = NoopType.body, color = Palette.textPrimary)
-                    Text(durationText(durMin), style = NoopType.overline, color = Palette.textTertiary)
+                    Text(window, style = MovaType.body, color = Palette.textPrimary)
+                    Text(durationText(durMin), style = MovaType.overline, color = Palette.textTertiary)
                 }
             }
             // Each action gets a 48dp IconButton touch target and keeps its own contentDescription.
@@ -1799,10 +1799,10 @@ private fun NapRow(
             }
         }
         if (showWhy) {
-            Text(uiString(R.string.l10n_sleep_screen_about_this_nap_e2719b9b), style = NoopType.subhead, color = Palette.textPrimary)
+            Text(uiString(R.string.l10n_sleep_screen_about_this_nap_e2719b9b), style = MovaType.subhead, color = Palette.textPrimary)
             Text(
                 uiString(R.string.l10n_sleep_screen_logged_as_a_nap_wrong_tap_4285d23e),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
         }
@@ -1969,16 +1969,16 @@ private fun StageTimelineRow(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 label.uppercase(Locale.getDefault()),
-                style = NoopType.overline,
+                style = MovaType.overline,
                 color = Palette.textPrimary,
                 maxLines = 1,
             )
             Spacer(modifier = Modifier.width(Metrics.space8))
-            Text(uiString(R.string.l10n_sleep_screen_percent_2281d326, percent), style = NoopType.captionNumber, color = pctColor, maxLines = 1)
+            Text(uiString(R.string.l10n_sleep_screen_percent_2281d326, percent), style = MovaType.captionNumber, color = pctColor, maxLines = 1)
             Spacer(modifier = Modifier.weight(1f))
             Text(
                 durationText(minutes),
-                style = NoopType.captionNumber,
+                style = MovaType.captionNumber,
                 color = Palette.textPrimary,
                 maxLines = 1,
             )
@@ -2052,7 +2052,7 @@ private fun StageInsight(selectedStage: String?, s: Stages) {
         modifier = Modifier.fillMaxWidth().height(Metrics.stageInsightHeight),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(text, style = NoopType.footnote, color = Palette.textTertiary, maxLines = 2)
+        Text(text, style = MovaType.footnote, color = Palette.textTertiary, maxLines = 2)
     }
 }
 
@@ -2091,7 +2091,7 @@ private fun MotionStrip(epochs: List<Double>) {
     if (epochs.size < 2) {
         Text(
             uiString(R.string.l10n_sleep_screen_no_movement_detail_for_this_night_a6f9736a),
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = Palette.textTertiary,
         )
         return

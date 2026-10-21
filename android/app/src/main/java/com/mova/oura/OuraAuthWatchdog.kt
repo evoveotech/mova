@@ -1,4 +1,4 @@
-package com.noop.oura
+package com.mova.oura
 
 /**
  * Escalation policy for an auth handshake the ring does not answer (#2304). Kotlin twin of

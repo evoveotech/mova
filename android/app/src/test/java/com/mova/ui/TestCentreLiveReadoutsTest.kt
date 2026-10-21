@@ -1,7 +1,7 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.testcentre.TestDomain
-import com.noop.testcentre.TestModeRegistry
+import com.mova.testcentre.TestDomain
+import com.mova.testcentre.TestModeRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

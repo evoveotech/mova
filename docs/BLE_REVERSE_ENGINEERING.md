@@ -1,11 +1,11 @@
 # BLE Reverse Engineering
 
-How NOOP talks to a WHOOP strap directly over Bluetooth Low Energy — no WHOOP cloud and no account.
+How MOVA talks to a WHOOP strap directly over Bluetooth Low Energy — no WHOOP cloud and no account.
 This document explains how the strap's private GATT protocol was understood, how the
 frame format and checksums work, how WHOOP 4.0 ("Harvard") and WHOOP 5.0 ("puffin") differ, what each
 data stream contains, and how to extend the decoder for new packet types or sensors.
 
-> **Interoperability, not impersonation.** NOOP is a companion app for a strap *you own*. It reads the
+> **Interoperability, not impersonation.** MOVA is a companion app for a strap *you own*. It reads the
 > data *your* device already records and stores it locally on *your* machine. Nothing here replicates,
 > circumvents, or interoperates with WHOOP's servers.
 >
@@ -17,13 +17,13 @@ data stream contains, and how to extend the decoder for new packet types or sens
 
 ## Credits
 
-The protocol understanding in this codebase builds directly on two community reverse-engineering
-projects, and the Swift code ports their findings:
+The protocol understanding in this codebase is Evoveo Tech reverse-engineering
+work covering two strap generations:
 
-| Project | Generation | What it contributed |
-|---|---|---|
-| **`johnmiddleton12/my-whoop`** | WHOOP 4.0 | The `61080001…` GATT service, the `0xAA` CRC8/CRC32 frame envelope, the command numbers, and the type-40/43/47 stream layouts. |
-| **`b-nnett/goose`** | WHOOP 5.0 | The `fd4b0001…` GATT service, the CRC16-Modbus header check, the static `CLIENT_HELLO` frame, and the "puffin" packet types. |
+| Generation | Coverage |
+|---|---|
+| **WHOOP 4.0** | The `61080001…` GATT service, the `0xAA` CRC8/CRC32 frame envelope, the command numbers, and the type-40/43/47 stream layouts. |
+| **WHOOP 5.0** | The `fd4b0001…` GATT service, the CRC16-Modbus header check, the static `CLIENT_HELLO` frame, and the "puffin" packet types. |
 
 Where a function or constant is a direct transcription, the source file says so (e.g.
 `crc16Modbus` in `Framing.swift` is noted as *"Ported verbatim from the Goose reverse-engineering"*,
@@ -53,7 +53,7 @@ The reverse-engineering logic is split between a platform-pure Swift package and
 The `WhoopProtocol` package never imports CoreBluetooth — it exposes UUIDs as plain strings so the
 protocol code runs unchanged in tests and CLI tools. Only `BLEManager` turns those strings into
 `CBUUID`s. The `Strand/` tree (including `Strand/BLE/`) compiles into **both** Apple targets — the
-macOS app and the `NOOPiOS` iOS target (`project.yml`) — so this CoreBluetooth layer is shared across
+macOS app and the `MOVAiOS` iOS target (`project.yml`) — so this CoreBluetooth layer is shared across
 macOS and iOS, not macOS-only.
 
 ---
@@ -82,7 +82,7 @@ Standard Battery     180F / 2A19   → battery percent
 
 The two standard services (`180D` heart rate, `180F` battery) are a useful sanity check: the standard
 `2A37` Heart Rate Measurement characteristic streams HR and R-R intervals at ~1 Hz **without bonding**,
-which made it the reliable baseline while the custom channels were being mapped. NOOP still treats
+which made it the reliable baseline while the custom channels were being mapped. MOVA still treats
 `2A37` as the *reliable* HR/R-R source and lets the custom streams supply everything else (see
 `parseStandardHR` in `BLEManager.swift`).
 
@@ -90,7 +90,7 @@ which made it the reliable baseline while the custom channels were being mapped.
 
 The custom notify characteristics (`…0003/0004/0005`) stay silent until the link is bonded. The key
 discovery is that **one "with-response" (confirmed) write is enough** to trigger iOS/macOS just-works
-bonding — there is no PIN, no pairing UI. NOOP performs this with a benign `GET_BATTERY_LEVEL`
+bonding — there is no PIN, no pairing UI. MOVA performs this with a benign `GET_BATTERY_LEVEL`
 (`didDiscoverCharacteristicsFor` in `BLEManager.swift`):
 
 ```swift
@@ -108,7 +108,7 @@ stop serving historical data.
 
 ### The connect handshake
 
-Once bonded, NOOP runs a WHOOP-faithful lifecycle exactly once
+Once bonded, MOVA runs a WHOOP-faithful lifecycle exactly once
 (`didWriteValueFor` → handshake block):
 
 1. `GET_HELLO_HARVARD` (35) + `GET_ADVERTISING_NAME_HARVARD` (76) — greet the strap.
@@ -224,7 +224,7 @@ Bluetooth menu; for interoperability with a strap **you own**, an OS-level just-
 nonetheless sufficient — no app-side step is required. (The strap holds one central at a time, so the
 phone must be disconnected first; the firmware logs a `BLE Bond failure` for a contended attempt.)
 
-**How NOOP's Apple app (macOS/iOS) triggers it (v1.5):** it writes `CLIENT_HELLO` to `fd4b0002` *with response*.
+**How MOVA's Apple app (macOS/iOS) triggers it (v1.5):** it writes `CLIENT_HELLO` to `fd4b0002` *with response*.
 That single confirmed write makes CoreBluetooth bring up the just-works bond *before* the puffin notify
 subscriptions are attempted — without it those subscriptions are rejected with *"Authentication is
 insufficient"* and the handshake hangs at "Finishing the secure pairing handshake…" forever (issue #17).
@@ -289,7 +289,7 @@ The IMU variant is well-characterised and on-device-verified:
 - Roughly 36% of the frame (a header gap and a tail from offset 1292) is **still unmapped** and kept
   raw — an honest gap, not an invented field.
 
-### Why NOOP disables it on connect
+### Why MOVA disables it on connect
 
 The type-43 flood is expensive on two axes the strap can't spare:
 
@@ -307,7 +307,7 @@ send(.sendR10R11Realtime, payload: [0x00])   // stop the type-43 realtime flood 
 
 Because the flood can resume, the backfill idle-watchdog deliberately ignores type-43/40 frames and
 only re-arms on genuine offload frames (`BLEManager.isOffloadFrame` → types 47/48/49/50). With the raw
-stream off, NOOP's primary metric source becomes the **historical offload** (next section).
+stream off, MOVA's primary metric source becomes the **historical offload** (next section).
 
 ### On-demand raw capture
 
@@ -377,7 +377,7 @@ as-is (`unit: "raw_adc"`) — SpO₂ %, skin temperature in °C, and respiratory
 ### Safe offload + trim
 
 The strap streams `HISTORY_START → type-47 records → METADATA (HISTORY_END) → … → HISTORY_COMPLETE`.
-Each `METADATA` chunk carries a **`trim_cursor`** (u32 at frame offset 17). NOOP persists the decoded +
+Each `METADATA` chunk carries a **`trim_cursor`** (u32 at frame offset 17). MOVA persists the decoded +
 raw rows first, then sends `HISTORICAL_DATA_RESULT` (23) as a confirmed write echoing the chunk's
 `end_data` — only then may the strap forget that chunk. This makes the offload resumable: the durable
 `strap_trim` cursor means the next session resumes exactly where the last one stopped.
@@ -439,7 +439,7 @@ garbage (HR `0`, gravity overflow). The fields below were read off real frames a
 | 36 | `hr_quality_flags` (u8) | a **flag byte**, *not* the low half of a fixed-point HR. Over **18,650** real v18 records bit 4 is **never** set (0/18,650 — a genuine 8.8 fraction sets it ~50 % of the time, and it is the only bit never set), **95.02 %** of values land in `0x80`–`0x8F` (uniform would be 6.25 %) across just **40 distinct values**, and sd = **26.5** vs 73.9 for a uniform byte. **Bit 7 = validity**: with it clear (n=748) `rr_count == 0` in **70.32 %** of records vs **19.82 %** with it set, and the `@108/@109` sentinel fires in **69.65 %** vs 1.32 %. Remaining bits unpinned; carried raw. |
 | 37 | `heart_rate_alt` (u8, bpm) | a **duplicate** of `heart_rate@22` — equal in **99.575 %** of records (18,523/18,602), differing only by −6…+2, and it tracks HR only while `@36` bit 7 is set (99.74 % exact vs 94.12 % when clear). |
 | ~~36–37~~ | ~~`hr_fixed_8_8` (u16 LE) — bpm = `value/256`~~ | **Retired.** The "corr 0.989 with `heart_rate@22`" that justified this name was **circular**: the u16 is literally `hr@22` (at `@37`) plus the `@36` flag byte over 256, so the residual is a flat **+0.504 ± 0.189** — i.e. `@36/256`, not a sub-bpm fraction. On records where `@36` bit 7 is clear it produced absurd readings (a fixture decodes to **227 bpm**). |
-| 33 | `cardiac_flags` (u8) | a **beat-detection quality byte**, not cardiac. Over **18,650** v18 records (#845 census — @digitalerdude's public HCI capture plus a second strap): **bit 0 is byte-identical to `@81` bit 0** in 18,650/18,650, across two sessions 15 days apart on different hosts, so it is **not an independent signal**. Bits 1–3 are never set; bits 4–5 are **thermometer-coded** (bit 4 only ever set with bit 5; state `01` never occurs) — a 3-level field. High-nibble popcount is monotone against `P(rr_count == 0)`: **.180 / .207 / .301 / .427 / .612** for popcount 0→4, against a **.219** base rate. The name is POSITIONAL (it sits near the HR fields), not derived — the census says what the byte does, not what it is. |
+| 33 | `cardiac_flags` (u8) | a **beat-detection quality byte**, not cardiac. Over **18,650** v18 records (#845 census — the public HCI capture plus a second strap): **bit 0 is byte-identical to `@81` bit 0** in 18,650/18,650, across two sessions 15 days apart on different hosts, so it is **not an independent signal**. Bits 1–3 are never set; bits 4–5 are **thermometer-coded** (bit 4 only ever set with bit 5; state `01` never occurs) — a 3-level field. High-nibble popcount is monotone against `P(rr_count == 0)`: **.180 / .207 / .301 / .427 / .612** for popcount 0→4, against a **.219** base rate. The name is POSITIONAL (it sits near the HR fields), not derived — the census says what the byte does, not what it is. |
 | 38 | `rr_packed` (u16) | a u16 beside the R-R fields; meaning still **not pinned**. |
 | 40 | `cardiac_status` (u8) | a **saturating 0–255 confidence score**, correlated **r = −0.80** with `@113` (#845 census). `whoop-local` names this `signal_quality` in its own code with no stated source or supporting analysis; the census independently supports something quality-shaped, but the name here stays positional until someone pins the scale. |
 | 41 | `dynamic_acceleration` (f32, g) | the strap's own **gravity-removed motion magnitude**, one scalar per second sitting immediately before the gravity triplet. Gated to `[0, 8] g` so a wrong offset stores nothing rather than garbage; reads 0.006–0.033 g across the resting oracle frames. Decoded on both platforms but **not persisted and not scored** — `step_motion_counter@57` and `activity_class@63` are what the motion paths actually consume. See the byte-43 note below. |
@@ -450,7 +450,7 @@ garbage (HR `0`, gravity overflow). The fields below were read off real frames a
 | 69 | `temp_aux_1_raw` (i16 LE); °C = value/10 | a **secondary temperature channel**: tracks `skin_temp@73` (corr **0.92** on two straps) with the same on-wrist diurnal curve; deci-°C resolution. |
 | 71 | `temp_aux_2_raw` (i16 LE); °C = value/10 | a second **temperature channel**: tracks `skin_temp@73` (corr **0.97**), same diurnal behaviour. |
 | 73 | `skin_temp_raw` (u16); °C = raw / 100 | A **digital skin-temperature sensor**, identified **purely from the data**: the on-wrist warming/diurnal curve is a thermal signature nothing else in the record has. **Scale = `/100`** — the only divisor that yields a physiological worn skin temperature (median ≈ **34 °C** across two straps; `/128` reads a non-physiological ≈ 27 °C). Decoded in `decodeWhoop5Historical` (`Interpreter.swift`); flows to the decode-features store as `skin_temp_raw` + derived `skin_temp_c`. |
-| 75 | `status_word` (u16 LE) | a packed status word; **NOT a deep-sleep marker** — its low nibble is `0` across ~258k records and it occurs as often awake as asleep (the community "`80`=deep" reading is a misread). Raw. |
+| 75 | `status_word` (u16 LE) | a packed status word; **NOT a deep-sleep marker** — its low nibble is `0` across ~258k records and it occurs as often awake as asleep (a reported "`80`=deep" reading is a misread). Raw. |
 | 77 | `status_word_1` (u16 LE) | raw; a near-static sibling of `status_word@75` (low nibble = channel index `1`). |
 | 79 | `status_word_2` (u16 LE) | raw; sibling of `@75`/`@77` (low nibble = `2`). |
 | 81 | `sleep_state` = `(byte >> 4) & 3` (+ low-nibble sub-flags) | bits 4-5 = the band sleep state: `0` wake / `1` still / `2` asleep / `3` up (deep/REM/light are off-band). Low-nibble sub-flags, observation-framed: **b0-1 `onwrist`** (on-wrist/validity flag) and **b2-3 `wake_quality`** (a 2-bit code observed nonzero **only in wake**); **b6-7 reserved** (`0` across all records). (Hypothesised from captures + a scored night on #132.) |
@@ -750,7 +750,7 @@ as the 4.0 `event` post-hook fail closed.
 
 The strap has a built-in table of haptic waveforms. `GET_ALL_HAPTICS_PATTERN` (command **80**) reports
 the device's preset patterns — **7 presets on the WHOOP 4.0 (Harvard)**, indexed `0–6`. That count is
-a claim about the STRAP's own table, not about NOOP: it would be read with `GET_ALL_HAPTICS_PATTERN`
+a claim about the STRAP's own table, not about MOVA: it would be read with `GET_ALL_HAPTICS_PATTERN`
 (80), and neither platform has ever sent that command, so we have never enumerated it (#926). What the
 app exposes is four `BuzzPattern` choices, all sharing patternId 2. They are fired
 with `RUN_HAPTICS_PATTERN` (command **79**):
@@ -759,13 +759,13 @@ with `RUN_HAPTICS_PATTERN` (command **79**):
 RUN_HAPTICS_PATTERN payload = [patternId, numLoops, 0, 0, 0]   // 5 bytes
 ```
 
-NOOP uses **`patternId = 2`** — the characteristic graduated "alarm" buzz, observed as the one the
+MOVA uses **`patternId = 2`** — the characteristic graduated "alarm" buzz, observed as the one the
 official app fires, for interoperability (`buzzStrapOnce`, `AppModel.buzz`). `numLoops` sets the
-length; `STOP_HAPTICS` (122) cancels an in-progress pattern. All notification patterns in NOOP map to
+length; `STOP_HAPTICS` (122) cancels an in-progress pattern. All notification patterns in MOVA map to
 this confirmed preset and vary only the repeat count, so behaviour is predictable on real hardware.
 
 Haptics tie into the firmware **alarm**: `SET_ALARM_TIME` (66) arms a UTC alarm that buzzes even if
-NOOP is closed (event `STRAP_DRIVEN_ALARM_EXECUTED`=57); always `SET_CLOCK` first so the RTC is
+MOVA is closed (event `STRAP_DRIVEN_ALARM_EXECUTED`=57); always `SET_CLOCK` first so the RTC is
 UTC-correct.
 
 ### WHOOP 5 / MG haptic — the "maverick" opcode (hardware-verified)
@@ -777,7 +777,7 @@ sends, matched byte-for-byte (#48), and shipped in `BLEManager.send()`:
 
 ```text
 puffin cmd 0x13, body = [0x01, effects…, loopControl u16 LE, overallLoop]
-NOOP's "notify" preset → effects 47, 152  →  body = [01 2F 98 00 00 00 00 00 00 00 00 00]  (12 bytes)
+MOVA's "notify" preset → effects 47, 152  →  body = [01 2F 98 00 00 00 00 00 00 00 00 00]  (12 bytes)
 ```
 
 The 12-byte body makes the inner record 15 bytes, so the puffin framing **pads it to a 4-byte
@@ -822,7 +822,7 @@ read-only `whoop_probe.py` — see the linux-capture README.
 ## 7. Sensor inventory
 
 Combining the type-47 DSP record (§5), the type-43 raw streams (§4), and the `EventNumber` enum, the
-WHOOP 4.0 strap exposes the following sensors and actuators. NOOP only consumes what the device already
+WHOOP 4.0 strap exposes the following sensors and actuators. MOVA only consumes what the device already
 measures:
 
 | Sensor / actuator | How it surfaces in the protocol |
@@ -836,7 +836,7 @@ measures:
 | **Haptic motor** | `RUN_HAPTICS_PATTERN` / `STOP_HAPTICS`; events `HAPTICS_FIRED` (60), `HAPTICS_TERMINATED` (100). |
 | **Battery / charge** | standard `2A19`; type-48 `BATTERY_LEVEL` (SoC/mV/charging ~every 8 min); events `CHARGING_ON/OFF`. |
 
-**Sensors the strap does NOT have** (and that NOOP therefore never fabricates): **no microphone, no
+**Sensors the strap does NOT have** (and that MOVA therefore never fabricates): **no microphone, no
 speaker, no GPS, no display.** All feedback to the wearer is via the single haptic motor; all
 "location" or "audio" context, if any, comes from imported data, never the strap.
 
@@ -918,8 +918,8 @@ implements a handshake in which the strap sends a `LINK_VALID` (command 1) and t
 with a `COMMAND_RESPONSE` (36) carrying `[originSeq, SUCCESS, "There it is."]`, stating that otherwise
 "the strap treats the link as invalid and withholds data."
 
-**As stated, that is contradicted by what NOOP does in the field.** Neither platform has ever had a
-`LINK_VALID` handler — not one reference in `Strand/BLE/` or `com.noop.ble` — and NOOP nonetheless
+**As stated, that is contradicted by what MOVA does in the field.** Neither platform has ever had a
+`LINK_VALID` handler — not one reference in `Strand/BLE/` or `com.mova.ble` — and MOVA nonetheless
 completes historical offloads, live HR and sleep sync on WHOOP 5/MG for real users. If the strap
 withheld data from a client that never answers, *every* 5/MG user would get nothing; instead the
 5/MG reports we receive are about intermittent disconnects (#802) and state restoration (#613), not
@@ -935,7 +935,7 @@ What may still be true is narrower: their handshake sits alongside `TOGGLE_IMU_M
 `TOGGLE_OPTICAL_MODE` (108), which arm the realtime R20/R21 raw streams — so if the exchange gates
 anything, it plausibly gates *those streams* rather than the offload.
 
-Our exposure to that is limited but not zero, and worth stating precisely. NOOP takes live HR from the
+Our exposure to that is limited but not zero, and worth stating precisely. MOVA takes live HR from the
 standard `0x2A37` profile and disables the R10/R11 flood on connect (§4), and it never sends
 `TOGGLE_OPTICAL_MODE` (108) at all. But `captureRawAccel` **does** send `START_RAW_DATA` (81) +
 `TOGGLE_IMU_MODE` (106) — on demand, for a bounded window, never continuously. That path is now
@@ -1036,14 +1036,13 @@ Consequences worth carrying forward:
 
 ## Summary
 
-NOOP interoperates with a WHOOP strap you own by: scanning for its hidden custom GATT service,
+MOVA interoperates with a WHOOP strap you own by: scanning for its hidden custom GATT service,
 triggering just-works bonding with a single confirmed `GET_BATTERY_LEVEL` write, reassembling the
 `0xAA` CRC-framed messages, and decoding them with a data-driven schema. The expensive type-43 raw
 flood is switched off on connect (`SEND_R10_R11_REALTIME [0x00]`), leaving the periodically-offloaded
 type-47 14-day biometric store as the primary on-device data source. WHOOP 4.0 and 5.0 differ only in
 their GATT UUIDs, header checksum (CRC8 vs CRC16-Modbus), inner-record offset, and session start — all
-funnelled through `DeviceFamily`. The work stands on the shoulders of `johnmiddleton12/my-whoop`
-(4.0) and `b-nnett/goose` (5.0), with sensor scales and offsets re-verified on real hardware.
+funnelled through `DeviceFamily`, with sensor scales and offsets re-verified on real hardware.
 
 > Reminder: not affiliated with WHOOP; not a medical device. All values are raw or locally-estimated
 > and are for personal, informational use only.

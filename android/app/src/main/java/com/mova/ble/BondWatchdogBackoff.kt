@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 /**
  * #971: paces the WHOOP 4.0 bond-handshake watchdog (#50) so a genuinely SLOW bond gets progressively
@@ -31,7 +31,7 @@ package com.noop.ble
  * This is an ANDROID-ONLY fix: the bond watchdog itself only exists on Android (iOS's CoreBluetooth owns
  * bonding and never needed a handshake watchdog), so there is no Swift twin to keep in parity.
  *
- * Reimplemented under NoopApp; no upstream code adopted.
+ * Reimplemented under MovaApp; no upstream code adopted.
  */
 class BondWatchdogBackoff(
     /** The first (tightest) watchdog window, matching the historical fixed 7s #50 timeout. */

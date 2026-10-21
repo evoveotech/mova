@@ -1,14 +1,14 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.data.WhoopRepository
+import com.mova.data.WhoopRepository
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Pins the By-Day source badge (Sleep overhaul §2.6). The card used to hard-code "NOOP-computed" on
+ * Pins the By-Day source badge (Sleep overhaul §2.6). The card used to hard-code "MOVA-computed" on
  * EVERY row — even days an import won the dashboard merge — so a user couldn't tell a strap-scored
  * night from an imported one. The badge now derives from the merged DailyMetric's WINNING deviceId:
- *   - computed "<id>-noop"        → "On-device"
+ *   - computed "<id>-mova"        → "On-device"
  *   - imported WHOOP export        → "Whoop"
  *   - apple-health / health-connect → "Apple Health"
  * Brand wording matches macOS IntelligenceEngine.DaySource.badge. Mirrors WorkoutSourceLabelTest.
@@ -16,14 +16,14 @@ import org.junit.Test
 class IntelligenceDaySourceBadgeTest {
 
     @Test
-    fun computedNoopRow_isOnDevice() {
-        assertEquals("On-device", daySourceBadge("my-whoop-noop").first)
+    fun computedMovaRow_isOnDevice() {
+        assertEquals("On-device", daySourceBadge("my-whoop-mova").first)
     }
 
     @Test
-    fun anyNoopSuffix_isOnDevice() {
-        // A non-default strap id keeps the "-noop" computed suffix convention.
-        assertEquals("On-device", daySourceBadge("strap-abc123-noop").first)
+    fun anyMovaSuffix_isOnDevice() {
+        // A non-default strap id keeps the "-mova" computed suffix convention.
+        assertEquals("On-device", daySourceBadge("strap-abc123-mova").first)
     }
 
     @Test
@@ -46,13 +46,13 @@ class IntelligenceDaySourceBadgeTest {
     @Test
     fun computedTintDiffersFromImportTint() {
         // Computed rows keep the charge tint; imports use the accent tint so they stand out.
-        assertEquals(Palette.chargeColor, daySourceBadge("my-whoop-noop").second)
+        assertEquals(Palette.chargeColor, daySourceBadge("my-whoop-mova").second)
         assertEquals(Palette.accent, daySourceBadge("my-whoop").second)
     }
 
     @Test
     fun noBadgeLabelCarriesAnEmDash() {
-        for (id in listOf("my-whoop-noop", "my-whoop", "apple-health", "health-connect")) {
+        for (id in listOf("my-whoop-mova", "my-whoop", "apple-health", "health-connect")) {
             assertEquals(false, daySourceBadge(id).first.contains("—"))
         }
     }

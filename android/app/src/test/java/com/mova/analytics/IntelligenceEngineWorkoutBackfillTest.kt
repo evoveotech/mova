@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.WorkoutRow
+import com.mova.data.WorkoutRow
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

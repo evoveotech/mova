@@ -44,7 +44,7 @@ final class RawHistoryArchiveReplayTests: XCTestCase {
 
     func testReplayDecodesArchivedV25IntoGravityRows() async throws {
         let dir = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("noop-replay-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("mova-replay-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
 
@@ -70,7 +70,7 @@ final class RawHistoryArchiveReplayTests: XCTestCase {
 
     func testReplayOnEmptyArchiveIsNoOp() async throws {
         let dir = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("noop-replay-empty-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("mova-replay-empty-\(UUID().uuidString)", isDirectory: true)
         let archive = RawHistoryArchive(directory: dir)
         XCTAssertEqual(archive.readAll().count, 0)
         let rows = try await archive.replay(into: CaptureStore(), deviceId: "test")
@@ -81,7 +81,7 @@ final class RawHistoryArchiveReplayTests: XCTestCase {
     /// the replay gate un-advanced so these records (only copy: the archive) retry next launch. (#152)
     func testReplayThrowsWhenStoreFailsSoGateCanHold() async throws {
         let dir = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("noop-replay-throw-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("mova-replay-throw-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
 
@@ -103,7 +103,7 @@ final class RawHistoryArchiveReplayTests: XCTestCase {
     /// archive directory + file carry after-first-unlock protection (matching the primary SQLite store),
     /// not iOS's default complete protection which would fail a locked write.
     ///
-    /// The chain this guards, as @tigercraft4 set it out in the original report: the reject archive lives
+    /// The chain this guards, as  set it out in the original report: the reject archive lives
     /// outside the `OpenWhoop` App Support tree, so it never inherited the `StorePaths` downgrade from #222;
     /// `archiveRejectedFrames` has to succeed BEFORE the backfiller acks a historical-data trim; a write that
     /// throws because the phone is locked holds the ack, so the strap re-sends the same chunk indefinitely.
@@ -116,11 +116,11 @@ final class RawHistoryArchiveReplayTests: XCTestCase {
     ///
     /// The iOS gate is INSIDE the test rather than around it. `StrandTests` runs on the macOS scheme, so an
     /// `#if os(iOS)` wrapper deleted this from the macOS report entirely and the missing iOS coverage looked
-    /// like no coverage at all. Skipping with a reason leaves a visible row instead. (@tigercraft4, #956)
+    /// like no coverage at all. Skipping with a reason leaves a visible row instead. (, #956)
     func testArchiveAndDirectoryUseBackgroundReadableProtection() throws {
         #if os(iOS)
         let dir = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("noop-protection-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("mova-protection-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: dir) }
 
         let archive = RawHistoryArchive(directory: dir)

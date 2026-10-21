@@ -1,4 +1,4 @@
-package com.noop.oura
+package com.mova.oura
 
 // Framing: the two framing layers that ride on the same characteristics (OURA_PROTOCOL.md s2). Kotlin
 // twin of Framing.swift.
@@ -210,7 +210,7 @@ object OuraFraming {
      * Parse one TLV inner record LENIENTLY, per open_oura's `Packet::parse` (protocol.rs): the payload
      * is whatever bytes are present up to `min(2 + len, bytes.size)`. The `len` field is NOT required
      * to equal the notification length; open_oura tolerates that disagreement, and honoring it is what
-     * keeps NOOP from (a) minting phantom records out of a "too-small" len's leftover bytes or (b)
+     * keeps MOVA from (a) minting phantom records out of a "too-small" len's leftover bytes or (b)
      * swallowing the next notification on a "too-big" len. Returns null only when the 4 timestamp
      * bytes are not even present (`size < 6`) or `len < 4` — a genuinely unusable frame, never a guess
      * (honest-data invariant). Byte-identical twin of Swift's lenient parseRecord. Per s2.3.

@@ -1,4 +1,4 @@
-package com.noop.oura
+package com.mova.oura
 
 // OuraGatt: the GATT layout facts for the Oura ring, as plain UUID strings + MTU values.
 // Kotlin twin of the Swift OuraProtocol package (Packages/OuraProtocol). Platform-pure: this package

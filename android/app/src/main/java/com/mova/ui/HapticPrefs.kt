@@ -1,9 +1,9 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
 
 /**
- * Per-event toggles for NOOP's IN-SESSION strap-haptic cues (#1115) — the cues that fire while you're
+ * Per-event toggles for MOVA's IN-SESSION strap-haptic cues (#1115) — the cues that fire while you're
  * actively using a feature (Breathing pacer, Interval timer, Live Session coach cues, workout start/end,
  * biofeedback/resonance).
  *
@@ -15,7 +15,7 @@ import android.content.Context
  * Byte-parity twin of the Apple `HapticPrefs` (same key strings, same default-on).
  */
 object HapticPrefs {
-    private const val NAME = "noop_haptics_prefs"
+    private const val NAME = "mova_haptics_prefs"
     private fun p(ctx: Context) = ctx.getSharedPreferences(NAME, Context.MODE_PRIVATE)
 
     // In-session cue keys. BREATHING also covers the resonance / biofeedback session cues (on Android those

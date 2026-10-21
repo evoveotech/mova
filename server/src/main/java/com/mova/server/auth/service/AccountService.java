@@ -1,7 +1,7 @@
-package com.noop.server.auth.service;
+package com.mova.server.auth.service;
 
-import com.noop.server.admin.dto.UserDetail;
-import com.noop.server.admin.service.UserManagementService;
+import com.mova.server.admin.dto.UserDetail;
+import com.mova.server.admin.service.UserManagementService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;

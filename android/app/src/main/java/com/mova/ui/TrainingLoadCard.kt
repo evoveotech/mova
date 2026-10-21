@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -22,9 +22,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
-import com.noop.R
-import com.noop.analytics.TrainingLoadEngine
-import com.noop.data.DailyMetric
+import com.mova.R
+import com.mova.analytics.TrainingLoadEngine
+import com.mova.data.DailyMetric
 import kotlin.math.max
 
 /**
@@ -33,7 +33,7 @@ import kotlin.math.max
  * 7-day fatigue proxy) on ONE shared y-scale, so the vertical gap between the lines reads as the TSB /
  * "form" (CTL − ATL), surfaced as the headline number + a footer stat.
  *
- * Descriptive only: CTL/ATL/TSB never feed the Charge/Readiness score, and the load is NOOP's daily
+ * Descriptive only: CTL/ATL/TSB never feed the Charge/Readiness score, and the load is MOVA's daily
  * Effort/strain — not TRIMP. Long-horizon by nature, so it models the full history (not the range
  * window) and shows an honest "needs N more days" state until 14+ contiguous days exist.
  */
@@ -52,15 +52,15 @@ fun TrainingLoadCard(days: List<DailyMetric>, modifier: Modifier = Modifier) {
         TrainingLoadEngine.State.UNAVAILABLE -> stringResource(R.string.trends_tl_unavailable)
     }
 
-    NoopCard(modifier = modifier) {
+    MovaCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
                     Overline(text = stringResource(R.string.trends_training_load))
-                    Text(subtitle, style = NoopType.footnote, color = Palette.textTertiary)
+                    Text(subtitle, style = MovaType.footnote, color = Palette.textTertiary)
                 }
                 if (latest != null) {
-                    Text(signed(latest.balance), style = NoopType.bodyNumber, color = Palette.textPrimary)
+                    Text(signed(latest.balance), style = MovaType.bodyNumber, color = Palette.textPrimary)
                 }
             }
 
@@ -71,7 +71,7 @@ fun TrainingLoadCard(days: List<DailyMetric>, modifier: Modifier = Modifier) {
                         TrainingLoadEngine.standard.minimumDays,
                         result.contiguousDays,
                     ),
-                    style = NoopType.body,
+                    style = MovaType.body,
                     color = Palette.textTertiary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(vertical = Metrics.space12),
@@ -123,15 +123,15 @@ private fun TwoLineChart(points: List<TrainingLoadEngine.Point>, modifier: Modif
 private fun LegendDot(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space4)) {
         Spacer(Modifier.size(8.dp).clip(CircleShape).background(color))
-        Text(label, style = NoopType.footnote, color = Palette.textTertiary)
+        Text(label, style = MovaType.footnote, color = Palette.textTertiary)
     }
 }
 
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.Stat(label: String, value: String) {
     Column(Modifier.weight(1f)) {
-        Text(label, style = NoopType.footnote, color = Palette.textTertiary)
-        Text(value, style = NoopType.captionNumber, color = Palette.textSecondary)
+        Text(label, style = MovaType.footnote, color = Palette.textTertiary)
+        Text(value, style = MovaType.captionNumber, color = Palette.textSecondary)
     }
 }
 

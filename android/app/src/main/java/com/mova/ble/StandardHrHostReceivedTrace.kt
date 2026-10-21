@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 /**
  * The host-received line, summarised: what a strap log carries about this transport when no Test Centre mode is on.

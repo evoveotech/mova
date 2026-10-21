@@ -23,7 +23,7 @@
 		<dict>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>noop</string>
+				<string>mova</string>
 			</array>
 		</dict>
 	</array>

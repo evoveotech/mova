@@ -1,4 +1,4 @@
-package com.noop.alarm
+package com.mova.alarm
 
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -9,8 +9,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
-import com.noop.R
-import com.noop.ui.appLaunchIntent
+import com.mova.R
+import com.mova.ui.appLaunchIntent
 import java.util.Calendar
 
 /**
@@ -26,8 +26,8 @@ import java.util.Calendar
 object WindDownScheduler {
 
     private const val REQUEST_CODE = 7311
-    const val ACTION_NUDGE = "com.noop.alarm.action.WIND_DOWN_NUDGE"
-    const val CHANNEL_ID = "noop_wind_down"
+    const val ACTION_NUDGE = "com.mova.alarm.action.WIND_DOWN_NUDGE"
+    const val CHANNEL_ID = "mova_wind_down"
     private const val NOTIF_ID = 4311
 
     /**

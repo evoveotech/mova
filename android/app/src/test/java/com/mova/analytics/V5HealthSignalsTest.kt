@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.DailyMetric
+import com.mova.data.DailyMetric
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,7 +17,7 @@ class V5HealthSignalsTest {
         skinTemp: Double? = null,
         respiration: Double? = null,
     ) = DailyMetric(
-        deviceId = "my-whoop-noop",
+        deviceId = "my-whoop-mova",
         day = LocalDate.of(2026, 1, 1).plusDays(offset).toString(),
         restingHr = restingHr,
         avgHrv = hrv,

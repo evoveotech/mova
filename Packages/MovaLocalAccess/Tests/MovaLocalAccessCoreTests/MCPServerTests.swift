@@ -1,13 +1,13 @@
 import XCTest
-@testable import NoopLocalAccessCore
+@testable import MovaLocalAccessCore
 
 final class MCPServerTests: XCTestCase {
     func testInitializeIncludesReadOnlyInstructionsForCodex() throws {
-        let server = NoopMCPServer(configuration: LocalAccessConfiguration(databasePath: "/unused"))
+        let server = MovaMCPServer(configuration: LocalAccessConfiguration(databasePath: "/unused"))
         let response = try XCTUnwrap(try server.handle(RPCRequest(id: .int(1), method: "initialize", params: nil)))
         let result = try XCTUnwrap(response.objectValue?["result"]?.objectValue)
 
-        XCTAssertEqual(result["protocolVersion"], .string(noopLocalAccessProtocolVersion))
+        XCTAssertEqual(result["protocolVersion"], .string(movaLocalAccessProtocolVersion))
         XCTAssertTrue(result["instructions"]?.stringValue?.contains("read-only") == true)
         XCTAssertTrue(result["instructions"]?.stringValue?.contains("do not diagnose") == true)
     }
@@ -28,7 +28,7 @@ final class MCPServerTests: XCTestCase {
 
     func testMetricSeriesUsesComputedFallbackForMissingImportedDay() throws {
         let url = try TemporaryDatabase.seeded()
-        let server = NoopMCPServer(configuration: LocalAccessConfiguration(databasePath: url.path))
+        let server = MovaMCPServer(configuration: LocalAccessConfiguration(databasePath: url.path))
         let response = try XCTUnwrap(try server.handle(RPCRequest(
             id: .int(2),
             method: "tools/call",
@@ -47,6 +47,6 @@ final class MCPServerTests: XCTestCase {
         guard case .array(let points) = structured["points"] else {
             return XCTFail("Expected points array")
         }
-        XCTAssertEqual(points.compactMap { $0.objectValue?["source"]?.stringValue }, ["my-whoop", "my-whoop-noop"])
+        XCTAssertEqual(points.compactMap { $0.objectValue?["source"]?.stringValue }, ["my-whoop", "my-whoop-mova"])
     }
 }

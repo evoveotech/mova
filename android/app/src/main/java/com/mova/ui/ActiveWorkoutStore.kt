@@ -1,14 +1,14 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.noop.data.HrSample
+import com.mova.data.HrSample
 
 /**
  * Durable persistence for an in-flight MANUALLY-STARTED workout that is NOT GPS-tracked (#529).
  *
  * The GPS path already survives the screen turning off because the route lives in the process-level
- * [com.noop.location.GpsSession] fed by the foreground service, and the ViewModel rebuilds the active
+ * [com.mova.location.GpsSession] fed by the foreground service, and the ViewModel rebuilds the active
  * card from it on relaunch ([AppViewModel.rehydrateActiveGpsWorkout]). A non-GPS session, by contrast,
  * lived ONLY in the ViewModel's in-memory `_activeWorkout`, so if Android killed the process mid-session
  * the whole thing was lost — you could never End + save it.
@@ -16,7 +16,7 @@ import com.noop.data.HrSample
  * This is the lighter, non-GPS analogue of that durability: a tiny snapshot (start time, sport, and the
  * accumulated HR samples + running stats) is written to its own SharedPreferences file on start and on
  * every sample update, and read back on launch so an interrupted session can still be ended and saved.
- * Mirrors the [com.noop.alarm.SmartAlarmStore] SharedPreferences pattern (own prefs file, simple keys).
+ * Mirrors the [com.mova.alarm.SmartAlarmStore] SharedPreferences pattern (own prefs file, simple keys).
  *
  * On-device only; nothing leaves the phone. The encode/decode is factored into the pure
  * [ActiveWorkoutPersistence] so the round-trip is unit-testable without a Context.
@@ -38,7 +38,7 @@ class ActiveWorkoutStore(private val prefs: SharedPreferences) {
     }
 
     companion object {
-        private const val PREFS = "noop_active_workout"
+        private const val PREFS = "mova_active_workout"
         private const val KEY_SNAPSHOT = "activeWorkout.snapshot"
 
         fun from(context: Context): ActiveWorkoutStore =

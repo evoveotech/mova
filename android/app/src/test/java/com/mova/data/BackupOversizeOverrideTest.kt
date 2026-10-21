@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -9,7 +9,7 @@ import org.junit.Test
  *
  * The cap itself cannot be exercised end-to-end here — proving it needs a >2 GiB fixture — so what is
  * pinned is the decision that governs it, plus the shape of the result the UI keys on. The behaviour
- * these guard is not cosmetic: NOOP wrote archives it then refused to read, and the refusal arrived at
+ * these guard is not cosmetic: MOVA wrote archives it then refused to read, and the refusal arrived at
  * the one moment the original was already gone.
  */
 class BackupOversizeOverrideTest {

@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import kotlin.math.atan2
 import kotlin.math.cos

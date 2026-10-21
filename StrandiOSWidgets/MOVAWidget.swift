@@ -3,41 +3,41 @@ import SwiftUI
 import StrandDesign
 
 /// Timeline entry backed by the latest `WidgetSnapshot` the app published into the App Group.
-struct NOOPEntry: TimelineEntry {
+struct MOVAEntry: TimelineEntry {
     let date: Date
     let snapshot: WidgetSnapshot
 }
 
-struct NOOPProvider: TimelineProvider {
-    func placeholder(in context: Context) -> NOOPEntry {
-        NOOPEntry(date: Date(), snapshot: .placeholder)
+struct MOVAProvider: TimelineProvider {
+    func placeholder(in context: Context) -> MOVAEntry {
+        MOVAEntry(date: Date(), snapshot: .placeholder)
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (NOOPEntry) -> Void) {
+    func getSnapshot(in context: Context, completion: @escaping (MOVAEntry) -> Void) {
         let fallback: WidgetSnapshot = context.isPreview ? .placeholder : .unavailable
-        completion(NOOPEntry(date: Date(), snapshot: WidgetSnapshot.load() ?? fallback))
+        completion(MOVAEntry(date: Date(), snapshot: WidgetSnapshot.load() ?? fallback))
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<NOOPEntry>) -> Void) {
+    func getTimeline(in context: Context, completion: @escaping (Timeline<MOVAEntry>) -> Void) {
         // Gallery previews use `placeholder(in:)` / getSnapshot's preview branch. A real timeline
         // with no shared snapshot must show missing data honestly, never plausible sample numbers.
         let snap = WidgetSnapshot.load() ?? .unavailable
         // Refresh roughly every 15 minutes; the app also forces a reload when it publishes fresh data.
         let next = Calendar.current.date(byAdding: .minute, value: 15, to: Date()) ?? Date().addingTimeInterval(900)
-        completion(Timeline(entries: [NOOPEntry(date: Date(), snapshot: snap)], policy: .after(next)))
+        completion(Timeline(entries: [MOVAEntry(date: Date(), snapshot: snap)], policy: .after(next)))
     }
 }
 
 /// The glanceable widget — the iOS analogue of the macOS menu-bar extra.
 /// Home Screen families mirror Today's hero trio (Charge · Effort · Rest) as score rings. Lock Screen
 /// accessories are compact: a single line, a gauge, or the rectangular glyph-over-value trio.
-struct NOOPWidgetView: View {
+struct MOVAWidgetView: View {
     @Environment(\.widgetFamily) private var family
     /// `.fullColor` on the home screen and in the gallery; `.vibrant` or `.accented` on the lock screen,
     /// where the system desaturates any colour it is handed. The accessory cells check this rather than
     /// tinting unconditionally — see `accessoryScore`.
     @Environment(\.widgetRenderingMode) private var renderingMode
-    let entry: NOOPEntry
+    let entry: MOVAEntry
 
     private var snap: WidgetSnapshot { entry.snapshot }
 
@@ -416,16 +416,16 @@ private struct WidgetScoreRing: View {
     }
 }
 
-struct NOOPWidget: Widget {
-    let kind = "NOOPWidget"
+struct MOVAWidget: Widget {
+    let kind = "MOVAWidget"
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: NOOPProvider()) { entry in
+        StaticConfiguration(kind: kind, provider: MOVAProvider()) { entry in
             if #available(iOS 17.0, *) {
-                NOOPWidgetView(entry: entry)
+                MOVAWidgetView(entry: entry)
                     .containerBackground(StrandPalette.surfaceBase, for: .widget)
             } else {
-                NOOPWidgetView(entry: entry)
+                MOVAWidgetView(entry: entry)
                     .padding()
                     .background(StrandPalette.surfaceBase)
             }

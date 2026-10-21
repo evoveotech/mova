@@ -1,8 +1,8 @@
-package com.noop.protocol
+package com.mova.protocol
 
-import com.noop.data.V18AuxCodec
-import com.noop.data.V18AuxRow
-import com.noop.data.V18AuxSlot
+import com.mova.data.V18AuxCodec
+import com.mova.data.V18AuxRow
+import com.mova.data.V18AuxSlot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -390,7 +390,7 @@ class DeepCaptureChannelsTest {
     /**
      * The exact bytes the Swift codec produces for the real fixture's slots. Hard-coded rather than
      * derived, so a one-sided edit to either codec's layout fails HERE instead of silently writing blobs
-     * the other platform cannot read out of a `.noopbak`.
+     * the other platform cannot read out of a `.movabak`.
      */
     @Test
     fun fixtureRowPacksToTheExactCrossPlatformBytes() {

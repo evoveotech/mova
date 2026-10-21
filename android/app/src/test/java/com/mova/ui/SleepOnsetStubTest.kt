@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.data.SleepSession
+import com.mova.data.SleepSession
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -174,7 +174,7 @@ class SleepOnsetStubTest {
     // ── Decode-format regression: a computed night's SEGMENT ARRAY first sleep is not read as 0 asleep ──
 
     /**
-     * The real 12:16 → 1:22 first-sleep fragment (deviceId my-whoop-noop, startTs 1784013364), byte-for-byte
+     * The real 12:16 → 1:22 first-sleep fragment (deviceId my-whoop-mova, startTs 1784013364), byte-for-byte
      * as stored on the device: an on-device COMPUTED night's SEGMENT ARRAY. Non-wake sum: light 926 s + deep
      * 1320 s + rem 990 s = 3236 s ≈ 53.9 asleep minutes. The displayed-onset stub test must read this
      * format-agnostically ([decodedAsleepMinutes]) — a dict-only decode would return 0 asleep min, trip the

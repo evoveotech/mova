@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import org.json.JSONArray
 import org.json.JSONObject

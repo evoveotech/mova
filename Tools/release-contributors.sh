@@ -15,7 +15,7 @@
 # Usage:
 #   Tools/release-contributors.sh 2026-07-20              # since a date (inclusive, whole day)
 #   Tools/release-contributors.sh v9.0.2                  # since that tag's exact commit time
-#   MAINTAINERS="ryanbr,Fanboynz" Tools/release-contributors.sh 2026-07-20
+#   MAINTAINERS="legacy,Fanboynz" Tools/release-contributors.sh 2026-07-20
 #
 # Requires: gh, authenticated. A dead or unauthenticated gh is a hard error, never an empty list —
 # for a tool whose whole job is "nobody is missed", silently missing EVERYBODY is the worst failure mode.
@@ -55,8 +55,8 @@ else
   exit 2
 fi
 
-MAINTAINERS="${MAINTAINERS:-ryanbr,Fanboynz}"
-REPO="${GH_REPO:-ryanbr/noop}"
+MAINTAINERS="${MAINTAINERS:-legacy,Fanboynz}"
+REPO="${GH_REPO:-evoveotech/mova}"
 LIMIT=300
 
 # Field-exact, case-insensitive. The rows are "handle<TAB>#N<TAB>title", so a whole-line anchor never
@@ -67,8 +67,8 @@ LIMIT=300
 # published credit line, and a bot is not someone to thank. GitHub suffixes every bot login with "[bot]".
 drop_uncredited() {
   awk -F'\t' -v ex="$MAINTAINERS" '
-    # Entries are trimmed: MAINTAINERS="digitalerdude, ryanbr" is how a human writes a two-name list, and
-    # an untrimmed " ryanbr" matches nothing — putting the maintainer back in their own credit line.
+    # Entries are trimmed: MAINTAINERS="digitalerdude, legacy" is how a human writes a two-name list, and
+    # an untrimmed " legacy" matches nothing — putting the maintainer back in their own credit line.
     BEGIN { n = split(tolower(ex), m, ",")
             for (i = 1; i <= n; i++) gsub(/^[ \t]+|[ \t]+$/, "", m[i]) }
     { h = tolower($1); skip = 0

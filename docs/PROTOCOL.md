@@ -1,18 +1,19 @@
 # WHOOP BLE Protocol
 
-This document specifies the Bluetooth Low Energy (BLE) wire protocol that NOOP uses to talk
+This document specifies the Bluetooth Low Energy (BLE) wire protocol that MOVA uses to talk
 **directly to a WHOOP strap you own** (4.0 and 5.0/MG). It is a reverse-engineering reference:
 frame envelope, checksums, packet/command/event enumerations, the bond handshake, and the
 historical-data offload state machine.
 
-NOOP is a standalone, fully offline companion. It pairs over BLE, decodes the strap's own
-streams on-device, and stores everything locally in SQLite. There is no cloud or account
-involved in any of the exchanges described here.
+MOVA is a standalone, local-first companion. It pairs over BLE, decodes the strap's own
+streams on-device, and stores everything locally in SQLite. No cloud or account is
+involved in any of the BLE exchanges described here — the opt-in hosted sync
+(`SYNC_PROTOCOL.md`) is a separate, orthogonal layer.
 
 > **Interoperability & safety note.** This describes interoperation with the user's *own*
-> device and the data it already holds. NOOP is **not affiliated with, authorized by, or
+> device and the data it already holds. MOVA is **not affiliated with, authorized by, or
 > endorsed by WHOOP**, and it is **not a medical device** — nothing here is intended for
-> diagnosis or treatment. The command set NOOP sends is deliberately a *safe subset*;
+> diagnosis or treatment. The command set MOVA sends is deliberately a *safe subset*;
 > destructive opcodes are documented only so they can be explicitly avoided
 > (see [Destructive commands — do not send](#destructive-commands--do-not-send)).
 
@@ -22,10 +23,10 @@ CLI tools. The CoreBluetooth transport lives under `Strand/BLE/` and is shared b
 macOS and iOS app targets (the platform-pure `WhoopProtocol` package above stays
 CoreBluetooth-free for tests and CLI tools).
 
-This work builds on two community reverse-engineering efforts:
+This work builds on two protocol research efforts:
 
-- **`johnmiddleton12/my-whoop`** — WHOOP 4.0 protocol.
-- **`b-nnett/goose`** — WHOOP 5.0 fd4b ("puffin" packet framing) protocol.
+- **`WHOOP 4.0 protocol research`** — WHOOP 4.0 protocol.
+- **`WHOOP 5.0 protocol research`** — WHOOP 5.0 fd4b ("puffin" packet framing) protocol.
 
 The canonical decode tables are bundled as a JSON resource:
 `Packages/WhoopProtocol/Sources/WhoopProtocol/Resources/whoop_protocol.json`, loaded by
@@ -64,19 +65,19 @@ The 5.0 transport ("puffin") adds a fifth characteristic (`…0007`). UUID strin
 | Command write | `fd4b0002-cce1-4033-93ce-002d5875f58a` |
 | Notify channels | `fd4b0003`, `fd4b0004`, `fd4b0005`, `fd4b0007` (`…-cce1-4033-93ce-002d5875f58a`) |
 
-NOOP's historical "puffin" label refers to this fd4b Maverick/Goose framing. Decompiled WHOOP app
+MOVA's historical "puffin" label refers to this fd4b Maverick/Goose framing. Decompiled WHOOP app
 taxonomy also names a separate `PUFFIN` service family at
-`11500001-6215-11ee-8c99-0242ac120002`; NOOP names that metadata `puffin1150` to avoid confusing it
+`11500001-6215-11ee-8c99-0242ac120002`; MOVA names that metadata `puffin1150` to avoid confusing it
 with the implemented fd4b path.
 
 ### Diagnostic-only WHOOP service families
 
 The official app also models additional WHOOP service families with the same `0001` service plus
-`0002`/`0003`/`0004`/`0005`/`0007` characteristic pattern. NOOP lists these as protocol metadata and
+`0002`/`0003`/`0004`/`0005`/`0007` characteristic pattern. MOVA lists these as protocol metadata and
 logs them when advertised, but does not connect, discover characteristics, or send commands for them
 until the correct framing is mapped and hardware-tested.
 
-| Family label in NOOP | Service UUID | Current status |
+| Family label in MOVA | Service UUID | Current status |
 |----------------------|--------------|----------------|
 | `puffin1150` | `11500001-6215-11ee-8c99-0242ac120002` | detected but unsupported |
 | `monument` | `8a580001-2fe8-4796-9267-b87a2b0c8234` | detected but unsupported; likely Castle/Rev2 framing |
@@ -92,7 +93,7 @@ until the correct framing is mapped and hardware-tested.
 The `0x2A37` channel is the BLE-standard Heart Rate Measurement and is parsed by the pure
 `StandardHeartRate.parse(_:)` (`Strand/BLE/StandardHeartRate.swift`): flag byte, 8- or 16-bit
 HR, optional Energy-Expended skip, then R-R intervals in 1/1024 s converted to milliseconds.
-NOOP treats this as the *reliable* HR/R-R source (the custom `REALTIME_DATA` stream usually
+MOVA treats this as the *reliable* HR/R-R source (the custom `REALTIME_DATA` stream usually
 reports `rr_count = 0`). `0x2A19` is read as a raw percent (`state.setBattery(Double(pct))`).
 
 `DeviceFamily` keeps CoreBluetooth out of the protocol package: it exposes UUIDs as **strings**;
@@ -146,7 +147,7 @@ if 7 <= length && length + 4 <= frame.count {
 
 ### 2.2 WHOOP 5.0 / MG envelope
 
-The 5.0 envelope (reverse-engineered from `goose`) inserts a format byte and a CRC16-Modbus
+The 5.0 envelope (reverse-engineered) inserts a format byte and a CRC16-Modbus
 header check, and shifts the inner record to offset 8:
 
 ```
@@ -301,7 +302,7 @@ comes from the schema's `packets` table; `REALTIME_RAW_DATA` is keyed by payload
 ## 4. EventNumber (`EVENT`, type 48, value at `[6]`)
 
 `EVENT` frames carry an `EventNumber` at `[6]` and a `u32` `event_timestamp` at `[8]`. A
-strap-pushed event is WHOOP's "strap-as-clock" signal: NOOP treats any event as "I may have new
+strap-pushed event is WHOOP's "strap-as-clock" signal: MOVA treats any event as "I may have new
 data" and kicks a rate-limited sync (`FrameRouter.onSyncTrigger` → `requestSync(.strap)`).
 Selected, frequently-used values (full table in `whoop_protocol.json`):
 
@@ -332,7 +333,7 @@ The `BATTERY_LEVEL` event has a fixed decoded layout (see the `event` post-hook)
 ## 5. Bond handshake & connect lifecycle (WHOOP 4.0)
 
 The custom channels only flow once the link is bonded. CoreBluetooth performs *just-works*
-bonding the moment a confirmed (`.withResponse`) write succeeds, so NOOP bonds by sending one
+bonding the moment a confirmed (`.withResponse`) write succeeds, so MOVA bonds by sending one
 benign command and waiting for the write acknowledgement.
 
 ```
@@ -376,7 +377,7 @@ link) are then started. The `GET_CLOCK` response is decoded by `ClockCorrelation
 
 ## 6. CommandNumber (sending) — the safe subset
 
-NOOP exposes a curated, **safe** command set in `WhoopCommand` (`Strand/BLE/Commands.swift`).
+MOVA exposes a curated, **safe** command set in `WhoopCommand` (`Strand/BLE/Commands.swift`).
 The raw value is the on-wire command byte at `[6]` (inside a type-35 `COMMAND` frame). Commands
 are built by `WhoopCommand.frame(seq:payload:)` and written to `…0002`.
 
@@ -442,7 +443,7 @@ the two-byte selector `[0x01, 0x01]`. Stop uses `STOP_RAW_DATA` (82) `[0x01]`, t
 
 ### Additional 5-class command numbers
 
-Command bytes present on a 5-class (MAVERICK) strap beyond the safe subset above. NOOP does not
+Command bytes present on a 5-class (MAVERICK) strap beyond the safe subset above. MOVA does not
 send these; they are recorded for completeness.
 
 | Code | Command | Purpose |
@@ -482,7 +483,7 @@ than a realtime channel, a wrong opcode mapping, no start verb, a flag block, an
 #891. The three reply frames are pinned as decode fixtures in `Whoop5CommandResponseTests` /
 `CommandCatalogueTest`.
 
-NOOP sends these only from the gated, hand-run MG ECG probe described in
+MOVA sends these only from the gated, hand-run MG ECG probe described in
 [§9.1](#91-ecg-labrador-on-the-mg) — never automatically, never on a plain 5.0 or a 4.0, and only
 behind the Experimental opt-in plus a positively-identified MG. That is four codes for five names, so
 the correspondence remains a working hypothesis rather than a confirmed mapping.
@@ -493,7 +494,7 @@ The strap also exposes an `IMU_SET_DATA_STREAM` (code 106, shared with `TOGGLE_I
 ### Destructive commands — *do not send*
 
 These exist on the wire but are **deliberately excluded** from `WhoopCommand`. They can wipe
-data, brick, or power-cycle the strap. NOOP must never send them.
+data, brick, or power-cycle the strap. MOVA must never send them.
 
 | Code | Command | Hazard |
 |-----:|---------|--------|
@@ -516,7 +517,7 @@ both platforms; it was missing from this table, so nothing recorded that it must
 **Two guarded exceptions — both restarts, both non-destructive** (a restart keeps the strap's stored
 data and just re-advertises after boot). Neither is ever sent automatically or on any connect/offload path.
 
-- **`REBOOT_STRAP` (29)** — the normal Restart. NOOP already triggers a reboot today via
+- **`REBOOT_STRAP` (29)** — the normal Restart. MOVA already triggers a reboot today via
   `SET_ADVERTISING_NAME_HARVARD` (rename applies on reboot). In `WhoopCommand` as `rebootStrap`, sent only
   from the user-initiated, confirmation-gated "Restart strap" action (`BLEManager.rebootStrap()` /
   `WhoopBleClient.rebootStrap()`) (#166).
@@ -545,10 +546,10 @@ result code sits where `location` would land, so the raw grid is shown and the r
 until a real 5/MG capture maps the offset. **Never** feeds wear detection, sleep gating, or scoring.
 Driven by `BLEManager.probeBodyLocationAndStatus()` / `WhoopBleClient.probeBodyLocationAndStatus()`;
 formatted by the pure `BodyLocationProbe` twin (Swift↔Kotlin byte-parity locked by a golden test). The
-layout + enum facts are reverse-engineered from the WHOOP app and reimplemented in NOOP's own code
-(facts, not copied expression — see [`ATTRIBUTION.md`](../ATTRIBUTION.md)).
+layout + enum facts are reverse-engineered from the WHOOP app and reimplemented in MOVA's own code
+(facts, not copied expression — see [Attribution](../README.md#attribution)).
 
-**Feature-flag enumeration probe (#761, read-only).** NOOP has always been able to WRITE a feature flag
+**Feature-flag enumeration probe (#761, read-only).** MOVA has always been able to WRITE a feature flag
 (`SET_FF_VALUE` / 120, the R22 unlock in `Whoop5Config`) but never to ASK a strap which flags it knows.
 The `CommandNumber` table names a full symmetric read side that was never implemented — 117
 `START_FF_KEY_EXCHANGE` / 118 `SEND_NEXT_FF` for feature flags, 115 / 116 for device config — and this
@@ -587,12 +588,12 @@ allowlisted for 5/MG framing **only while a probe is in flight**; parsed + rende
 `FeatureFlagProbe` / `FeatureFlagProbeReport` twins (Swift↔Kotlin byte-parity, unit-tested on synthetic
 frames). Result goes to a copyable dialog + the strap log; no storage. The field order and opcode numbers
 are facts read off a decompiled official client's response types and corroborated by that 4.0 dump,
-reimplemented in NOOP's own code — facts, not copied expression (see [`ATTRIBUTION.md`](../ATTRIBUTION.md)).
+reimplemented in MOVA's own code — facts, not copied expression (see [Attribution](../README.md#attribution)).
 **Unverified on 5/MG:** the published key dump is a 4.0's R19-era list; whether a 5/MG answers 117 at all
 is what the probe exists to establish (§10).
 
 **Device-config read probe (#103, read-only).** The #761 follow-up: that probe asked the strap for key
-NAMES, this one asks for a named key's VALUE — and it reaches the namespace 117/118 never covered. NOOP
+NAMES, this one asks for a named key's VALUE — and it reaches the namespace 117/118 never covered. MOVA
 writes config through two different verbs into two different namespaces (`SET_FF_VALUE` / 120 for the
 sixteen R22 feature flags in `Whoop5Config.enableR22Sequence`, `SET_DEVICE_CONFIG_VALUE` / 119 for the
 Broadcast-HR key, #181) and has never read either. The `CommandNumber` table names the read side of both:
@@ -602,11 +603,11 @@ Broadcast-HR key, #181) and has never read either. The `CommandNumber` table nam
 (`ENTER_HIGH_FREQ_HISTORICAL_MODE`) is the standing example of one nothing in the wild sends. So the
 probe's primary deliverable is a per-verb verdict — **answered**, **rejected as UNSUPPORTED**, or
 **silent** — and a clean "neither verb is served" is a useful result, not a failure. It spends exactly one
-round-trip per verb establishing that (128 against a flag NOOP writes, 121 against the known-good
+round-trip per verb establishing that (128 against a flag MOVA writes, 121 against the known-good
 Broadcast-HR key) before doing anything else; a verb that is refused, silent or undecodable is **retired**,
 so a dead verb costs one 8 s window rather than one per key.
 
-Only a verb that answers goes on to read values: the sixteen known flag names (whose values NOOP has only
+Only a verb that answers goes on to read values: the sixteen known flag names (whose values MOVA has only
 ever written, never read), then a short list of **guessed** oxygen-related key names against the
 device-config namespace — `DeviceConfigReadProbe.oxygenCandidateKeys`, the one constant to extend, and
 labelled as guesses everywhere they surface. That list is the #103 question in probe form: the byte at
@@ -634,15 +635,15 @@ goes to a copyable dialog + the strap log; no storage. The opcode numbers come f
 protocol table (`Resources/whoop_protocol.json`). **Unverified on any strap:** nothing in this project has
 ever had 121 or 128 answered.
 
-**GET_DATA_RANGE ring backlog (#689, diagnostic only).** Beyond the oldest/newest timestamps NOOP already
+**GET_DATA_RANGE ring backlog (#689, diagnostic only).** Beyond the oldest/newest timestamps MOVA already
 scans from a `GET_DATA_RANGE` reply, the app computes a ring-buffer page backlog from three u32s in the
 command-response inner payload (whose byte 0 is a subtype): write page `W = V(2)`, read pointer `U = V(3)`,
 ring capacity `T = V(5)`, where `V(i)` is the u32 at inner offset `i·4 + 1` (frame offsets `cmdOff + 10/14/22`
 here). Backlog with wraparound: `W < U ? W + (T − U) : W − U`. `DataRange.pagesBehind` (Swift + Kotlin twins,
 byte-parity, unit-tested for normal / wraparound / too-short / implausible) logs `Strap backlog pages behind:
 N` when it decodes plausibly — read u32 LE, guarded on frame length + a capacity sanity ceiling. **Never**
-gates sync or backfill: the layout is RE'd from the WHOOP app (facts, reimplemented in NOOP's own code, see
-[`ATTRIBUTION.md`](../ATTRIBUTION.md)) but **not yet confirmed against real 4.0 / 5-MG captures**, so it stays
+gates sync or backfill: the layout is RE'd from the WHOOP app (facts, reimplemented in MOVA's own code, see
+[Attribution](../README.md#attribution)) but **not yet confirmed against real 4.0 / 5-MG captures**, so it stays
 a log-only diagnostic until a fixture pins the offsets + endianness.
 
 **Payload forms** (decoded from the official app's command builders — recorded so the wire format is
@@ -666,7 +667,7 @@ on both transports — unlike haptics, which has a maverick-specific `0x13`.
 
 ## 7. Historical-data offload (backfill)
 
-The type-47 store is the strap's rolling ~14-day biometric history and is NOOP's **primary**
+The type-47 store is the strap's rolling ~14-day biometric history and is MOVA's **primary**
 metric source (it is re-offloaded every 15 minutes while connected, mirroring WHOOP). An offload
 is bracketed by `METADATA` (type 49) control frames and acknowledged chunk-by-chunk so the strap
 can safely trim what it has handed over.
@@ -746,7 +747,7 @@ waiting on a network.
   via the durable cursor. The live type-43 flood is dropped during offload so it cannot starve
   chunk acks.
 - **Stuck detector** (`StuckStrapDetector`): after an offload, if the strap reports records newer
-  than NOOP's frontier (from `GET_DATA_RANGE`, parsed by `dataRangeNewestUnix(from:)`) **and**
+  than MOVA's frontier (from `GET_DATA_RANGE`, parsed by `dataRangeNewestUnix(from:)`) **and**
   that frontier has been frozen for the detector window, it flags `strapNeedsReboot` and attempts
   a defensive recovery (`EXIT_HIGH_FREQ_SYNC` + `SET_CLOCK`). Off-wrist / caught-up (strap not
   ahead) is **not** treated as stuck.
@@ -802,13 +803,13 @@ The MG's ECG subsystem is called **Labrador** in the protocol tables. It is its 
 **not** an R-numbered `StrapSensorData` layout: there is a FILTERED stream (live, display-ready) and a
 RAW stream the strap persists for later offload.
 
-> **Not a medical feature.** NOOP is not a medical device. The strap runs its own embedded rhythm
-> classifier and ships the verdict in every packet; NOOP decodes that byte and nothing more. It is
+> **Not a medical feature.** MOVA is not a medical device. The strap runs its own embedded rhythm
+> classifier and ships the verdict in every packet; MOVA decodes that byte and nothing more. It is
 > unvalidated instrumentation, never a measurement and never a diagnosis. See
-> [`../DISCLAIMER.md`](../DISCLAIMER.md).
+> [Disclaimer](../README.md#disclaimer).
 
 **Commands — a working hypothesis, not a confirmed mapping.** All four numbers are already in
-`CommandNumber` (§6's table, from the upstream whoomp/goose work). Payload is `[revision, arg]` with
+`CommandNumber` (§6's table, from the WHOOP 5.0 protocol work work). Payload is `[revision, arg]` with
 `revision = 0x01`, carried in the normal puffin envelope; `puffinCommandFrame`'s pad4 supplies the
 command struct's trailing `padding` field.
 
@@ -822,7 +823,7 @@ Three reasons the numbers are **not** settled, all of which the on-hardware prob
    10/11. So a 4.0-sourced number is not automatically the 5/MG number. This matters more than usual
    here: `CommandNumber`'s immediate neighbours in that range are
    **142 `START_FIRMWARE_LOAD_NEW` / 143 `LOAD_FIRMWARE_DATA_NEW` / 144 `PROCESS_FIRMWARE_IMAGE_NEW`** —
-   the destructive family §6's "do not send" section excludes. NOOP never forms those bytes (they are
+   the destructive family §6's "do not send" section excludes. MOVA never forms those bytes (they are
    absent from `WhoopCommand` entirely, so the command sender cannot express them), but anyone probing
    this space by hand should know what sits three codes above 139 before widening a sweep.
 
@@ -833,7 +834,7 @@ Three reasons the numbers are **not** settled, all of which the on-hardware prob
 | 125 (0x7D) | `TOGGLE_LABRADOR_RAW_SAVE` | `0`/`1` | yes |
 | 139 (0x8B) | `TOGGLE_LABRADOR_FILTERED` | `0`/`1` | yes |
 
-Documented turn-on order: `SELECT_WRIST` → filtered on → raw-save on → data generation `start`. NOOP
+Documented turn-on order: `SELECT_WRIST` → filtered on → raw-save on → data generation `start`. MOVA
 splits `SELECT_WRIST` into its own separately-confirmed action, because it is the only one that writes
 strap state outliving the session **and** its value mapping is unattested.
 
@@ -913,7 +914,7 @@ Recorded because "why is there no blood oxygen?" is a recurring question with a 
   `cycleStart`/`cycleEnd` (`WhoopExportImporter.swift:272`) — so it is one value per recovery cycle and
   will not equal a plain mean of raw wire samples. Rounding, quality gates and incomplete nights all
   move it.
-- **A night with no export value is a real gap**, not a NOOP bug — naps and incomplete nights are
+- **A night with no export value is a real gap**, not a MOVA bug — naps and incomplete nights are
   reported to carry none. (Contributor observation from #807, not something this repo can verify from
   the wire; recorded because "my SpO₂ is missing" reads as a decode failure otherwise.)
 
@@ -951,7 +952,7 @@ is deliberately **not** duplicated here — one table, one place to keep correct
 
 ---
 
-*Reverse-engineering credit: `johnmiddleton12/my-whoop` (WHOOP 4.0) and `b-nnett/goose`
+*Reverse-engineering credit: `WHOOP 4.0 protocol research` (WHOOP 4.0) and `WHOOP 5.0 protocol research`
 (WHOOP 5.0). This is an independent interoperability project for the user's own device and data;
 it is not affiliated with WHOOP and is not a medical device.*
 

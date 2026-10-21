@@ -1,7 +1,7 @@
-package com.noop.ble
+package com.mova.ble
 
 import android.content.Context
-import com.noop.oura.OuraActivityDumpLine
+import com.mova.oura.OuraActivityDumpLine
 import java.io.File
 import java.time.Instant
 

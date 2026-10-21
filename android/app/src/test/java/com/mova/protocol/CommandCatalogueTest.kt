@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 import java.io.File
 import org.json.JSONObject
@@ -67,7 +67,7 @@ class CommandCatalogueTest {
      *
      * Labels used to come from the sender enum, so every sendable command was named by construction. They
      * now come from the schema, so a command added to the sender enum but not to the schema would render
-     * as bare hex — reintroducing, for the commands NOOP actually sends, exactly the defect this fixes for
+     * as bare hex — reintroducing, for the commands MOVA actually sends, exactly the defect this fixes for
      * the ones it does not. No opcode is in that state today; this keeps it that way without depending on
      * the Swift tree being present, unlike the lockstep check above.
      */

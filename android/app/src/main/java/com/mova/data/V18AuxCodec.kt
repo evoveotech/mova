@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 /**
  * One wire slot in the 5/MG v18 auxiliary-field record. [index] is the slot's bit position in the

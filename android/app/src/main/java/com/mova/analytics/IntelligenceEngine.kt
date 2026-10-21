@@ -1,17 +1,17 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import java.util.Locale
-import com.noop.data.DailyMetric
-import com.noop.data.DeviceBrandCatalog
-import com.noop.data.MetricSeriesRow
-import com.noop.data.OuraRespScale
-import com.noop.data.ScoreInputProvenanceRow
-import com.noop.data.SleepSession
-import com.noop.data.Vo2MaxEstimator
-import com.noop.data.WhoopRepository
-import com.noop.data.WorkoutRow
-import com.noop.protocol.DeviceFamily
-import com.noop.protocol.Whoop4SkinTemp
+import com.mova.data.DailyMetric
+import com.mova.data.DeviceBrandCatalog
+import com.mova.data.MetricSeriesRow
+import com.mova.data.OuraRespScale
+import com.mova.data.ScoreInputProvenanceRow
+import com.mova.data.SleepSession
+import com.mova.data.Vo2MaxEstimator
+import com.mova.data.WhoopRepository
+import com.mova.data.WorkoutRow
+import com.mova.protocol.DeviceFamily
+import com.mova.protocol.Whoop4SkinTemp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -28,13 +28,13 @@ import kotlinx.coroutines.withContext
  *   - For each recent day with >= MIN_HR_SAMPLES (200) HR samples, read a generous
  *     window of raw streams from the imported source ("my-whoop"), run
  *     AnalyticsEngine.analyzeDay against baselines folded from repo.days, and PERSIST
- *     the DailyMetric + sleep sessions under "<deviceId>-noop" (the computed source).
+ *     the DailyMetric + sleep sessions under "<deviceId>-mova" (the computed source).
  *   - The repository merges these UNDER any imported "my-whoop" rows, so a real WHOOP
  *     import always wins; this only fills the days the strap collected but no import
  *     covered.
  *
- * This is what makes NOOP independent of WHOOP's cloud , for any day the strap
- * collected raw data with NOOP connected, NOOP scores it itself rather than relying on
+ * This is what makes MOVA independent of WHOOP's cloud , for any day the strap
+ * collected raw data with MOVA connected, MOVA scores it itself rather than relying on
  * the values WHOOP computed in the imported CSV.
  *
  * Stateless object (no ObservableObject equivalent here): the Compose layer observes
@@ -97,7 +97,7 @@ object IntelligenceEngine {
      * active Test-Centre trace, or a config change all fall through to the identical full path; the cache only
      * ever skips the analyzeDay STAGE, so pass 2 (baselines, recovery, stale-day eviction, heal) is byte-
      * unaffected and there is no banking / data-loss surface. In-memory + per-process; never persisted, never
-     * crosses `.noopbak`. Guarded by [analyzeGate] (every pass runs under the lock), so no concurrent access.
+     * crosses `.movabak`. Guarded by [analyzeGate] (every pass runs under the lock), so no concurrent access.
      * The Swift twin lives on the long-lived AppModel engine instance; here the object IS the process
      * singleton. See [AnalyzeRecentDayCache]. [dayScanCacheConfigSig] is the pass-global config the entries
      * were produced under; a change drops the whole cache. The cached fields mirror the Swift `DayScan` +
@@ -218,7 +218,7 @@ object IntelligenceEngine {
 
     private const val SECONDS_PER_DAY: Long = 86_400L
 
-    /** Imported wearable-export source ids whose DAILY aggregates can be scored for a NOOP Charge/Rest on
+    /** Imported wearable-export source ids whose DAILY aggregates can be scored for a MOVA Charge/Rest on
      *  an import-only day (#823). Matches WearableExportImporter.Brand.deviceId. Mirrors the Swift
      *  Repository.wearableImportSources. */
     private val WEARABLE_IMPORT_SOURCES = listOf("oura-import", "fitbit-import", "garmin-import")
@@ -294,7 +294,7 @@ object IntelligenceEngine {
         repo: WhoopRepository,
         owner: String,
         sessions: List<DetectedSleep>,
-        spo2: List<com.noop.data.Spo2Sample>,
+        spo2: List<com.mova.data.Spo2Sample>,
         from: Long,
         to: Long,
     ): Int? {
@@ -350,7 +350,7 @@ object IntelligenceEngine {
      * fit. Behaviour is identical — the same guard, the same lines, the same order.
      */
     private fun emitStepsRawTrace(
-        sink: ((String) -> Unit)?, daySteps: List<com.noop.data.StepSample>,
+        sink: ((String) -> Unit)?, daySteps: List<com.mova.data.StepSample>,
         day: String, tzOffsetSeconds: Long, ticksPerStep: Double,
     ) {
         if (sink == null || daySteps.isEmpty()) return
@@ -374,7 +374,7 @@ object IntelligenceEngine {
 
     /**
      * Compute on-device scores for each of the last [maxDays] that actually has raw HR
-     * data, persisting them under the computed "<importedDeviceId>-noop" source.
+     * data, persisting them under the computed "<importedDeviceId>-mova" source.
      *
      * Personal baselines (HRV / resting HR) are folded from the imported nightly history
      * (via [WhoopRepository.days]), so even the first live night can be scored against
@@ -385,7 +385,7 @@ object IntelligenceEngine {
      *   zones, calories. Defaults to a neutral [UserProfile] when the caller has none.
      * @param maxDays number of trailing days to consider (default 21).
      * @param importedDeviceId the source id the raw strap data is stored under
-     *   ("my-whoop"). Computed scores are written under "<importedDeviceId>-noop".
+     *   ("my-whoop"). Computed scores are written under "<importedDeviceId>-mova".
      * @param maxHROverride explicit HRmax (bpm); null → Tanaka from profile.age.
      * @param nowSeconds wall-clock now (unix seconds); injectable for tests/determinism.
      * @return the per-day [Computed] summaries (newest first), mirroring the Swift `out`.
@@ -412,11 +412,11 @@ object IntelligenceEngine {
         // screen. Both default to no-op so existing callers / tests are unaffected.
         manualStepCoefficient: Double? = null,
         persistStepsCalibration: (StepsEstimateEngine.Calibration) -> Unit = {},
-        // Manual "Recalibrate baseline" anchor (noop.hrvBaselineEpoch, epoch SECONDS; 0 = none). The
+        // Manual "Recalibrate baseline" anchor (mova.hrvBaselineEpoch, epoch SECONDS; 0 = none). The
         // analytics layer is Context-free, so the caller reads it from SharedPreferences and passes it
         // down to the HRV foldHistory. Default 0.0 → no recalibration, so other callers are unaffected.
         baselineEpoch: Double = 0.0,
-        // The Charge-wide recalibration anchor (noop.recoveryBaselineEpoch); re-anchors resting HR / resp /
+        // The Charge-wide recalibration anchor (mova.recoveryBaselineEpoch); re-anchors resting HR / resp /
         // skin-temp the same way baselineEpoch re-anchors HRV, so a manual Recalibrate restarts all of
         // Charge. Read from SharedPreferences by the caller. Default 0.0 → no recalibration.
         recoveryEpoch: Double = 0.0,
@@ -486,9 +486,9 @@ object IntelligenceEngine {
         // #103: SpO₂ candidate @82 display toggle. When ON, the nightly `spo2_candidate_82` mean is
         // computed from the V18AuxSample stream and persisted as "spo2_candidate" in metricSeries so the
         // Blood Oxygen tile can surface it as a "strap estimate (unverified)" fallback. Display-only.
-        // The Context-aware caller reads NoopPrefs.spo2CandidateDisplay(context) and passes it down.
+        // The Context-aware caller reads MovaPrefs.spo2CandidateDisplay(context) and passes it down.
         spo2CandidateDisplay: Boolean = false,
-        // #1545: the Effort TRIMP recipe. The Context-aware caller reads NoopPrefs.effortMethod(context)
+        // #1545: the Effort TRIMP recipe. The Context-aware caller reads MovaPrefs.effortMethod(context)
         // and passes it down, keeping this layer Context-free. EDWARDS default = byte-identical.
         effortMethod: StrainScorer.Method = StrainScorer.Method.EDWARDS,
         dayCycleMode: DayCycleMode = DayCycleMode.SLEEP_ONSET,
@@ -572,7 +572,7 @@ object IntelligenceEngine {
 
     /**
      * One-shot, on-upgrade FULL-history Effort rescore (#313 PART B). The Effort hero gauge + numbers
-     * moved from the old 0–21 axis to NOOP's own 0–100 axis. On-device computed rows since v2.6.0 already
+     * moved from the old 0–21 axis to MOVA's own 0–100 axis. On-device computed rows since v2.6.0 already
      * store 0–100, but rows the engine computed on an OLDER build (capped at [maxDays] per run, so deep
      * history was never revisited) may still hold 0–21 strain.
      *
@@ -581,11 +581,11 @@ object IntelligenceEngine {
      * double-rescale the large population already on 0–100 (→ ~0–476). We do that by running the normal
      * [analyzeRecent] once with the [maxDays] cap lifted to the full history, then persist a flag (via the
      * injected [flagGet]/[flagSet]) so it runs exactly once. IMPORTED rows are never rewritten here (the
-     * engine only ever writes under the "-noop" computed source) , those are handled by re-import. A day
+     * engine only ever writes under the "-mova" computed source) , those are handled by re-import. A day
      * already on 0–100 is recomputed from the same raw HR and lands on 0–100 again: UNCHANGED axis.
      *
      * The flag get/set are passed in so this stays a pure-JVM analytics object (no Android Context). The
-     * caller (AppViewModel) wires them to [com.noop.ui.NoopPrefs]. Mirrors Swift
+     * caller (AppViewModel) wires them to [com.mova.ui.MovaPrefs]. Mirrors Swift
      * IntelligenceEngine.runEffortRescoreIfNeeded.
      */
     suspend fun runEffortRescoreIfNeeded(
@@ -674,7 +674,7 @@ object IntelligenceEngine {
         val skinCfg = Baselines.metricCfg["skin_temp"] ?: return emptyList<Computed>() to 0
         val respCfg = Baselines.metricCfg["resp"] ?: return emptyList<Computed>() to 0
 
-        val computedId = importedDeviceId + "-noop"
+        val computedId = importedDeviceId + "-mova"
 
         // Device wall-clock offset (seconds east of UTC) for the sleep detector's daytime
         // false-sleep guard (#90): the stager places each window's center on the LOCAL clock so
@@ -727,7 +727,7 @@ object IntelligenceEngine {
         val resolvedScoreOwnerByDay = LinkedHashMap<String, String>()
         // Boundary/cache witness assembled from the already-computed day result. The independent O(1)
         // repository revision below handles step-only inserts even when the HR-keyed day cache is reused.
-        // HRV baseline honours the manual "Recalibrate baseline" epoch (noop.hrvBaselineEpoch): pass the
+        // HRV baseline honours the manual "Recalibrate baseline" epoch (mova.hrvBaselineEpoch): pass the
         // per-value "yyyy-MM-dd" day keys (parallel to the values) so foldHistory drops every night before
         // the epoch. baselineEpoch is threaded down from the Context-aware caller (0.0 = no recalibration).
         // rhr/resp/skin stay on the 2-arg fold , recalibration is HRV-only.
@@ -770,7 +770,7 @@ object IntelligenceEngine {
         // ── Learned habitual midsleep (#547) ──────────────────────────────────
         // Compute the user's habitual midsleep ONCE per run from the trailing sleep history so the
         // main-night scored pick aligns to their REAL bedtime (a late/shift sleeper), not a fixed clock
-        // band. Read the stored sleep sessions (imported WHOOP-export + computed "-noop") over the
+        // band. Read the stored sleep sessions (imported WHOOP-export + computed "-mova") over the
         // analysis window, make one HistoryBlock per session keyed by the LOCAL calendar day of its
         // midpoint, and let the learner keep the longest block per day (so naps drop out automatically).
         // null under HABITUAL_MIN_DAYS of history → cold-start: every analyzeDay/sleepEditedDaily call
@@ -833,7 +833,7 @@ object IntelligenceEngine {
         // These are NOT all "stable across an offload storm", as this comment claimed until #1538 went
         // looking. #1402 already had to fix baselines1 for exactly that wrong assumption, and three more
         // fields have the same shape: sleepNeedHours, sleepConsistency and habitualMidsleepSec all come out
-        // of computeHabitualSleep(windowEnd = now), which reads the computed "-noop" sleep sessions THE
+        // of computeHabitualSleep(windowEnd = now), which reads the computed "-mova" sleep sessions THE
         // PREVIOUS PASS BANKED — a feedback loop from this pass's own output. Any night whose banked session
         // moves changes them: sleepConsistency is 1−CV over 28 nights and habitualMidsleepSec a circular
         // mean, so both shift with ANY night, while sleepNeedHours is a 75th percentile and usually does not.
@@ -952,7 +952,7 @@ object IntelligenceEngine {
                 }
                 val key = rrAwareDayCacheKey(
                     repo, owner, from, to, skinAnchorByOwner[owner],
-                    unlabelledAliasOfWhoop5 = activeWhoop5RR && owner == com.noop.data.WhoopRepository.WHOOP_SOURCE,
+                    unlabelledAliasOfWhoop5 = activeWhoop5RR && owner == com.mova.data.WhoopRepository.WHOOP_SOURCE,
                     // #1575: `&& hrvTraceSink != null` matters. With the HRV trace OFF no detail line
                     // is ever produced, so the flag describes nothing — but it would still flip at
                     // midnight and invalidate yesterday, charging EVERY user an extra day's re-score to
@@ -1020,7 +1020,7 @@ object IntelligenceEngine {
                 continue
             }
             val rr = readRrWindow(rrWindow, repo, owner, from, to,
-                activeWhoop5RR && owner == com.noop.data.WhoopRepository.WHOOP_SOURCE)
+                activeWhoop5RR && owner == com.mova.data.WhoopRepository.WHOOP_SOURCE)
             // ONE read, TWO consumers, and they must not be confused for each other. `forScoring` strips
             // an Oura ring's rows from the STAGER's input: the stager reads this stream as a ~1 Hz raw ADC
             // waveform and peak-detects it, and the ring's rows are a per-window RATE — the wrong shape,
@@ -1301,7 +1301,7 @@ object IntelligenceEngine {
                     val dupPairs = HrvAnalyzer.duplicatePairRatios(ts, sleepRr, rrOrds)
                     if (dupPairs.isNotEmpty()) dayDiag("$dupPairs day=${res.daily.day}")
                     // #1331/#1008/#1118 SHADOW: log the DEDUPED stream's HRV + coverage + beat-accuracy
-                    // beside the raw so the candidate de-dup can be validated vs WHOOP + @artemc's Polar
+                    // beside the raw so the candidate de-dup can be validated vs WHOOP + the Polar
                     // before it becomes the read path. Instrumentation only — shipped HRV/resp unchanged.
                     // If de-dup works: coverage→~1.0, beatAccurate high (would pass #1127's RSA gate →
                     // resp returns = the #1331 fix), rmssd/sdnn physiological. Twin of the Swift line.
@@ -1383,19 +1383,19 @@ object IntelligenceEngine {
             // stopped. Logging only; no scoring change. The Swift twin exists and emits the same line.
             dayDiag(respRateLogLine(day, res.daily.respRateBpm, respGateAcc, respGateIntegrity))
             // ── RHR floor-vs-mean diagnostic (#691) ────────────────────────────────────────────────
-            // Make the recurring "NOOP's resting HR reads LOWER than my sleeping-HR app" reports
+            // Make the recurring "MOVA's resting HR reads LOWER than my sleeping-HR app" reports
             // explainable from the strap log instead of a guess. The two numbers measure different
-            // things BY DESIGN, not a bug: NOOP's restingHr is the WHOOP-style FLOOR (the lowest
+            // things BY DESIGN, not a bug: MOVA's restingHr is the WHOOP-style FLOOR (the lowest
             // sustained 5-min in-bed level , SleepStager picks the min 5-min rolling-mean HR per session,
             // and the day takes the min across them), whereas a "sleeping HR" app reports the night MEAN
-            // over the whole asleep span. The mean always sits above the floor, so NOOP looking lower is
+            // over the whole asleep span. The mean always sits above the floor, so MOVA looking lower is
             // correct. Log BOTH so a report ships proof of the gap. Mean is computed over the SAME matched
             // in-bed span the floor came from (so they're directly comparable); a night with no banked
             // floor (no matched sleep) logs nil and the line is skipped. Logging only , no scoring change.
             // Counts/bpm only; no timestamps or PII (the diag sink also scrubs). Byte-identical to Swift.
             for (l in rhrDiagLines(day, res.daily.restingHr, hr, res.sleepSessions)) dayDiag(l)
             // #103/queue-11a: SpO₂ candidate nightly mean. Only computed when the display toggle is ON,
-            // and the transform is device-conditional (com.noop.data.DeviceBrandCatalog.isOura, same
+            // and the transform is device-conditional (com.mova.data.DeviceBrandCatalog.isOura, same
             // idiom OuraRespScale.isRingRateStream uses): a WHOOP owner averages the in-band (70–100)
             // `spo2_candidate_82` V18Aux byte; an Oura owner averages the ring's own `0x6F` SpO2 (`spo2`,
             // already fetched above for `nightlySpo2RawMeans`) through the ceiling@100 transform — see
@@ -1474,7 +1474,7 @@ object IntelligenceEngine {
         )
 
         // ── Seed the baseline from the UNION of imported nightly history + the nightly
-        // values just computed. This is the recovery fix: the "-noop" nightly avgHrv/
+        // values just computed. This is the recovery fix: the "-mova" nightly avgHrv/
         // restingHr that already exist (and are re-derived identically here) finally feed
         // the baseline, so a BLE-only user crosses Baselines.minNightsSeed (4 valid nights)
         // and recovery lights up. We fold over the in-memory pass-1 values rather than
@@ -1520,7 +1520,7 @@ object IntelligenceEngine {
         val respSorted = histRespByDay.entries.sortedBy { it.key }
         val respSeq = respSorted.map { it.value }
         val respDayKeys = respSorted.map { it.key }
-        // HRV baseline honours noop.hrvBaselineEpoch; rhr/resp/skin honour noop.recoveryBaselineEpoch via
+        // HRV baseline honours mova.hrvBaselineEpoch; rhr/resp/skin honour mova.recoveryBaselineEpoch via
         // their parallel day keys, so the manual Recalibrate restarts the whole Charge build-up together.
         // A 0.0 epoch is byte-identical to the plain fold, so scoring is unchanged until the user taps it.
         // #1614: the per-night HRV fold, traced (see [emitHrvFoldTrace] for scope and why it is a call
@@ -1588,7 +1588,7 @@ object IntelligenceEngine {
         // the detected sleep when scoring a day's sleep aggregates (so Rest + recovery honor the edit,
         // not just the Sleep tab's session view) AND gate the sleepRows upsert below (so a re-detected
         // night can't re-insert over the edit). Mirrors iOS IntelligenceEngine editsByStart /
-        // sleepEditedDaily / cachedSleepKept. SCOPE (#318/PR #395): COMPUTED ("-noop") source only , an
+        // sleepEditedDaily / cachedSleepKept. SCOPE (#318/PR #395): COMPUTED ("-mova") source only , an
         // edit to an IMPORTED (WHOOP-export) night updates the displayed session, but its dashboard
         // recovery/performance come verbatim from the export and are NOT recomputed here. Same honest
         // scope as iOS. Keyed by the IMMUTABLE detected `startTs` (never `effectiveStartTs`), so an
@@ -1666,7 +1666,7 @@ object IntelligenceEngine {
             }
             // #103: persist the SpO₂ candidate @82 nightly mean to metricSeries as "spo2_candidate" so the
             // Blood Oxygen tile can surface it as a "strap estimate (unverified)" fallback when the toggle
-            // is ON. Written under the "-noop" computed device ID, never to `spo2Pct`.
+            // is ON. Written under the "-mova" computed device ID, never to `spo2Pct`.
             spo2CandidateByDay[daily.day]?.let { cand ->
                 restRows.add(MetricSeriesRow(deviceId = computedId, day = daily.day, key = "spo2_candidate", value = cand.toDouble()))
             }
@@ -1677,7 +1677,7 @@ object IntelligenceEngine {
                 restRows.add(MetricSeriesRow(deviceId = computedId, day = daily.day, key = "hrv_rr_overcount", value = if (oc) 1.0 else 0.0))
             }
             // #1169 shadow metric: the primary-session mean RHR, stored beside the shipped floor
-            // (daily.restingHr) under the "-noop" computed ID. Instrumentation only — never shown, never
+            // (daily.restingHr) under the "-mova" computed ID. Instrumentation only — never shown, never
             // scored — for later mean-vs-floor evaluation from exports.
             primarySessionRHRByDay[daily.day]?.let { v ->
                 restRows.add(MetricSeriesRow(deviceId = computedId, day = daily.day, key = "rhr_primary_session", value = v))
@@ -1847,7 +1847,7 @@ object IntelligenceEngine {
 
         // #277 migration: the loop now keys days by the LOCAL calendar day. A prior run (before this
         // fix) wrote the SAME period under UTC-day keys, so without a cleanup an off-by-one UTC row and
-        // the new local row would coexist as duplicate days. Delete the COMPUTED ("-noop") daily rows
+        // the new local row would coexist as duplicate days. Delete the COMPUTED ("-mova") daily rows
         // across the recompute window [oldest enumerated local day, newest] BEFORE re-upserting, then
         // re-insert the local-keyed rows. Scoped to the computed source only , imported "my-whoop" rows
         // are never touched (a BLE-only WHOOP 4.0 user has no import fallback). Rows older than the
@@ -1863,9 +1863,9 @@ object IntelligenceEngine {
         // DAILY aggregates (HRV + resting HR) but no raw HR stream, so the raw-HR scoring loop above never
         // touched their days and the import left recovery null , Today/Recovery show a blank Charge. Score it
         // from the daily aggregate vs the person's own baseline with the [watchRecoveries] engine (which
-        // reuses RecoveryScorer.recovery verbatim), then write the score under the COMPUTED ("-noop") source
+        // reuses RecoveryScorer.recovery verbatim), then write the score under the COMPUTED ("-mova") source
         // so it merges onto Today exactly like a live day. The imported daily row keeps its raw values
-        // untouched; the computed row carries the NOOP-derived Charge + the Rest composite. HONEST DATA: the
+        // untouched; the computed row carries the MOVA-derived Charge + the Rest composite. HONEST DATA: the
         // engine returns null + calibrating until the HRV baseline is usable, so an import-only day stays
         // calibrating rather than faking a number. Strap/WHOOP-import days keep winning , we skip any day
         // already scored this pass. Health Connect writes its DailyMetric rows under the strap source
@@ -1927,7 +1927,7 @@ object IntelligenceEngine {
         // it stays bounded (daysMerged is full-history) and can't drag in stale nights older than the window.
         val faPriorDaily = repo.daysMerged(importedDeviceId).filter { it.day in oldestDay..newestDay }
 
-        // Persist the computed scores under the dedicated "-noop" source so the WHOLE
+        // Persist the computed scores under the dedicated "-mova" source so the WHOLE
         // dashboard (Today / Recovery / Strain / Sleep / Trends) reads them. The repository
         // merges these UNDER any imported "my-whoop" rows, so a real WHOOP import always wins;
         // this only fills the days the strap collected but no import covered.
@@ -1972,7 +1972,7 @@ object IntelligenceEngine {
         // re-detected onset drifts as more raw data arrives.
         // #65 3A: dismissedSleeps now reads the UNION of the imported + computed ids, so a tombstone
         // written under EITHER namespace (an imported night writes "my-whoop", a computed one writes
-        // "my-whoop-noop") is found. The overlap-suppression predicate lives in DismissedSleepGuard,
+        // "my-whoop-mova") is found. The overlap-suppression predicate lives in DismissedSleepGuard,
         // the JVM-tested twin of Swift's DismissedSleepSpans.
         val dismissedWindows = repo.dismissedSleeps(importedDeviceId).map { it.startTs to it.endTs }
         val skipWindows = editedWindows + dismissedWindows
@@ -2139,7 +2139,7 @@ object IntelligenceEngine {
         // estimate them: calibrate the strap's daily MOTION VOLUME against the phone's real step count on
         // the days both exist, then apply that personal coefficient to the strap-only days. Engine =
         // StepsEstimateEngine (fully unit-tested); this block is pure orchestration , gather points, fit,
-        // store under the same "-noop" source, and hand the fit back to the caller for ProfileStore.
+        // store under the same "-mova" source, and hand the fit back to the caller for ProfileStore.
         // Idempotent: re-upserts the same (computedId, day, "steps_est") rows. Inert until there's a
         // calibration , a single-source / no-phone user sees no estimate until they set a manual `k`.
         // Mirrors the Swift IntelligenceEngine steps-estimate block byte-for-byte (60-day window, the
@@ -2259,13 +2259,13 @@ object IntelligenceEngine {
 
     /**
      * The source-only label for a detected-bout overlap collider in the #975 workouts trace, computed WITHOUT
-     * reaching into the UI-layer WorkoutEditing (the analytics layer must not depend on com.noop.ui). Mirrors
+     * reaching into the UI-layer WorkoutEditing (the analytics layer must not depend on com.mova.ui). Mirrors
      * WorkoutEditing.sourceLabel / the Swift WorkoutSource.sourceLabel token set. No PII (a source class only).
      */
     private fun colliderSourceLabel(source: String): String {
         val s = source.lowercase()
         return when {
-            s.endsWith("-noop") -> "detected"
+            s.endsWith("-mova") -> "detected"
             s == "manual" -> "manual"
             s == "lifting" -> "lifting"
             s == "activity-file" -> "activityFile"
@@ -2722,7 +2722,7 @@ object IntelligenceEngine {
     suspend fun recomputeFitnessAgeOnly(
         repo: WhoopRepository, profile: UserProfile, importedDeviceId: String, maxDays: Int = 21,
     ): Boolean {
-        val computedId = importedDeviceId + "-noop"
+        val computedId = importedDeviceId + "-mova"
         val nowSeconds = System.currentTimeMillis() / 1_000L
         val tzOffsetSeconds = java.util.TimeZone.getDefault().getOffset(nowSeconds * 1_000L) / 1_000L
         val nowLocalMidnight = midnightLocal(nowSeconds, tzOffsetSeconds)
@@ -2966,20 +2966,20 @@ object IntelligenceEngine {
     /** The pass-1 HR sliding read window. Constructed OUTSIDE `analyzeRecentOnCpu` so neither the
      *  element lambda nor the reader lambda counts against that method's bytecode budget, which the
      *  extraction next door exists to protect. */
-    private fun hrReadWindow(repo: com.noop.data.WhoopRepository) =
-        SlidingStreamWindow<com.noop.data.HrSample>({ it.ts }, StreamReadCap.HR) { o, f, t ->
+    private fun hrReadWindow(repo: com.mova.data.WhoopRepository) =
+        SlidingStreamWindow<com.mova.data.HrSample>({ it.ts }, StreamReadCap.HR) { o, f, t ->
             repo.hrSamplesForDevice(o, f, t, StreamReadCap.HR)
         }
 
     /** Resolve the active source outside the bytecode-constrained scoring method. */
     private suspend fun activeWhoop5RrPolicy(
-        repo: com.noop.data.WhoopRepository, candidates: List<Pair<String, Int>>, fallback: String,
+        repo: com.mova.data.WhoopRepository, candidates: List<Pair<String, Int>>, fallback: String,
     ): Boolean = repo.isWhoop5RrSource(candidates.firstOrNull { it.second == 0 }?.first ?: fallback)
 
     /** Keep both stream witnesses and the R-R alias policy in the nightly cache key (#29).
      * The two database awaits live here to preserve the scoring method's instrumentation budget. */
     private suspend fun rrAwareDayCacheKey(
-        repo: com.noop.data.WhoopRepository, owner: String, from: Long, to: Long,
+        repo: com.mova.data.WhoopRepository, owner: String, from: Long, to: Long,
         skinAnchor: Double?, unlabelledAliasOfWhoop5: Boolean, hrvWindowDetail: Boolean,
     ): String {
         val (count, maxTs) = repo.hrFingerprintWindow(owner, from, to)
@@ -2989,15 +2989,15 @@ object IntelligenceEngine {
     }
 
     /** The pass-1 R-R sliding read window. Same reason as [hrReadWindow] for living out here. */
-    private fun rrReadWindow(repo: com.noop.data.WhoopRepository, activeWhoop5: Boolean) =
-        SlidingStreamWindow<com.noop.data.RrInterval>({ it.ts }, StreamReadCap.RR) { o, f, t ->
+    private fun rrReadWindow(repo: com.mova.data.WhoopRepository, activeWhoop5: Boolean) =
+        SlidingStreamWindow<com.mova.data.RrInterval>({ it.ts }, StreamReadCap.RR) { o, f, t ->
             repo.rrIntervalsForDevice(o, f, t, StreamReadCap.RR,
-                unlabelledAliasOfWhoop5 = activeWhoop5 && o == com.noop.data.WhoopRepository.WHOOP_SOURCE)
+                unlabelledAliasOfWhoop5 = activeWhoop5 && o == com.mova.data.WhoopRepository.WHOOP_SOURCE)
         }
 
     /** Keep owner-policy lookup out of the bytecode-constrained main scoring method. */
     private suspend fun readRrWindow(
-        window: SlidingStreamWindow<com.noop.data.RrInterval>, repo: com.noop.data.WhoopRepository,
+        window: SlidingStreamWindow<com.mova.data.RrInterval>, repo: com.mova.data.WhoopRepository,
         owner: String, from: Long, to: Long, unlabelledAliasOfWhoop5: Boolean,
     ) = window.rows(owner, from, to,
         allowReuse = !repo.isWhoop5RrSource(owner, unlabelledAliasOfWhoop5))
@@ -3023,7 +3023,7 @@ object IntelligenceEngine {
      * that finds this with no Swift counterpart has found the intended state, not a gap.
      */
     private suspend fun readDaySkinAndWristOff(
-        repo: com.noop.data.WhoopRepository,
+        repo: com.mova.data.WhoopRepository,
         owner: String,
         from: Long,
         to: Long,
@@ -3086,8 +3086,8 @@ object IntelligenceEngine {
     /** What [readDaySkinAndWristOff] hands back. A holder rather than loose returns so the call site
      *  re-binds the same names it used inline and the rest of the loop is untouched. */
     private data class DaySkinReads(
-        val skin: List<com.noop.data.SkinTempSample>,
-        val spo2: List<com.noop.data.Spo2Sample>,
+        val skin: List<com.mova.data.SkinTempSample>,
+        val spo2: List<com.mova.data.Spo2Sample>,
         val skinFamily: DeviceFamily,
         val skinWornToleranceSec: Long,
         val skinAnchorRaw: Double?,
@@ -3218,7 +3218,7 @@ object IntelligenceEngine {
     private fun rhrDiagLines(
         day: String,
         rhrFloor: Int?,
-        hr: List<com.noop.data.HrSample>,
+        hr: List<com.mova.data.HrSample>,
         sessions: List<DetectedSleep>,
     ): List<String> {
         if (rhrFloor == null) return emptyList()
@@ -3231,11 +3231,11 @@ object IntelligenceEngine {
     }
 
     /**
-     * The per-day RHR floor-vs-mean diagnostic line (#691). NOOP's [floor] is the WHOOP-style resting
+     * The per-day RHR floor-vs-mean diagnostic line (#691). MOVA's [floor] is the WHOOP-style resting
      * HR , the lowest SUSTAINED 5-min in-bed level (SleepStager picks the min 5-min rolling-mean HR per
      * session, the day takes the min across them) , whereas a "sleeping HR" app reports the night MEAN
-     * over the whole asleep span. The mean always sits at-or-above the floor, so NOOP reading lower is
-     * BY DESIGN, not a bug; logging both makes a "NOOP RHR is lower than my other app" report explainable
+     * over the whole asleep span. The mean always sits at-or-above the floor, so MOVA reading lower is
+     * BY DESIGN, not a bug; logging both makes a "MOVA RHR is lower than my other app" report explainable
      * from the strap log. [inBedBpms] is the bpm of every HR sample inside a matched in-bed session (the
      * SAME span the floor came from, so the two numbers are directly comparable). Empty in-bed → nightMean
      * is "nil". Counts/bpm only , no timestamps or PII. Pure so it's unit-tested directly and is the SAME
@@ -3245,7 +3245,7 @@ object IntelligenceEngine {
         val meanLog = if (inBedBpms.isEmpty()) "nil"
             else Math.round(inBedBpms.sum().toDouble() / inBedBpms.size).toString()
         return "rhr day=$day floor=$floor nightMean=$meanLog inBedSamples=${inBedBpms.size} " +
-            "(floor = WHOOP-style lowest-sustained = NOOP RHR; mean = sleeping-HR-app number)"
+            "(floor = WHOOP-style lowest-sustained = MOVA RHR; mean = sleeping-HR-app number)"
     }
 
     /**

@@ -1,15 +1,15 @@
-package com.noop.ble
+package com.mova.ble
 
 import android.content.Context
 import android.util.Log
-import com.noop.data.DeviceRegistry
-import com.noop.data.PairedDeviceRow
-import com.noop.data.SourceKind
-import com.noop.data.StreamBatch
-import com.noop.data.WhoopRepository
-import com.noop.oura.OuraRingGen
-import com.noop.oura.OuraWearState
-import com.noop.ui.NoopPrefs
+import com.mova.data.DeviceRegistry
+import com.mova.data.PairedDeviceRow
+import com.mova.data.SourceKind
+import com.mova.data.StreamBatch
+import com.mova.data.WhoopRepository
+import com.mova.oura.OuraRingGen
+import com.mova.oura.OuraWearState
+import com.mova.ui.MovaPrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -162,7 +162,7 @@ class SourceCoordinator(
      *  paired. Exactly one non-WHOOP source is ever live at a time, and the coordinator only ever connects /
      *  scans / stops it. Built by [makeSource]; each source owns its OWN scanner/GATT and never touches the
      *  WHOOP BLE client, so the WHOOP path cannot regress. (An Oura ring additionally surfaces only its OWN
-     *  raw signals + open event tags — NOOP computes its own Charge/Rest — never Oura's encrypted scores.) */
+     *  raw signals + open event tags — MOVA computes its own Charge/Rest — never Oura's encrypted scores.) */
     private var activeSource: LiveHrSource? = null
     /** The deviceId the active non-WHOOP source ([activeSource]) runs for. */
     private var activeStrapId: String? = null
@@ -184,7 +184,7 @@ class SourceCoordinator(
     /** Serializes [reconcile] so two device switches — or [start] racing [onActiveDeviceChanged] — can't
      *  interleave on the multi-threaded [scope] (Dispatchers.IO is a pool) and leak a half-torn-down live
      *  source. The Swift twin gets this free from `@MainActor`; on Android we serialize the state machine
-     *  explicitly. The persist launches stay OUTSIDE this lock (they touch no coordinator state). (ryanbr, #1031) */
+     *  explicitly. The persist launches stay OUTSIDE this lock (they touch no coordinator state). (legacy, #1031) */
     private val reconcileLock = Mutex()
 
     /**
@@ -461,7 +461,7 @@ class SourceCoordinator(
                     },
                     // #polar-debug: read the toggle live at connect so a Polar strap logs its identified
                     // model (default off; the Test Centre only exposes the toggle when a Polar strap is paired).
-                    polarDebug = { NoopPrefs.polarDebugLogging(ctx) },
+                    polarDebug = { MovaPrefs.polarDebugLogging(ctx) },
                 )
             }
         }
@@ -511,13 +511,13 @@ class SourceCoordinator(
             persist = { batch: StreamBatch, deviceId: String ->
                 scope.launch { runCatching { repo.insert(batch, deviceId) } }
             },
-            persistSleepSession = { s: com.noop.oura.OuraSleepSession, deviceId: String ->
+            persistSleepSession = { s: com.mova.oura.OuraSleepSession, deviceId: String ->
                 // The ring-PROVIDED hypnogram night, upserted under the ring's OWN id (imported/measured
-                // side, NOT the "-noop" computed sibling) so mergeSleepRichness surfaces Oura's SleepNet
-                // staging over NOOP's sparse-motion computed night (#325).
+                // side, NOT the "-mova" computed sibling) so mergeSleepRichness surfaces Oura's SleepNet
+                // staging over MOVA's sparse-motion computed night (#325).
                 scope.launch {
                     runCatching {
-                        val session = com.noop.data.SleepSession(
+                        val session = com.mova.data.SleepSession(
                             deviceId = deviceId, startTs = s.startTs, endTs = s.endTs,
                             efficiency = s.efficiency, stagesJSON = s.stagesJson)
                         // #1284 duplicate-generation diagnostic (LOG-ONLY). The in-source
@@ -542,12 +542,12 @@ class SourceCoordinator(
                             val from = s.startTs - 16 * 3600 - 3600
                             val to = s.endTs + 3600
                             repo.sleepSessionsForDevice(deviceId, from, to, 64)
-                                .filter { it.startTs != s.startTs && com.noop.analytics.SleepSessionDedup.isDuplicate(session, it) }
+                                .filter { it.startTs != s.startTs && com.mova.analytics.SleepSessionDedup.isDuplicate(session, it) }
                                 .forEach { e ->
                                     straplog("Oura: dup-gen(#1284) persist ${dupGenShape(s.startTs, s.endTs, s.stagesJson)} duplicates stored ${dupGenShape(e.startTs, e.endTs, e.stagesJSON)} startDelta=${s.startTs - e.startTs}s (end-anchor drift) - cross-connection DB read")
                                 }
                         }
-                        if (NoopPrefs.ouraOnsetKeying(ctx)) {
+                        if (MovaPrefs.ouraOnsetKeying(ctx)) {
                             // #1284 residual 3 (EXPERIMENTAL): completeness-guarded onset keying — suppress or
                             // replace a duplicate re-serve BEFORE banking. UNFILTERED read so a fuller row at the
                             // candidate's keyed PK suppresses it; a read failure falls back to empty → bank the
@@ -555,7 +555,7 @@ class SourceCoordinator(
                             val from = s.startTs - 16 * 3600 - 3600
                             val to = s.endTs + 3600
                             val nearby = runCatching { repo.sleepSessionsForDevice(deviceId, from, to, 64) }.getOrDefault(emptyList())
-                            val plan = com.noop.analytics.SleepSessionDedup.planBank(session, nearby)
+                            val plan = com.mova.analytics.SleepSessionDedup.planBank(session, nearby)
                             if (plan.bank) {
                                 // Bank the survivor FIRST, retire what it supersedes only after it lands — so a
                                 // failed upsert never leaves the night with neither the candidate nor its deleted
@@ -574,7 +574,7 @@ class SourceCoordinator(
                     }
                 }
             },
-            onsetKeying = { NoopPrefs.ouraOnsetKeying(ctx) },  // #1284 residual 3
+            onsetKeying = { MovaPrefs.ouraOnsetKeying(ctx) },  // #1284 residual 3
             log = straplog,           // Oura connect/auth/stream lifecycle → the SAME exported strap log (#421)
             onBattery = batterySink,  // ring battery → the same live state the WHOOP strap battery uses
             onModel = { model -> scope.launch { runCatching { registry.setModel(id, model) } } },  // #772: correct a name-guessed gen
@@ -588,7 +588,7 @@ class SourceCoordinator(
         // allowKeyInstall wired from it) — the caller connects only after this returns, so the order holds.
         if (OuraInstallKeyStore.consumePendingAdopt(ctx, id)) {
             source.setAdoptIntent(true)
-            straplog("Oura: adopt consent granted - this session may install NOOP's key")
+            straplog("Oura: adopt consent granted - this session may install MOVA's key")
         }
         // Mirror this source's live adopt outcome + honest needs-pairing message so the wizard can leave its
         // Adopting step on a confirmed streaming (success) or an honest Failed. Reset on teardown.

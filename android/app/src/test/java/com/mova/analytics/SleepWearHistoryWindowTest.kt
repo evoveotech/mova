@@ -1,8 +1,8 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.DailyMetric
-import com.noop.data.MetricSeriesRow
-import com.noop.data.ScoreInputProvenanceRow
+import com.mova.data.DailyMetric
+import com.mova.data.MetricSeriesRow
+import com.mova.data.ScoreInputProvenanceRow
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -15,7 +15,7 @@ class SleepWearHistoryWindowTest {
     }
 
     @Test fun repairNeverWidensWritesAcrossUnscoredHistory() {
-        val source = "test-noop"
+        val source = "test-mova"
         val days = listOf("2024-02-01", "2024-04-01")
         val window = IntelligencePersistence.ComputedWindow(
             deviceId = source, from = "2020-01-01", to = "2026-01-01",

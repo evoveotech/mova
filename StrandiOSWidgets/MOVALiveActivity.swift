@@ -4,9 +4,9 @@ import ActivityKit
 import StrandDesign
 
 /// Live Activity for an active live-HR session — shown on the Lock Screen and in the Dynamic Island.
-struct NOOPLiveActivity: Widget {
+struct MOVALiveActivity: Widget {
     var body: some WidgetConfiguration {
-        ActivityConfiguration(for: NOOPActivityAttributes.self) { context in
+        ActivityConfiguration(for: MOVAActivityAttributes.self) { context in
             // Lock Screen / banner presentation.
             HStack(spacing: 14) {
                 Image(systemName: "waveform.path.ecg")
@@ -65,7 +65,7 @@ struct NOOPLiveActivity: Widget {
 }
 
 /// Lock-Screen banner stat column (label over value). File-scope because the `ActivityConfiguration`
-/// content closure isn't a method of `NOOPLiveActivity`.
+/// content closure isn't a method of `MOVALiveActivity`.
 ///
 /// #759 - the label and value are CENTRE-aligned so each value sits directly under its own label. The
 /// old `.trailing` alignment right-pinned both to the column's edge: when the value was narrower than

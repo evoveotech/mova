@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.StepsDetailGranularity
+import com.mova.analytics.StepsDetailGranularity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,13 +11,13 @@ class StepsDetailIntegrationTest {
 
     // Plain JVM tests provide presentation strings without attaching an Android Application.
     private fun projectStepsDetail(readings: List<VitalReading>, range: VitalDetailRange) =
-        com.noop.ui.projectStepsDetail(readings, range) { id, args ->
+        com.mova.ui.projectStepsDetail(readings, range) { id, args ->
             when (id) {
-                com.noop.R.string.steps_no_data -> "No data"
-                com.noop.R.string.steps_chart_summary -> "${args[0]} bars: ${args[1]}"
-                com.noop.R.string.steps_value -> "${args[0]} steps"
-                com.noop.R.string.steps_mean_value -> "${args[0]} average steps per observed day"
-                com.noop.R.string.steps_week_of -> "week of ${args[0]}"
+                com.mova.R.string.steps_no_data -> "No data"
+                com.mova.R.string.steps_chart_summary -> "${args[0]} bars: ${args[1]}"
+                com.mova.R.string.steps_value -> "${args[0]} steps"
+                com.mova.R.string.steps_mean_value -> "${args[0]} average steps per observed day"
+                com.mova.R.string.steps_week_of -> "week of ${args[0]}"
                 else -> error("Unexpected steps string: $id")
             }
         }

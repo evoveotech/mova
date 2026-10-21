@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -25,7 +25,7 @@ class TodayWorkoutTapTest {
             ?: error("could not locate the repo root from ${userDir.absolutePath}")
     }
 
-    private fun todayScreenKt() = File(repoRoot(), "android/app/src/main/java/com/noop/ui/TodayScreen.kt").readText()
+    private fun todayScreenKt() = File(repoRoot(), "android/app/src/main/java/com/mova/ui/TodayScreen.kt").readText()
 
     /**
      * The section body, from its declaration to the start of the next top-level composable, with `//`
@@ -88,7 +88,7 @@ class TodayWorkoutTapTest {
      */
     @Test
     fun bothPlatformsWindowTheFeedToTheSameFourteenDays() {
-        val kotlin = File(repoRoot(), "android/app/src/main/java/com/noop/ui/TodayMetricsLogic.kt").readText()
+        val kotlin = File(repoRoot(), "android/app/src/main/java/com/mova/ui/TodayMetricsLogic.kt").readText()
         assertTrue(
             "Android's feed contract must stay the 14-day window iOS is pinned to",
             todayScreenKt().contains(".minusDays(13)"),

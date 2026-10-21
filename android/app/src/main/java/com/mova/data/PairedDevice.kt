@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
@@ -28,7 +28,7 @@ data class PairedDeviceRow(
     val nickname: String?,
     /**
      * The strap's stable BLE peripheral identifier — on Android the [android.bluetooth.BluetoothDevice]
-     * MAC address (also exposed as [com.noop.ble.WhoopBleClient.lastDeviceAddress]). Added by the v8 → v9
+     * MAC address (also exposed as [com.mova.ble.WhoopBleClient.lastDeviceAddress]). Added by the v8 → v9
      * additive migration (the Android twin of the Swift `peripheralId` column). Lets the BLE client pin a
      * connect to ONE specific strap (multi-WHOOP) and lets a freshly-paired device be looked up by its
      * address. Nullable, no SQL DEFAULT (matches Room's generated column for a `String?` field); the
@@ -65,7 +65,7 @@ enum class DeviceStatus { active, paired, archived }
  *  standard 0x180D when exposed, else the documented Huami custom HR characteristic, else an honest
  *  "needs pairing" message. (Garmin uses [liveBLE] — its live HR is the standard broadcast-HR path.)
  *  [oura] = an EXPERIMENTAL Oura ring live BLE source. Owns its OWN scanner/GATT (never touches the
- *  WHOOP client); decodes the ring's own raw signals + open HRV/sleep-phase tags and runs NOOP's own
+ *  WHOOP client); decodes the ring's own raw signals + open HRV/sleep-phase tags and runs MOVA's own
  *  scoring, and surfaces an honest "needs pairing" state when the install key is absent (never Oura's
  *  encrypted readiness/sleep scores). Carried on string rawValue "oura"; no DB migration (the column is
  *  free-text and existing rows never carry it).

@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -120,39 +120,39 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.BuildConfig
-import com.noop.analytics.Baselines
-import com.noop.analytics.DayCycleMode
-import com.noop.analytics.HrZoneSet
-import com.noop.analytics.HrZones
-import com.noop.analytics.UserProfile
-import com.noop.analytics.Zones
-import com.noop.R
-import com.noop.ble.PuffinExperiment
-import com.noop.ble.WhoopBleClient
+import com.mova.BuildConfig
+import com.mova.analytics.Baselines
+import com.mova.analytics.DayCycleMode
+import com.mova.analytics.HrZoneSet
+import com.mova.analytics.HrZones
+import com.mova.analytics.UserProfile
+import com.mova.analytics.Zones
+import com.mova.R
+import com.mova.ble.PuffinExperiment
+import com.mova.ble.WhoopBleClient
 // #174: the R22 card reads the flag COUNT off Whoop5Config.enableR22Sequence rather than restating it —
 // the hardcoded "15" outlived the sequence growing to 16 and declared success a flag early.
-import com.noop.protocol.Whoop5Config
-import com.noop.protocol.EcgRawDataGateReport
-import com.noop.ble.WhoopModel
-import com.noop.data.DataBackup
-import com.noop.ingest.RawSensorExport
-import com.noop.ingest.WhoopCsvExporter
-import com.noop.update.UpdateCheck
+import com.mova.protocol.Whoop5Config
+import com.mova.protocol.EcgRawDataGateReport
+import com.mova.ble.WhoopModel
+import com.mova.data.DataBackup
+import com.mova.ingest.RawSensorExport
+import com.mova.ingest.WhoopCsvExporter
+import com.mova.update.UpdateCheck
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
-import com.noop.analytics.ClockFormatPreference
+import com.mova.analytics.ClockFormatPreference
 
 // MARK: - Settings (ported from Strand/Screens/SettingsView.swift)
 //
 // Profile (the numbers that power HR zones / calories / recovery baselines), a
 // Backup & restore section wiring DataBackup export/import through the Storage
 // Access Framework, and an About section with version + attribution + a Support
-// link. Re-skinned to the locked NOOP component system: every surface is a
-// NoopCard, every status uses StatePill, the two-column form feel is preserved.
+// link. Re-skinned to the locked MOVA component system: every surface is a
+// MovaCard, every status uses StatePill, the two-column form feel is preserved.
 //
 // macOS parity notes:
 //  - macOS persisted the profile in a ProfileStore (ObservableObject on disk). The
@@ -192,7 +192,7 @@ class ProfileStore(private val prefs: SharedPreferences) {
      * Date of birth as epoch millis — the canonical source of truth for [age] (#146). The getter
      * lazily migrates a pre-#146 stored age (or a restored legacy `age`, see [applyBackup]) into an
      * anchored DOB the first time it's read, then persists it so the derivation is stable. The setter
-     * mirrors the derived Int age under the legacy [KEY_AGE] so the `.noopbak` backup whitelist keeps
+     * mirrors the derived Int age under the legacy [KEY_AGE] so the `.movabak` backup whitelist keeps
      * exporting an age with no change to the cross-platform contract.
      */
     var dateOfBirthMillis: Long
@@ -367,7 +367,7 @@ class ProfileStore(private val prefs: SharedPreferences) {
     }
 
     // ── Backup settings snapshot/apply (#1000) ──────────────────────────────────────────────────
-    // The profile half of a `.noopbak`'s `settings.json`. Canonical key strings mirror
+    // The profile half of a `.movabak`'s `settings.json`. Canonical key strings mirror
     // `BackupSettingsCodec.WHITELIST` (and the Apple `BackupSettings.whitelist`) exactly — note
     // canonical `profile.hrMax` maps onto this store's `hr_max_override` pref. Lives on ProfileStore
     // because only it knows its private pref keys; `contains` checks keep never-set fields OUT of the
@@ -412,10 +412,10 @@ class ProfileStore(private val prefs: SharedPreferences) {
     }
 
     companion object {
-        private const val PREFS = "noop_profile"
+        private const val PREFS = "mova_profile"
         /** Date of birth as epoch millis — the #146 source of truth for [age]. */
         private const val KEY_DOB = "date_of_birth"
-        /** Pre-#146 age key, now kept mirrored from the DOB so the `.noopbak` whitelist (Int age)
+        /** Pre-#146 age key, now kept mirrored from the DOB so the `.movabak` whitelist (Int age)
          *  keeps round-tripping unchanged. */
         private const val KEY_AGE = "age"
         private const val KEY_SEX = "sex"
@@ -517,7 +517,7 @@ fun SettingsScreen(
     var rev by remember { mutableStateOf(0) }
     fun mutate(block: () -> Unit) { block(); rev++ }
 
-    // #820 made a BLE callback a writer of `noop_experiments`: a strap FAMILY switch clears the
+    // #820 made a BLE callback a writer of `mova_experiments`: a strap FAMILY switch clears the
     // 5/MG-only probes. Without this the toggles below would keep showing their old state until you
     // navigated away and back, because an unkeyed remember{} reads once per composition. macOS gets
     // this free — @AppStorage republishes on any UserDefaults write — and Compose needs it spelled
@@ -565,24 +565,24 @@ fun SettingsScreen(
     val requestScan = rememberRequestScan { vm.connect() }
 
     // "What's New" changelog sheet, reachable any time from About (mirrors the macOS
-    // Settings → About "What's new" button). Persistence/gating lives in NoopRoot; this
+    // Settings → About "What's new" button). Persistence/gating lives in MovaRoot; this
     // is a manual re-open and writes nothing.
     var showWhatsNew by remember { mutableStateOf(false) }
 
     // "How your scores work" explainer sheet, reachable any time from About (macOS/iOS parity).
     var showScoringGuide by remember { mutableStateOf(false) }
 
-    // "How NOOP works" primer sheet (COMPONENT 5 of the explainability layer), reachable any time
+    // "How MOVA works" primer sheet (COMPONENT 5 of the explainability layer), reachable any time
     // from About — the plain-English tour of sleep sorting, scores, recording and provenance.
-    var showHowNoopWorks by remember { mutableStateOf(false) }
+    var showHowMovaWorks by remember { mutableStateOf(false) }
 
     // "WHOOP 4.0 vs 5.0/MG: what each can read and why" explainer (FI-2 / #490), reachable from the
     // Strap section by BOTH model owners. Clears up which features each strap supports — e.g. why the
-    // strap-firmware broadcast-out is 5/MG-only while NOOP's own re-broadcast works on any strap.
+    // strap-firmware broadcast-out is 5/MG-only while MOVA's own re-broadcast works on any strap.
     var showModelComparison by remember { mutableStateOf(false) }
 
     // "Recalibrate Charge baseline" confirm dialog (Charge advanced). Writes now-seconds to BOTH the
-    // noop.hrvBaselineEpoch and noop.recoveryBaselineEpoch prefs so foldHistory re-seeds every baseline
+    // mova.hrvBaselineEpoch and mova.recoveryBaselineEpoch prefs so foldHistory re-seeds every baseline
     // that feeds Charge from tonight onward; the standing analyze loop picks it up on its next pass.
     // Fixes a baseline poisoned by a bad first week (worn sick, or early nights that anchored too high).
     var showRecalibrateConfirm by remember { mutableStateOf(false) }
@@ -591,15 +591,15 @@ fun SettingsScreen(
     // tap-through. Mirrors the macOS StepsCalibrationSheet: honest explainer + current fit + a recent
     // estimated-vs-phone table + a manual coefficient override. Full-screen Dialog like the guide above.
     var showStepsCalibration by remember { mutableStateOf(false) }
-    var dayCycleMode by remember { mutableStateOf(NoopPrefs.dayCycleMode(context)) }
+    var dayCycleMode by remember { mutableStateOf(MovaPrefs.dayCycleMode(context)) }
 
     // Whether the "Advanced" disclosure (experimental probes, diagnostics, raw-sensor export, Trends
     // report) is expanded. Default FALSE so a first-run user lands on the everyday sections instead of
     // the full wall of cards (S3); nothing is removed, every section stays one tap away by expanding.
-    // Persisted to the same key the iOS @AppStorage uses ("noop.settingsAdvancedOpen"); SharedPreferences
+    // Persisted to the same key the iOS @AppStorage uses ("mova.settingsAdvancedOpen"); SharedPreferences
     // isn't reactive, so the Switch-style toggle drives a local state that writes straight through.
     var advancedOpen by remember {
-        mutableStateOf(SettingsDisclosurePrefs.read(NoopPrefs.of(context)))
+        mutableStateOf(SettingsDisclosurePrefs.read(MovaPrefs.of(context)))
     }
 
     // EXPERIMENTAL WHOOP 5/MG protocol probes (off by default). Mirrors the macOS @AppStorage toggle;
@@ -637,32 +637,32 @@ fun SettingsScreen(
     // Whether to surface the WHOOP 5/MG-only probes (puffin / R22 / broadcast-HR / frame-capture). Gated
     // so a confident 4.0 owner never sees 5/MG controls that can't touch their strap (#22). The model
     // preference DEFAULTS to WHOOP4, so we deliberately do NOT hide on the raw default alone — the same
-    // "noop.selectedWhoopModel" key is rewritten to the family that actually advertised when a strap
+    // "mova.selectedWhoopModel" key is rewritten to the family that actually advertised when a strap
     // connects (WhoopBleClient.persistSelectedModel, PR#195), so a real 5/MG owner who never opened the
     // model picker still flips this true once their strap is discovered. We also show it whenever a 5/MG
     // is live-detected this session. Hide only when the user is confidently on a 4.0 (pref says WHOOP4
     // AND nothing 5/MG is connected). Mirrors the macOS SettingsView `showFiveMGControls` gate.
     val selectedModelName = remember(rev) {
-        context.getSharedPreferences(NoopPrefs.NAME, Context.MODE_PRIVATE)
-            .getString("noop.selectedWhoopModel", null)
+        context.getSharedPreferences(MovaPrefs.NAME, Context.MODE_PRIVATE)
+            .getString("mova.selectedWhoopModel", null)
     }
     val showFiveMGControls = selectedModelName == WhoopModel.WHOOP5_MG.name || live.whoop5Detected
 
     // "Keep connected in the background" — drives WhoopConnectionService (foreground service). Default
     // on. SharedPreferences isn't reactive, so the Switch mirrors into a local state.
-    var backgroundConnection by remember { mutableStateOf(NoopPrefs.backgroundConnection(context)) }
-    var fastHistorySync by remember { mutableStateOf(NoopPrefs.fastHistorySync(context)) }
-    var fastLinkPhy by remember { mutableStateOf(NoopPrefs.fastLinkPhy(context)) }
+    var backgroundConnection by remember { mutableStateOf(MovaPrefs.backgroundConnection(context)) }
+    var fastHistorySync by remember { mutableStateOf(MovaPrefs.fastHistorySync(context)) }
+    var fastLinkPhy by remember { mutableStateOf(MovaPrefs.fastLinkPhy(context)) }
 
     // "Continuous HRV capture" — hold the dense realtime stream armed 24/7 (better overnight HRV) at the
     // cost of more battery. Default OFF; only does anything with background connection on. Local mirror.
-    var continuousHrv by remember { mutableStateOf(NoopPrefs.continuousHrv(context)) }
+    var continuousHrv by remember { mutableStateOf(MovaPrefs.continuousHrv(context)) }
 
     // "Overnight only" (#927): arm the continuous stream only inside the nightly quiet-hours window
     // instead of 24/7. Defaults ON for fresh installs (#1008); existing installs are pinned to OFF by
-    // NoopPrefs.migrateContinuousHrvOvernightDefault() at launch, so they keep always-on. Local mirror,
-    // read through NoopPrefs so it cannot disagree with what the BLE client acts on.
-    var continuousHrvOvernight by remember { mutableStateOf(NoopPrefs.continuousHrvOvernight(context)) }
+    // MovaPrefs.migrateContinuousHrvOvernightDefault() at launch, so they keep always-on. Local mirror,
+    // read through MovaPrefs so it cannot disagree with what the BLE client acts on.
+    var continuousHrvOvernight by remember { mutableStateOf(MovaPrefs.continuousHrvOvernight(context)) }
 
     // #477 Power saving: battery-adaptive strap-sync cadence + optional HRV-capture pause. Local mirrors.
 
@@ -670,21 +670,21 @@ fun SettingsScreen(
     // drives a local mirror that writes straight through to the same keys the v5 engine readers use.
     // Illness watch routes through the ViewModel so the banner recomputes live; the rest are pref writes
     // the engines pick up on the next analytics pass / offload. All opt-in / safe-default per spec.
-    var illnessWatch by remember { mutableStateOf(NoopPrefs.illnessWatch(context)) }
-    var cycleTracking by remember { mutableStateOf(NoopPrefs.cycleTracking(context)) }
-    var cycleHidden by remember { mutableStateOf(NoopPrefs.cycleAwarenessHidden(context)) }
-    var hydrationTracking by remember { mutableStateOf(NoopPrefs.hydrationTracking(context)) }
+    var illnessWatch by remember { mutableStateOf(MovaPrefs.illnessWatch(context)) }
+    var cycleTracking by remember { mutableStateOf(MovaPrefs.cycleTracking(context)) }
+    var cycleHidden by remember { mutableStateOf(MovaPrefs.cycleAwarenessHidden(context)) }
+    var hydrationTracking by remember { mutableStateOf(MovaPrefs.hydrationTracking(context)) }
     var stressCheckIn by remember { mutableStateOf(BiofeedbackPrefs.checkInEnabled(context)) }
     var stressAutoNudge by remember { mutableStateOf(BiofeedbackPrefs.autoNudge(context)) }
     var rhythmEnabled by remember { mutableStateOf(RhythmConsent.isEnabled(context)) }
-    var coachSignals by remember { mutableStateOf(NoopPrefs.coachSignals(context)) }
-    var autoDetectWorkouts by remember { mutableStateOf(NoopPrefs.autoDetectWorkouts(context)) }
-    var journalReminder by remember { mutableStateOf(NoopPrefs.journalReminderEnabled(context)) }
+    var coachSignals by remember { mutableStateOf(MovaPrefs.coachSignals(context)) }
+    var autoDetectWorkouts by remember { mutableStateOf(MovaPrefs.autoDetectWorkouts(context)) }
+    var journalReminder by remember { mutableStateOf(MovaPrefs.journalReminderEnabled(context)) }
     // Keep the screen on during a manual workout recording (#703), default OFF. The live-workout
     // screen reads this same "workoutKeepScreenOn" key. String shared verbatim with the iOS/Mac twin
     // (AppStorage "workoutKeepScreenOn"). Read/written inline against the shared prefs store.
     var workoutKeepScreenOn by remember {
-        mutableStateOf(NoopPrefs.of(context).getBoolean("workoutKeepScreenOn", false))
+        mutableStateOf(MovaPrefs.of(context).getBoolean("workoutKeepScreenOn", false))
     }
     // Live Sessions (beta) — gates the Today "Start session" entry. Unlike its section-mates this is a
     // BETA feature flag, default ON (`live_sessions_beta`, see LiveSessionPrefs); off hides the entry.
@@ -694,26 +694,26 @@ fun SettingsScreen(
     // independent override. SharedPreferences isn't reactive, so both mirror into local state.
     var unitSystem by remember { mutableStateOf(UnitPrefs.system(context)) }
     var distanceSystemRaw by remember {
-        mutableStateOf(NoopPrefs.of(context).getString(NoopPrefs.KEY_DISTANCE_UNIT_SYSTEM, "") ?: "")
+        mutableStateOf(MovaPrefs.of(context).getString(MovaPrefs.KEY_DISTANCE_UNIT_SYSTEM, "") ?: "")
     }
     val distanceUnitSystem = UnitPrefs.resolveDistance(unitSystem, distanceSystemRaw)
     var clockFormat by remember { mutableStateOf(ClockPrefs.preference(context)) }   // #1821
     var temperatureRaw by remember {
-        mutableStateOf(NoopPrefs.of(context).getString(NoopPrefs.KEY_TEMPERATURE_UNIT, "") ?: "")
+        mutableStateOf(MovaPrefs.of(context).getString(MovaPrefs.KEY_TEMPERATURE_UNIT, "") ?: "")
     }
     // #1846: which skin-temp number the cards lead with. Display-only, like the row above — the stored
     // value never changes, so flipping it just re-reads the same night on the other scale.
     var skinTempKind by remember { mutableStateOf(UnitPrefs.skinTempPreferred(context)) }
-    // Effort display scale (#268) — show NOOP's native 0–100 Effort or WHOOP's 0–21 Day Strain axis.
+    // Effort display scale (#268) — show MOVA's native 0–100 Effort or WHOOP's 0–21 Day Strain axis.
     // Display-only; the stored value never changes. Mirrors into local state like the toggles above.
     var effortScale by remember { mutableStateOf(UnitPrefs.effortScale(context)) }
 
     // App icon (v3 "Titanium & Gold") — machined-titanium (.IconDefault) or blued-titanium (.IconNavy).
     // SharedPreferences isn't reactive, so the segmented control drives this local mirror; flipping it
     // enables exactly one launcher alias via PackageManager (see setAppIcon below).
-    var appIconNavy by remember { mutableStateOf(NoopPrefs.appIconNavy(context)) }
+    var appIconNavy by remember { mutableStateOf(MovaPrefs.appIconNavy(context)) }
 
-    // Theme (System / Light / Dark) — drives NoopTheme; AppearancePrefs mirrors it in snapshot state.
+    // Theme (System / Light / Dark) — drives MovaTheme; AppearancePrefs mirrors it in snapshot state.
     var themeMode by remember { mutableStateOf(AppearancePrefs.mode) }
     // App language owns the process resource locale; changing it recreates this Activity below so every
     // composable and non-composable resource lookup switches together.
@@ -727,21 +727,21 @@ fun SettingsScreen(
     // Display-only; SharedPreferences isn't reactive, so mirror into local state and persist on select.
     var trendChartStyle by remember { mutableStateOf(UnitPrefs.trendChartStyle(context)) }
     var sleepChartStyle by remember { mutableStateOf(UnitPrefs.sleepChartStyle(context)) }
-    // In-app quiet motion (#941), default OFF. The process-wide preference observer in NoopMotion makes
+    // In-app quiet motion (#941), default OFF. The process-wide preference observer in MovaMotion makes
     // this take effect on every currently composed looping surface as soon as the switch is flipped.
-    var quietMotion by remember { mutableStateOf(NoopPrefs.quietMotion(context)) }
+    var quietMotion by remember { mutableStateOf(MovaPrefs.quietMotion(context)) }
     // HRV window (#141) — whole-night vs deep-sleep (WHOOP-style). NOT display-only: it changes the computed
     // avgHrv, so a switch clears the analyze watermark to force a re-score + re-baseline on the next pass.
     var hrvWindow by remember { mutableStateOf(UnitPrefs.hrvWindow(context)) }
     // Day-cycle background (#698) — the time-of-day scene behind Today. Default ON. SharedPreferences
     // isn't reactive, so the Switch mirrors into local state; TodayScreen reads the same pref on entry.
-    var showDayCycleBackground by remember { mutableStateOf(NoopPrefs.showDayCycleBackground(context)) }
+    var showDayCycleBackground by remember { mutableStateOf(MovaPrefs.showDayCycleBackground(context)) }
     // "Sky behind cards" (opt-in, default OFF) — extend the day-cycle sky behind the whole Today scroll so
     // Card transparency reveals it under every card. Mirrors into local state; TodayScreen reads on entry.
-    var skyBehindCards by remember { mutableStateOf(NoopPrefs.skyBehindCards(context)) }
+    var skyBehindCards by remember { mutableStateOf(MovaPrefs.skyBehindCards(context)) }
     // Card-surface opacity (0f = clear, 1f = solid), for the "Card transparency" slider. Live-previews via
     // CardAppearance; saved on release.
-    var cardOpacity by remember { mutableStateOf(NoopPrefs.cardOpacityPercent(context) / 100f) }
+    var cardOpacity by remember { mutableStateOf(MovaPrefs.cardOpacityPercent(context) / 100f) }
 
     // SAF launchers — CreateDocument for export, OpenDocument for import.
     val exportLauncher = rememberLauncherForActivityResult(
@@ -777,7 +777,7 @@ fun SettingsScreen(
         }
     }
 
-    // CSV export — the 4-CSV WHOOP-format zip NOOP's own importers re-import (Android + Mac).
+    // CSV export — the 4-CSV WHOOP-format zip MOVA's own importers re-import (Android + Mac).
     val csvExportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip"),
     ) { uri ->
@@ -785,7 +785,7 @@ fun SettingsScreen(
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 // #458: thread the registry's ACTIVE strap id — the exporter's old "my-whoop" default
-                // exported an empty zip on live-BLE installs (the engine banks under "<strapId>-noop").
+                // exported an empty zip on live-BLE installs (the engine banks under "<strapId>-mova").
                 runCatching { WhoopCsvExporter.exportZip(context, uri, vm.repo, vm.activeStrapId) }
             }
             backupBusy = false
@@ -816,7 +816,7 @@ fun SettingsScreen(
             when (result) {
                 is DataBackup.ImportResult.NeedsRestart -> Toast.makeText(
                     context,
-                    "Backup imported. Fully close and reopen NOOP for it to take effect.",
+                    "Backup imported. Fully close and reopen MOVA for it to take effect.",
                     Toast.LENGTH_LONG,
                 ).show()
                 is DataBackup.ImportResult.Failed -> backupFailure = result.message
@@ -867,7 +867,7 @@ fun SettingsScreen(
 
     ScreenScaffold(
         title = uiString(R.string.l10n_settings_screen_settings_c7f73bb5),
-        subtitle = "Your numbers, your strap, and how NOOP works. All on this phone.",
+        subtitle = "Your numbers, your strap, and how MOVA works. All on this phone.",
         // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the static time-of-day sky settles
         // into the theme canvas behind the top of the list, exactly like the liquid Today. This is a long,
         // scroll-heavy list with NO hero gauge, so the liquid finish here is just the sky + liquidPress on
@@ -889,18 +889,18 @@ fun SettingsScreen(
         // downscaled and kept on this phone, never uploaded. Reads ProfileAvatarStore.hasAvatar
         // (snapshot state) so the controls update the instant a photo is set or cleared.
         // Day streak (#569): consecutive days with a Charge score, computed on-device from your own
-        // history. Uses NoopCard directly (not SettingsSection) to keep the wiring self-contained.
+        // history. Uses MovaCard directly (not SettingsSection) to keep the wiring self-contained.
         val streaks by vm.streaks.collectAsStateWithLifecycle()
-        NoopCard(tint = Palette.chargeColor) {
+        MovaCard(tint = Palette.chargeColor) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(uiString(R.string.settings_streak_title), style = NoopType.subhead, color = Palette.textPrimary)
+                Text(uiString(R.string.settings_streak_title), style = MovaType.subhead, color = Palette.textPrimary)
                 Text(
                     pluralStringResource(R.plurals.settings_streak_run, streaks.current, streaks.current),
-                    style = NoopType.subhead, color = Palette.chargeColor,
+                    style = MovaType.subhead, color = Palette.chargeColor,
                 )
                 Text(
                     pluralStringResource(R.plurals.settings_streak_longest, streaks.longest, streaks.longest),
-                    style = NoopType.footnote, color = Palette.textSecondary,
+                    style = MovaType.footnote, color = Palette.textSecondary,
                 )
             }
         }
@@ -908,7 +908,7 @@ fun SettingsScreen(
         SettingsCard(
             icon = Icons.Outlined.AccountCircle,
             title = uiString(R.string.l10n_settings_screen_profile_photo_33f385bb),
-            blurb = "Optional. Add a photo for the avatar in the top-left. Stored only on this phone. NOOP is offline, so it's never uploaded.",
+            blurb = "Optional. Add a photo for the avatar in the top-left. Stored only on this phone. MOVA is offline, so it's never uploaded.",
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -921,9 +921,9 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        NoopButton(
+                        MovaButton(
                             text = if (ProfileAvatarStore.hasAvatar) "Change photo" else "Choose photo",
-                            kind = NoopButtonKind.Secondary,
+                            kind = MovaButtonKind.Secondary,
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 avatarPickerLauncher.launch(
@@ -932,9 +932,9 @@ fun SettingsScreen(
                             },
                         )
                         if (ProfileAvatarStore.hasAvatar) {
-                            NoopButton(
+                            MovaButton(
                                 text = uiString(R.string.l10n_settings_screen_remove_photo_c8f5eda8),
-                                kind = NoopButtonKind.Tertiary,
+                                kind = MovaButtonKind.Tertiary,
                                 modifier = Modifier.weight(1f),
                                 onClick = { ProfileAvatarStore.clearAvatar(context) },
                             )
@@ -1074,7 +1074,7 @@ fun SettingsScreen(
                     } else {
                         uiString(R.string.settings_waist_footnote_unset)
                     },
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = if (hasWaist) Palette.accent else Palette.textTertiary,
                 )
                 SettingsRowDivider()
@@ -1099,13 +1099,13 @@ fun SettingsScreen(
                             } else {
                                 "Auto · ${profile.hrMaxAuto} bpm (Tanaka)"
                             },
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = if (profile.hrMaxOverride > 0) Palette.accent else Palette.textTertiary,
                         )
                     }
                 }
                 SettingsRowDivider()
-                // Custom HR zones (#531, @kavemang): five personalized inclusive BPM lower bounds that
+                // Custom HR zones (#531, ): five personalized inclusive BPM lower bounds that
                 // replace the conventional %HRmax bands. Off -> the effective set stays conventional.
                 SettingsFormRow(label = uiString(R.string.l10n_settings_screen_custom_hr_zones_84736ca5)) {
                     Switch(
@@ -1124,7 +1124,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(6.dp))
                     Text(
                         text = uiString(R.string.l10n_settings_screen_custom_hr_zones_hint_f7fa3bae),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                     profile.hrZoneThresholds?.forEachIndexed { index, value ->
@@ -1156,12 +1156,12 @@ fun SettingsScreen(
                 }
                 Text(
                     uiString(R.string.l10n_settings_screen_counter_ticks_per_step_leave_at_3ce8c1d5),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
                 SettingsRowDivider()
                 // Tap-through to the WHOOP 4.0 steps-ESTIMATE calibration (a SEPARATE thing from the 5/MG
-                // @57 counter divisor above): a 4.0 sends no step count, so NOOP estimates steps from
+                // @57 counter divisor above): a 4.0 sends no step count, so MOVA estimates steps from
                 // motion and calibrates that to the phone. Opens the explainer + fit + comparison + manual
                 // override screen. Mirrors the macOS Profile "Steps estimate" row.
                 val stepsSummary = when {
@@ -1189,10 +1189,10 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Text(uiString(R.string.l10n_settings_screen_steps_estimate_ce7a604d), style = NoopType.body, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+                    Text(uiString(R.string.l10n_settings_screen_steps_estimate_ce7a604d), style = MovaType.body, color = Palette.textPrimary, modifier = Modifier.weight(1f))
                     Text(
                         stepsSummary,
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = if (profile.stepsManualCoefficient > 0) Palette.accent else Palette.textTertiary,
                     )
                     Icon(
@@ -1204,7 +1204,7 @@ fun SettingsScreen(
                 }
                 Text(
                     uiString(R.string.l10n_settings_screen_for_a_whoop_4_0_which_df865854),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -1237,7 +1237,7 @@ fun SettingsScreen(
                     } else {
                         uiString(R.string.settings_day_cycle_midnight_description)
                     },
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -1258,7 +1258,7 @@ fun SettingsScreen(
                         label = { if (it == UnitSystem.METRIC) "Metric" else "Imperial" },
                         onSelect = {
                             unitSystem = it
-                            NoopPrefs.setUnitSystem(context, it)
+                            MovaPrefs.setUnitSystem(context, it)
                         },
                     )
                 }
@@ -1273,7 +1273,7 @@ fun SettingsScreen(
                         },
                         onSelect = {
                             distanceSystemRaw = it.raw
-                            NoopPrefs.setDistanceUnitSystem(context, it)
+                            MovaPrefs.setDistanceUnitSystem(context, it)
                         },
                     )
                 }
@@ -1292,7 +1292,7 @@ fun SettingsScreen(
                         },
                         onSelect = {
                             temperatureRaw = it
-                            NoopPrefs.setTemperatureUnit(context, TemperatureUnit.fromRaw(it))
+                            MovaPrefs.setTemperatureUnit(context, TemperatureUnit.fromRaw(it))
                         },
                     )
                 }
@@ -1303,12 +1303,12 @@ fun SettingsScreen(
                     // shows that one, so the choice can never blank a card.
                     SegmentedPillControl(
                         items = listOf(
-                            com.noop.analytics.SkinTempDisplay.Kind.ABSOLUTE,
-                            com.noop.analytics.SkinTempDisplay.Kind.DEVIATION,
+                            com.mova.analytics.SkinTempDisplay.Kind.ABSOLUTE,
+                            com.mova.analytics.SkinTempDisplay.Kind.DEVIATION,
                         ),
                         selection = skinTempKind,
                         label = {
-                            if (it == com.noop.analytics.SkinTempDisplay.Kind.ABSOLUTE) {
+                            if (it == com.mova.analytics.SkinTempDisplay.Kind.ABSOLUTE) {
                                 uiString(R.string.l10n_settings_screen_temperature_0a9062a9)
                             } else {
                                 uiString(R.string.skin_temp_vs_baseline)
@@ -1316,12 +1316,12 @@ fun SettingsScreen(
                         },
                         onSelect = {
                             skinTempKind = it
-                            NoopPrefs.setSkinTempDisplay(context, it)
+                            MovaPrefs.setSkinTempDisplay(context, it)
                         },
                     )
                 }
                 SettingsRowDivider()
-                // Effort scale (#268) — NOOP's native 0–100 Effort or WHOOP's 0–21 Day Strain axis.
+                // Effort scale (#268) — MOVA's native 0–100 Effort or WHOOP's 0–21 Day Strain axis.
                 // Display-only; the stored value never changes, so a flip just re-labels every read-out.
                 SettingsFormRow(label = uiString(R.string.l10n_settings_screen_effort_scale_81afa9ef)) {
                     SegmentedPillControl(
@@ -1345,7 +1345,7 @@ fun SettingsScreen(
                 // the rests — can score near zero. Default OFF: it re-scores the whole window against a
                 // different recipe. Both scales top out at 100 via their own log denominator. Mirrors iOS.
                 SettingsRowDivider()
-                var banisterEffort by remember { mutableStateOf(NoopPrefs.banisterEffort(context)) }
+                var banisterEffort by remember { mutableStateOf(MovaPrefs.banisterEffort(context)) }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1353,7 +1353,7 @@ fun SettingsScreen(
                 ) {
                     Text(
                         uiString(R.string.l10n_settings_screen_effort_exponential_scale),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textPrimary,
                         modifier = Modifier.weight(1f),
                     )
@@ -1374,7 +1374,7 @@ fun SettingsScreen(
                 }
                 Text(
                     uiString(R.string.l10n_settings_screen_effort_exponential_scale_desc),
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textTertiary,
                 )
             }
@@ -1455,8 +1455,8 @@ fun SettingsScreen(
                             cardOpacity = p.cardOpacity / 100f
                             AccentPrefs.setColor(context, accent)
                             ChartStylePrefs.set(context, chart)
-                            NoopPrefs.setShowDayCycleBackground(context, p.backdrop)
-                            NoopPrefs.setCardOpacityPercent(context, p.cardOpacity)
+                            MovaPrefs.setShowDayCycleBackground(context, p.backdrop)
+                            MovaPrefs.setCardOpacityPercent(context, p.cardOpacity)
                         }
                     },
                 )
@@ -1551,7 +1551,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text("Sleep chart", style = NoopType.body, color = Palette.textPrimary)
+                Text("Sleep chart", style = MovaType.body, color = Palette.textPrimary)
                 SegmentedPillControl(
                     items = listOf(SleepChartStyle.CLASSIC, SleepChartStyle.FILLED,
                                    SleepChartStyle.GARMIN_FILLED, SleepChartStyle.RIBBON),
@@ -1575,17 +1575,17 @@ fun SettingsScreen(
                     adaptsToAvailableWidth = true,
                 )
             }
-            // In-app "Reduce motion in NOOP" (#941) — parity with the Apple quiet-motion toggle. Poses every
+            // In-app "Reduce motion in MOVA" (#941) — parity with the Apple quiet-motion toggle. Poses every
             // looping surface still via the third rememberPoseStill() signal. (SettingsRowDivider, not the
             // file-private RowDivider used elsewhere, which isn't visible here.)
             SettingsRowDivider()
             SettingsToggleRow(
-                title = uiString(R.string.l10n_settings_screen_reduce_motion_in_noop_59a6180d),
+                title = uiString(R.string.l10n_settings_screen_reduce_motion_in_mova_59a6180d),
                 detail = uiString(R.string.l10n_settings_screen_holds_the_liquid_gauges_the_sky_41872b57),
                 checked = quietMotion,
                 onCheckedChange = {
                     quietMotion = it
-                    NoopPrefs.setQuietMotion(context, it)
+                    MovaPrefs.setQuietMotion(context, it)
                 },
             )
 
@@ -1600,12 +1600,12 @@ fun SettingsScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         uiString(R.string.l10n_settings_screen_day_cycle_background_8c254f01),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textPrimary,
                     )
                     Text(
                         uiString(R.string.l10n_settings_screen_shows_a_soft_sunrise_day_dusk_2d20b417),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -1613,7 +1613,7 @@ fun SettingsScreen(
                     checked = showDayCycleBackground,
                     onCheckedChange = {
                         showDayCycleBackground = it
-                        NoopPrefs.setShowDayCycleBackground(context, it)
+                        MovaPrefs.setShowDayCycleBackground(context, it)
                     },
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = Palette.surfaceBase,
@@ -1636,12 +1636,12 @@ fun SettingsScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         uiString(R.string.l10n_settings_screen_sky_behind_cards_efbe5cb8),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = if (showDayCycleBackground) Palette.textPrimary else Palette.textTertiary,
                     )
                     Text(
                         uiString(R.string.l10n_settings_screen_extends_the_sky_behind_the_whole_39bb82cc),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -1650,7 +1650,7 @@ fun SettingsScreen(
                     checked = skyBehindCards && showDayCycleBackground,
                     onCheckedChange = {
                         skyBehindCards = it
-                        NoopPrefs.setSkyBehindCards(context, it)
+                        MovaPrefs.setSkyBehindCards(context, it)
                     },
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = Palette.surfaceBase,
@@ -1673,10 +1673,10 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Transparent cards", style = NoopType.subhead, color = Palette.textPrimary)
+                    Text("Transparent cards", style = MovaType.subhead, color = Palette.textPrimary)
                     Text(
                         "Let the background show through every card. Tune how much just below.",
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -1685,7 +1685,7 @@ fun SettingsScreen(
                     onCheckedChange = { on ->
                         cardOpacity = if (on) { if (cardOpacity >= 1f) 0.7f else cardOpacity } else 1f
                         CardAppearance.opacity = cardOpacity
-                        NoopPrefs.setCardOpacityPercent(context, (cardOpacity * 100).toInt())
+                        MovaPrefs.setCardOpacityPercent(context, (cardOpacity * 100).toInt())
                     },
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = Palette.surfaceBase,
@@ -1707,19 +1707,19 @@ fun SettingsScreen(
                 ) {
                     Text(
                         uiString(R.string.l10n_settings_screen_card_transparency_c5c7b4f3),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textPrimary,
                         modifier = Modifier.weight(1f),
                     )
                     Text(
                         uiString(R.string.l10n_settings_screen_1f_cardopacity_100_toint_51f10397, ((1f - cardOpacity) * 100).toInt()),
-                        style = NoopType.number(15f),
+                        style = MovaType.number(15f),
                         color = Palette.accent,
                     )
                 }
                 Text(
                     uiString(R.string.l10n_settings_screen_how_see_through_the_cards_heart_436105b9),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
                 Slider(
@@ -1730,7 +1730,7 @@ fun SettingsScreen(
                         CardAppearance.opacity = cardOpacity   // live preview on every card on-screen
                     },
                     onValueChangeFinished = {
-                        NoopPrefs.setCardOpacityPercent(context, (cardOpacity * 100).toInt())
+                        MovaPrefs.setCardOpacityPercent(context, (cardOpacity * 100).toInt())
                     },
                     valueRange = 0f..1f,
                     colors = SliderDefaults.colors(
@@ -1803,7 +1803,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text(scaleLabel(BottomBarStyleStore.scale), style = NoopType.subhead,
+                        Text(scaleLabel(BottomBarStyleStore.scale), style = MovaType.subhead,
                              color = Palette.textPrimary)
                         Icon(Icons.Filled.ArrowDropDown, contentDescription = null,
                              tint = Palette.textSecondary)
@@ -1825,8 +1825,8 @@ fun SettingsScreen(
             // Transparency, in the eight steps the store defines. The slider writes on every change so the
             // bar updates live underneath the sheet - the whole point is seeing it against your own screen.
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(uiString(R.string.l10n_settings_screen_bar_transparency_3f648fbb), style = NoopType.subhead, color = Palette.textPrimary)
-                Text(uiString(R.string.l10n_settings_screen_how_see_through_the_bar_is_ddb0c208), style = NoopType.footnote, color = Palette.textTertiary)
+                Text(uiString(R.string.l10n_settings_screen_bar_transparency_3f648fbb), style = MovaType.subhead, color = Palette.textPrimary)
+                Text(uiString(R.string.l10n_settings_screen_how_see_through_the_bar_is_ddb0c208), style = MovaType.footnote, color = Palette.textTertiary)
                 Slider(
                     value = BottomBarStyleStore.opacityStep.toFloat(),
                     // Live while dragging, persisted once on release: a drag emits a value per frame, and
@@ -1850,8 +1850,8 @@ fun SettingsScreen(
         // --- Background image (#custom-background) ---
         // An optional custom photo drawn full-bleed behind EVERY tab (including More), in place of the
         // day-cycle sky (precedence: image > sky > flat canvas). Pick from Photos or Browse the files; the
-        // image is downscaled + kept on this phone only (NOOP is offline, so it's never uploaded), and left
-        // out of the .noopbak backup like the avatar. Reads BackgroundImageStore snapshot state, so the
+        // image is downscaled + kept on this phone only (MOVA is offline, so it's never uploaded), and left
+        // out of the .movabak backup like the avatar. Reads BackgroundImageStore snapshot state, so the
         // controls + the live backdrop update the instant an image is set, removed, or re-scaled.
         SettingsCard(
             icon = Icons.Outlined.Image,
@@ -1863,9 +1863,9 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                NoopButton(
+                MovaButton(
                     text = if (BackgroundImageStore.hasImage) "Replace from Photos" else "Choose from Photos",
-                    kind = NoopButtonKind.Secondary,
+                    kind = MovaButtonKind.Secondary,
                     modifier = Modifier.weight(1f),
                     onClick = {
                         backgroundPhotoLauncher.launch(
@@ -1873,9 +1873,9 @@ fun SettingsScreen(
                         )
                     },
                 )
-                NoopButton(
+                MovaButton(
                     text = "Browse files",
-                    kind = NoopButtonKind.Secondary,
+                    kind = MovaButtonKind.Secondary,
                     modifier = Modifier.weight(1f),
                     onClick = { backgroundFileLauncher.launch(arrayOf("image/*")) },
                 )
@@ -1887,7 +1887,7 @@ fun SettingsScreen(
                 val recents = BackgroundImageStore.recents
                 if (recents.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Recent", style = NoopType.footnote, color = Palette.textSecondary)
+                        Text("Recent", style = MovaType.footnote, color = Palette.textSecondary)
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             recents.forEachIndexed { i, r ->
                                 BackgroundRecentThumb(
@@ -1915,7 +1915,7 @@ fun SettingsScreen(
                 // to ~0px, which wrapped "Scaling" one letter per line and blew the row up to a tall
                 // empty gap. A stacked label sidesteps that entirely.
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Scaling", style = NoopType.footnote, color = Palette.textSecondary)
+                    Text("Scaling", style = MovaType.footnote, color = Palette.textSecondary)
                     SegmentedPillControl(
                         items = BackgroundFillMode.entries,
                         selection = BackgroundImageStore.fillMode,
@@ -1932,9 +1932,9 @@ fun SettingsScreen(
                         adaptsToAvailableWidth = true,
                     )
                 }
-                NoopButton(
+                MovaButton(
                     text = "Remove image",
-                    kind = NoopButtonKind.Tertiary,
+                    kind = MovaButtonKind.Tertiary,
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         scope.launch { withContext(Dispatchers.IO) { BackgroundImageStore.clearImage(context) } }
@@ -1950,7 +1950,7 @@ fun SettingsScreen(
         SettingsCard(
             icon = Icons.Filled.Palette,
             title = uiString(R.string.l10n_settings_screen_app_icon_abde7a74),
-            blurb = "Choose how NOOP looks on your home screen. The launcher may take a moment to refresh the icon after you change it.",
+            blurb = "Choose how MOVA looks on your home screen. The launcher may take a moment to refresh the icon after you change it.",
         ) {
             SettingsFormRow(label = uiString(R.string.l10n_settings_screen_icon_716f63b9)) {
                 SegmentedPillControl(
@@ -1969,7 +1969,7 @@ fun SettingsScreen(
         SettingsCard(
             icon = Icons.Filled.Sensors,
             title = uiString(R.string.l10n_settings_screen_strap_02b88eeb),
-            blurb = "NOOP pairs directly with your WHOOP over Bluetooth: no WHOOP app, no cloud.",
+            blurb = "MOVA pairs directly with your WHOOP over Bluetooth: no WHOOP app, no cloud.",
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(
@@ -1992,22 +1992,22 @@ fun SettingsScreen(
                 }
                 Text(
                     strapStatusDetail(live.encryptedBond, live.bonded, live.connected, live.scanning),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    NoopButton(
+                    MovaButton(
                         text = if (live.scanning) "Searching…" else "Re-scan",
                         leadingIcon = Icons.Filled.Refresh,
-                        kind = NoopButtonKind.Primary,
+                        kind = MovaButtonKind.Primary,
                         enabled = !live.scanning,
                         onClick = { requestScan() },
                     )
 
-                    NoopButton(
+                    MovaButton(
                         text = uiString(R.string.l10n_settings_screen_disconnect_ed28e068),
                         leadingIcon = Icons.Filled.Cancel,
-                        kind = NoopButtonKind.Secondary,
+                        kind = MovaButtonKind.Secondary,
                         enabled = live.connected || live.bonded,
                         onClick = { vm.disconnect() },
                     )
@@ -2019,18 +2019,18 @@ fun SettingsScreen(
                 if (live.connected && !live.whoop5Detected) {
                     var nameDraft by remember(live.advertisingName) { mutableStateOf(live.advertisingName ?: "") }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(uiString(R.string.l10n_settings_screen_strap_name_350de547), style = NoopType.subhead, color = Palette.textPrimary)
+                        Text(uiString(R.string.l10n_settings_screen_strap_name_350de547), style = MovaType.subhead, color = Palette.textPrimary)
                         Text(
                             uiString(R.string.l10n_settings_screen_rename_your_strap_s_bluetooth_name_6032668b) +
                                 " reboots to apply, then reconnects with the new name.",
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                         OutlinedTextField(
                             value = nameDraft,
                             onValueChange = { nameDraft = it.take(24) },
                             singleLine = true,
-                            placeholder = { Text(uiString(R.string.l10n_settings_screen_whoop_a3650379), style = NoopType.body, color = Palette.textTertiary) },
+                            placeholder = { Text(uiString(R.string.l10n_settings_screen_whoop_a3650379), style = MovaType.body, color = Palette.textTertiary) },
                             modifier = Modifier.fillMaxWidth(),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedTextColor = Palette.textPrimary,
@@ -2043,21 +2043,21 @@ fun SettingsScreen(
                             ),
                         )
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            NoopButton(
+                            MovaButton(
                                 text = uiString(R.string.l10n_settings_screen_rename_d3f4cb89),
                                 leadingIcon = Icons.Filled.Edit,
-                                kind = NoopButtonKind.Primary,
+                                kind = MovaButtonKind.Primary,
                                 enabled = live.bonded && nameDraft.isNotBlank(),
                                 onClick = { vm.ble.renameStrap(nameDraft) },
                             )
                             live.renameStatus?.let {
-                                Text(it, style = NoopType.footnote, color = Palette.textSecondary, modifier = Modifier.weight(1f))
+                                Text(it, style = MovaType.footnote, color = Palette.textSecondary, modifier = Modifier.weight(1f))
                             }
                         }
                     }
                 }
 
-                // Keep streaming when the app is closed (Android foreground service). On Mac, NOOP
+                // Keep streaming when the app is closed (Android foreground service). On Mac, MOVA
                 // already keeps your strap connected from the menu bar — just close the window.
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -2067,12 +2067,12 @@ fun SettingsScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             uiString(R.string.l10n_settings_screen_keep_connected_in_the_background_44499d45),
-                            style = NoopType.subhead,
+                            style = MovaType.subhead,
                             color = Palette.textPrimary,
                         )
                         Text(
                             uiString(R.string.l10n_settings_screen_keeps_streaming_from_your_strap_with_d31b4af9),
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                     }
@@ -2104,12 +2104,12 @@ fun SettingsScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             stringResource(R.string.fast_history_sync),
-                            style = NoopType.subhead,
+                            style = MovaType.subhead,
                             color = Palette.textPrimary,
                         )
                         Text(
                             stringResource(R.string.fast_history_sync_desc),
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                     }
@@ -2143,12 +2143,12 @@ fun SettingsScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             stringResource(R.string.fast_link_phy),
-                            style = NoopType.subhead,
+                            style = MovaType.subhead,
                             color = Palette.textPrimary,
                         )
                         Text(
                             stringResource(R.string.fast_link_phy_desc),
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                     }
@@ -2168,12 +2168,12 @@ fun SettingsScreen(
                     )
                 }
 
-                // "Keep NOOP alive overnight" (#386): the battery-optimisation whitelist, as a one-way
+                // "Keep MOVA alive overnight" (#386): the battery-optimisation whitelist, as a one-way
                 // PROMPT rather than a setting.
                 //
                 // Shown only where it can actually change the outcome — background connection on, a ROM
                 // known to kill background work, and the exemption not yet granted. The whitelist helps a
-                // little on any phone (it also exempts from Doze deferral), but NOOP already survives the
+                // little on any phone (it also exempts from Doze deferral), but MOVA already survives the
                 // night wherever the AOSP foreground-service contract is honoured, so on those phones the
                 // row was noise about a permission the user did not need. A Pixel or Samsung never sees it.
                 //
@@ -2194,7 +2194,7 @@ fun SettingsScreen(
                 // — a composable call in a conditionally-evaluated position, which is how a slot table
                 // gets corrupted once the condition flips. The gate is one string comparison; the work
                 // worth avoiding sits inside the body regardless.
-                val aggressiveVendor = remember { com.noop.ble.BackgroundHealth.isAggressiveVendor() }
+                val aggressiveVendor = remember { com.mova.ble.BackgroundHealth.isAggressiveVendor() }
                 if (backgroundConnection && aggressiveVendor) {
                     // Re-read the LIVE exempt state on every ON_RESUME. This is what makes the row vanish
                     // the moment the user returns from the grant dialog — and reappear if they later
@@ -2203,18 +2203,18 @@ fun SettingsScreen(
                     // duplicate popup, defeating the popup discipline.
                     val lifecycleOwner = LocalLifecycleOwner.current
                     var batteryExempt by remember {
-                        mutableStateOf(com.noop.ble.BackgroundHealth.isBatteryExempt(context))
+                        mutableStateOf(com.mova.ble.BackgroundHealth.isBatteryExempt(context))
                     }
                     DisposableEffect(lifecycleOwner) {
                         val obs = LifecycleEventObserver { _, event ->
                             if (event == Lifecycle.Event.ON_RESUME) {
-                                batteryExempt = com.noop.ble.BackgroundHealth.isBatteryExempt(context)
+                                batteryExempt = com.mova.ble.BackgroundHealth.isBatteryExempt(context)
                             }
                         }
                         lifecycleOwner.lifecycle.addObserver(obs)
                         onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
                     }
-                    val oemAutostart = remember { com.noop.ble.BackgroundHealth.oemAutostartIntent(context) }
+                    val oemAutostart = remember { com.mova.ble.BackgroundHealth.oemAutostartIntent(context) }
 
                     if (!batteryExempt) {
                         Row(
@@ -2224,8 +2224,8 @@ fun SettingsScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    uiString(R.string.l10n_settings_screen_keep_noop_alive_overnight_e43b2fba),
-                                    style = NoopType.subhead,
+                                    uiString(R.string.l10n_settings_screen_keep_mova_alive_overnight_e43b2fba),
+                                    style = MovaType.subhead,
                                     color = Palette.textPrimary,
                                 )
                                 // #386: this was a hardcoded literal — and INVISIBLE to the i18n gate,
@@ -2241,7 +2241,7 @@ fun SettingsScreen(
                                         R.string.keep_alive_needed_vendor,
                                         android.os.Build.MANUFACTURER,
                                     ),
-                                    style = NoopType.footnote,
+                                    style = MovaType.footnote,
                                     color = Palette.textTertiary,
                                 )
                                 // A SEPARATE, explicit link to the vendor's auto-start screen, which the
@@ -2250,7 +2250,7 @@ fun SettingsScreen(
                                 if (oemAutostart != null) {
                                     Text(
                                         uiString(R.string.l10n_settings_screen_some_phones_also_need_auto_start_79b7147b),
-                                        style = NoopType.footnote,
+                                        style = MovaType.footnote,
                                         color = Palette.accent,
                                         modifier = Modifier
                                             .padding(top = 6.dp)
@@ -2262,7 +2262,7 @@ fun SettingsScreen(
                             // exemption is missing, so "Allow" is the only thing it can ever say.
                             Text(
                                 uiString(R.string.l10n_settings_screen_allow_3ad0e369),
-                                style = NoopType.subhead,
+                                style = MovaType.subhead,
                                 color = Palette.accent,
                                 modifier = Modifier
                                     // A bare Text is ~20dp — under the 48dp minimum, and this is the only
@@ -2276,10 +2276,10 @@ fun SettingsScreen(
                                         // the app-settings page; if that is missing as well, no-op rather
                                         // than crash (the OEM link above is another path).
                                         runCatching {
-                                            context.startActivity(com.noop.ble.BackgroundHealth.batteryExemptionIntent(context))
+                                            context.startActivity(com.mova.ble.BackgroundHealth.batteryExemptionIntent(context))
                                         }.onFailure {
                                             runCatching {
-                                                context.startActivity(com.noop.ble.BackgroundHealth.appBatterySettingsIntent(context))
+                                                context.startActivity(com.mova.ble.BackgroundHealth.appBatterySettingsIntent(context))
                                             }
                                         }
                                     }
@@ -2301,12 +2301,12 @@ fun SettingsScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             uiString(R.string.l10n_settings_screen_continuous_hrv_capture_1f0805d8),
-                            style = NoopType.subhead,
+                            style = MovaType.subhead,
                             color = Palette.textPrimary,
                         )
                         Text(
                             uiString(R.string.l10n_settings_screen_keeps_the_detailed_beat_to_beat_87b78edd),
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                     }
@@ -2338,14 +2338,14 @@ fun SettingsScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 uiString(R.string.l10n_settings_screen_overnight_only_05747985),
-                                style = NoopType.subhead,
+                                style = MovaType.subhead,
                                 color = Palette.textPrimary,
                             )
                             Text(
                                 uiString(R.string.l10n_settings_screen_runs_the_continuous_hrv_stream_only_3fed47c5) +
                                 " Note: continuous background HRV capture (including daytime naps) is paused outside this window. " +
                                 "For on-demand daytime HRV readings (including naps), use the \"Take an HRV reading\" button on the Live screen.",
-                                style = NoopType.footnote,
+                                style = MovaType.footnote,
                                 color = Palette.textTertiary,
                             )
                         }
@@ -2367,7 +2367,7 @@ fun SettingsScreen(
                 }
 
                 // HRV window (#141) — grouped with the other HRV settings (#155). Measure nightly HRV over
-                // the whole night (NOOP's long-standing value) or DEEP sleep only (WHOOP-style, reads lower
+                // the whole night (MOVA's long-standing value) or DEEP sleep only (WHOOP-style, reads lower
                 // and more comparable to WHOOP/Polar). Unlike the Effort scale this CHANGES the number, so a
                 // switch forces a re-score + re-baseline.
                 SettingsFormRow(label = uiString(R.string.l10n_settings_screen_hrv_window_e74320b8)) {
@@ -2389,7 +2389,7 @@ fun SettingsScreen(
                             // has plenty of nights (that reset reading as "the setting is broken" was #195). Clear
                             // the analyze watermark so the re-score runs even though the raw HR fingerprint is
                             // unchanged. A genuine cold-start user (<4 valid nights) still calibrates honestly.
-                            NoopPrefs.setAnalyzeWatermark(context, "")
+                            MovaPrefs.setAnalyzeWatermark(context, "")
                             vm.syncNow()
                             Toast.makeText(
                                 context,
@@ -2400,16 +2400,16 @@ fun SettingsScreen(
                     )
                 }
                 Text(
-                    uiString(R.string.l10n_settings_screen_whole_night_is_noop_s_default_fbfff434),
-                    style = NoopType.footnote,
+                    uiString(R.string.l10n_settings_screen_whole_night_is_mova_s_default_fbfff434),
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
 
                 // Diagnostics: export the strap connection log so people can attach it to a bug report.
-                NoopButton(
+                MovaButton(
                     text = uiString(R.string.l10n_settings_screen_share_strap_log_for_bug_reports_b9802500),
                     leadingIcon = Icons.Filled.Upload,
-                    kind = NoopButtonKind.Secondary,
+                    kind = MovaButtonKind.Secondary,
                     fullWidth = true,
                     enabled = !strapLogBusy,
                     onClick = {
@@ -2425,12 +2425,12 @@ fun SettingsScreen(
                     },
                 )
                 if (strapLogBusy) {
-                    NoopBusyRow()
+                    MovaBusyRow()
                 }
 
                 // "WHOOP 4.0 vs 5.0/MG — what each can read and why" (FI-2 / #490). Shown to BOTH model
                 // owners, so a 4.0 user understands their strap is fully supported (and why the firmware
-                // broadcast-out is 5/MG-only while NOOP's own re-broadcast in Data Sources works on a 4.0).
+                // broadcast-out is 5/MG-only while MOVA's own re-broadcast in Data Sources works on a 4.0).
                 val modelComparisonInteraction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
@@ -2458,14 +2458,14 @@ fun SettingsScreen(
                             modifier = Modifier.size(18.dp),
                         )
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(uiString(R.string.l10n_settings_screen_whoop_4_0_vs_5_0_2babb05a), style = NoopType.headline, color = Palette.textPrimary)
+                            Text(uiString(R.string.l10n_settings_screen_whoop_4_0_vs_5_0_2babb05a), style = MovaType.headline, color = Palette.textPrimary)
                             Text(
                                 uiString(R.string.l10n_settings_screen_what_each_strap_can_read_and_51e7d3fc),
-                                style = NoopType.footnote,
+                                style = MovaType.footnote,
                                 color = Palette.textSecondary,
                             )
                         }
-                        Text("›", style = NoopType.title2, color = Palette.accent)
+                        Text("›", style = MovaType.title2, color = Palette.accent)
                     }
                 }
             }
@@ -2480,7 +2480,7 @@ fun SettingsScreen(
             title = uiString(R.string.l10n_settings_screen_advanced_4d064726),
             subtitle = "Experimental probes, diagnostics, raw-sensor export, and the Trends report. Tucked away to keep the everyday screen tidy.",
             expanded = advancedOpen,
-            onToggle = { advancedOpen = !advancedOpen; SettingsDisclosurePrefs.write(NoopPrefs.of(context), advancedOpen) },
+            onToggle = { advancedOpen = !advancedOpen; SettingsDisclosurePrefs.write(MovaPrefs.of(context), advancedOpen) },
         ) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.screenRowSpacing)) {
         SettingsCard(
@@ -2488,10 +2488,10 @@ fun SettingsScreen(
             title = uiString(R.string.nav_self_hosted_push),
             blurb = uiString(R.string.push_settings_row_detail),
         ) {
-            NoopButton(
+            MovaButton(
                 text = uiString(R.string.nav_self_hosted_push),
                 leadingIcon = Icons.Filled.CloudSync,
-                kind = NoopButtonKind.Secondary,
+                kind = MovaButtonKind.Secondary,
                 fullWidth = true,
                 onClick = onOpenSelfHostedPush,
             )
@@ -2513,7 +2513,7 @@ fun SettingsScreen(
                 ) {
                     Text(
                         uiString(R.string.l10n_settings_screen_try_whoop_5_mg_protocol_probes_1d584653),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textPrimary,
                         modifier = Modifier.weight(1f),
                     )
@@ -2536,8 +2536,8 @@ fun SettingsScreen(
                     )
                 }
                 Text(
-                    uiString(R.string.l10n_settings_screen_on_a_5_mg_connection_noop_4557c8f8),
-                    style = NoopType.caption,
+                    uiString(R.string.l10n_settings_screen_on_a_5_mg_connection_mova_4557c8f8),
+                    style = MovaType.caption,
                     color = Palette.textTertiary,
                 )
 
@@ -2549,7 +2549,7 @@ fun SettingsScreen(
                 ) {
                     Text(
                         uiString(R.string.l10n_settings_screen_broadcast_strap_hr_garmin_ant_a39d0654),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textPrimary,
                         modifier = Modifier.weight(1f),
                     )
@@ -2574,7 +2574,7 @@ fun SettingsScreen(
                 }
                 Text(
                     uiString(R.string.l10n_settings_screen_makes_your_whoop_5_0_mg_b26b94c7),
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textTertiary,
                 )
 
@@ -2586,7 +2586,7 @@ fun SettingsScreen(
                 ) {
                     Text(
                         uiString(R.string.l10n_settings_screen_ask_android_to_pair_experimental_250a81e9),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textPrimary,
                         modifier = Modifier.weight(1f),
                     )
@@ -2620,7 +2620,7 @@ fun SettingsScreen(
                 ) {
                     Text(
                         uiString(R.string.l10n_settings_screen_try_history_sync_without_pairing_experimental_54c31ea2),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textPrimary,
                         modifier = Modifier.weight(1f),
                     )
@@ -2655,7 +2655,7 @@ fun SettingsScreen(
                 ) {
                     Text(
                         uiString(R.string.l10n_settings_screen_send_hello_despite_bond_refusal_experimental_2f8de795),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textPrimary,
                         modifier = Modifier.weight(1f),
                     )
@@ -2678,8 +2678,8 @@ fun SettingsScreen(
                     )
                 }
                 Text(
-                    uiString(R.string.l10n_settings_screen_noop_has_always_hoped_that_writing_19967036),
-                    style = NoopType.caption,
+                    uiString(R.string.l10n_settings_screen_mova_has_always_hoped_that_writing_19967036),
+                    style = MovaType.caption,
                     color = Palette.textTertiary,
                 )
 
@@ -2691,7 +2691,7 @@ fun SettingsScreen(
                 ) {
                     Text(
                         uiString(R.string.l10n_settings_screen_ecg_raw_data_gate_whoop_mg_only),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textPrimary,
                         modifier = Modifier.weight(1f),
                     )
@@ -2716,25 +2716,25 @@ fun SettingsScreen(
                 }
                 Text(
                     uiString(R.string.l10n_settings_screen_ecg_gate_blurb),
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textTertiary,
                 )
                 if (ecgRawData) {
                     Text(
                         uiString(R.string.l10n_settings_screen_ecg_gate_persistent_warning),
-                        style = NoopType.caption,
+                        style = MovaType.caption,
                         color = Palette.statusWarning,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        NoopButton(
+                        MovaButton(
                             text = uiString(R.string.l10n_settings_screen_ecg_gate_turn_on),
-                            kind = NoopButtonKind.Primary,
+                            kind = MovaButtonKind.Primary,
                             enabled = live.bonded && ecgVariantIsMG,
                             onClick = { vm.ble.setEcgRawDataGate(true) },
                         )
-                        NoopButton(
+                        MovaButton(
                             text = uiString(R.string.l10n_settings_screen_ecg_gate_turn_off),
-                            kind = NoopButtonKind.Secondary,
+                            kind = MovaButtonKind.Secondary,
                             enabled = live.bonded && ecgVariantIsMG,
                             onClick = { vm.ble.setEcgRawDataGate(false) },
                         )
@@ -2742,7 +2742,7 @@ fun SettingsScreen(
                     ecgGateReport?.let { report ->
                         Text(
                             report.summary,
-                            style = NoopType.caption,
+                            style = MovaType.caption,
                             color = if (report.verdict == EcgRawDataGateReport.Verdict.CONFIRMED) {
                                 Palette.statusPositive
                             } else {
@@ -2760,7 +2760,7 @@ fun SettingsScreen(
                 ) {
                     Text(
                         uiString(R.string.l10n_settings_screen_unlock_whoop_5_mg_deep_data_2f2bd226),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textPrimary,
                         modifier = Modifier.weight(1f),
                     )
@@ -2789,39 +2789,39 @@ fun SettingsScreen(
                 }
                 Text(
                     uiString(R.string.l10n_settings_screen_whoop_5_mg_straps_hand_a_b8b239e6),
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textTertiary,
                 )
                 if (deepData) {
-                    NoopButton(
+                    MovaButton(
                         text = uiString(R.string.l10n_settings_screen_send_enable_sequence_to_strap_04ff8a22),
                         leadingIcon = Icons.Filled.Bolt,
-                        kind = NoopButtonKind.Primary,
+                        kind = MovaButtonKind.Primary,
                         enabled = live.encryptedBond && live.worn,
                         onClick = { vm.ble.enableWhoop5DeepData() },
                     )
                     Text(
-                        if (!live.encryptedBond) "Needs the full encrypted bond: close the official WHOOP app and pair the strap to NOOP first (a live-HR-only link can't carry the unlock)."
+                        if (!live.encryptedBond) "Needs the full encrypted bond: close the official WHOOP app and pair the strap to MOVA first (a live-HR-only link can't carry the unlock)."
                         else if (!live.worn) "Put the strap on first. The deep stream is on-wrist only."
                         else "Wear the strap, tap once, then let it sync and share your strap log.",
-                        style = NoopType.caption,
+                        style = MovaType.caption,
                         color = Palette.textTertiary,
                     )
                     // #174: the undo. Offered whenever the flags may be set — which is any time the
                     // opt-in has been on, not only right after a send, because the flags persist across
                     // launches and the app has no record of what a previous install wrote. Wear is NOT
                     // required: the on-wrist gate exists because the R22 STREAM is on-wrist only.
-                    NoopButton(
+                    MovaButton(
                         text = uiString(R.string.l10n_settings_screen_turn_deep_data_back_off_r22disable),
                         leadingIcon = Icons.Filled.Cancel,
-                        kind = NoopButtonKind.Secondary,
+                        kind = MovaButtonKind.Secondary,
                         enabled = live.encryptedBond && r22DisableReport != WhoopBleClient.WAITING_DEVICE_CONFIG_PROBE,
                         onClick = { vm.ble.disableWhoop5DeepData() },
                     )
                     Text(
                         if (!live.encryptedBond) uiString(R.string.l10n_settings_screen_r22disable_needs_bond)
                         else uiString(R.string.l10n_settings_screen_r22disable_reason),
-                        style = NoopType.caption,
+                        style = MovaType.caption,
                         color = Palette.textTertiary,
                     )
                     // Live R22 telemetry (#174): proof of what the strap is doing right now. The threshold
@@ -2834,20 +2834,20 @@ fun SettingsScreen(
                             } else {
                                 uiString(R.string.l10n_settings_screen_r22_accepted_partial, live.r22FlagsAccepted, r22FlagCount)
                             },
-                            style = NoopType.caption,
+                            style = MovaType.caption,
                             color = if (live.r22FlagsAccepted >= r22FlagCount) Palette.statusPositive else Palette.textSecondary,
                         )
                     }
                     if (live.deepPacketsThisSession > 0) {
                         Text(
                             uiString(R.string.l10n_settings_screen_live_deeppacketsthissession_type_0x2f_historical_offload_8fef3d84, live.deepPacketsThisSession),
-                            style = NoopType.caption,
+                            style = MovaType.caption,
                             color = Palette.textSecondary,
                         )
                     } else if (live.r22FlagsAccepted >= r22FlagCount) {
                         Text(
                             uiString(R.string.l10n_settings_screen_flags_accepted_but_the_enable_sequence_542b2595),
-                            style = NoopType.caption,
+                            style = MovaType.caption,
                             color = Palette.textTertiary,
                         )
                     }
@@ -2868,18 +2868,18 @@ fun SettingsScreen(
                     if (disableReport == WhoopBleClient.WAITING_DEVICE_CONFIG_PROBE) {
                         Text(
                             uiString(R.string.l10n_settings_screen_r22disable_running),
-                            style = NoopType.caption,
+                            style = MovaType.caption,
                             color = Palette.textSecondary,
                         )
                     } else {
                         Text(
                             disableReport,
-                            style = NoopType.caption.copy(fontFamily = FontFamily.Monospace),
+                            style = MovaType.caption.copy(fontFamily = FontFamily.Monospace),
                             color = Palette.textSecondary,
                         )
-                        NoopButton(
+                        MovaButton(
                             text = uiString(R.string.l10n_settings_screen_r22disable_dismiss),
-                            kind = NoopButtonKind.Secondary,
+                            kind = MovaButtonKind.Secondary,
                             onClick = { vm.ble.clearR22DisableReport() },
                         )
                     }
@@ -2887,7 +2887,7 @@ fun SettingsScreen(
 
                 Text(
                     uiString(R.string.raw_diag_moved),
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textTertiary,
                 )
             }
@@ -2899,7 +2899,7 @@ fun SettingsScreen(
         SettingsCard(
             icon = Icons.Filled.Science,
             title = uiString(R.string.l10n_settings_screen_diagnostics_3af2279f),
-            blurb = "A read-only export of the decoded sensor streams NOOP already stores. Works on any strap. Nothing is written to your device, and nothing is uploaded.",
+            blurb = "A read-only export of the decoded sensor streams MOVA already stores. Works on any strap. Nothing is written to your device, and nothing is uploaded.",
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 // --- Sleep staging (V2) — the DEFAULT engine after the 44-subject benchmark; toggle off to
@@ -2911,7 +2911,7 @@ fun SettingsScreen(
                 ) {
                     Text(
                         uiString(R.string.l10n_settings_screen_sleep_staging_v2_a4176770),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textPrimary,
                         modifier = Modifier.weight(1f),
                     )
@@ -2938,7 +2938,7 @@ fun SettingsScreen(
                         " V1 staging, and is now the default. It only changes how already-detected nights are " +
                         "split into stages (detection and scores are unchanged); turn it off to fall back to " +
                         "V1. Takes effect on the next nights staged.",
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textTertiary,
                 )
 
@@ -2950,7 +2950,7 @@ fun SettingsScreen(
                 ) {
                     Text(
                         uiString(R.string.l10n_settings_screen_motion_aware_wake_refinement_67a91e47),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textPrimary,
                         modifier = Modifier.weight(1f),
                     )
@@ -2979,7 +2979,7 @@ fun SettingsScreen(
                         "into light sleep; a real get-up is left alone. Self-checks how much motion detail " +
                         "your strap actually recorded and stays off on a night that's too sparse to trust " +
                         "(older WHOOP 4.0 firmware, mainly). Off by default; takes effect on the next nights staged.",
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textTertiary,
                 )
 
@@ -2994,7 +2994,7 @@ fun SettingsScreen(
                 // labelled "estimate" in the UI, never fed into a downstream gate (recovery, illness).
                 // Mirrors the iOS toggle.
                 SettingsRowDivider()
-                var spo2CandidateDisplay by remember { mutableStateOf(NoopPrefs.spo2CandidateDisplay(context)) }
+                var spo2CandidateDisplay by remember { mutableStateOf(MovaPrefs.spo2CandidateDisplay(context)) }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -3002,7 +3002,7 @@ fun SettingsScreen(
                 ) {
                     Text(
                         "Blood Oxygen: strap estimate",
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textPrimary,
                         modifier = Modifier.weight(1f),
                     )
@@ -3030,7 +3030,7 @@ fun SettingsScreen(
                         "opposite on some; the Oura one has only been checked against a few nights so " +
                         "far. Shown as an 'estimate' and never fed into recovery or illness scoring. Off " +
                         "by default.",
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textTertiary,
                 )
 
@@ -3040,7 +3040,7 @@ fun SettingsScreen(
                 // single-subject so far, so it ships behind a default-off toggle per the derived-biosignal
                 // rule. Display-only: never fed into recovery/illness. Mirrors the iOS toggle.
                 SettingsRowDivider()
-                var stressPersonalBaseline by remember { mutableStateOf(NoopPrefs.stressPersonalBaseline(context)) }
+                var stressPersonalBaseline by remember { mutableStateOf(MovaPrefs.stressPersonalBaseline(context)) }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -3048,7 +3048,7 @@ fun SettingsScreen(
                 ) {
                     Text(
                         "Stress: personal daytime baseline",
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textPrimary,
                         modifier = Modifier.weight(1f),
                     )
@@ -3056,7 +3056,7 @@ fun SettingsScreen(
                         checked = stressPersonalBaseline,
                         onCheckedChange = {
                             stressPersonalBaseline = it
-                            NoopPrefs.setStressPersonalBaseline(context, it)
+                            MovaPrefs.setStressPersonalBaseline(context, it)
                         },
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = Palette.surfaceBase,
@@ -3073,23 +3073,23 @@ fun SettingsScreen(
                         "(how your days usually run, Oura-style) instead of the day's own calm hours. The " +
                         "cutoff is tuned from a single-subject reference so far, so it's an alternative lens, " +
                         "not the default. HR-only; never fed into recovery or illness scoring. Off by default.",
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textTertiary,
                 )
 
                 // Diagnostics: dump the decoded per-sample sensor streams (last 24h) to one long-format
                 // CSV so power users / external devs can prototype sleep/activity/VBT algorithms on real
                 // data without a BLE stream (#308/#276/#322). On-device only; plain text, no BLE hex.
-                NoopButton(
+                MovaButton(
                     text = uiString(R.string.l10n_settings_screen_export_raw_sensor_data_csv_a171b81e),
                     leadingIcon = Icons.Filled.Upload,
-                    kind = NoopButtonKind.Secondary,
+                    kind = MovaButtonKind.Secondary,
                     fullWidth = true,
                     onClick = { scope.launch { RawSensorExport.export(context, vm.repo, vm.activeStrapId) } },
                 )
                 Text(
                     uiString(R.string.l10n_settings_screen_saves_the_last_24h_of_decoded_f7026f47),
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textTertiary,
                 )
 
@@ -3097,10 +3097,10 @@ fun SettingsScreen(
                 // safely when disconnected, so it stays enabled regardless of connection (matches the
                 // "Share strap log" row above, which also doesn't gate on a live strap). 12/24h follows the
                 // phone's own clock setting.
-                NoopButton(
+                MovaButton(
                     text = uiString(R.string.l10n_settings_screen_buzz_the_time_on_your_strap_06fc879d),
                     leadingIcon = Icons.Filled.Vibration,
-                    kind = NoopButtonKind.Secondary,
+                    kind = MovaButtonKind.Secondary,
                     fullWidth = true,
                     onClick = {
                         // #1821: buzzTimeNow's doc asked for "a Settings toggle" to supply this.
@@ -3110,14 +3110,14 @@ fun SettingsScreen(
                 )
                 Text(
                     uiString(R.string.l10n_settings_screen_feel_the_current_time_as_a_8ca41db1),
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textTertiary,
                 )
             }
         }
 
         // --- Trends report (#436) — shareable offline PDF over a date range. Self-contained
-        // card (its own NoopCard + range picker + CTA), so it drops in without a SettingsSection wrapper.
+        // card (its own MovaCard + range picker + CTA), so it drops in without a SettingsSection wrapper.
         TrendsReportExportSection(vm)
         } // end Advanced disclosure content Column
         } // end SettingsDisclosureGroup("Advanced")
@@ -3179,17 +3179,17 @@ fun SettingsScreen(
                     checked = hydrationTracking,
                     onCheckedChange = {
                         hydrationTracking = it
-                        NoopPrefs.setHydrationTracking(context, it)
+                        MovaPrefs.setHydrationTracking(context, it)
                     },
                 )
                 SettingsRowDivider()
                 SettingsToggleRow(
                     title = uiString(R.string.l10n_settings_screen_auto_detect_workouts_bed4cf2a),
-                    detail = "After a sync, NOOP looks over your recent heart rate for a sustained, raised stretch that looks like exercise and offers to save it. It only ever suggests. Nothing is saved until you tap Save, and you can dismiss any suggestion. Deliberately conservative, so the odd workout may be missed. On this phone only.",
+                    detail = "After a sync, MOVA looks over your recent heart rate for a sustained, raised stretch that looks like exercise and offers to save it. It only ever suggests. Nothing is saved until you tap Save, and you can dismiss any suggestion. Deliberately conservative, so the odd workout may be missed. On this phone only.",
                     checked = autoDetectWorkouts,
                     onCheckedChange = {
                         autoDetectWorkouts = it
-                        NoopPrefs.setAutoDetectWorkouts(context, it)
+                        MovaPrefs.setAutoDetectWorkouts(context, it)
                     },
                 )
                 SettingsRowDivider()
@@ -3199,7 +3199,7 @@ fun SettingsScreen(
                     checked = journalReminder,
                     onCheckedChange = {
                         journalReminder = it
-                        NoopPrefs.setJournalReminderEnabled(context, it)
+                        MovaPrefs.setJournalReminderEnabled(context, it)
                     },
                 )
                 SettingsRowDivider()
@@ -3209,7 +3209,7 @@ fun SettingsScreen(
                     checked = workoutKeepScreenOn,
                     onCheckedChange = {
                         workoutKeepScreenOn = it
-                        NoopPrefs.of(context).edit().putBoolean("workoutKeepScreenOn", it).apply()
+                        MovaPrefs.of(context).edit().putBoolean("workoutKeepScreenOn", it).apply()
                     },
                 )
                 SettingsRowDivider()
@@ -3227,7 +3227,7 @@ fun SettingsScreen(
                 SettingsRowDivider()
                 SettingsToggleRow(
                     title = uiString(R.string.l10n_settings_screen_stress_check_ins_haptic_bf2746ba),
-                    detail = "Lets NOOP notice a fresh HRV dip while you're still and offer a minute to breathe. \"Stress\" here is an autonomic proxy from your own baseline, never a diagnosis. The strap gives one light confirming buzz; no push notification.",
+                    detail = "Lets MOVA notice a fresh HRV dip while you're still and offer a minute to breathe. \"Stress\" here is an autonomic proxy from your own baseline, never a diagnosis. The strap gives one light confirming buzz; no push notification.",
                     checked = stressCheckIn,
                     onCheckedChange = {
                         stressCheckIn = it
@@ -3258,9 +3258,9 @@ fun SettingsScreen(
                         // clears the flag so the screen returns to its gate.
                         rhythmEnabled = it
                         if (it) {
-                            NoopPrefs.of(context).edit().putBoolean(RhythmConsent.KEY_ENABLED, true).apply()
+                            MovaPrefs.of(context).edit().putBoolean(RhythmConsent.KEY_ENABLED, true).apply()
                         } else {
-                            NoopPrefs.of(context).edit().putBoolean(RhythmConsent.KEY_ENABLED, false).apply()
+                            MovaPrefs.of(context).edit().putBoolean(RhythmConsent.KEY_ENABLED, false).apply()
                         }
                     },
                 )
@@ -3271,7 +3271,7 @@ fun SettingsScreen(
                     checked = coachSignals,
                     onCheckedChange = {
                         coachSignals = it
-                        NoopPrefs.setCoachSignals(context, it)
+                        MovaPrefs.setCoachSignals(context, it)
                     },
                 )
             }
@@ -3286,10 +3286,10 @@ fun SettingsScreen(
             title = uiString(R.string.l10n_settings_screen_test_centre_37b36828),
             blurb = "Turn on a test for the thing that's wrong, wear the strap, then tap Report. Your strap log, recalibrate, scheduled export and experimental probes all live here too.",
         ) {
-            NoopButton(
+            MovaButton(
                 text = uiString(R.string.l10n_settings_screen_open_test_centre_a7fbe4e9),
                 leadingIcon = Icons.Filled.BugReport,
-                kind = NoopButtonKind.Secondary,
+                kind = MovaButtonKind.Secondary,
                 fullWidth = true,
                 onClick = onOpenTestCentre,
             )
@@ -3299,27 +3299,27 @@ fun SettingsScreen(
         // A manual reset for the personal Charge baseline. If a bad first week poisons it — worn while
         // sick, or the first few nights read high (a common cold-start artefact) — the baseline anchors
         // off and holds your Charge wrong for a couple of weeks while the rolling average catches up.
-        // Recalibrate re-learns it from tonight onward. Writes now-seconds to BOTH noop.hrvBaselineEpoch
-        // and noop.recoveryBaselineEpoch (so HRV plus resting HR / respiration / skin temp re-anchor);
+        // Recalibrate re-learns it from tonight onward. Writes now-seconds to BOTH mova.hrvBaselineEpoch
+        // and mova.recoveryBaselineEpoch (so HRV plus resting HR / respiration / skin temp re-anchor);
         // foldHistory drops every night before that epoch and re-seeds. Mirrors the iOS/Mac button.
         SettingsCard(
             icon = Icons.Filled.Favorite,
             title = uiString(R.string.l10n_settings_screen_charge_d4e1aee4),
-            blurb = "Charge is NOOP's daily readiness score, learned from your own HRV, resting heart rate and more over time. Your history stays.",
+            blurb = "Charge is MOVA's daily readiness score, learned from your own HRV, resting heart rate and more over time. Your history stays.",
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(uiString(R.string.l10n_settings_screen_recalibrate_charge_baseline_52a05a26), style = NoopType.subhead, color = Palette.textPrimary)
+                    Text(uiString(R.string.l10n_settings_screen_recalibrate_charge_baseline_52a05a26), style = MovaType.subhead, color = Palette.textPrimary)
                     Text(
                         uiString(R.string.l10n_settings_screen_restarts_the_roughly_4_night_build_84f9f8d0),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
-                NoopButton(
+                MovaButton(
                     text = uiString(R.string.l10n_settings_screen_recalibrate_charge_baseline_52a05a26),
                     leadingIcon = Icons.Filled.Autorenew,
-                    kind = NoopButtonKind.Secondary,
+                    kind = MovaButtonKind.Secondary,
                     fullWidth = true,
                     modifier = Modifier.semantics { contentDescription = uiString(R.string.l10n_settings_screen_recalibrate_charge_baseline_52a05a26) },
                     onClick = { showRecalibrateConfirm = true },
@@ -3338,7 +3338,7 @@ fun SettingsScreen(
                 // The message is the sentence the refusal already carried — reused rather than replaced,
                 // so surfacing the override adds no untranslated copy. Buttons reuse existing keys.
                 text = {
-                    Text(pendingMessage, style = NoopType.subhead, color = Palette.textSecondary)
+                    Text(pendingMessage, style = MovaType.subhead, color = Palette.textSecondary)
                 },
                 confirmButton = {
                     TextButton(onClick = {
@@ -3352,7 +3352,7 @@ fun SettingsScreen(
                             when (again) {
                                 is DataBackup.ImportResult.NeedsRestart -> Toast.makeText(
                                     context,
-                                    "Backup imported. Fully close and reopen NOOP for it to take effect.",
+                                    "Backup imported. Fully close and reopen MOVA for it to take effect.",
                                     Toast.LENGTH_LONG,
                                 ).show()
                                 // Same reason as the first attempt: these carry a next step, and a Toast
@@ -3389,14 +3389,14 @@ fun SettingsScreen(
                 title = {
                     Text(
                         uiString(R.string.l10n_settings_screen_r22disable_confirm_title),
-                        style = NoopType.title2,
+                        style = MovaType.title2,
                         color = Palette.textPrimary,
                     )
                 },
                 text = {
                     Text(
                         uiString(R.string.l10n_settings_screen_r22disable_confirm_body),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textSecondary,
                     )
                 },
@@ -3426,11 +3426,11 @@ fun SettingsScreen(
             AlertDialog(
                 onDismissRequest = { showRecalibrateConfirm = false },
                 containerColor = Palette.surfaceOverlay,
-                title = { Text(uiString(R.string.l10n_settings_screen_recalibrate_your_charge_baseline_018e3846), style = NoopType.title2, color = Palette.textPrimary) },
+                title = { Text(uiString(R.string.l10n_settings_screen_recalibrate_your_charge_baseline_018e3846), style = MovaType.title2, color = Palette.textPrimary) },
                 text = {
                     Text(
                         uiString(R.string.l10n_settings_screen_this_restarts_the_roughly_4_night_c610a93d),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textSecondary,
                     )
                 },
@@ -3444,7 +3444,7 @@ fun SettingsScreen(
                             // a Long (SharedPreferences has no putDouble; the readers do getLong→toDouble),
                             // matching the "epoch SECONDS" the keys document. No stored day is deleted.
                             val nowSeconds = System.currentTimeMillis() / 1000L
-                            val editor = NoopPrefs.of(context).edit()
+                            val editor = MovaPrefs.of(context).edit()
                             Baselines.recalibrateRecoveryBaselines(editor, nowSeconds)
                             editor.apply()
                             showRecalibrateConfirm = false
@@ -3454,15 +3454,15 @@ fun SettingsScreen(
                             vm.syncNow()
                             Toast.makeText(
                                 context,
-                                "Charge baseline reset. NOOP will re-learn it from tonight. Your history stays, and it takes a few nights to settle.",
+                                "Charge baseline reset. MOVA will re-learn it from tonight. Your history stays, and it takes a few nights to settle.",
                                 Toast.LENGTH_LONG,
                             ).show()
                         },
-                    ) { Text(uiString(R.string.l10n_settings_screen_recalibrate_aaa989ea), style = NoopType.body, color = Palette.accent) }
+                    ) { Text(uiString(R.string.l10n_settings_screen_recalibrate_aaa989ea), style = MovaType.body, color = Palette.accent) }
                 },
                 dismissButton = {
                     TextButton(onClick = { showRecalibrateConfirm = false }) {
-                        Text(uiString(R.string.l10n_settings_screen_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary)
+                        Text(uiString(R.string.l10n_settings_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
                     }
                 },
             )
@@ -3471,30 +3471,30 @@ fun SettingsScreen(
         SettingsCard(
             icon = Icons.Filled.Storage,
             title = uiString(R.string.l10n_settings_screen_backup_restore_a1616284),
-            blurb = "Move all your NOOP data to another phone. Export saves everything (history, sleeps, workouts, settings) to a single file you can copy across; import replaces this phone's data with a backup.",
+            blurb = "Move all your MOVA data to another phone. Export saves everything (history, sleeps, workouts, settings) to a single file you can copy across; import replaces this phone's data with a backup.",
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 // Three equal-width buttons share the row (each takes a third via weight) — mirrors the
-                // iOS Backup card's three fullWidth NoopButtonStyle buttons. The busy spinner sits BELOW
+                // iOS Backup card's three fullWidth MovaButtonStyle buttons. The busy spinner sits BELOW
                 // the row (not inside it) so it never steals a button's share of the width.
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    NoopButton(
+                    MovaButton(
                         text = uiString(R.string.l10n_settings_screen_export_0a116345),
-                        kind = NoopButtonKind.Primary,
+                        kind = MovaButtonKind.Primary,
                         enabled = !backupBusy,
                         modifier = Modifier.weight(1f),
                         onClick = {
                             backupBusy = true
-                            exportLauncher.launch("noop-backup-${java.time.LocalDate.now()}.noopbak")
+                            exportLauncher.launch("mova-backup-${java.time.LocalDate.now()}.movabak")
                         },
                     )
 
-                    NoopButton(
+                    MovaButton(
                         text = uiString(R.string.l10n_settings_screen_import_4834caf8),
-                        kind = NoopButtonKind.Secondary,
+                        kind = MovaButtonKind.Secondary,
                         enabled = !backupBusy,
                         modifier = Modifier.weight(1f),
                         onClick = {
@@ -3503,30 +3503,30 @@ fun SettingsScreen(
                         },
                     )
 
-                    NoopButton(
+                    MovaButton(
                         text = uiString(R.string.l10n_settings_screen_export_csv_6bce63a3),
-                        kind = NoopButtonKind.Secondary,
+                        kind = MovaButtonKind.Secondary,
                         enabled = !backupBusy,
                         modifier = Modifier.weight(1f),
                         onClick = {
                             backupBusy = true
-                            csvExportLauncher.launch("noop-export-${java.time.LocalDate.now()}.zip")
+                            csvExportLauncher.launch("mova-export-${java.time.LocalDate.now()}.zip")
                         },
                     )
                 }
 
                 if (backupBusy) {
-                    NoopBusyRow()
+                    MovaBusyRow()
                 }
 
                 SettingsNoteRow(
                     icon = Icons.Filled.Info,
                     iconTint = Palette.textTertiary,
                     text = uiString(R.string.l10n_settings_screen_importing_overwrites_everything_currently_on_this_297b76ae) +
-                        " Export CSV writes a WHOOP-format zip of your days, sleeps, workouts and journal that re-imports into NOOP on Android or Mac. On-device computed rows are marked APPROXIMATE in its Source column; the .noopbak backup stays the lossless restore path.",
+                        " Export CSV writes a WHOOP-format zip of your days, sleeps, workouts and journal that re-imports into MOVA on Android or Mac. On-device computed rows are marked APPROXIMATE in its Source column; the .movabak backup stays the lossless restore path.",
                 )
 
-                // #644: .noopbak is a plain ZIP, not an encrypted container — anyone who gets the file
+                // #644: .movabak is a plain ZIP, not an encrypted container — anyone who gets the file
                 // can open it in any archive tool. Surface that plainly, right next to the Export
                 // button, rather than let people assume the file itself is protected once it leaves
                 // the device (e.g. dropped into a cloud-synced folder).
@@ -3544,7 +3544,7 @@ fun SettingsScreen(
                     )
                     Text(
                         uiString(R.string.l10n_settings_screen_this_is_a_plain_unencrypted_archive_b0dfe63d),
-                        style = NoopType.caption,
+                        style = MovaType.caption,
                         color = Palette.statusWarning,
                     )
                 }
@@ -3558,12 +3558,12 @@ fun SettingsScreen(
         SettingsCard(
             icon = Icons.Filled.CloudSync,
             title = uiString(R.string.l10n_settings_screen_automatic_backups_8a772f3c),
-            blurb = "Have NOOP save a dated backup to a folder every day (around 1am) and keep the last several - so if data ever corrupts, restore the newest. Point the folder at Drive/Dropbox for off-device copies. Off until you switch it on.",
+            blurb = "Have MOVA save a dated backup to a folder every day (around 1am) and keep the last several - so if data ever corrupts, restore the newest. Point the folder at Drive/Dropbox for off-device copies. Off until you switch it on.",
         ) {
-            NoopButton(
+            MovaButton(
                 text = uiString(R.string.l10n_settings_screen_set_up_automatic_backups_00b4780c),
                 leadingIcon = Icons.Filled.CloudSync,
-                kind = NoopButtonKind.Primary,
+                kind = MovaButtonKind.Primary,
                 fullWidth = true,
                 onClick = onOpenBackupSync,
             )
@@ -3573,18 +3573,18 @@ fun SettingsScreen(
         SettingsCard(
             icon = Icons.Filled.Info,
             title = uiString(R.string.l10n_settings_screen_about_6b21fb79),
-            blurb = "NOOP: all your data, none of the cloud.",
+            blurb = "MOVA: all your data, none of the cloud.",
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text("NOOP", style = NoopType.title2, color = Palette.textPrimary)
+                    Text("MOVA", style = MovaType.title2, color = Palette.textPrimary)
                     StatePill("v${BuildConfig.VERSION_NAME}", tone = StrandTone.Neutral, showsDot = false)
                 }
 
-                // Project home — NOOP's code, releases, issues and wiki live on GitHub.
+                // Project home — MOVA's code, releases, issues and wiki live on GitHub.
                 val projectHomeInteraction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
@@ -3597,21 +3597,21 @@ fun SettingsScreen(
                             interactionSource = projectHomeInteraction,
                             indication = null,
                         ) {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ryanbr/noop"))
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/evoveotech/mova"))
                             try {
                                 context.startActivity(intent)
                             } catch (_: ActivityNotFoundException) {
-                                Toast.makeText(context, "github.com/ryanbr/noop", Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, "github.com/evoveotech/mova", Toast.LENGTH_LONG).show()
                             }
                         }
                         .padding(horizontal = 14.dp, vertical = 12.dp)
                         .semantics { contentDescription = uiString(R.string.l10n_settings_screen_project_home_and_source_on_github_a067ed35) },
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(uiString(R.string.l10n_settings_screen_project_home_source_994627c1), style = NoopType.body, color = Palette.textPrimary)
+                        Text(uiString(R.string.l10n_settings_screen_project_home_source_994627c1), style = MovaType.body, color = Palette.textPrimary)
                         Text(
                             uiString(R.string.l10n_settings_screen_github_code_releases_issues_and_the_50b41e25),
-                            style = NoopType.caption,
+                            style = MovaType.caption,
                             color = Palette.textTertiary,
                         )
                     }
@@ -3627,7 +3627,7 @@ fun SettingsScreen(
                 // default, because a setting nobody finds is the feature not existing; switching it off
                 // here stops the request entirely. See UpdateAvailability.DEFAULT_ENABLED.
                 var autoCheck by remember {
-                    mutableStateOf(com.noop.update.UpdateWatch.isEnabled(context))
+                    mutableStateOf(com.mova.update.UpdateWatch.isEnabled(context))
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
@@ -3654,21 +3654,21 @@ fun SettingsScreen(
                                     strokeWidth = 2.dp,
                                     color = Palette.accent,
                                 )
-                                Text(uiString(R.string.l10n_settings_screen_checking_820d6004), style = NoopType.captionNumber)
+                                Text(uiString(R.string.l10n_settings_screen_checking_820d6004), style = MovaType.captionNumber)
                             } else {
-                                Text(uiString(R.string.l10n_settings_screen_check_for_updates_736b9062), style = NoopType.captionNumber)
+                                Text(uiString(R.string.l10n_settings_screen_check_for_updates_736b9062), style = MovaType.captionNumber)
                             }
                         }
                         when (val r = updResult) {
                             is UpdateCheck.Result.UpToDate ->
                                 Text(
                                     uiString(R.string.l10n_settings_screen_you_re_on_the_latest_r_027a82be, r.version),
-                                    style = NoopType.footnote, color = Palette.textSecondary,
+                                    style = MovaType.footnote, color = Palette.textSecondary,
                                 )
                             UpdateCheck.Result.Failed ->
                                 Text(
                                     uiString(R.string.l10n_settings_screen_couldn_t_check_try_again_b3c885d9),
-                                    style = NoopType.footnote, color = Palette.statusWarning,
+                                    style = MovaType.footnote, color = Palette.statusWarning,
                                 )
                             else -> {}
                         }
@@ -3684,12 +3684,12 @@ fun SettingsScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 uiString(R.string.l10n_settings_screen_check_automatically_7cd229d2),
-                                style = NoopType.subhead,
+                                style = MovaType.subhead,
                                 color = Palette.textPrimary,
                             )
                             Text(
-                                uiString(R.string.l10n_settings_screen_once_a_day_noop_asks_github_5683aad3),
-                                style = NoopType.footnote,
+                                uiString(R.string.l10n_settings_screen_once_a_day_mova_asks_github_5683aad3),
+                                style = MovaType.footnote,
                                 color = Palette.textTertiary,
                             )
                         }
@@ -3697,7 +3697,7 @@ fun SettingsScreen(
                             checked = autoCheck,
                             onCheckedChange = {
                                 autoCheck = it
-                                com.noop.update.UpdateWatch.setEnabled(context, it)
+                                com.mova.update.UpdateWatch.setEnabled(context, it)
                             },
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = Palette.surfaceBase,
@@ -3723,13 +3723,13 @@ fun SettingsScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     uiString(R.string.l10n_settings_screen_version_avail_version_is_available_5b401bd4, avail.version),
-                                    style = NoopType.subhead, color = Palette.textPrimary,
+                                    style = MovaType.subhead, color = Palette.textPrimary,
                                     modifier = Modifier.weight(1f),
                                 )
-                                NoopButton(
+                                MovaButton(
                                     text = uiString(R.string.l10n_settings_screen_download_a479c9c3),
                                     leadingIcon = Icons.Filled.Download,
-                                    kind = NoopButtonKind.Primary,
+                                    kind = MovaButtonKind.Primary,
                                     onClick = {
                                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(avail.url)))
                                     },
@@ -3738,7 +3738,7 @@ fun SettingsScreen(
                             if (avail.notes.isNotEmpty()) {
                                 Text(
                                     avail.notes,
-                                    style = NoopType.footnote, color = Palette.textSecondary,
+                                    style = MovaType.footnote, color = Palette.textSecondary,
                                     modifier = Modifier
                                         .heightIn(max = 160.dp)
                                         .verticalScroll(rememberScrollState()),
@@ -3749,13 +3749,13 @@ fun SettingsScreen(
 
                     Text(
                         uiString(R.string.l10n_settings_screen_checks_github_for_the_latest_version_c10a81e2),
-                        style = NoopType.footnote, color = Palette.textTertiary,
+                        style = MovaType.footnote, color = Palette.textTertiary,
                     )
                 }
 
                 Text(
                     uiString(R.string.l10n_settings_screen_a_standalone_companion_for_your_whoop_7a132b5a),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
 
@@ -3773,7 +3773,7 @@ fun SettingsScreen(
                             indication = null,
                         ) { showWhatsNew = true }
                         .padding(horizontal = 14.dp, vertical = 12.dp)
-                        .semantics { contentDescription = uiString(R.string.l10n_settings_screen_what_s_new_in_noop_appchangelog_d26fb453, AppChangelog.CURRENT_VERSION) },
+                        .semantics { contentDescription = uiString(R.string.l10n_settings_screen_what_s_new_in_mova_appchangelog_d26fb453, AppChangelog.CURRENT_VERSION) },
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -3787,14 +3787,14 @@ fun SettingsScreen(
                             modifier = Modifier.size(18.dp),
                         )
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(uiString(R.string.l10n_settings_screen_what_s_new_4d8dc5fe), style = NoopType.headline, color = Palette.textPrimary)
+                            Text(uiString(R.string.l10n_settings_screen_what_s_new_4d8dc5fe), style = MovaType.headline, color = Palette.textPrimary)
                             Text(
                                 uiString(R.string.l10n_settings_screen_recent_changes_and_what_to_expect_3ceb660b),
-                                style = NoopType.footnote,
+                                style = MovaType.footnote,
                                 color = Palette.textSecondary,
                             )
                         }
-                        Text("›", style = NoopType.title2, color = Palette.accent)
+                        Text("›", style = MovaType.title2, color = Palette.accent)
                     }
                 }
 
@@ -3827,34 +3827,34 @@ fun SettingsScreen(
                             modifier = Modifier.size(18.dp),
                         )
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(uiString(R.string.l10n_settings_screen_how_your_scores_work_21a0e2be), style = NoopType.headline, color = Palette.textPrimary)
+                            Text(uiString(R.string.l10n_settings_screen_how_your_scores_work_21a0e2be), style = MovaType.headline, color = Palette.textPrimary)
                             Text(
                                 uiString(R.string.l10n_settings_screen_charge_effort_and_rest_and_how_d2c423a4),
-                                style = NoopType.footnote,
+                                style = MovaType.footnote,
                                 color = Palette.textSecondary,
                             )
                         }
-                        Text("›", style = NoopType.title2, color = Palette.accent)
+                        Text("›", style = MovaType.title2, color = Palette.accent)
                     }
                 }
 
-                // How NOOP works — the plain-English primer (COMPONENT 5 of the explainability layer):
+                // How MOVA works — the plain-English primer (COMPONENT 5 of the explainability layer):
                 // how sleep is sorted, how scores + calibration work, what recording means, and where
                 // each number comes from. The one "?" entry point into the primer (macOS/iOS parity).
-                val howNoopWorksInteraction = remember { MutableInteractionSource() }
+                val howMovaWorksInteraction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .liquidPress(howNoopWorksInteraction)
+                        .liquidPress(howMovaWorksInteraction)
                         .clip(RoundedCornerShape(10.dp))
                         .background(Palette.surfaceInset)
                         .border(1.dp, Palette.hairline, RoundedCornerShape(10.dp))
                         .clickable(
-                            interactionSource = howNoopWorksInteraction,
+                            interactionSource = howMovaWorksInteraction,
                             indication = null,
-                        ) { showHowNoopWorks = true }
+                        ) { showHowMovaWorks = true }
                         .padding(horizontal = 14.dp, vertical = 12.dp)
-                        .semantics { contentDescription = uiString(R.string.l10n_settings_screen_how_noop_works_3396b27a) },
+                        .semantics { contentDescription = uiString(R.string.l10n_settings_screen_how_mova_works_3396b27a) },
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -3868,14 +3868,14 @@ fun SettingsScreen(
                             modifier = Modifier.size(18.dp),
                         )
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(uiString(R.string.l10n_settings_screen_how_noop_works_3396b27a), style = NoopType.headline, color = Palette.textPrimary)
+                            Text(uiString(R.string.l10n_settings_screen_how_mova_works_3396b27a), style = MovaType.headline, color = Palette.textPrimary)
                             Text(
                                 uiString(R.string.l10n_settings_screen_sleep_sorting_scores_recording_and_where_832378b5),
-                                style = NoopType.footnote,
+                                style = MovaType.footnote,
                                 color = Palette.textSecondary,
                             )
                         }
-                        Text("›", style = NoopType.title2, color = Palette.accent)
+                        Text("›", style = MovaType.title2, color = Palette.accent)
                     }
                 }
 
@@ -3897,8 +3897,8 @@ fun SettingsScreen(
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        uiString(R.string.l10n_settings_screen_noop_is_not_a_medical_device_ab32ef7e),
-                        style = NoopType.footnote,
+                        uiString(R.string.l10n_settings_screen_mova_is_not_a_medical_device_ab32ef7e),
+                        style = MovaType.footnote,
                         color = Palette.textSecondary,
                     )
                 }
@@ -3906,20 +3906,19 @@ fun SettingsScreen(
                 SettingsRowDivider()
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Overline("Built on")
-                    SettingsAttributionRow(repo = "my-whoop", note = "WHOOP 4.0 protocol")
-                    SettingsAttributionRow(repo = "goose", note = "WHOOP 5.0 protocol")
+                    Overline("Built by")
+                    SettingsAttributionRow(repo = "Evoveo Tech", note = "MOVA platform")
                 }
                 Text(
                     uiString(R.string.l10n_settings_screen_open_source_ble_reverse_engineering_work_40062271),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
 
                 SettingsRowDivider()
 
                 // Support link — opens the project's contact email (same address the
-                // Support screen lists). NOOP is anonymous, so email is the support channel.
+                // Support screen lists). Email is the support channel.
                 val supportInteraction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
@@ -3934,7 +3933,7 @@ fun SettingsScreen(
                         ) {
                             val intent = Intent(Intent.ACTION_SENDTO).apply {
                                 data = Uri.parse("mailto:$SUPPORT_EMAIL")
-                                putExtra(Intent.EXTRA_SUBJECT, "NOOP support")
+                                putExtra(Intent.EXTRA_SUBJECT, "MOVA support")
                             }
                             try {
                                 context.startActivity(intent)
@@ -3950,14 +3949,14 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(uiString(R.string.l10n_settings_screen_support_contact_f4c31b01), style = NoopType.headline, color = Palette.textPrimary)
+                            Text(uiString(R.string.l10n_settings_screen_support_contact_f4c31b01), style = MovaType.headline, color = Palette.textPrimary)
                             Text(
                                 uiString(R.string.l10n_settings_screen_questions_feedback_bugs_support_email_ed10662a, SUPPORT_EMAIL),
-                                style = NoopType.footnote,
+                                style = MovaType.footnote,
                                 color = Palette.textSecondary,
                             )
                         }
-                        Text("›", style = NoopType.title2, color = Palette.accent)
+                        Text("›", style = MovaType.title2, color = Palette.accent)
                     }
                 }
             }
@@ -3988,14 +3987,14 @@ fun SettingsScreen(
             }
         }
 
-        // "How NOOP works" primer sheet, opened from the About row above. Same full-screen Dialog idiom.
-        if (showHowNoopWorks) {
+        // "How MOVA works" primer sheet, opened from the About row above. Same full-screen Dialog idiom.
+        if (showHowMovaWorks) {
             Dialog(
-                onDismissRequest = { showHowNoopWorks = false },
+                onDismissRequest = { showHowMovaWorks = false },
                 properties = DialogProperties(usePlatformDefaultWidth = false),
             ) {
                 Surface(modifier = Modifier.fillMaxSize(), color = Palette.surfaceBase) {
-                    HowNoopWorksScreen(onClose = { showHowNoopWorks = false })
+                    HowMovaWorksScreen(onClose = { showHowMovaWorks = false })
                 }
             }
         }
@@ -4014,7 +4013,7 @@ fun SettingsScreen(
     }
 }
 
-private const val SUPPORT_EMAIL = "thenoopapp@gmail.com"
+private const val SUPPORT_EMAIL = "support@evoveo.tech"
 
 // MARK: - App icon swap (v3 "Titanium & Gold")
 
@@ -4022,8 +4021,8 @@ private const val SUPPORT_EMAIL = "thenoopapp@gmail.com"
  * The two launcher-icon aliases declared in AndroidManifest.xml. Exactly one is ever enabled — the
  * enabled one is the app's home-screen entry point and supplies the launcher icon.
  */
-private const val ALIAS_DEFAULT = "com.noop.IconDefault" // machined titanium
-private const val ALIAS_NAVY = "com.noop.IconNavy"       // blued / dark-blue titanium
+private const val ALIAS_DEFAULT = "com.mova.IconDefault" // machined titanium
+private const val ALIAS_NAVY = "com.mova.IconNavy"       // blued / dark-blue titanium
 
 /**
  * Persist the chosen launcher icon and flip the manifest aliases so exactly one is enabled:
@@ -4033,7 +4032,7 @@ private const val ALIAS_NAVY = "com.noop.IconNavy"       // blued / dark-blue ti
  * and is the only user-visible side effect.
  */
 private fun setAppIcon(context: Context, navy: Boolean) {
-    NoopPrefs.setAppIconNavy(context, navy)
+    MovaPrefs.setAppIconNavy(context, navy)
     val pm = context.packageManager
     pm.setComponentEnabledSetting(
         ComponentName(context, ALIAS_NAVY),
@@ -4176,7 +4175,7 @@ private fun ThemePresetDropdown(current: ThemePreset, onSelect: (ThemePreset) ->
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(current.label, style = NoopType.subhead, color = Palette.textPrimary)
+            Text(current.label, style = MovaType.subhead, color = Palette.textPrimary)
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = Palette.textSecondary)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -4246,7 +4245,7 @@ private fun BackgroundRecentThumb(
                 BackgroundFillMode.STRETCH -> "Stretch"
                 BackgroundFillMode.TILE -> "Tile"
             },
-            style = NoopType.caption,
+            style = MovaType.caption,
             color = if (active) Palette.accent else Palette.textTertiary,
         )
     }

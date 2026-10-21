@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 /**
  * The muscle vocabulary a logged set is classified under.
@@ -7,7 +7,7 @@ package com.noop.data
  *   Packages/WhoopStore/Sources/WhoopStore/LiftMuscle.swift
  *
  * THE TOKENS ARE A STORED-DATA CONTRACT. `name` is what lands in the `primaryMuscle` column and in
- * the comma-joined `secondaryMuscles` column, and the same tokens cross the `.noopbak` boundary to
+ * the comma-joined `secondaryMuscles` column, and the same tokens cross the `.movabak` boundary to
  * an Apple install. Never rename or remove one; adding is safe because [decodeList] skips what it
  * does not recognise.
  */

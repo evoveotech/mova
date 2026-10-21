@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /*
  * MetricArbitrationPolicy (v5 — Local Multi-Device Fusion).
@@ -12,7 +12,7 @@ package com.noop.analytics
  * Trust tiers (lower = more trusted), grounded in what a device MEASURES vs ESTIMATES (spec §1):
  *   0 — Direct dedicated sensor for this metric (WHOOP R-R for HRV; a wrist band's pedometer for
  *       steps; chest/PPG strap for avg/max/resting HR; ring/strap temp for skin temp).
- *   1 — Derived on-device from raw by NOOP (computed recovery/strain/sleep from strap streams).
+ *   1 — Derived on-device from raw by MOVA (computed recovery/strain/sleep from strap streams).
  *   2 — Phone aggregate (Apple Health / Health Connect) of a declared-compatible quantity.
  *   3 — Estimate / proxy (a strap's STEP estimate; a calories estimate).
  *
@@ -70,7 +70,7 @@ object MetricArbitrationPolicy {
             when (source) {
                 FusionSource.WHOOP_IMPORT -> 0   // direct dedicated sensor (R-R / PPG)
                 FusionSource.XIAOMI_BAND -> 0    // dedicated wrist PPG
-                FusionSource.NOOP_COMPUTED -> 1  // derived on-device from raw strap streams
+                FusionSource.MOVA_COMPUTED -> 1  // derived on-device from raw strap streams
                 FusionSource.APPLE_HEALTH -> 2   // phone aggregate
                 FusionSource.HEALTH_CONNECT -> 2
                 FusionSource.NUTRITION_CSV -> 3
@@ -82,7 +82,7 @@ object MetricArbitrationPolicy {
             when (source) {
                 FusionSource.WHOOP_IMPORT -> 0
                 FusionSource.XIAOMI_BAND -> 0
-                FusionSource.NOOP_COMPUTED -> 1
+                FusionSource.MOVA_COMPUTED -> 1
                 FusionSource.APPLE_HEALTH -> 2
                 FusionSource.HEALTH_CONNECT -> 2
                 FusionSource.NUTRITION_CSV -> 3
@@ -96,16 +96,16 @@ object MetricArbitrationPolicy {
                 FusionSource.APPLE_HEALTH -> 0   // phone pedometer — counts directly
                 FusionSource.HEALTH_CONNECT -> 0
                 FusionSource.WHOOP_IMPORT -> 3   // strap step estimate is a last resort
-                FusionSource.NOOP_COMPUTED -> 3  // NOOP step estimate from motion
+                FusionSource.MOVA_COMPUTED -> 3  // MOVA step estimate from motion
                 FusionSource.NUTRITION_CSV -> 3
                 FusionSource.LOCAL_CACHE -> 3
             }
 
         MetricKind.SLEEP ->
-            // The best STAGER wins: imported WHOOP stages > NOOP-computed stages > phone sleep buckets.
+            // The best STAGER wins: imported WHOOP stages > MOVA-computed stages > phone sleep buckets.
             when (source) {
                 FusionSource.WHOOP_IMPORT -> 0
-                FusionSource.NOOP_COMPUTED -> 1
+                FusionSource.MOVA_COMPUTED -> 1
                 FusionSource.XIAOMI_BAND -> 1    // a band with its own staging, below WHOOP's
                 FusionSource.APPLE_HEALTH -> 2   // phone sleep buckets
                 FusionSource.HEALTH_CONNECT -> 2
@@ -119,7 +119,7 @@ object MetricArbitrationPolicy {
                 FusionSource.APPLE_HEALTH -> 2
                 FusionSource.HEALTH_CONNECT -> 2
                 FusionSource.WHOOP_IMPORT -> 3
-                FusionSource.NOOP_COMPUTED -> 3
+                FusionSource.MOVA_COMPUTED -> 3
                 FusionSource.XIAOMI_BAND -> 3
                 FusionSource.NUTRITION_CSV -> 3
                 FusionSource.LOCAL_CACHE -> 3
@@ -130,7 +130,7 @@ object MetricArbitrationPolicy {
             when (source) {
                 FusionSource.WHOOP_IMPORT -> 0
                 FusionSource.XIAOMI_BAND -> 0
-                FusionSource.NOOP_COMPUTED -> 1
+                FusionSource.MOVA_COMPUTED -> 1
                 FusionSource.APPLE_HEALTH -> 2
                 FusionSource.HEALTH_CONNECT -> 2
                 FusionSource.NUTRITION_CSV -> 0  // its own single-source metric
@@ -140,13 +140,13 @@ object MetricArbitrationPolicy {
 
     /**
      * Stable tiebreak WITHIN a tier (lower wins). Mirrors the existing precedence baked into
-     * sourceCandidates: imported WHOOP first, then NOOP-computed, then phone (Apple before Health
+     * sourceCandidates: imported WHOOP first, then MOVA-computed, then phone (Apple before Health
      * Connect, matching the #443 ordering), then a dedicated band, then single-source, then cache.
      * Used only when two sources land on the SAME tier, so the resolver stays deterministic.
      */
     fun sourcePriority(source: FusionSource): Int = when (source) {
         FusionSource.WHOOP_IMPORT -> 0
-        FusionSource.NOOP_COMPUTED -> 1
+        FusionSource.MOVA_COMPUTED -> 1
         FusionSource.APPLE_HEALTH -> 2
         FusionSource.HEALTH_CONNECT -> 3
         FusionSource.XIAOMI_BAND -> 4
@@ -167,12 +167,12 @@ object MetricArbitrationPolicy {
             return "counts directly"
         }
         if (metric == MetricKind.STEPS &&
-            (source == FusionSource.WHOOP_IMPORT || source == FusionSource.NOOP_COMPUTED)
+            (source == FusionSource.WHOOP_IMPORT || source == FusionSource.MOVA_COMPUTED)
         ) {
             return "step estimate"
         }
         if (metric == MetricKind.SLEEP && source == FusionSource.WHOOP_IMPORT) return "best stager"
-        if (metric == MetricKind.SLEEP && source == FusionSource.NOOP_COMPUTED) return "computed stages"
+        if (metric == MetricKind.SLEEP && source == FusionSource.MOVA_COMPUTED) return "computed stages"
         if (metric == MetricKind.SLEEP &&
             (source == FusionSource.APPLE_HEALTH || source == FusionSource.HEALTH_CONNECT)
         ) {

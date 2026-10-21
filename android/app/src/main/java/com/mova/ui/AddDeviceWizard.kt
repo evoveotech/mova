@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -57,16 +57,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.ble.ExperimentalBrand
-import com.noop.ble.OuraLiveSource
-import com.noop.ble.StandardHrSource
-import com.noop.ble.WhoopBleClient
-import com.noop.ble.WhoopModel
-import com.noop.data.DeviceStatus
-import com.noop.data.PairedDeviceRow
-import com.noop.data.SourceKind
-import com.noop.data.WhoopLiveCapabilities
-import com.noop.oura.OuraRingGen
+import com.mova.ble.ExperimentalBrand
+import com.mova.ble.OuraLiveSource
+import com.mova.ble.StandardHrSource
+import com.mova.ble.WhoopBleClient
+import com.mova.ble.WhoopModel
+import com.mova.data.DeviceStatus
+import com.mova.data.PairedDeviceRow
+import com.mova.data.SourceKind
+import com.mova.data.WhoopLiveCapabilities
+import com.mova.oura.OuraRingGen
 import kotlinx.coroutines.launch
 
 // MARK: - Add a device - guided, branching wizard (MW-4)
@@ -106,7 +106,7 @@ private enum class DeviceType {
     val isExperimental: Boolean get() = this == Amazfit || this == MiBand || this == Garmin || this == Oura
 
     /** The experimental-tier brand this type registers as, or null for the non-experimental types
-     *  (WHOOP / generic strap / gym). Bridges the type picker to the [com.noop.data.DeviceBrandCatalog]
+     *  (WHOOP / generic strap / gym). Bridges the type picker to the [com.mova.data.DeviceBrandCatalog]
      *  facts (stored brand string, sourceKind, id prefix) so those are no longer hardcoded per branch. */
     val experimentalBrand: ExperimentalBrand?
         get() = when (this) {
@@ -177,8 +177,8 @@ fun AddDeviceWizard(
     // The chosen strap, in whichever shape its path produces.
     var pickedWhoop by remember { mutableStateOf<WhoopBleClient.DiscoveredWhoop?>(null) }
     var pickedStrap by remember { mutableStateOf<StandardHrSource.DiscoveredStrap?>(null) }
-    var pickedMachine by remember { mutableStateOf<com.noop.ble.FtmsSource.DiscoveredMachine?>(null) }
-    var pickedHuami by remember { mutableStateOf<com.noop.ble.HuamiHrSource.DiscoveredDevice?>(null) }
+    var pickedMachine by remember { mutableStateOf<com.mova.ble.FtmsSource.DiscoveredMachine?>(null) }
+    var pickedHuami by remember { mutableStateOf<com.mova.ble.HuamiHrSource.DiscoveredDevice?>(null) }
 
     var nameDraft by remember { mutableStateOf("") }
     var askMakeActive by remember { mutableStateOf(false) }
@@ -373,7 +373,7 @@ fun AddDeviceWizard(
      *   - Standard destructive adopt: false. We arm the one-shot adopt-intent, register active (the live
      *     source then runs the dangerous key install), and STAY on the Adopting step so the observed
      *     adoptPhase / needs-pairing can drive it to success (close) or a REACHABLE honest Failed. Without
-     *     this the user was trapped on a fake "Installing NOOP's key" spinner that never resolved.
+     *     this the user was trapped on a fake "Installing MOVA's key" spinner that never resolved.
      */
     fun finishAddOura(closeAfter: Boolean) {
         stopAllScans()
@@ -444,9 +444,9 @@ fun AddDeviceWizard(
                     Spacer(Modifier.width(6.dp))
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(hTitle, style = NoopType.title2, color = Palette.textPrimary)
+                    Text(hTitle, style = MovaType.title2, color = Palette.textPrimary)
                     hSub?.let {
-                        Text(it, style = NoopType.caption, color = Palette.textTertiary)
+                        Text(it, style = MovaType.caption, color = Palette.textTertiary)
                     }
                 }
                 IconButton(onClick = { stopAllScans(); onClose() }, modifier = Modifier.size(28.dp)) {
@@ -494,7 +494,7 @@ fun AddDeviceWizard(
                     },
                     onRescan = { ouraScanner.scan() },
                     onAdopt = {
-                        // The standard adopt is destructive (it installs NOOP's key on the ring), so it
+                        // The standard adopt is destructive (it installs MOVA's key on the ring), so it
                         // gates behind the final "Take over this ring?" alert. The Advanced key path is
                         // non-destructive (it authenticates with the user's own key, never resets the ring),
                         // so it connects straight through without the destructive confirm and closes (no
@@ -587,23 +587,23 @@ fun AddDeviceWizard(
         AlertDialog(
             onDismissRequest = { askMakeActive = false; finishAdd(makeActive = false) },
             containerColor = Palette.surfaceOverlay,
-            title = { Text(uiString(R.string.l10n_add_device_wizard_make_this_your_active_device_b425485c), style = NoopType.title2, color = Palette.textPrimary) },
+            title = { Text(uiString(R.string.l10n_add_device_wizard_make_this_your_active_device_b425485c), style = MovaType.title2, color = Palette.textPrimary) },
             text = {
                 Text(
                     uiString(R.string.l10n_add_device_wizard_make_confirmname_your_active_device_now_90ceb73e, confirmName) +
                         "this any time.",
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
             },
             confirmButton = {
                 TextButton(onClick = { askMakeActive = false; finishAdd(makeActive = true) }) {
-                    Text(uiString(R.string.l10n_add_device_wizard_make_active_75690bb8), style = NoopType.body, color = Palette.accent)
+                    Text(uiString(R.string.l10n_add_device_wizard_make_active_75690bb8), style = MovaType.body, color = Palette.accent)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { askMakeActive = false; finishAdd(makeActive = false) }) {
-                    Text(uiString(R.string.l10n_add_device_wizard_not_now_e4571490), style = NoopType.body, color = Palette.textSecondary)
+                    Text(uiString(R.string.l10n_add_device_wizard_not_now_e4571490), style = MovaType.body, color = Palette.textSecondary)
                 }
             },
         )
@@ -615,11 +615,11 @@ fun AddDeviceWizard(
         AlertDialog(
             onDismissRequest = { ouraConfirmAdopt = false },
             containerColor = Palette.surfaceOverlay,
-            title = { Text(uiString(R.string.l10n_add_device_wizard_take_over_this_ring_cc79ef5e), style = NoopType.title2, color = Palette.textPrimary) },
+            title = { Text(uiString(R.string.l10n_add_device_wizard_take_over_this_ring_cc79ef5e), style = MovaType.title2, color = Palette.textPrimary) },
             text = {
                 Text(
-                    uiString(R.string.l10n_add_device_wizard_noop_will_install_its_own_key_d3f6321e),
-                    style = NoopType.subhead,
+                    uiString(R.string.l10n_add_device_wizard_mova_will_install_its_own_key_d3f6321e),
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
             },
@@ -632,12 +632,12 @@ fun AddDeviceWizard(
                     // adoptPhase / needs-pairing drives it to success (close) or a REACHABLE honest Failed.
                     finishAddOura(closeAfter = false)
                 }) {
-                    Text(uiString(R.string.l10n_add_device_wizard_take_over_2c7f5505), style = NoopType.body, color = Palette.statusCritical)
+                    Text(uiString(R.string.l10n_add_device_wizard_take_over_2c7f5505), style = MovaType.body, color = Palette.statusCritical)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { ouraConfirmAdopt = false }) {
-                    Text(uiString(R.string.l10n_add_device_wizard_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary)
+                    Text(uiString(R.string.l10n_add_device_wizard_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
                 }
             },
         )
@@ -652,8 +652,8 @@ fun AddDeviceWizard(
     LaunchedEffect(type, ouraStep, adoptPhase, adoptNeedsPairing) {
         if (type != DeviceType.Oura || ouraStep != OuraStep.Adopting) return@LaunchedEffect
         when {
-            adoptPhase == com.noop.ble.OuraLiveSource.AdoptPhase.Streaming -> { stopAllScans(); onClose() }
-            adoptPhase == com.noop.ble.OuraLiveSource.AdoptPhase.Failed -> ouraStep = OuraStep.Failed
+            adoptPhase == com.mova.ble.OuraLiveSource.AdoptPhase.Streaming -> { stopAllScans(); onClose() }
+            adoptPhase == com.mova.ble.OuraLiveSource.AdoptPhase.Failed -> ouraStep = OuraStep.Failed
             // A needs-pairing message during Adopting is an honest failure too (covers the no-ack / ack!=OK
             // paths that surface via needsPairing rather than a phase flip alone).
             adoptNeedsPairing != null -> ouraStep = OuraStep.Failed
@@ -703,7 +703,7 @@ private fun TypeStep(onPick: (DeviceType) -> Unit) {
         TypeRow(Icons.Filled.Watch, DeviceType.Whoop5MG.title, "Newer WHOOP band with live data and history sync") {
             onPick(DeviceType.Whoop5MG)
         }
-        TypeRow(Icons.Filled.Watch, DeviceType.Whoop4.title, "NOOP's primary, fully-supported band") {
+        TypeRow(Icons.Filled.Watch, DeviceType.Whoop4.title, "MOVA's primary, fully-supported band") {
             onPick(DeviceType.Whoop4)
         }
         TypeRow(Icons.Filled.FavoriteBorder, DeviceType.HrStrap.title, "Polar, Wahoo, Coospo, Garmin HRM, Amazfit Helio broadcast") {
@@ -750,7 +750,7 @@ private fun ExperimentalTierNote() {
         Icon(Icons.Filled.Science, contentDescription = null, tint = Palette.statusWarning, modifier = Modifier.size(18.dp))
         Text(
             uiString(R.string.l10n_add_device_wizard_experimental_best_effort_support_we_re_db288aa8),
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = Palette.statusWarning,
         )
     }
@@ -771,8 +771,8 @@ private fun TypeRow(icon: ImageVector, title: String, subtitle: String, onClick:
     ) {
         Icon(icon, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(28.dp))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, style = NoopType.headline, color = Palette.textPrimary)
-            Text(subtitle, style = NoopType.caption, color = Palette.textTertiary)
+            Text(title, style = MovaType.headline, color = Palette.textPrimary)
+            Text(subtitle, style = MovaType.caption, color = Palette.textTertiary)
         }
         Icon(
             Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -792,8 +792,8 @@ private fun WhoopFirstNote() {
     ) {
         Icon(Icons.Filled.FavoriteBorder, contentDescription = null, tint = Palette.textTertiary, modifier = Modifier.size(16.dp))
         Text(
-            uiString(R.string.l10n_add_device_wizard_whoop_is_noop_s_primary_fully_ac6fa33b),
-            style = NoopType.footnote,
+            uiString(R.string.l10n_add_device_wizard_whoop_is_mova_s_primary_fully_ac6fa33b),
+            style = MovaType.footnote,
             color = Palette.textTertiary,
         )
     }
@@ -801,7 +801,7 @@ private fun WhoopFirstNote() {
 
 /**
  * The one-phone pairing warning shown before pairing a WHOOP strap. A WHOOP band bonds to a single
- * device/app at a time, so connecting it to NOOP means it won't stream to the official WHOOP app at the
+ * device/app at a time, so connecting it to MOVA means it won't stream to the official WHOOP app at the
  * same time (and vice versa). Honest + reversible: re-pairing in the other app hands the strap back. No
  * em-dashes. Mirrors the iOS one-phone warning card so all platforms say the same thing.
  */
@@ -825,14 +825,14 @@ private fun OnePhoneWarningCard() {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 uiString(R.string.l10n_add_device_wizard_one_phone_at_a_time_cff4ff44),
-                style = NoopType.headline,
+                style = MovaType.headline,
                 color = Palette.statusWarning,
             )
             Text(
                 uiString(R.string.l10n_add_device_wizard_a_whoop_strap_bonds_to_a_d39bdf4a) +
                     " to the official WHOOP app, and the other way round. It's reversible: pair it in the " +
                     "other app whenever you want it back.",
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.statusWarning,
             )
         }
@@ -857,7 +857,7 @@ private fun PrepStep(type: DeviceType, onScan: () -> Unit) {
                 tint = Palette.accent,
                 modifier = Modifier.size(28.dp),
             )
-            Text(type.title, style = NoopType.title2, color = Palette.textPrimary)
+            Text(type.title, style = MovaType.title2, color = Palette.textPrimary)
         }
 
         if (type == DeviceType.Whoop5MG) {
@@ -873,7 +873,7 @@ private fun PrepStep(type: DeviceType, onScan: () -> Unit) {
                 Icon(Icons.Filled.Science, contentDescription = null, tint = Palette.statusWarning, modifier = Modifier.size(18.dp))
                 Text(
                     uiString(R.string.l10n_add_device_wizard_whoop_5_0_mg_support_is_e452e686),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.statusWarning,
                 )
             }
@@ -898,8 +898,8 @@ private fun PrepStep(type: DeviceType, onScan: () -> Unit) {
         ) {
             prepInstructions(type).forEach { line ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-                    Text("•", style = NoopType.body, color = Palette.accent)
-                    Text(line, style = NoopType.body, color = Palette.textSecondary)
+                    Text("•", style = MovaType.body, color = Palette.accent)
+                    Text(line, style = MovaType.body, color = Palette.textSecondary)
                 }
             }
         }
@@ -912,7 +912,7 @@ private fun PrepStep(type: DeviceType, onScan: () -> Unit) {
                 .background(Palette.accent)
                 .semantics { contentDescription = uiString(R.string.l10n_add_device_wizard_scan_for_type_title_be2c98fb, type.title) },
         ) {
-            Text(uiString(R.string.l10n_add_device_wizard_scan_28cba55d), style = NoopType.headline, color = Palette.goldDeepText)
+            Text(uiString(R.string.l10n_add_device_wizard_scan_28cba55d), style = MovaType.headline, color = Palette.goldDeepText)
         }
     }
 }
@@ -922,34 +922,34 @@ private fun prepInstructions(type: DeviceType): List<String> = when (type) {
     DeviceType.Whoop4 -> listOf(
         "Put your WHOOP 4.0 on your wrist and make sure it's awake.",
         "Make sure it's NOT connected to the official WHOOP app right now.",
-        "NOOP will look for it nearby.",
+        "MOVA will look for it nearby.",
     )
     DeviceType.Whoop5MG -> listOf(
         "WHOOP 5.0 / MG bonds to one device at a time, so unpair it from the official WHOOP app first.",
         "Put the band into pairing mode, on your wrist and awake.",
-        "NOOP will look for it nearby.",
+        "MOVA will look for it nearby.",
     )
     DeviceType.HrStrap -> listOf(
         "Wake your strap. Put it on, or dampen the contacts.",
         "Make sure it isn't connected to another app (a bike computer, the brand's own app…).",
-        "NOOP will look for it nearby.",
+        "MOVA will look for it nearby.",
     )
     DeviceType.GymEquipment -> listOf(
         "Wake the machine. Start pedalling, walking or rowing so it powers on its Bluetooth.",
         "Make sure it isn't already connected to another app (Zwift, the gym's app, a bike computer…).",
-        "NOOP looks for machines that broadcast the standard Bluetooth Fitness Machine service.",
+        "MOVA looks for machines that broadcast the standard Bluetooth Fitness Machine service.",
     )
     DeviceType.Amazfit -> listOf(
         "Wake your Amazfit / Zepp band and make sure it isn't connected to the Zepp app right now.",
-        "NOOP reads live heart rate when the band exposes it. Some bands need a pairing we can't do yet. If so, we'll say so honestly.",
+        "MOVA reads live heart rate when the band exposes it. Some bands need a pairing we can't do yet. If so, we'll say so honestly.",
         "Experimental: this is best-effort. If live doesn't work, you can export from Zepp and import the file.",
     )
     DeviceType.MiBand -> listOf(
         "Wake your Mi Band and make sure it isn't connected to the Mi Fitness / Zepp Life app right now.",
-        "NOOP reads live heart rate on bands that don't require pairing. Newer bands need an auth handshake we can't do yet.",
+        "MOVA reads live heart rate on bands that don't require pairing. Newer bands need an auth handshake we can't do yet.",
         "Experimental: if your band needs pairing, we'll tell you honestly rather than show a fake reading.",
     )
-    DeviceType.Garmin -> com.noop.ble.GarminBroadcast.broadcastHint
+    DeviceType.Garmin -> com.mova.ble.GarminBroadcast.broadcastHint
     // Oura runs the factory-reset-and-adopt prep inside OuraFlow (ouraPrepInstructions), so this generic
     // branch is unreached for Oura; kept for the exhaustive when.
     DeviceType.Oura -> ouraPrepInstructions
@@ -959,7 +959,7 @@ private fun prepInstructions(type: DeviceType): List<String> = when (type) {
  *  em-dashes; matches the iOS copy. */
 private val ouraPrepInstructions: List<String> = listOf(
     "Open the official Oura app and remove this ring (Oura calls it \"factory reset\" or \"unpair and " +
-        "reset\"). This wipes the ring's owner so NOOP can take it over.",
+        "reset\"). This wipes the ring's owner so MOVA can take it over.",
     "Keep the ring on the charger or on your finger so it stays awake.",
     "Make sure the Oura app is fully closed. A ring answers one owner at a time.",
     "When the ring is reset and waking, tap Scan below.",
@@ -1008,8 +1008,8 @@ private fun HrPickStep(
 
 @Composable
 private fun FtmsPickStep(
-    scanner: com.noop.ble.FtmsSource,
-    onSelect: (com.noop.ble.FtmsSource.DiscoveredMachine) -> Unit,
+    scanner: com.mova.ble.FtmsSource,
+    onSelect: (com.mova.ble.FtmsSource.DiscoveredMachine) -> Unit,
     onRescan: () -> Unit,
 ) {
     val discovered by scanner.discovered.collectAsStateWithLifecycle()
@@ -1028,8 +1028,8 @@ private fun FtmsPickStep(
 
 @Composable
 private fun HuamiPickStep(
-    scanner: com.noop.ble.HuamiHrSource,
-    onSelect: (com.noop.ble.HuamiHrSource.DiscoveredDevice) -> Unit,
+    scanner: com.mova.ble.HuamiHrSource,
+    onSelect: (com.mova.ble.HuamiHrSource.DiscoveredDevice) -> Unit,
     onRescan: () -> Unit,
 ) {
     val discovered by scanner.discovered.collectAsStateWithLifecycle()
@@ -1102,7 +1102,7 @@ private fun OuraGateStep(
         OuraAmberPanel(
             "Beta. Read this first.",
             "Local Oura support is new and we cannot test every ring here. It may not connect on your " +
-                "ring, and it can change between updates. NOOP never makes up a number. If something does " +
+                "ring, and it can change between updates. MOVA never makes up a number. If something does " +
                 "not work, it will tell you plainly.",
         )
 
@@ -1118,11 +1118,11 @@ private fun OuraGateStep(
             Overline("What you get")
             OuraBulletList(
                 listOf(
-                    "Your ring talks to NOOP only, fully offline, no Oura account.",
+                    "Your ring talks to MOVA only, fully offline, no Oura account.",
                     "Live heart rate, and HRV when the ring can measure it.",
                     "Overnight sleep staging, resting heart rate, skin-temperature trend, motion and " +
                         "battery, read straight off the ring.",
-                    "NOOP's own Charge, Effort and Rest, computed on your device from published methods.",
+                    "MOVA's own Charge, Effort and Rest, computed on your device from published methods.",
                 ),
             )
             Overline("What you lose")
@@ -1130,7 +1130,7 @@ private fun OuraGateStep(
                 listOf(
                     "The Oura app and your Oura account stop working with this ring. This is the point. " +
                         "You are replacing Oura.",
-                    "Oura's own Readiness and Sleep scores. NOOP does not copy them. It computes its own.",
+                    "Oura's own Readiness and Sleep scores. MOVA does not copy them. It computes its own.",
                     "Anything that needs Oura's cloud (web dashboard, Oura's coaching, shared circles).",
                     "Likely your Oura warranty and support, because the ring is no longer paired to Oura. " +
                         "Treat this as permanent.",
@@ -1161,7 +1161,7 @@ private fun OuraGateStep(
             )
             Text(
                 uiString(R.string.l10n_add_device_wizard_i_understand_this_disconnects_the_ring_66bbb125),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.statusCritical,
             )
         }
@@ -1178,17 +1178,17 @@ private fun OuraGateStep(
         ) {
             Text(
                 uiString(R.string.l10n_add_device_wizard_continue_2e026239),
-                style = NoopType.headline,
+                style = MovaType.headline,
                 color = if (consent) Palette.goldDeepText else Palette.textTertiary,
             )
         }
         // Secondary: keep the Oura app (non-destructive file import) - always one tap away.
         TextButton(onClick = onUseFileImport, modifier = Modifier.fillMaxWidth()) {
-            Text(uiString(R.string.l10n_add_device_wizard_keep_the_oura_app_instead_import_60d70411), style = NoopType.subhead, color = Palette.accent)
+            Text(uiString(R.string.l10n_add_device_wizard_keep_the_oura_app_instead_import_60d70411), style = MovaType.subhead, color = Palette.accent)
         }
         // Tertiary: Advanced power-user key path.
         TextButton(onClick = onAdvanced, modifier = Modifier.fillMaxWidth()) {
-            Text(uiString(R.string.l10n_add_device_wizard_advanced_i_already_have_my_ring_e87b9b49), style = NoopType.footnote, color = Palette.accent)
+            Text(uiString(R.string.l10n_add_device_wizard_advanced_i_already_have_my_ring_e87b9b49), style = MovaType.footnote, color = Palette.accent)
         }
     }
 }
@@ -1206,8 +1206,8 @@ private fun OuraAdvancedKeyStep(
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         OuraAmberPanel(
             "For power users.",
-            "If you extracted your ring's 16-byte key from a previous Oura setup, NOOP can talk to the " +
-                "ring with that key WITHOUT resetting it, so the Oura app keeps working too. NOOP does not " +
+            "If you extracted your ring's 16-byte key from a previous Oura setup, MOVA can talk to the " +
+                "ring with that key WITHOUT resetting it, so the Oura app keeps working too. MOVA does not " +
                 "extract keys for you and cannot help you find one. If you do not know what this means, go " +
                 "back and use the standard setup or file import.",
         )
@@ -1217,7 +1217,7 @@ private fun OuraAdvancedKeyStep(
             onValueChange = { onKeyDraft(it) },
             singleLine = true,
             isError = showError,
-            placeholder = { Text(uiString(R.string.l10n_add_device_wizard_0123456789abcdef0123456789abcdef_b1775a78), style = NoopType.body, color = Palette.textTertiary) },
+            placeholder = { Text(uiString(R.string.l10n_add_device_wizard_0123456789abcdef0123456789abcdef_b1775a78), style = MovaType.body, color = Palette.textTertiary) },
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Ascii),
             visualTransformation = VisualTransformation.None,
             colors = wizardFieldColors(),
@@ -1226,11 +1226,11 @@ private fun OuraAdvancedKeyStep(
                 .semantics { contentDescription = uiString(R.string.l10n_add_device_wizard_ring_key_32_hex_characters_28cb7e4a) },
         )
         if (showError) {
-            Text(uiString(R.string.l10n_add_device_wizard_that_is_not_a_32_character_d42ca20d), style = NoopType.footnote, color = Palette.statusCritical)
+            Text(uiString(R.string.l10n_add_device_wizard_that_is_not_a_32_character_d42ca20d), style = MovaType.footnote, color = Palette.statusCritical)
         }
         Text(
-            uiString(R.string.l10n_add_device_wizard_noop_stores_this_key_only_on_eae4e63f),
-            style = NoopType.footnote,
+            uiString(R.string.l10n_add_device_wizard_mova_stores_this_key_only_on_eae4e63f),
+            style = MovaType.footnote,
             color = Palette.textTertiary,
         )
         TextButton(
@@ -1244,7 +1244,7 @@ private fun OuraAdvancedKeyStep(
         ) {
             Text(
                 uiString(R.string.l10n_add_device_wizard_scan_for_your_ring_e92b3a3b),
-                style = NoopType.headline,
+                style = MovaType.headline,
                 color = if (parsed != null) Palette.goldDeepText else Palette.textTertiary,
             )
         }
@@ -1267,7 +1267,7 @@ private fun OuraPrepStep(advanced: Boolean, onScan: () -> Unit) {
             ouraPrepInstructions.forEach { line ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
                     Icon(Icons.Filled.Check, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(18.dp))
-                    Text(line, style = NoopType.body, color = Palette.textSecondary)
+                    Text(line, style = MovaType.body, color = Palette.textSecondary)
                 }
             }
         }
@@ -1288,7 +1288,7 @@ private fun OuraPrepStep(advanced: Boolean, onScan: () -> Unit) {
                 .background(Palette.accent)
                 .semantics { contentDescription = uiString(R.string.l10n_add_device_wizard_scan_for_your_ring_e92b3a3b) },
         ) {
-            Text(uiString(R.string.l10n_add_device_wizard_scan_for_your_ring_e92b3a3b), style = NoopType.headline, color = Palette.goldDeepText)
+            Text(uiString(R.string.l10n_add_device_wizard_scan_for_your_ring_e92b3a3b), style = MovaType.headline, color = Palette.goldDeepText)
         }
     }
 }
@@ -1312,7 +1312,7 @@ private fun OuraPickStep(
             )
             Spacer(Modifier.weight(1f))
             TextButton(onClick = onRescan) {
-                Text(uiString(R.string.l10n_add_device_wizard_rescan_84661f6a), style = NoopType.subhead, color = Palette.accent)
+                Text(uiString(R.string.l10n_add_device_wizard_rescan_84661f6a), style = MovaType.subhead, color = Palette.accent)
             }
         }
         if (discovered.isEmpty()) {
@@ -1325,10 +1325,10 @@ private fun OuraPickStep(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 CircularProgressIndicator(color = Palette.accent, modifier = Modifier.size(22.dp))
-                Text(uiString(R.string.l10n_add_device_wizard_searching_1a6a5ba8), style = NoopType.body, color = Palette.textPrimary)
+                Text(uiString(R.string.l10n_add_device_wizard_searching_1a6a5ba8), style = MovaType.body, color = Palette.textPrimary)
                 Text(
                     uiString(R.string.l10n_add_device_wizard_not_showing_up_make_sure_you_60a8a61b),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
             }
@@ -1373,21 +1373,21 @@ private fun OuraConfirmStep(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(Icons.Filled.Circle, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(24.dp))
-                Text(gen.displayName, style = NoopType.headline, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+                Text(gen.displayName, style = MovaType.headline, color = Palette.textPrimary, modifier = Modifier.weight(1f))
                 StatePill("Beta", tone = StrandTone.Warning, showsDot = false)
             }
             // Per-gen capability checklist: tick for supported, dash for not-available, * for an estimate.
             ouraCapabilityRows(gen).forEach { (mark, label) ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-                    Text(mark, style = NoopType.caption, color = Palette.textTertiary, modifier = Modifier.width(14.dp))
-                    Text(label, style = NoopType.caption, color = Palette.textSecondary)
+                    Text(mark, style = MovaType.caption, color = Palette.textTertiary, modifier = Modifier.width(14.dp))
+                    Text(label, style = MovaType.caption, color = Palette.textSecondary)
                 }
             }
             Text(
                 uiString(R.string.l10n_add_device_wizard_beta_is_an_on_device_estimate_128563e0) +
                     " are a raw motion count, and HRV needs you to be still. No Oura Readiness or SpO2 " +
                     "percentage comes off the ring (import an Oura file for those).",
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
         }
@@ -1397,7 +1397,7 @@ private fun OuraConfirmStep(
             value = name,
             onValueChange = onName,
             singleLine = true,
-            placeholder = { Text(uiString(R.string.l10n_add_device_wizard_oura_ring_e3431536), style = NoopType.body, color = Palette.textTertiary) },
+            placeholder = { Text(uiString(R.string.l10n_add_device_wizard_oura_ring_e3431536), style = MovaType.body, color = Palette.textTertiary) },
             colors = wizardFieldColors(),
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = uiString(R.string.l10n_add_device_wizard_device_name_79d7a157) },
         )
@@ -1413,11 +1413,11 @@ private fun OuraConfirmStep(
                     .background(Palette.accent)
                     .semantics { contentDescription = uiString(R.string.l10n_add_device_wizard_connect_to_this_ring_02b9442b) },
             ) {
-                Text(uiString(R.string.l10n_add_device_wizard_connect_to_this_ring_02b9442b), style = NoopType.headline, color = Palette.goldDeepText)
+                Text(uiString(R.string.l10n_add_device_wizard_connect_to_this_ring_02b9442b), style = MovaType.headline, color = Palette.goldDeepText)
             }
             Text(
-                uiString(R.string.l10n_add_device_wizard_both_noop_and_the_oura_app_4f219db3),
-                style = NoopType.footnote,
+                uiString(R.string.l10n_add_device_wizard_both_mova_and_the_oura_app_4f219db3),
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
         } else {
@@ -1429,7 +1429,7 @@ private fun OuraConfirmStep(
                     .background(Palette.statusCritical.copy(alpha = 0.16f))
                     .semantics { contentDescription = uiString(R.string.l10n_add_device_wizard_take_over_this_ring_f199dc22) },
             ) {
-                Text(uiString(R.string.l10n_add_device_wizard_take_over_this_ring_f199dc22), style = NoopType.headline, color = Palette.statusCritical)
+                Text(uiString(R.string.l10n_add_device_wizard_take_over_this_ring_f199dc22), style = MovaType.headline, color = Palette.statusCritical)
             }
         }
     }
@@ -1449,11 +1449,11 @@ private fun OuraAdoptingStep() {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CircularProgressIndicator(color = Palette.accent, modifier = Modifier.size(22.dp))
-            Text(uiString(R.string.l10n_add_device_wizard_taking_over_your_ring_b64a3852), style = NoopType.headline, color = Palette.textPrimary)
+            Text(uiString(R.string.l10n_add_device_wizard_taking_over_your_ring_b64a3852), style = MovaType.headline, color = Palette.textPrimary)
         }
         Text(
-            uiString(R.string.l10n_add_device_wizard_installing_noop_s_key_and_confirming_aab5cf61),
-            style = NoopType.subhead,
+            uiString(R.string.l10n_add_device_wizard_installing_mova_s_key_and_confirming_aab5cf61),
+            style = MovaType.subhead,
             color = Palette.textSecondary,
         )
     }
@@ -1471,21 +1471,21 @@ private fun OuraFailedStep(reason: String?, onTryAgain: () -> Unit, onUseFileImp
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(uiString(R.string.l10n_add_device_wizard_we_could_not_take_over_this_fec1ce93), style = NoopType.headline, color = Palette.textPrimary)
+        Text(uiString(R.string.l10n_add_device_wizard_we_could_not_take_over_this_fec1ce93), style = MovaType.headline, color = Palette.textPrimary)
         // Surface the live adopt-failure reason when the source reported one; otherwise the static help.
         // Mirrors the Swift wizard's `model.ouraNeedsPairing ?? <static fallback>`.
         Text(
             reason ?: "The most common cause is the ring was not fully reset in the Oura app, or the Oura " +
                 "app is still running. Reset the ring again, force-quit Oura, then try once more. If it keeps " +
-                "failing, your ring may be a generation NOOP cannot adopt yet. You can still use file import.",
-            style = NoopType.subhead,
+                "failing, your ring may be a generation MOVA cannot adopt yet. You can still use file import.",
+            style = MovaType.subhead,
             color = Palette.textSecondary,
         )
         // Honest recovery reassurance (Swift parity): a failed adopt never bricks the ring.
         Text(
             uiString(R.string.l10n_add_device_wizard_the_ring_is_not_bricked_to_5efd1b3d) +
                 " up in the Oura app.",
-            style = NoopType.subhead,
+            style = MovaType.subhead,
             color = Palette.textSecondary,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1496,7 +1496,7 @@ private fun OuraFailedStep(reason: String?, onTryAgain: () -> Unit, onUseFileImp
                     .clip(RoundedCornerShape(12.dp))
                     .background(Palette.accent),
             ) {
-                Text(uiString(R.string.l10n_add_device_wizard_try_again_042c862e), style = NoopType.headline, color = Palette.goldDeepText)
+                Text(uiString(R.string.l10n_add_device_wizard_try_again_042c862e), style = MovaType.headline, color = Palette.goldDeepText)
             }
             TextButton(
                 onClick = onUseFileImport,
@@ -1505,7 +1505,7 @@ private fun OuraFailedStep(reason: String?, onTryAgain: () -> Unit, onUseFileImp
                     .clip(RoundedCornerShape(12.dp))
                     .background(Palette.surfaceInset),
             ) {
-                Text(uiString(R.string.l10n_add_device_wizard_use_file_import_0e092cb4), style = NoopType.headline, color = Palette.accent)
+                Text(uiString(R.string.l10n_add_device_wizard_use_file_import_0e092cb4), style = MovaType.headline, color = Palette.accent)
             }
         }
     }
@@ -1527,9 +1527,9 @@ private fun OuraAmberPanel(title: String, body: String) {
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Warning, contentDescription = null, tint = Palette.statusWarning, modifier = Modifier.size(16.dp))
-            Text(title, style = NoopType.subhead, color = Palette.statusWarning)
+            Text(title, style = MovaType.subhead, color = Palette.statusWarning)
         }
-        Text(body, style = NoopType.footnote, color = Palette.statusWarning)
+        Text(body, style = MovaType.footnote, color = Palette.statusWarning)
     }
 }
 
@@ -1539,8 +1539,8 @@ private fun OuraBulletList(lines: List<String>) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         lines.forEach { line ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-                Text("•", style = NoopType.body, color = Palette.accent)
-                Text(line, style = NoopType.subhead, color = Palette.textSecondary)
+                Text("•", style = MovaType.body, color = Palette.accent)
+                Text(line, style = MovaType.subhead, color = Palette.textSecondary)
             }
         }
     }
@@ -1600,7 +1600,7 @@ private fun PickList(
             )
             Spacer(Modifier.weight(1f))
             TextButton(onClick = onRescan) {
-                Text(uiString(R.string.l10n_add_device_wizard_rescan_84661f6a), style = NoopType.subhead, color = Palette.accent)
+                Text(uiString(R.string.l10n_add_device_wizard_rescan_84661f6a), style = MovaType.subhead, color = Palette.accent)
             }
         }
         if (isEmpty) {
@@ -1613,10 +1613,10 @@ private fun PickList(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 CircularProgressIndicator(color = Palette.accent, modifier = Modifier.size(22.dp))
-                Text(uiString(R.string.l10n_add_device_wizard_searching_1a6a5ba8), style = NoopType.body, color = Palette.textPrimary)
+                Text(uiString(R.string.l10n_add_device_wizard_searching_1a6a5ba8), style = MovaType.body, color = Palette.textPrimary)
                 Text(
                     uiString(R.string.l10n_add_device_wizard_make_sure_it_s_awake_and_8c40e59f),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
             }
@@ -1641,8 +1641,8 @@ private fun DiscoveredRow(name: String, subtitle: String, rssi: Int, onTap: () -
     ) {
         SignalBars(rssi)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(name, style = NoopType.body, color = Palette.textPrimary)
-            Text(subtitle, style = NoopType.caption, color = Palette.textTertiary)
+            Text(name, style = MovaType.body, color = Palette.textPrimary)
+            Text(subtitle, style = MovaType.caption, color = Palette.textTertiary)
         }
         Icon(
             Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -1676,8 +1676,8 @@ private fun ConfirmStep(
         ) {
             SignalBars(rssi)
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(advertisedName, style = NoopType.headline, color = Palette.textPrimary)
-                Text(brand, style = NoopType.caption, color = Palette.textTertiary)
+                Text(advertisedName, style = MovaType.headline, color = Palette.textPrimary)
+                Text(brand, style = MovaType.caption, color = Palette.textTertiary)
             }
         }
 
@@ -1686,7 +1686,7 @@ private fun ConfirmStep(
             value = name,
             onValueChange = onName,
             singleLine = true,
-            placeholder = { Text(uiString(R.string.l10n_add_device_wizard_device_name_79d7a157), style = NoopType.body, color = Palette.textTertiary) },
+            placeholder = { Text(uiString(R.string.l10n_add_device_wizard_device_name_79d7a157), style = MovaType.body, color = Palette.textTertiary) },
             colors = wizardFieldColors(),
             modifier = Modifier
                 .fillMaxWidth()
@@ -1703,7 +1703,7 @@ private fun ConfirmStep(
         ) {
             Text(
                 uiString(R.string.l10n_add_device_wizard_add_61cc55aa),
-                style = NoopType.headline,
+                style = MovaType.headline,
                 color = if (name.trim().isNotEmpty()) Palette.goldDeepText else Palette.textTertiary,
             )
         }

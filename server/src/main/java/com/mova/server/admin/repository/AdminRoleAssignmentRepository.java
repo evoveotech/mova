@@ -1,6 +1,6 @@
-package com.noop.server.admin.repository;
+package com.mova.server.admin.repository;
 
-import com.noop.server.admin.entity.AdminRoleAssignment;
+import com.mova.server.admin.entity.AdminRoleAssignment;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import java.util.List;

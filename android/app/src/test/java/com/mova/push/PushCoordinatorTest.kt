@@ -1,4 +1,4 @@
-package com.noop.push
+package com.mova.push
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
@@ -207,7 +207,7 @@ class PushCoordinatorTest {
             zoneId = ZoneId.of("Europe/Berlin"),
         )
 
-        val result = coordinator.pushMutable(PushMutableTable.JOURNAL, "noop-journal")
+        val result = coordinator.pushMutable(PushMutableTable.JOURNAL, "mova-journal")
 
         assertTrue(result is PushResult.Accepted)
         assertEquals(0, transport.batches.single().recordCount)
@@ -215,9 +215,9 @@ class PushCoordinatorTest {
         assertEquals("2026-08-05", transport.batches.single().window?.fromDay)
         assertEquals(
             transport.batches.single().replacementId,
-            progress.windows[key(PushMutableTable.JOURNAL, "noop-journal")]?.batchId,
+            progress.windows[key(PushMutableTable.JOURNAL, "mova-journal")]?.batchId,
         )
-        assertEquals(14, progress.windows[key(PushMutableTable.JOURNAL, "noop-journal")]?.dayHashes?.size)
+        assertEquals(14, progress.windows[key(PushMutableTable.JOURNAL, "mova-journal")]?.dayHashes?.size)
     }
 
     @Test
@@ -461,7 +461,7 @@ class PushCoordinatorTest {
     fun rememberedDeviceSendsEmptyReplacementAfterItsLastMutableRowIsDeleted() = runBlocking {
         val source = FakePushSource(
             mutable = mutableMapOf(
-                key(PushMutableTable.JOURNAL, "noop-journal") to mutableListOf(
+                key(PushMutableTable.JOURNAL, "mova-journal") to mutableListOf(
                     PushMutableRecord(
                         linkedMapOf("day" to "2026-08-18", "question" to "caffeine"),
                         linkedMapOf("answeredYes" to true, "notes" to null, "numericValue" to null),
@@ -472,14 +472,14 @@ class PushCoordinatorTest {
         val progress = MemoryProgress()
         PushCoordinator(source, AckingTransport(), progress, SOURCE_A, pinnedToday, ZoneId.of("UTC"))
             .pushKnownDevices()
-        source.mutable.remove(key(PushMutableTable.JOURNAL, "noop-journal"))
+        source.mutable.remove(key(PushMutableTable.JOURNAL, "mova-journal"))
 
         val afterDelete = AckingTransport()
         PushCoordinator(source, afterDelete, progress, SOURCE_A, pinnedToday, ZoneId.of("UTC"))
             .pushKnownDevices()
 
         val journal = afterDelete.batches.single {
-            it.deviceId == "noop-journal" && it.table == PushMutableTable.JOURNAL
+            it.deviceId == "mova-journal" && it.table == PushMutableTable.JOURNAL
         }
         assertEquals(0, journal.recordCount)
         assertEquals("replace_window", journal.mode)

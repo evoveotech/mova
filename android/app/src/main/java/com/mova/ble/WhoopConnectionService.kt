@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -17,25 +17,25 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import com.noop.NoopApplication
-import com.noop.R
-import com.noop.alarm.SleepWindowWatcher
-import com.noop.alarm.SmartAlarmScheduler
-import com.noop.alarm.SmartAlarmStore
-import com.noop.analytics.BatteryEstimator
-import com.noop.analytics.IllnessWatch
-import com.noop.analytics.RestScorer
-import com.noop.data.DailyMetric
-import com.noop.location.GpsSession
-import com.noop.location.LocationTracker
-import com.noop.notif.BatteryAlertNotifier
-import com.noop.notif.IllnessAlertNotifier
-import com.noop.ui.LiveConsoleReadout
-import com.noop.ui.NoopPrefs
-import com.noop.ui.appLaunchIntent
-import com.noop.widget.StressWidgetProducer
-import com.noop.widget.WidgetSnapshot
-import com.noop.widget.WidgetSnapshotStore
+import com.mova.MovaApplication
+import com.mova.R
+import com.mova.alarm.SleepWindowWatcher
+import com.mova.alarm.SmartAlarmScheduler
+import com.mova.alarm.SmartAlarmStore
+import com.mova.analytics.BatteryEstimator
+import com.mova.analytics.IllnessWatch
+import com.mova.analytics.RestScorer
+import com.mova.data.DailyMetric
+import com.mova.location.GpsSession
+import com.mova.location.LocationTracker
+import com.mova.notif.BatteryAlertNotifier
+import com.mova.notif.IllnessAlertNotifier
+import com.mova.ui.LiveConsoleReadout
+import com.mova.ui.MovaPrefs
+import com.mova.ui.appLaunchIntent
+import com.mova.widget.StressWidgetProducer
+import com.mova.widget.WidgetSnapshot
+import com.mova.widget.WidgetSnapshotStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -54,14 +54,14 @@ import kotlin.math.roundToInt
  * closed.
  *
  * Android tears a process down shortly after its last Activity goes away, which is exactly why
- * people on Reddit saw the strap disconnect the moment they closed NOOP. A started foreground
+ * people on Reddit saw the strap disconnect the moment they closed MOVA. A started foreground
  * service — with an ongoing notification — keeps the process (and therefore the
- * [com.noop.NoopApplication]-owned [WhoopBleClient] and its GATT link) resident, so heart rate
+ * [com.mova.MovaApplication]-owned [WhoopBleClient] and its GATT link) resident, so heart rate
  * keeps streaming and offloads keep landing in the background.
  *
  * It does **not** own or drive the connection: it simply holds the process up and mirrors the
  * client's [LiveState] into the notification. Start/stop is gated by a Settings toggle (see
- * `NoopPrefs.backgroundConnection`) and only ever happens from the foreground (on connect / when
+ * `MovaPrefs.backgroundConnection`) and only ever happens from the foreground (on connect / when
  * the user flips the toggle), so we never trip Android 12+'s background-start restriction.
  *
  * The matching capability on macOS is free: `AppModel` is an app-level `@StateObject` kept alive by
@@ -123,8 +123,8 @@ internal class NotifyDayStateCache(
             }
         }
 
-        val todayRow = com.noop.ui.resolveTodayRow(days, logicalKey, localKey)
-        val anchorRow = com.noop.ui.widgetAnchorRow(days, logicalKey, localKey)
+        val todayRow = com.mova.ui.resolveTodayRow(days, logicalKey, localKey)
+        val anchorRow = com.mova.ui.widgetAnchorRow(days, logicalKey, localKey)
         val state = NotifyDayState(
             todayRecovery = todayRow?.recovery,
             widgetRecovery = anchorRow?.recovery?.roundToInt(),
@@ -167,7 +167,7 @@ class WhoopConnectionService : Service() {
     private val locationTracker by lazy { LocationTracker(this) }
 
     /** Last illness-watch evaluation seen by the collector — clear→raised is the notify edge.
-     *  In-memory on purpose: the persisted once-a-day gate (NoopPrefs) handles dedupe across
+     *  In-memory on purpose: the persisted once-a-day gate (MovaPrefs) handles dedupe across
      *  process restarts and the AppViewModel call site. */
     private var lastIllnessAlert: String? = null
 
@@ -193,7 +193,7 @@ class WhoopConnectionService : Service() {
     private var lastBatteryAlertKey: Pair<Int?, Boolean?>? = null
 
     /** The user's LEARNED habitual midsleep (local seconds-of-day), cached for the battery
-     *  night-guard. null = cold start (< [com.noop.analytics.SleepStageTotals.HABITUAL_MIN_DAYS]
+     *  night-guard. null = cold start (< [com.mova.analytics.SleepStageTotals.HABITUAL_MIN_DAYS]
      *  nights), which is what makes `BatteryEstimator.bedtimeAlert` stay silent instead of testing
      *  against a fabricated bedtime. */
     private var habitualMidsleepCache: Int? = null
@@ -232,11 +232,11 @@ class WhoopConnectionService : Service() {
     /** The smart-alarm HR collector, alive for the life of the service. */
     private var alarmJob: Job? = null
 
-    private val ble get() = (application as NoopApplication).ble
-    private val repo get() = (application as NoopApplication).repository
+    private val ble get() = (application as MovaApplication).ble
+    private val repo get() = (application as MovaApplication).repository
 
     /**
-     * Watches the OS PAIRING flow (#1635). NOOP has never observed ACTION_BOND_STATE_CHANGED, so whether a
+     * Watches the OS PAIRING flow (#1635). MOVA has never observed ACTION_BOND_STATE_CHANGED, so whether a
      * CLIENT_HELLO triggers pairing at all - and whether that pairing fails - has been invisible. A WHOOP
      * 5/MG shows every CLIENT_HELLO unacknowledged and the link torn down locally on a clockwork timer;
      * seeing BOND_NONE -> BOND_BONDING -> BOND_NONE across that window decides it, and seeing no transition
@@ -263,7 +263,7 @@ class WhoopConnectionService : Service() {
     }
 
     /**
-     * Watches the OS Bluetooth radio so turning it off immediately tears down NOOP's orphaned GATT
+     * Watches the OS Bluetooth radio so turning it off immediately tears down MOVA's orphaned GATT
      * link (#314). Without this there is no ACTION_STATE_CHANGED listener at all, so the radio going off
      * never reaches [WhoopBleClient] — the link stays "connected", the UI keeps showing live HR/buzz/sync
      * that isn't real, and the next write crashes on a dead binder (iOS/macOS are immune because
@@ -347,13 +347,13 @@ class WhoopConnectionService : Service() {
                 // today's row; this stops a years-deep import re-merging the whole history on every change.
                 // #1304/#512: the active strap's live day is under its own id ("whoop-<uuid>"); a raw
                 // "my-whoop" read (which the union method collapses to) misses it. Same accessor as :606.
-                repo.recentDaysMergedFlow((application as NoopApplication).activeDeviceId).catch { emit(emptyList()) },
+                repo.recentDaysMergedFlow((application as MovaApplication).activeDeviceId).catch { emit(emptyList()) },
             ) { state, days ->
                 // #911: resolve the day the way the dashboard does, via the LOGICAL local day (rolls at
                 // 04:00, with the #304 pre-04:00 carve-out), NOT a naive LocalDate.now() that rolls at
                 // midnight and starts looking up a brand-new, not-yet-scored calendar day. Two DISTINCT
                 // rows come out, so the two surfaces keep their own honest contracts:
-                val logicalKey = com.noop.ui.logicalDayKeyNow()
+                val logicalKey = com.mova.ui.logicalDayKeyNow()
                 val localKey = java.time.LocalDate.now().toString()
                 //  - todayRow: the naive/unscored today row. The ongoing notification's Recovery line must
                 //    stay on THIS (honest-null until tonight is scored), never on a carried prior-day
@@ -373,7 +373,7 @@ class WhoopConnectionService : Service() {
                         // The preference remains part of the per-tick cache key, so toggling the opt-out
                         // still takes effect on the next live-state emission without re-running the
                         // evaluation while the value is unchanged.
-                        illnessEnabled = NoopPrefs.illnessWatch(this@WhoopConnectionService),
+                        illnessEnabled = MovaPrefs.illnessWatch(this@WhoopConnectionService),
                     ),
                 )
             }.catch { /* belt-and-braces: a frozen notification beats a dead process */ }
@@ -398,7 +398,7 @@ class WhoopConnectionService : Service() {
                 val batteryKey = state.batteryPct?.roundToInt() to state.charging
                 if (batteryKey != lastBatteryAlertKey) {
                     // Battery alerts — low (≤15%) and charge-complete (100%). The once-per-crossing
-                    // dedupe is persisted in NoopPrefs (BatteryAlertPolicy), so no in-memory pct tracking.
+                    // dedupe is persisted in MovaPrefs (BatteryAlertPolicy), so no in-memory pct tracking.
                     BatteryAlertNotifier.onBatteryUpdate(
                         this@WhoopConnectionService,
                         currPct = state.batteryPct?.roundToInt(),
@@ -430,7 +430,7 @@ class WhoopConnectionService : Service() {
                         val nowS = System.currentTimeMillis() / 1000
                         // #1304/#512: read the active strap's own SoC (banked under "whoop-<uuid>" for a
                         // 2nd strap), not the hardcoded canonical id. Same accessor as :606.
-                        val samples = repo.batterySamples((application as NoopApplication).activeDeviceId, nowS - 14L * 86_400, nowS, limit = 2_000)
+                        val samples = repo.batterySamples((application as MovaApplication).activeDeviceId, nowS - 14L * 86_400, nowS, limit = 2_000)
                             .mapNotNull { s -> s.soc?.let { s.ts to it } }
                         val rated = if (state.whoop5Detected) BatteryEstimator.ratedLifeHoursWhoop5
                                     else BatteryEstimator.ratedLifeHoursWhoop4
@@ -503,7 +503,7 @@ class WhoopConnectionService : Service() {
                         // unread; withholding one from a widget that IS placed is the reported bug.
                         val curve = if (widgetPlaced != false) {
                             StressWidgetProducer.todayCurve(
-                                repo, (application as NoopApplication).activeDeviceId,
+                                repo, (application as MovaApplication).activeDeviceId,
                             )
                         } else {
                             null
@@ -543,7 +543,7 @@ class WhoopConnectionService : Service() {
                             batteryPct = LiveConsoleReadout.batteryPercent(
                                 activeIsWhoop = ble.activeDeviceIsWhoop,
                                 whoopPct = state.batteryPct,
-                                ringPct = (application as NoopApplication)
+                                ringPct = (application as MovaApplication)
                                     .sourceCoordinator.ouraBatteryPct.value,
                             ),
                             connected = state.connected,
@@ -579,10 +579,10 @@ class WhoopConnectionService : Service() {
                         // .workouts-tagged strap log ONLY when the WORKOUTS mode is on (one SharedPreferences
                         // bool read here). When off, the sink stays null and the route fold is byte-identical.
                         GpsSession.workoutsLog =
-                            if (com.noop.testcentre.TestCentre.from(applicationContext)
-                                    .active(com.noop.testcentre.TestDomain.WORKOUTS)
+                            if (com.mova.testcentre.TestCentre.from(applicationContext)
+                                    .active(com.mova.testcentre.TestDomain.WORKOUTS)
                             ) {
-                                { line -> ble.externalLog(line, com.noop.testcentre.TestDomain.WORKOUTS) }
+                                { line -> ble.externalLog(line, com.mova.testcentre.TestDomain.WORKOUTS) }
                             } else {
                                 null
                             }
@@ -795,7 +795,7 @@ class WhoopConnectionService : Service() {
         // Thread the ACTIVE strap id so the learner unions active + canonical nights (#814/#1008),
         // exactly as SleepScreen does; the repository resolves the canonical sibling internally.
         habitualMidsleepCache = runCatching {
-            repo.habitualMidsleepSec((application as NoopApplication).activeDeviceId)?.toInt()
+            repo.habitualMidsleepSec((application as MovaApplication).activeDeviceId)?.toInt()
         }.getOrNull()
     }
 
@@ -851,9 +851,9 @@ class WhoopConnectionService : Service() {
          *  drives the collector it sits in. */
         private val STRESS_RESCORE_INTERVAL_MS = StressWidgetProducer.RESCORE_INTERVAL_MS
 
-        private const val CHANNEL_ID = "noop_strap_connection"
+        private const val CHANNEL_ID = "mova_strap_connection"
         private const val NOTIF_ID = 4201
-        const val ACTION_STOP = "com.noop.ble.action.STOP_CONNECTION"
+        const val ACTION_STOP = "com.mova.ble.action.STOP_CONNECTION"
 
         /**
          * Promote the process to the foreground so the strap stays connected. Safe to call when

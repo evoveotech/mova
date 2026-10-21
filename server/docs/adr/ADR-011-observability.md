@@ -24,11 +24,11 @@ Production systems need structured logging, request tracing, and metrics for deb
 
 ### Admin Metrics (`AdminMetrics`)
 Custom Micrometer counters exposed at `/actuator/prometheus`:
-- `noop_admin_login_total{success}` — login attempts
-- `noop_admin_login_duration_seconds` — login latency timer
-- `noop_admin_actions_total{action}` — admin action counter
-- `noop_compliance_report_total{framework}` — report generation counter
-- `noop_alerts_created_total{type,severity}` — anomaly alert counter
+- `mova_admin_login_total{success}` — login attempts
+- `mova_admin_login_duration_seconds` — login latency timer
+- `mova_admin_actions_total{action}` — admin action counter
+- `mova_compliance_report_total{framework}` — report generation counter
+- `mova_alerts_created_total{type,severity}` — anomaly alert counter
 
 ### Actuator Endpoint Security
 - `/actuator/health` — public (health checks)

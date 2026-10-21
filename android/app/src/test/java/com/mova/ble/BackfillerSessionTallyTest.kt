@@ -1,6 +1,6 @@
-package com.noop.ble
+package com.mova.ble
 
-import com.noop.data.InsertCounts
+import com.mova.data.InsertCounts
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Pins the success-side observability the log forensics flagged as the blind spot (#150): NOOP logged
+ * Pins the success-side observability the log forensics flagged as the blind spot (#150): MOVA logged
  * FAILURES (decoded-to-0) but never SUCCESSES, so a strap log couldn't tell a banking strap from a
  * broken one. Covers the pure tally + summary helpers driving the new
  * "Backfill: session persisted N rows (M with motion) across K night(s)" line. Mirrors the Swift
@@ -157,7 +157,7 @@ class BackfillerSessionTallyTest {
         assertTrue(line, line.contains("stopped saving history"))
         // The part the old advice omitted: charging alone has already been retried every connect.
         assertTrue(line, line.contains("re-sends the clock on every connect"))
-        // The test that tells the user whether NOOP is even involved.
+        // The test that tells the user whether MOVA is even involved.
         assertTrue(line, line.contains("official WHOOP app"))
         assertFalse(line.contains("\u2014"))
     }
@@ -171,7 +171,7 @@ class BackfillerSessionTallyTest {
 
     /**
      * The banner is what the user READS; the log line needs a capture export. The standing banner omitted
-     * the age entirely and PROMISED that charging "should" work - advice NOOP has effectively retried on
+     * the age entirely and PROMISED that charging "should" work - advice MOVA has effectively retried on
      * every connect for weeks, since it re-sends SET_CLOCK each time.
      */
     @Test fun staleRecordBannerDatesTheSilenceAndPromisesNothing() {

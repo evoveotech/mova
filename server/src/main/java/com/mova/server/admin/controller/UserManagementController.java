@@ -1,9 +1,9 @@
-package com.noop.server.admin.controller;
+package com.mova.server.admin.controller;
 
-import com.noop.server.admin.dto.*;
-import com.noop.server.admin.service.AuditLogService;
-import com.noop.server.admin.service.UserManagementService;
-import com.noop.server.common.AdminSecurityUtils;
+import com.mova.server.admin.dto.*;
+import com.mova.server.admin.service.AuditLogService;
+import com.mova.server.admin.service.UserManagementService;
+import com.mova.server.common.AdminSecurityUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -119,7 +119,7 @@ public class UserManagementController {
                     .writeValueAsString(export.data());
             byte[] bytes = json.getBytes(java.nio.charset.StandardCharsets.UTF_8);
             return ResponseEntity.ok()
-                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=noop-export-" + userId + ".json")
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=mova-export-" + userId + ".json")
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(bytes);
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {

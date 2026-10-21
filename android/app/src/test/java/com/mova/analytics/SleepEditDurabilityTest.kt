@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.SleepSession
+import com.mova.data.SleepSession
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -34,7 +34,7 @@ class SleepEditDurabilityTest {
         userEdited: Boolean = false,
         startTsAdjusted: Long? = null,
     ) = SleepSession(
-        deviceId = "my-whoop-noop",
+        deviceId = "my-whoop-mova",
         startTs = start,
         endTs = end,
         userEdited = userEdited,

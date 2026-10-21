@@ -1,4 +1,4 @@
-package com.noop.ingest
+package com.mova.ingest
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -70,8 +70,8 @@ class HealthExportPlanTest {
         val plan = HealthExportPlan.heartRate(samples, listOf(HealthExportPlan.Window(0, 5000)),
             frontierSec = -1L, decimateSec = 1, chunkSec = 3600, maxSamplesPerChunk = 1000)
         assertEquals(2, plan.chunks.size)
-        assertEquals("noop-hr-0", plan.chunks[0].clientId)
-        assertEquals("noop-hr-4000", plan.chunks[1].clientId)
+        assertEquals("mova-hr-0", plan.chunks[0].clientId)
+        assertEquals("mova-hr-4000", plan.chunks[1].clientId)
     }
 
     @Test fun heartRate_chunksBySampleCount() {
@@ -97,7 +97,7 @@ class HealthExportPlanTest {
         val sessions = listOf(input(100, 900))
         val out = HealthExportPlan.sleepSessions(sessions, nowSec = 1000L, offsetSec = 0L)
         assertEquals(1, out.size)
-        assertEquals("noop-sleep-100", out[0].clientId)
+        assertEquals("mova-sleep-100", out[0].clientId)
         assertEquals(100L, out[0].startSec)
         assertEquals(900L, out[0].endSec)
         assertTrue(out[0].stages.isEmpty()) // null stagesJSON -> session bounds only
@@ -187,10 +187,10 @@ class HealthExportPlanTest {
         val plans = HealthExportPlan.sleepSessions(listOf(a, b), nowSec = t + 86_400, offsetSec = 0L)
         assertEquals(1, plans.size)
         val p = plans[0]
-        assertEquals("noop-sleep-${t - 3_600}", p.clientId)
+        assertEquals("mova-sleep-${t - 3_600}", p.clientId)
         assertEquals(t - 3_600, p.startSec)
         assertEquals(t + 6 * 3_600, p.endSec)
-        assertEquals(listOf("noop-sleep-${t + 2 * 3_600 + 960}"), p.absorbedClientIds)
+        assertEquals(listOf("mova-sleep-${t + 2 * 3_600 + 960}"), p.absorbedClientIds)
         assertTrue(p.stages.contains(
             HealthExportPlan.StagePlan(t + 2 * 3_600, t + 2 * 3_600 + 960,
                 HealthExportPlan.StageKind.AWAKE)))
@@ -203,8 +203,8 @@ class HealthExportPlanTest {
         val plans = HealthExportPlan.sleepSessions(listOf(night, nap), nowSec = t + 86_400, offsetSec = 0L)
         assertEquals(2, plans.size)
         assertTrue(plans.all { it.absorbedClientIds.isEmpty() })
-        assertEquals("noop-sleep-${t - 3_600}", plans[0].clientId)
-        assertEquals("noop-sleep-${t + 14 * 3_600}", plans[1].clientId)
+        assertEquals("mova-sleep-${t - 3_600}", plans[0].clientId)
+        assertEquals("mova-sleep-${t + 14 * 3_600}", plans[1].clientId)
     }
 
     @Test fun sleep_editedOnsetMovesSpanButClientIdStaysImmutable() {
@@ -212,7 +212,7 @@ class HealthExportPlanTest {
         val edited = HealthExportPlan.SleepInput(
             keyStartTs = t, startTs = t + 600, endTs = t + 7_200, stagesJSON = null)
         val p = HealthExportPlan.sleepSessions(listOf(edited), nowSec = t + 86_400, offsetSec = 0L)[0]
-        assertEquals("noop-sleep-$t", p.clientId)   // immutable detected key
+        assertEquals("mova-sleep-$t", p.clientId)   // immutable detected key
         assertEquals(t + 600, p.startSec)           // edited onset drives the span
     }
 }

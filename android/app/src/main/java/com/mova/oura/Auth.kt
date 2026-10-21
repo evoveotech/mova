@@ -1,4 +1,4 @@
-package com.noop.oura
+package com.mova.oura
 
 import javax.crypto.Cipher
 import javax.crypto.spec.SecretKeySpec

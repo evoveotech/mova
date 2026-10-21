@@ -1,4 +1,4 @@
-package com.noop.ingest
+package com.mova.ingest
 
 import org.junit.After
 import org.junit.Assert.assertEquals

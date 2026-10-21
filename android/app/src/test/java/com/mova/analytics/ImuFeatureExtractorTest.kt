@@ -1,7 +1,7 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.protocol.RawImuSample
-import com.noop.protocol.Whoop5ImuFrame
+import com.mova.protocol.RawImuSample
+import com.mova.protocol.Whoop5ImuFrame
 import kotlin.math.sin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

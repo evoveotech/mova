@@ -1,4 +1,4 @@
-package com.noop.oura
+package com.mova.oura
 
 // HypnogramAssembler: reconstruct the TIME AXIS of the ring's sleep-phase hypnogram. Byte-identical
 // Kotlin twin of Swift's HypnogramAssembler.swift.

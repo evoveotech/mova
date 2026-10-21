@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import kotlin.math.abs
 import kotlin.math.roundToInt

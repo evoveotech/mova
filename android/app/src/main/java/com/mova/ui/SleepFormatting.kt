@@ -1,8 +1,8 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.compose.ui.graphics.Color
-import com.noop.analytics.SleepDebt
-import com.noop.analytics.SleepDebtLedger
+import com.mova.analytics.SleepDebt
+import com.mova.analytics.SleepDebtLedger
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt

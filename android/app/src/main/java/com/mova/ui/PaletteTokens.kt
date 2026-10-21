@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -106,7 +106,7 @@ val DarkTokens = PaletteTokens(
     surfaceInset = Color(0xFF1F2229), hairline = Color(0xFF21304A), hairlineStrong = Color(0xFF2E3C57),
     textPrimary = Color(0xFFF4F6F8), textSecondary = Color(0xFFC8CFD8), textTertiary = Color(0xFF8A94A4),
     glowAmbient = Color(0xFF3A2D0A),
-    // Brand accent → mint, parity with iOS #1068 (NoopVisualStyle.mint/mintGlow). accentMuted is a dark
+    // Brand accent → mint, parity with iOS #1068 (MovaVisualStyle.mint/mintGlow). accentMuted is a dark
     // teal muted surface (green-shifted analog of the old navy 0xFF16233A). Gold stays in the recovery world.
     accent = Color(0xFF69DDB8), accentHover = Color(0xFF54E6BD), accentMuted = Color(0xFF163329), focusRing = Color(0xFF69DDB8),
     recovery000 = Color(0xFFE0463C), recovery030 = Color(0xFFE8743C), recovery055 = Color(0xFFF9DF4A),
@@ -134,7 +134,7 @@ val LightTokens = PaletteTokens(
     surfaceInset = Color(0xFFDFD8C8), hairline = Color(0xFFD8D0BD), hairlineStrong = Color(0xFFC7BCA4),
     textPrimary = Color(0xFF1A2230), textSecondary = Color(0xFF4C5564), textTertiary = Color(0xFF7C8696),
     glowAmbient = Color(0xFFF0E4C0),
-    // Light chrome accent → brand mint, parity with iOS #1068 (NoopVisualStyle.mint/mintGlow, light side).
+    // Light chrome accent → brand mint, parity with iOS #1068 (MovaVisualStyle.mint/mintGlow, light side).
     // accentMuted is a pale mint tint (green-shifted analog of the old pale blue 0xFFE4ECF6); note Android's
     // light theme is a WARM paper theme, so this shade may want an on-device tweak. Gold stays in recovery.
     accent = Color(0xFF149A78), accentHover = Color(0xFF38C99E), accentMuted = Color(0xFFDCEDE6), focusRing = Color(0xFF149A78),
@@ -188,10 +188,10 @@ enum class BackgroundFillMode(val storageValue: String) {
     }
 }
 
-/** Chart-colour preference, persisted in `noop_prefs` and mirrored in snapshot state so a flip
+/** Chart-colour preference, persisted in `mova_prefs` and mirrored in snapshot state so a flip
  *  re-colours every gauge/chart live (the Palette ramp accessors read [ChartStylePrefs.style]). */
 object ChartStylePrefs {
-    private const val FILE = "noop_prefs"
+    private const val FILE = "mova_prefs"
     private const val KEY = "chart.style"
     private fun prefs(ctx: Context): SharedPreferences =
         ctx.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -266,16 +266,16 @@ enum class AppearanceMode(val storageValue: String, val label: String) {
     }
 }
 
-/** Theme preference, persisted in `noop_prefs` and mirrored in snapshot state so the toggle is live.
+/** Theme preference, persisted in `mova_prefs` and mirrored in snapshot state so the toggle is live.
  *  [load] is called once from MainActivity before first composition (no flash); [set] writes + flips. */
 object AppearancePrefs {
-    private const val FILE = "noop_prefs"
+    private const val FILE = "mova_prefs"
     private const val KEY = "theme.appearance"
 
     private fun prefs(ctx: Context): SharedPreferences =
         ctx.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
-    /** Live appearance mode read by NoopTheme; defaults to System until [load] runs. */
+    /** Live appearance mode read by MovaTheme; defaults to System until [load] runs. */
     var mode by mutableStateOf(AppearanceMode.SYSTEM)
         private set
 
@@ -319,11 +319,11 @@ enum class AccentColor(val storageValue: String, val label: String) {
     }
 }
 
-/** Chrome-accent preference, persisted in `noop_prefs` + snapshot state so the picker is live. [load] is
+/** Chrome-accent preference, persisted in `mova_prefs` + snapshot state so the picker is live. [load] is
  *  called once from MainActivity; [setColor]/[setCustomHex] write + flip. Twin of the macOS
  *  `@AppStorage(AccentColor.storageKey/customHexKey)` app-root wiring. */
 object AccentPrefs {
-    private const val FILE = "noop_prefs"
+    private const val FILE = "mova_prefs"
     private const val KEY_COLOR = "accent.color"
     private const val KEY_CUSTOM = "accent.customHex"
 

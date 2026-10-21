@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.foundation.Canvas
@@ -95,13 +95,13 @@ import kotlin.math.sin
 // Every screen composes ONLY these. Fixed dimensions + one spacing scale guarantee
 // the uniform, instrument-grade look from the reference.
 
-// MARK: - Frosted card surface (Titanium & Gold) + NoopCard
+// MARK: - Frosted card surface (Titanium & Gold) + MovaCard
 //
 // The card surface: a deep-navy fill (cardFillTop → cardFillBottom), rounded corners, a
 // very faint DIAGONAL accent-gradient wash and a flat 1px hairline border — NO shadow
 // (Titanium & Gold cards sit flat on the navy field; depth comes from the hairline + fill,
 // not a drop shadow). `Modifier.frostedCardSurface(tint = …)` is the one place the look
-// lives so NoopCard / ad-hoc surfaces all share it. Pass a domain tint (or null for the
+// lives so MovaCard / ad-hoc surfaces all share it. Pass a domain tint (or null for the
 // neutral gold wash).
 
 /**
@@ -111,13 +111,13 @@ import kotlin.math.sin
  * content never reaches this surface subtree. Mirrors StrandDesign's FrostedCardSurface.
  */
 /** App-wide card-surface opacity (0f = fully see-through, 1f = solid), driven by the "Card transparency"
- *  setting. Reactive (a mutableState) so the Settings slider live-previews; initialised from NoopPrefs at
+ *  setting. Reactive (a mutableState) so the Settings slider live-previews; initialised from MovaPrefs at
  *  app start via [init]. Only the card SURFACE (fill + border + wash) fades — the card's CONTENT is drawn
  *  above and stays fully readable over the background. */
 object CardAppearance {
     var opacity by mutableStateOf(1f)
     fun init(context: Context) {
-        opacity = (NoopPrefs.cardOpacityPercent(context) / 100f).coerceIn(0f, 1f)
+        opacity = (MovaPrefs.cardOpacityPercent(context) / 100f).coerceIn(0f, 1f)
     }
 }
 
@@ -174,14 +174,14 @@ fun Modifier.frostedCardSurface(
         }
 }
 
-// MARK: - NoopCard — the one card surface (Titanium & Gold frosted card, 16dp radius)
+// MARK: - MovaCard — the one card surface (Titanium & Gold frosted card, 16dp radius)
 //
 // PUBLIC API is unchanged (modifier, padding, content); an optional [tint] was ADDED
 // (defaulted null) so callers can opt into a per-domain accent wash without breaking
-// existing call sites. Every existing NoopCard re-skins to the navy fill + flat hairline.
+// existing call sites. Every existing MovaCard re-skins to the navy fill + flat hairline.
 
 @Composable
-fun NoopCard(
+fun MovaCard(
     modifier: Modifier = Modifier,
     padding: Dp = Metrics.cardPadding,
     tint: Color? = null,
@@ -201,13 +201,13 @@ fun NoopCard(
 
 // MARK: - DataPendingNote — the shared "what shows now vs what needs an import" banner
 //
-// A NoopCard with a leading AutoGraph glyph, a bold title and a body line. Every data
+// A MovaCard with a leading AutoGraph glyph, a bold title and a body line. Every data
 // screen drops one of these in its empty/partial state so the user always knows what is
 // live now and what an import will backfill. Copy is passed verbatim by the call site.
 
 @Composable
 fun DataPendingNote(title: String, body: String, modifier: Modifier = Modifier) {
-    NoopCard(modifier = modifier, padding = 18.dp) {
+    MovaCard(modifier = modifier, padding = 18.dp) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top,
@@ -219,8 +219,8 @@ fun DataPendingNote(title: String, body: String, modifier: Modifier = Modifier) 
                 modifier = Modifier.size(20.dp),
             )
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(title, style = NoopType.headline, color = Palette.textPrimary)
-                Text(body, style = NoopType.subhead, color = Palette.textSecondary)
+                Text(title, style = MovaType.headline, color = Palette.textPrimary)
+                Text(body, style = MovaType.subhead, color = Palette.textSecondary)
             }
         }
     }
@@ -244,7 +244,7 @@ fun SyncingHistoryNote(chunks: Int, modifier: Modifier = Modifier) {
         if (chunks > 0) {
             Text(
                 uiString(R.string.l10n_components_chunks_chunks_pulled_cec186cf, chunks),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textSecondary,
             )
         }
@@ -257,7 +257,7 @@ fun SyncingHistoryNote(chunks: Int, modifier: Modifier = Modifier) {
 fun Overline(text: String, modifier: Modifier = Modifier, color: Color = Palette.textSecondary) {
     Text(
         text = text.uppercase(),
-        style = NoopType.overline,
+        style = MovaType.overline,
         color = color,
         modifier = modifier,
     )
@@ -282,11 +282,11 @@ fun SectionHeader(
             ) {
                 if (overline != null) Overline(overline, modifier = Modifier.weight(1f))
                 if (trailing != null) {
-                    Text(trailing, style = NoopType.footnote, color = Palette.textSecondary)
+                    Text(trailing, style = MovaType.footnote, color = Palette.textSecondary)
                 }
             }
         }
-        Text(title, style = NoopType.title2, color = Palette.textPrimary)
+        Text(title, style = MovaType.title2, color = Palette.textPrimary)
     }
 }
 
@@ -406,7 +406,7 @@ fun StatePill(
         // A pill is a single line: ellipsize a long title (e.g. a long custom model id) instead of
         // wrapping it, so it can't eat a whole Row and squeeze a sibling control to nothing (#1074).
         Text(
-            title, style = NoopType.overline.copy(letterSpacing = 0.4.sp), color = tone.color,
+            title, style = MovaType.overline.copy(letterSpacing = 0.4.sp), color = tone.color,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
@@ -435,7 +435,7 @@ fun SourceBadge(text: String, tint: Color = Palette.accent, modifier: Modifier =
     ) {
         Text(
             text = text.uppercase(),
-            style = NoopType.overline.copy(fontSize = 10.sp, letterSpacing = 0.5.sp),
+            style = MovaType.overline.copy(fontSize = 10.sp, letterSpacing = 0.5.sp),
             color = tint,
             maxLines = 1,                      // #74: e.g. "ON-DEVICE" stays on one line, never wraps the hero
             overflow = TextOverflow.Ellipsis,
@@ -467,10 +467,10 @@ fun TrendChip(text: String, color: Color = Palette.textTertiary, modifier: Modif
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        if (symbol != null) Text(symbol, style = NoopType.captionNumber.copy(fontSize = 8.sp, fontWeight = FontWeight.Bold), color = color)
+        if (symbol != null) Text(symbol, style = MovaType.captionNumber.copy(fontSize = 8.sp, fontWeight = FontWeight.Bold), color = color)
         // Ellipsize rather than overflow if a caller constrains the chip's width (e.g. the workout
         // tiles' compactDelta path) — keeps the pill inside its share of the row (#332).
-        Text(text, style = NoopType.captionNumber, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, style = MovaType.captionNumber, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -538,7 +538,7 @@ fun StatTile(
 ) {
     // Each tile borrows its accent as a faint card wash, so a metric reads as part of its
     // colour world while staying legible on the deep blue-black. Falls back to the accent.
-    NoopCard(modifier = modifier.height(Metrics.tileHeight), padding = 14.dp, tint = tint ?: accent) {
+    MovaCard(modifier = modifier.height(Metrics.tileHeight), padding = 14.dp, tint = tint ?: accent) {
         Column {
             Overline(label)
             Spacer(Modifier.weight(1f))
@@ -551,7 +551,7 @@ fun StatTile(
                 // The chip keeps its intrinsic size at the end.
                 AutoSizeValue(
                     value,
-                    style = NoopType.number(26f),
+                    style = MovaType.number(26f),
                     color = accent,
                     modifier = Modifier.weight(1f),
                 )
@@ -569,7 +569,7 @@ fun StatTile(
             }
             if (caption != null) {
                 Text(
-                    caption, style = NoopType.footnote, color = Palette.textTertiary,
+                    caption, style = MovaType.footnote, color = Palette.textTertiary,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 2.dp),
                 )
@@ -592,11 +592,11 @@ fun InsightCard(
     statusColor: Color = Palette.accent,
     tint: Color? = null,
 ) {
-    NoopCard(modifier = modifier, padding = 18.dp, tint = tint ?: statusColor) {
+    MovaCard(modifier = modifier, padding = 18.dp, tint = tint ?: statusColor) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Overline(category)
-            Text(status, style = NoopType.title1, color = statusColor)
-            Text(detail, style = NoopType.subhead, color = Palette.textSecondary)
+            Text(status, style = MovaType.title1, color = statusColor)
+            Text(detail, style = MovaType.subhead, color = Palette.textSecondary)
         }
     }
 }
@@ -665,7 +665,7 @@ fun <T> SegmentedPillControl(
             ) {
                 Text(
                     text = label(item),
-                    style = NoopType.captionNumber,
+                    style = MovaType.captionNumber,
                     maxLines = if (adaptsToAvailableWidth) 1 else Int.MAX_VALUE,
                     overflow = if (adaptsToAvailableWidth) TextOverflow.Ellipsis else TextOverflow.Clip,
                     color = when {
@@ -698,7 +698,7 @@ fun <T> SegmentedPillControl(
 // params (defaulted, so every existing call site is untouched) let the RecoveryRing brand
 // glyph diverge: [startDeg]/[spanDeg] override the arc (it uses −90° / ~288° = open ~80%
 // ring, clockwise), [coreDot] paints a SOLID gold core dot at the centre, and [wordmark]
-// stamps a micro ALL-CAPS "NOOP" above the number. Mirrors StrandDesign/BevelGauge.swift.
+// stamps a micro ALL-CAPS "MOVA" above the number. Mirrors StrandDesign/BevelGauge.swift.
 
 @Composable
 fun BevelGauge(
@@ -842,8 +842,8 @@ fun BevelGauge(
 
                     // Brand glyph core: a small solid gold dot at the very centre — but ONLY in the
                     // glyph-only lock-up (logo / nav). When a number is shown the dot sits behind the
-                    // digits and muddies them (community feedback at the v3 launch), so suppress it
-                    // whenever showsLabel — leaving a clean ring + number + micro-NOOP wordmark.
+                    // digits and muddies them (user feedback at the v3 launch), so suppress it
+                    // whenever showsLabel — leaving a clean ring + number + micro-MOVA wordmark.
                     if (coreDot != null && !showsLabel) {
                         drawCircle(color = coreDot, radius = stroke * 0.40f, center = center)
                     }
@@ -854,11 +854,11 @@ fun BevelGauge(
             // Big bold number ≈ diameter * 0.30.
             val numberSp = diameter.value * 0.30f
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                // Micro ALL-CAPS NOOP wordmark above the number (RecoveryRing brand glyph).
+                // Micro ALL-CAPS MOVA wordmark above the number (RecoveryRing brand glyph).
                 if (wordmark != null) {
                     Text(
                         text = wordmark.uppercase(),
-                        style = NoopType.overline.copy(
+                        style = MovaType.overline.copy(
                             fontSize = (numberSp * 0.16f).sp,
                             letterSpacing = (numberSp * 0.055f).sp,  // ≈ .34em wordmark tracking
                             fontWeight = FontWeight.Bold,
@@ -869,14 +869,14 @@ fun BevelGauge(
                 }
                 Text(
                     text = numberText,
-                    style = NoopType.display(numberSp).copy(fontWeight = FontWeight.Bold),
+                    style = MovaType.display(numberSp).copy(fontWeight = FontWeight.Bold),
                     color = Palette.textPrimary,
                 )
                 if (captionText != null) {
                     // Caption scales WITH the gauge (iOS: rounded(diameter*0.085, .medium)).
                     Text(
                         text = captionText,
-                        style = NoopType.footnote.copy(
+                        style = MovaType.footnote.copy(
                             fontSize = (diameter.value * 0.085f).sp,
                             fontWeight = FontWeight.Medium,
                         ),
@@ -890,9 +890,9 @@ fun BevelGauge(
                     val stateSize = minOf(11f, diameter.value * 0.085f)
                     Text(
                         text = stateText,
-                        style = NoopType.overline.copy(
+                        style = MovaType.overline.copy(
                             fontSize = stateSize.sp,
-                            letterSpacing = (NoopType.overlineTracking * stateSize / 11f).sp,
+                            letterSpacing = (MovaType.overlineTracking * stateSize / 11f).sp,
                         ),
                         color = tipColor,
                         modifier = Modifier.padding(top = 2.dp),
@@ -901,7 +901,7 @@ fun BevelGauge(
                 if (supporting != null) {
                     Text(
                         text = supporting,
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textSecondary,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(top = 4.dp),
@@ -919,7 +919,7 @@ fun BevelGauge(
 // so the Rest hero can show "Rest 87" while Charge keeps the bare number — same shape as
 // the macOS RecoveryRing.valueFormat. The state word + tip colour sample the recovery (gold)
 // ramp. Unlike the Bevel 240° gauge it draws the BRAND GLYPH: an open ~80% ring starting at
-// −90° (12 o'clock) clockwise, a solid gold centre core dot and a micro "NOOP" wordmark.
+// −90° (12 o'clock) clockwise, a solid gold centre core dot and a micro "MOVA" wordmark.
 
 // MARK: - GlowRing — crisp WHOOP-style score ring (Compose parity with iOS StrandDesign.GlowRing, #23)
 //
@@ -1049,11 +1049,11 @@ fun RecoveryRing(
         lineWidth = lineWidth,
         showsLabel = showsLabel,
         // Brand-glyph geometry: open ~80% ring (288° of 360°), 12-o'clock start, clockwise,
-        // plus the solid gold core dot + micro NOOP wordmark that mark the recovery hero.
+        // plus the solid gold core dot + micro MOVA wordmark that mark the recovery hero.
         startDeg = -90f,
         spanDeg = 288f,
         coreDot = Palette.gold,
-        wordmark = "NOOP",
+        wordmark = "MOVA",
         modifier = modifier,
     )
 }
@@ -1251,10 +1251,10 @@ fun ScreenScaffold(
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         if (title != null) {
-                            Text(title, style = NoopType.title1, color = Palette.textPrimary)
+                            Text(title, style = MovaType.title1, color = Palette.textPrimary)
                         }
                         if (subtitle != null) {
-                            Text(subtitle, style = NoopType.subhead, color = Palette.textSecondary)
+                            Text(subtitle, style = MovaType.subhead, color = Palette.textSecondary)
                         }
                     }
                     if (trailing != null) trailing()
@@ -1364,10 +1364,10 @@ fun LazyScreenScaffold(
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         if (title != null) {
-                            Text(title, style = NoopType.title1, color = Palette.textPrimary)
+                            Text(title, style = MovaType.title1, color = Palette.textPrimary)
                         }
                         if (subtitle != null) {
-                            Text(subtitle, style = NoopType.subhead, color = Palette.textSecondary)
+                            Text(subtitle, style = MovaType.subhead, color = Palette.textSecondary)
                         }
                     }
                     if (trailing != null) trailing()
@@ -1455,12 +1455,12 @@ fun StepperField(
     ) {
         Text(
             value,
-            style = NoopType.bodyNumber,
+            style = MovaType.bodyNumber,
             color = valueColor,
             modifier = Modifier.widthIn(min = 44.dp),
         )
         if (unit != null) {
-            Text(unit, style = NoopType.caption, color = Palette.textTertiary)
+            Text(unit, style = MovaType.caption, color = Palette.textTertiary)
         }
         StepperButton(symbol = "−", onClick = onMinus, label = uiString(R.string.l10n_components_decrease_accessibility_df5f1511, accessibility))
         StepperButton(symbol = "+", onClick = onPlus, label = uiString(R.string.l10n_components_increase_accessibility_0949c0e9, accessibility))
@@ -1479,7 +1479,7 @@ fun StepperButton(symbol: String, onClick: () -> Unit, label: String) {
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Text(symbol, style = NoopType.body.copy(fontWeight = FontWeight.SemiBold), color = Palette.textPrimary)
+        Text(symbol, style = MovaType.body.copy(fontWeight = FontWeight.SemiBold), color = Palette.textPrimary)
     }
 }
 
@@ -1513,7 +1513,7 @@ fun BackupFailureDialog(message: String, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
-        text = { Text(message, style = NoopType.subhead, color = Palette.textSecondary) },
+        text = { Text(message, style = MovaType.subhead, color = Palette.textSecondary) },
         confirmButton = {
             TextButton(onClick = onDismiss) {
                 Text(uiString(R.string.l10n_components_close_bbfa773e), color = Palette.accent)
@@ -1522,7 +1522,7 @@ fun BackupFailureDialog(message: String, onDismiss: () -> Unit) {
         dismissButton = {
             TextButton(onClick = {
                 val clip = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                clip?.setPrimaryClip(ClipData.newPlainText("NOOP backup error", message))
+                clip?.setPrimaryClip(ClipData.newPlainText("MOVA backup error", message))
                 // Dismiss on copy. Android 13+ shows its own clipboard confirmation, but minSdk here is
                 // 26, and on everything below that a Copy that left the dialog sitting there gave no
                 // sign it had done anything. Dialog buttons conventionally dismiss anyway.

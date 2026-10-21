@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -34,12 +34,12 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-// MARK: - PipBar (the NOOP segmented count-up bar)
+// MARK: - PipBar (the MOVA segmented count-up bar)
 //
 // Compose port of StrandDesign/PipBar.swift. A horizontal row of N equal rounded segments
 // ("pips") separated by small uniform gaps. Segments from the left up to the value's fraction
 // are filled with the tint; the rest stay the track colour (`surfaceInset`). The last filled
-// segment is a touch brighter (the lead edge). NOOP's signature for a 0…max value — a flat,
+// segment is a touch brighter (the lead edge). MOVA's signature for a 0…max value — a flat,
 // crisp, WHOOP-grade alternative to a smooth progress bar.
 //
 // COUNT-UP: on first composition AND on every value change, the fill cascades segment-by-segment
@@ -211,7 +211,7 @@ fun PipBarRow(
         // UPPERCASE label.
         Text(
             text = label.uppercase(),
-            style = NoopType.overline,
+            style = MovaType.overline,
             color = Palette.textSecondary,
         )
 
@@ -219,13 +219,13 @@ fun PipBarRow(
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 text = valueText,
-                style = NoopType.number(30f, weight = FontWeight.Bold),
+                style = MovaType.number(30f, weight = FontWeight.Bold),
                 color = Palette.textPrimary,
             )
             if (unit != null) {
                 Text(
                     text = unit,
-                    style = NoopType.headline,
+                    style = MovaType.headline,
                     color = Palette.textTertiary,
                     modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
                 )

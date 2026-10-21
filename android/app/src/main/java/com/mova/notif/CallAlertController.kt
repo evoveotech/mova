@@ -1,10 +1,10 @@
-package com.noop.notif
+package com.mova.notif
 
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import com.noop.NoopApplication
-import com.noop.ui.NotifPrefs
+import com.mova.MovaApplication
+import com.mova.ui.NotifPrefs
 
 internal enum class CallAlertSource {
     PHONE,
@@ -82,7 +82,7 @@ internal object CallAlertController {
             return
         }
 
-        val ble = (context.applicationContext as? NoopApplication)?.ble ?: return
+        val ble = (context.applicationContext as? MovaApplication)?.ble ?: return
         ble.buzz(NotifPrefs.callLoops(context))
         buzzCount += 1
         lastBuzzAtMs = now
@@ -127,7 +127,7 @@ internal object CallAlertController {
         if (!NotifPrefs.getBool(context, NotifPrefs.MASTER, false)) return false
         if (!NotifPrefs.getBool(context, NotifPrefs.CALLS_MASTER, false)) return false
         if (NotifPrefs.inQuietHours(context)) return false
-        val ble = (context.applicationContext as? NoopApplication)?.ble ?: return false
+        val ble = (context.applicationContext as? MovaApplication)?.ble ?: return false
         if (NotifPrefs.getBool(context, NotifPrefs.WORN, true) && !ble.state.value.worn) return false
         return true
     }

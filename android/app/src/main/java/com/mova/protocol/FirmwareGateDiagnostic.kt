@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 /**
  * Why a WHOOP 5/MG hello carried no firmware version, in enough detail to re-derive the offset.

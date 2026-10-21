@@ -1,14 +1,14 @@
-package com.noop.server.sync.service;
+package com.mova.server.sync.service;
 
-import com.noop.server.admin.service.KpiService;
-import com.noop.server.common.SecurityUtils;
-import com.noop.server.security.crypto.EnvelopeEncryptionService;
-import com.noop.server.sync.dto.*;
-import com.noop.server.sync.metrics.SyncMetrics;
-import com.noop.server.sync.registry.TableRegistry;
-import com.noop.server.sync.registry.TableRegistry.TableDescriptor;
-import com.noop.server.sync.registry.TableValidator;
-import com.noop.server.sync.service.QuotaService.QuotaExceededException;
+import com.mova.server.admin.service.KpiService;
+import com.mova.server.common.SecurityUtils;
+import com.mova.server.security.crypto.EnvelopeEncryptionService;
+import com.mova.server.sync.dto.*;
+import com.mova.server.sync.metrics.SyncMetrics;
+import com.mova.server.sync.registry.TableRegistry;
+import com.mova.server.sync.registry.TableRegistry.TableDescriptor;
+import com.mova.server.sync.registry.TableValidator;
+import com.mova.server.sync.service.QuotaService.QuotaExceededException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;

@@ -1,11 +1,11 @@
 import GRDB
 import XCTest
-@testable import NoopLocalAccessCore
+@testable import MovaLocalAccessCore
 
-final class ReadonlyNoopStoreTests: XCTestCase {
-    func testReadsSeededNoopStoreWithoutOpeningWritableHandle() throws {
+final class ReadonlyMovaStoreTests: XCTestCase {
+    func testReadsSeededMovaStoreWithoutOpeningWritableHandle() throws {
         let url = try TemporaryDatabase.seeded()
-        let store = try ReadonlyNoopStore(path: url.path)
+        let store = try ReadonlyMovaStore(path: url.path)
 
         XCTAssertTrue(try store.isReadOnlyForTest())
         XCTAssertEqual(try store.latestHRSampleTs(deviceId: "my-whoop"), 102)
@@ -21,10 +21,10 @@ final class ReadonlyNoopStoreTests: XCTestCase {
         XCTAssertEqual(stats.rawBytes, 12)
     }
 
-    func testForeignNoopLikeDatabaseIsRejectedWithoutQuarantine() throws {
-        let url = try TemporaryDatabase.foreignNoopLike()
+    func testForeignMovaLikeDatabaseIsRejectedWithoutQuarantine() throws {
+        let url = try TemporaryDatabase.foreignMovaLike()
 
-        XCTAssertThrowsError(try ReadonlyNoopStore(path: url.path)) { error in
+        XCTAssertThrowsError(try ReadonlyMovaStore(path: url.path)) { error in
             guard case .databaseUnavailable(let message) = error as? LocalAccessError else {
                 return XCTFail("Expected LocalAccessError.databaseUnavailable")
             }

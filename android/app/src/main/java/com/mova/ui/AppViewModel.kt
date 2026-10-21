@@ -1,57 +1,57 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.noop.NoopApplication
-import com.noop.alarm.SmartAlarmScheduler
-import com.noop.alarm.SmartAlarmStore
-import com.noop.alarm.WindDownScheduler
-import com.noop.alarm.WindDownStore
-import com.noop.analytics.Baselines
-import com.noop.analytics.IllnessSignalEngine
-import com.noop.analytics.IllnessWatch
-import com.noop.analytics.IntelligenceEngine
-import com.noop.analytics.DayCycleIntelligenceIntegration
-import com.noop.analytics.CircadianEngine
-import com.noop.analytics.V5HealthSignals
-import com.noop.analytics.RegistryDayOwnerSource
-import com.noop.analytics.RestScorer
-import com.noop.analytics.RouteMath
-import com.noop.analytics.SleepMark
-import com.noop.analytics.SleepMarkType
-import com.noop.analytics.Sport
-import com.noop.analytics.Calories
-import com.noop.analytics.StrainScorer
-import com.noop.analytics.UserProfile
-import com.noop.analytics.WorkoutSport
-import com.noop.location.GpsSession
+import com.mova.MovaApplication
+import com.mova.alarm.SmartAlarmScheduler
+import com.mova.alarm.SmartAlarmStore
+import com.mova.alarm.WindDownScheduler
+import com.mova.alarm.WindDownStore
+import com.mova.analytics.Baselines
+import com.mova.analytics.IllnessSignalEngine
+import com.mova.analytics.IllnessWatch
+import com.mova.analytics.IntelligenceEngine
+import com.mova.analytics.DayCycleIntelligenceIntegration
+import com.mova.analytics.CircadianEngine
+import com.mova.analytics.V5HealthSignals
+import com.mova.analytics.RegistryDayOwnerSource
+import com.mova.analytics.RestScorer
+import com.mova.analytics.RouteMath
+import com.mova.analytics.SleepMark
+import com.mova.analytics.SleepMarkType
+import com.mova.analytics.Sport
+import com.mova.analytics.Calories
+import com.mova.analytics.StrainScorer
+import com.mova.analytics.UserProfile
+import com.mova.analytics.WorkoutSport
+import com.mova.location.GpsSession
 import kotlinx.coroutines.Job
-import com.noop.ble.HrBroadcaster
-import com.noop.ble.LiveState
-import com.noop.ble.PuffinExperiment
-import com.noop.ble.WhoopConnectionService
-import com.noop.ble.WhoopModel
+import com.mova.ble.HrBroadcaster
+import com.mova.ble.LiveState
+import com.mova.ble.PuffinExperiment
+import com.mova.ble.WhoopConnectionService
+import com.mova.ble.WhoopModel
 import androidx.health.connect.client.HealthConnectClient
-import com.noop.data.DailyMetric
-import com.noop.data.CycleTrackingStore
-import com.noop.data.HrSample
-import com.noop.data.WhoopRepository
-import com.noop.data.WorkoutRow
-import com.noop.ingest.ActivityFileImporter
-import com.noop.ingest.HealthConnectImporter
-import com.noop.ble.WhoopBleClient
-import com.noop.ingest.HealthConnectWriter
-import com.noop.ingest.LiftingImporter
-import com.noop.notif.IllnessAlertNotifier
-import com.noop.notif.ScheduledReportNotifier
-import com.noop.notif.StrainTargetNotifier
-import com.noop.notif.ScheduledReportPolicy
-import com.noop.notif.scorePctOrNull
-import com.noop.protocol.CommandNumber
-import com.noop.widget.WidgetSnapshot
-import com.noop.widget.WidgetSnapshotStore
+import com.mova.data.DailyMetric
+import com.mova.data.CycleTrackingStore
+import com.mova.data.HrSample
+import com.mova.data.WhoopRepository
+import com.mova.data.WorkoutRow
+import com.mova.ingest.ActivityFileImporter
+import com.mova.ingest.HealthConnectImporter
+import com.mova.ble.WhoopBleClient
+import com.mova.ingest.HealthConnectWriter
+import com.mova.ingest.LiftingImporter
+import com.mova.notif.IllnessAlertNotifier
+import com.mova.notif.ScheduledReportNotifier
+import com.mova.notif.StrainTargetNotifier
+import com.mova.notif.ScheduledReportPolicy
+import com.mova.notif.scorePctOrNull
+import com.mova.protocol.CommandNumber
+import com.mova.widget.WidgetSnapshot
+import com.mova.widget.WidgetSnapshotStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -82,7 +82,7 @@ import kotlin.math.roundToInt
  * `bpm` smoothing, health-alert string) without any networking.
  */
 /** Last Health Connect writeback outcome for the Data Sources UI (#660). [code] is a PII-safe
- *  category (see [NoopPrefs.HC_WB_OK] etc.); "" = never attempted. */
+ *  category (see [MovaPrefs.HC_WB_OK] etc.); "" = never attempted. */
 data class HcWritebackStatus(val code: String, val atMs: Long, val written: Int)
 
 /**
@@ -94,7 +94,7 @@ data class HcWritebackStatus(val code: String, val atMs: Long, val written: Int)
  * pooling by LOCAL hour-of-day, mean bpm per populated hour, and distinct local days as `daysObserved`.
  */
 internal fun circadianBinsFrom(
-    buckets: List<com.noop.data.HrBucket>,
+    buckets: List<com.mova.data.HrBucket>,
     tzOffsetSeconds: Long,
 ): Pair<List<CircadianEngine.ActivityBin>, Int> {
     if (buckets.size < 24) return emptyList<CircadianEngine.ActivityBin>() to 0
@@ -119,23 +119,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Process-wide context for prefs + the background-connection service. */
     private val appContext = app.applicationContext
 
-    /** The process owns the store + BLE client (see [NoopApplication]) so the connection can outlive
+    /** The process owns the store + BLE client (see [MovaApplication]) so the connection can outlive
      *  this Activity-scoped ViewModel and keep streaming under [WhoopConnectionService]. */
-    private val noopApp = app as NoopApplication
+    private val movaApp = app as MovaApplication
 
     // Offline store — process-wide, shared with the background service.
-    private val repository: WhoopRepository = noopApp.repository
+    private val repository: WhoopRepository = movaApp.repository
 
     // BLE client — process-owned; emits LiveState and persists decoded live + historical streams
     // into [repository] (same process-wide DB).
-    val ble = noopApp.ble
+    val ble = movaApp.ble
 
     val repo: WhoopRepository get() = repository
 
     /** The registry's active strap id (the same id the read path resolves to). The getter stays source
      * compatible for existing call sites; reactive screens collect [activeStrapIdFlow]. */
-    val activeStrapId: String get() = noopApp.sourceCoordinator.activeDeviceId.value ?: noopApp.activeDeviceId
-    val activeStrapIdFlow: StateFlow<String?> get() = noopApp.sourceCoordinator.activeDeviceId
+    val activeStrapId: String get() = movaApp.sourceCoordinator.activeDeviceId.value ?: movaApp.activeDeviceId
+    val activeStrapIdFlow: StateFlow<String?> get() = movaApp.sourceCoordinator.activeDeviceId
 
     // MARK: - Devices screen (multi-source Phase 1B)
     //
@@ -146,10 +146,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // so the screen reloads the list after each op via [pairedDevices].
 
     /** The process-wide device registry — the single source of paired devices + the active one. */
-    val deviceRegistry: com.noop.data.DeviceRegistry get() = noopApp.deviceRegistry
+    val deviceRegistry: com.mova.data.DeviceRegistry get() = movaApp.deviceRegistry
 
     /** All paired devices (oldest first), read fresh. The screen re-reads after every mutation. */
-    suspend fun pairedDevices(): List<com.noop.data.PairedDeviceRow> = noopApp.deviceRegistry.all()
+    suspend fun pairedDevices(): List<com.mova.data.PairedDeviceRow> = movaApp.deviceRegistry.all()
 
     /** Resolve a displayed score's storage namespace back to its input provider. Missing provenance on
      *  a legacy computed row returns null rather than guessing from the computed namespace. */
@@ -158,25 +158,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         day: String,
         metricKey: String,
     ): ScoreInputProvider? {
-        val sourceId = if (resolvedSource.endsWith("-noop")) {
+        val sourceId = if (resolvedSource.endsWith("-mova")) {
             repository.scoreInputSource(resolvedSource, day, metricKey) ?: return null
         } else {
             resolvedSource
         }
-        val brand = noopApp.deviceRegistry.all().firstOrNull { it.id == sourceId }?.brand
+        val brand = movaApp.deviceRegistry.all().firstOrNull { it.id == sourceId }?.brand
         return ScoreInputProvider(sourceId, brand)
     }
 
     /** Add (or update) a paired device. */
-    suspend fun addPairedDevice(row: com.noop.data.PairedDeviceRow) = noopApp.deviceRegistry.add(row)
+    suspend fun addPairedDevice(row: com.mova.data.PairedDeviceRow) = movaApp.deviceRegistry.add(row)
 
     /** Make [id] the single active device, then tell the [SourceCoordinator] so it swaps the live source
      *  (a no-op for a single-WHOOP install). Mirrors macOS DevicesView's `registry.setActive`. */
     suspend fun setActiveDevice(id: String) {
-        noopApp.deviceRegistry.setActive(id)
+        movaApp.deviceRegistry.setActive(id)
         // Publish only after BOTH authoritative mutations succeed. A registry/coordinator failure leaves
         // observers on the last fully-applied id instead of advertising a half-switched source.
-        if (noopApp.sourceCoordinator.reconcileActiveDevice(id)) {
+        if (movaApp.sourceCoordinator.reconcileActiveDevice(id)) {
             refreshActiveDeviceName()
         }
     }
@@ -197,18 +197,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val activeIsWhoop: StateFlow<Boolean> = _activeIsWhoop.asStateFlow()
 
     /** The active Oura ring's own charge, for the Live Console (#2075). Mirrors [ouraWearState]. */
-    val ouraBatteryPct: StateFlow<Int?> get() = noopApp.sourceCoordinator.ouraBatteryPct
+    val ouraBatteryPct: StateFlow<Int?> get() = movaApp.sourceCoordinator.ouraBatteryPct
 
     /** WHOOP-style day streak (#569): consecutive local days that carry a Charge score, computed on
-     *  device from the merged daily metrics. A day "qualifies" when its [com.noop.data.DailyMetric] has a
-     *  non-null `recovery`. Pure math lives in [com.noop.analytics.StreakCalculator] (Swift/Kotlin twin). */
-    val streaks: StateFlow<com.noop.analytics.StreakCalculator.Streaks> =
-        repository.daysMergedFlow(noopApp.activeDeviceId)
+     *  device from the merged daily metrics. A day "qualifies" when its [com.mova.data.DailyMetric] has a
+     *  non-null `recovery`. Pure math lives in [com.mova.analytics.StreakCalculator] (Swift/Kotlin twin). */
+    val streaks: StateFlow<com.mova.analytics.StreakCalculator.Streaks> =
+        repository.daysMergedFlow(movaApp.activeDeviceId)
             .map { days ->
                 val nowSec = System.currentTimeMillis() / 1000L
                 val tz = java.util.TimeZone.getDefault().getOffset(nowSec * 1000L) / 1000L
-                val today = com.noop.analytics.AnalyticsEngine.dayString(nowSec, tz)
-                com.noop.analytics.StreakCalculator.streaks(
+                val today = com.mova.analytics.AnalyticsEngine.dayString(nowSec, tz)
+                com.mova.analytics.StreakCalculator.streaks(
                     dayKeys = days.map { it.day },
                     qualified = days.map { it.recovery != null },
                     today = today,
@@ -217,25 +217,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             .stateIn(
                 viewModelScope,
                 kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000L),
-                com.noop.analytics.StreakCalculator.Streaks(0, 0),
+                com.mova.analytics.StreakCalculator.Streaks(0, 0),
             )
 
-    /** #1410: record an `APP_VERSION_CHANGED` event on the first launch after an update. `"noop-app"` is a
+    /** #1410: record an `APP_VERSION_CHANGED` event on the first launch after an update. `"mova-app"` is a
      *  synthetic, non-strap deviceId sentinel (strap ids are BLE UUIDs, so it can't collide). */
     private suspend fun recordAppVersionChange() {
-        val prefs = appContext.getSharedPreferences("noop_provenance", android.content.Context.MODE_PRIVATE)
-        val current = com.noop.BuildConfig.VERSION_NAME
+        val prefs = appContext.getSharedPreferences("mova_provenance", android.content.Context.MODE_PRIVATE)
+        val current = com.mova.BuildConfig.VERSION_NAME
         val last = prefs.getString("lastSeenVersion", null)
-        if (com.noop.data.AppVersionEvent.shouldRecord(last, current)) {
+        if (com.mova.data.AppVersionEvent.shouldRecord(last, current)) {
             // A real transition: advance the pointer only once the event is durably recorded, so a failed
             // insert (or a not-yet-ready store) retries next launch instead of silently dropping the change.
             val recorded = runCatching {
                 repository.recordEvent(
-                    deviceId = "noop-app",
+                    deviceId = "mova-app",
                     ts = System.currentTimeMillis() / 1000,
-                    kind = com.noop.data.AppVersionEvent.KIND,
-                    payloadJSON = com.noop.data.AppVersionEvent.payloadJson(
-                        from = last!!, to = current, schemaVersion = com.noop.data.WhoopDatabase.SCHEMA_VERSION,
+                    kind = com.mova.data.AppVersionEvent.KIND,
+                    payloadJSON = com.mova.data.AppVersionEvent.payloadJson(
+                        from = last!!, to = current, schemaVersion = com.mova.data.WhoopDatabase.SCHEMA_VERSION,
                     ),
                 )
             }.isSuccess
@@ -249,8 +249,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Re-read the active device row and republish its display name. Called at launch + after a setActive. */
     fun refreshActiveDeviceName() {
         viewModelScope.launch {
-            val all = runCatching { noopApp.deviceRegistry.all() }.getOrDefault(emptyList())
-            val active = all.firstOrNull { it.status == com.noop.data.DeviceStatus.active.name }
+            val all = runCatching { movaApp.deviceRegistry.all() }.getOrDefault(emptyList())
+            val active = all.firstOrNull { it.status == com.mova.data.DeviceStatus.active.name }
             _activeDeviceName.value = active?.let { displayName(it) }
             // Same read, same row: the name and the "is it a WHOOP" verdict cannot disagree (#2075).
             _activeIsWhoop.value = LiveConsoleReadout.activeIsWhoop(all, active?.id)
@@ -259,32 +259,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Archive (remove) a device — keeps its row + samples (invariant I4). H3 (#520): when the removed
      *  device is a WHOOP, also RELEASE the BLE link so the band can enter pairing mode — archiving the
-     *  registry row alone left NOOP re-grabbing it (the 3s reconnect timer + the persisted pin still
+     *  registry row alone left MOVA re-grabbing it (the 3s reconnect timer + the persisted pin still
      *  pointed at it), so it stayed connected and couldn't show its blue pairing LEDs. iOS already does
      *  this in forgetDevice; this brings Android to parity. A non-WHOOP source (FTMS/HR strap) is owned by
      *  the SourceCoordinator, not the WHOOP client, so it isn't touched here. */
     suspend fun archivePairedDevice(id: String) {
-        val devices = runCatching { noopApp.deviceRegistry.all() }.getOrDefault(emptyList())
-        noopApp.deviceRegistry.archive(id)
-        if (com.noop.ble.SourceCoordinator.isWhoop(id, devices)) ble.releaseStrap()
+        val devices = runCatching { movaApp.deviceRegistry.all() }.getOrDefault(emptyList())
+        movaApp.deviceRegistry.archive(id)
+        if (com.mova.ble.SourceCoordinator.isWhoop(id, devices)) ble.releaseStrap()
     }
 
     /** Rename a device (blank clears the nickname → falls back to brand+model). */
     suspend fun renamePairedDevice(id: String, nickname: String?) =
-        noopApp.deviceRegistry.rename(id, nickname)
+        movaApp.deviceRegistry.rename(id, nickname)
 
     /** Permanently delete all of a device's recorded data (its registry row is kept). */
     suspend fun deletePairedDeviceData(id: String) {
-        if (com.noop.testcentre.ImuSessionFileStore(getApplication()).deleteDevice(id))
-            noopApp.deviceRegistry.deleteDeviceData(id)
+        if (com.mova.testcentre.ImuSessionFileStore(getApplication()).deleteDevice(id))
+            movaApp.deviceRegistry.deleteDeviceData(id)
     }
 
     /** Permanently forget a device: wipe all its recorded data AND remove its registry entry, so a
      *  duplicate/stale strap disappears from the list entirely (an archived row could otherwise only be
      *  re-activated or data-wiped, never purged — #1193). Twin of Swift `DeviceRegistry.forget`. */
     suspend fun forgetPairedDevice(id: String) {
-        if (com.noop.testcentre.ImuSessionFileStore(getApplication()).deleteDevice(id))
-            noopApp.deviceRegistry.forget(id)
+        if (com.mova.testcentre.ImuSessionFileStore(getApplication()).deleteDevice(id))
+            movaApp.deviceRegistry.forget(id)
     }
 
     /**
@@ -293,8 +293,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * Both closures are no-ops; the wizard only reads its `discovered` / `scanning` StateFlows. Mirrors
      * the macOS AddDeviceSheet's throwaway StandardHRSource(persist: { _ in }).
      */
-    fun makeStrapScanner(): com.noop.ble.StandardHrSource =
-        com.noop.ble.StandardHrSource(
+    fun makeStrapScanner(): com.mova.ble.StandardHrSource =
+        com.mova.ble.StandardHrSource(
             context = appContext,
             deviceId = "scan-preview",
             liveSink = { _, _ -> },
@@ -307,13 +307,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         )
 
     /**
-     * A DISCOVERY-ONLY [com.noop.ble.FtmsSource] for the Add-gym-equipment wizard. Runs its OWN scan and
+     * A DISCOVERY-ONLY [com.mova.ble.FtmsSource] for the Add-gym-equipment wizard. Runs its OWN scan and
      * never connects here — the [SourceCoordinator] owns connection once an FTMS machine becomes active.
      * The sinks are no-ops; the wizard only reads its `discovered` / `scanning` StateFlows. Mirrors the
      * macOS AddDeviceWizard's throwaway FTMSSource(feedsLive: false).
      */
-    fun makeFtmsScanner(): com.noop.ble.FtmsSource =
-        com.noop.ble.FtmsSource(
+    fun makeFtmsScanner(): com.mova.ble.FtmsSource =
+        com.mova.ble.FtmsSource(
             context = appContext,
             liveSink = { },
             // Wizard scan diagnostics → the SAME exported strap log the active path uses (issue #421).
@@ -322,13 +322,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         )
 
     /**
-     * A DISCOVERY-ONLY EXPERIMENTAL [com.noop.ble.HuamiHrSource] for the Add-Amazfit/Mi-Band wizard. Runs
+     * A DISCOVERY-ONLY EXPERIMENTAL [com.mova.ble.HuamiHrSource] for the Add-Amazfit/Mi-Band wizard. Runs
      * its OWN scan and never connects/persists here — the [SourceCoordinator] owns connection once a Huami
      * device becomes active. The sinks are no-ops; the wizard only reads its `discovered` / `scanning`
      * StateFlows. Mirrors the macOS AddDeviceWizard's throwaway HuamiHRSource(feedsLive: false).
      */
-    fun makeHuamiScanner(): com.noop.ble.HuamiHrSource =
-        com.noop.ble.HuamiHrSource(
+    fun makeHuamiScanner(): com.mova.ble.HuamiHrSource =
+        com.mova.ble.HuamiHrSource(
             context = appContext,
             deviceId = "scan-preview",
             liveSink = { },
@@ -338,22 +338,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         )
 
     /**
-     * A DISCOVERY-ONLY EXPERIMENTAL [com.noop.ble.OuraLiveSource] for the Add-Oura wizard. Runs its OWN
+     * A DISCOVERY-ONLY EXPERIMENTAL [com.mova.ble.OuraLiveSource] for the Add-Oura wizard. Runs its OWN
      * scan (it owns its OWN scanner + GATT, never the WHOOP client) and never persists or feeds live state
      * here - the [SourceCoordinator] owns connection once the ring becomes active. The live sink / persist
      * are no-ops and the auth key is null (discovery has no need to authenticate), so the scanner only ever
      * surfaces nearby rings via its `discovered` / `scanning` StateFlows. Mirrors the macOS
      * AddDeviceWizard's discovery-only OuraLiveSource (deviceId "scan-preview", no-op persist).
      *
-     * A concrete [com.noop.oura.OuraRingGen] is required by the constructor; gen3 (the verified-corpus
+     * A concrete [com.mova.oura.OuraRingGen] is required by the constructor; gen3 (the verified-corpus
      * default) is fine for discovery since the wizard's pick step confirms the real generation from the
      * model the user selects. The MTU clamp / command set never run during a scan-only session.
      */
-    fun makeOuraScanner(): com.noop.ble.OuraLiveSource =
-        com.noop.ble.OuraLiveSource(
+    fun makeOuraScanner(): com.mova.ble.OuraLiveSource =
+        com.mova.ble.OuraLiveSource(
             context = appContext,
             deviceId = "scan-preview",
-            ringGen = com.noop.oura.OuraRingGen.GEN3,
+            ringGen = com.mova.oura.OuraRingGen.GEN3,
             liveSink = { _, _ -> },
             authKey = { null },
             persist = { _, _ -> },
@@ -368,24 +368,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** WHOOP straps surfaced by the wizard's present-scan ([presentWhoopScan]), WITHOUT auto-connecting.
      *  The wizard observes this directly so its pick list updates as straps appear. */
-    val discoveredWhoops: StateFlow<List<com.noop.ble.WhoopBleClient.DiscoveredWhoop>> = ble.discoveredWhoops
+    val discoveredWhoops: StateFlow<List<com.mova.ble.WhoopBleClient.DiscoveredWhoop>> = ble.discoveredWhoops
 
-    /** The active Oura ring's live adopt outcome, mirrored from the [com.noop.ble.SourceCoordinator]. The
+    /** The active Oura ring's live adopt outcome, mirrored from the [com.mova.ble.SourceCoordinator]. The
      *  Add-Oura wizard observes this to leave its Adopting step: streaming -> success/close, failed -> the
      *  honest Failed step. Idle whenever no Oura source is live. Mirrors Swift `AppModel.ouraAdoptPhase`. */
-    val ouraAdoptPhase: StateFlow<com.noop.ble.OuraLiveSource.AdoptPhase> =
-        noopApp.sourceCoordinator.ouraAdoptPhase
+    val ouraAdoptPhase: StateFlow<com.mova.ble.OuraLiveSource.AdoptPhase> =
+        movaApp.sourceCoordinator.ouraAdoptPhase
 
     /** The active Oura ring's honest needs-pairing message (null when none), mirrored from the
-     *  [com.noop.ble.SourceCoordinator]. The wizard treats a non-null value during Adopting as an honest
+     *  [com.mova.ble.SourceCoordinator]. The wizard treats a non-null value during Adopting as an honest
      *  failure too. Mirrors Swift `AppModel.ouraNeedsPairing`. */
-    val ouraNeedsPairing: StateFlow<String?> = noopApp.sourceCoordinator.ouraNeedsPairing
+    val ouraNeedsPairing: StateFlow<String?> = movaApp.sourceCoordinator.ouraNeedsPairing
 
     /** The active Oura ring's live wear/charge state (worn / charging / off), or null when no Oura source
      *  is live. The Live screen prefers this for its On-wrist / Off-wrist read (#628). Mirrors iOS
      *  `LiveState.ouraWearState`. */
-    val ouraWearState: StateFlow<com.noop.oura.OuraWearState?> =
-        noopApp.sourceCoordinator.ouraWearState
+    val ouraWearState: StateFlow<com.mova.oura.OuraWearState?> =
+        movaApp.sourceCoordinator.ouraWearState
 
     /** #656: a journal day-offset (daysBack; -1 = Tomorrow) the Today journal widget asks the journal
      *  (Insights) to open at, so tapping a SPECIFIC day's bar lands on THAT day instead of always today.
@@ -421,43 +421,43 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * it (which also tells the [SourceCoordinator] the active device changed, so it pins the WHOOP /
      * starts the strap source). Mirrors the macOS AppModel.registerDevice.
      */
-    suspend fun registerDevice(device: com.noop.data.PairedDeviceRow, makeActive: Boolean) {
+    suspend fun registerDevice(device: com.mova.data.PairedDeviceRow, makeActive: Boolean) {
         addPairedDevice(device)
         if (makeActive) setActiveDevice(device.id)
     }
 
     /**
      * Store the 16-byte Oura application install key for a ring (keyed by its registry device id) in the
-     * encrypted, Keystore-backed [com.noop.ble.OuraInstallKeyStore]. The Add-Oura wizard's Advanced path
-     * calls this with the user-supplied key so the live [com.noop.ble.OuraLiveSource]'s authKey closure can
+     * encrypted, Keystore-backed [com.mova.ble.OuraInstallKeyStore]. The Add-Oura wizard's Advanced path
+     * calls this with the user-supplied key so the live [com.mova.ble.OuraLiveSource]'s authKey closure can
      * read it on the next connect. The key is unsigned bytes 0..255; a wrong-length key is rejected by the
      * store. Mirrors the macOS OuraKeyStore.save. The key is never logged.
      */
     fun saveOuraInstallKey(deviceId: String, key: IntArray): Boolean =
-        com.noop.ble.OuraInstallKeyStore.save(appContext, deviceId, key)
+        com.mova.ble.OuraInstallKeyStore.save(appContext, deviceId, key)
 
     /**
      * Arm (or clear) the one-shot adopt-intent for an Oura ring (keyed by its registry device id). The
      * Add-Oura wizard's DESTRUCTIVE factory-reset-and-adopt path calls this with true AFTER its
      * irreversible-consent gate and second destructive confirm, BEFORE registering the ring active, so the
-     * [com.noop.ble.SourceCoordinator] consumes it when it builds the live source and permits the dangerous
+     * [com.mova.ble.SourceCoordinator] consumes it when it builds the live source and permits the dangerous
      * post-factory-reset key install for that one session (OURA_PROTOCOL.md s3.2). The Advanced-key path
      * NEVER calls this (it authenticates with the user's own key and must not reset the ring). One-shot:
      * the source consumes it on the next connect.
      */
     fun armOuraAdopt(deviceId: String) =
-        com.noop.ble.OuraInstallKeyStore.setPendingAdopt(appContext, deviceId, true)
+        com.mova.ble.OuraInstallKeyStore.setPendingAdopt(appContext, deviceId, true)
 
     // Body profile (age/sex/weight/height + HR-max override) — the same SharedPreferences
     // store the Settings screen edits. Feeds the on-device scorer's HRmax/zones/calories.
     private val profileStore = ProfileStore.from(app.applicationContext)
 
     /** The active strap source id (raw streams + imported history live under this). Resolved once at
-     *  startup from the device registry (see [NoopApplication.activeDeviceId]); falls back to the
+     *  startup from the device registry (see [MovaApplication.activeDeviceId]); falls back to the
      *  legacy "my-whoop", so behaviour is unchanged today. Public (not private) so the Today screen's
      *  workout union can follow a re-paired strap's fresh "whoop-<id>" instead of stranding its
      *  recordings under a read pinned to the literal "my-whoop" (#814 twin of the Workouts screen). */
-    val deviceId = noopApp.activeDeviceId
+    val deviceId = movaApp.activeDeviceId
 
     /** Last (bins, daysObserved) computed on the collector pass. Reused by the cycle-tracking
      *  re-evaluates below so they need no store read of their own — without this, flipping the
@@ -537,14 +537,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * `SCAN_FALLBACK_DELAY_MS`, eight seconds, before rotating, with the strap sitting right there.
      */
     private val _selectedModel = MutableStateFlow(
-        resolveSelectedModel(noopApp.persistedWhoopModelOrNull(), NoopPrefs.lastDevice(appContext)?.second),
+        resolveSelectedModel(movaApp.persistedWhoopModelOrNull(), MovaPrefs.lastDevice(appContext)?.second),
     )
     val selectedModel: StateFlow<WhoopModel> = _selectedModel.asStateFlow()
     fun setSelectedModel(model: WhoopModel) {
         if (model == _selectedModel.value) return
         _selectedModel.value = model
         // Switching straps: forget the saved one so launch auto-reconnect (#67) doesn't target the old strap.
-        NoopPrefs.clearLastDevice(appContext)
+        MovaPrefs.clearLastDevice(appContext)
         // Drop the previous strap's sticky bond/connection so the next scan targets the new family's
         // service and bonds it fresh (lets a user move between a WHOOP 4 and a 5/MG).
         ble.prepareForModelSwitch()
@@ -569,22 +569,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // a declaration after init would still be null there (JVM initializes fields in declaration
     // order) and crash the constructor. Opt-OUT, default ON (Android has always run the watch);
     // port of macOS behavior.illnessWatch, which is opt-in.
-    private val _illnessWatchEnabled = MutableStateFlow(NoopPrefs.illnessWatch(appContext))
+    private val _illnessWatchEnabled = MutableStateFlow(MovaPrefs.illnessWatch(appContext))
     /** Whether the illness early-warning runs (banner + notification). */
     val illnessWatchEnabled: StateFlow<Boolean> = _illnessWatchEnabled.asStateFlow()
 
     // Cycle awareness (v5 skin-temp suite) — OPT-IN, default OFF (manual-first). Declared BEFORE init for
     // the same reason as _illnessWatchEnabled: the recentDays collector reads it on its synchronous first
     // (cached) emission. Gates whether CyclePhaseEngine actually classifies in the v5 analytics pass.
-    private val _cycleAwarenessHidden = MutableStateFlow(NoopPrefs.cycleAwarenessHidden(appContext))
+    private val _cycleAwarenessHidden = MutableStateFlow(MovaPrefs.cycleAwarenessHidden(appContext))
     /** #hide-cycle: the user's "not for me" opt-out (never age-based). Twin of iOS AppModel.cycleAwarenessHidden. */
     val cycleAwarenessHidden: StateFlow<Boolean> = _cycleAwarenessHidden.asStateFlow()
 
-    private val _cycleTrackingEnabled = MutableStateFlow(NoopPrefs.cycleTracking(appContext))
+    private val _cycleTrackingEnabled = MutableStateFlow(MovaPrefs.cycleTracking(appContext))
     /** Whether cycle-phase awareness is enabled (reads a coarse phase from nightly skin temperature). */
     val cycleTrackingEnabled: StateFlow<Boolean> = _cycleTrackingEnabled.asStateFlow()
 
-    /** User-entered period-start days under the isolated local `noop-cycle` source, oldest first. */
+    /** User-entered period-start days under the isolated local `mova-cycle` source, oldest first. */
     private val _periodStarts = MutableStateFlow<List<String>>(emptyList())
     val periodStarts: StateFlow<List<String>> = _periodStarts.asStateFlow()
 
@@ -597,13 +597,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // Battery alerts (low ≤15% + charge-complete 100%). Opt-OUT, default ON; the actual firing
     // happens in BatteryAlertNotifier off the live-state stream — this flag just gates it (#368).
-    private val _batteryAlertsEnabled = MutableStateFlow(NoopPrefs.batteryAlerts(appContext))
+    private val _batteryAlertsEnabled = MutableStateFlow(MovaPrefs.batteryAlerts(appContext))
     /** Whether strap low/full battery notifications fire. */
     val batteryAlertsEnabled: StateFlow<Boolean> = _batteryAlertsEnabled.asStateFlow()
 
     // Predictive ~24h-runtime warning: a sub-gate under batteryAlerts (default ON), so the naggier
     // once-per-discharge-cycle alert can be silenced without losing the 15% safety net.
-    private val _predictiveBatteryAlertsEnabled = MutableStateFlow(NoopPrefs.predictiveBatteryAlerts(appContext))
+    private val _predictiveBatteryAlertsEnabled = MutableStateFlow(MovaPrefs.predictiveBatteryAlerts(appContext))
     /** Whether the predictive ~24h-runtime warning fires (in addition to batteryAlertsEnabled). */
     val predictiveBatteryAlertsEnabled: StateFlow<Boolean> = _predictiveBatteryAlertsEnabled.asStateFlow()
 
@@ -612,18 +612,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // its first (cached) emission. A declaration after init is null there and NPEs the constructor on a
     // cold start where the strap is already bonded — the #84 "crashes once, fine on the retry" race on
     // fast devices (S24+). Port of macOS BehaviorStore (Swift two-phase init makes this safe for free).
-    private val _smartAlarmEnabled = MutableStateFlow(NoopPrefs.smartAlarmEnabled(appContext))
+    private val _smartAlarmEnabled = MutableStateFlow(MovaPrefs.smartAlarmEnabled(appContext))
     val smartAlarmEnabled: StateFlow<Boolean> = _smartAlarmEnabled.asStateFlow()
-    private val _smartAlarmMinutes = MutableStateFlow(NoopPrefs.smartAlarmMinutes(appContext))
+    private val _smartAlarmMinutes = MutableStateFlow(MovaPrefs.smartAlarmMinutes(appContext))
     val smartAlarmMinutes: StateFlow<Int> = _smartAlarmMinutes.asStateFlow()
     // Enabled weekdays for the strap alarm (Calendar.DAY_OF_WEEK 1=Sun…7=Sat). Empty = every day.
     // Declared alongside the other _smartAlarm* fields (above init) for the same #84 reason. Mirrors
     // macOS BehaviorStore.smartAlarmWeekdays (#539).
-    private val _smartAlarmWeekdays = MutableStateFlow(NoopPrefs.smartAlarmWeekdays(appContext))
+    private val _smartAlarmWeekdays = MutableStateFlow(MovaPrefs.smartAlarmWeekdays(appContext))
     val smartAlarmWeekdays: StateFlow<Set<Int>> = _smartAlarmWeekdays.asStateFlow()
     // Per-weekday wake-time OVERRIDES (#554 reimpl): DAY_OF_WEEK → minute-of-day; a day with no entry uses
     // the default time. Declared above init for the same #84 reason. Empty = no overrides (pre-#554).
-    private val _smartAlarmDayOverrides = MutableStateFlow(NoopPrefs.smartAlarmDayOverrides(appContext))
+    private val _smartAlarmDayOverrides = MutableStateFlow(MovaPrefs.smartAlarmDayOverrides(appContext))
     val smartAlarmDayOverrides: StateFlow<Map<Int, Int>> = _smartAlarmDayOverrides.asStateFlow()
 
     // HR-zone haptic coaching (persisted; zone-based, mirrors macOS AppModel.coachZone). Buzzes when you
@@ -631,23 +631,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // Declared ABOVE the init block (like _smartAlarmEnabled) because the init HR collector calls
     // coachZone() on its synchronous first (cached) emission; a declaration after init is null there and
     // would NPE the constructor on a fast device where the strap is already bonded (the #84 class).
-    // Reimplemented from @cbarrado's PR #350.
-    private val _zoneCoaching = MutableStateFlow(NoopPrefs.zoneCoaching(appContext))
+    // Reimplemented from the PR #350.
+    private val _zoneCoaching = MutableStateFlow(MovaPrefs.zoneCoaching(appContext))
     val zoneCoaching: StateFlow<Boolean> = _zoneCoaching.asStateFlow()
-    private val _zoneCoachRecovery = MutableStateFlow(NoopPrefs.zoneCoachRecovery(appContext))
+    private val _zoneCoachRecovery = MutableStateFlow(MovaPrefs.zoneCoachRecovery(appContext))
     /** Whether to also buzz on recovering to Zone 1 (the macOS default; some users want only the top-zone buzz). */
     val zoneCoachRecovery: StateFlow<Boolean> = _zoneCoachRecovery.asStateFlow()
     /** Last HR zone the coach saw (1..5, 0 = below Zone 1); -1 until the first sample. Mirrors macOS lastCoachZone. */
     private var lastZone = -1
     /** Memoizes the HR-zone set so [coachZone] doesn't rebuild it on every live-HR sample (only on maxHR change). */
-    private val zoneSetCache = com.noop.analytics.HrZoneSetCache()
+    private val zoneSetCache = com.mova.analytics.HrZoneSetCache()
 
-    // Double-tap action (parity since 4.2.8) — persisted in SharedPreferences (NoopPrefs). Default NONE,
+    // Double-tap action (parity since 4.2.8) — persisted in SharedPreferences (MovaPrefs). Default NONE,
     // manual-first. The Automations screen edits this; the live double-tap dispatch (init collector below)
     // reads it. Port of macOS BehaviorStore.doubleTapAction + AppModel.runMacAction (the Apple-applicable
     // subset only — no lockScreen / runShortcut on Android).
     private val _doubleTapAction =
-        MutableStateFlow(DoubleTapAction.fromRaw(NoopPrefs.of(appContext).getString(DOUBLE_TAP_ACTION_KEY, null)))
+        MutableStateFlow(DoubleTapAction.fromRaw(MovaPrefs.of(appContext).getString(DOUBLE_TAP_ACTION_KEY, null)))
     /** What a strap double-tap triggers. */
     val doubleTapAction: StateFlow<DoubleTapAction> = _doubleTapAction.asStateFlow()
 
@@ -685,7 +685,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // "Buzz WHOOP 4" companion (#536): arm the strap's firmware alarm at the phone alarm's EARLIEST wake
     // time, so the strap buzzes first and the OS alarm fires at the hard deadline as backup. Declared here
     // with the phone-alarm flows (BEFORE init) so the init bond collector can read it. Default OFF.
-    private val _buzzWhoop4Enabled = MutableStateFlow(NoopPrefs.buzzWhoop4WithAlarm(appContext))
+    private val _buzzWhoop4Enabled = MutableStateFlow(MovaPrefs.buzzWhoop4WithAlarm(appContext))
     /** Whether the strap should also buzz at the phone smart alarm's earliest wake time (#536). */
     val buzzWhoop4Enabled: StateFlow<Boolean> = _buzzWhoop4Enabled.asStateFlow()
 
@@ -738,7 +738,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * Recent daily metrics (newest last), backing the Today grid + illness watch.
-     * MERGED: imported "my-whoop" rows win per day; on-device computed "my-whoop-noop"
+     * MERGED: imported "my-whoop" rows win per day; on-device computed "my-whoop-mova"
      * rows (from [IntelligenceEngine]) gap-fill, so recovery/strain/sleep populate from
      * the strap with no WHOOP import.
      */
@@ -785,7 +785,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * Mirrors the iOS HealthView loading `spo2_candidate` from the repository.
      */
     val spo2CandidateByDay: StateFlow<Map<String, Double>> =
-        combine(recentDays, NoopPrefs.spo2CandidateDisplayFlow(appContext)) { days, toggleOn ->
+        combine(recentDays, MovaPrefs.spo2CandidateDisplayFlow(appContext)) { days, toggleOn ->
             if (!toggleOn || days.isEmpty()) emptyMap()
             else {
                 val from = days.first().day
@@ -812,7 +812,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * #386 self-heal: a "kick" the app-resume hook sends to wake the 15-min analyze loop early, so an
-     * OEM-killed overnight re-score tick catches up the moment the user opens NOOP instead of showing a
+     * OEM-killed overnight re-score tick catches up the moment the user opens MOVA instead of showing a
      * stale Today card until the next sync/tick. The loop re-runs its EXISTING fingerprint-gated
      * analyzeRecent — a cheap no-op when the HR stream is unchanged, a real catch-up when a kill left
      * unscored data (the watermark only advances on a completed run). `recentDays` is a reactive Room
@@ -853,7 +853,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // device ONCE at launch. DORMANT for a single-WHOOP install (the default) — it no-ops and the
         // existing WHOOP flow below runs unchanged; it only acts when a non-WHOOP strap is the active
         // device. The Devices screen (next task) calls onActiveDeviceChanged after a setActive.
-        noopApp.sourceCoordinator.start()
+        movaApp.sourceCoordinator.start()
         // #1410: on the first launch after an update, append an APP_VERSION_CHANGED event so a single
         // export can answer "what ran when". Idempotent — the stored last-seen version only advances
         // once the transition is recorded, so a background-only launch is caught on the next UI open.
@@ -861,15 +861,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // #1121: re-arm the opt-in detailed-capture rolling log on launch, so a capture the user started
         // keeps going across the process being killed (this phone class is not battery-exempt and Android
         // kills the background BLE overnight — the very window a battery capture needs to span).
-        if (NoopPrefs.detailedCapture(appContext)) ble.setDetailedCapture(true)
+        if (MovaPrefs.detailedCapture(appContext)) ble.setDetailedCapture(true)
         // #78 hole-4: wire the app-foreground salvage probe (see salvageProbeLifecycleCallbacks above).
-        noopApp.registerActivityLifecycleCallbacks(salvageProbeLifecycleCallbacks)
+        movaApp.registerActivityLifecycleCallbacks(salvageProbeLifecycleCallbacks)
         // Resolve the active band's name for the Live screen header (MW-6). Falls back to "WHOOP" in the
         // UI until this first read lands.
         refreshActiveDeviceName()
         // #577 — surface the strap's smart-alarm wake as a local notification too (iOS AppModel.postSmartAlarm
         // twin), so a pocketed phone doesn't miss the wrist buzz. Self-gates on the wrist-alerts master.
-        ble.onSmartAlarmFired = { com.noop.notif.SmartAlarmNotifier.onFired(appContext) }
+        ble.onSmartAlarmFired = { com.mova.notif.SmartAlarmNotifier.onFired(appContext) }
         // Smooth HR from each LiveState emission, and re-arm the strap's firmware alarm whenever it
         // (re)bonds. A smart-alarm time changed while the strap was away never reached it — the send
         // is gated on bond — so the strap kept the OLD time and fired at it (#59). Gated on enabled so
@@ -890,7 +890,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     reconcileStrapAlarm()
                     // Remember this strap so we can reconnect to it directly on the next launch (#67),
                     // e.g. after an APK update restarts the process.
-                    ble.lastDeviceAddress?.let { NoopPrefs.setLastDevice(appContext, it, _selectedModel.value) }
+                    ble.lastDeviceAddress?.let { MovaPrefs.setLastDevice(appContext, it, _selectedModel.value) }
                 }
                 lastBonded = state.bonded
             }
@@ -903,7 +903,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // single-WHOOP path: my-whoop simply learns its strap's address once.
         viewModelScope.launch {
             ble.connectedPeripheralAddress
-                .collect { addr -> noopApp.sourceCoordinator.connectedPeripheralChanged(addr) }
+                .collect { addr -> movaApp.sourceCoordinator.connectedPeripheralChanged(addr) }
         }
         // #1303: the 5/MG DIS read hands up the strap's OWN serial, so re-point this pairing from its
         // transient address-based id onto a stable `whoop-<serial>` id, through the SAME migration the ring
@@ -918,20 +918,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // waits where a 5/MG adopts on the first read (#1193).
         ble.onSerial = { serial ->
             viewModelScope.launch {
-                val serialId = com.noop.data.WhoopSerialIdentity.adoptedId(serial)
+                val serialId = com.mova.data.WhoopSerialIdentity.adoptedId(serial)
                 val currentId = deviceRegistry.activeDeviceId()
                 // Idempotent: once adopted the id already equals the serial id, so a reconnect costs one
                 // string compare and no database work. A serial WhoopSerialIdentity refuses (blank,
                 // truncated, non-serial prose) leaves the strap on its existing id — adopting onto a junk id
                 // would migrate every device-scoped row onto a garbage key, worse than not adopting at all.
                 if (serialId != null && currentId != null && currentId != serialId &&
-                    com.noop.data.WhoopSerialIdentity.mayAdopt(currentId) &&
+                    com.mova.data.WhoopSerialIdentity.mayAdopt(currentId) &&
                     deviceRegistry.adoptSerialIdentity(currentId, serialId)
                 ) {
                     // Prefix only. `serialId` embeds the full serial, which must never reach a shared log.
                     ble.logIdentity(
                         "WHOOP: adopted stable serial identity (serialPrefix=" +
-                            com.noop.data.WhoopSerialIdentity.logSafe(serial) +
+                            com.mova.data.WhoopSerialIdentity.logSafe(serial) +
                             ") - history re-pointed off the transient pairing id (#1303)",
                     )
                     deviceRegistry.setActive(serialId)
@@ -940,8 +940,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     // coordinator at startup; leaving it behind meant the engine kept deriving days under
                     // the PRE-adoption id until the next cold start, splitting the computed history across
                     // both ids (field-confirmed on a 5/MG before this line existed).
-                    noopApp.onActiveDeviceAdopted(serialId)
-                    noopApp.sourceCoordinator.onActiveDeviceChanged(serialId)
+                    movaApp.onActiveDeviceAdopted(serialId)
+                    movaApp.sourceCoordinator.onActiveDeviceChanged(serialId)
                 }
             }
         }
@@ -1056,7 +1056,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     // Null also leaves whatever curve is already stored alone, so a newly placed widget
                     // fills on the next pass without disturbing the other widget snapshots.
                     val stressCurve = if (WidgetSnapshotStore.hasStressWidget(appContext)) {
-                        com.noop.widget.StressWidgetProducer.todayCurve(repo, activeStrapId)
+                        com.mova.widget.StressWidgetProducer.todayCurve(repo, activeStrapId)
                     } else {
                         null
                     }
@@ -1081,7 +1081,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                             batteryPct = LiveConsoleReadout.batteryPercent(
                                 activeIsWhoop = ble.activeDeviceIsWhoop,
                                 whoopPct = live.batteryPct,
-                                ringPct = noopApp.sourceCoordinator.ouraBatteryPct.value,
+                                ringPct = movaApp.sourceCoordinator.ouraBatteryPct.value,
                             ),
                             connected = live.connected,
                             stressSeries = stressCurve?.points ?: emptyList(),
@@ -1095,7 +1095,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
         // Turn the strap's offloaded raw data into dashboard scores on launch and every
         // 15 minutes, so recovery / strain / sleep populate from the strap itself with no
-        // import. IntelligenceEngine computes, persists under "my-whoop-noop", and the
+        // import. IntelligenceEngine computes, persists under "my-whoop-mova", and the
         // merged daysMergedFlow above republishes the freshly computed scores to the UI.
         // Mirrors macOS AppModel's launch + 15-min analyze loop.
         viewModelScope.launch {
@@ -1110,7 +1110,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // Run when the one-shot heal hasn't run yet OR a sync just flagged a re-heal (#547
                 // re-pollution): a wandering-clock strap re-sends bad-dated records across syncs, so a single
                 // on-upgrade pass can't be the only defence. The pending flag is cleared once the re-heal runs.
-                if (!NoopPrefs.tsHealDone(appContext) || NoopPrefs.tsHealPending(appContext)) {
+                if (!MovaPrefs.tsHealDone(appContext) || MovaPrefs.tsHealPending(appContext)) {
                     val purged = repository.healImplausibleTimestamps()
                     if (purged > 0) {
                         ble.externalLog(
@@ -1118,8 +1118,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                                 "(bad strap clock - far-past or future-dated); rescoring clean days.",
                         )
                     }
-                    NoopPrefs.setTsHealDone(appContext)
-                    NoopPrefs.setTsHealPending(appContext, false)
+                    MovaPrefs.setTsHealDone(appContext)
+                    MovaPrefs.setTsHealPending(appContext, false)
                 }
             }.onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
             // One-shot on-upgrade Effort rescore (#313): recompute strain from source across the FULL
@@ -1131,11 +1131,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     profile = currentProfile(),
                     importedDeviceId = deviceId,
                     maxHROverride = profileStore.hrMaxOverride.takeIf { it > 0 }?.toDouble(),
-                    flagGet = { NoopPrefs.effortRescoreDone(appContext) },
-                    flagSet = { NoopPrefs.setEffortRescoreDone(appContext) },
+                    flagGet = { MovaPrefs.effortRescoreDone(appContext) },
+                    flagSet = { MovaPrefs.setEffortRescoreDone(appContext) },
                     // #1567: this rewrites the FULL history once, so a missing owner source would bake the
                     // WHOOP5 skin-temp scale into every day of it.
-                    ownerSource = RegistryDayOwnerSource(noopApp.deviceRegistry),
+                    ownerSource = RegistryDayOwnerSource(movaApp.deviceRegistry),
                 )
             }.onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
             while (isActive) {
@@ -1143,7 +1143,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // dropped bad-clock records). Re-run the purge BEFORE this tick's rescore so the affected days
                 // recompute clean — not gated behind the one-shot done flag. Idempotent on a clean DB.
                 runCatching {
-                    if (NoopPrefs.tsHealPending(appContext)) {
+                    if (MovaPrefs.tsHealPending(appContext)) {
                         val purged = repository.healImplausibleTimestamps()
                         if (purged > 0) {
                             ble.externalLog(
@@ -1151,7 +1151,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                                     "(bad strap clock detected this sync); rescoring clean days.",
                             )
                         }
-                        NoopPrefs.setTsHealPending(appContext, false)
+                        MovaPrefs.setTsHealPending(appContext, false)
                     }
                 }.onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
                 // #836 parity (Android): the 15-min tick is a backstop, not a data-driven refresh. Every real
@@ -1168,7 +1168,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // the gate IS the fingerprint-changed test. Twin of the Swift analyzeRecent(force:)
                 // attribution. Read the watermark ONCE — the gate and the log line must agree, and a second
                 // read could straddle a concurrent write from a completing pass.
-                val analyzeHasNewData = analyzeFp != NoopPrefs.analyzeWatermark(appContext)
+                val analyzeHasNewData = analyzeFp != MovaPrefs.analyzeWatermark(appContext)
                 if (analyzeHasNewData) ble.externalLog("re-score: trigger=idle newData=yes")
                 if (analyzeHasNewData) runCatching {
                     // #1816: set the motion sink before the pass so the Today tile can name the right
@@ -1185,7 +1185,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         // I2 read-through (Phase 1B-4): resolve the single owning device per day from the
                         // registry. A single-WHOOP install resolves to [deviceId] for every day, so the
                         // reads stay byte-identical; multi-source installs score each day from one source.
-                        ownerSource = RegistryDayOwnerSource(noopApp.deviceRegistry),
+                        ownerSource = RegistryDayOwnerSource(movaApp.deviceRegistry),
                         // Steps-estimate calibration: feed the user's manual override in (null = auto-fit),
                         // and mirror the fitted/manual model back into ProfileStore so the Settings/Steps
                         // screen can show + adjust it. Mirrors the macOS engine writing into ProfileStore.
@@ -1200,14 +1200,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         // the payload is read and written here; without it the sixty-day fold is re-paid in
                         // full after every relaunch. A derived cache — a missing or unreadable payload just
                         // re-folds (see StepsMotionCache).
-                        stepsMotionCacheGet = { NoopPrefs.stepsMotionCache(appContext) },
-                        stepsMotionCacheSet = { NoopPrefs.setStepsMotionCache(appContext, it) },
+                        stepsMotionCacheGet = { MovaPrefs.stepsMotionCache(appContext) },
+                        stepsMotionCacheSet = { MovaPrefs.setStepsMotionCache(appContext, it) },
                         // Manual "Recalibrate baseline" anchor (Settings → Charge advanced). The analytics
                         // layer is Context-free, so read the epoch (whole seconds, written as a Long by the
                         // button) here and thread it down — foldHistory drops every HRV night before it.
-                        baselineEpoch = NoopPrefs.of(appContext)
+                        baselineEpoch = MovaPrefs.of(appContext)
                             .getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble(),
-                        recoveryEpoch = NoopPrefs.of(appContext)
+                        recoveryEpoch = MovaPrefs.of(appContext)
                             .getLong(Baselines.recoveryBaselineEpochKey, 0L).toDouble(),
                         // Route the engine's per-day scoring diagnostic into the SAME shareable strap log
                         // every other subsystem writes to (ble.externalLog PII-scrubs each line), so a bug
@@ -1226,9 +1226,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         // SharedPreferences bool read here and the sink stays null, so analyzeDay runs its
                         // byte-identical untraced path. Mirrors the macOS sleepTraceActive wiring.
                         sleepTraceSink =
-                            if (com.noop.testcentre.TestCentre.from(appContext)
-                                    .active(com.noop.testcentre.TestDomain.SLEEP))
-                                { line -> ble.externalLog(line, com.noop.testcentre.TestDomain.SLEEP) }
+                            if (com.mova.testcentre.TestCentre.from(appContext)
+                                    .active(com.mova.testcentre.TestDomain.SLEEP))
+                                { line -> ble.externalLog(line, com.mova.testcentre.TestDomain.SLEEP) }
                             else null,
                         // Recovery (Charge) test mode (Test Centre Group G): when the RECOVERY domain is on,
                         // route each night's Charge term-breakdown into the .recovery-tagged strap log so a
@@ -1236,9 +1236,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         // when off: one SharedPreferences bool read and the sink stays null, so the Charge
                         // score path is byte-identical. Mirrors the macOS recoveryTraceActive wiring.
                         recoveryTraceSink =
-                            if (com.noop.testcentre.TestCentre.from(appContext)
-                                    .active(com.noop.testcentre.TestDomain.RECOVERY))
-                                { line -> ble.externalLog(line, com.noop.testcentre.TestDomain.RECOVERY) }
+                            if (com.mova.testcentre.TestCentre.from(appContext)
+                                    .active(com.mova.testcentre.TestDomain.RECOVERY))
+                                { line -> ble.externalLog(line, com.mova.testcentre.TestDomain.RECOVERY) }
                             else null,
                         // Steps test mode (Test Centre): when the STEPS domain is on, route the per-day 5/MG
                         // raw-counter trace + the WHOOP-4 calibration trace into the .steps-tagged strap log so
@@ -1246,9 +1246,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         // Zero-cost when off: one SharedPreferences bool read and the sink stays null, so the
                         // steps total path is byte-identical. Mirrors the macOS stepsTraceActive wiring.
                         stepsTraceSink =
-                            if (com.noop.testcentre.TestCentre.from(appContext)
-                                    .active(com.noop.testcentre.TestDomain.STEPS))
-                                { line -> ble.externalLog(line, com.noop.testcentre.TestDomain.STEPS) }
+                            if (com.mova.testcentre.TestCentre.from(appContext)
+                                    .active(com.mova.testcentre.TestDomain.STEPS))
+                                { line -> ble.externalLog(line, com.mova.testcentre.TestDomain.STEPS) }
                             else null,
                         // CAPTURE-B universal diagnostic (Test Centre, domain .universal): when ANY test
                         // mode is on, stamp each scored day's `dayOwner …` line into the .universal-tagged
@@ -1256,9 +1256,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         // active(UNIVERSAL) returns true whenever any non-universal mode is on, so the
                         // universal line rides whatever domain the user enabled. Zero-cost when all off.
                         universalSink =
-                            if (com.noop.testcentre.TestCentre.from(appContext)
-                                    .active(com.noop.testcentre.TestDomain.UNIVERSAL))
-                                { line -> ble.externalLog(line, com.noop.testcentre.TestDomain.UNIVERSAL) }
+                            if (com.mova.testcentre.TestCentre.from(appContext)
+                                    .active(com.mova.testcentre.TestDomain.UNIVERSAL))
+                                { line -> ble.externalLog(line, com.mova.testcentre.TestDomain.UNIVERSAL) }
                             else null,
                         // Workouts & GPS test mode (#975): when the WORKOUTS domain is on, route each detected-
                         // bout persist/drop decision into the .workouts-tagged strap log so an "auto workout
@@ -1266,37 +1266,37 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         // produced NO trace). Zero-cost when off: one SharedPreferences bool read and the sink
                         // stays null, so the detected-bout persist path is byte-identical. Mirrors macOS.
                         workoutsTraceSink =
-                            if (com.noop.testcentre.TestCentre.from(appContext)
-                                    .active(com.noop.testcentre.TestDomain.WORKOUTS))
-                                { line -> ble.externalLog(line, com.noop.testcentre.TestDomain.WORKOUTS) }
+                            if (com.mova.testcentre.TestCentre.from(appContext)
+                                    .active(com.mova.testcentre.TestDomain.WORKOUTS))
+                                { line -> ble.externalLog(line, com.mova.testcentre.TestDomain.WORKOUTS) }
                             else null,
                         // HRV & Autonomic test mode (#141): when on, route the nightly per-window RMSSD (by
                         // sleep stage) + the whole-night/deep-only/last-SWS summary to the .hrv-tagged strap
                         // log, so an "HRV reads high vs WHOOP" report shows which stages lift the average.
                         hrvTraceSink =
-                            if (com.noop.testcentre.TestCentre.from(appContext)
-                                    .active(com.noop.testcentre.TestDomain.HRV))
-                                { line -> ble.externalLog(line, com.noop.testcentre.TestDomain.HRV) }
+                            if (com.mova.testcentre.TestCentre.from(appContext)
+                                    .active(com.mova.testcentre.TestDomain.HRV))
+                                { line -> ble.externalLog(line, com.mova.testcentre.TestDomain.HRV) }
                             else null,
                         // #141: nightly HRV over deep-sleep windows only when the user picked WHOOP-style.
                         deepHrvWindow = UnitPrefs.hrvWindow(appContext) == HrvWindow.DEEP_SLEEP,
                         // #103: SpO₂ candidate @82 display toggle — when ON, the engine computes and
                         // persists the nightly @82 mean as "spo2_candidate" in metricSeries.
-                        spo2CandidateDisplay = NoopPrefs.spo2CandidateDisplay(appContext),
-                        effortMethod = NoopPrefs.effortMethod(appContext),
-                        dayCycleMode = NoopPrefs.dayCycleMode(appContext),
+                        spo2CandidateDisplay = MovaPrefs.spo2CandidateDisplay(appContext),
+                        effortMethod = MovaPrefs.effortMethod(appContext),
+                        dayCycleMode = MovaPrefs.dayCycleMode(appContext),
                     )
                     // analyzeRecent now hops to Dispatchers.Default; a scope cancellation surfaces as a
                     // CancellationException that runCatching would otherwise swallow, breaking the loop's
                     // own cancellation — rethrow it so onCleared() actually stops the loop. (#125)
                 }.onSuccess {
-                    NoopPrefs.setAnalyzeWatermark(appContext, analyzeFp)
+                    MovaPrefs.setAnalyzeWatermark(appContext, analyzeFp)
                     // #1735: the watermark says WHAT was scored, never WHEN. "re-score: done" goes only to
                     // the live log, so hours later the rolling buffer has dropped it and an export cannot
                     // tell a pass that ran from one that never did - which is half of "my ride still is not
                     // showing". Stamp the completion; AndroidDiagnostics renders it beside "Data write".
                     runCatching {
-                        NoopPrefs.of(appContext).edit()
+                        MovaPrefs.of(appContext).edit()
                             .putLong("score.lastPassAt", System.currentTimeMillis() / 1000).apply()
                     }
                 }
@@ -1314,7 +1314,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 // 15-min backstop cadence, but wake EARLY on an app-resume kick (#386 self-heal) so a
                 // night the overnight tick was killed before scoring catches up the moment the user opens
-                // NOOP. The next iteration's fingerprint gate makes an unnecessary wake a cheap no-op.
+                // MOVA. The next iteration's fingerprint gate makes an unnecessary wake a cheap no-op.
                 withTimeoutOrNull(ANALYZE_INTERVAL_MS) { analyzeKick.receive() }
             }
         }
@@ -1340,7 +1340,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  #533 "Faster history sync" experiment (its own toggle, NOT gated on the Power-saving master: it is a
      *  sync-speed lever, not a power-saving one). */
     private fun applyPowerSaving() {
-        val on = NoopPrefs.powerSaving(appContext)
+        val on = MovaPrefs.powerSaving(appContext)
         // #533: the SAFE half of #477's connection-priority management shipped fully implemented but
         // DORMANT — nothing ever called this, so refreshConnectionPriority early-returned and EVERY
         // historical offload ran at the stack default. Behind the experimental toggle it escalates to HIGH
@@ -1351,60 +1351,60 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // everyone and its own validation plan could never run. Reads the pref now; still 0 by default,
         // so this changes nothing for anyone who has not deliberately set it.
         ble.setConnectionPriorityManagement(
-            enabled = NoopPrefs.fastHistorySync(appContext),
-            idleThrottleBatteryPct = NoopPrefs.idleThrottleBatteryPct(appContext),
+            enabled = MovaPrefs.fastHistorySync(appContext),
+            idleThrottleBatteryPct = MovaPrefs.idleThrottleBatteryPct(appContext),
         )
         // #533: the second, orthogonal sync-speed lever — prefer LE 2M around the offload burst. Also
         // independent of the Power-saving master, and its own toggle so a field report can tell the two
         // apart (they have opposite battery profiles). No-op unless on.
-        ble.setFastLinkPhy(NoopPrefs.fastLinkPhy(appContext))
+        ble.setFastLinkPhy(MovaPrefs.fastLinkPhy(appContext))
         // Low refresh is a sub-option too: only in effect while the master is on. Unlike the levers
         // around it, it is NOT battery-gated once chosen — it moves the BASE cadence to hourly.
-        ble.setLowRefreshMode(on && NoopPrefs.lowRefresh(appContext))
-        ble.setLowBatteryOffloadThrottle(if (on) NoopPrefs.powerSavingBatteryPct(appContext) else 0)
+        ble.setLowRefreshMode(on && MovaPrefs.lowRefresh(appContext))
+        ble.setLowBatteryOffloadThrottle(if (on) MovaPrefs.powerSavingBatteryPct(appContext) else 0)
         // HRV pause is a sub-option: only effective while the master is on (defaults on when it is), and
         // now battery-%-aware like the offload lever — pass the same threshold.
         ble.setPauseCaptureOnPowerSave(
-            on && NoopPrefs.pauseHrvOnPowerSave(appContext),
-            NoopPrefs.powerSavingBatteryPct(appContext),
+            on && MovaPrefs.pauseHrvOnPowerSave(appContext),
+            MovaPrefs.powerSavingBatteryPct(appContext),
         )
     }
 
     /** Flip "Power saving" (Settings). Persists + applies immediately. */
     fun setPowerSaving(enabled: Boolean) {
-        NoopPrefs.setPowerSaving(appContext, enabled)
+        MovaPrefs.setPowerSaving(appContext, enabled)
         applyPowerSaving()
     }
 
     /** Set the power-saving battery-% threshold (Settings). Persists + applies immediately. */
     fun setPowerSavingBatteryPct(pct: Int) {
-        NoopPrefs.setPowerSavingBatteryPct(appContext, pct)
+        MovaPrefs.setPowerSavingBatteryPct(appContext, pct)
         applyPowerSaving()
     }
 
     /** Flip "Low refresh" (Settings). Persists + applies immediately. */
     fun setLowRefresh(enabled: Boolean) {
-        NoopPrefs.setLowRefresh(appContext, enabled)
+        MovaPrefs.setLowRefresh(appContext, enabled)
         applyPowerSaving()
     }
 
     /** Flip "Pause HRV capture in Battery Saver" (Settings). Persists + applies immediately. */
     fun setPauseHrvOnPowerSave(enabled: Boolean) {
-        NoopPrefs.setPauseHrvOnPowerSave(appContext, enabled)
+        MovaPrefs.setPauseHrvOnPowerSave(appContext, enabled)
         applyPowerSaving()
     }
 
     /** Flip the experimental "Faster history sync" (#533). Persists + applies immediately, so the next
      *  offload burst uses the new priority without waiting for a reconnect. */
     fun setFastHistorySync(enabled: Boolean) {
-        NoopPrefs.setFastHistorySync(appContext, enabled)
+        MovaPrefs.setFastHistorySync(appContext, enabled)
         applyPowerSaving()
     }
 
     /** Flip the experimental LE 2M PHY preference (#533). Persists + pushes it to the client; it applies
      *  at the next offload burst, and switching it off releases an already-2M link back to 1M. */
     fun setFastLinkPhy(enabled: Boolean) {
-        NoopPrefs.setFastLinkPhy(appContext, enabled)
+        MovaPrefs.setFastLinkPhy(appContext, enabled)
         applyPowerSaving()
     }
 
@@ -1412,7 +1412,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  "Keep connected in the background" — the latter is what holds the link up for the stream to ride,
      *  so continuous capture is meaningless without it. */
     private fun continuousHrvEffective(): Boolean =
-        NoopPrefs.continuousHrv(appContext) && NoopPrefs.backgroundConnection(appContext)
+        MovaPrefs.continuousHrv(appContext) && MovaPrefs.backgroundConnection(appContext)
 
     /**
      * On launch, reconnect DIRECTLY to the strap we last bonded to (no scan), so the connection
@@ -1421,7 +1421,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * BLE client itself no-ops if already connected or the runtime permission isn't granted yet.
      */
     private fun autoReconnectOnLaunch() {
-        val saved = NoopPrefs.lastDevice(appContext) ?: return
+        val saved = MovaPrefs.lastDevice(appContext) ?: return
         // No picker restore here any more. This used to assign `_selectedModel` from `saved.second`,
         // which is what let a wrong family survive every restart and re-store itself. `_selectedModel`
         // is now seeded from the recorded family at construction, and this runs from the tail of the
@@ -1431,7 +1431,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // for a user with background connection off AND for one with no saved strap at all, which is
         // exactly the 5/MG case, since a strap that cannot bond (#1635) never becomes the saved device
         // and so never reached this line in the first place.
-        if (!NoopPrefs.backgroundConnection(appContext)) return
+        if (!MovaPrefs.backgroundConnection(appContext)) return
         // APK updates tear down the old foreground service along with the old process. Re-promote it
         // on the first launch after update/restart before reconnecting, so the persistent notification
         // and long-lived connection both come back without the user toggling the setting again.
@@ -1525,10 +1525,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  TestCentre.active(WORKOUTS) gate is read here, so nothing is built when the mode is off. The line
      *  is built lazily by the caller (already a short String, no heavy work). Diagnostic only. */
     private fun emitWorkoutsTrace(build: () -> String) {
-        if (com.noop.testcentre.TestCentre.from(appContext)
-                .active(com.noop.testcentre.TestDomain.WORKOUTS)
+        if (com.mova.testcentre.TestCentre.from(appContext)
+                .active(com.mova.testcentre.TestDomain.WORKOUTS)
         ) {
-            ble.externalLog(build(), com.noop.testcentre.TestDomain.WORKOUTS)
+            ble.externalLog(build(), com.mova.testcentre.TestDomain.WORKOUTS)
         }
     }
 
@@ -1541,7 +1541,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         buzz(1, HapticPrefs.WORKOUT)
         // Workouts & GPS test mode (Test Centre): one session-start line tagged .workouts. Zero-cost when off.
         emitWorkoutsTrace {
-            com.noop.analytics.WorkoutsTrace.sessionLine(
+            com.mova.analytics.WorkoutsTrace.sessionLine(
                 event = "start", sportKey = WorkoutEditing.traceSportKey(sport.name), hrSamples = 0,
             )
         }
@@ -1652,7 +1652,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         activeWorkoutStore.clear()
         if (w.gpsEnabled) {
             GpsSession.stop()
-            if (!NoopPrefs.backgroundConnection(appContext)) WhoopConnectionService.stop(appContext)
+            if (!MovaPrefs.backgroundConnection(appContext)) WhoopConnectionService.stop(appContext)
         }
         _lastWorkout.value = null
     }
@@ -1676,14 +1676,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // into the background connection), drop it now the route is finished — otherwise a lingering
         // "Connected" notification would outlive the workout. With background-connection on, leave it
         // up. Done here (before the discard early-return) so an empty GPS session tears down too. (#215)
-        if (w.gpsEnabled && !NoopPrefs.backgroundConnection(appContext)) {
+        if (w.gpsEnabled && !MovaPrefs.backgroundConnection(appContext)) {
             WhoopConnectionService.stop(appContext)
         }
         val samples = w.samples
         if (samples.size < 2 && track.size < 2) {
             // Workouts & GPS test mode: record WHY a session vanished (too short / no track), tagged .workouts.
             emitWorkoutsTrace {
-                com.noop.analytics.WorkoutsTrace.sessionLine(
+                com.mova.analytics.WorkoutsTrace.sessionLine(
                     event = "discarded", sportKey = WorkoutEditing.traceSportKey(w.sport.name),
                     hrSamples = samples.size, gpsPoints = if (w.gpsEnabled) track.size else null,
                 )
@@ -1705,7 +1705,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val restingHR = _today.value?.restingHr?.toDouble() ?: StrainScorer.defaultRestingHR
         val strain = if (samples.size >= 2)
             StrainScorer.strain(samples, maxHR = profileStore.hrMax.toDouble(),
-                restingHR = restingHR, method = NoopPrefs.effortMethod(appContext),
+                restingHR = restingHR, method = MovaPrefs.effortMethod(appContext),
                 sex = profileStore.sex) else null
         // Estimate calories from the captured HR window (same Keytel/Harris–Benedict model the
         // auto-detector uses) so a manual session shows energy too, not just duration/strain. (#117)
@@ -1730,7 +1730,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // source) carrying the captured HR window size, the duration, and the accepted GPS point count (the
         // final track), so the lifecycle of a saved session is visible end to end. Zero-cost when off.
         emitWorkoutsTrace {
-            com.noop.analytics.WorkoutsTrace.sessionLine(
+            com.mova.analytics.WorkoutsTrace.sessionLine(
                 event = "end", sportKey = WorkoutEditing.traceSportKey(w.sport.name), hrSamples = samples.size,
                 durationSec = (activeDurationMs / 1000L).toInt(),
                 gpsPoints = if (w.gpsEnabled) track.size else null,
@@ -1760,14 +1760,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // init block can fire ingestHr -> captureWorkoutSample INLINE during construction (a StateFlow
         // replays its current value to a new collector), before this field's initializer has run — the
         // JVM field-init footgun. The safe-call tolerates that one-shot race; once constructed it is
-        // never null. (Fixes the NPE in @maddognik's ADB: captureWorkoutSample -> getValue on null.)
+        // never null. (Fixes the NPE in the ADB: captureWorkoutSample -> getValue on null.)
         @Suppress("UNNECESSARY_SAFE_CALL")
         val w = _activeWorkout?.value ?: return
         if (w.pausedAtMs != null) return
         val s = w.samples + HrSample(deviceId = deviceId, ts = System.currentTimeMillis() / 1000, bpm = bpm)
         val strain = StrainScorer.strain(
             s, maxHR = profileStore.hrMax.toDouble(),
-            method = NoopPrefs.effortMethod(appContext), sex = profileStore.sex) ?: 0.0
+            method = MovaPrefs.effortMethod(appContext), sex = profileStore.sex) ?: 0.0
         val updated = w.copy(
             samples = s, avgHr = s.sumOf { it.bpm } / s.size, peakHr = s.maxOf { it.bpm }, liveStrain = strain,
         )
@@ -1780,7 +1780,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     //
     // The screen observes [workouts]; every mutation re-loads it so the list reflects the new state
     // immediately. Loads ALL sources — strap (imported + manual), Apple Health / Health Connect, and
-    // the on-device DETECTED bouts under "<deviceId>-noop" — then filters out dismissed detected bouts
+    // the on-device DETECTED bouts under "<deviceId>-mova" — then filters out dismissed detected bouts
     // so a duplicate the auto-detector created is visible but removable. Mirrors macOS
     // Repository.workoutRows.
 
@@ -1793,7 +1793,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  sleep_performance honor the corrected window without waiting for the 15-min loop — matching Swift
      *  SleepView, which calls analyzeRecent() right after editSleepTimes. Swallows persist failures — the
      *  Sleep screen already applied the change optimistically. */
-    suspend fun updateSleepSessionTimes(session: com.noop.data.SleepSession, newStartTs: Long, newEndTs: Long) {
+    suspend fun updateSleepSessionTimes(session: com.mova.data.SleepSession, newStartTs: Long, newEndTs: Long) {
         runCatching { repository.updateSleepSessionTimes(session, newStartTs, newEndTs) }
         rescoreAfterEdit()
     }
@@ -1802,7 +1802,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  [updateSleepSessionTimes] does. The single-row call edits the winning fragment only, which on a
      *  split night defines neither the displayed bedtime nor the displayed wake. */
     suspend fun updateSleepGroupTimes(
-        group: List<com.noop.data.SleepSession>, newStartTs: Long, newEndTs: Long,
+        group: List<com.mova.data.SleepSession>, newStartTs: Long, newEndTs: Long,
     ) {
         runCatching { repository.updateSleepGroupTimes(group, newStartTs, newEndTs) }
         rescoreAfterEdit()
@@ -1812,7 +1812,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  recompute as if the misread night were never recorded — matching Swift SleepView's analyzeRecent()
      *  after deleteSleepSession. Swallows persist failures — the Sleep screen already removed it
      *  optimistically, so the day recomputes without the misread night either way. (#281) */
-    suspend fun deleteSleepSession(session: com.noop.data.SleepSession) {
+    suspend fun deleteSleepSession(session: com.mova.data.SleepSession) {
         runCatching { repository.deleteSleepSession(session) }
         rescoreAfterEdit()
     }
@@ -1820,7 +1820,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Undo the most recent sleep delete (#65): restore the row into its ORIGINAL namespace, lift the
      *  tombstone, then re-score so the day recomputes WITH the night again, matching Swift SleepView's
      *  analyzeRecent() after undoDeleteSleepSession. Swallows persist failures. */
-    suspend fun undoDeleteSleepSession(session: com.noop.data.SleepSession) {
+    suspend fun undoDeleteSleepSession(session: com.mova.data.SleepSession) {
         runCatching { repository.undoDeleteSleepSession(session) }
         rescoreAfterEdit()
     }
@@ -1829,9 +1829,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *
      *  A bed/wake correction can retire several fragments of a bridged night, and the single-session call
      *  above re-scores on each invocation — looping it would run a full analyzeRecent per restored
-     *  fragment, back to back, on the exact pass #1005/#836 found to be the heaviest thing NOOP does in the
+     *  fragment, back to back, on the exact pass #1005/#836 found to be the heaviest thing MOVA does in the
      *  background. The restores are independent; only the scoring needs to see the finished set. */
-    suspend fun undoDeleteSleepSessions(sessions: List<com.noop.data.SleepSession>) {
+    suspend fun undoDeleteSleepSessions(sessions: List<com.mova.data.SleepSession>) {
         if (sessions.isEmpty()) return
         sessions.forEach { runCatching { repository.undoDeleteSleepSession(it) } }
         rescoreAfterEdit()
@@ -1841,7 +1841,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  immediately run the normal detector/scorer over the stored raw data. Unlike optimistic edits, this
      *  returns false when the marker could not be removed — rescoring while it is still present would keep
      *  suppressing the night and make a successful-looking button a no-op. */
-    suspend fun recomputeDeletedSleep(marker: com.noop.data.DismissedSleep): Boolean {
+    suspend fun recomputeDeletedSleep(marker: com.mova.data.DismissedSleep): Boolean {
         val cleared = runCatching {
             repository.allowSleepReDetection(marker.deviceId, marker.startTs)
         }.isSuccess
@@ -1853,7 +1853,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Hide an unwanted deleted-sleep row from the persistent recompute card while preserving its
      *  detector tombstone. This is deliberately separate from [recomputeDeletedSleep], which removes the
      *  tombstone and can therefore allow that mistaken sleep to return (#515). */
-    suspend fun hideDeletedSleepWindow(marker: com.noop.data.DismissedSleep): Boolean =
+    suspend fun hideDeletedSleepWindow(marker: com.mova.data.DismissedSleep): Boolean =
         runCatching {
             repository.hideDeletedSleepWindow(marker.deviceId, marker.startTs)
         }.getOrDefault(false)
@@ -1868,32 +1868,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         rescoreAfterEdit()
     }
 
-    // --- On-device short-nap detection (PR #569 reimpl under NoopApp). Candidates are detected on the
+    // --- On-device short-nap detection (PR #569 reimpl under MovaApp). Candidates are detected on the
     // offload hook (WhoopBleClient.maybeDetectNaps) and queued in NapStore; this is the review surface. ---
 
     /** Whether on-device nap detection is enabled (opt-in, default OFF). */
     val napDetectionEnabled: StateFlow<Boolean> get() = _napDetectionEnabled
-    private val _napDetectionEnabled = MutableStateFlow(com.noop.analytics.NapPrefs.enabled(appContext))
+    private val _napDetectionEnabled = MutableStateFlow(com.mova.analytics.NapPrefs.enabled(appContext))
 
     fun setNapDetectionEnabled(enabled: Boolean) {
         _napDetectionEnabled.value = enabled
-        com.noop.analytics.NapPrefs.setEnabled(appContext, enabled)
+        com.mova.analytics.NapPrefs.setEnabled(appContext, enabled)
     }
 
     /** The detected naps awaiting review (newest first). Read on demand by the Automations review card. */
-    fun pendingNaps(): List<com.noop.analytics.NapCandidate> =
-        com.noop.data.NapStore.pending(appContext)
+    fun pendingNaps(): List<com.mova.analytics.NapCandidate> =
+        com.mova.data.NapStore.pending(appContext)
 
     /** Accept a detected nap: persist it as a manual nap session (the SAME #508 overlap-guarded path) and
      *  drop it from the review queue. Returns the still-pending list for the UI to re-render. */
-    suspend fun acceptDetectedNap(candidate: com.noop.analytics.NapCandidate): List<com.noop.analytics.NapCandidate> {
+    suspend fun acceptDetectedNap(candidate: com.mova.analytics.NapCandidate): List<com.mova.analytics.NapCandidate> {
         addManualNap(candidate.start, candidate.end)
-        return com.noop.data.NapStore.remove(appContext, com.noop.data.NapStore.idFor(candidate))
+        return com.mova.data.NapStore.remove(appContext, com.mova.data.NapStore.idFor(candidate))
     }
 
     /** Dismiss a detected nap: drop it AND remember the window so a re-detect can't re-queue it. */
-    fun dismissDetectedNap(candidate: com.noop.analytics.NapCandidate): List<com.noop.analytics.NapCandidate> =
-        com.noop.data.NapStore.dismiss(appContext, com.noop.data.NapStore.idFor(candidate))
+    fun dismissDetectedNap(candidate: com.mova.analytics.NapCandidate): List<com.mova.analytics.NapCandidate> =
+        com.mova.data.NapStore.dismiss(appContext, com.mova.data.NapStore.idFor(candidate))
 
     /**
      * Re-score recent days right after an edit that changes them (a sleep edit / delete / add-nap, or a
@@ -1918,7 +1918,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 importedDeviceId = deviceId,
                 maxHROverride = profileStore.hrMaxOverride
                     .takeIf { it > 0 }?.toDouble(),
-                ownerSource = RegistryDayOwnerSource(noopApp.deviceRegistry),
+                ownerSource = RegistryDayOwnerSource(movaApp.deviceRegistry),
                 manualStepCoefficient = profileStore.stepsManualOverride,
                 persistStepsCalibration = { cal ->
                     profileStore.stepsCalibrationCoefficient = cal.coefficient
@@ -1930,11 +1930,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // the payload is read and written here; without it the sixty-day fold is re-paid in
                 // full after every relaunch. A derived cache — a missing or unreadable payload just
                 // re-folds (see StepsMotionCache).
-                stepsMotionCacheGet = { NoopPrefs.stepsMotionCache(appContext) },
-                stepsMotionCacheSet = { NoopPrefs.setStepsMotionCache(appContext, it) },
-                baselineEpoch = NoopPrefs.of(appContext)
+                stepsMotionCacheGet = { MovaPrefs.stepsMotionCache(appContext) },
+                stepsMotionCacheSet = { MovaPrefs.setStepsMotionCache(appContext, it) },
+                baselineEpoch = MovaPrefs.of(appContext)
                     .getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble(),
-                recoveryEpoch = NoopPrefs.of(appContext)
+                recoveryEpoch = MovaPrefs.of(appContext)
                     .getLong(Baselines.recoveryBaselineEpochKey, 0L).toDouble(),
                 // #195/#141: keep the HRV window consistent with the 15-min loop — without this a sleep edit
                 // would re-score + persist every night's HRV over the WHOLE night, silently overwriting the
@@ -1946,9 +1946,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // Opt-in motion-aware wake refinement (#364 follow-up) — same flag the 15-min loop reads.
                 useMotionAwareWake = PuffinExperiment.from(appContext).motionAwareWake,
                 // #103: SpO₂ candidate @82 display toggle — same flag the 15-min loop reads.
-                spo2CandidateDisplay = NoopPrefs.spo2CandidateDisplay(appContext),
-                effortMethod = NoopPrefs.effortMethod(appContext),
-                dayCycleMode = NoopPrefs.dayCycleMode(appContext),
+                spo2CandidateDisplay = MovaPrefs.spo2CandidateDisplay(appContext),
+                effortMethod = MovaPrefs.effortMethod(appContext),
+                dayCycleMode = MovaPrefs.dayCycleMode(appContext),
             )
         }.onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
         IntelligenceEngine.stepsHasMotionSink = null
@@ -1990,7 +1990,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 strapDeviceId = deviceId,
                 strainMaxHR = profileStore.hrMax.toDouble(),
                 strainSex = profileStore.sex,
-                effortMethod = NoopPrefs.effortMethod(appContext),
+                effortMethod = MovaPrefs.effortMethod(appContext),
             )
             // #687: collapse the SAME activity tracked live under the strap AND imported from Health
             // Connect / Apple Health into one richer entry — they sit under different sources so without
@@ -2000,11 +2000,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // plus a trace line per collapsed cross-source pair, tagged .workouts. Zero-cost when off (the gate
             // is one SharedPreferences bool read), and the kept list equals dedupCrossSource exactly, so the
             // workout list the screen shows is unchanged. Mirrors the macOS Repository.workoutRows wiring.
-            val deduped = if (com.noop.testcentre.TestCentre.from(appContext)
-                    .active(com.noop.testcentre.TestDomain.WORKOUTS)
+            val deduped = if (com.mova.testcentre.TestCentre.from(appContext)
+                    .active(com.mova.testcentre.TestDomain.WORKOUTS)
             ) {
                 val (kept, trace) = WorkoutEditing.dedupCrossSourceTrace(filteredRows)
-                for (line in trace) ble.externalLog(line, com.noop.testcentre.TestDomain.WORKOUTS)
+                for (line in trace) ble.externalLog(line, com.mova.testcentre.TestDomain.WORKOUTS)
                 kept
             } else {
                 WorkoutEditing.dedupCrossSource(filteredRows)
@@ -2065,7 +2065,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         to: Long,
         source: String = "",
         rowDeviceId: String = deviceId,
-    ): List<com.noop.data.HrBucket> {
+    ): List<com.mova.data.HrBucket> {
         if (to <= from) return emptyList()
         val span = to - from
         val bucket = (span / 120).coerceIn(15L, 300L)
@@ -2096,7 +2096,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val samples = runCatching { repository.hrSamplesFor(ids, from, to) }.getOrDefault(emptyList())
         if (samples.isEmpty()) return null
         val zoneSet = profileStore.hrZoneSet
-        val tiz = com.noop.analytics.HrZones.timeInZone(samples, zoneSet)
+        val tiz = com.mova.analytics.HrZones.timeInZone(samples, zoneSet)
         val minutes = tiz.seconds.map { it / 60.0 }
         return if (minutes.any { it > 0.0 }) minutes else null
     }
@@ -2109,10 +2109,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         to: Long,
         source: String = "",
         rowDeviceId: String = deviceId,
-    ): com.noop.analytics.HeartRateRecovery.Result? {
+    ): com.mova.analytics.HeartRateRecovery.Result? {
         if (to <= from) return null
-        val readFrom = maxOf(from, to - com.noop.analytics.HeartRateRecovery.eligibilityLookbackSeconds)
-        val readTo = to + 5 * 60 + com.noop.analytics.HeartRateRecovery.measurementToleranceSeconds
+        val readFrom = maxOf(from, to - com.mova.analytics.HeartRateRecovery.eligibilityLookbackSeconds)
+        val readTo = to + 5 * 60 + com.mova.analytics.HeartRateRecovery.measurementToleranceSeconds
         // #856: the same resolved ids as the chart, zones and Avg HR — the fourth surface on this card.
         // The recovery window extends PAST the bout, but the strap that recorded it is still the one on
         // the wrist a few minutes later, so a detected bout reads its own strap here too.
@@ -2120,7 +2120,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val samples = runCatching {
             repository.hrSamplesFor(ids, readFrom, readTo, limit = 2_000)
         }.getOrDefault(emptyList())
-        return com.noop.analytics.HeartRateRecovery.calculate(
+        return com.mova.analytics.HeartRateRecovery.calculate(
             samples = samples,
             workoutStart = from,
             workoutEnd = to,
@@ -2137,7 +2137,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun workoutSteps(from: Long, to: Long): Int? {
         if (to <= from) return null
         val samples = runCatching { repository.stepSamples(deviceId, from, to) }.getOrDefault(emptyList())
-        val ticks = com.noop.analytics.StepsCounter.stepsInWindow(samples) ?: return null
+        val ticks = com.mova.analytics.StepsCounter.stepsInWindow(samples) ?: return null
         val scaled = (ticks.toDouble() / maxOf(profileStore.stepTicksPerStep, 0.5)).roundToInt()
         return if (scaled > 0) scaled else null
     }
@@ -2154,7 +2154,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // #1195 follow-up: a manually added/edited workout writes back to Health Connect too, mirroring
             // the live endWorkout path (iOS already syncs manual workouts to HealthKit via its query-based
             // export). Opt-in; writes the same session + distance the live path does, under the same
-            // "noop-workout-*" client id (so a re-import skips it, no double-count). On ANY edit, delete the
+            // "mova-workout-*" client id (so a re-import skips it, no double-count). On ANY edit, delete the
             // OLD workout's records first, then write fresh — matching iOS's delete-before-write. Deleting
             // only when the start MOVED would leave a stale distance record when a same-start edit clears or
             // drops the distance (writeExercise upserts the session but writes no distance record to
@@ -2189,9 +2189,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             runCatching { repository.deleteWorkout(row) }
             loadWorkouts()
-            // #1195 follow-up: a workout removed in NOOP is removed from Health Connect too, so a session
+            // #1195 follow-up: a workout removed in MOVA is removed from Health Connect too, so a session
             // we wrote (manual or live) doesn't linger there after the user deletes it here. Opt-in, keyed
-            // on the same "noop-workout-*" client id; a no-op for a workout we never wrote.
+            // on the same "mova-workout-*" client id; a no-op for a workout we never wrote.
             if (_hcWriteback.value) {
                 runCatching { HealthConnectWriter.deleteExercise(appContext, row.startTs) }
             }
@@ -2251,7 +2251,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // foreground (this is a user tap), so Android 12+'s background-start rule is satisfied.
         // Onboarding auto-connects before the user has finished setup and passes promoteService=false
         // so the persistent notification doesn't appear mid-flow; it promotes once on completion.
-        if (promoteService && NoopPrefs.backgroundConnection(appContext)) {
+        if (promoteService && MovaPrefs.backgroundConnection(appContext)) {
             WhoopConnectionService.start(appContext)
         }
     }
@@ -2259,7 +2259,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Promote the background service now if a strap is live and the user hasn't opted out — used by
      *  onboarding to defer the foreground notification until the flow completes. */
     fun promoteBackgroundConnectionIfActive() {
-        if (!NoopPrefs.backgroundConnection(appContext)) return
+        if (!MovaPrefs.backgroundConnection(appContext)) return
         if (ble.state.value.connected || ble.state.value.bonded) {
             WhoopConnectionService.start(appContext)
         }
@@ -2274,12 +2274,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Restart the connected strap (user-initiated, confirmation-gated in DevicesScreen). Non-destructive —
-     *  the strap keeps its data and re-advertises after boot; NOOP auto-reconnects. See WhoopBleClient.rebootStrap. */
+     *  the strap keeps its data and re-advertises after boot; MOVA auto-reconnects. See WhoopBleClient.rebootStrap. */
     fun rebootStrap() = ble.rebootStrap()
 
     /** Send one WHOOP 4.0 reboot-probe candidate (Test Centre → Connection, 4.0 only). Confirmation-gated
      *  in DevicesScreen; finds the real 4.0 reboot frame when the production one is ignored (#235). */
-    fun rebootProbe(variant: com.noop.protocol.RebootProbeVariant) = ble.rebootProbe(variant)
+    fun rebootProbe(variant: com.mova.protocol.RebootProbeVariant) = ble.rebootProbe(variant)
 
     /** #592 opcode probe: read-only GET_EXTENDED_BATTERY_INFO(98) with a full raw-response dump to the
      *  strap log. Confirmation-gated in DevicesScreen (Test Centre → Connection); settles the disputed
@@ -2341,7 +2341,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * foreground service (the connection stays up until the app is actually closed).
      */
     fun setBackgroundConnection(enabled: Boolean) {
-        NoopPrefs.setBackgroundConnection(appContext, enabled)
+        MovaPrefs.setBackgroundConnection(appContext, enabled)
         if (enabled) {
             if (ble.state.value.connected || ble.state.value.bonded) {
                 WhoopConnectionService.start(appContext)
@@ -2363,7 +2363,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * connection — it does nothing while that's off (there'd be no background link to stream over).
      */
     fun setContinuousHrv(enabled: Boolean) {
-        NoopPrefs.setContinuousHrv(appContext, enabled)
+        MovaPrefs.setContinuousHrv(appContext, enabled)
         ble.setKeepStreamForData(continuousHrvEffective())
     }
 
@@ -2375,7 +2375,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * keep the stream armed outside the window between reconciles.
      */
     fun setContinuousHrvOvernight(enabled: Boolean) {
-        NoopPrefs.setContinuousHrvOvernight(appContext, enabled)
+        MovaPrefs.setContinuousHrvOvernight(appContext, enabled)
         ble.setKeepStreamForData(continuousHrvEffective())
     }
 
@@ -2387,42 +2387,42 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * can watch the connection live over `adb logcat -s WhoopBleClient`.
      */
     fun setDebugLogging(enabled: Boolean) {
-        NoopPrefs.setDebugLogging(appContext, enabled)
+        MovaPrefs.setDebugLogging(appContext, enabled)
         ble.debugLogcat = enabled
     }
 
     /** #polar-debug: toggle the Polar strap-identity diagnostic. Read live at connect by the strap source
      *  (via [SourceCoordinator]); no restart needed. Diagnostic-only — nothing gates behaviour on it. */
     fun setPolarDebugLogging(enabled: Boolean) {
-        NoopPrefs.setPolarDebugLogging(appContext, enabled)
+        MovaPrefs.setPolarDebugLogging(appContext, enabled)
     }
 
     /** #1284 residual 3: toggle EXPERIMENTAL Oura 0x49-onset keying. Read live at persist by the Oura source
      *  (via [SourceCoordinator]); no restart needed. Off = the shipped end-anchored persist. */
     fun setOuraOnsetKeying(enabled: Boolean) {
-        NoopPrefs.setOuraOnsetKeying(appContext, enabled)
+        MovaPrefs.setOuraOnsetKeying(appContext, enabled)
     }
 
     /** #1121: toggle the opt-in rolling "detailed capture" strap-log file. Persisted so it survives a
      *  process kill (re-armed in [init] below). */
     fun setDetailedCapture(enabled: Boolean) {
-        NoopPrefs.setDetailedCapture(appContext, enabled)
+        MovaPrefs.setDetailedCapture(appContext, enabled)
         ble.setDetailedCapture(enabled)
     }
 
-    // --- Broadcast heart rate (NOOP acts as a standard BLE HR peripheral; gym kit reads the strap HR) ---
+    // --- Broadcast heart rate (MOVA acts as a standard BLE HR peripheral; gym kit reads the strap HR) ---
     //
     // OPT-IN, OFF BY DEFAULT, OFFLINE. When on, [HrBroadcaster] advertises the standard Heart Rate Service
     // (0x180D) and notifies 0x2A37 with each live strap HR, so a treadmill / Zwift / Peloton can read the
-    // WHOOP HR NOOP receives. LOCAL Bluetooth only — nothing leaves the device. The broadcaster is a pure
+    // WHOOP HR MOVA receives. LOCAL Bluetooth only — nothing leaves the device. The broadcaster is a pure
     // CONSUMER of [ble.state].heartRate (fed in the state-collect loop in init); it never writes back into
     // the WHOOP path, so the strap connection and scoring can't regress.
     private val broadcaster = HrBroadcaster(appContext, log = { ble.externalLog(it) })
 
-    private val _hrBroadcast = MutableStateFlow(NoopPrefs.hrBroadcast(appContext))
+    private val _hrBroadcast = MutableStateFlow(MovaPrefs.hrBroadcast(appContext))
     /** Whether the "Broadcast heart rate" toggle is on. Default OFF. */
     val hrBroadcast: StateFlow<Boolean> = _hrBroadcast.asStateFlow()
-    /** True while NOOP is actually advertising as an HR peripheral (radio on + permission granted). */
+    /** True while MOVA is actually advertising as an HR peripheral (radio on + permission granted). */
     val hrBroadcastAdvertising: StateFlow<Boolean> = broadcaster.advertising
     /** How many centrals (gym kit / apps) are subscribed to the broadcast right now. */
     val hrBroadcastSubscribers: StateFlow<Int> = broadcaster.subscriberCount
@@ -2449,18 +2449,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun setHrBroadcast(enabled: Boolean) {
         _hrBroadcast.value = enabled
-        NoopPrefs.setHrBroadcast(appContext, enabled)
+        MovaPrefs.setHrBroadcast(appContext, enabled)
         if (enabled) broadcaster.start() else broadcaster.stop()
     }
 
-    // --- Health Connect periodic auto-sync (Samsung Health → Health Connect → NOOP) ---
-    private val _hcAutoSync = MutableStateFlow(NoopPrefs.hcAutoSync(appContext))
+    // --- Health Connect periodic auto-sync (Samsung Health → Health Connect → MOVA) ---
+    private val _hcAutoSync = MutableStateFlow(MovaPrefs.hcAutoSync(appContext))
     val hcAutoSync: StateFlow<Boolean> = _hcAutoSync.asStateFlow()
-    private val _hcSyncHours = MutableStateFlow(NoopPrefs.hcSyncHours(appContext))
+    private val _hcSyncHours = MutableStateFlow(MovaPrefs.hcSyncHours(appContext))
     val hcSyncHours: StateFlow<Int> = _hcSyncHours.asStateFlow()
-    private val _hcLastSync = MutableStateFlow(NoopPrefs.hcLastSync(appContext))
+    private val _hcLastSync = MutableStateFlow(MovaPrefs.hcLastSync(appContext))
     val hcLastSync: StateFlow<Long> = _hcLastSync.asStateFlow()
-    private val _hcWriteback = MutableStateFlow(NoopPrefs.hcWriteback(appContext))
+    private val _hcWriteback = MutableStateFlow(MovaPrefs.hcWriteback(appContext))
     val hcWriteback: StateFlow<Boolean> = _hcWriteback.asStateFlow()
 
     // Last writeback outcome (#660). Read from prefs (the writer persists it — including on the
@@ -2469,9 +2469,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _hcWritebackStatus = MutableStateFlow(readHcWritebackStatus())
     val hcWritebackStatus: StateFlow<HcWritebackStatus> = _hcWritebackStatus.asStateFlow()
     private fun readHcWritebackStatus() = HcWritebackStatus(
-        code = NoopPrefs.hcWritebackStatus(appContext),
-        atMs = NoopPrefs.hcWritebackAt(appContext),
-        written = NoopPrefs.hcWritebackWritten(appContext),
+        code = MovaPrefs.hcWritebackStatus(appContext),
+        atMs = MovaPrefs.hcWritebackAt(appContext),
+        written = MovaPrefs.hcWritebackWritten(appContext),
     )
     /** Re-read the persisted writeback outcome (a background BLE-path write updates prefs, not this VM). */
     fun refreshHcWritebackStatus() { _hcWritebackStatus.value = readHcWritebackStatus() }
@@ -2498,14 +2498,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  app open via [syncHealthConnectIfStale]. */
     fun setHcAutoSync(enabled: Boolean) {
         _hcAutoSync.value = enabled
-        NoopPrefs.setHcAutoSync(appContext, enabled)
+        MovaPrefs.setHcAutoSync(appContext, enabled)
         if (enabled) syncHealthConnectIfStale(force = true)
     }
 
     /** Change the sync interval (hours). Takes effect on the next on-open catch-up sync. */
     fun setHcSyncHours(hours: Int) {
         _hcSyncHours.value = hours
-        NoopPrefs.setHcSyncHours(appContext, hours)
+        MovaPrefs.setHcSyncHours(appContext, hours)
     }
 
     /** Flip Health Connect writeback (computed metrics → HC). Persists; the UI requests the write
@@ -2513,7 +2513,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  recompute re-writes (idempotent — clientRecordId upserts). Default OFF. */
     fun setHcWriteback(enabled: Boolean) {
         _hcWriteback.value = enabled
-        NoopPrefs.setHcWriteback(appContext, enabled)
+        MovaPrefs.setHcWriteback(appContext, enabled)
     }
 
     /** One immediate writeback (permissions assumed granted — the UI gates on that). */
@@ -2556,7 +2556,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             if (ran) {
                 val t = System.currentTimeMillis()
-                NoopPrefs.setHcLastSync(appContext, t)
+                MovaPrefs.setHcLastSync(appContext, t)
                 _hcLastSync.value = t
             }
         }
@@ -2615,13 +2615,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setSmartAlarmEnabled(enabled: Boolean) {
         _smartAlarmEnabled.value = enabled
-        NoopPrefs.setSmartAlarmEnabled(appContext, enabled)
+        MovaPrefs.setSmartAlarmEnabled(appContext, enabled)
         reconcileStrapAlarm()
     }
 
     fun setSmartAlarmMinutes(minutes: Int) {
         _smartAlarmMinutes.value = minutes.coerceIn(0, 24 * 60 - 1)
-        NoopPrefs.setSmartAlarmMinutes(appContext, _smartAlarmMinutes.value)
+        MovaPrefs.setSmartAlarmMinutes(appContext, _smartAlarmMinutes.value)
         reconcileStrapAlarm()
     }
 
@@ -2630,7 +2630,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setSmartAlarmWeekdays(days: Set<Int>) {
         val clean = days.filter { it in 1..7 }.toSet()
         _smartAlarmWeekdays.value = clean
-        NoopPrefs.setSmartAlarmWeekdays(appContext, clean)
+        MovaPrefs.setSmartAlarmWeekdays(appContext, clean)
         reconcileStrapAlarm()
     }
 
@@ -2642,7 +2642,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val next = _smartAlarmDayOverrides.value.toMutableMap()
         if (minutes == null) next.remove(dow) else next[dow] = minutes.coerceIn(0, 24 * 60 - 1)
         _smartAlarmDayOverrides.value = next
-        NoopPrefs.setSmartAlarmDayOverrides(appContext, next)
+        MovaPrefs.setSmartAlarmDayOverrides(appContext, next)
         reconcileStrapAlarm()
     }
 
@@ -2727,7 +2727,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  the smart alarm if that's still on. */
     fun setBuzzWhoop4Enabled(enabled: Boolean) {
         _buzzWhoop4Enabled.value = enabled
-        NoopPrefs.setBuzzWhoop4WithAlarm(appContext, enabled)
+        MovaPrefs.setBuzzWhoop4WithAlarm(appContext, enabled)
         reconcileStrapAlarm()
     }
 
@@ -2758,7 +2758,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // the other settings mutators. ---
     fun setIllnessWatchEnabled(enabled: Boolean) {
         _illnessWatchEnabled.value = enabled
-        NoopPrefs.setIllnessWatch(appContext, enabled)
+        MovaPrefs.setIllnessWatch(appContext, enabled)
         // Recompute now — the recentDays collector only fires on data changes.
         _healthAlert.value = if (enabled) IllnessWatch.evaluate(recentDays.value) else null
     }
@@ -2767,7 +2767,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  means fully gone; showing re-offers it. Reversible. Twin of the iOS Automations master toggle. */
     fun setCycleAwarenessHidden(hidden: Boolean) {
         _cycleAwarenessHidden.value = hidden
-        NoopPrefs.setCycleAwarenessHidden(appContext, hidden)
+        MovaPrefs.setCycleAwarenessHidden(appContext, hidden)
         if (hidden && _cycleTrackingEnabled.value) setCycleTrackingEnabled(false)
     }
 
@@ -2775,7 +2775,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  the Health hub's Cycle card flips between its opt-in card and the live result without a data change. */
     fun setCycleTrackingEnabled(enabled: Boolean) {
         _cycleTrackingEnabled.value = enabled
-        NoopPrefs.setCycleTracking(appContext, enabled)
+        MovaPrefs.setCycleTracking(appContext, enabled)
         // Launched, like the sibling toggles, because the bins may need a store read before this snapshot
         // is safe to publish — evaluating straight off an empty cache is what erased `bodyClock`.
         viewModelScope.launch {
@@ -2799,7 +2799,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  for the next analyze loop, and the Blood Oxygen tile stays blank in the meantime. Mirrors the
      *  iOS SettingsView `.onChangeCompat` → `analyzeRecent()` pattern. */
     fun setSpo2CandidateDisplay(enabled: Boolean) {
-        NoopPrefs.setSpo2CandidateDisplay(appContext, enabled)
+        MovaPrefs.setSpo2CandidateDisplay(appContext, enabled)
         viewModelScope.launch { rescoreAfterEdit() }
     }
 
@@ -2807,13 +2807,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  the flip rather than leaving the user on the old recipe's numbers until the next analyze tick —
      *  which the toggle's own copy promises. Twin of the iOS onChange handler. */
     fun setBanisterEffort(enabled: Boolean) {
-        NoopPrefs.setBanisterEffort(appContext, enabled)
+        MovaPrefs.setBanisterEffort(appContext, enabled)
         viewModelScope.launch { rescoreAfterEdit() }
     }
 
     /** Change the shared boundary used by additive daily metrics and immediately rebuild affected rows. */
-    fun setDayCycleMode(mode: com.noop.analytics.DayCycleMode) {
-        NoopPrefs.setDayCycleMode(appContext, mode)
+    fun setDayCycleMode(mode: com.mova.analytics.DayCycleMode) {
+        MovaPrefs.setDayCycleMode(appContext, mode)
         viewModelScope.launch { rescoreAfterEdit() }
     }
 
@@ -2883,17 +2883,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // data. A single-WHOOP install resolves to "my-whoop", so this is byte-identical there.
         FusionDayAdapter.buildFor(repository, logicalDayKeyNow(), activeStrapId = deviceId)
 
-    /** Toggle strap low/full battery notifications (#368). The notifier reads NoopPrefs on each
+    /** Toggle strap low/full battery notifications (#368). The notifier reads MovaPrefs on each
      *  live-state update, so persisting is all that's needed — no stream to re-arm. */
     fun setBatteryAlertsEnabled(enabled: Boolean) {
         _batteryAlertsEnabled.value = enabled
-        NoopPrefs.setBatteryAlerts(appContext, enabled)
+        MovaPrefs.setBatteryAlerts(appContext, enabled)
     }
 
     /** Toggle the predictive ~24h-runtime warning on its own; same persist-only mechanics as above. */
     fun setPredictiveBatteryAlertsEnabled(enabled: Boolean) {
         _predictiveBatteryAlertsEnabled.value = enabled
-        NoopPrefs.setPredictiveBatteryAlerts(appContext, enabled)
+        MovaPrefs.setPredictiveBatteryAlerts(appContext, enabled)
     }
 
     /** Re-evaluate the strap's single firmware-alarm slot from BOTH features that want it (#5).
@@ -2967,14 +2967,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  or on a 5/MG (cmd 122 isn't confirmed on its 0x13 path). Used by the Breathe session teardown. */
     fun stopHaptics() = ble.stopHaptics()
 
-    // --- Double-tap action (parity since 4.2.8). Persisted via NoopPrefs; dispatched from the init
+    // --- Double-tap action (parity since 4.2.8). Persisted via MovaPrefs; dispatched from the init
     // LiveState collector on a fresh DOUBLE_TAP event. Port of macOS BehaviorStore.doubleTapAction +
     // AppModel.handleDoubleTap / runMacAction (Apple-applicable subset only). ---
 
     /** Set the double-tap action (driven by the Automations screen) and persist it. */
     fun setDoubleTapAction(action: DoubleTapAction) {
         _doubleTapAction.value = action
-        NoopPrefs.of(appContext).edit().putString(DOUBLE_TAP_ACTION_KEY, action.name).apply()
+        MovaPrefs.of(appContext).edit().putString(DOUBLE_TAP_ACTION_KEY, action.name).apply()
     }
 
     /** Run the configured double-tap action NOW (the Automations "Test action" button). Mirrors the iOS
@@ -3051,13 +3051,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setZoneCoaching(enabled: Boolean) {
         _zoneCoaching.value = enabled
-        NoopPrefs.setZoneCoaching(appContext, enabled)
+        MovaPrefs.setZoneCoaching(appContext, enabled)
         if (enabled) lastZone = -1   // a fresh enable shouldn't buzz on the first sample
     }
 
     fun setZoneCoachRecovery(enabled: Boolean) {
         _zoneCoachRecovery.value = enabled
-        NoopPrefs.setZoneCoachRecovery(appContext, enabled)
+        MovaPrefs.setZoneCoachRecovery(appContext, enabled)
     }
 
     /** HR-zone coaching: buzz on climbing into the top zone (ease off) or back to Zone 1 (recovered).
@@ -3084,13 +3084,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         super.onCleared()
         // #78 hole-4: drop the app-foreground salvage-probe hook with this ViewModel (the next Activity's
         // ViewModel re-registers its own), so a cleared VM can never leak resume callbacks.
-        noopApp.unregisterActivityLifecycleCallbacks(salvageProbeLifecycleCallbacks)
-        // The BLE client is process-owned (NoopApplication) and may be held up by
+        movaApp.unregisterActivityLifecycleCallbacks(salvageProbeLifecycleCallbacks)
+        // The BLE client is process-owned (MovaApplication) and may be held up by
         // WhoopConnectionService, so we never shut it down here. Only drop the connection when the
         // user hasn't opted into background streaming — otherwise closing the UI would defeat the
         // foreground service. (We deliberately do NOT call ble.shutdown(): the client outlives the
         // ViewModel and is reused by the next Activity.)
-        if (!NoopPrefs.backgroundConnection(appContext)) {
+        if (!MovaPrefs.backgroundConnection(appContext)) {
             ble.disconnect()
         }
         // Release the HR-broadcast radio when this ViewModel goes away — the broadcast is a foreground
@@ -3109,7 +3109,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
          * a large DB even though only TODAY's daytime HR changed (a real-capture CPU drain: ~6-7 full
          * passes/hour). It is purely a BACKSTOP — every real update (sync-with-rows, import, edit,
          * recalibrate, the #547 heal) rescores via its OWN forced path, and an app-resume kick (#386,
-         * [analyzeKick]) still wakes it EARLY the moment the user opens NOOP — so halving its cadence only
+         * [analyzeKick]) still wakes it EARLY the moment the user opens MOVA — so halving its cadence only
          * delays the idle refresh of Today's live Effort/steps (recovery/sleep are night-computed and
          * unaffected), never a real data update. Android-only tuning; the Swift AppModel loop is a parity
          * follow-up.
@@ -3118,7 +3118,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         /** Daily re-arm cadence for the single-instant strap firmware alarm (secondary buzz cue). */
         const val STRAP_ALARM_REARM_INTERVAL_MS = 24 * 60 * 60 * 1_000L
         /** SharedPreferences key for the persisted double-tap action (stored as the enum NAME). */
-        const val DOUBLE_TAP_ACTION_KEY = "noop.doubleTapAction"
+        const val DOUBLE_TAP_ACTION_KEY = "mova.doubleTapAction"
     }
 }
 
@@ -3126,7 +3126,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
  * What a strap double-tap does on Android (parity promised since 4.2.8). Mirrors the Apple-applicable
  * subset of iOS `MacActionKind` (Strand/System/MacActions.swift): the macOS-only `lockScreen` and the
  * Shortcuts-only `runShortcut` cases are deliberately DROPPED — Android has neither. Persisted by raw
- * value (the enum NAME) in NoopPrefs; default [NONE] keeps it manual-first. The dispatch lives in
+ * value (the enum NAME) in MovaPrefs; default [NONE] keeps it manual-first. The dispatch lives in
  * [AppViewModel] (the Android analogue of iOS AppModel.runMacAction).
  */
 enum class DoubleTapAction {
@@ -3159,7 +3159,7 @@ enum class DoubleTapAction {
  *  - Climbing into the top zone (5) from below → 3 loops ("ease off").
  *  - Dropping back to Zone 1 or below from above → 1 loop, only when [recoveryEnabled].
  * No buzz on the first observation ([previousZone] == -1) or when the zone is unchanged.
- * Reimplemented from @cbarrado's PR #350.
+ * Reimplemented from the PR #350.
  */
 internal fun zoneCoachBuzzLoops(previousZone: Int, zone: Int, recoveryEnabled: Boolean): Int {
     if (previousZone == -1 || zone == previousZone) return 0
@@ -3296,7 +3296,7 @@ internal fun elapsedClock(elapsedS: Long): String {
  * it back into the picker lets a wrong value re-store itself on every restart.
  *
  * The same precedence, for the same reason, is already reasoned out in `AndroidDiagnostics.reportedModel`,
- * which picks `detected ?: remembered` so a report cannot invent a model. Note that `NoopPrefs.lastDevice`
+ * which picks `detected ?: remembered` so a report cannot invent a model. Note that `MovaPrefs.lastDevice`
  * widens a MISSING family to WHOOP4 before it ever reaches [remembered], so a null here means "no strap
  * remembered at all", never "remembered without a family" — this function cannot recover the difference
  * and does not try, because both land on WHOOP4 anyway.

@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -55,10 +55,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.analytics.HrvAnalyzer
-import com.noop.analytics.HrvAnalyzerTrace
-import com.noop.analytics.SpotHrvReading
-import com.noop.data.MetricSeriesRow
+import com.mova.analytics.HrvAnalyzer
+import com.mova.analytics.HrvAnalyzerTrace
+import com.mova.analytics.SpotHrvReading
+import com.mova.data.MetricSeriesRow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.TimeSource
@@ -160,13 +160,13 @@ fun HrvSnapshotScreen(
         // (it reuses analyzeRaw verbatim), so the headline RMSSD is byte-identical with the trace on or off.
         // Zero cost when off: one SharedPreferences bool read and analyzeTrace is never called, so the plain
         // analyzeRaw path below runs untouched. Mirrors the macOS HRVSnapshotView wiring.
-        result = if (com.noop.testcentre.TestCentre.from(context)
-                .active(com.noop.testcentre.TestDomain.HRV)
+        result = if (com.mova.testcentre.TestCentre.from(context)
+                .active(com.mova.testcentre.TestDomain.HRV)
         ) {
             val (traced, lines) = HrvAnalyzerTrace.analyzeTrace(
                 raw, HrvAnalyzer.DEFAULT_SPOT_MAX_REJECTED_FRACTION, path = "spot",
             )
-            for (line in lines) viewModel.ble.externalLog(line, com.noop.testcentre.TestDomain.HRV)
+            for (line in lines) viewModel.ble.externalLog(line, com.mova.testcentre.TestDomain.HRV)
             traced
         } else {
             HrvAnalyzer.analyzeRaw(raw, HrvAnalyzer.DEFAULT_SPOT_MAX_REJECTED_FRACTION)
@@ -209,7 +209,7 @@ fun HrvSnapshotScreen(
 
         // Capture card — the progress dial over a calm Rest-world starfield.
         item {
-        NoopCard(padding = 24.dp, tint = Palette.restColor) {
+        MovaCard(padding = 24.dp, tint = Palette.restColor) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -238,7 +238,7 @@ fun HrvSnapshotScreen(
 
                 Text(
                     text = instruction(phase, bonded, result),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = if (phase == HrvPhase.Capturing) Palette.restBright else Palette.textSecondary,
                     textAlign = TextAlign.Center,
                 )
@@ -280,7 +280,7 @@ fun HrvSnapshotScreen(
                 } else {
                     Icon(Icons.Filled.MonitorHeart, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
                 }
-                Text(primaryLabel(phase), style = NoopType.headline)
+                Text(primaryLabel(phase), style = MovaType.headline)
             }
 
             val r = result
@@ -306,7 +306,7 @@ fun HrvSnapshotScreen(
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.accent),
                 ) {
                     Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                    Text(if (saved) "Saved" else "Save", style = NoopType.body)
+                    Text(if (saved) "Saved" else "Save", style = MovaType.body)
                 }
             }
         }
@@ -322,18 +322,18 @@ fun HrvSnapshotScreen(
         // The same RMSSD math the nightly HRV uses (Task Force 1996, cleaned), so the spot number is
         // comparable to your overnight figure.
         item {
-        NoopCard(tint = Palette.restColor) {
+        MovaCard(tint = Palette.restColor) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Overline("How this is measured")
                 Text(
                     uiString(R.string.l10n_hrv_snapshot_screen_a_60_second_snapshot_of_your_35f03f7c) +
                         " (range and ectopic-beat filtering) before computing RMSSD the same way your " +
                         "overnight HRV is computed.",
-                    style = NoopType.footnote, color = Palette.textTertiary,
+                    style = MovaType.footnote, color = Palette.textTertiary,
                 )
                 Text(
                     SpotHrvReading.caveatFor(source),
-                    style = NoopType.footnote, color = Palette.textTertiary,
+                    style = MovaType.footnote, color = Palette.textTertiary,
                 )
             }
         }
@@ -393,16 +393,16 @@ private fun CaptureDial(fraction: Float, value: String, unit: String, sub: Strin
             )
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value, style = NoopType.number(48f), color = Palette.metricPurple)
+            Text(value, style = MovaType.number(48f), color = Palette.metricPurple)
             Text(
                 unit,
-                style = NoopType.footnote.copy(letterSpacing = 0.8.sp),
+                style = MovaType.footnote.copy(letterSpacing = 0.8.sp),
                 color = Palette.textTertiary,
             )
             if (sub != null) {
                 Text(
                     sub,
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                     modifier = Modifier.padding(top = 4.dp),
                 )
@@ -415,7 +415,7 @@ private fun CaptureDial(fraction: Float, value: String, unit: String, sub: Strin
 
 @Composable
 private fun ResultCard(result: HrvAnalyzer.HrvResult) {
-    NoopCard(padding = 18.dp, tint = Palette.restColor) {
+    MovaCard(padding = 18.dp, tint = Palette.restColor) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Overline("Your reading")
 
@@ -428,7 +428,7 @@ private fun ResultCard(result: HrvAnalyzer.HrvResult) {
                     Text(
                         uiString(R.string.l10n_hrv_snapshot_screen_not_enough_clean_beats_sit_still_0893e6c2, result.nClean) +
                             "${result.nInput} beats survived filtering (need ${HrvAnalyzer.MIN_BEATS}).",
-                        style = NoopType.footnote, color = Palette.textSecondary,
+                        style = MovaType.footnote, color = Palette.textSecondary,
                     )
                 }
             } else {
@@ -483,7 +483,7 @@ private fun NotBondedHint() {
         Icon(Icons.Filled.MonitorHeart, contentDescription = null, tint = Palette.statusWarning)
         Text(
             uiString(R.string.l10n_hrv_snapshot_screen_an_hrv_reading_needs_the_live_11b70bff),
-            style = NoopType.footnote, color = Palette.textSecondary,
+            style = MovaType.footnote, color = Palette.textSecondary,
         )
     }
 }

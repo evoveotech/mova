@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 /**
  * The stable WHOOP device id derived from the strap's own serial (#1303). Byte-parity twin of Swift
@@ -53,7 +53,7 @@ object WhoopSerialIdentity {
      * ONLY a provisional `whoop-<address>` id qualifies. The legacy `my-whoop` seed is deliberately
      * EXCLUDED, and that exclusion is what makes this safe to ship before #1304: every existing
      * single-WHOOP install is still on that seed, ~47 code paths still read the literal "my-whoop"
-     * directly, and [com.noop.ble.WhoopBleClient] documents that the single-WHOOP path never reassigns its
+     * directly, and [com.mova.ble.WhoopBleClient] documents that the single-WHOOP path never reassigns its
      * deviceId. Adopting it would migrate the whole history onto `whoop-<serial>` while new samples kept
      * being written under "my-whoop" - a split history that reads as data loss.
      *

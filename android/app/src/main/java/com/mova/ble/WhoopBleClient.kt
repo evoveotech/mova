@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
@@ -24,67 +24,67 @@ import android.os.Looper
 import android.os.ParcelUuid
 import android.os.SystemClock
 import android.util.Log
-import com.noop.NoopApplication
-import com.noop.data.HrRow
-import com.noop.data.InsertCounts
-import com.noop.data.RrRow
-import com.noop.data.EventEntry
-import com.noop.data.StandardHrMapping
-import com.noop.data.StreamBatch
-import com.noop.data.StreamPersistence
-import com.noop.protocol.Whoop5RawImu
-import com.noop.testcentre.ImuSessionFileStore
-import com.noop.data.WhoopRepository
-import com.noop.protocol.AlarmPayload
-import com.noop.protocol.DYN_ACCEL_STILL_THRESHOLD_G
-import com.noop.protocol.BackfillCaptureJsonl
-import com.noop.protocol.BackfillCaptureRecord
-import com.noop.protocol.BackfillCaptureSummary
-import com.noop.protocol.CommandNumber
-import com.noop.protocol.FeatureFlagWriteGate
-import com.noop.protocol.R22DisableReport
-import com.noop.protocol.DeviceFamily
-import com.noop.protocol.DeviceConfigReadProbe
-import com.noop.protocol.DeviceConfigReadProbeReport
-import com.noop.protocol.DeviceConfigWriteGate
-import com.noop.protocol.BroadcastHrGateReport
-import com.noop.protocol.EcgRawDataGateReport
-import com.noop.protocol.FeatureFlagProbe
-import com.noop.protocol.FeatureFlagProbeReport
-import com.noop.protocol.Framing
-import com.noop.protocol.HapticClock
-import com.noop.protocol.Reassembler
-import com.noop.protocol.Whoop5Variant
-import com.noop.protocol.RebootProbeVariant
-import com.noop.protocol.Streams
-import com.noop.protocol.StandardHrContact
-import com.noop.protocol.Whoop5Config
-import com.noop.protocol.extractStreams
-import com.noop.protocol.WhoopGattServiceFamily
-import com.noop.protocol.whoopGattScanDecision
-import com.noop.protocol.toHexLower
-import com.noop.analytics.Baselines
-import com.noop.analytics.BatterySocLine
-import com.noop.analytics.ConnectionReadout
-import com.noop.analytics.IntelligenceEngine
-import com.noop.analytics.NapDetector
-import com.noop.analytics.NapPrefs
-import com.noop.analytics.NapVerdict
-import com.noop.analytics.RegistryDayOwnerSource
-import com.noop.analytics.SedentaryDetector
-import com.noop.analytics.StressOnsetDetector
-import com.noop.analytics.WorkoutDetector
-import com.noop.data.NapStore
-import com.noop.ingest.HealthConnectWriter
-import com.noop.notif.InactivityNotifier
-import com.noop.ui.BiofeedbackPrefs
-import com.noop.ui.HrvWindow
-import com.noop.ui.InactivityPrefs
-import com.noop.ui.NoopPrefs
-import com.noop.ui.NotifPrefs
-import com.noop.ui.ProfileStore
-import com.noop.ui.StressNudgeCenter
-import com.noop.ui.UnitPrefs
+import com.mova.MovaApplication
+import com.mova.data.HrRow
+import com.mova.data.InsertCounts
+import com.mova.data.RrRow
+import com.mova.data.EventEntry
+import com.mova.data.StandardHrMapping
+import com.mova.data.StreamBatch
+import com.mova.data.StreamPersistence
+import com.mova.protocol.Whoop5RawImu
+import com.mova.testcentre.ImuSessionFileStore
+import com.mova.data.WhoopRepository
+import com.mova.protocol.AlarmPayload
+import com.mova.protocol.DYN_ACCEL_STILL_THRESHOLD_G
+import com.mova.protocol.BackfillCaptureJsonl
+import com.mova.protocol.BackfillCaptureRecord
+import com.mova.protocol.BackfillCaptureSummary
+import com.mova.protocol.CommandNumber
+import com.mova.protocol.FeatureFlagWriteGate
+import com.mova.protocol.R22DisableReport
+import com.mova.protocol.DeviceFamily
+import com.mova.protocol.DeviceConfigReadProbe
+import com.mova.protocol.DeviceConfigReadProbeReport
+import com.mova.protocol.DeviceConfigWriteGate
+import com.mova.protocol.BroadcastHrGateReport
+import com.mova.protocol.EcgRawDataGateReport
+import com.mova.protocol.FeatureFlagProbe
+import com.mova.protocol.FeatureFlagProbeReport
+import com.mova.protocol.Framing
+import com.mova.protocol.HapticClock
+import com.mova.protocol.Reassembler
+import com.mova.protocol.Whoop5Variant
+import com.mova.protocol.RebootProbeVariant
+import com.mova.protocol.Streams
+import com.mova.protocol.StandardHrContact
+import com.mova.protocol.Whoop5Config
+import com.mova.protocol.extractStreams
+import com.mova.protocol.WhoopGattServiceFamily
+import com.mova.protocol.whoopGattScanDecision
+import com.mova.protocol.toHexLower
+import com.mova.analytics.Baselines
+import com.mova.analytics.BatterySocLine
+import com.mova.analytics.ConnectionReadout
+import com.mova.analytics.IntelligenceEngine
+import com.mova.analytics.NapDetector
+import com.mova.analytics.NapPrefs
+import com.mova.analytics.NapVerdict
+import com.mova.analytics.RegistryDayOwnerSource
+import com.mova.analytics.SedentaryDetector
+import com.mova.analytics.StressOnsetDetector
+import com.mova.analytics.WorkoutDetector
+import com.mova.data.NapStore
+import com.mova.ingest.HealthConnectWriter
+import com.mova.notif.InactivityNotifier
+import com.mova.ui.BiofeedbackPrefs
+import com.mova.ui.HrvWindow
+import com.mova.ui.InactivityPrefs
+import com.mova.ui.MovaPrefs
+import com.mova.ui.NotifPrefs
+import com.mova.ui.ProfileStore
+import com.mova.ui.StressNudgeCenter
+import com.mova.ui.UnitPrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -493,7 +493,7 @@ class WhoopBleClient(
     private val repository: WhoopRepository = WhoopRepository.from(context),
     /**
      * Stable device id; all rows are stamped with this. Resolved at startup from
-     * [DeviceRegistry.activeDeviceId] (see NoopApplication), falling back to [DEFAULT_DEVICE_ID]
+     * [DeviceRegistry.activeDeviceId] (see MovaApplication), falling back to [DEFAULT_DEVICE_ID]
      * ("my-whoop") — which matches the Swift default and the rest of the Android app, so behaviour
      * is unchanged today while the registry takes over as the single source of the active id.
      *
@@ -550,7 +550,7 @@ class WhoopBleClient(
          * [LOG_TAIL_PERSIST_EVERY] lines and, at the first log line of each process (and at export time), roll
          * the surviving tail into a bounded generation ring so an export STILL carries the previous session.
          * Keys mirror the iOS UserDefaults keys; the tail is newline-joined, the generations a JSON array of
-         * newline-joined blocks. Pure ring math lives in [com.noop.ui.StrapLogGenerations].
+         * newline-joined blocks. Pure ring math lives in [com.mova.ui.StrapLogGenerations].
          */
         private const val STRAP_LOG_TAIL_KEY = "strapLog.tail"
         private const val STRAP_LOG_GENERATIONS_KEY = "strapLog.generations"
@@ -648,7 +648,7 @@ class WhoopBleClient(
          *  other firmware source, because the decoded one rides a framed command that needs the bond. */
         private val DIS_FW_REV_CHAR: UUID = UUID.fromString("00002a26-0000-1000-8000-00805f9b34fb")
 
-        /** The rest of the Device Information Service, which sits in the SAME service NOOP already reads
+        /** The rest of the Device Information Service, which sits in the SAME service MOVA already reads
          *  the serial, hardware revision and firmware from — and which has simply never been asked for.
          *  All read-only, all standard, and reachable on an unbonded link (a standard 0x2A19 read succeeded
          *  on one in the field), so they cost one round-trip each and can name a strap that will not pair. */
@@ -656,7 +656,7 @@ class WhoopBleClient(
         private val DIS_MODEL_NUMBER_CHAR: UUID = UUID.fromString("00002a24-0000-1000-8000-00805f9b34fb")
         private val DIS_SW_REV_CHAR: UUID = UUID.fromString("00002a28-0000-1000-8000-00805f9b34fb")
 
-        /** Every DIS characteristic NOOP reads, in ONE place. [noteReadFailure] tested three of them by
+        /** Every DIS characteristic MOVA reads, in ONE place. [noteReadFailure] tested three of them by
          *  name and would have gone silent on the three added beside them — the exact "a refused read is
          *  indistinguishable from one never issued" gap that reporter exists to close. */
         private val DIS_CHARS: Set<UUID> = setOf(
@@ -806,7 +806,7 @@ class WhoopBleClient(
         fun releasesOnDisable(wasEnabled: Boolean, nowEnabled: Boolean): Boolean =
             wasEnabled && !nowEnabled
 
-        /** #533: the PHY mask to ask the controller for. NOOP has never called `setPreferredPhy`, so every
+        /** #533: the PHY mask to ask the controller for. MOVA has never called `setPreferredPhy`, so every
          *  offload has run on the 1M PHY. LE 2M doubles the symbol rate, which for a bulk transfer means the
          *  SAME bytes spend HALF the air-time — unlike the connection-interval lever above it should cost
          *  LESS radio energy per byte, not more. The two are orthogonal and stack.
@@ -1040,7 +1040,7 @@ class WhoopBleClient(
          * involuntary drop (out of range, radio off, a walk away from the phone) would otherwise look like
          * "connects but never pairs" and march this counter toward a pause. That would undo the suppression
          * a few drops later and hand the user a re-pair guide blaming a stale pairing, for a strap whose
-         * unbonded state NOOP chose on purpose. Not-bonding is only evidence of a fault when we were
+         * unbonded state MOVA chose on purpose. Not-bonding is only evidence of a fault when we were
          * actually trying to bond.
          */
         internal fun shouldCountNeverBondedSelfDrop(
@@ -1116,7 +1116,7 @@ class WhoopBleClient(
 
         /** #1121 detailed-capture: opt-in rolling mirror of the strap log to an on-device file (adb-like,
          *  but no computer). Shared via Test Centre → "Share captured log". */
-        const val CAPTURE_LOG_FILE = "noop-capture-log.txt"
+        const val CAPTURE_LOG_FILE = "mova-capture-log.txt"
         // ~8 MB current + one rolled generation (.1) ≈ a full day even through heavy offload bursts.
         private const val CAPTURE_LOG_MAX_BYTES = 8L * 1024 * 1024
 
@@ -1201,7 +1201,7 @@ class WhoopBleClient(
         private const val WITHOUT_RESPONSE_PACE_MS = 8L
         /** Delay before reading link RSSI after connect — past the bond/MTU/discovery handshake so the
          *  read can't occupy the single GATT op slot the critical setup commands need. Diagnostic only.
-         *  (PR #241, ryanbr.) */
+         *  (PR #241, legacy.) */
         private const val RSSI_READ_DELAY_MS = 3000L
 
         /**
@@ -1493,21 +1493,21 @@ class WhoopBleClient(
          * record. Mirrors Swift `BLEManager.dataRangeNewestUnix`: scan u32 LE words in the response
          * body (starts at frame[7], after [type,seq,cmd]), keep those in the unix range, return max.
          */
-        // #286 follow-up: delegate to the pure, twin-tested com.noop.protocol.DataRange (byte-identical to
+        // #286 follow-up: delegate to the pure, twin-tested com.mova.protocol.DataRange (byte-identical to
         // Swift WhoopProtocol.DataRange) so this parity-critical read — it gates auto-sync via
         // isFutureDatedNewest → BackfillPolicy — is CI-pinned on BOTH platforms. Thin wrapper so existing
         // call sites + DataRangeScanTest are unchanged.
         fun dataRangeNewestUnix(
             frame: ByteArray,
             wallNowUnix: Long = System.currentTimeMillis() / 1000L,
-        ): Long? = com.noop.protocol.DataRange.newestUnix(frame, wallNowUnix, AUTO_CONTINUE_FUTURE_SKEW_SECONDS)
+        ): Long? = com.mova.protocol.DataRange.newestUnix(frame, wallNowUnix, AUTO_CONTINUE_FUTURE_SKEW_SECONDS)
 
         /** OLDEST plausible record timestamp in a GET_DATA_RANGE frame — the start of the strap's stored
          *  history. Same scan as [dataRangeNewestUnix] but keeps the minimum, so one connect can report the
          *  full banked SPAN (oldest…newest) = the backlog DEPTH a deep oldest-first drain must cover before
          *  recent nights land (#364). Mirrors Swift `BLEManager.dataRangeOldestUnix`. */
-        // #286 follow-up: delegate to the pure, twin-tested com.noop.protocol.DataRange (byte-identical Swift).
-        fun dataRangeOldestUnix(frame: ByteArray): Long? = com.noop.protocol.DataRange.oldestUnix(frame)
+        // #286 follow-up: delegate to the pure, twin-tested com.mova.protocol.DataRange (byte-identical Swift).
+        fun dataRangeOldestUnix(frame: ByteArray): Long? = com.mova.protocol.DataRange.oldestUnix(frame)
 
         /** #364 auto-continue cap: consecutive immediate re-kicks per connection before falling back to
          *  the 900s periodic timer. Guards 1-3 in [shouldAutoContinue] (healthy link, genuine backlog,
@@ -1526,7 +1526,7 @@ class WhoopBleClient(
         const val EXTENDED_BATTERY_PROBE_TIMEOUT_MS = 8_000L
 
         /** #592: persisted previous extended-battery payload hex, so a new capture can diff against it. */
-        private const val KEY_592_PREV_PAYLOAD = "noop.592.prevPayload"
+        private const val KEY_592_PREV_PAYLOAD = "mova.592.prevPayload"
 
         /**
          * #592: format a GET_EXTENDED_BATTERY_INFO COMMAND_RESPONSE into a clean, readable, copyable report
@@ -1574,13 +1574,13 @@ class WhoopBleClient(
                 payloadHex = pay.joinToString("") { "%02x".format(it) }
                 sb.append("\nPayload (").append(pay.size).append(" B, CRC excluded):\n")
                 sb.append(hexGrid(pay))
-                // NOOP's decoder reads the pack voltage at payload bytes 7..8 (LE) — but that offset is only
+                // MOVA's decoder reads the pack voltage at payload bytes 7..8 (LE) — but that offset is only
                 // confirmed on WHOOP 4.0 (the 5/MG response to 98 is an undecoded stub, #592), so DON'T print
                 // a decoded voltage for 5/MG where it'd be a guess presented as fact; the raw grid stands.
                 if (!isWhoop5 && pay.size >= 9) {
                     val mv = (pay[7].toInt() and 0xFF) or ((pay[8].toInt() and 0xFF) shl 8)
                     sb.append("\nVoltage: ").append("%.2f V".format(java.util.Locale.US, mv / 1000.0))
-                        .append("  (mV=").append(mv).append(" @07) — the field NOOP already reads\n")
+                        .append("  (mV=").append(mv).append(" @07) — the field MOVA already reads\n")
                 }
                 // Per-byte diff vs the previous capture — the field-mapping signal.
                 sb.append('\n')
@@ -1632,7 +1632,7 @@ class WhoopBleClient(
         const val BODY_LOCATION_PROBE_TIMEOUT_MS = 8_000L
 
         /** #690: persisted previous body-location payload hex, so a new capture can diff against it. */
-        private const val KEY_690_PREV_PAYLOAD = "noop.690.prevPayload"
+        private const val KEY_690_PREV_PAYLOAD = "mova.690.prevPayload"
 
         /** Sentinel value of [batteryPackProbe] between sending the cmd-151 probe and its reply landing. */
         const val WAITING_BATTERY_PACK_PROBE = "__waiting__"
@@ -1665,8 +1665,8 @@ class WhoopBleClient(
          * 109, the payload stays whole, because there the bytes ARE the evidence the census exists for.
          */
         internal fun maskPackAddrInEventPayload(payloadHex: String, frame: ByteArray): String {
-            if (frame.size <= 10 || (frame[10].toInt() and 0xFF) != com.noop.protocol.BatteryPackInfo.PACK_INFO_EVENT) return payloadHex
-            val info = com.noop.protocol.BatteryPackInfo.decodeEventFrame(frame)
+            if (frame.size <= 10 || (frame[10].toInt() and 0xFF) != com.mova.protocol.BatteryPackInfo.PACK_INFO_EVENT) return payloadHex
+            val info = com.mova.protocol.BatteryPackInfo.decodeEventFrame(frame)
             if (info == null || !info.present) return payloadHex
             val from = 5 * 2
             val to = from + 12
@@ -1699,7 +1699,7 @@ class WhoopBleClient(
          */
         internal fun formatBatteryPackProbe(frame: ByteArray, cmdOff: Int): String {
             val sb = StringBuilder()
-            val info = com.noop.protocol.BatteryPackInfo.decode(frame, cmdOff)
+            val info = com.mova.protocol.BatteryPackInfo.decode(frame, cmdOff)
             sb.append("GET_BATTERY_PACK_INFO (151) response, ${frame.size} bytes, cmdOff=$cmdOff\n")
             // The dump is the evidence, so it stays whole EXCEPT the six address bytes, and only once
             // `decode` has confirmed the layout. `redactStrapLogPii` lifts the serial out of a hex run
@@ -1730,7 +1730,7 @@ class WhoopBleClient(
             // `handleCommandResponse` already learned this and says so; a probe that prints them raw
             // would walk both straight back out. Three characters tell two packs apart, and the first
             // and last octet tell two addresses apart, which is all a diagnostic needs.
-            sb.append("serial  = ${com.noop.data.WhoopSerialIdentity.logSafe(info.serial)}\n")
+            sb.append("serial  = ${com.mova.data.WhoopSerialIdentity.logSafe(info.serial)}\n")
             sb.append("bt addr = ${maskPackBtAddr(info.btAddr)}\n")
             // Read the SoC word straight from the frame rather than reconstructing it from the decoded
             // Double — decode() already bounds-checked this offset when it returned present=true, and a
@@ -1770,7 +1770,7 @@ class WhoopBleClient(
          * response-command byte offset (6 on WHOOP4, 10 on 5/MG); the 4-byte CRC32 trailer is excluded.
          *
          * Protocol facts (0x54, the 4-byte layout, the location enum) are RE'd from the WHOOP app and
-         * reimplemented here in NOOP's own code — facts, not copied expression (see ATTRIBUTION.md).
+         * reimplemented here in MOVA's own code — facts, not copied expression (see README.md).
          */
         internal fun formatBodyLocationProbe(
             frame: ByteArray,
@@ -1923,7 +1923,7 @@ class WhoopBleClient(
          * #324/#928: the post-sync banner for a strap whose clock is set in the FUTURE. Unlike the
          * "clock lost / not banking" case ([classifyCompletedOffload]'s bankedNothing), this strap DOES
          * bank records every pass — but its RTC relatched to a future base, so every banked timestamp
-         * reads ahead of the wall clock and NOOP won't import them (importing would misfile the night
+         * reads ahead of the wall clock and MOVA won't import them (importing would misfile the night
          * days or years ahead). The clock-lost banner is gated on empty syncs and never fires here, so
          * this failure mode was silent (#324). Returns the user-facing string when the strap-reported
          * newest is future-dated beyond the 48 h skew allowance ([isFutureDatedNewest]), else null. Pure
@@ -1933,7 +1933,7 @@ class WhoopBleClient(
         fun futureDatedStrapBanner(strapNewestTs: Long?, wallNowUnix: Long): String? =
             if (!isFutureDatedNewest(strapNewestTs, wallNowUnix)) null
             else "Synced, but your strap's clock is set in the future - its banked history is dated ahead of " +
-                "today, so NOOP can't trust those timestamps and didn't import them (importing them would " +
+                "today, so MOVA can't trust those timestamps and didn't import them (importing them would " +
                 "misfile your data days or years ahead). Fully charge the strap to 100% and power-cycle it so " +
                 "its clock re-syncs, then reconnect."
 
@@ -2063,7 +2063,7 @@ class WhoopBleClient(
     // that is needs the registry, which is suspend — so [seedLastSyncFromActiveStrap] fills it in a moment
     // later and the screens show no last-sync until it does.
     //
-    // The obvious cheap seed, NoopPrefs.lastDevice, is the trap: it records the last strap to BOND, which
+    // The obvious cheap seed, MovaPrefs.lastDevice, is the trap: it records the last strap to BOND, which
     // on a two-strap install is whichever one was worn most recently, not the one the screens are scoped
     // to. Seeding from it would put the 4.0's sync time on a 5/MG's Today screen — the exact bug this
     // change exists to remove, surviving inside the fix for it. A blank moment is honest; another strap's
@@ -2260,7 +2260,7 @@ class WhoopBleClient(
      *  0 = never (safe half only).
      *
      *  REACHABLE as of #1035, but still OFF by default. `AppViewModel.applyPowerSaving` now passes
-     *  `NoopPrefs.idleThrottleBatteryPct` here instead of a hard-coded 0, so #477's validation plan can
+     *  `MovaPrefs.idleThrottleBatteryPct` here instead of a hard-coded 0, so #477's validation plan can
      *  finally arm it on a real strap. There is deliberately still NO Settings row: the pref is set
      *  out-of-band on a debug build and CLAMPED to 0 or 10..30 on read, because the two preconditions
      *  below are invisible in a UI and LOW_POWER can drop a link. Default 0 keeps today's behaviour
@@ -2614,12 +2614,12 @@ class WhoopBleClient(
 
     /** True once the confirmed-write bond ACK lands (Swift `didBond`). @Volatile: written in a GATT
      *  callback (binder thread on API 26/27) and read in the onBondWatchdog / keepAlive main-looper
-     *  timers, so it needs cross-thread visibility. (ryanbr, #1032) */
+     *  timers, so it needs cross-thread visibility. (legacy, #1032) */
     @Volatile
     private var didBond = false
 
     /** Runs the connect handshake EXACTLY ONCE per connection (Swift `connectHandshakeDone`). @Volatile:
-     *  written in a GATT callback (binder thread), read in beginBackfill (main-looper timer). (ryanbr, #1032) */
+     *  written in a GATT callback (binder thread), read in beginBackfill (main-looper timer). (legacy, #1032) */
     @Volatile
     private var connectHandshakeDone = false
 
@@ -2703,7 +2703,7 @@ class WhoopBleClient(
      *  the same way three times (18 starts across 24 connects, 31 Aug). Reading it through prefs is a
      *  handful of cheap lookups per link and leaves exactly one source of truth.
      *
-     *  Held by [PuffinExperiment] rather than `NoopPrefs`, unlike the refusal latch beside it: the switch's
+     *  Held by [PuffinExperiment] rather than `MovaPrefs`, unlike the refusal latch beside it: the switch's
      *  setter clears these budgets by prefix and can only sweep its own prefs file. */
     private val unbondedProbeSilentLinks: Int
         get() = runCatching {
@@ -2797,10 +2797,10 @@ class WhoopBleClient(
     /** The run so far. Guarded: a prefs failure must never break a connect, and 0 reads as "no run", which
      *  is the safe direction - it under-states rather than inventing a history. */
     private fun helloDeferredRun(): Int =
-        runCatching { NoopPrefs.of(context).getInt(helloDeferredKey, 0) }.getOrDefault(0)
+        runCatching { MovaPrefs.of(context).getInt(helloDeferredKey, 0) }.getOrDefault(0)
 
     private fun setHelloDeferredRun(value: Int) {
-        runCatching { NoopPrefs.of(context).edit().putInt(helloDeferredKey, value).apply() }
+        runCatching { MovaPrefs.of(context).edit().putInt(helloDeferredKey, value).apply() }
     }
 
     /** Whether the deferral's full guidance paragraph has been printed for the CURRENT run. The deferral
@@ -2875,7 +2875,7 @@ class WhoopBleClient(
      * records regardless, so the "Share strap log" export still works for everyone (issues #17/#18);
      * this gate only controls the adb-visible `Log.d`, which is the tool developers use to watch a
      * connection live (`adb logcat -s WhoopBleClient`). Driven by Settings → Strap → "Debug logging"
-     * (persisted as [com.noop.ui.NoopPrefs.KEY_DEBUG_LOGGING]); the value is pushed down from the
+     * (persisted as [com.mova.ui.MovaPrefs.KEY_DEBUG_LOGGING]); the value is pushed down from the
      * composition root so this low-level client never depends on the UI/prefs layer. @Volatile because
      * [log] runs on both the GATT binder thread and the main looper.
      */
@@ -2903,7 +2903,7 @@ class WhoopBleClient(
     // The in-memory [logBuffer] dies with the process. To make an export taken AFTER a restart still carry
     // the previous session's tail (issues #1259/#1264), we mirror a durable tail to SharedPreferences and,
     // once per process, roll the surviving tail into a bounded generation ring. The ring MATH is the pure,
-    // JVM-tested [com.noop.ui.StrapLogGenerations]; this is the thin, untested SharedPreferences wrapper
+    // JVM-tested [com.mova.ui.StrapLogGenerations]; this is the thin, untested SharedPreferences wrapper
     // (the same split iOS has with UserDefaults). All of it runs inside log()'s no-throw guard, and the
     // roll latch + persistence are serialised on [genLock] because log() is called from BOTH the GATT binder
     // thread and the main looper — the roll must happen exactly once and must not race the tail mirror.
@@ -2932,7 +2932,7 @@ class WhoopBleClient(
     /** Durable-tail mirror counter, mutated only under [logBuffer]'s monitor (like [logBuffer] itself). */
     private var logsSincePersist = 0
 
-    private fun strapLogPrefs() = context.getSharedPreferences("noop_prefs", Context.MODE_PRIVATE)
+    private fun strapLogPrefs() = context.getSharedPreferences("mova_prefs", Context.MODE_PRIVATE)
 
     /** The persisted durable tail, newest-last. Empty when nothing has been logged on this device. */
     private fun persistedLogTail(): List<String> {
@@ -2978,7 +2978,7 @@ class WhoopBleClient(
             didRollGenerations = true
             val tail = persistedLogTail()
             if (tail.isEmpty()) return
-            val gens = com.noop.ui.StrapLogGenerations.roll(tail, persistedLogGenerations(), System.currentTimeMillis())
+            val gens = com.mova.ui.StrapLogGenerations.roll(tail, persistedLogGenerations(), System.currentTimeMillis())
             persistLogGenerations(gens)
             // Clear the live slot: this tail now belongs to a generation, and leaving it would duplicate it
             // in every export until the next mirror overwrites it. Empty string reads back as no tail.
@@ -3037,7 +3037,7 @@ class WhoopBleClient(
      * Seed the last-sync display from the ACTIVE strap's own stamp — PR #556's intent, correctly attributed.
      *
      * Resolved against the registry's active row, exactly as the strap-log header resolves firmware and
-     * last-sync. NOT against `NoopPrefs.lastDevice`, which records the last strap to BOND: on a two-strap
+     * last-sync. NOT against `MovaPrefs.lastDevice`, which records the last strap to BOND: on a two-strap
      * install that is whichever was worn most recently, not the one the screens are scoped to, so seeding
      * from it would put one strap's sync time on the other's Today screen.
      *
@@ -3046,14 +3046,14 @@ class WhoopBleClient(
      * one having never synced — this correctly leaves the display empty and the 5/MG reads "never".
      */
     private fun seedLastSyncFromActiveStrap() {
-        val registry = (context.applicationContext as? com.noop.NoopApplication)?.deviceRegistry ?: return
+        val registry = (context.applicationContext as? com.mova.MovaApplication)?.deviceRegistry ?: return
         ioScope.launch {
             val rows = runCatching { registry.all() }.getOrDefault(emptyList())
             val activeId = runCatching { registry.activeDeviceId() }.getOrNull()
             val activeAddr = rows.firstOrNull { it.id == activeId }?.peripheralId
             val seed = resolveLastSync(
-                perDevice = runCatching { NoopPrefs.lastSyncAtFor(context, activeAddr) }.getOrDefault(0L),
-                legacyGlobal = runCatching { NoopPrefs.lastSyncAt(context) }.getOrDefault(0L),
+                perDevice = runCatching { MovaPrefs.lastSyncAtFor(context, activeAddr) }.getOrDefault(0L),
+                legacyGlobal = runCatching { MovaPrefs.lastSyncAt(context) }.getOrDefault(0L),
                 pairedCount = rows.size,
             ) ?: return@launch
             // Never overwrite a value this session earned: a HISTORY_COMPLETE landing while the registry
@@ -3079,7 +3079,7 @@ class WhoopBleClient(
         // the Swift BLEManager gate. (This client is a process singleton, so init runs once per process.)
         ioScope.launch {
             val rows = rawHistoryArchive.replayIfNeeded(
-                repository, deviceId, com.noop.ui.AppChangelog.CURRENT_VERSION,
+                repository, deviceId, com.mova.ui.AppChangelog.CURRENT_VERSION,
             )
             if (rows > 0) {
                 log("Backfill: retro-decoded $rows record(s) from the reject archive after an update.")
@@ -3115,8 +3115,8 @@ class WhoopBleClient(
         // Connection & Sync test mode (Test Centre): the cheap gate + tagged sink the Backfiller checks
         // before building any .connection diagnostic line. The gate is one SharedPreferences bool; nothing
         // is emitted (or built) when the mode is off. Twin of the macOS Backfiller wiring.
-        connectionActive = { testCentre.active(com.noop.testcentre.TestDomain.CONNECTION) },
-        connectionLog = { s -> log(s, com.noop.testcentre.TestDomain.CONNECTION) },
+        connectionActive = { testCentre.active(com.mova.testcentre.TestDomain.CONNECTION) },
+        connectionLog = { s -> log(s, com.mova.testcentre.TestDomain.CONNECTION) },
         // Test Centre → Experimental algorithms: the opt-in v26 PPG-HR sub-lag interpolation variant, read
         // live each chunk so a mid-session toggle takes effect. Default OFF (byte-identical to today).
         ppgHrSubLagInterp = { puffinExperiment.ppgHrSubLagInterp },
@@ -3179,7 +3179,7 @@ class WhoopBleClient(
                 // data loss (#1196). Scoped to THIS post-offload trigger only: import/edit/settings/
                 // recalibrate re-scores force regardless of the raw-input fingerprint and are untouched. Twin of
                 // the Swift `analyzeRecent(skipIfUnchanged:)` gate at the refreshAfterCompletedBackfill site.
-                val newData = analyzeFp != NoopPrefs.analyzeWatermark(context)
+                val newData = analyzeFp != MovaPrefs.analyzeWatermark(context)
                 log("re-score: trigger=post-offload newData=" +
                     if (newData) "yes"
                     else "no (empty/duplicate offload — nothing changed since last run) — skipping (#1146)")
@@ -3202,7 +3202,7 @@ class WhoopBleClient(
                         // WHOOP 4.0's raw ADC (~772) is read as centidegrees (7.7 C), missing the 28-42 C
                         // worn gate entirely. The sync pass would persist that, and the next UI pass would
                         // silently correct it — so the stored value depended on which pass wrote last.
-                        ownerSource = (context.applicationContext as? NoopApplication)
+                        ownerSource = (context.applicationContext as? MovaApplication)
                             ?.deviceRegistry?.let { RegistryDayOwnerSource(it) },
                         maxHROverride = profileStore.hrMaxOverride.takeIf { it > 0 }?.toDouble(),
                         // Steps-estimate calibration: honor the user's manual override and persist the fit
@@ -3218,15 +3218,15 @@ class WhoopBleClient(
                         // the payload is read and written here; without it the sixty-day fold is re-paid in
                         // full after every relaunch. A derived cache — a missing or unreadable payload just
                         // re-folds (see StepsMotionCache).
-                        stepsMotionCacheGet = { NoopPrefs.stepsMotionCache(context) },
-                        stepsMotionCacheSet = { NoopPrefs.setStepsMotionCache(context, it) },
-                        // Manual "Recalibrate baseline" anchor (noop.hrvBaselineEpoch, whole seconds in a
+                        stepsMotionCacheGet = { MovaPrefs.stepsMotionCache(context) },
+                        stepsMotionCacheSet = { MovaPrefs.setStepsMotionCache(context, it) },
+                        // Manual "Recalibrate baseline" anchor (mova.hrvBaselineEpoch, whole seconds in a
                         // Long). The analytics layer is Context-free, so read it here and thread it down so
                         // the post-backfill scoring pass honours the recalibration too — not just the UI's
                         // 15-min loop. 0 = no recalibration.
-                        baselineEpoch = NoopPrefs.of(context)
+                        baselineEpoch = MovaPrefs.of(context)
                             .getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble(),
-                        recoveryEpoch = NoopPrefs.of(context)
+                        recoveryEpoch = MovaPrefs.of(context)
                             .getLong(Baselines.recoveryBaselineEpochKey, 0L).toDouble(),
                         // #195/#141: nightly HRV over deep-sleep windows only when the user picked WHOOP-style.
                         // Read here (the analytics layer is Context-free) and thread it down, exactly like
@@ -3235,8 +3235,8 @@ class WhoopBleClient(
                         // loop just wrote (the "deep sleep window changes nothing" bug).
                         deepHrvWindow = UnitPrefs.hrvWindow(context) == HrvWindow.DEEP_SLEEP,
                         // #691: route the engine's per-day diagnostics (incl. the new RHR floor-vs-mean
-                        // line) into THIS sync's strap log, so a "NOOP RHR reads lower than my sleeping-HR
-                        // app" report carries the proof — the floor (NOOP's WHOOP-style resting HR) beside
+                        // line) into THIS sync's strap log, so a "MOVA RHR reads lower than my sleeping-HR
+                        // app" report carries the proof — the floor (MOVA's WHOOP-style resting HR) beside
                         // the night MEAN (the other app's number) — from the post-backfill scoring pass, not
                         // only the UI's 15-min loop. log() PII-scrubs at the sink. Best-effort + logging only.
                         diag = { s -> log(s) },
@@ -3254,8 +3254,8 @@ class WhoopBleClient(
                         // 15-min loop. Zero-cost when off (the gate is one SharedPreferences bool read and the
                         // sink stays null → analyzeDay's byte-identical untraced path). log() PII-scrubs.
                         sleepTraceSink =
-                            if (testCentre.active(com.noop.testcentre.TestDomain.SLEEP))
-                                { s -> log(s, com.noop.testcentre.TestDomain.SLEEP) }
+                            if (testCentre.active(com.mova.testcentre.TestDomain.SLEEP))
+                                { s -> log(s, com.mova.testcentre.TestDomain.SLEEP) }
                             else null,
                         // Recovery (Charge) test mode (Test Centre Group G): when the RECOVERY domain is on,
                         // route this post-backfill pass's per-night Charge term-breakdown into the
@@ -3263,8 +3263,8 @@ class WhoopBleClient(
                         // (the gate is one SharedPreferences bool read and the sink stays null → the Charge
                         // score path is byte-identical). log() PII-scrubs.
                         recoveryTraceSink =
-                            if (testCentre.active(com.noop.testcentre.TestDomain.RECOVERY))
-                                { s -> log(s, com.noop.testcentre.TestDomain.RECOVERY) }
+                            if (testCentre.active(com.mova.testcentre.TestDomain.RECOVERY))
+                                { s -> log(s, com.mova.testcentre.TestDomain.RECOVERY) }
                             else null,
                         // Steps test mode (Test Centre): when the STEPS domain is on, route this post-backfill
                         // pass's per-day 5/MG raw-counter trace + WHOOP-4 calibration trace into the
@@ -3272,23 +3272,23 @@ class WhoopBleClient(
                         // gate is one SharedPreferences bool read and the sink stays null, so the steps total
                         // path is byte-identical). log() PII-scrubs.
                         stepsTraceSink =
-                            if (testCentre.active(com.noop.testcentre.TestDomain.STEPS))
-                                { s -> log(s, com.noop.testcentre.TestDomain.STEPS) }
+                            if (testCentre.active(com.mova.testcentre.TestDomain.STEPS))
+                                { s -> log(s, com.mova.testcentre.TestDomain.STEPS) }
                             else null,
                         // #103: SpO₂ candidate @82 display toggle — when ON, the engine computes and
                         // persists the nightly @82 mean as "spo2_candidate" in metricSeries.
-                        spo2CandidateDisplay = NoopPrefs.spo2CandidateDisplay(context),
-                        effortMethod = NoopPrefs.effortMethod(context),
-                        dayCycleMode = NoopPrefs.dayCycleMode(context),
+                        spo2CandidateDisplay = MovaPrefs.spo2CandidateDisplay(context),
+                        effortMethod = MovaPrefs.effortMethod(context),
+                        dayCycleMode = MovaPrefs.dayCycleMode(context),
                     )
                 }.onSuccess {
                     // Advance the shared watermark so the next 15-min tick sees no change and skips (#836).
-                    NoopPrefs.setAnalyzeWatermark(context, analyzeFp)
+                    MovaPrefs.setAnalyzeWatermark(context, analyzeFp)
                     // #1735: stamp the post-sync pass too, not just the idle one in AppViewModel. This is
                     // the pass that runs right after an offload, so it is the one a "synced but nothing
                     // appeared" report is actually asking about.
                     runCatching {
-                        NoopPrefs.of(context).edit()
+                        MovaPrefs.of(context).edit()
                             .putLong("score.lastPassAt", System.currentTimeMillis() / 1000).apply()
                     }
                     log("Backfill: post-sync scoring pass done")
@@ -3299,7 +3299,7 @@ class WhoopBleClient(
                     runCatching {
                         val merged = repository.daysMerged(deviceId)
                         val newest = merged.maxByOrNull { it.day }?.day ?: "—"
-                        val todayKey = com.noop.ui.logicalDayKeyNow()
+                        val todayKey = com.mova.ui.logicalDayKeyNow()
                         val present = if (merged.any { it.day == todayKey }) "present" else "MISSING"
                         log("Backfill: ${merged.size} day(s) banked; newest=$newest, dashboard-today=$todayKey ($present)")
                     }
@@ -3312,7 +3312,7 @@ class WhoopBleClient(
                 // #1816: clear the motion sink after the post-backfill pass completes.
                 IntelligenceEngine.stepsHasMotionSink = null
                 // Keep the opt-in Health Connect writeback fresh in background-only operation too.
-                if (NoopPrefs.hcWriteback(context)) {
+                if (MovaPrefs.hcWriteback(context)) {
                     // #660: log the count AND any PII-safe failure categories (the writer also persists
                     // the outcome to prefs, so Data Sources surfaces a failing background share).
                     runCatching { HealthConnectWriter.write(context, repository, deviceId) }
@@ -3420,7 +3420,7 @@ class WhoopBleClient(
     private fun flushFrameTimingSummary() {
         if (connFrameCounts.isEmpty()) return
         val elapsedSec = ((System.currentTimeMillis() - connFrameWindowStartMs).coerceAtLeast(0L)) / 1000L
-        log(formatFrameTimingSummary(connFrameCounts, elapsedSec), com.noop.testcentre.TestDomain.CONNECTION)
+        log(formatFrameTimingSummary(connFrameCounts, elapsedSec), com.mova.testcentre.TestDomain.CONNECTION)
         connFrameCounts.clear()
         connFrameWindowStartMs = 0L
     }
@@ -3481,12 +3481,12 @@ class WhoopBleClient(
      * adopts one connect later than a 5/MG; the benefit is that the destructive failure cannot happen at
      * all. Deliberately NOT cleared on disconnect — the two sightings are meant to span connects.
      *
-     * The withholding rule itself lives in [com.noop.protocol.RepeatedSerialGate], beside the decoder,
+     * The withholding rule itself lives in [com.mova.protocol.RepeatedSerialGate], beside the decoder,
      * where it is unit tested; the gate holds the confirmed value, so nothing here needs to store it. The
      * Swift twin DOES keep a field, because its adoption reads a property where this side passes the
      * value into [onSerial] directly - the shapes differ, the behaviour does not.
      */
-    private val harvardSerialGate = com.noop.protocol.RepeatedSerialGate()
+    private val harvardSerialGate = com.mova.protocol.RepeatedSerialGate()
 
     /**
      * A 4.0 hello serial arrived. Adopt only on the SECOND sighting of the same value, then hand it to the
@@ -3554,7 +3554,7 @@ class WhoopBleClient(
     /** Buffered complete custom-channel frames awaiting a batched decode+insert. */
     // #47: buffer the (raw frame, pre-parsed) pair. Raw bytes stay for the raw path; the parse is the one
     // the dispatcher already did, so flushLive doesn't re-decode the batch.
-    private val liveBuffer = ArrayList<Pair<ByteArray, com.noop.protocol.ParsedFrame>>()
+    private val liveBuffer = ArrayList<Pair<ByteArray, com.mova.protocol.ParsedFrame>>()
     private var batchStartedAtMs = System.currentTimeMillis()
 
     /** Standard 0x2A37 HR/RR/contact buffer — the reliable, always-on stream. */
@@ -3582,7 +3582,7 @@ class WhoopBleClient(
     private val keepAliveRunnable = Runnable { keepAliveFire() }
     private var keepAliveTick = 0
     /** True while a Live/Health screen is on-screen and wants the realtime HR stream (ref-counted in
-     *  [com.noop.ui.AppViewModel]). One of the two inputs to [wantsRealtime]. */
+     *  [com.mova.ui.AppViewModel]). One of the two inputs to [wantsRealtime]. */
     @Volatile private var screenWantsRealtime = false
     /** True while the "Continuous HRV capture" preference wants the realtime stream held open even with
      *  no Live screen visible, so the strap banks dense beat-to-beat R-R 24/7 (better overnight
@@ -3727,7 +3727,7 @@ class WhoopBleClient(
     private fun connectInternal(model: WhoopModel, userInitiated: Boolean) {
         // #1881: only the SYSTEM path is gated. This class already draws that line — `connect()` is the
         // user's explicit Connect button, `connectFromSystem()` is every automatic path — and the report's
-        // complaint is only ever about NOOP acting on its own. Gating both would have made the Connect
+        // complaint is only ever about MOVA acting on its own. Gating both would have made the Connect
         // button silently dead while DevicesScreen showed a "Reconnecting…" toast.
         if (!userInitiated && !whoopConnectAllowed("connect-from-system")) return
         intentionalDisconnect = false
@@ -3739,7 +3739,7 @@ class WhoopBleClient(
         // reconnect streak so this scan (and any reconnects it spawns) starts back at the snappy
         // LOW_LATENCY scan mode + the 3s backoff base, never inheriting a backed-off lower-power scan.
         resetReconnectBackoff()
-        // #1030 (ryanbr): an explicit user Connect supersedes any pending involuntary reconnect timer.
+        // #1030 (legacy): an explicit user Connect supersedes any pending involuntary reconnect timer.
         cancelPendingReconnect()
         selectedModel = model
         val adp = adapter
@@ -3748,7 +3748,7 @@ class WhoopBleClient(
             log("No Bluetooth LE on this device")
             _state.update { it.copy(
                 scanning = false,
-                statusNote = "This device has no Bluetooth LE. NOOP has to run on a real phone with " +
+                statusNote = "This device has no Bluetooth LE. MOVA has to run on a real phone with " +
                     "Bluetooth, near your strap. It can't connect from an emulator or virtual device.") }
             return
         }
@@ -3883,8 +3883,8 @@ class WhoopBleClient(
             log("Scan blocked (permission): ${se.message}")
             _state.update { it.copy(
                 scanning = false,
-                statusNote = "NOOP needs the Nearby devices / Bluetooth permission. Allow it in " +
-                    "Settings → Apps → NOOP → Permissions, then tap Connect.") }
+                statusNote = "MOVA needs the Nearby devices / Bluetooth permission. Allow it in " +
+                    "Settings → Apps → MOVA → Permissions, then tap Connect.") }
             return
         } catch (t: Throwable) {
             scanning = false
@@ -3910,7 +3910,7 @@ class WhoopBleClient(
         noteLocalTeardown("userDisconnect")   // #1020
         intentionalDisconnect = true
         handler.removeCallbacks(scanTimeoutRunnable)
-        // #1030 (ryanbr): a user teardown supersedes any pending involuntary reconnect timer.
+        // #1030 (legacy): a user teardown supersedes any pending involuntary reconnect timer.
         cancelPendingReconnect()
         stopScan()
         // A user-initiated teardown is a clean slate: clear the #617 bond-loop streak so the next (manual)
@@ -3971,7 +3971,7 @@ class WhoopBleClient(
     fun onBluetoothRadioOn() {
         handler.post {
             if (gatt != null || _state.value.connected) return@post   // already (re)connected
-            // #1030 (ryanbr): this radio-on reconnect supersedes any pending backoff timer (both branches below (re)connect).
+            // #1030 (legacy): this radio-on reconnect supersedes any pending backoff timer (both branches below (re)connect).
             cancelPendingReconnect()
             val dev = lastDevice
             // Multi-WHOOP: only fast-path reconnect to [lastDevice] when it's still the pinned strap; an
@@ -4080,11 +4080,11 @@ class WhoopBleClient(
 
     /**
      * H3 (#520): fully RELEASE the strap when the user REMOVES it from the Devices screen, so the band can
-     * enter pairing mode. Archiving the registry row alone left NOOP still holding the strap — the
+     * enter pairing mode. Archiving the registry row alone left MOVA still holding the strap — the
      * disconnect→3s-reconnect timer, the targeted-connect pin, and the persisted last-device address ALL
      * still pointed at it, so it stayed connected and the user could never put it into pairing mode (a
      * connected WHOOP can't show its blue pairing LEDs). This stops auto-reconnect, drops the live link,
-     * and clears EVERY reference that points at this strap so NOOP lets go for good — until the user
+     * and clears EVERY reference that points at this strap so MOVA lets go for good — until the user
      * deliberately reconnects (which clears intentionalDisconnect again via connect()). Kotlin twin of iOS
      * `BLEManager.forgetDevice` (which iOS already wires from DevicesView's Remove). Runs on the main looper.
      */
@@ -4112,7 +4112,7 @@ class WhoopBleClient(
             // is PERSISTED — so without this it outlives the strap it belonged to, silently suppressing the
             // handshake on a re-add and leaving a stale pref behind for a strap the user removed.
             // Re-latching costs the same five refusals it always did. Twin of the Swift `forgetDevice`.
-            runCatching { com.noop.ui.NoopPrefs.setHelloSuppressed(context, releasedAddress, false) }
+            runCatching { com.mova.ui.MovaPrefs.setHelloSuppressed(context, releasedAddress, false) }
             // #1635: clearing the latch means the pairing request is asked again, so its one-shot line has
             // to be able to report the next retirement. Twin of the reset in [clearPairingHint]; without
             // it a re-added strap stops asking with nothing in the log saying why, which is the silent
@@ -4121,7 +4121,7 @@ class WhoopBleClient(
             autoReconnectPausedForBondLoop = false
             bondLoopPausedAtMs = null
             // Drop the persisted last-device pin so a relaunch / radio-on doesn't auto-reconnect to it (#67).
-            NoopPrefs.clearLastDevice(context)
+            MovaPrefs.clearLastDevice(context)
             // Drop the live BLE link so the strap is free to enter pairing mode. disconnect() can throw on a
             // dead binder; tear down directly if so (the #314 path).
             try {
@@ -4140,7 +4140,7 @@ class WhoopBleClient(
      * Re-point which device id live WHOOP samples store under, when the active WHOOP changes (a
      * WHOOP↔WHOOP switch via the registry). Only the [SourceCoordinator] calls this, and only when a
      * DIFFERENT registered WHOOP becomes active — the single-WHOOP path leaves the seeded "my-whoop" id in
-     * place (NoopApplication set it at construction; this is never called), so that path is byte-for-byte
+     * place (MovaApplication set it at construction; this is never called), so that path is byte-for-byte
      * unchanged. Sets this client's [deviceId] AND re-points the in-flight [Backfiller] so the very next
      * live flush / standard-HR persist / historical finishChunk attributes new samples to the new id —
      * without waiting for a relaunch. The live persist sites + analyze read [deviceId] directly; the
@@ -4215,7 +4215,7 @@ class WhoopBleClient(
 
     /** Re-read whether a WHOOP is active and un-block the gate if it is. See [whoopConnectAllowed]. */
     private fun revalidateWhoopIsActive() {
-        val registry = (context.applicationContext as? com.noop.NoopApplication)?.deviceRegistry ?: return
+        val registry = (context.applicationContext as? com.mova.MovaApplication)?.deviceRegistry ?: return
         ioScope.launch {
             val activeId = runCatching { registry.activeDeviceId() }.getOrNull() ?: return@launch
             val rows = runCatching { registry.all() }.getOrNull() ?: return@launch
@@ -4247,7 +4247,7 @@ class WhoopBleClient(
      */
     private fun adoptSourceIdentity(address: String?) {
         val addr = address ?: return
-        val registry = (context.applicationContext as? com.noop.NoopApplication)?.deviceRegistry ?: return
+        val registry = (context.applicationContext as? com.mova.MovaApplication)?.deviceRegistry ?: return
         ioScope.launch {
             val rows = runCatching { registry.all() }.getOrNull() ?: return@launch
             val resolved = SourceIdentity.resolve(addr, rows, deviceId) ?: return@launch
@@ -4347,7 +4347,7 @@ class WhoopBleClient(
         selectedModel = model
         intentionalDisconnect = false
         log("Auto-reconnecting to your saved ${model.displayName}…")
-        // #1030 (ryanbr): a targeted reconnect supersedes any pending involuntary backoff timer.
+        // #1030 (legacy): a targeted reconnect supersedes any pending involuntary backoff timer.
         cancelPendingReconnect()
         connectToDevice(device, autoConnect = true)
     }
@@ -4711,7 +4711,7 @@ class WhoopBleClient(
     }
 
     /**
-     * On-device SHORT-NAP detection (reimplemented from @cbarrado's PR #569 under NoopApp identity).
+     * On-device SHORT-NAP detection (reimplemented from the PR #569 under MovaApp identity).
      *
      * Read-only hook on the natural offload completion — the SAME instant [maybeNudgeStress] /
      * [maybeBuzzInactivity] run, so it adds NO cadence of its own. Over the freshly-offloaded daytime
@@ -4827,7 +4827,7 @@ class WhoopBleClient(
 
     /**
      * Restart the connected strap (REBOOT_STRAP / opcode 29, empty body). Non-destructive: the strap keeps
-     * its stored data and re-advertises after boot; the BLE link drops and NOOP auto-reconnects. Gated to a
+     * its stored data and re-advertises after boot; the BLE link drops and MOVA auto-reconnects. Gated to a
      * connected + bonded strap; user-initiated and confirmation-gated at the call site (DevicesScreen).
      * Twin of macOS BLEManager.rebootStrap — emits the same reboot trail (request / sent / ack / link
      * dropped / reconnected) so a "restart did nothing" report, especially on the unverified 5/MG puffin
@@ -4951,7 +4951,7 @@ class WhoopBleClient(
      * `START_FF_KEY_EXCHANGE(117)` for the count, then `SEND_NEXT_FF(118)` repeatedly (its body is a
      * cursor, not an index) until the strap's own end marker. NOTHING is written: no `SET_FF_VALUE(120)`,
      * no `SET_DEVICE_CONFIG_VALUE(119)`, no value of any kind — this writes command frames purely to read,
-     * exactly like the Oura feature-status probes NOOP already ships. `GET_FF_VALUE(128)` is deliberately
+     * exactly like the Oura feature-status probes MOVA already ships. `GET_FF_VALUE(128)` is deliberately
      * NOT sent (its reply's value field is reported unreliable — see [FeatureFlagProbe]).
      *
      * The strap's own key list is the direct evidence #103 lacks: if a 5/MG names no oxygen-related flag,
@@ -4971,7 +4971,7 @@ class WhoopBleClient(
         // wire: the send() allowlist that also gates them is the 5/MG path, and 4.0 has no allowlist. So
         // this guard is not merely belt-and-braces on every family — for the family most likely to run
         // this first, it is the belt.
-        if (!testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
+        if (!testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
             log("Feature-flag probe (#761) ignored — Test Centre → Connection is off")
             return
         }
@@ -5024,7 +5024,7 @@ class WhoopBleClient(
      * (the one `SET_DEVICE_CONFIG_VALUE`/119 writes) that 117/118 never covered.
      *
      * NOTHING is written: no `SET_FF_VALUE(120)`, no `SET_DEVICE_CONFIG_VALUE(119)`, no value of any kind
-     * — this writes command frames purely to read, exactly like the Oura feature-status probes NOOP
+     * — this writes command frames purely to read, exactly like the Oura feature-status probes MOVA
      * already ships.
      *
      * **Both target opcodes may simply be unimplemented.** The probe spends one round-trip per verb
@@ -5041,7 +5041,7 @@ class WhoopBleClient(
         }
         // Defence in depth: the menu entry is already Test-Centre gated, but the sender re-checks so no
         // other path can start a probe on a default install (twin of the macOS guard).
-        if (!testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
+        if (!testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
             log("Device-config read probe (#103) ignored — Test Centre → Connection is off")
             return
         }
@@ -5051,7 +5051,7 @@ class WhoopBleClient(
         }
         deviceConfigReport = DeviceConfigReadProbeReport(
             connectedFamily,
-            // The flag names come from NOOP's own R22 sequence — never restated here.
+            // The flag names come from MOVA's own R22 sequence — never restated here.
             Whoop5Config.enableR22Sequence.map { it.name },
             DeviceConfigReadProbe.OXYGEN_CANDIDATE_KEYS,
         )
@@ -5309,7 +5309,7 @@ class WhoopBleClient(
         }
         runCatching {
             disRefusedPrefKey(lastDeviceAddress)?.let {
-                context.getSharedPreferences(com.noop.ui.NoopPrefs.NAME, android.content.Context.MODE_PRIVATE)
+                context.getSharedPreferences(com.mova.ui.MovaPrefs.NAME, android.content.Context.MODE_PRIVATE)
                     .edit().putBoolean(it, true).apply()
             }
         }
@@ -5338,7 +5338,7 @@ class WhoopBleClient(
     private fun readDisIdentityUnbonded(g: BluetoothGatt) {
         val refused = runCatching {
             disRefusedPrefKey(g.device.address)?.let {
-                context.getSharedPreferences(com.noop.ui.NoopPrefs.NAME, android.content.Context.MODE_PRIVATE)
+                context.getSharedPreferences(com.mova.ui.MovaPrefs.NAME, android.content.Context.MODE_PRIVATE)
                     .getBoolean(it, false)
             } ?: false
         }.getOrDefault(false)
@@ -5383,7 +5383,7 @@ class WhoopBleClient(
      *  that serves it — two readers of one fact, so neither can drift from the other. */
     private fun unbondedOffloadPreviouslyRefused(address: String?): Boolean = runCatching {
         unbondedOffloadRefusedPrefKey(address)?.let {
-            context.getSharedPreferences(com.noop.ui.NoopPrefs.NAME, android.content.Context.MODE_PRIVATE)
+            context.getSharedPreferences(com.mova.ui.MovaPrefs.NAME, android.content.Context.MODE_PRIVATE)
                 .getBoolean(it, false)
         } ?: false
     }.getOrDefault(false)
@@ -5433,7 +5433,7 @@ class WhoopBleClient(
                     previouslyRefused = refused,
                     silentLinksSoFar = silentLinksNow,
                     inconclusiveLinksSoFar = inconclusiveLinksNow,
-                )?.let { log(it, com.noop.testcentre.TestDomain.CONNECTION) }
+                )?.let { log(it, com.mova.testcentre.TestDomain.CONNECTION) }
             }
             return
         }
@@ -5490,7 +5490,7 @@ class WhoopBleClient(
         }
         runCatching {
             unbondedOffloadRefusedPrefKey(lastDeviceAddress)?.let {
-                context.getSharedPreferences(com.noop.ui.NoopPrefs.NAME, android.content.Context.MODE_PRIVATE)
+                context.getSharedPreferences(com.mova.ui.MovaPrefs.NAME, android.content.Context.MODE_PRIVATE)
                     .edit().putBoolean(it, true).apply()
             }
         }
@@ -5614,7 +5614,7 @@ class WhoopBleClient(
      * Called from the notify handler on the binder thread, which is why the conclusion hops to the main
      * looper: [concludeUnbondedProbe] queues GATT writes and touches handler-scoped timers.
      */
-    private fun noteUnbondedProbeFrame(parsed: com.noop.protocol.ParsedFrame) {
+    private fun noteUnbondedProbeFrame(parsed: com.mova.protocol.ParsedFrame) {
         if (!unbondedProbeAwaitingReply) return
         unbondedProbeEvidence = strongerProbeEvidence(
             unbondedProbeEvidence,
@@ -5809,11 +5809,11 @@ class WhoopBleClient(
 
     /**
      * Arm the strap's **firmware** alarm to buzz at [epochSec] (absolute UTC seconds). The strap fires
-     * at that instant even if the phone is asleep or NOOP is closed. SET_CLOCK is sent first so the
+     * at that instant even if the phone is asleep or MOVA is closed. SET_CLOCK is sent first so the
      * strap's RTC is UTC-correct (a wrong RTC fires the alarm at the wrong wall-clock time). The 4.0
      * payload is `[0x01] + u32 LE epoch + [0x00, 0x00] + [0x00, 0x00]` (9 bytes — see
      * [whoop4AlarmPayload]; the trailing two bytes are the haptic-mode field the official app sends,
-     * added per @ujix's wire capture #535). Port of macOS `BLEManager.armStrapAlarm`. WHOOP 4.0; on
+     * added per the wire capture #535). Port of macOS `BLEManager.armStrapAlarm`. WHOOP 4.0; on
      * 5/MG `send()` uses the separate REVISION_4 path.
      */
     fun armStrapAlarm(epochSec: Long) {
@@ -5853,7 +5853,7 @@ class WhoopBleClient(
      *  strap was connected when we sent it), so a "didn't buzz" report shows sent-vs-strap-reports. */
     private fun recordAlarmArm(sentEpoch: Long) {
         runCatching {
-            val editor = NoopPrefs.of(context).edit()
+            val editor = MovaPrefs.of(context).edit()
                 .putLong("alarm.lastArmSentEpoch", sentEpoch)
                 // #1706: WHICH strap this arm went to. Without it the export compares this epoch against
                 // a readback that, on a multi-strap install, may have come from a different device.
@@ -5865,7 +5865,7 @@ class WhoopBleClient(
             // an identical evening short-horizon arm (same code path, same commands, no day/night branch
             // anywhere in armStrapAlarm) did not. One firmware-side explanation that would fit every
             // reported case: the physical alarm haptic might only fire while the strap's OWN sleep/rest
-            // detection considers the wearer sleep-adjacent, independent of anything NOOP sends. This
+            // detection considers the wearer sleep-adjacent, independent of anything MOVA sends. This
             // doesn't prove or fix that — it's a free read of state already tracked live, logged so the
             // next reported failure (ideally an evening one) can be compared against the resting HR of
             // the successful arms already on file. Absent key means no HR had streamed yet at arm time.
@@ -5908,7 +5908,7 @@ class WhoopBleClient(
      *  service — what makes a one-time fallback rotation stick, and drives the Settings 5/MG-controls
      *  gate off the ACTUALLY-CONNECTED strap (not a stale device-list default). Mirrors macOS
      *  `UserDefaults.set(rawValue, forKey: "selectedWhoopModel")`. Self-contained in the shared
-     *  noop_prefs store; failures are non-fatal (the rotation still worked this session). (PR#195)
+     *  mova_prefs store; failures are non-fatal (the rotation still worked this session). (PR#195)
      *
      *  On a genuine FAMILY switch (4.0 ↔ 5/MG) it also clears the 5/MG-only experimental toggles via
      *  [PuffinExperiment.resetFiveMGGatedProbes], so a 5/MG-only probe (raw capture, R22 deep-data
@@ -5916,9 +5916,9 @@ class WhoopBleClient(
      *  unsupported strap. Same-family reconnects don't reset (the previous == new guard). */
     private fun persistSelectedModel(model: WhoopModel) {
         try {
-            val prefs = context.getSharedPreferences("noop_prefs", Context.MODE_PRIVATE)
-            val previous = prefs.getString("noop.selectedWhoopModel", null)
-            prefs.edit().putString("noop.selectedWhoopModel", model.name).apply()
+            val prefs = context.getSharedPreferences("mova_prefs", Context.MODE_PRIVATE)
+            val previous = prefs.getString("mova.selectedWhoopModel", null)
+            prefs.edit().putString("mova.selectedWhoopModel", model.name).apply()
             // Compare the GATT SERVICE, not the enum name — the service UUID is what actually
             // distinguishes the two families. Identical today (WhoopModel is exactly WHOOP4 and
             // WHOOP5_MG), but Whoop5Variant already tells MG from plain 5.0 at the hardware level; if
@@ -5971,7 +5971,7 @@ class WhoopBleClient(
             // is whether a refusing strap was in pairing mode, and a strap that accepts pairing should
             // advertise differently — but nothing recorded the advertisement, so no log could say.
             // Structure only, never payload: see ScanAdvertisementSummary. Test Centre gated.
-            if (!advertisementLogged && testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
+            if (!advertisementLogged && testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
                 advertisementLogged = true
                 val rec = result.scanRecord
                 log(
@@ -6190,7 +6190,7 @@ class WhoopBleClient(
      *  failedConnectAttempts schedule (BLEManager.swift didFailToConnect, #414). Bumped per scheduled
      *  reconnect; reset to 0 on STATE_CONNECTED and on an explicit user Connect. @Volatile because the
      *  GATT callbacks (where it's read/reset) land on binder-pool threads on API 26/27. (#48, adopt
-     *  from ryanbr — reimplemented under NoopApp) */
+     *  from legacy — reimplemented under MovaApp) */
     @Volatile
     private var failedReconnectAttempts = 0
 
@@ -6207,7 +6207,7 @@ class WhoopBleClient(
         failedReconnectAttempts = 0
     }
 
-    // #1030 (author: ryanbr): make the involuntary-reconnect timer CANCELLABLE so a stale backoff
+    // #1030 (author: legacy): make the involuntary-reconnect timer CANCELLABLE so a stale backoff
     // reconnect can't fire after the link is already back and tear down the live connection.
     /** The pending involuntary-reconnect timer, if one is scheduled. Held as a field (NOT an inline
      *  lambda) so a real (re)connect or an explicit user Connect can CANCEL it, and so its body can
@@ -6312,7 +6312,7 @@ class WhoopBleClient(
             if (_state.value.reconnectGuide == null) {
                 _state.update { it.copy(
                     reconnectGuide = """
-                    Your strap connects but never finishes pairing with NOOP. This is almost always a stale Bluetooth pairing, usually after a WHOOP firmware update, or the official WHOOP app holding the strap. NOOP works fine once it's re-paired:
+                    Your strap connects but never finishes pairing with MOVA. This is almost always a stale Bluetooth pairing, usually after a WHOOP firmware update, or the official WHOOP app holding the strap. MOVA works fine once it's re-paired:
 
                     1. Quit the official WHOOP app (or turn off Bluetooth on that phone).
                     2. Open Settings → Bluetooth, find your WHOOP, and Forget / Unpair it.
@@ -6336,7 +6336,7 @@ class WhoopBleClient(
             ) {
                 log("WHOOP 5/MG: CLIENT_HELLO never acknowledged across ${bondWatchdogBackoff.consecutiveBounces} silent bounces — surfacing the re-pair guide early (#1095)")
                 _state.update { it.copy(reconnectGuide = """
-                    Your WHOOP 5.0/MG connects and reads battery, but never finishes pairing with NOOP, so no health data comes through. This is almost always the official WHOOP app still holding the strap (a 5.0 pairs with one phone at a time), or a stale Bluetooth pairing:
+                    Your WHOOP 5.0/MG connects and reads battery, but never finishes pairing with MOVA, so no health data comes through. This is almost always the official WHOOP app still holding the strap (a 5.0 pairs with one phone at a time), or a stale Bluetooth pairing:
 
                     1. Quit the official WHOOP app (or turn off Bluetooth on that phone).
                     2. Open Settings → Bluetooth, find your WHOOP, and Forget / Unpair it.
@@ -6374,7 +6374,7 @@ class WhoopBleClient(
     // MARK: Multi-WHOOP stale-pin recovery (#52) — Android twin of the iOS bond-fallback. When a pinned
     // strap keeps refusing the encrypted bond but a DIFFERENT WHOOP bonded fine this run, hand the pin to
     // the working strap rather than looping forever on the dead pin (which would also leave buzz/haptics
-    // dead, since they gate on encryptedBond). Reimplemented under NoopApp, mirroring BLEManager's
+    // dead, since they gate on encryptedBond). Reimplemented under MovaApp, mirroring BLEManager's
     // pinnedBondRefusals/lastBondedPeripheralUUID/noteGenuineBond/readoptWorkingStrap.
 
     /** Address of the last strap that reached a GENUINE encrypted bond this run — the live working strap
@@ -6537,7 +6537,7 @@ class WhoopBleClient(
             val opaque = BondRefusalGiveUp.opaqueId(failedAddress ?: "device")
             val suppress = giveUpSuppressesHello(authRefusal)
             if (suppress) {
-                runCatching { com.noop.ui.NoopPrefs.setHelloSuppressed(context, failedAddress, true) }
+                runCatching { com.mova.ui.MovaPrefs.setHelloSuppressed(context, failedAddress, true) }
                 log(BondRefusalGiveUp.helloSuppressedEpitaph(bondGiveUp.refusals, opaque))
             } else {
                 autoReconnectPausedForBondLoop = true
@@ -6556,10 +6556,10 @@ class WhoopBleClient(
                     else -> BondRefusalGiveUp.pausedHintHandshakeUnanswered()
                 })
             }
-            if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
+            if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
                 log("bond gaveUp refusals=${bondGiveUp.refusals} id=$opaque " +
                     if (suppress) "(hello suppressed, staying connected)" else "(auto-reconnect paused)",
-                    com.noop.testcentre.TestDomain.CONNECTION)
+                    com.mova.testcentre.TestDomain.CONNECTION)
             }
         }
     }
@@ -6576,7 +6576,7 @@ class WhoopBleClient(
         // attempt un-suppressed, so the give-up had to re-earn itself over five more refusals — ~55s of
         // link churn per tap, on a strap whose firmware cannot answer the handshake either way.
         if (pairingHintClearDropsSuppressionLatch(genuineBond)) {
-            runCatching { com.noop.ui.NoopPrefs.setHelloSuppressed(context, lastDeviceAddress, false) }
+            runCatching { com.mova.ui.MovaPrefs.setHelloSuppressed(context, lastDeviceAddress, false) }
         }
         // #1635: the pairing request is asked again from here too, so its one-shot line must be able to
         // report a SECOND retirement. Without this the switch would go quiet for good after one round.
@@ -6726,7 +6726,7 @@ class WhoopBleClient(
                 BluetoothProfile.STATE_CONNECTED -> {
                     // Port of didConnect: mark connected, negotiate a larger ATT MTU, THEN discover.
                     handler.removeCallbacks(scanTimeoutRunnable)
-                    // #1030 (ryanbr): a real link is up — cancel any pending involuntary reconnect so a
+                    // #1030 (legacy): a real link is up — cancel any pending involuntary reconnect so a
                     // stale backoff timer can't fire and reset+close this connection.
                     cancelPendingReconnect()
                     // #1881: attribute this link to the strap that actually connected, before anything
@@ -6793,11 +6793,11 @@ class WhoopBleClient(
                     // Field assignments, not log lines: no cost when the mode is off.
                     connectedAtMs = System.currentTimeMillis()
                     lastLocalTeardown = null
-                    if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
+                    if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
                         val nowUnix = System.currentTimeMillis() / 1000L
                         val latencyMs = connectAttemptStartedAtMs?.let { System.currentTimeMillis() - it }
                         log("connect up gen=$connectGeneration latencyMs=${latencyMs ?: "?"} uptimeStart=$nowUnix",
-                            com.noop.testcentre.TestDomain.CONNECTION)
+                            com.mova.testcentre.TestDomain.CONNECTION)
                     }
                     serviceDiscoveryKicked.set(false)
                     // Capture link signal strength (logged via onReadRemoteRssi) — the scan
@@ -6929,13 +6929,13 @@ class WhoopBleClient(
                 familyEstablished = true
                 // Persist on connect too (see the WHOOP4 branch): otherwise an easy-connect 5/MG never
                 // records WHOOP5_MG, so the 5/MG-only controls (raw capture, broadcast HR, deep data)
-                // gated on noop.selectedWhoopModel stay hidden until the strap is live-detected that
+                // gated on mova.selectedWhoopModel stay hidden until the strap is live-detected that
                 // session — even when it is the active paired device. This makes the choice stick.
                 persistSelectedModel(WhoopModel.WHOOP5_MG)
                 log("WHOOP 5/MG detected — will send CLIENT_HELLO after subscribing (experimental).")
                 _state.update { it.copy(
                     whoop5Detected = true,
-                    statusNote = "WHOOP 5/MG connected - experimental. After bonding, NOOP brings up live " +
+                    statusNote = "WHOOP 5/MG connected - experimental. After bonding, MOVA brings up live " +
                         "heart rate from the strap's realtime stream. Deeper metrics (recovery, strain, " +
                         "sleep) for 5/MG are still being figured out. WHOOP 4.0 is fully supported today.",
                 ) }
@@ -6950,7 +6950,7 @@ class WhoopBleClient(
                 // ~30 lines — on a strap in a reconnect loop, re-emitting it every few seconds would evict
                 // the connect/drop/bond evidence from a fixed-size rolling buffer with a verbatim repeat of
                 // something that has not changed. Keyed on the address so switching straps still dumps.
-                if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION) &&
+                if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION) &&
                     gattTreeDumpedFor != g.device.address
                 ) {
                     gattTreeDumpedFor = g.device.address
@@ -6960,7 +6960,7 @@ class WhoopBleClient(
                         }
                     }.getOrDefault(emptyList())
                     for (line in gattTreeLines(tree)) {
-                        log(line, com.noop.testcentre.TestDomain.CONNECTION)
+                        log(line, com.mova.testcentre.TestDomain.CONNECTION)
                     }
                 }
                 // #1635: print what fd4b0002 actually declares. Android exposes no link-encryption state,
@@ -6971,13 +6971,13 @@ class WhoopBleClient(
                 // #1635 suppression decision happens later in startSession — so asserting it would be a
                 // confidently wrong line on exactly the straps this is about. The verdict is emitted at
                 // the write itself, where the write type is a fact rather than an assumption.
-                if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
+                if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
                     cmdCharacteristic?.let {
                         log(characteristicCapabilityLine(
                             uuid = it.uuid.toString(),
                             properties = it.properties,
                             writingWithResponse = false,
-                        ), com.noop.testcentre.TestDomain.CONNECTION)
+                        ), com.mova.testcentre.TestDomain.CONNECTION)
                     }
                 }
                 // #1949: and what we HAVE with the strap, next to what it offers. The sibling dump above
@@ -6993,7 +6993,7 @@ class WhoopBleClient(
                 // between links — a bond acquired, a hello written, the opt-in flipped. Seven lines
                 // against that sibling's thirty, so a reconnect loop costs a quarter as much as the
                 // enumeration that deliberately declined to repeat.
-                if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
+                if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
                     val notifyDump = runCatching {
                         WHOOP5_NOTIFY_CHARS.mapNotNull { u ->
                             whoop5.getCharacteristic(u)?.let { ch ->
@@ -7013,7 +7013,7 @@ class WhoopBleClient(
                         }.getOrDefault(false),
                         notifyChars = notifyDump,
                     )) {
-                        log(line, com.noop.testcentre.TestDomain.CONNECTION)
+                        log(line, com.mova.testcentre.TestDomain.CONNECTION)
                     }
                 }
             } else {
@@ -7083,7 +7083,7 @@ class WhoopBleClient(
                 // fine this run, connect() otherwise drops the working strap and loops forever on the dead
                 // pin (encryptedBond never turns true, which also kills buzz/haptics that gate on it).
                 // Count consecutive refusals on the PINNED strap; after the limit, hand the pin to the
-                // live-bonding strap so the registry re-adopts it. (Reimplemented under NoopApp, #52.)
+                // live-bonding strap so the registry re-adopts it. (Reimplemented under MovaApp, #52.)
                 noteBondRefusalIfPinned(g.device.address, status)
                 // Separately (#78): count the refusal toward the user-facing pairing hint. A 5/MG still
                 // bonded to the official WHOOP app keeps refusing the just-works bond; after two refusals
@@ -7093,13 +7093,13 @@ class WhoopBleClient(
                 // upfront tagged line. INSUFFICIENT_AUTHENTICATION (5) / INSUFFICIENT_ENCRYPTION (15) ==
                 // the strap is still bonded to the official WHOOP app or a stale OS pairing. Gated
                 // zero-cost; diagnostic only. Twin of the macOS didWriteValueFor emit.
-                if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
+                if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
                     val insufficient = status == 5 || status == 15
                     log(
                         if (insufficient)
                             "otherCentral bondWrite refused=insufficient (strap likely held by the WHOOP app or a stale pairing; cannot start a fresh encrypted bond)"
                         else "otherCentral bondWrite failed=status$status",
-                        com.noop.testcentre.TestDomain.CONNECTION,
+                        com.mova.testcentre.TestDomain.CONNECTION,
                     )
                 }
             } else if (!didBond && connectedFamily == DeviceFamily.WHOOP5) {
@@ -7428,7 +7428,7 @@ class WhoopBleClient(
                 val fw = bytes.toString(Charsets.UTF_8).trim { it == '\u0000' || it.isWhitespace() }
                 if (shouldPublishDisFirmware(fw, _state.value.strapFirmware)) {
                     _state.update { it.copy(strapFirmware = fw) }
-                    runCatching { NoopPrefs.setFirmwareFor(context, lastDeviceAddress, fw) }
+                    runCatching { MovaPrefs.setFirmwareFor(context, lastDeviceAddress, fw) }
                     // Named as the DIS source, because it is not the same reading as the decoded one the
                     // 4.0 shows and a capture must not have to guess which it is looking at.
                     log("DIS: firmware=$fw (standard profile, no bond required)")
@@ -7491,13 +7491,13 @@ class WhoopBleClient(
                         // bundle) AND publish it to the StateFlow the Devices dialog shows + copies — so a
                         // capture doesn't require a full log export. Diffs against the persisted previous
                         // payload to help map the fields across captures.
-                        val prevHex = NoopPrefs.of(context).getString(KEY_592_PREV_PAYLOAD, null)
+                        val prevHex = MovaPrefs.of(context).getString(KEY_592_PREV_PAYLOAD, null)
                         val (text, payHex) = formatExtendedBatteryProbe(
                             frame, cmdOff, connectedFamily == DeviceFamily.WHOOP5, prevHex,
                         )
                         log("Extended-battery probe (#592):\n$text")
                         _extendedBatteryProbe.value = text
-                        if (payHex != null) NoopPrefs.of(context).edit().putString(KEY_592_PREV_PAYLOAD, payHex).apply()
+                        if (payHex != null) MovaPrefs.of(context).edit().putString(KEY_592_PREV_PAYLOAD, payHex).apply()
                     }
                     // #690 opcode probe: dump the raw GET_BODY_LOCATION_AND_STATUS(84) response in FULL,
                     // decode the 4-byte revision/location/confidence/status record, log it (rides the
@@ -7508,13 +7508,13 @@ class WhoopBleClient(
                     // result dialog. (A reply arriving after the 8s timeout is dropped — acceptable.)
                     if (frame.size > cmdOff && (frame[cmdOff].toInt() and 0xFF) == CommandNumber.GET_BODY_LOCATION_AND_STATUS.rawValue &&
                         _bodyLocationProbe.value == WAITING_BODY_LOCATION_PROBE) {
-                        val prevHex = NoopPrefs.of(context).getString(KEY_690_PREV_PAYLOAD, null)
+                        val prevHex = MovaPrefs.of(context).getString(KEY_690_PREV_PAYLOAD, null)
                         val (text, payHex) = formatBodyLocationProbe(
                             frame, cmdOff, connectedFamily == DeviceFamily.WHOOP5, prevHex,
                         )
                         log("Body-location probe (#690):\n$text")
                         _bodyLocationProbe.value = text
-                        if (payHex != null) NoopPrefs.of(context).edit().putString(KEY_690_PREV_PAYLOAD, payHex).apply()
+                        if (payHex != null) MovaPrefs.of(context).edit().putString(KEY_690_PREV_PAYLOAD, payHex).apply()
                     }
                     // cmd-151 battery-pack probe: decode the pack's charge/serial/address into the Devices
                     // dialog and the strap log. In-flight-guarded like #690 above — 0x97 could
@@ -7594,8 +7594,8 @@ class WhoopBleClient(
                         // one "offsets may have moved" per sync on healthy hardware, pointing the reader at
                         // an alignment bug rather than at the ack. Skip it here; a SUCCESS frame that will
                         // not decode still logs loudly, which is the case the paragraph above protects.
-                        if (!com.noop.protocol.DataRange.isPendingResponse(frame, cmdOff)) {
-                            val pagesBehind = com.noop.protocol.DataRange.pagesBehind(frame, cmdOff)
+                        if (!com.mova.protocol.DataRange.isPendingResponse(frame, cmdOff)) {
+                            val pagesBehind = com.mova.protocol.DataRange.pagesBehind(frame, cmdOff)
                             if (pagesBehind != null) {
                                 log("Strap backlog pages behind: $pagesBehind (#689 — GET_DATA_RANGE ring backlog, diagnostic only)")
                                 // #815: confirmed on both WHOOP 4.0 and 5.0/MG, so bank it unconditionally.
@@ -7614,7 +7614,7 @@ class WhoopBleClient(
                             // the strap's device time with the wall time of the same instant (see field doc).
                             strapNewestTsWall = System.currentTimeMillis() / 1000L
                             // #34: persist the strap's newest banked record so the debug export can flag a reset clock.
-                            runCatching { NoopPrefs.of(context).edit().putLong("strap.newestRecordTs", it).apply() }
+                            runCatching { MovaPrefs.of(context).edit().putLong("strap.newestRecordTs", it).apply() }
                             // #928: flag an implausibly FUTURE "newest" (strap clock set ahead) right where
                             // it lands, so a Test Centre export shows WHY auto-continue refused the range.
                             val wallNowForSkew = System.currentTimeMillis() / 1000L
@@ -7650,13 +7650,13 @@ class WhoopBleClient(
                             // (gate = active(UNIVERSAL) == any mode on), tagged .universal, not just the
                             // Connection mode. Matches the universal dayOwner line. Gated zero-cost; pure
                             // formatter, no behaviour change. Twin of the macOS data-range emit.
-                            if (testCentre.active(com.noop.testcentre.TestDomain.UNIVERSAL)) {
-                                val line = com.noop.analytics.ConnectionTrace.clockDriftLine(
+                            if (testCentre.active(com.mova.testcentre.TestDomain.UNIVERSAL)) {
+                                val line = com.mova.analytics.ConnectionTrace.clockDriftLine(
                                     oldestUnix = if (oldestUnix != null && oldestUnix < it) oldestUnix else null,
                                     newestUnix = it,
                                     wallNowUnix = System.currentTimeMillis() / 1000L,
                                 )
-                                log(line, com.noop.testcentre.TestDomain.UNIVERSAL)
+                                log(line, com.mova.testcentre.TestDomain.UNIVERSAL)
                             }
                             // #2117: the R-R TRANSPORT picture, beside the clock-drift line and for the
                             // same reason. A WHOOP 5 window is pinned to one transport, so a window with
@@ -7667,7 +7667,7 @@ class WhoopBleClient(
                             // These two facts separate those, and the store already has both. Rides EVERY
                             // export, because the wearer who needs it is the one who did not know to turn
                             // a mode on. Pure formatter, no behaviour change. Twin of the Apple emit.
-                            if (testCentre.active(com.noop.testcentre.TestDomain.UNIVERSAL)) {
+                            if (testCentre.active(com.mova.testcentre.TestDomain.UNIVERSAL)) {
                                 // Three indexed reads, so OFF the BLE callback thread: this is
                                 // observability and must never sit in front of the connection path.
                                 ioScope.launch {
@@ -7681,7 +7681,7 @@ class WhoopBleClient(
                                         if (!repository.isWhoop5RrSource(deviceId)) {
                                             null
                                         } else {
-                                            com.noop.analytics.ConnectionTrace.rrTransportLine(
+                                            com.mova.analytics.ConnectionTrace.rrTransportLine(
                                                 strictWhoop5 = true,
                                                 firstRecordedUnix = repository.firstRecordedRrTs(deviceId),
                                                 firstScorableUnix =
@@ -7692,7 +7692,7 @@ class WhoopBleClient(
                                     // Silent when it cannot read its inputs: a diagnostic that cannot
                                     // measure says nothing rather than guessing, so the line is absent.
                                     if (rrLine != null) {
-                                        log(rrLine, com.noop.testcentre.TestDomain.UNIVERSAL)
+                                        log(rrLine, com.mova.testcentre.TestDomain.UNIVERSAL)
                                     }
                                 }
                             }
@@ -7859,7 +7859,7 @@ class WhoopBleClient(
     /** #47: the dispatcher decodes each frame ONCE and threads it here, so a live frame is parsed once
      *  instead of twice (this router path + the live-collector flush). `frame` is still passed for the
      *  byte-level sub-decoders. */
-    private fun handleFrame(frame: ByteArray, parsed: com.noop.protocol.ParsedFrame, replayedOffload: Boolean = false) {
+    private fun handleFrame(frame: ByteArray, parsed: com.mova.protocol.ParsedFrame, replayedOffload: Boolean = false) {
         if (!parsed.ok) return
         // Reject frames that failed their checksum — never let bad bytes drive state.
         if (parsed.crcOk == false) return
@@ -7870,7 +7870,7 @@ class WhoopBleClient(
         // aged actionable history out of the 8MB rolling buffer. Gated FIRST so a frame on the non-test path
         // touches no extra state at all. (Android-only diagnostic; macOS uses FrameRouter's own lastFrameType
         // for the Live console — a different surface, untouched here.)
-        if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
+        if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
             val nowMs = System.currentTimeMillis()
             if (connFrameWindowStartMs == 0L) connFrameWindowStartMs = nowMs
             connFrameCounts[parsed.typeName] = (connFrameCounts[parsed.typeName] ?: 0) + 1
@@ -7915,7 +7915,7 @@ class WhoopBleClient(
                         // Keyed by the address THIS connection used, not globally: a second strap would otherwise
                         // overwrite the first's value and both would report whichever connected last - a 5/MG showing
                         // a 4.0's 41.17.6.0.
-                        runCatching { NoopPrefs.setFirmwareFor(context, lastDeviceAddress, fw) }
+                        runCatching { MovaPrefs.setFirmwareFor(context, lastDeviceAddress, fw) }
                     }
 
                     }
@@ -7949,10 +7949,10 @@ class WhoopBleClient(
                     // for every 4.0 user, and Test Centre is off for almost all of them — gating it would
                     // ship a stable id only to the people already debugging. The decoder reads a fixed
                     // 9-byte window and can never reach the device key beside it.
-                    com.noop.protocol.Whoop4HelloSerial.decode(helloPay)?.let { noteHarvardSerial(it) }
-                    if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
+                    com.mova.protocol.Whoop4HelloSerial.decode(helloPay)?.let { noteHarvardSerial(it) }
+                    if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
                     log(
-                        com.noop.protocol.HelloIdentityProbe.report(
+                        com.mova.protocol.HelloIdentityProbe.report(
                             helloPay,
                             block = "HELLO_HARVARD(35)",
                             knownNameOffset = -1,
@@ -7975,12 +7975,12 @@ class WhoopBleClient(
                 // the Swift FrameRouter branch.
                 if (connectedFamily == DeviceFamily.WHOOP5 &&
                     respCmd?.startsWith("GET_HELLO(") == true &&   // not GET_HELLO_HARVARD
-                    testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)
+                    testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)
                 ) {
                     val pay = whoop5CommandResponsePayload(frame)
                     if (pay != null) {
                         log(
-                            com.noop.protocol.HelloIdentityProbe.report(pay) +
+                            com.mova.protocol.HelloIdentityProbe.report(pay) +
                                 " — locate the strap serial (#1303)",
                         )
                     }
@@ -7996,16 +7996,16 @@ class WhoopBleClient(
                 // FrameRouter branch. Test Centre gated; persists nothing.
                 if (connectedFamily == DeviceFamily.WHOOP5 &&
                     respCmd?.startsWith("GET_BATTERY_PACK_INFO(") == true &&
-                    testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)
+                    testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)
                 ) {
-                    val info = com.noop.protocol.BatteryPackInfo.decode(frame)
+                    val info = com.mova.protocol.BatteryPackInfo.decode(frame)
                     if (info != null) {
                         val soc = info.socPct?.let { String.format("%.1f%%", it) } ?: "—"
                         // logSafe, NOT the raw serial. The log redaction keys on a literal "WHOOP " prefix
                         // or a `whoop-` id, and a bare `serial=BB5AP…` matches neither — so the rule that
                         // protects the strap's serial would have let the pack's through to an exportable
                         // log. Three characters is enough to tell two packs apart.
-                        val safeSerial = com.noop.data.WhoopSerialIdentity.logSafe(info.serial)
+                        val safeSerial = com.mova.data.WhoopSerialIdentity.logSafe(info.serial)
                         log(
                             "[pack] present=${info.present} soc=$soc serial=$safeSerial " +
                                 "displayable=${info.displayable} (#1303)",
@@ -8028,7 +8028,7 @@ class WhoopBleClient(
                     }
                     log("reboot: strap acked result=${result ?: "none"} ($verdict)")
                 }
-                // #1823: the clock exchange, on BOTH families. NOOP wrote "clock synced" the moment it
+                // #1823: the clock exchange, on BOTH families. MOVA wrote "clock synced" the moment it
                 // queued the writes and never read the answer, so a strap log asserted the clock was set
                 // while the readout said 1970/71. Android has the DECODED result name here - the richer
                 // twin of the Apple raw byte, and the reason the reboot verdict was correct on this side -
@@ -8114,7 +8114,7 @@ class WhoopBleClient(
                         log("Alarm: strap reports armed for ${alarmReadbackLocalTime(epoch)} (epoch $epoch) [raw $raw]")
                         // #34: persist what the strap reports so the debug export can show sent-vs-reported.
                         runCatching {
-                            NoopPrefs.of(context).edit()
+                            MovaPrefs.of(context).edit()
                                 .putLong("alarm.lastReportedEpoch", epoch)
                                 // #1706: the strap this readback came from, and the bytes it came in.
                                 // The raw frame is what separates a genuinely-stored stale alarm from a
@@ -8141,7 +8141,7 @@ class WhoopBleClient(
                 }
                 // #34 (issue comment 2026-07-12): the strap's OWN answer to the arm we just sent — the
                 // accept/reject datum previously thrown away. armStrapAlarm logs "armed" the instant the SET
-                // goes out, which only proves NOOP transmitted the frame; if the firmware drops it the
+                // goes out, which only proves MOVA transmitted the frame; if the firmware drops it the
                 // GET_ALARM_TIME readback then reads back epoch 0 (a silently-unpersisted alarm — the exact
                 // signature in this report). Logging the raw result byte lets a future report distinguish a
                 // strap that accepted the arm from one that rejected it. LOG-ONLY, never gates behaviour. The
@@ -8176,7 +8176,7 @@ class WhoopBleClient(
                     // is a replayed offload record (so a historical event is never mistaken for a live
                     // one), and the 5/MG opaque payload hex — which is where a pack charge would live if
                     // any event carries one. Read-only; sends nothing and decodes nothing into state.
-                    if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
+                    if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
                         val payHex = (parsed.parsed["event_payload_hex"] as? String)
                             ?.let { maskPackAddrInEventPayload(it, frame) }
                         log("[event] $ev${if (replayedOffload) " (replayed offload)" else ""}" +
@@ -8226,7 +8226,7 @@ class WhoopBleClient(
                         // off — so flip the charging pill directly instead of waiting on the ~8-min
                         // BATTERY_LEVEL cadence, which was the only thing moving it before. Same historical-
                         // replay exclusion as the battery event: a replayed offload event must not move the
-                        // LIVE pill. Ported from tanarchytan/noop @72ac14d9.
+                        // LIVE pill. Ported from tanarchytan/mova @72ac14d9.
                         if (shouldApplyChargingFromBatteryEvent(replayedOffload)) {
                             if (ev.startsWith("CHARGING_ON")) {
                                 _state.update { s -> s.copy(charging = true) }
@@ -8279,9 +8279,9 @@ class WhoopBleClient(
                             // EventNumber entry would rename it and silently break a string match.
                             // A 5/MG event frame carries its event number at offset 10.
                             if (connectedFamily == DeviceFamily.WHOOP5 && frame.size > 10 &&
-                                (frame[10].toInt() and 0xFF) == com.noop.protocol.BatteryPackInfo.PACK_INFO_EVENT
+                                (frame[10].toInt() and 0xFF) == com.mova.protocol.BatteryPackInfo.PACK_INFO_EVENT
                             ) {
-                                com.noop.protocol.BatteryPackInfo.decodeEventFrame(frame)?.let { info ->
+                                com.mova.protocol.BatteryPackInfo.decodeEventFrame(frame)?.let { info ->
                                     val soc = info.socPct
                                     // [displayable] is #1303's gate, not a second copy of it: present, a
                                     // charge, and inside 0..100. Two definitions of one rule is how the
@@ -8317,7 +8317,7 @@ class WhoopBleClient(
                         if (smartAlarmFiredForEvent(ev, replayedOffload)) {
                             log("Strap fired its smart alarm (event 57) — re-arming the next day's instant")
                             // #34: persist the fire so the debug export's Alarm block shows "last fired".
-                            runCatching { NoopPrefs.of(context).edit().putLong("alarm.lastFiredAt", System.currentTimeMillis()).apply() }
+                            runCatching { MovaPrefs.of(context).edit().putLong("alarm.lastFiredAt", System.currentTimeMillis()).apply() }
                             onSmartAlarmFired?.invoke()
                         }
                     } else {
@@ -8426,10 +8426,10 @@ class WhoopBleClient(
         ingestStandardHr(hr, rr, contact, (System.currentTimeMillis() / 1000L), connectedFamily)
     }
 
-    /** The Test Centre gate, bound once to the app's single "noop_testcentre" prefs file. Lazily built so
+    /** The Test Centre gate, bound once to the app's single "mova_testcentre" prefs file. Lazily built so
      *  the zero-cost gate below is one SharedPreferences.getBoolean read, never a fresh prefs open per
      *  reading (#713, Test Centre). */
-    private val testCentre by lazy { com.noop.testcentre.TestCentre.from(context) }
+    private val testCentre by lazy { com.mova.testcentre.TestCentre.from(context) }
 
     /** Single funnel for battery readings (port of LiveState.setBattery). */
     private fun setBattery(pct: Double) {
@@ -8437,9 +8437,9 @@ class WhoopBleClient(
         // Battery test mode: one tagged (t, soc) line per reading, gated zero-cost when off (the gate is a
         // single SharedPreferences bool read; the formatter below only runs when the mode is on). Rides the
         // redacting log() sink; the Room battery series is the readout + trace source (#713, Test Centre).
-        if (testCentre.active(com.noop.testcentre.TestDomain.BATTERY)) {
+        if (testCentre.active(com.mova.testcentre.TestDomain.BATTERY)) {
             log(BatterySocLine.format(pct, System.currentTimeMillis() / 1000L),
-                com.noop.testcentre.TestDomain.BATTERY)
+                com.mova.testcentre.TestDomain.BATTERY)
         }
     }
 
@@ -8715,7 +8715,7 @@ class WhoopBleClient(
     }
 
     /** The "Continuous HRV capture" preference flipped: hold the realtime stream open with no Live screen
-     *  visible (true) or release it (false), then reconcile. Wired from [com.noop.ui.AppViewModel] and
+     *  visible (true) or release it (false), then reconcile. Wired from [com.mova.ui.AppViewModel] and
      *  gated there on the background-connection preference. Mirrors the Swift `setKeepRealtimeForData`.
      *  #927: also called with the UNCHANGED preference when "overnight only" flips, purely to re-run the
      *  reconciler with the fresh window gate. */
@@ -8746,7 +8746,7 @@ class WhoopBleClient(
         val minuteOfDay = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)
         return continuousHrvStreamWanted(
             continuousHrv = true,
-            overnightOnly = NoopPrefs.continuousHrvOvernight(context),
+            overnightOnly = MovaPrefs.continuousHrvOvernight(context),
             minuteOfDay = minuteOfDay,
             startMin = NotifPrefs.getInt(context, NotifPrefs.QUIET_START, 22 * 60),
             endMin = NotifPrefs.getInt(context, NotifPrefs.QUIET_END, 7 * 60),
@@ -9002,7 +9002,7 @@ class WhoopBleClient(
      * EXPERIMENTAL (#174): write the official app's `enable_r22_*` SET_CONFIG sequence to a bonded
      * WHOOP 5/MG to switch on the deep biometric (type-0x2F "R22") streams the strap withholds from a
      * fresh third-party connection. Exact 15-flag sequence + values built byte-for-byte by
-     * [Whoop5Config] (documented by judes.club + Asherlc/dofek). Port of `BLEManager.enableWhoop5DeepData`.
+     * [Whoop5Config] (documented by public protocol research + public protocol research). Port of `BLEManager.enableWhoop5DeepData`.
      *
      * Safety: only runs when the deep-data experiment is opted in AND the strap is a bonded, worn 5/MG.
      * The R22 stream is on-wrist gated. Each flag is one SET_CONFIG write WITH RESPONSE, spaced ~80 ms.
@@ -9021,7 +9021,7 @@ class WhoopBleClient(
             // The R22 SET_CONFIG writes go over the encrypted command channel, so the live-HR-only
             // shortcut (bonded true, encryptedBond false on a 5/MG still owned by the official app,
             // #69/#266) can't carry them. Require the genuine bond, or the writes silently fail (#269).
-            log("Deep-data: needs the full encrypted bond, not the live-HR-only link. Close the official WHOOP app, put the strap in pairing mode, and bond it to NOOP first — ignored."); return
+            log("Deep-data: needs the full encrypted bond, not the live-HR-only link. Close the official WHOOP app, put the strap in pairing mode, and bond it to MOVA first — ignored."); return
         }
         if (!s.worn) {
             log("Deep-data: the R22 stream is on-wrist only — put the strap ON, then try again."); return
@@ -9049,7 +9049,7 @@ class WhoopBleClient(
      * `BLEManager.disableWhoop5DeepData`.
      *
      * Why this exists: the Settings copy has promised since #174 that the R22 unlock is "reversible", and
-     * that was true about the hardware and false about the app — NOOP shipped an enable button and no way
+     * that was true about the hardware and false about the app — MOVA shipped an enable button and no way
      * back, so the only routes out were the official WHOOP app or a factory reset.
      *
      * Why it is staged rather than sixteen writes: '0' is the confirmed off value in the device-config
@@ -9077,7 +9077,7 @@ class WhoopBleClient(
         // r22DisableRun != null instead, which is the state that is actually about this operation. (#174)
         val s = _state.value
         if (!s.connected || !s.encryptedBond) {
-            log("Deep-data disable: needs the full encrypted bond, not the live-HR-only link. Close the official WHOOP app, put the strap in pairing mode, and bond it to NOOP first — ignored."); return
+            log("Deep-data disable: needs the full encrypted bond, not the live-HR-only link. Close the official WHOOP app, put the strap in pairing mode, and bond it to MOVA first — ignored."); return
         }
         if (r22DisableRun != null) {
             log("Deep-data disable: a disable run is already walking its plan — ignored."); return
@@ -9443,9 +9443,9 @@ class WhoopBleClient(
                 // buffer for someone who is not debugging. A transition line fires only when the OS bond
                 // actually changes — zero times on the straps this is about — so it costs nothing to leave
                 // always-on and is the evidence most likely to be missing when someone reports a problem.
-                if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
+                if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
                     log(bondStateAtConnectLine(g.device.bondState, g.device.address),
-                        com.noop.testcentre.TestDomain.CONNECTION)
+                        com.mova.testcentre.TestDomain.CONNECTION)
                 }
                 // #1635: the unbonded offload probe replaces the handshake on this connect, and it must
                 // run BEFORE the pairing request as well as before the hello — its question needs a link
@@ -9486,7 +9486,7 @@ class WhoopBleClient(
                 // in that window silently hands the hello a stale verdict — so put the write before this
                 // read, or take a second one, rather than leaving the two decisions disagreeing.
                 val suppressed = runCatching {
-                    com.noop.ui.NoopPrefs.helloSuppressed(context, g.device.address)
+                    com.mova.ui.MovaPrefs.helloSuppressed(context, g.device.address)
                 }.getOrDefault(false)
                 if (shouldRequestExplicitBond(
                         optedIn = puffinExperiment.explicitBond,
@@ -9826,7 +9826,7 @@ class WhoopBleClient(
     private fun ingestLiveFrame(frame: ByteArray) =
         ingestLiveFrame(frame, Framing.parseFrame(frame, connectedFamily))
 
-    private fun ingestLiveFrame(frame: ByteArray, parsed: com.noop.protocol.ParsedFrame) {
+    private fun ingestLiveFrame(frame: ByteArray, parsed: com.mova.protocol.ParsedFrame) {
         val shouldFlush = synchronized(collectorLock) {
             liveBuffer.add(frame to parsed)   // synchronous append preserves GATT-callback arrival order
             liveBuffer.size >= FLUSH_MAX_FRAMES ||
@@ -9868,10 +9868,10 @@ class WhoopBleClient(
         // lands on two different seconds, which no same-second de-dup can collapse — the signature every
         // affected night prints as `crossSecondOverCount`.
         if (batch.rr.isNotEmpty()) {
-            if (com.noop.analytics.RrEmissionStats.shouldEmitLiveCensus(lastRealtimeRrCensusSec, now)) {
+            if (com.mova.analytics.RrEmissionStats.shouldEmitLiveCensus(lastRealtimeRrCensusSec, now)) {
                 lastRealtimeRrCensusSec = now
-                val census = com.noop.analytics.RrEmissionStats.compute(batch.rr.map { it.ts.toInt() to it.rrMs })
-                log(com.noop.analytics.RrEmissionStats.logLine("live-realtime", batch.rr.size, null, census))
+                val census = com.mova.analytics.RrEmissionStats.compute(batch.rr.map { it.ts.toInt() to it.rrMs })
+                log(com.mova.analytics.RrEmissionStats.logLine("live-realtime", batch.rr.size, null, census))
             }
         }
         if (!batch.isEmpty) {
@@ -9902,7 +9902,7 @@ class WhoopBleClient(
     }
 
     /** #1118: last emit of each LIVE R-R census line, unix seconds; 0 = never. See
-     *  [com.noop.analytics.RrEmissionStats.shouldEmitLiveCensus] for why these are rate-limited.
+     *  [com.mova.analytics.RrEmissionStats.shouldEmitLiveCensus] for why these are rate-limited.
      *
      *  Deliberately UNSYNCHRONIZED, unlike the buffers they sit beside. The two flushes can run
      *  concurrently on the io scope, but a 32-bit write is atomic on the JVM so the worst outcome of a
@@ -9911,7 +9911,7 @@ class WhoopBleClient(
      *  free; the asymmetry is intentional, not an oversight.)
      *
      *  Lifetime, which DIVERGES from the Swift twin and is worth knowing before reading a log:
-     *  `WhoopBleClient` is the process-wide lazy singleton on `NoopApplication`, and a device switch
+     *  `WhoopBleClient` is the process-wide lazy singleton on `MovaApplication`, and a device switch
      *  mutates `deviceId` via [setActiveDeviceId] rather than rebuilding the client — so these never
      *  reset for the life of the process, and the 15-minute cadence holds across reconnects. The Swift
      *  side keeps them on `Collector`, which `BLEManager.bootstrapStore()` REBUILDS (a store rebuild
@@ -9930,7 +9930,7 @@ class WhoopBleClient(
         val shouldFlush = synchronized(collectorLock) {
             if (hr in 30..220) stdHr.add(HrRow(ts, hr))
             val source = if (family == DeviceFamily.WHOOP5)
-                com.noop.protocol.RrSourceChannel.WHOOP5_STANDARD else null
+                com.mova.protocol.RrSourceChannel.WHOOP5_STANDARD else null
             for (r in rr) if (r in 250..3000) stdRr.add(RrRow(ts, r, source))
             stdContact.add(StandardHrMapping.contactEvent(ts, contact))
             standardHrBufferReachedFlushThreshold(stdHr.size, stdRr.size, stdContact.size)
@@ -9953,12 +9953,12 @@ class WhoopBleClient(
         // decoder is at fault — which is the question this instrumentation exists to settle.
         if (rr.isNotEmpty()) {
             val nowSec = (System.currentTimeMillis() / 1000L).toInt()
-            if (com.noop.analytics.RrEmissionStats.shouldEmitLiveCensus(lastStdRrCensusSec, nowSec)) {
+            if (com.mova.analytics.RrEmissionStats.shouldEmitLiveCensus(lastStdRrCensusSec, nowSec)) {
                 lastStdRrCensusSec = nowSec
-                val census = com.noop.analytics.RrEmissionStats.compute(rr.map { it.ts.toInt() to it.rrMs })
+                val census = com.mova.analytics.RrEmissionStats.compute(rr.map { it.ts.toInt() to it.rrMs })
                 // `inserted` is NULL, not echoed from `offered`: the store's conflict key decides that
                 // and this census runs before the insert. The line renders `inserted=n/a`.
-                log(com.noop.analytics.RrEmissionStats.logLine("live-standard", rr.size, null, census))
+                log(com.mova.analytics.RrEmissionStats.logLine("live-standard", rr.size, null, census))
             }
         }
         try {
@@ -10165,7 +10165,7 @@ class WhoopBleClient(
     }
 
     /**
-     * App-active entry point (#267): call when NOOP comes to the foreground so opening the app pulls a
+     * App-active entry point (#267): call when MOVA comes to the foreground so opening the app pulls a
      * reasonably fresh sync instead of relying on the 900s periodic timer or an incidental reconnect.
      * Forwards to the SAME gated [requestSync] every other trigger uses — floored at the 90s event floor
      * and never empty-streak/clock-suppressed (see [BackfillPolicy.shouldRun]'s `.FOREGROUND` case) — so
@@ -10262,7 +10262,7 @@ class WhoopBleClient(
     /**
      * Stop an offload that is part-way through, at the user's request.
      *
-     * NOOP has been able to START a drain since day one (SEND_HISTORICAL_DATA) with no way to stop it:
+     * MOVA has been able to START a drain since day one (SEND_HISTORICAL_DATA) with no way to stop it:
      * a session ran to HISTORY_COMPLETE, the backfill timeout, or a dropped link.
      *
      * NOTHING IS LOST. The strap frees banked records when we ack a HISTORY_END, so acked records are
@@ -10379,7 +10379,7 @@ class WhoopBleClient(
             )
             // #1683: say HOW OLD the strap's newest stored record is. Without this the line above reads
             // identically for a strap that is caught up and one that stopped banking three weeks ago -
-            // NOOP knows the difference (GET_DATA_RANGE gave it) and simply never said so, which is why
+            // MOVA knows the difference (GET_DATA_RANGE gave it) and simply never said so, which is why
             // #1541 stayed open and unactionable. Rare-event evidence, so always-on.
             staleNewestSeen?.let { log(Backfiller.staleRecordLine(it, nowSec)) }
         }
@@ -10408,7 +10408,7 @@ class WhoopBleClient(
         // key reported one strap's sync on another's screen — a 5/MG with zero banked rows reading
         // "Last sync: 4d ago" from its paired 4.0, which is what sent this whole investigation after a
         // regression that never existed.
-        if (reason == "HISTORY_COMPLETE") NoopPrefs.setLastSyncAtFor(context, lastDeviceAddress, nowSec)
+        if (reason == "HISTORY_COMPLETE") MovaPrefs.setLastSyncAtFor(context, lastDeviceAddress, nowSec)
         // #57 debug: write-health signal for the export. "Last sync" fires even on an empty/failed offload,
         // so it can't distinguish "0 rows because the strap was empty" from "0 rows because writes FAILED".
         // Record the last time rows actually landed, and the last time an offload STALLED on a persist
@@ -10416,7 +10416,7 @@ class WhoopBleClient(
         runCatching {
             // Per strap, for the same reason the last-sync stamp above is: these two lines sat together
             // in the capture, both global, both reporting the 4.0's activity on the 5/MG's screen.
-            val p = NoopPrefs.of(context).edit()
+            val p = MovaPrefs.of(context).edit()
             val okKey = writeHealthPrefKey(lastDeviceAddress, "lastWriteOkAt")
             val stalledKey = writeHealthPrefKey(lastDeviceAddress, "lastWriteStalledAt")
             if (backfiller.sessionRowsPersisted > 0 && okKey != null) p.putLong(okKey, nowSec)
@@ -10545,7 +10545,7 @@ class WhoopBleClient(
             backfiller.sessionRrEmissionLine()?.let { rrLine -> log(rrLine) }
             // #2019: and the v26 optical census, in the same place, so one block says what the offload
             // banked AND whether those optical windows can be reconstructed at all.
-            com.noop.protocol.ppgWaveformCensusLine(
+            com.mova.protocol.ppgWaveformCensusLine(
                 backfiller.sessionPpgWindows, backfiller.sessionPpgWithBase,
                 backfiller.sessionPpgSaturated, backfiller.sessionPpgBaseMin,
                 backfiller.sessionPpgBaseMax,
@@ -10566,7 +10566,7 @@ class WhoopBleClient(
         // zero-cost (the CONNECTION bool is read before any string is built). Diagnostic only - it reads
         // the same per-session tallies the summary above does. A timeout/idle-cap exit is a STALL; a
         // HISTORY_COMPLETE with rows is a clean complete; with none it is an empty cycle. Twin of macOS.
-        if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
+        if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
             val rows = backfiller.sessionRowsPersisted
             val result = when {
                 // #1466: an idle timeout that banked rows is a productive end, not a stall. Only rows=0 is
@@ -10577,7 +10577,7 @@ class WhoopBleClient(
                 reason == "HISTORY_COMPLETE" -> "empty (console only, no sensor records)"
                 else -> "$reason rows=$rows"
             }
-            log("offload result=$result", com.noop.testcentre.TestDomain.CONNECTION)
+            log("offload result=$result", com.mova.testcentre.TestDomain.CONNECTION)
         }
 
         // #547 RE-POLLUTION: this session's ingest gate dropped bad-clock records, so the strap has a
@@ -10585,7 +10585,7 @@ class WhoopBleClient(
         // heal re-run so the next analyze tick purges any such pollution — not gated behind the one-shot done
         // flag. Pure prefs set (no engine handle here); AppViewModel honours it on the next analyze tick.
         if (backfiller.sessionDroppedImplausible > 0) {
-            NoopPrefs.setTsHealPending(context, true)
+            MovaPrefs.setTsHealPending(context, true)
         }
 
         // #364 auto-continue spin-detector: did THIS session move the strap's trim cursor? Compare the
@@ -10762,7 +10762,7 @@ class WhoopBleClient(
      * Run a raw GATT operation, swallowing the dead-binder exceptions that escape `BluetoothGatt`
      * once the OS Bluetooth radio is turned off mid-link, and route into full teardown if one fires.
      *
-     * The bug (#314, Pixel 7): turning Bluetooth off doesn't disconnect NOOP's `BluetoothGatt`; the
+     * The bug (#314, Pixel 7): turning Bluetooth off doesn't disconnect MOVA's `BluetoothGatt`; the
      * next write hits a dead binder and `writeCharacteristic` throws `android.os.DeadObjectException`
      * (an unchecked `RuntimeException`) — which the GATT layer never declared, so nothing caught it
      * and the app crashed on the next buzz/sync. We also see `IllegalStateException` (adapter off) and
@@ -10900,7 +10900,7 @@ class WhoopBleClient(
                 offloadGravity = offloadGravity.get(), offloadResp = offloadResp.get(),
                 offloadSkinTemp = offloadSkinTemp.get(), offloadSpo2 = offloadSpo2.get(),
                 offloadSteps = offloadSteps.get(),
-            ), com.noop.testcentre.TestDomain.CONNECTION)
+            ), com.mova.testcentre.TestDomain.CONNECTION)
         }
         // Clear the tally with the link, so a second teardown for the same drop cannot re-report it.
         inboundFrames = 0; inboundBytes = 0; cmdChannelFrames = 0
@@ -10968,7 +10968,7 @@ class WhoopBleClient(
             if (_state.value.reconnectGuide == null) {
                 _state.update { it.copy(
                     reconnectGuide = """
-                    Your strap keeps connecting and then dropping a second later. This is almost always a stale Bluetooth pairing - usually after a WHOOP firmware update, or the official WHOOP app holding the strap. NOOP works fine once it's re-paired:
+                    Your strap keeps connecting and then dropping a second later. This is almost always a stale Bluetooth pairing - usually after a WHOOP firmware update, or the official WHOOP app holding the strap. MOVA works fine once it's re-paired:
 
                     1. Quit the official WHOOP app (or turn off Bluetooth on that phone).
                     2. Open Settings → Bluetooth, find your WHOOP, and Forget / Unpair it.
@@ -11005,7 +11005,7 @@ class WhoopBleClient(
                 // hellos had stopped, and would have paused auto-reconnect and raised the stale-pairing
                 // guide over a cause that never happened.
                 helloSuppressed = runCatching {
-                    com.noop.ui.NoopPrefs.helloSuppressed(context, lastDeviceAddress) &&
+                    com.mova.ui.MovaPrefs.helloSuppressed(context, lastDeviceAddress) &&
                         !helloOverrideActive(
                             PuffinExperiment.from(context).helloDespiteBondRefusal,
                             helloOverrideAttempts,
@@ -11143,9 +11143,9 @@ class WhoopBleClient(
             // #1539: a connect attempt CONSUMES the parked request, so re-park it — floored, so a reachable
             // strap that keeps refusing gets one attempt per window instead of a connect/refuse spin.
             standingConnectWhilePausedIfDue()
-            if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
-                log("connect down (uptime ends)", com.noop.testcentre.TestDomain.CONNECTION)
-                log("reconnect paused=bondLoop (strap refusing bond)", com.noop.testcentre.TestDomain.CONNECTION)
+            if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
+                log("connect down (uptime ends)", com.mova.testcentre.TestDomain.CONNECTION)
+                log("reconnect paused=bondLoop (strap refusing bond)", com.mova.testcentre.TestDomain.CONNECTION)
             }
         } else if (!intentionalDisconnect) {
             // Connection test mode: count + describe the reconnect churn, and mark the link down for the
@@ -11157,18 +11157,18 @@ class WhoopBleClient(
             //    CURRENT count WITHOUT incrementing it (macOS didFailToConnect reports n but does not bump),
             //    so the reconnect-churn count means the same thing on both platforms.
             if (wasConnected) connReconnectCount += 1
-            if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
+            if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
                 // #1020: `via=` names WHICH of our own paths dropped it — bondWatchdog, keepAliveStall,
                 // userDisconnect, releaseStrap or gattThrow:<op>. Five paths produced one string before,
                 // which made a thousands-of-reconnects report undiagnosable from the log alone.
                 val reason = connectionDownReason(status, lastLocalTeardown)
                 if (wasConnected) {
                     val heldMs = if (connectedAtMs > 0L) System.currentTimeMillis() - connectedAtMs else -1L
-                    log("connect down (uptime ends${com.noop.analytics.ConnectionTrace.sessionHeldSuffix(heldMs)})",
-                        com.noop.testcentre.TestDomain.CONNECTION)
-                    log("reconnect n=$connReconnectCount reason=$reason", com.noop.testcentre.TestDomain.CONNECTION)
+                    log("connect down (uptime ends${com.mova.analytics.ConnectionTrace.sessionHeldSuffix(heldMs)})",
+                        com.mova.testcentre.TestDomain.CONNECTION)
+                    log("reconnect n=$connReconnectCount reason=$reason", com.mova.testcentre.TestDomain.CONNECTION)
                 } else {
-                    log("reconnect n=$connReconnectCount failedConnect reason=$reason", com.noop.testcentre.TestDomain.CONNECTION)
+                    log("reconnect n=$connReconnectCount failedConnect reason=$reason", com.mova.testcentre.TestDomain.CONNECTION)
                 }
             }
             if (staleDirectBond) {
@@ -11202,7 +11202,7 @@ class WhoopBleClient(
                 if (staleDirectFailures >= 2) {
                     _state.update { it.copy(
                         reconnectGuide = """
-                        Your strap's Bluetooth pairing was reset - usually by a WHOOP firmware update, or the official WHOOP app reconnecting. NOOP works fine on the new firmware; you just need to re-pair:
+                        Your strap's Bluetooth pairing was reset - usually by a WHOOP firmware update, or the official WHOOP app reconnecting. MOVA works fine on the new firmware; you just need to re-pair:
 
                         1. Quit the official WHOOP app (or turn off Bluetooth on that phone).
                         2. Open Settings → Bluetooth, find your WHOOP, and Forget / Unpair it.
@@ -11211,7 +11211,7 @@ class WhoopBleClient(
                         """.trimIndent()
                     ) }
                 }
-                // #1030 (ryanbr): route through scheduleReconnect so this backoff timer is cancellable
+                // #1030 (legacy): route through scheduleReconnect so this backoff timer is cancellable
                 // and can't tear down a link that returns before it fires.
                 scheduleReconnect(RECONNECT_DELAY_MS) { connectFromSystem(selectedModel) }
                 return
@@ -11243,12 +11243,12 @@ class WhoopBleClient(
                 val aclHeld = isStrapAclHeld(dev.address)
                 val passiveReconnect = passiveReconnectDecision(failedReconnectAttempts, aclHeld)
                 log("Disconnected ${disconnectStatusLabel(status)}; reconnecting ${if (passiveReconnect) "passively" else "directly"} in ${directDelay / 1000}s (attempt $failedReconnectAttempts$heldSuffix${if (aclHeld) ", ACL-held" else ""})")
-                // #1030 (ryanbr): cancellable backoff timer (see scheduleReconnect).
+                // #1030 (legacy): cancellable backoff timer (see scheduleReconnect).
                 scheduleReconnect(directDelay) { connectToDevice(dev, autoConnect = passiveReconnect) }
             } else {
                 val rescanDelay = nextReconnectDelayMs()
                 log("Disconnected ${disconnectStatusLabel(status)}; rescanning in ${rescanDelay / 1000}s (attempt $failedReconnectAttempts$heldSuffix)")
-                // #1030 (ryanbr): cancellable backoff timer (see scheduleReconnect).
+                // #1030 (legacy): cancellable backoff timer (see scheduleReconnect).
                 scheduleReconnect(rescanDelay) { connectFromSystem(selectedModel) }
             }
         } else {
@@ -11256,8 +11256,8 @@ class WhoopBleClient(
             // A user-initiated teardown ends the churn count for the run and marks the link down so the
             // uptime readout reads "not connected" rather than a stale uptime. Gated zero-cost. Twin of macOS.
             connReconnectCount = 0
-            if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
-                log("connect down (intentional)", com.noop.testcentre.TestDomain.CONNECTION)
+            if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
+                log("connect down (intentional)", com.mova.testcentre.TestDomain.CONNECTION)
             }
         }
     }
@@ -11543,7 +11543,7 @@ class WhoopBleClient(
      * Durable append-only log of WHOOP 5.0/MG **high-rate R22 deep buffers** (#423) — the big type-0x2F
      * buffers (>= 1 KB: the 1244-B 6-axis IMU and 2140-B optical) that carry tens-of-Hz sensor data,
      * kept RAW in their own file so a byte-perfect decoder can be reversed offline from many
-     * (raw buffer, wall-clock) pairs. NOOP's historical decoder pulls only the 1 Hz gravity vector out
+     * (raw buffer, wall-clock) pairs. MOVA's historical decoder pulls only the 1 Hz gravity vector out
      * of these and discards the high-rate remainder. Gated on the same capture pref as the backfill
      * capture; one JSONL line per buffer (`{"ts_ms":…,"strap_ts":…,"size":…,"offload":…,"char":…,
      * "hex":"…"[,"imu":{…}]}`, same keys as the Swift twin `PuffinDeepBufferLog`). `strap_ts` is the unix
@@ -11618,7 +11618,7 @@ class WhoopBleClient(
      */
     fun logIdentity(line: String) = log(line)
 
-    private fun log(s: String, domain: com.noop.testcentre.TestDomain? = null) {
+    private fun log(s: String, domain: com.mova.testcentre.TestDomain? = null) {
         // A diagnostic log line must NEVER be able to crash the app. log() runs on the GATT binder
         // thread and from the background reconnect service, so an uncaught throw here takes the WHOLE
         // process down — which is exactly what happened in #453: a redaction-regex bug crashed the
@@ -11780,7 +11780,7 @@ class WhoopBleClient(
             "t=${System.currentTimeMillis() / 1000L}s"
     }.getOrNull()
 
-    /** Scrub personal identifiers from a strap-log line so it's safe to share publicly (#445, @maddognik):
+    /** Scrub personal identifiers from a strap-log line so it's safe to share publicly (#445, ):
      *  BLE MAC addresses are masked to their first + last byte, and the WHOOP's SERIAL — carried in its
      *  device name ("WHOOP 4C1594026") and tied to the owner's account — is removed. Applied at the single
      *  log sink so EVERY line is covered, including the generic-HR diagnostics. MACs require colons, so hex
@@ -11794,14 +11794,14 @@ class WhoopBleClient(
      * this client. The coordinator injects this as a closure so generic-HR lifecycle lines land in the
      * one log the user copies for a bug report. (Issue #421 — the generic-HR path used to be invisible.)
      */
-    fun externalLog(s: String, domain: com.noop.testcentre.TestDomain? = null) { log(s, domain) }
+    fun externalLog(s: String, domain: com.mova.testcentre.TestDomain? = null) { log(s, domain) }
 
     /** Emit one Connection & Sync test-mode bond-state line, gated zero-cost behind testCentre.active(CONNECTION).
      *  The gate (one SharedPreferences bool) is read BEFORE the tagged string is built, so this is a no-op when
      *  the mode is off. Diagnostic only - it never changes the bond path. Twin of macOS emitConnectionBondState. */
     private fun emitConnectionBondState(detail: String) {
-        if (!testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) return
-        log("bondState $detail", com.noop.testcentre.TestDomain.CONNECTION)
+        if (!testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) return
+        log("bondState $detail", com.mova.testcentre.TestDomain.CONNECTION)
     }
 
     /** #1468 follow-up: the export as LINES, without ever building the joined string.
@@ -11829,11 +11829,11 @@ class WhoopBleClient(
         return if (previous.isEmpty()) snapshot else previous + snapshot
     }
 
-    /** The previous-session lines exactly as [com.noop.ui.StrapLogGenerations.previousSessionsText] would
+    /** The previous-session lines exactly as [com.mova.ui.StrapLogGenerations.previousSessionsText] would
      *  render them, taken from the generations themselves so no string is built and re-split. Empty when
      *  there are no previous sessions, matching that function's empty-string case. */
     private fun buildPreviousSessionsLines(): List<String> =
-        com.noop.ui.StrapLogGenerations.previousSessionsLines(persistedLogGenerations())
+        com.mova.ui.StrapLogGenerations.previousSessionsLines(persistedLogGenerations())
 
     /**
      * Snapshot of the recent strap log, newest last, for the "Share strap log" diagnostics export.
@@ -11849,7 +11849,7 @@ class WhoopBleClient(
         rollLogGenerationsIfNeeded()
         val previous = synchronized(genLock) {
             cachedPreviousSessionsText
-                ?: com.noop.ui.StrapLogGenerations.previousSessionsText(persistedLogGenerations())
+                ?: com.mova.ui.StrapLogGenerations.previousSessionsText(persistedLogGenerations())
                     .also { cachedPreviousSessionsText = it }
         }
         // #1468 follow-up: COPY the buffer under the lock and join outside it. The join allocates one string
@@ -11913,25 +11913,25 @@ private val PII_DEVICE_NAME_RE = Regex("[\\p{L}\\p{N}_.\\-]+(['\u2019]s\\s+(?i:w
  * Before adoption existed no device id could contain a serial, so this was not a gap; it is one now.
  *
  * Keeps the leading three characters, the same rule `WhoopSerialIdentity.logSafe` already applies to the
- * adoption line, so two straps stay distinguishable in a log. The `-noop` computed-sibling suffix is
+ * adoption line, so two straps stay distinguishable in a log. The `-mova` computed-sibling suffix is
  * PRESERVED: it is not identifying, and it is what lets a reader tell derived rows from measured ones —
  * the distinction the "Days:"/"Stored:" lines are read for.
  *
  * The six-character minimum is not arbitrary: it matches `WhoopSerialIdentity.minSerialLength`, so
  * anything short enough to be refused as a serial is also too short to be mistaken for one here. That
- * also leaves `my-whoop`, `my-whoop-noop` and the MAC form (already masked to `whoop-FD:••…`) untouched.
+ * also leaves `my-whoop`, `my-whoop-mova` and the MAC form (already masked to `whoop-FD:••…`) untouched.
  */
-private val PII_ADOPTED_ID_NOOP_RE = Regex("whoop-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}(-noop)")
+private val PII_ADOPTED_ID_MOVA_RE = Regex("whoop-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}(-mova)")
 private val PII_ADOPTED_ID_RE = Regex("whoop-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}")
 
 /**
  * #2092: an Oura device id (`oura-<serial>`) is the same #1303 gap as [PII_ADOPTED_ID_RE], for the OTHER
  * brand. Neither WHOOP rule above matches it, since the prefix isn't "whoop-". Exact same shape (3-char
- * prefix + "…", matching [com.noop.data.OuraSerialIdentity.logSafe]) and the same `-noop`-suffix
- * pair, since the computed-sibling suffix is brand-agnostic — an Oura device gets a `oura-<serial>-noop`
+ * prefix + "…", matching [com.mova.data.OuraSerialIdentity.logSafe]) and the same `-mova`-suffix
+ * pair, since the computed-sibling suffix is brand-agnostic — an Oura device gets a `oura-<serial>-mova`
  * sibling the same way a WHOOP strap does.
  */
-private val PII_OURA_ADOPTED_ID_NOOP_RE = Regex("oura-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}(-noop)")
+private val PII_OURA_ADOPTED_ID_MOVA_RE = Regex("oura-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}(-mova)")
 private val PII_OURA_ADOPTED_ID_RE = Regex("oura-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}")
 
 /**
@@ -11939,7 +11939,7 @@ private val PII_OURA_ADOPTED_ID_RE = Regex("oura-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,
  * Layout: `[0x01] + u32 LE epoch + [0x00, 0x00]` subseconds + `[0x00, 0x00]` haptic-mode field.
  *
  * The earlier 7-byte form omitted the trailing two bytes; the strap ACKed it but never buzzed (#428).
- * @ujix's btsnoop capture of the official WHOOP app (#535) shows the official app always sends 9 bytes,
+ * the btsmova capture of the official WHOOP app (#535) shows the official app always sends 9 bytes,
  * so we now match it. The buzz is confirmed on-device by the capture author (PR #535, 2026-06-20): a
  * real WHOOP 4.0 buzzes at the specified time with this 9-byte frame. That's one device/firmware, so
  * the Automations UI keeps a "keep a backup alarm" caveat for anything critical.
@@ -11980,7 +11980,7 @@ internal fun whoop4CommandResponsePayload(frame: ByteArray): ByteArray? {
  * 13: SOF(1) + len(2) + crc8(1) + the shift, then [type,seq,cmd,origin_seq,result](5). Kept as its own
  * function rather than a flag on the 4.0 one because reading a 5/MG frame with the 4.0 helper does not
  * fail — it returns four bytes of envelope dressed as payload, which is the failure mode that made
- * bhelm/noop#4 print REJECTED on a successful reboot.
+ * bhelm/mova#4 print REJECTED on a successful reboot.
  */
 internal fun whoop5CommandResponsePayload(frame: ByteArray): ByteArray? {
     if (frame.size < 3) return null
@@ -12170,12 +12170,12 @@ internal fun redactStrapLogPii(s: String): String = try {
         .replace(PII_MAC_RE, "$1:••:••:••:••:$2")
         .replace(PII_WHOOP_SERIAL_RE, "WHOOP <serial>")
         // MAC first, deliberately: `whoop-<MAC>` is already `whoop-FD:••…` by now and cannot be mistaken
-        // for an adopted id. The -noop form runs before the general one so the sibling suffix survives.
-        .replace(PII_ADOPTED_ID_NOOP_RE, "whoop-$1…$2")
+        // for an adopted id. The -mova form runs before the general one so the sibling suffix survives.
+        .replace(PII_ADOPTED_ID_MOVA_RE, "whoop-$1…$2")
         .replace(PII_ADOPTED_ID_RE, "whoop-$1…")
         // #2092: the Oura twin of the two rules above. Order vs. the WHOOP pair is not load-bearing - the
         // two prefixes never overlap.
-        .replace(PII_OURA_ADOPTED_ID_NOOP_RE, "oura-$1…$2")
+        .replace(PII_OURA_ADOPTED_ID_MOVA_RE, "oura-$1…$2")
         .replace(PII_OURA_ADOPTED_ID_RE, "oura-$1…")
         // Last: the name rule keys on literal text no earlier rule produces or consumes, so it neither
         // masks a substitution marker nor depends on one.
@@ -12187,7 +12187,7 @@ internal fun redactStrapLogPii(s: String): String = try {
 /** Prefix a compact, parseable domain marker onto an already-redacted strap-log line, or return it
  *  unchanged when no domain is given (today's behaviour, byte-identical). The export filters on this
  *  "[<id>] " marker. Pure and file-scope so it unit-tests without constructing the BLE client. */
-internal fun taggedStrapLogLine(redacted: String, domain: com.noop.testcentre.TestDomain?): String =
+internal fun taggedStrapLogLine(redacted: String, domain: com.mova.testcentre.TestDomain?): String =
     if (domain == null) redacted else "[${domain.id}] $redacted"
 
 /**

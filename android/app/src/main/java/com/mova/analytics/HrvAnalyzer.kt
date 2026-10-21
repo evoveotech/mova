@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.RrInterval
+import com.mova.data.RrInterval
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -29,7 +29,7 @@ import kotlin.math.sqrt
  * `pnn50GapAware` (ported alongside; both platforms are gap-aware).
  *
  * Named [HrvAnalyzer] (NOT Hrv) to avoid clashing with the existing
- * com.noop.analytics.Hrv object in Analytics.kt. The two compute RMSSD the same
+ * com.mova.analytics.Hrv object in Analytics.kt. The two compute RMSSD the same
  * way (sqrt of mean successive squared diffs); HrvAnalyzer additionally cleans
  * the RR series and reports SDNN / meanNN / pNN50.
  */
@@ -286,7 +286,7 @@ object HrvAnalyzer {
      * Applies the range filter, Malik ectopic rejection, then requires [MIN_BEATS]
      * clean intervals; otherwise returns an empty result.
      *
-     * Window bounds are unix SECONDS (Long), matching the com.noop.data layer.
+     * Window bounds are unix SECONDS (Long), matching the com.mova.data layer.
      */
     fun analyze(rr: List<RrInterval>, windowStart: Long? = null, windowEnd: Long? = null): HrvResult {
         val inWindow = rr.filter { sample ->
@@ -590,7 +590,7 @@ object HrvAnalyzer {
      * channel ~34 ms pairs — hence a wider default tol than [collapsedCoverage]'s 30 ms) is dropped,
      * keeping one representative. Returns the deduped (tsSec, rrMs) in ts-ASC order. INSTRUMENTATION ONLY:
      * the shipped HRV/resp path is unchanged; the always-on `hrv diag` logs BOTH raw and deduped so the
-     * de-dup can be validated vs WHOOP + @artemc's Polar (#1118) before it becomes the read path. Pure.
+     * de-dup can be validated vs WHOOP + the Polar (#1118) before it becomes the read path. Pure.
      * Mirrors Swift `HRVAnalyzer.collapseOverCount`.
      *
      * [windowSec] widens the de-dup horizon: 0 (the default) compares only beats in the SAME second (the
@@ -959,7 +959,7 @@ object HrvAnalyzer {
      * @param minBeatsPerWindow minimum clean beats required inside a window before it emits (default 8,
      *   matching the Swift twin) — a smaller window is a noisy spike, not a trustworthy rMSSD.
      *
-     * Android parity port of ryanbr's #1035 (minBeatsPerWindow gate) + #1036 (stepSec thinning stride).
+     * Android parity port of the original #1035 (minBeatsPerWindow gate) + #1036 (stepSec thinning stride).
      */
     fun rollingRmssd(
         rr: List<RrInterval>,

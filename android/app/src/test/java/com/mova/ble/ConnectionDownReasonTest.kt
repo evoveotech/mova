@@ -1,6 +1,6 @@
-package com.noop.ble
+package com.mova.ble
 
-import com.noop.analytics.ConnectionTrace
+import com.mova.analytics.ConnectionTrace
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -8,7 +8,7 @@ import org.junit.Test
  * #1020 — the connection-down trace has to say WHICH path dropped the link.
  *
  * The report that prompted this showed nearly 2,800 reconnects, every one `reason=localTerminate`.
- * That token is GATT status 22, and at least five of NOOP's own paths produce it — the bond watchdog,
+ * That token is GATT status 22, and at least five of MOVA's own paths produce it — the bond watchdog,
  * the keep-alive stall bounce, a user disconnect, releaseStrap, and a safeGatt teardown after a dead
  * binder. With one string for five causes the log could not be diagnosed at all; the comment beside it
  * in the source could only guess ("e.g. #971 bond watchdog").

@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 /*
  * BleStatusLabels.kt - names for the BLE integers the strap log used to print bare.

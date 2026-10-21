@@ -1,10 +1,10 @@
-package com.noop.ingest
+package com.mova.ingest
 
-import com.noop.data.DailyMetric
-import com.noop.data.JournalEntry
-import com.noop.data.MetricSeriesRow
-import com.noop.data.SleepSession
-import com.noop.data.WorkoutRow
+import com.mova.data.DailyMetric
+import com.mova.data.JournalEntry
+import com.mova.data.MetricSeriesRow
+import com.mova.data.SleepSession
+import com.mova.data.WorkoutRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -15,7 +15,7 @@ import java.util.zip.ZipInputStream
  * The round-trip contract, Android side: serialize with WhoopCsvExporter, re-parse the bytes with
  * the REAL CsvTable parser (the same one WhoopCsvImporter feeds), and assert the normalized columns
  * the importer reads carry the original values back. This proves the exported zip is re-importable
- * by NOOP itself; the macOS suite mirrors it through the full WhoopExportImporter parse functions.
+ * by MOVA itself; the macOS suite mirrors it through the full WhoopExportImporter parse functions.
  *
  * Stage/zone fidelity is checked through the exporter's own tolerant decoders, which the importer's
  * persisted JSON shapes also feed — so a decode here is the same decode the dashboards rely on.
@@ -107,7 +107,7 @@ class WhoopCsvExporterTest {
         )
         // On-device stager shape [{start,end,stage}] — minutes derived from the spans.
         val computed = SleepSession(
-            deviceId = "my-whoop-noop", startTs = 2_000_000_000L, endTs = 2_000_007_200L,
+            deviceId = "my-whoop-mova", startTs = 2_000_000_000L, endTs = 2_000_007_200L,
             efficiency = null, restingHr = null, avgHrv = null,
             stagesJSON = """[{"start":2000000000,"end":2000003600,"stage":"light"},""" +
                 """{"start":2000003600,"end":2000007200,"stage":"deep"}]""",
@@ -115,7 +115,7 @@ class WhoopCsvExporterTest {
         val table = CsvTable.fromData(
             WhoopCsvExporter.sleepsCsv(
                 listOf(imported, computed),
-                cycleStart = { com.noop.analytics.AnalyticsEngine.dayString(it.endTs, 0L) + " 00:00:00" },
+                cycleStart = { com.mova.analytics.AnalyticsEngine.dayString(it.endTs, 0L) + " 00:00:00" },
             ).toByteArray(),
         )
         val byStart = table.rows.sortedBy { it["sleep_onset"] }
@@ -203,12 +203,12 @@ class WhoopCsvExporterTest {
     fun metricSeriesJsonIsSortedAndComplete() {
         val json = WhoopCsvExporter.metricSeriesJson(
             listOf(
-                MetricSeriesRow("my-whoop-noop", "2026-06-02", "recovery", 60.0),
+                MetricSeriesRow("my-whoop-mova", "2026-06-02", "recovery", 60.0),
                 MetricSeriesRow("my-whoop", "2026-06-01", "strain", 12.5),
             ),
         )
-        // Sorted by (deviceId, day, key): "my-whoop" sorts before "my-whoop-noop".
-        assertTrue(json.indexOf("\"my-whoop\"") < json.indexOf("\"my-whoop-noop\""))
+        // Sorted by (deviceId, day, key): "my-whoop" sorts before "my-whoop-mova".
+        assertTrue(json.indexOf("\"my-whoop\"") < json.indexOf("\"my-whoop-mova\""))
         assertTrue(json.contains("\"strain\""))
         assertTrue(json.contains("\"recovery\""))
     }
@@ -218,7 +218,7 @@ class WhoopCsvExporterTest {
         val zip = WhoopCsvExporter.zipBytes(
             linkedMapOf(
                 "a.csv" to "x,y\r\n".toByteArray(),
-                "noop_metric_series.json" to "[]".toByteArray(),
+                "mova_metric_series.json" to "[]".toByteArray(),
             ),
         )
         val names = ArrayList<String>()
@@ -226,6 +226,6 @@ class WhoopCsvExporterTest {
             var e = zis.nextEntry
             while (e != null) { names.add(e.name); e = zis.nextEntry }
         }
-        assertEquals(listOf("a.csv", "noop_metric_series.json"), names)
+        assertEquals(listOf("a.csv", "mova_metric_series.json"), names)
     }
 }

@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -42,8 +42,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.analytics.HrZones
-import com.noop.ble.StandardHrSource
+import com.mova.analytics.HrZones
+import com.mova.ble.StandardHrSource
 import kotlinx.coroutines.delay
 
 /**
@@ -71,7 +71,7 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
     // sensor is feeding, so the readout below hides entirely — a plain HR-only workout looks unchanged. HR
     // / zone / effort above are untouched.
     val sensor by remember(context) {
-        (context.applicationContext as com.noop.NoopApplication).sourceCoordinator.sensorMetrics
+        (context.applicationContext as com.mova.MovaApplication).sourceCoordinator.sensorMetrics
     }.collectAsStateWithLifecycle()
 
     // Keep the live HR stream on for the duration of the workout screen (ref-counted with Live/Health).
@@ -86,7 +86,7 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
     // iOS calling ScreenIdle.keepAwake(true) on appear and false on disappear.
     val view = LocalView.current
     DisposableEffect(Unit) {
-        val on = NoopPrefs.of(context).getBoolean("workoutKeepScreenOn", false)
+        val on = MovaPrefs.of(context).getBoolean("workoutKeepScreenOn", false)
         if (on) view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
@@ -137,7 +137,7 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
             // centered TIME hero below).
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    w.sport.name, style = NoopType.title1, color = Palette.textPrimary,
+                    w.sport.name, style = MovaType.title1, color = Palette.textPrimary,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
@@ -169,7 +169,7 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
                     // read "90:00" for a 90-minute session while every card that opens this screen read
                     // "1:30:00". The iOS twin had the identical local formatter and is fixed alongside.
                     elapsedClock(elapsedS),
-                    style = NoopType.number(56f), color = Palette.textPrimary,
+                    style = MovaType.number(56f), color = Palette.textPrimary,
                 )
             }
 
@@ -220,16 +220,16 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
                 Button(
                     onClick = { vm.toggleWorkoutPause() }, modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(vertical = 14.dp),
-                ) { Text(if (w.pausedAtMs != null) uiString(R.string.workout_action_resume) else uiString(R.string.workout_action_pause), style = NoopType.headline) }
+                ) { Text(if (w.pausedAtMs != null) uiString(R.string.workout_action_resume) else uiString(R.string.workout_action_pause), style = MovaType.headline) }
                 Button(
                     onClick = { showDeleteConfirm = true }, modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(vertical = 14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Palette.statusCritical),
-                ) { Text(uiString(R.string.workout_action_delete), style = NoopType.headline) }
+                ) { Text(uiString(R.string.workout_action_delete), style = MovaType.headline) }
                 Button(
                     onClick = { showEndConfirm = true }, modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(vertical = 14.dp),
-                ) { Text(uiString(R.string.workout_action_end), style = NoopType.headline) }
+                ) { Text(uiString(R.string.workout_action_end), style = MovaType.headline) }
             }
         }
     }
@@ -243,20 +243,20 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
             title = {
                 Text(
                     uiString(R.string.l10n_live_workout_screen_end_this_workout_4869c76a),
-                    style = NoopType.title2, color = Palette.textPrimary,
+                    style = MovaType.title2, color = Palette.textPrimary,
                 )
             },
             text = {
                 Text(
                     uiString(R.string.l10n_live_workout_screen_this_stops_recording_and_saves_what_3e17a23e),
-                    style = NoopType.subhead, color = Palette.textSecondary,
+                    style = MovaType.subhead, color = Palette.textSecondary,
                 )
             },
             confirmButton = {
                 TextButton(onClick = { showEndConfirm = false; vm.endWorkout(); onClose() }) {
                     Text(
                         uiString(R.string.l10n_live_workout_screen_end_workout_3e8d6238),
-                        style = NoopType.body, color = Palette.statusCritical,
+                        style = MovaType.body, color = Palette.statusCritical,
                     )
                 }
             },
@@ -264,7 +264,7 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
                 TextButton(onClick = { showEndConfirm = false }) {
                     Text(
                         uiString(R.string.l10n_live_workout_screen_cancel_77dfd213),
-                        style = NoopType.body, color = Palette.textSecondary,
+                        style = MovaType.body, color = Palette.textSecondary,
                     )
                 }
             },
@@ -275,16 +275,16 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             containerColor = Palette.surfaceOverlay,
-            title = { Text(uiString(R.string.workout_delete_title), style = NoopType.title2, color = Palette.textPrimary) },
-            text = { Text(uiString(R.string.workout_delete_message), style = NoopType.subhead, color = Palette.textSecondary) },
+            title = { Text(uiString(R.string.workout_delete_title), style = MovaType.title2, color = Palette.textPrimary) },
+            text = { Text(uiString(R.string.workout_delete_message), style = MovaType.subhead, color = Palette.textSecondary) },
             confirmButton = {
                 TextButton(onClick = { showDeleteConfirm = false; vm.discardWorkout(); onClose() }) {
-                    Text(uiString(R.string.workout_action_delete), style = NoopType.body, color = Palette.statusCritical)
+                    Text(uiString(R.string.workout_action_delete), style = MovaType.body, color = Palette.statusCritical)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text(uiString(R.string.l10n_live_workout_screen_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary)
+                    Text(uiString(R.string.l10n_live_workout_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
                 }
             },
         )
@@ -343,12 +343,12 @@ private fun EffortGauge(liveStrain: Double, effortScale: EffortScale) {
                 if (effortScale == EffortScale.WHOOP) String.format(java.util.Locale.US, "%.1f", v)
                 else v.toInt().toString()
             },
-            style = NoopType.number(56f),
+            style = MovaType.number(56f),
             color = Palette.textPrimary,
         )
         Text(
             uiString(R.string.l10n_live_workout_screen_of_c5e92da0, outOf.toInt()),
-            style = NoopType.captionNumber, color = Palette.textSecondary,
+            style = MovaType.captionNumber, color = Palette.textSecondary,
         )
     }
 }
@@ -368,13 +368,13 @@ private fun HeroHeartRate(bpm: Int?, zone: Int) {
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Overline("Heart rate", color = Palette.textSecondary)
-        Text(bpm?.toString() ?: "—", style = NoopType.number(72f), color = tint)
-        Text("bpm", style = NoopType.subhead, color = Palette.textSecondary)
+        Text(bpm?.toString() ?: "—", style = MovaType.number(72f), color = tint)
+        Text("bpm", style = MovaType.subhead, color = Palette.textSecondary)
     }
 }
 
 @Composable
-private fun ZoneRail(zone: Int, zoneSet: com.noop.analytics.HrZoneSet) {
+private fun ZoneRail(zone: Int, zoneSet: com.mova.analytics.HrZoneSet) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Header row: the section label with the current-zone capsule on the right (moved off the HR hero).
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -383,7 +383,7 @@ private fun ZoneRail(zone: Int, zoneSet: com.noop.analytics.HrZoneSet) {
             val capsuleTint = if (zone >= 1) Palette.hrZoneColor(zone) else Palette.effortColor
             Text(
                 if (zone >= 1) "Zone $zone · ${zoneName(zone)}" else "Below Zone 1",
-                style = NoopType.captionNumber,
+                style = MovaType.captionNumber,
                 color = capsuleTint,
                 modifier = Modifier
                     .background(capsuleTint.copy(alpha = 0.12f), RoundedCornerShape(50))
@@ -411,7 +411,7 @@ private fun ZoneRail(zone: Int, zoneSet: com.noop.analytics.HrZoneSet) {
                 ) {
                     Text(
                         uiString(R.string.l10n_live_workout_screen_z_z_d3991a28, z),
-                        style = NoopType.captionNumber,
+                        style = MovaType.captionNumber,
                         color = if (active) Palette.surfaceBase else Palette.textTertiary,
                     )
                 }
@@ -423,7 +423,7 @@ private fun ZoneRail(zone: Int, zoneSet: com.noop.analytics.HrZoneSet) {
             if (band != null)
                 "Zone $zone: ${band.lower.toInt()} - ${band.upper.toInt()} bpm (${(band.lowerPct * 100).toInt()} - ${(band.upperPct * 100).toInt()}% max HR)"
             else "Warming up - keep moving to climb into Zone 1.",
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = Palette.textTertiary,
         )
     }

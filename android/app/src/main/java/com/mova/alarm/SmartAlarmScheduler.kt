@@ -1,4 +1,4 @@
-package com.noop.alarm
+package com.mova.alarm
 
 import android.app.AlarmManager
 import android.app.PendingIntent
@@ -35,9 +35,9 @@ object SmartAlarmScheduler {
     /** Stable request code so every (re)schedule + cancel addresses the SAME alarm slot. */
     private const val REQUEST_CODE = 7307
 
-    const val ACTION_FIRE = "com.noop.alarm.action.FIRE_SMART_ALARM"
+    const val ACTION_FIRE = "com.mova.alarm.action.FIRE_SMART_ALARM"
     /** Extras carried to the receiver so the fired notification can show the woken-at context. */
-    const val EXTRA_SMART = "com.noop.alarm.extra.smart"
+    const val EXTRA_SMART = "com.mova.alarm.extra.smart"
 
     /**
      * Arm the guaranteed hard-deadline alarm at the LATEST edge of the window and persist both edges.
@@ -139,7 +139,7 @@ object SmartAlarmScheduler {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val show = PendingIntent.getActivity(
             context, REQUEST_CODE + 1,
-            com.noop.ui.appLaunchIntent(context),
+            com.mova.ui.appLaunchIntent(context),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val info = AlarmManager.AlarmClockInfo(triggerAtMs, show)

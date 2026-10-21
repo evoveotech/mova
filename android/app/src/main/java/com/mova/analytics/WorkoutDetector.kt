@@ -1,7 +1,7 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.GravitySample
-import com.noop.data.HrSample
+import com.mova.data.GravitySample
+import com.mova.data.HrSample
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.min
@@ -26,8 +26,8 @@ import kotlin.math.sqrt
  *
  * Types note: [UserProfile], [ExerciseSession] and [ActivityPoint] live in
  * AnalyticsModels.kt (shared value types) and are NOT redefined here. Inputs are
- * the Room entities com.noop.data.HrSample (ts:Long seconds, bpm:Int) and
- * com.noop.data.GravitySample (ts:Long seconds, x/y/z:Double). All `ts`/`start`/`end`
+ * the Room entities com.mova.data.HrSample (ts:Long seconds, bpm:Int) and
+ * com.mova.data.GravitySample (ts:Long seconds, x/y/z:Double). All `ts`/`start`/`end`
  * are unix SECONDS as Long. The Swift source used Int seconds.
  */
 object WorkoutDetector {
@@ -645,7 +645,7 @@ object Calories {
      * validated for genuine EXERCISE HR; applying it to ordinary low-intensity daytime HR
      * (walking, stairs, standing — typically ~95–110 bpm) across the WHOLE day credits the
      * full gross-exercise rate to every elevated second and over-counts by ~1000+ kcal
-     * (community "Calories too high"). The bout path keeps the 0.30 detector fraction —
+     * (reported "Calories too high"). The bout path keeps the 0.30 detector fraction —
      * Keytel is appropriate for a real detected/manual workout — but the day path raises the
      * gate to 50% HRR so the gross rate only applies at genuine exercise-level HR.
      */
@@ -777,7 +777,7 @@ object Calories {
      * EXERCISE HR; at 30% the gate falls to ~94 bpm for a typical user, so ordinary
      * low-intensity daytime HR (walking, stairs, standing) credited the full
      * gross-exercise rate across the whole day and over-counted by ~1000+ kcal
-     * (community "Calories too high"). The 50% gate keeps the gross rate for genuine
+     * (reported "Calories too high"). The 50% gate keeps the gross rate for genuine
      * exercise-level HR only; the bout path is UNCHANGED — Keytel is appropriate there,
      * on a real detected/manual workout.
      *

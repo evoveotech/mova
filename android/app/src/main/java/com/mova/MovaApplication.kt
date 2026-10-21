@@ -1,37 +1,37 @@
-package com.noop
+package com.mova
 
 import android.app.Application
 import android.content.Context
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import android.util.Log
-import com.noop.ble.SourceCoordinator
-import com.noop.ble.SourceIdentity
-import com.noop.ble.WhoopBleClient
-import com.noop.ble.WhoopModel
-import com.noop.data.DeviceRegistry
-import com.noop.data.WhoopDatabase
-import com.noop.data.WhoopRepository
-import com.noop.ui.NoopPrefs
-import com.noop.ui.AppLanguagePrefs
-import com.noop.push.SelfHostedPushScheduler
+import com.mova.ble.SourceCoordinator
+import com.mova.ble.SourceIdentity
+import com.mova.ble.WhoopBleClient
+import com.mova.ble.WhoopModel
+import com.mova.data.DeviceRegistry
+import com.mova.data.WhoopDatabase
+import com.mova.data.WhoopRepository
+import com.mova.ui.MovaPrefs
+import com.mova.ui.AppLanguagePrefs
+import com.mova.push.SelfHostedPushScheduler
 import kotlinx.coroutines.runBlocking
 
 /**
  * Application entry point.
  *
- * NOOP is a fully on-device WHOOP companion: it connects to the strap over BLE and persists
+ * MOVA is a fully on-device WHOOP companion: it connects to the strap over BLE and persists
  * everything locally via Room. Network access is opt-in: the AI Coach and the experimental,
  * one-way self-hosted push are both disabled by default.
  *
  * The data layer ([WhoopRepository]) and the BLE client ([WhoopBleClient]) are owned **here**, at the
  * process level, rather than by the Activity-scoped AppViewModel. That is what lets a connection keep
- * streaming when the app is backgrounded or closed: [com.noop.ble.WhoopConnectionService] holds the
+ * streaming when the app is backgrounded or closed: [com.mova.ble.WhoopConnectionService] holds the
  * process up with a foreground notification, and both it and the UI share this one BLE client. The
  * macOS app gets the same outcome for free — its `AppModel` is an app-level `@StateObject` kept alive
  * by the menu-bar extra.
  */
-class NoopApplication : Application() {
+class MovaApplication : Application() {
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(AppLanguagePrefs.wrap(base))
@@ -49,12 +49,12 @@ class NoopApplication : Application() {
         CrashCapture.install(this)
         // #1008: pin the pre-change Overnight-only default for existing installs before anything
         // reads it. Idempotent; a no-op on fresh installs and on every launch after the first.
-        com.noop.ui.NoopPrefs.migrateContinuousHrvOvernightDefault(this)
+        com.mova.ui.MovaPrefs.migrateContinuousHrvOvernightDefault(this)
         // #2185: a stress widget placed by an older version fired its `onEnabled` long before the
         // scheduler existed, so the receiver hook alone would never reach it. Enqueued with KEEP, so
         // this is a no-op once a schedule exists, and the worker retires itself when no widget is
         // placed — which is what stops this costing anything for an install that has never had one.
-        com.noop.widget.StressWidgetRefresh.ensureScheduled(this)
+        com.mova.widget.StressWidgetRefresh.ensureScheduled(this)
     }
 
     /** Process-wide Room-backed store. One instance shared by the UI and the background service. */
@@ -83,7 +83,7 @@ class NoopApplication : Application() {
         get() {
             if (field.isEmpty()) {
                 field = runCatching { runBlocking { deviceRegistry.activeDeviceId() } }
-                    .onFailure { Log.w("NoopApplication", "activeDeviceId resolve failed; using fallback", it) }
+                    .onFailure { Log.w("MovaApplication", "activeDeviceId resolve failed; using fallback", it) }
                     .getOrNull() ?: WhoopBleClient.DEFAULT_DEVICE_ID
             }
             return field
@@ -136,7 +136,7 @@ class NoopApplication : Application() {
             if (startupId != activeDeviceId) setWhoopIsActiveDevice(false)
             // Apply the persisted "Debug logging" preference at the composition root so the low-level
             // client never has to read the UI/prefs layer. Default OFF — see WhoopBleClient.debugLogcat.
-            debugLogcat = NoopPrefs.debugLogging(applicationContext)
+            debugLogcat = MovaPrefs.debugLogging(applicationContext)
         }
     }
 
@@ -144,7 +144,7 @@ class NoopApplication : Application() {
      * Multi-source coordinator (Phase 1B): runs exactly one device's live BLE at a time, driven by the
      * registry's active device id. DORMANT whenever the active device is the WHOOP (the default and every
      * single-WHOOP install), so the existing WHOOP flow is untouched. Only when a non-WHOOP generic HR
-     * strap becomes active does it pause WHOOP and run the isolated [com.noop.ble.StandardHrSource].
+     * strap becomes active does it pause WHOOP and run the isolated [com.mova.ble.StandardHrSource].
      *
      * Wired to the EXISTING [ble] entry points via closures — it never touches [WhoopBleClient]
      * internals. Strap live HR is pushed into the same [ble] state flow the UI observes via
@@ -189,7 +189,7 @@ class NoopApplication : Application() {
     }
 
     /** The WHOOP family last seen advertising, persisted by [WhoopBleClient.persistSelectedModel] under
-     *  "noop.selectedWhoopModel" in the shared noop_prefs store. Defaults to [WhoopModel.WHOOP4] when
+     *  "mova.selectedWhoopModel" in the shared mova_prefs store. Defaults to [WhoopModel.WHOOP4] when
      *  unset or unparseable (the historical connect() default), so a fresh install is unchanged. Used to
      *  reconnect on the right service after a WHOOP->WHOOP switch (#74). */
     private fun persistedWhoopModel(): WhoopModel = persistedWhoopModelOrNull() ?: WhoopModel.WHOOP4
@@ -204,15 +204,15 @@ class NoopApplication : Application() {
      * silently reset to WHOOP4.
      */
     internal fun persistedWhoopModelOrNull(): WhoopModel? =
-        NoopPrefs.of(this).getString("noop.selectedWhoopModel", null)
+        MovaPrefs.of(this).getString("mova.selectedWhoopModel", null)
             ?.let { runCatching { WhoopModel.valueOf(it) }.getOrNull() }
 
     companion object {
-        @Volatile private var instance: NoopApplication? = null
+        @Volatile private var instance: MovaApplication? = null
 
         /** Resolve app-owned UI copy from composable and non-composable presentation helpers alike. */
         fun localizedString(@StringRes id: Int, vararg formatArgs: Any): String {
-            val app = checkNotNull(instance) { "NoopApplication is not attached" }
+            val app = checkNotNull(instance) { "MovaApplication is not attached" }
             return if (formatArgs.isEmpty()) app.getString(id) else app.getString(id, *formatArgs)
         }
 
@@ -220,7 +220,7 @@ class NoopApplication : Application() {
          *  locale's own plural rules. Same Application-resources path, so it stays locale-aware off the
          *  composition. */
         fun localizedPlural(@PluralsRes id: Int, count: Int, vararg formatArgs: Any): String {
-            val app = checkNotNull(instance) { "NoopApplication is not attached" }
+            val app = checkNotNull(instance) { "MovaApplication is not attached" }
             return app.resources.getQuantityString(id, count, *formatArgs)
         }
     }

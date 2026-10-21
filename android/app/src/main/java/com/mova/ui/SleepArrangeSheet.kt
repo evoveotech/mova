@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import com.noop.R
+import com.mova.R
 
 /**
  * "Arrange sleep cards" dialog (#sleep-layout) — reorder / show-hide the Sleep tab's analytical cards.
@@ -53,10 +53,10 @@ fun SleepArrangeSheet(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.sleep_customize_title), style = NoopType.title2, color = Palette.textPrimary)
+                    Text(stringResource(R.string.sleep_customize_title), style = MovaType.title2, color = Palette.textPrimary)
                     Text(
                         stringResource(R.string.sleep_customize_description),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textSecondary,
                     )
                 }
@@ -79,7 +79,7 @@ fun SleepArrangeSheet(
                             hidden.clear()
                         },
                         colors = ButtonDefaults.textButtonColors(contentColor = Palette.textSecondary),
-                    ) { Text(uiString(R.string.l10n_today_screen_reset_44c57abd), style = NoopType.body) }
+                    ) { Text(uiString(R.string.l10n_today_screen_reset_44c57abd), style = MovaType.body) }
                     Spacer(Modifier.weight(1f))
                     Button(
                         onClick = { onSave(shown.toList() + hidden.toList(), hidden.toList()) },
@@ -88,7 +88,7 @@ fun SleepArrangeSheet(
                             containerColor = Palette.accent,
                             contentColor = Palette.surfaceBase,
                         ),
-                    ) { Text(uiString(R.string.l10n_today_screen_done_e9b450d1), style = NoopType.captionNumber) }
+                    ) { Text(uiString(R.string.l10n_today_screen_done_e9b450d1), style = MovaType.captionNumber) }
                 }
             }
         }

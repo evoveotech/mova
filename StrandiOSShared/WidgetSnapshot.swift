@@ -11,7 +11,7 @@ public struct WidgetSnapshot: Codable, Equatable {
     public var updated: Date
     // Richer glance fields (#446). All OPTIONAL with nil defaults so a snapshot written by an OLDER app
     // build (which never encoded these keys) still decodes — Codable fills a missing optional with nil.
-    public var effort: Int?      // Effort / strain on NOOP's 0–100 axis (ring fill is always this / 100)
+    public var effort: Int?      // Effort / strain on MOVA's 0–100 axis (ring fill is always this / 100)
     public var rest: Int?        // Rest (sleep_performance) score, 0–100
     public var hrv: Int?         // HRV (ms), whole-number for the glance
     public var restingHr: Int?   // Resting heart rate (bpm)
@@ -94,13 +94,13 @@ public struct WidgetSnapshot: Codable, Equatable {
     /// entitlement on both targets (which also reads `$(APP_GROUP_ID)`). If the entitlement is missing on
     /// either side, `UserDefaults(suiteName:)` returns nil and every consumer (PendingIntents,
     /// WidgetSnapshot.publish, Live Activity) silently no-ops — see `assertGroupProvisioned` for the
-    /// debug-time canary. The fallback is the canonical upstream group and only applies if the Info.plist
+    /// debug-time canary. The fallback is the canonical app group and only applies if the Info.plist
     /// key is somehow absent (each process reads its OWN bundle, so the app and the widget extension
     /// each carry the key in their generated Info.plist).
     public static let suiteName: String = {
         resolveSuiteName(infoDictionary: Bundle.main.infoDictionary ?? [:])
     }()
-    public static let storageKey = "noop.widget.snapshot"
+    public static let storageKey = "mova.widget.snapshot"
 
     /// Resolve the App Group the current signature actually grants.
     ///
@@ -130,7 +130,7 @@ public struct WidgetSnapshot: Codable, Equatable {
         if let configured, !configured.isEmpty {
             return configured
         }
-        return "group.com.evoveo.noop"
+        return "group.com.evoveo.mova"
     }
 
     /// Debug-only canary: trips on the first run after a misprovisioning so the silent no-op gets

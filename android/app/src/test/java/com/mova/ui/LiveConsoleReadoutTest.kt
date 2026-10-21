@@ -1,7 +1,7 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.ble.SourceIdentity
-import com.noop.data.PairedDeviceRow
+import com.mova.ble.SourceIdentity
+import com.mova.data.PairedDeviceRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

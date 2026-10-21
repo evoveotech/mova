@@ -317,7 +317,7 @@ public enum ReTools {
 
     /// One axis of the gravity-vs-gravity2 comparison. The V24 schema decodes a SECOND gravity/accel
     /// triplet (`gravity2_x/y/z` @56/60/64) alongside the primary one (`gravity_x/y/z` @40/44/48), but
-    /// nothing consumes it and its semantics are unknown (goose decodes it too and doesn't know either).
+    /// nothing consumes it and its semantics are unknown (the reference decoder does too and doesn't know either).
     /// These stats are the instrument for finding out what it is — never a metric.
     public struct GravityAxisPair: Equatable {
         public let axis: String          // "x" / "y" / "z"

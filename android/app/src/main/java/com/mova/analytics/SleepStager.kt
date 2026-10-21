@@ -1,9 +1,9 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.GravitySample
-import com.noop.data.HrSample
-import com.noop.data.RespSample
-import com.noop.data.RrInterval
+import com.mova.data.GravitySample
+import com.mova.data.HrSample
+import com.mova.data.RespSample
+import com.mova.data.RrInterval
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.exp
@@ -107,7 +107,7 @@ object SleepStager {
      * back to sleep — not an isolated daytime nap, so it skips the daytime guard. Without
      * this, a real sleep that ran past ~11:00 local had its tail rejected as a "nap" and the
      * displayed wake time was truncated to late morning (late sleepers / shift workers).
-     * Reimplemented from @vulnix0x4's PR #353.
+     * Reimplemented from the PR #353.
      */
     const val nightContinuationGapMin: Int = 90
 
@@ -1193,7 +1193,7 @@ object SleepStager {
      * True when a run's ONSET (start), in LOCAL time, falls OUTSIDE the daytime band — i.e. the
      * sleep began at night, not during the day. Anchors a continuous-sleep chain: only a chain
      * that began overnight may carry its tail past the daytime-band start (a late wake).
-     * Reimplemented from @vulnix0x4's PR #353.
+     * Reimplemented from the PR #353.
      */
     internal fun isOvernightOnset(start: Long, tzOffsetSeconds: Long): Boolean {
         val secOfDay = Math.floorMod(start + tzOffsetSeconds, secondsPerDay)
@@ -1271,13 +1271,13 @@ object SleepStager {
 
     // ── Band sleep_state WAKE-veto (recover strap-disputed false wakes) ───────
     //
-    // NOOP's cardiorespiratory stager is known to OVER-CALL wake: an EEG-free stager reads a still, low-HR
+    // MOVA's cardiorespiratory stager is known to OVER-CALL wake: an EEG-free stager reads a still, low-HR
     // but not-quite-asleep epoch as wake far more often than the wearer was actually awake. WHOOP's OWN
     // per-second sleep-state band (the persisted v18 @81 high-nibble `(sb>>4)&3`: 0 wake/1 still/2 asleep/
     // 3 up — banked as `sleepStateJSON`, gridded by [sessionEpochSleepState]) is an INDEPENDENT scored
     // signal, not a re-derivation of ours. On real banded nights the strap scores "asleep"
-    // ([bandStateAsleep]) across ~two-thirds of the epochs NOOP calls wake, while the reverse disagreement
-    // (NOOP asleep, strap wake) is an order of magnitude smaller. So letting the strap's OWN "asleep"
+    // ([bandStateAsleep]) across ~two-thirds of the epochs MOVA calls wake, while the reverse disagreement
+    // (MOVA asleep, strap wake) is an order of magnitude smaller. So letting the strap's OWN "asleep"
     // verdict VETO an INTERIOR wake call recovers most of the spurious wake with near-zero downside.
     // Unlike the H8 consume confirm (which only ever KEEPS a whole borderline re-onset session), this
     // operates per EPOCH on the final hypnogram and only ever turns wake INTO sleep.
@@ -1668,7 +1668,7 @@ object SleepStager {
         // truncated the displayed wake time to ~late morning. A daytime run skips the nap guard ONLY
         // when it directly continues (≤ nightContinuationGap) a chain that BEGAN overnight; isolated
         // daytime stillness (hours after waking) still faces the full guard.
-        // Reimplemented from @vulnix0x4's PR #353.
+        // Reimplemented from the PR #353.
         val continuationGapS = (nightContinuationGapMin * 60).toLong()
         var chainPrevEnd: Long? = null       // end of the last accepted sleep run
         var chainFromOvernight = false       // did the current contiguous chain begin overnight?
@@ -1764,7 +1764,7 @@ object SleepStager {
             // Band sleep_state WAKE-veto: recover INTERIOR false-wake epochs the strap's OWN band
             // ([bandSleepState]) scored "asleep". No-op when the band is absent (WHOOP 4.0) or the flag is
             // off; stager-agnostic (corrects whichever hypnogram V1/V2 produced). Efficiency below is then
-            // computed on the corrected stages, so a night NOOP over-called wake on reports true efficiency.
+            // computed on the corrected stages, so a night MOVA over-called wake on reports true efficiency.
             val stages = applyBandStateWakeVeto(rawStages, start = p.start, end = p.end,
                 bandSleepState = bandSleepState)
             val eff = efficiency(start = p.start, end = p.end, stages = stages)
@@ -1967,7 +1967,7 @@ object SleepStager {
     /**
      * #175: the strap's OWN band sleep_state (0 wake/1 still/2 asleep/3 up) gridded onto the SAME 30 s epoch
      * grid `stagesJSON` / [sessionEpochMotion] use, so the caller can persist it via
-     * [com.noop.data.WhoopRepository.persistSessionSleepState] and the H7 re-onset CONFIRM guard can read it
+     * [com.mova.data.WhoopRepository.persistSessionSleepState] and the H7 re-onset CONFIRM guard can read it
      * back as timestamped `(startTs + i*epochS, state)` samples. Returns EMPTY when the session carries no
      * band-state samples (a WHOOP 4.0, or an unbanded window) — an absent signal stays absent, never a
      * fabricated array. When present, each epoch takes the band's LAST reported state within its

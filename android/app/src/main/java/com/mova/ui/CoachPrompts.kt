@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 /**
  * The suggested questions offered when a Coach thread is empty (#1862).

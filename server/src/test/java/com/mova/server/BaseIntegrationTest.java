@@ -1,4 +1,4 @@
-package com.noop.server;
+package com.mova.server;
 
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -10,8 +10,8 @@ import org.springframework.test.context.DynamicPropertySource;
  * Ensures all native SQL (ON CONFLICT, gen_random_uuid, extract(epoch...))
  * works exactly as in production.
  *
- * Uses a local PostgreSQL instance (e.g., via Docker: docker run -d --name noop-test-pg
- * -e POSTGRES_DB=noop -e POSTGRES_USER=noop -e POSTGRES_PASSWORD=noop -p 5432:5432 postgres:16)
+ * Uses a local PostgreSQL instance (e.g., via Docker: docker run -d --name mova-test-pg
+ * -e POSTGRES_DB=mova -e POSTGRES_USER=mova -e POSTGRES_PASSWORD=mova -p 5432:5432 postgres:16)
  */
 @SpringBootTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -20,8 +20,8 @@ public abstract class BaseIntegrationTest {
     @DynamicPropertySource
     static void configureProps(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url",
-                () -> "jdbc:postgresql://localhost:5432/noop");
-        registry.add("spring.datasource.username", () -> "noop");
-        registry.add("spring.datasource.password", () -> "noop");
+                () -> "jdbc:postgresql://localhost:5432/mova");
+        registry.add("spring.datasource.username", () -> "mova");
+        registry.add("spring.datasource.password", () -> "mova");
     }
 }

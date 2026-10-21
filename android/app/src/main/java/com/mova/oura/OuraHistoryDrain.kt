@@ -1,4 +1,4 @@
-package com.noop.oura
+package com.mova.oura
 
 /**
  * Pure, testable decision core for the Oura history drain + durable resume cursor (#91 / #291).

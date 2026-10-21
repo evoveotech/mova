@@ -1,10 +1,10 @@
-package com.noop.oura
+package com.mova.oura
 
 // OuraWear: infer whether the Oura ring is on a finger, on the charger, or idle — a live wear/charge
 // indicator for the UI ("On wrist" / "Off wrist").
 //
 // Kotlin twin of Packages/OuraProtocol/Sources/OuraProtocol/OuraWear.swift. The ring emits no dedicated
-// "worn" event in NOOP's captures (the documented aohr_event 0x86 has NEVER appeared — 0 records), so
+// "worn" event in MOVA's captures (the documented aohr_event 0x86 has NEVER appeared — 0 records), so
 // wear is inferred from signals that ARE present and validated by real data:
 //   - a LIVE-HR push (0x2F) exists only while the ring measures on a finger -> WORN;
 //   - a live-HR stream that goes silent while we keep re-engaging it -> the ring came off -> NOT WORN;

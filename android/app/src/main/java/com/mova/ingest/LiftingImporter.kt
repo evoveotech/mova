@@ -1,10 +1,10 @@
-package com.noop.ingest
+package com.mova.ingest
 
 import android.content.Context
 import android.net.Uri
-import com.noop.data.ImportSummary
-import com.noop.data.WhoopRepository
-import com.noop.data.WorkoutRow
+import com.mova.data.ImportSummary
+import com.mova.data.WhoopRepository
+import com.mova.data.WorkoutRow
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.NumberFormat

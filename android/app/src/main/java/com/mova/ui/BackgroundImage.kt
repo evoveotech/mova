@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -31,14 +31,14 @@ import java.io.File
 // SNAPSHOT state so toggling/replacing it re-renders the backdrop live. Larger than the avatar (this fills
 // the whole screen), so MAX_DIMEN is the screen scale, not 256.
 //
-// The three prefs (enabled / fillMode / present) live in NoopPrefs (byte-identical keys to the iOS
+// The three prefs (enabled / fillMode / present) live in MovaPrefs (byte-identical keys to the iOS
 // BackgroundImagePrefs). The image file itself is device-local, like the avatar — deliberately NOT in the
-// .noopbak whitelist. The iOS twin is Strand/System/BackgroundImageStore.swift.
+// .movabak whitelist. The iOS twin is Strand/System/BackgroundImageStore.swift.
 
 /**
  * The on-device custom background image. Snapshot-backed ([bitmap]/[enabled]/[fillMode]) so every
  * screen's backdrop updates live when the photo, the enable toggle, or the fill mode changes in Settings.
- * The bytes persist to `filesDir/background.jpg`; the toggles persist via [NoopPrefs]. [load] runs once
+ * The bytes persist to `filesDir/background.jpg`; the toggles persist via [MovaPrefs]. [load] runs once
  * from MainActivity before first composition.
  */
 object BackgroundImageStore {
@@ -71,7 +71,7 @@ object BackgroundImageStore {
     var thumbnails by mutableStateOf<List<ImageBitmap?>>(emptyList())
         private set
 
-    /** Master enable toggle (mirrors NoopPrefs.backgroundImageEnabled), snapshot-backed for live redraw. */
+    /** Master enable toggle (mirrors MovaPrefs.backgroundImageEnabled), snapshot-backed for live redraw. */
     var enabled by mutableStateOf(false)
         private set
 
@@ -89,12 +89,12 @@ object BackgroundImageStore {
     /** Load the toggles + the recent list (migrating a pre-recents single `background.jpg`). */
     fun load(ctx: Context) {
         val app = ctx.applicationContext
-        enabled = NoopPrefs.backgroundImageEnabled(app)
-        var list = parseRecents(NoopPrefs.backgroundRecents(app)).filter { file(app, it.id).exists() }
+        enabled = MovaPrefs.backgroundImageEnabled(app)
+        var list = parseRecents(MovaPrefs.backgroundRecents(app)).filter { file(app, it.id).exists() }
         // Migration: pre-recents installs stored ONE `background.jpg`; adopt it as the sole recent so an
         // upgrading user keeps their background.
-        if (list.isEmpty() && NoopPrefs.backgroundImagePresent(app) && file(app, "background.jpg").exists()) {
-            list = listOf(Recent("background.jpg", NoopPrefs.backgroundFillMode(app)))
+        if (list.isEmpty() && MovaPrefs.backgroundImagePresent(app) && file(app, "background.jpg").exists()) {
+            list = listOf(Recent("background.jpg", MovaPrefs.backgroundFillMode(app)))
         }
         recents = list.take(MAX_RECENTS)
         // GC orphan background files (bg-*.jpg / legacy background.jpg) not referenced by the list — e.g.
@@ -108,7 +108,7 @@ object BackgroundImageStore {
 
     fun setEnabled(ctx: Context, on: Boolean) {
         enabled = on
-        NoopPrefs.setBackgroundImageEnabled(ctx.applicationContext, on)
+        MovaPrefs.setBackgroundImageEnabled(ctx.applicationContext, on)
     }
 
     /** Change the ACTIVE image's fill mode (recents[0]). */
@@ -183,9 +183,9 @@ object BackgroundImageStore {
 
     /** Persist the recent list + mirror the active fill mode / present flag onto the shared pref keys. */
     private fun persist(app: Context) {
-        NoopPrefs.setBackgroundRecents(app, serializeRecents(recents))
-        NoopPrefs.setBackgroundFillMode(app, fillMode)
-        NoopPrefs.setBackgroundImagePresent(app, recents.isNotEmpty())
+        MovaPrefs.setBackgroundRecents(app, serializeRecents(recents))
+        MovaPrefs.setBackgroundFillMode(app, fillMode)
+        MovaPrefs.setBackgroundImagePresent(app, recents.isNotEmpty())
     }
 
     /** `"<file>,<mode>;<file>,<mode>"` — see [KEY_BACKGROUND_RECENTS]. Filenames never contain `,`/`;`. */

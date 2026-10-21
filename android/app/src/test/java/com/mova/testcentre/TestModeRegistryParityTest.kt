@@ -1,6 +1,6 @@
-package com.noop.testcentre
+package com.mova.testcentre
 
-import com.noop.analytics.GuidedCaptureProgress
+import com.mova.analytics.GuidedCaptureProgress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

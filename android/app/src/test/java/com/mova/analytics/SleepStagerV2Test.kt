@@ -1,8 +1,8 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.GravitySample
-import com.noop.data.HrSample
-import com.noop.data.RrInterval
+import com.mova.data.GravitySample
+import com.mova.data.HrSample
+import com.mova.data.RrInterval
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -14,7 +14,7 @@ import kotlin.math.sin
 import kotlin.math.roundToInt
 
 /**
- * Basic coverage for [SleepStagerV2] (V7 Pillar 3b, reimplemented from @sunny-noop's recipe), the Android
+ * Basic coverage for [SleepStagerV2] (V7 Pillar 3b, reimplemented from the recipe), the Android
  * twin of SleepStagerV2Tests.swift — the recipe that stages a normal user's nights, since the stored
  * `experimentalSleepV2` preference is default TRUE (#277 promoted it over V1; #351 extended it to every
  * strap family). Asserts the drop-in CONTRACT — same [SleepStager.stageSession] signature + return shape,
@@ -50,7 +50,7 @@ class SleepStagerV2Test {
     // ── drop-in contract ─────────────────────────────────────────────────────────────────────────────
 
     /**
-     * bhelm/noop#67 mirrored control: Android already sorts before binary-search clipping. The same rows in
+     * bhelm/mova#67 mirrored control: Android already sorts before binary-search clipping. The same rows in
      * this deterministic permutation must produce the frozen sorted-input result on both native twins.
      */
     @Test

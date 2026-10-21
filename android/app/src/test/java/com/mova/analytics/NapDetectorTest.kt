@@ -1,7 +1,7 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.GravitySample
-import com.noop.data.HrRow
+import com.mova.data.GravitySample
+import com.mova.data.HrRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -11,7 +11,7 @@ import org.junit.Test
 
 /**
  * Tests for [NapDetector] — the pure core of on-device short-nap detection (PR #569 reimpl under
- * NoopApp). Covers the dense-gravity eligibility gate, the tri-state verdict (NAP / NONE / INCONCLUSIVE),
+ * MovaApp). Covers the dense-gravity eligibility gate, the tri-state verdict (NAP / NONE / INCONCLUSIVE),
  * the longest-quiet-run detection, the resting-HR settle gate, the min/max length bounds, and the
  * confidence ordering. Fixtures are DB-free + clock-free so they run under testFullDebugUnitTest and are
  * byte-identical to verify cross-platform.

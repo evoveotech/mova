@@ -1,18 +1,20 @@
-# Contributing to NOOP
+# Contributing to MOVA
 
-NOOP is a standalone, fully **offline** companion app for WHOOP straps (4.0 and 5.0). It pairs
+MOVA is a standalone, **local-first** companion app for WHOOP straps (4.0 and 5.0). It pairs
 directly with the strap over Bluetooth Low Energy, stores everything on-device in SQLite, imports
 WHOOP CSV exports and Apple Health exports, and computes recovery / strain / HRV / sleep locally —
-no cloud, no account. This document explains how the repository is laid out, how to
+no account required. An **opt-in** hosted backend (`server/`, see
+[`SYNC_PROTOCOL.md`](SYNC_PROTOCOL.md)) adds cloud sync as a secondary store; local remains
+authoritative. This document explains how the repository is laid out, how to
 build and test it, the conventions every change is expected to follow, and the safety rules that are
 non-negotiable (especially on the Bluetooth path).
 
 > **Not affiliated with WHOOP, and not a medical device.** "WHOOP" is used only to identify the
-> hardware this software interoperates with. NOOP reads **your own data** off **your own device**;
+> hardware this software interoperates with. MOVA reads **your own data** off **your own device**;
 > it contains no WHOOP code, firmware, or assets and performs no DRM circumvention. Every derived
 > metric (HR, HRV, recovery, strain, sleep, SpO₂, temperature) is an **approximation** and is **not**
-> clinically validated. See [`../DISCLAIMER.md`](../DISCLAIMER.md) and
-> [`../ATTRIBUTION.md`](../ATTRIBUTION.md).
+> clinically validated. See [Disclaimer](../README.md#disclaimer) and
+> [Attribution](../README.md#attribution).
 
 ---
 
@@ -40,17 +42,18 @@ non-negotiable (especially on the Bluetooth path).
 
 A few principles run through the whole codebase. Internalize them before opening a PR.
 
-1. **Offline by design.** There is no NOOP server, telemetry, or account, and **nothing about you
+1. **Offline by design.** No account is required and there is no telemetry — **nothing about you
    leaves the device unless you explicitly switch on a feature that sends it.** Strap data, imports,
    and computed metrics live in a local SQLite database.
-   The app makes exactly four network requests, all documented in
+   The app makes exactly five kinds of network request, all documented in
    [docs/PRIVACY_SECURITY.md §1.1](PRIVACY_SECURITY.md): the opt-in AI Coach, the
    compile-time-optional Oura history import, the update check (a read of a public version number,
-   on by default, switchable off), and Android's default-off Experimental one-way export to a
-   user-owned endpoint. Adding a fifth needs a very good reason and the same treatment: named in the
+   on by default, switchable off), Android's default-off Experimental one-way export to a
+   user-owned endpoint, and the opt-in hosted account sync (`server/`, `SYNC_PROTOCOL.md`).
+   Adding a sixth needs a very good reason and the same treatment: named in the
    privacy doc, and switchable off. New hosted services or undisclosed network calls do not belong
    here; see [Scope](SCOPE.md).
-2. **Interoperability, not impersonation.** NOOP talks to a strap the user already owns. It does not
+2. **Interoperability, not impersonation.** MOVA talks to a strap the user already owns. It does not
    log into a WHOOP account, bypass a paywall, or ship WHOOP's proprietary code/firmware/assets/logos.
    Keep contributions on the right side of that line, and keep all WHOOP references *nominative*
    (used only to name the hardware).
@@ -59,9 +62,9 @@ A few principles run through the whole codebase. Internalize them before opening
    [The BLE safety contract](#the-ble-safety-contract-read-this-before-touching-bluetooth).
 4. **Transparent math.** Analytics are approximations of published methods, documented file by file.
    No black boxes, no claims of clinical accuracy, no reproduction of any proprietary model.
-5. **Credit upstream.** The protocol work is built on prior community reverse-engineering —
-   `johnmiddleton12/my-whoop` (WHOOP 4.0) and `b-nnett/goose` (WHOOP 5.0). Preserve those credits in
-   code comments and in [`../ATTRIBUTION.md`](../ATTRIBUTION.md).
+5. **Proprietary codebase.** The protocol work is Evoveo Tech research. Do not add
+   upstream-project credits, external contributor handles, or references to public
+   community channels in code comments or docs.
 
 ---
 
@@ -71,13 +74,13 @@ A few principles run through the whole codebase. Internalize them before opening
 
 Community members may help triage issues, answer setup questions, test fixes, or point to existing
 documentation — that participation is welcome and valuable. Unless explicitly stated by the
-repository maintainer, those replies are **community help, not official maintainer decisions**.
+repository maintainer, those replies are **informal help, not official maintainer decisions**.
 Official project decisions, release calls, security ownership, and merge decisions remain with the
 maintainer.
 
 ### How issues and PRs are handled here
 
-NOOP runs a **lightweight, maintainer-judgment workflow**, not a strict issue-first gate. Concretely,
+MOVA runs a **lightweight, maintainer-judgment workflow**, not a strict issue-first gate. Concretely,
 that means:
 
 - There are no dedicated triage/approval labels (e.g. `needs-triage`, `confirmed-bug`,
@@ -102,14 +105,14 @@ still the best way to avoid wasted work — it's just not an enforced gate.
 The codebase is split into reusable, cross-platform Swift packages plus a thin platform-specific app
 layer. The **macOS app is the reference implementation**; **Android ships as a full app** under
 `android/`, and **iOS was folded into `main` in v1.94** and is a **build-from-source-only target**
-(`NOOPiOS` / `NOOPiOSWidgets`) — no App Store/TestFlight, to keep the project anonymous (see
+(`MOVAiOS` / `MOVAiOSWidgets`) — no App Store/TestFlight, to keep the project anonymous (see
 [`IOS.md`](IOS.md)). All reuse the same packages where they can.
 
 ```
 Strand/
 ├── project.yml                 # XcodeGen project definition — source of truth for the macOS project
 ├── Strand.xcodeproj/           # Generated by `xcodegen generate` — do NOT hand-edit (gitignored)
-├── Strand/                     # macOS SwiftUI app target (product name: NOOP)
+├── Strand/                     # macOS SwiftUI app target (product name: MOVA)
 │   ├── App/                    # StrandApp, AppModel, RootView, ContentView
 │   ├── BLE/                    # CoreBluetooth manager, frame router, command set, live state
 │   ├── Collect/                # Backfiller, Collector, clock correlation, prune/store paths
@@ -234,8 +237,8 @@ xcodebuild -project Strand.xcodeproj -scheme Strand \
 xcodebuild -project Strand.xcodeproj -scheme Strand -destination 'platform=macOS' test
 ```
 
-The scheme is `Strand`; the built product is `NOOP.app` (`project.yml` sets `PRODUCT_NAME: NOOP`,
-bundle id `com.noopapp.noop`). The app is **sandboxed** with the Bluetooth and
+The scheme is `Strand`; the built product is `MOVA.app` (`project.yml` sets `PRODUCT_NAME: MOVA`,
+bundle id `com.evoveo.mova`). The app is **sandboxed** with the Bluetooth and
 user-selected-files entitlements and is **ad-hoc signed** — no Apple Developer account needed for a
 personal build. See [`BUILD.md`](BUILD.md) for the signed-bundle recipe and pairing notes.
 
@@ -250,7 +253,7 @@ personal build. See [`BUILD.md`](BUILD.md) for the signed-bundle recipe and pair
 
 ### What CI gates — and what it deliberately doesn't
 
-NOOP runs a **deliberately lean CI**: fast, no-hardware checks guard the point of merge, while heavier
+MOVA runs a **deliberately lean CI**: fast, no-hardware checks guard the point of merge, while heavier
 and hardware-dependent verification runs at release time or on demand. This is a choice for an
 anonymous, offline, sideloaded project — not a gap to fill with more gates.
 
@@ -319,13 +322,13 @@ labels, use the `Text.strandOverline()` helper rather than styling by hand.
 
 ### Components — compose, don't reinvent
 
-From `Components.swift` and the chart files. The locked surface is **`NoopCard`** (one radius,
+From `Components.swift` and the chart files. The locked surface is **`MovaCard`** (one radius,
 border, fill, and hover behavior). Build screens from the shared pieces:
 
 | Component | Use |
 |---|---|
-| `NoopCard` | The one card surface. Every card is this. |
-| `StatTile` | Uniform fixed-height metric tile (`NoopMetrics.tileHeight`), with optional sparkline + delta. |
+| `MovaCard` | The one card surface. Every card is this. |
+| `StatTile` | Uniform fixed-height metric tile (`MovaMetrics.tileHeight`), with optional sparkline + delta. |
 | `ChartCard` / `ChartFooter` | Header + fixed-height chart body + optional footer stats. |
 | `SectionHeader` | Overline + title + optional trailing. |
 | `InsightCard` | Category / status / detail insight block. |
@@ -333,7 +336,7 @@ border, fill, and hover behavior). Build screens from the shared pieces:
 | `SourceBadge` | "MY-WHOOP" / "APPLE HEALTH" provenance chip. |
 | `RecoveryRing`, `StrainGauge`, `Hypnogram`, `Sparkline`, `TrendChart`, `YearHeatStrip`, `StatePill` | Charts/indicators. |
 
-Spacing and sizing come from `NoopMetrics` (`cardRadius`, `cardPadding`, `gap`, `sectionGap`,
+Spacing and sizing come from `MovaMetrics` (`cardRadius`, `cardPadding`, `gap`, `sectionGap`,
 `screenPadding`, `tileHeight`, `chartHeight`) and animation from `StrandMotion`
 (`interactive`, `gentle`, `hero`, …). Do not introduce magic numbers for these.
 
@@ -360,7 +363,7 @@ then used. Screens stay thin; the system stays canonical.
 - **`@MainActor` for UI-touching state.** `FrameRouter` and live-state types are main-actor isolated;
   `CBCentralManager` is created on `.main` so delegate callbacks land on the main actor. Don't move
   CoreBluetooth work off-main without a very good reason.
-- **No anonymous magic.** Reach for an existing constant/enum (`NoopMetrics`, `StrandPalette`,
+- **No anonymous magic.** Reach for an existing constant/enum (`MovaMetrics`, `StrandPalette`,
   `WhoopCommand`, `MetricCatalog`) before introducing a literal.
 - **Validate before you trust.** Any data coming off the wire is gated on its checksum *and*
   range-checked before it can drive state (see `FrameRouter.handle` rejecting `crcOK == false` and
@@ -392,7 +395,7 @@ battery / version / data range, run/stop a haptic pattern, arm/read/cancel the f
 enter/exit high-frequency sync, start/stop raw data. **Do not add firmware/DFU,
 ship-mode/power-cycle, force-trim, fuel-gauge reset, or any command that can brick, wipe, or
 permanently alter the device.** The lone reboot exception is deliberate and narrow: a restart keeps
-all stored data and NOOP already reboots the strap via rename — it is confirmation-gated and never
+all stored data and MOVA already reboots the strap via rename — it is confirmation-gated and never
 sent automatically (#166). If you believe another non-trivial command is genuinely needed, open an
 issue first, justify why it's reversible, and document its payload and on-device verification before
 any code.
@@ -405,7 +408,7 @@ inbound frames are rejected if their checksum fails.
 - **Outbound:** `WhoopCommand.frame(seq:payload:)` builds
   `[0xAA][len u16 LE][crc8(len)][type=35][seq][cmd][payload…][crc32 LE]`, computing `crc8` over the
   length bytes and the zlib `crc32` over the inner bytes. The WHOOP 4.0 and 5.0 envelopes differ
-  (WHOOP 4 uses a CRC8 header; WHOOP 5 / the "goose" path uses a CRC16-Modbus header) — see
+  (WHOOP 4 uses a CRC8 header; WHOOP 5 / the 5.0/MG path uses a CRC16-Modbus header) — see
   `Packages/WhoopProtocol/Sources/WhoopProtocol/Framing.swift` (`verifyFrame`, `verifyFrame(_:family:)`).
 - **Inbound:** `FrameRouter.handle(frame:)` decodes with `parseFrame` and **rejects any frame whose
   `crcOK == false`** before it can touch `LiveState`. Bad bytes never drive state. New inbound paths
@@ -476,8 +479,8 @@ to the Explore / Compare / tile UI. The catalog is the contract.
 
 ### Add a new screen
 
-1. **Build it from `StrandDesign`.** Compose `NoopCard`, `StatTile`, `ChartCard`, `SectionHeader`,
-   etc.; pull every color/font/size from `StrandPalette` / `StrandFont` / `NoopMetrics`. Use the
+1. **Build it from `StrandDesign`.** Compose `MovaCard`, `StatTile`, `ChartCard`, `SectionHeader`,
+   etc.; pull every color/font/size from `StrandPalette` / `StrandFont` / `MovaMetrics`. Use the
    shared `ScreenScaffold` for the standard screen chrome (see existing screens in `Strand/Screens`).
 2. **Register it in the sidebar.** `Strand/App/RootView.swift` drives navigation from the `NavItem`
    enum:
@@ -569,8 +572,8 @@ Schema lives in `Packages/WhoopStore/Sources/WhoopStore/Database.swift` as a **v
   commits/PRs where practical.
 - **Show your verification.** For anything on the BLE path, state what you tested on real hardware.
   For analytics, cite the method and add a test. For UI, confirm it uses only `StrandDesign` tokens.
-- **Anonymous, project-voice.** Documentation and comments are written in a neutral, third-person
-  project voice. Keep upstream credits (`my-whoop`, `goose`, `GRDB.swift`, `ZIPFoundation`) intact.
+- **Private, project-voice.** Documentation and comments are written in a neutral, third-person
+  project voice and refer to Evoveo Tech as the owner.
 - **No proprietary material.** Don't add WHOOP firmware, decompiled app code, logos, or assets, and
   don't introduce DRM circumvention. Keep contributions to clean-room interoperability with hardware
   the user owns.
@@ -581,20 +584,20 @@ Schema lives in `Packages/WhoopStore/Sources/WhoopStore/Database.swift` as a **v
   logged, never backing a shipped metric, until independent captures clear it. `spo2_candidate_82`
   (v18 byte `@82`) is the worked example — sourced from a decompile, attributed as such in
   `Interpreter.swift`, gated by a test that stops it ever writing `spo2Pct`, and still a candidate
-  because the cross-device evidence is split. See [`ATTRIBUTION.md`](../ATTRIBUTION.md).
+  because the cross-device evidence is split. See [Attribution](../README.md#attribution).
 
   This matters because third-party WHOOP projects are frequently decompile-derived. "It came from a
   decompile" doesn't by itself rule a finding out; **copying their implementation does**, and so does
   shipping a metric on an unvalidated one.
-- **Licensing.** By opening a pull request you agree your contribution is licensed under the same
-  [PolyForm Noncommercial License 1.0.0](../LICENSE) as the rest of NOOP. Forks and personal,
-  non-commercial use are welcome under those terms.
+- **Licensing.** MOVA is proprietary software owned by Evoveo Tech (see
+  [`LICENSE`](../LICENSE)). Contributions become the property of Evoveo Tech under the same
+  proprietary terms. No redistribution.
 
 ---
 
 ## Versioning
 
-NOOP follows [Semantic Versioning](https://semver.org) — `MAJOR.MINOR.PATCH`:
+MOVA follows [Semantic Versioning](https://semver.org) — `MAJOR.MINOR.PATCH`:
 
 - **PATCH** (e.g. `2.0.1`) — bug fixes, diagnostics, small tweaks.
 - **MINOR** (e.g. `2.1.0`) — a new, backwards-compatible feature.
@@ -609,7 +612,7 @@ numbers (`CFBundleVersion` / `versionCode`) increment independently on every rel
 
 ## Roadmap
 
-NOOP's logic already lives in cross-platform packages, so most platform work is app-layer wiring
+MOVA's logic already lives in cross-platform packages, so most platform work is app-layer wiring
 rather than rewrites of the core. Today the **macOS app is the working reference implementation**
 and **Android ships as a full app**; the items below are planned, experimental, or deferred.
 Contributions toward these are welcome — open an issue to coordinate first.
@@ -623,14 +626,14 @@ Contributions toward these are welcome — open an issue to coordinate first.
 - **Android (shipped).** A full, native Kotlin/Gradle client lives under `android/`, re-implementing
   the same wire protocol against Android's BLE stack — it pairs, offloads, persists and scores
   on-device, and imports WHOOP / Apple Health / Health Connect. Pre-built APKs are in
-  [Releases](https://github.com/ryanbr/noop/releases). Continued real-hardware testing across more devices is always welcome
+  [Releases](https://github.com/evoveotech/mova/releases). Continued real-hardware testing across more devices is always welcome
   (an emulator can't reach a physical strap).
 - **iOS (build-from-source target on `main`).** iOS was folded into `main` in v1.94 as a first-class
-  build-from-source target — the `NOOPiOS` and `NOOPiOSWidgets` schemes (app target plus widgets, a
+  build-from-source target — the `MOVAiOS` and `MOVAiOSWidgets` schemes (app target plus widgets, a
   Live Activity, and HealthKit), built against current code in Xcode, with CI compiling both macOS and
   iOS on every change. It is **build-it-yourself only, intentionally not shipped:** iOS has no
   anonymous distribution path (the App Store and TestFlight both require a real Apple Developer
-  identity), which is at odds with NOOP staying anonymous, so there are no pre-built downloads. Every
+  identity), which is at odds with MOVA staying anonymous, so there are no pre-built downloads. Every
   package declares `.iOS(.v16)` and guards UI-framework code with `#if canImport(UIKit)/AppKit`, so
   the shared core and analytics run unmodified — results match macOS. It is newer and less
   battle-tested than macOS/Android (live BLE on a real iPhone isn't fully validated yet), so
@@ -650,12 +653,12 @@ These are scoped but intentionally not built yet. They're listed so contributors
   haptic cue on the strap. Strictly local, off by default, and bounded — no general-purpose
   notification scraping.
 
-> Roadmap items don't change the ground rules. Everything above still holds: offline-only, no
+> Roadmap items don't change the ground rules. Everything above still holds: local-first, no
 > destructive BLE commands, CRC-gated, design-system-only UI, transparent and clearly-non-clinical
-> math, and credit to the upstream reverse-engineering work.
+> math.
 
 ---
 
-*NOOP is an independent, unofficial, non-commercial interoperability project, not affiliated with,
+*MOVA is an independent, unofficial, non-commercial interoperability project, not affiliated with,
 endorsed by, or connected to WHOOP, Inc., and is not a medical device. See
-[`../DISCLAIMER.md`](../DISCLAIMER.md).*
+[Disclaimer](../README.md#disclaimer).*

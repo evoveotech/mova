@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -7,8 +7,8 @@ import org.junit.Test
 /**
  * Guards the onboarding Units control (#781). The ProfileStep onboarding step now carries a
  * Metric/Imperial [SegmentedPillControl] so US users can pick their units during setup, instead of being
- * locked to kg/cm until they later found Settings. That control writes [NoopPrefs.KEY_UNIT_SYSTEM] (via
- * NoopPrefs.setUnitSystem) and labels its segments from the [UnitSystem] raw values, exactly like the
+ * locked to kg/cm until they later found Settings. That control writes [MovaPrefs.KEY_UNIT_SYSTEM] (via
+ * MovaPrefs.setUnitSystem) and labels its segments from the [UnitSystem] raw values, exactly like the
  * Settings -> Units card.
  *
  * These tests pin that wiring contract so a rename of the key or a raw value can't silently leave the
@@ -20,8 +20,8 @@ class OnboardingUnitsPickerTest {
     /** The onboarding picker, the Settings card, and the formatter must all read/write the SAME key. */
     @Test
     fun unitSystemKeyIsTheSharedPrefsKey() {
-        assertEquals("units.system", NoopPrefs.KEY_UNIT_SYSTEM)
-        assertEquals("units.distance", NoopPrefs.KEY_DISTANCE_UNIT_SYSTEM)
+        assertEquals("units.system", MovaPrefs.KEY_UNIT_SYSTEM)
+        assertEquals("units.distance", MovaPrefs.KEY_DISTANCE_UNIT_SYSTEM)
     }
 
     /** The control's items are the [UnitSystem] entries; their raw values must round-trip through the

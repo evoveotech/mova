@@ -1,13 +1,13 @@
-package com.noop.server.admin.service;
+package com.mova.server.admin.service;
 
-import com.noop.server.admin.dto.DataExportResponse;
-import com.noop.server.admin.dto.UserActionRequest;
-import com.noop.server.admin.dto.UserDetail;
-import com.noop.server.auth.entity.RefreshToken;
-import com.noop.server.auth.entity.UserAccount;
-import com.noop.server.auth.repository.RefreshTokenRepository;
-import com.noop.server.auth.repository.UserAccountRepository;
-import com.noop.server.sync.registry.TableRegistry;
+import com.mova.server.admin.dto.DataExportResponse;
+import com.mova.server.admin.dto.UserActionRequest;
+import com.mova.server.admin.dto.UserDetail;
+import com.mova.server.auth.entity.RefreshToken;
+import com.mova.server.auth.entity.UserAccount;
+import com.mova.server.auth.repository.RefreshTokenRepository;
+import com.mova.server.auth.repository.UserAccountRepository;
+import com.mova.server.sync.registry.TableRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -93,7 +93,7 @@ public class UserManagementService {
         user.setStatus("DELETED");
         user.setDeletedAt(Instant.now());
         // Anonymize PII (GDPR requirement — email must not be recoverable)
-        user.setEmail("deleted-" + userId + "@erased.noop.app");
+        user.setEmail("deleted-" + userId + "@erased.mova.app");
         user.setDisplayName(null);
         user.setPasswordHash(null);
         user.setSuspendedReason(reason);

@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /**
  * How to satisfy one day's windowed stream read given what the previous day already read (#1538).

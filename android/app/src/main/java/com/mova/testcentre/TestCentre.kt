@@ -1,4 +1,4 @@
-package com.noop.testcentre
+package com.mova.testcentre
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -7,15 +7,15 @@ import org.json.JSONObject
 /**
  * The Test Centre orchestration surface (Kotlin twin of the Swift TestCentre).
  *
- * Backed by a SINGLE SharedPreferences file "noop_testcentre" for all NEW Test Centre flags,
- * consolidating what used to be scattered across noop_prefs / noop_experiments / noop_debug_export and
+ * Backed by a SINGLE SharedPreferences file "mova_testcentre" for all NEW Test Centre flags,
+ * consolidating what used to be scattered across mova_prefs / mova_experiments / mova_debug_export and
  * ~10 non-reactive mutableStateOf mirrors in SettingsScreen. The legacy experiment + debug-export keys
  * are PRESERVED in their own files (read through their existing accessors), so migration never loses a
  * setting (spec section 10). [active] is the zero-cost gate engines check before emitting a tagged line.
  *
  * The constructor takes a [SharedPreferences] directly so the surface is exercisable on the plain JVM
  * (no Robolectric, matching the rest of the suite, see DeviceRegistryTest / MoodStoreTest); production
- * uses [from] to bind the real "noop_testcentre" file.
+ * uses [from] to bind the real "mova_testcentre" file.
  */
 class TestCentre internal constructor(private val prefs: SharedPreferences) {
 
@@ -83,8 +83,8 @@ class TestCentre internal constructor(private val prefs: SharedPreferences) {
     /**
      * One-time migration. Idempotent, guarded by the v1 bool. Phase 1 has no domain-activation state to
      * seed from the legacy toggles (those are advanced experimental flags, gathered by the IA but not
-     * domain activations), so this only stamps the guard. The legacy PuffinExperiment (noop_experiments)
-     * and DebugExportSettings (noop_debug_export) keys are read in place through their existing
+     * domain activations), so this only stamps the guard. The legacy PuffinExperiment (mova_experiments)
+     * and DebugExportSettings (mova_debug_export) keys are read in place through their existing
      * accessors; nothing is moved or renamed.
      */
     fun migrate() {
@@ -93,7 +93,7 @@ class TestCentre internal constructor(private val prefs: SharedPreferences) {
     }
 
     companion object {
-        private const val PREFS = "noop_testcentre"
+        private const val PREFS = "mova_testcentre"
         private const val ACTIVE_PREFIX = "testcentre.active."
         private const val STARTED_PREFIX = "testcentre.startedAt."
         private const val ANSWERS_PREFIX = "testcentre.answers."

@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.HrSample
+import com.mova.data.HrSample
 import kotlin.math.min
 
 /*
@@ -22,7 +22,7 @@ import kotlin.math.min
  * it is independent of the HRR-based strain math in StrainScorer.
  *
  * Named [HrZones] (NOT Zones) to avoid clashing with the existing
- * com.noop.analytics.Zones object in Analytics.kt.
+ * com.mova.analytics.Zones object in Analytics.kt.
  */
 
 /** A single heart-rate zone defined as a bpm interval [lower, upper). Mirrors Swift `HRZone`. */
@@ -223,7 +223,7 @@ object HrZones {
 /**
  * Single-entry memo for [HrZones.zones]. The zone set is a pure function of maxHR (the [HrZones.zoneEdges]
  * are constant), and maxHR changes only when the user edits their profile — orders of magnitude less often
- * than [com.noop.ui.AppViewModel.coachZone] runs, which is every ~1 Hz live-HR sample while zone coaching
+ * than [com.mova.ui.AppViewModel.coachZone] runs, which is every ~1 Hz live-HR sample while zone coaching
  * is active. Rebuilds the 5-zone set only when maxHR changes, so a streaming tick reuses it instead of
  * allocating six objects a second. Not thread-safe by design: touched only from the single coachZone call
  * on the live-state collector.

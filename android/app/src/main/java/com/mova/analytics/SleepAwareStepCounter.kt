@@ -1,8 +1,8 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.GravitySample
-import com.noop.data.StepSample
-import com.noop.data.V18AuxRow
+import com.mova.data.GravitySample
+import com.mova.data.StepSample
+import com.mova.data.V18AuxRow
 
 /**
  * Sleep-context wrapper around [StepsCounter]. It keeps the incumbent counter/class/rate rules, but does

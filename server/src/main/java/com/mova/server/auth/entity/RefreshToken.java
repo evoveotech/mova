@@ -1,4 +1,4 @@
-package com.noop.server.auth.entity;
+package com.mova.server.auth.entity;
 
 import jakarta.persistence.*;
 import lombok.*;

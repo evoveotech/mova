@@ -1,7 +1,7 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
-import com.noop.protocol.DeviceFamily
+import com.mova.R
+import com.mova.protocol.DeviceFamily
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -11,7 +11,7 @@ import org.junit.Test
  *
  * A WHOOP 4.0 DOES bank blood-oxygen optical channels (`HIST_V24` carries `spo2RedOff`/`spo2IrOff`, and
  * a reporter's capture showed 109 v24 records with real varying values). What is missing is the
- * conversion: NOOP never turns them into a percentage, `spo2Pct` is import-only, and the strap-computed
+ * conversion: MOVA never turns them into a percentage, `spo2Pct` is import-only, and the strap-computed
  * `@82` percentage is gated to a 5/MG layout. So "not enough history yet" is a countdown that never
  * completes - but the copy must say the percentage is missing, not that the sensor is.
  */

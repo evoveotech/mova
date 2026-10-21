@@ -1,7 +1,7 @@
-package com.noop.server.admin.service;
+package com.mova.server.admin.service;
 
-import com.noop.server.admin.entity.AuditLogEntry;
-import com.noop.server.admin.repository.AuditLogRepository;
+import com.mova.server.admin.entity.AuditLogEntry;
+import com.mova.server.admin.repository.AuditLogRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

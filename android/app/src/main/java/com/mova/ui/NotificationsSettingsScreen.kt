@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.Context
@@ -65,8 +65,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.notif.CallAlertController
-import com.noop.notif.CallAlertSource
+import com.mova.notif.CallAlertController
+import com.mova.notif.CallAlertSource
 import java.util.Calendar
 
 // MARK: - NotificationsSettingsScreen
@@ -105,7 +105,7 @@ internal enum class NotifCategory(
     Calendar("Calendar & Reminders", Icons.Filled.CalendarMonth, BuzzPattern.Double),
 }
 
-/** A notification-capable app NOOP can mirror to the wrist. `id` is the persistence key. */
+/** A notification-capable app MOVA can mirror to the wrist. `id` is the persistence key. */
 internal data class NotifApp(
     val id: String,
     val name: String,
@@ -147,7 +147,7 @@ private val activeCategories: List<NotifCategory> =
  * keys so no JSON dependency is needed.
  */
 internal object NotifPrefs {
-    private const val FILE = "noop_notif_prefs"
+    private const val FILE = "mova_notif_prefs"
     const val MASTER = "notif.masterEnabled"
     /** Catch-all: buzz for any app NOT in the curated catalog (Android can't enumerate installed
      *  apps, so this is how a user covers BeReal/etc. that aren't listed). Opt-in, default OFF. (#168) */
@@ -241,10 +241,10 @@ fun NotificationsSettingsScreen(vm: AppViewModel) {
     var alarmTimerEnabled by remember { mutableStateOf(NotifPrefs.getBool(context, NotifPrefs.ALARM_TIMER, false)) }
     var callsPattern by remember { mutableStateOf(NotifPrefs.callPattern(context)) }
     // Scheduled report notifications (#517) — opt-in, default OFF. SharedPreferences isn't reactive, so
-    // each Switch mirrors into local state and writes straight through to NoopPrefs.
-    var morningReport by remember { mutableStateOf(NoopPrefs.morningReportEnabled(context)) }
-    var postWorkoutReport by remember { mutableStateOf(NoopPrefs.postWorkoutReportEnabled(context)) }
-    var strainTargetReport by remember { mutableStateOf(NoopPrefs.strainTargetEnabled(context)) }
+    // each Switch mirrors into local state and writes straight through to MovaPrefs.
+    var morningReport by remember { mutableStateOf(MovaPrefs.morningReportEnabled(context)) }
+    var postWorkoutReport by remember { mutableStateOf(MovaPrefs.postWorkoutReportEnabled(context)) }
+    var strainTargetReport by remember { mutableStateOf(MovaPrefs.strainTargetEnabled(context)) }
     var phonePermissionDenied by remember { mutableStateOf(false) }
     val phonePermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -275,13 +275,13 @@ fun NotificationsSettingsScreen(vm: AppViewModel) {
         AlertSection(
             icon = Icons.Filled.NotificationsActive,
             title = uiString(R.string.l10n_notifications_settings_screen_wrist_alerts_75581d51),
-            blurb = "When on, NOOP taps your wrist for the apps you pick below, so you can leave " +
+            blurb = "When on, MOVA taps your wrist for the apps you pick below, so you can leave " +
                 "your phone and still feel what matters.",
         ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(uiString(R.string.l10n_notifications_settings_screen_enable_wrist_alerts_462b9e0f), style = NoopType.body, color = Palette.textPrimary)
+                Text(uiString(R.string.l10n_notifications_settings_screen_enable_wrist_alerts_462b9e0f), style = MovaType.body, color = Palette.textPrimary)
                 Spacer(Modifier.weight(1f))
-                NoopSwitch(
+                MovaSwitch(
                     checked = masterEnabled,
                     onChange = {
                         masterEnabled = it
@@ -427,7 +427,7 @@ fun NotificationsSettingsScreen(vm: AppViewModel) {
             FormToggleRow(
                 label = uiString(R.string.l10n_notifications_settings_screen_all_other_apps_51a8af2c),
                 help = "Also buzz for apps that aren't in the lists above (e.g. BeReal). Android " +
-                    "doesn't let NOOP see every installed app, so this is how you cover the rest. " +
+                    "doesn't let MOVA see every installed app, so this is how you cover the rest. " +
                     "Can be chatty; quiet hours and \"only when worn\" still apply.",
                 checked = allOtherApps,
                 onChange = {
@@ -452,7 +452,7 @@ fun NotificationsSettingsScreen(vm: AppViewModel) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(uiString(R.string.l10n_notifications_settings_screen_from_3f66052a), style = NoopType.body, color = Palette.textPrimary)
+                    Text(uiString(R.string.l10n_notifications_settings_screen_from_3f66052a), style = MovaType.body, color = Palette.textPrimary)
                     TimeChip(
                         minutes = quietStartMinutes,
                         accessibilityLabel = "Quiet hours start",
@@ -461,7 +461,7 @@ fun NotificationsSettingsScreen(vm: AppViewModel) {
                             NotifPrefs.setInt(context, NotifPrefs.QUIET_START, it)
                         },
                     )
-                    Text("to", style = NoopType.body, color = Palette.textSecondary)
+                    Text("to", style = MovaType.body, color = Palette.textSecondary)
                     TimeChip(
                         minutes = quietEndMinutes,
                         accessibilityLabel = "Quiet hours end",
@@ -480,7 +480,7 @@ fun NotificationsSettingsScreen(vm: AppViewModel) {
             icon = Icons.Filled.NotificationsActive,
             title = uiString(R.string.l10n_notifications_settings_screen_daily_reports_c1a22a74),
             blurb = "Optional phone notifications, off by default. These arrive after your strap syncs " +
-                "and NOOP scores the data, so they land soon after, not the exact second you wake or " +
+                "and MOVA scores the data, so they land soon after, not the exact second you wake or " +
                 "finish a workout. Everything is worked out on this phone.",
         ) {
             FormToggleRow(
@@ -490,33 +490,33 @@ fun NotificationsSettingsScreen(vm: AppViewModel) {
                 checked = morningReport,
                 onChange = {
                     morningReport = it
-                    NoopPrefs.setMorningReportEnabled(context, it)
+                    MovaPrefs.setMorningReportEnabled(context, it)
                 },
             )
             RowDivider()
             FormToggleRow(
                 label = uiString(R.string.l10n_notifications_settings_screen_post_workout_summary_13e488f5),
                 help = "When a new workout syncs in, a notification with its Effort, duration and average " +
-                    "heart rate. Shows up after the session reaches NOOP on the next sync.",
+                    "heart rate. Shows up after the session reaches MOVA on the next sync.",
                 checked = postWorkoutReport,
                 onChange = {
                     postWorkoutReport = it
-                    NoopPrefs.setPostWorkoutReportEnabled(context, it)
+                    MovaPrefs.setPostWorkoutReportEnabled(context, it)
                     // Seed the frontier to the newest existing workout when turning ON, so enabling it
                     // doesn't immediately fire a summary for a session already in history.
                     if (it) vm.seedWorkoutReportFrontier()
                 },
             )
             RowDivider()
-            // #593: NOOP's own optimal-strain-reached nudge (not WHOOP's copy).
+            // #593: MOVA's own optimal-strain-reached nudge (not WHOOP's copy).
             FormToggleRow(
                 label = uiString(R.string.l10n_notifications_settings_screen_optimal_strain_reached_2862ec2b),
                 help = "Once a day, a notification when your Effort reaches the low end of today's optimal " +
-                    "strain range (from your recovery). Posts after your strap syncs and NOOP scores the day.",
+                    "strain range (from your recovery). Posts after your strap syncs and MOVA scores the day.",
                 checked = strainTargetReport,
                 onChange = {
                     strainTargetReport = it
-                    NoopPrefs.setStrainTargetEnabled(context, it)
+                    MovaPrefs.setStrainTargetEnabled(context, it)
                 },
             )
         }
@@ -525,13 +525,13 @@ fun NotificationsSettingsScreen(vm: AppViewModel) {
 
 // MARK: - Strap status (mirrors the three-state mapping from the Mac screen)
 
-private fun strapPillTitle(live: com.noop.ble.LiveState): String = when {
+private fun strapPillTitle(live: com.mova.ble.LiveState): String = when {
     live.connected -> "Strap connected"
     live.bonded -> "Strap idle"
     else -> "Strap not connected"
 }
 
-private fun strapPillTone(live: com.noop.ble.LiveState): StrandTone = when {
+private fun strapPillTone(live: com.mova.ble.LiveState): StrandTone = when {
     live.connected -> StrandTone.Positive
     live.bonded -> StrandTone.Warning
     else -> StrandTone.Critical
@@ -567,10 +567,10 @@ private fun CallsCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(uiString(R.string.l10n_notifications_settings_screen_buzz_on_incoming_calls_625804a1), style = NoopType.body, color = Palette.textPrimary)
+                    Text(uiString(R.string.l10n_notifications_settings_screen_buzz_on_incoming_calls_625804a1), style = MovaType.body, color = Palette.textPrimary)
                     Text(
                         uiString(R.string.l10n_notifications_settings_screen_uses_the_same_quiet_hours_and_03badcac),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -578,7 +578,7 @@ private fun CallsCard(
                     PatternMenu(pattern = pattern, enabled = masterEnabled, appName = "calls", onSelect = onPattern)
                     TestIconButton(enabled = masterEnabled && bonded, appName = "calls", onClick = onTest)
                 }
-                NoopSwitch(
+                MovaSwitch(
                     checked = callsEnabled,
                     onChange = onCallsEnabled,
                     enabled = masterEnabled,
@@ -589,7 +589,7 @@ private fun CallsCard(
                 RowDivider()
                 FormToggleRow(
                     label = uiString(R.string.l10n_notifications_settings_screen_phone_calls_b79420d9),
-                    help = "Needs Phone permission; NOOP never reads numbers or call logs.",
+                    help = "Needs Phone permission; MOVA never reads numbers or call logs.",
                     checked = phoneCallsEnabled,
                     enabled = masterEnabled,
                     onChange = onPhoneCallsEnabled,
@@ -597,7 +597,7 @@ private fun CallsCard(
                 if (permissionDenied) {
                     Text(
                         uiString(R.string.l10n_notifications_settings_screen_phone_permission_was_denied_so_phone_db0ebdd8),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.statusCritical,
                         modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
                     )
@@ -641,7 +641,7 @@ private fun DeliveryNote() {
                 uiString(R.string.l10n_notifications_settings_screen_wrist_delivery_needs_notification_access_so_2a14e784) +
                     " you. Nothing leaves this device. Your choices are saved now and apply " +
                     "automatically once access is granted.",
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textSecondary,
             )
         }
@@ -667,7 +667,7 @@ private fun DeliveryNote() {
                 tint = Palette.accent,
                 modifier = Modifier.size(14.dp),
             )
-            Text(uiString(R.string.l10n_notifications_settings_screen_open_notification_access_658fd30f), style = NoopType.caption, color = Palette.accent)
+            Text(uiString(R.string.l10n_notifications_settings_screen_open_notification_access_658fd30f), style = MovaType.caption, color = Palette.accent)
         }
     }
 }
@@ -740,10 +740,10 @@ private fun AppRow(
         }
 
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(app.name, style = NoopType.body, color = Palette.textPrimary)
+            Text(app.name, style = MovaType.body, color = Palette.textPrimary)
             Text(
                 if (enabled) "Buzzes your wrist" else "Off",
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = if (enabled) Palette.accent else Palette.textTertiary,
             )
         }
@@ -758,7 +758,7 @@ private fun AppRow(
             TestIconButton(enabled = interactive && bonded, appName = app.name, onClick = onTest)
         }
 
-        NoopSwitch(
+        MovaSwitch(
             checked = enabled,
             onChange = onToggle,
             enabled = interactive,
@@ -796,7 +796,7 @@ private fun PatternMenu(
                 tint = Palette.textSecondary,
                 modifier = Modifier.size(12.dp),
             )
-            Text(pattern.label, style = NoopType.caption, color = Palette.textSecondary)
+            Text(pattern.label, style = MovaType.caption, color = Palette.textSecondary)
         }
         DropdownMenu(
             expanded = expanded,
@@ -808,7 +808,7 @@ private fun PatternMenu(
                     text = {
                         Text(
                             p.label,
-                            style = NoopType.body,
+                            style = MovaType.body,
                             color = if (p == pattern) Palette.accent else Palette.textPrimary,
                         )
                     },
@@ -857,7 +857,7 @@ private fun PillButton(label: String, icon: ImageVector, enabled: Boolean, onCli
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
-        Text(label, style = NoopType.caption, color = tint)
+        Text(label, style = MovaType.caption, color = tint)
     }
 }
 
@@ -876,7 +876,7 @@ internal fun TimeChip(
     val minute = minutes % 60
     Text(
         text = uiString(R.string.l10n_notifications_settings_screen_02d_02d_ce23a78c, hour, minute),
-        style = NoopType.number(15f),
+        style = MovaType.number(15f),
         color = Palette.accent,
         modifier = Modifier
             .clip(shape)
@@ -905,7 +905,7 @@ internal fun TimeChip(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Text(accessibilityLabel, style = NoopType.headline, color = Palette.textPrimary)
+                Text(accessibilityLabel, style = MovaType.headline, color = Palette.textPrimary)
                 TimePicker(
                     state = state,
                     colors = TimePickerDefaults.colors(
@@ -926,7 +926,7 @@ internal fun TimeChip(
                 ) {
                     Text(
                         uiString(R.string.l10n_notifications_settings_screen_cancel_77dfd213),
-                        style = NoopType.body,
+                        style = MovaType.body,
                         color = Palette.textSecondary,
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
@@ -935,7 +935,7 @@ internal fun TimeChip(
                     )
                     Text(
                         uiString(R.string.l10n_notifications_settings_screen_set_448ab73b),
-                        style = NoopType.body,
+                        style = MovaType.body,
                         color = Palette.accent,
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
@@ -961,17 +961,17 @@ private fun AlertSection(
     overline: String = "Alerts",
     content: @Composable () -> Unit,
 ) {
-    NoopCard(padding = 20.dp, tint = Palette.accent) {
+    MovaCard(padding = 20.dp, tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Overline(overline)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(icon, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(18.dp))
-                    Text(title, style = NoopType.title2, color = Palette.textPrimary)
+                    Text(title, style = MovaType.title2, color = Palette.textPrimary)
                 }
             }
             if (blurb != null) {
-                Text(blurb, style = NoopType.subhead, color = Palette.textSecondary)
+                Text(blurb, style = MovaType.subhead, color = Palette.textSecondary)
             }
             content()
         }
@@ -995,18 +995,18 @@ private fun FormToggleRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(label, style = NoopType.body, color = Palette.textPrimary)
-            Text(help, style = NoopType.footnote, color = Palette.textTertiary)
+            Text(label, style = MovaType.body, color = Palette.textPrimary)
+            Text(help, style = MovaType.footnote, color = Palette.textTertiary)
         }
         Spacer(Modifier.width(16.dp))
-        NoopSwitch(checked = checked, onChange = onChange, enabled = enabled, label = label)
+        MovaSwitch(checked = checked, onChange = onChange, enabled = enabled, label = label)
     }
 }
 
 // MARK: - Shared bits
 
 @Composable
-private fun NoopSwitch(
+private fun MovaSwitch(
     checked: Boolean,
     onChange: (Boolean) -> Unit,
     enabled: Boolean = true,

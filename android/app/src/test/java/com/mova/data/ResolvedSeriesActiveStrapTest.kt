@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -10,7 +10,7 @@ import java.lang.reflect.Proxy
  * #172 / #175 regression — resolvedSeries() must honour a caller-threaded ACTIVE strap id.
  *
  * After a strap remove+re-add the IntelligenceEngine banks computed scores under
- * "<activeStrapId>-noop", not the canonical "my-whoop-noop". resolvedSeries() defaults
+ * "<activeStrapId>-mova", not the canonical "my-whoop-mova". resolvedSeries() defaults
  * strapDeviceId to the canonical "my-whoop", and before #175 no UI caller overrode it, so
  * [WhoopRepository.sourceCandidates] probed only the canonical pair: the Today Rest ring fell
  * back to "Calibrating — needs a tracked night" and the Key Metrics Rest card showed no data
@@ -18,7 +18,7 @@ import java.lang.reflect.Proxy
  *
  * These tests pin the BEHAVIOUR either side of that seam, complementing [ResolverUnionTest]
  * (which pins the candidate LIST shape, #1008) and the call-site census in
- * [com.noop.ui.ResolvedSeriesCallSiteAuditTest]:
+ * [com.mova.ui.ResolvedSeriesCallSiteAuditTest]:
  *
  *   • threading the active id resolves scores banked under its computed sibling (the #175 fix);
  *   • the legacy canonical default MISSES those same scores (the #172 symptom, kept as a
@@ -73,8 +73,8 @@ class ResolvedSeriesActiveStrapTest {
     fun reAddedStrap_threadedActiveId_resolvesScoresBankedUnderItsComputedSibling() = runBlocking {
         val repo = repo(
             listOf(
-                row("$reAdded-noop", "2026-07-08", 91.0),
-                row("$reAdded-noop", "2026-07-09", 84.0),
+                row("$reAdded-mova", "2026-07-08", 91.0),
+                row("$reAdded-mova", "2026-07-09", 84.0),
             ),
         )
 
@@ -87,7 +87,7 @@ class ResolvedSeriesActiveStrapTest {
             listOf("2026-07-08" to 91.0, "2026-07-09" to 84.0),
             resolved.values,
         )
-        assertEquals(listOf("$reAdded-noop"), resolved.usedSources)
+        assertEquals(listOf("$reAdded-mova"), resolved.usedSources)
     }
 
     /** The #172 symptom, pinned: the legacy canonical DEFAULT cannot see scores banked under the
@@ -98,8 +98,8 @@ class ResolvedSeriesActiveStrapTest {
     fun reAddedStrap_legacyCanonicalDefault_missesTheBankedScores() = runBlocking {
         val repo = repo(
             listOf(
-                row("$reAdded-noop", "2026-07-08", 91.0),
-                row("$reAdded-noop", "2026-07-09", 84.0),
+                row("$reAdded-mova", "2026-07-08", 91.0),
+                row("$reAdded-mova", "2026-07-09", 84.0),
             ),
         )
 
@@ -107,7 +107,7 @@ class ResolvedSeriesActiveStrapTest {
         val resolved = repo.resolvedSeries("sleep_performance", canonical, from, to)
 
         assertTrue(
-            "canonical-default read must not see \"$reAdded-noop\" rows (got ${resolved.values})",
+            "canonical-default read must not see \"$reAdded-mova\" rows (got ${resolved.values})",
             resolved.values.isEmpty(),
         )
     }
@@ -118,8 +118,8 @@ class ResolvedSeriesActiveStrapTest {
     fun singleStrapInstall_threadedAndDefaultReadsAreIdentical() = runBlocking {
         val repo = repo(
             listOf(
-                row("$canonical-noop", "2026-07-08", 77.0),
-                row("$canonical-noop", "2026-07-09", 82.0),
+                row("$canonical-mova", "2026-07-08", 77.0),
+                row("$canonical-mova", "2026-07-09", 82.0),
             ),
         )
 
@@ -141,10 +141,10 @@ class ResolvedSeriesActiveStrapTest {
         val repo = repo(
             listOf(
                 // History banked under the canonical pair BEFORE the re-add…
-                row("$canonical-noop", "2026-07-01", 70.0),
-                row("$canonical-noop", "2026-07-08", 80.0),
+                row("$canonical-mova", "2026-07-01", 70.0),
+                row("$canonical-mova", "2026-07-08", 80.0),
                 // …and the re-added strap's own scored night for the 8th.
-                row("$reAdded-noop", "2026-07-08", 91.0),
+                row("$reAdded-mova", "2026-07-08", 91.0),
             ),
         )
 
@@ -158,6 +158,6 @@ class ResolvedSeriesActiveStrapTest {
             listOf("2026-07-01" to 70.0, "2026-07-08" to 91.0),
             resolved.values,
         )
-        assertEquals(listOf("$canonical-noop", "$reAdded-noop"), resolved.usedSources.sorted())
+        assertEquals(listOf("$canonical-mova", "$reAdded-mova"), resolved.usedSources.sorted())
     }
 }

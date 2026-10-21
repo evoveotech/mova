@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -24,7 +24,7 @@ class SystemInitiatedConnectTest {
     /**
      * Deliberately FAILS rather than skipping when the source cannot be found.
      *
-     * The nearby [com.noop.protocol.CommandCatalogueTest] uses `Assume` for its schema, and that is right
+     * The nearby [com.mova.protocol.CommandCatalogueTest] uses `Assume` for its schema, and that is right
      * there: it reads a file from a SIBLING Swift package that a stripped checkout may genuinely not have.
      * This one reads the file its own module is compiled from, so "not found" means the search is wrong,
      * not that the environment is thin — and a regression gate that quietly declines to run is worse than
@@ -32,7 +32,7 @@ class SystemInitiatedConnectTest {
      * resolves, and if none does, say so loudly.
      */
     private fun clientSource(): String {
-        val rel = "android/app/src/main/java/com/noop/ble/WhoopBleClient.kt"
+        val rel = "android/app/src/main/java/com/mova/ble/WhoopBleClient.kt"
         val start = File(System.getProperty("user.dir") ?: ".").absoluteFile
         val f = generateSequence(start) { it.parentFile }
             .map { File(it, rel) }

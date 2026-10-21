@@ -1,17 +1,17 @@
-package com.noop.ingest
+package com.mova.ingest
 
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.widget.Toast
 import androidx.core.content.FileProvider
-import com.noop.BuildConfig
-import com.noop.data.WhoopRepository
+import com.mova.BuildConfig
+import com.mova.data.WhoopRepository
 import java.io.File
 import java.util.Locale
 
 /**
- * EXPERIMENTAL diagnostic: dump the decoded per-sample sensor streams NOOP already stores to ONE
+ * EXPERIMENTAL diagnostic: dump the decoded per-sample sensor streams MOVA already stores to ONE
  * combined long-format CSV (last 24 h) and share it. Lets power users / external devs prototype
  * sleep / activity / VBT algorithms on real data without a BLE stream (#308/#276/#322).
  *
@@ -147,16 +147,16 @@ object RawSensorExport {
      * caller took the default — so after a strap re-add this exported the legacy id's streams rather than
      * the strap the user is actually wearing, silently, in the CSV people attach to bug reports. That is
      * the #172/#175 defect exactly: a defaulted strap id that no caller overrides. Removing the default
-     * makes the compiler ask, which is stronger than remembering. (Ported from tanarchytan/noop e4f508f.)
+     * makes the compiler ask, which is stronger than remembering. (Ported from tanarchytan/mova e4f508f.)
      */
     suspend fun export(context: Context, repo: WhoopRepository, deviceId: String) {
         runCatching {
             val now = System.currentTimeMillis() / 1000
             val dir = File(context.cacheDir, "logs").apply { mkdirs() }
-            val file = File(dir, "noop-raw-sensors.csv")
+            val file = File(dir, "mova-raw-sensors.csv")
             // Stream straight to disk through an 8 KB buffer — never hold the whole CSV as a String (#406).
             val counts = file.bufferedWriter().use { w ->
-                w.append("# NOOP raw sensor export · last 24h · long-format CSV\n")
+                w.append("# MOVA raw sensor export · last 24h · long-format CSV\n")
                 w.append("# App: ${BuildConfig.VERSION_NAME} (${BuildConfig.TIER}) · Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) · ${Build.MANUFACTURER} ${Build.MODEL}\n")
                 w.append("# One row per decoded sample; only the row's `stream` columns are filled. Times are UTC.\n")
                 writeCsv(w, repo, deviceId, now - 86_400, now)
@@ -166,7 +166,7 @@ object RawSensorExport {
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = "text/csv"
                 putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_SUBJECT, "NOOP raw sensor export")
+                putExtra(Intent.EXTRA_SUBJECT, "MOVA raw sensor export")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             context.startActivity(Intent.createChooser(send, "Export raw sensor data"))

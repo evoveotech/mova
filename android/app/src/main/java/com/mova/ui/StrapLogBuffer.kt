@@ -1,10 +1,10 @@
-package com.noop.ui
+package com.mova.ui
 
 /**
  * A process-wide, time-bounded ring buffer of strap-log lines for the SCHEDULED debug export (#510,
  * maddognik).
  *
- * WHY this is separate from [com.noop.ble.WhoopBleClient]'s own `logBuffer`: that one lives on the live
+ * WHY this is separate from [com.mova.ble.WhoopBleClient]'s own `logBuffer`: that one lives on the live
  * BLE client instance, which is owned by the ViewModel / foreground service and is NOT reachable from a
  * background [androidx.work.Worker] running hours later (possibly after the client was torn down). The
  * scheduled daily export needs its OWN durable, independently-addressable tail of the log, so [LogExport]

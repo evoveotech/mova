@@ -1,4 +1,4 @@
-package com.noop.push
+package com.mova.push
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,14 +23,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import com.noop.R
-import com.noop.ui.NoopButton
-import com.noop.ui.NoopButtonKind
-import com.noop.ui.NoopType
-import com.noop.ui.Palette
-import com.noop.ui.ScreenScaffold
-import com.noop.ui.SettingsCard
-import com.noop.ui.SettingsToggleRow
+import com.mova.R
+import com.mova.ui.MovaButton
+import com.mova.ui.MovaButtonKind
+import com.mova.ui.MovaType
+import com.mova.ui.Palette
+import com.mova.ui.ScreenScaffold
+import com.mova.ui.SettingsCard
+import com.mova.ui.SettingsToggleRow
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.currentCoroutineContext
@@ -89,7 +89,7 @@ fun SelfHostedPushScreen() {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     stringResource(R.string.push_one_way_warning),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.statusWarning,
                 )
                 PushTextField(
@@ -114,11 +114,11 @@ fun SelfHostedPushScreen() {
                     secret = true,
                 )
                 validationMessage?.let {
-                    Text(it, style = NoopType.footnote, color = Palette.statusWarning)
+                    Text(it, style = MovaType.footnote, color = Palette.statusWarning)
                 }
-                NoopButton(
+                MovaButton(
                     text = stringResource(R.string.push_save),
-                    kind = NoopButtonKind.Secondary,
+                    kind = MovaButtonKind.Secondary,
                     fullWidth = true,
                     enabled = endpointValid && tokenAvailable,
                     onClick = {
@@ -139,13 +139,13 @@ fun SelfHostedPushScreen() {
                         }
                     },
                 )
-                NoopButton(
+                MovaButton(
                     text = if (capabilityProbe == CapabilityProbeUi.Testing) {
                         stringResource(R.string.push_testing_connection)
                     } else {
                         stringResource(R.string.push_test_connection)
                     },
-                    kind = NoopButtonKind.Secondary,
+                    kind = MovaButtonKind.Secondary,
                     fullWidth = true,
                     enabled = endpointValid && tokenAvailable && capabilityProbe != CapabilityProbeUi.Testing,
                     onClick = {
@@ -194,7 +194,7 @@ fun SelfHostedPushScreen() {
                 )
                 Text(
                     stringResource(R.string.push_test_connection_detail),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textSecondary,
                 )
                 val probeSuccess = capabilityProbe as? CapabilityProbeUi.Success
@@ -206,7 +206,7 @@ fun SelfHostedPushScreen() {
                 when (val probe = capabilityProbe) {
                     is CapabilityProbeUi.Failure -> Text(
                         pushFailureMessage(context, probe.failure),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.statusWarning,
                     )
                     CapabilityProbeUi.Testing -> LinearProgressIndicator(
@@ -222,7 +222,7 @@ fun SelfHostedPushScreen() {
                             streams.size,
                             PushCapabilities.ALL.wireNames.size,
                         ),
-                        style = NoopType.body,
+                        style = MovaType.body,
                         color = if (streams.isEmpty()) Palette.statusWarning else Palette.textPrimary,
                     )
                     capabilitiesCheckedAt?.let { checkedAt ->
@@ -232,21 +232,21 @@ fun SelfHostedPushScreen() {
                         ).format(Date(checkedAt))
                         Text(
                             stringResource(R.string.push_capabilities_checked, checked),
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textSecondary,
                         )
                     }
                     Text(
                         if (streams.isEmpty()) stringResource(R.string.push_capabilities_none)
                         else stringResource(R.string.push_capabilities_streams, streams.joinToString(" · ")),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = if (streams.isEmpty()) Palette.statusWarning else Palette.textSecondary,
                     )
                 }
                 if (snapshot.hasToken) {
-                    NoopButton(
+                    MovaButton(
                         text = stringResource(R.string.push_clear_token),
-                        kind = NoopButtonKind.Secondary,
+                        kind = MovaButtonKind.Secondary,
                         fullWidth = true,
                         onClick = {
                             settings.saveToken("")
@@ -285,9 +285,9 @@ fun SelfHostedPushScreen() {
                         snapshot = settings.snapshot()
                     },
                 )
-                NoopButton(
+                MovaButton(
                     text = stringResource(R.string.push_export_now),
-                    kind = NoopButtonKind.Secondary,
+                    kind = MovaButtonKind.Secondary,
                     fullWidth = true,
                     enabled = snapshot.ready,
                     onClick = {
@@ -297,7 +297,7 @@ fun SelfHostedPushScreen() {
                 )
                 Text(
                     stringResource(R.string.push_export_now_detail),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textSecondary,
                 )
             }
@@ -320,25 +320,25 @@ fun SelfHostedPushScreen() {
                 SelfHostedPushSettings.RunState.COMPLETE -> stringResource(R.string.push_state_complete)
                 SelfHostedPushSettings.RunState.FAILED -> stringResource(R.string.push_state_failed)
             }
-            Text(stringResource(R.string.push_current_state, state), style = NoopType.body, color = Palette.textPrimary)
+            Text(stringResource(R.string.push_current_state, state), style = MovaType.body, color = Palette.textPrimary)
             Text(
                 stringResource(R.string.push_progress, snapshot.acceptedBatches, snapshot.acceptedRecords),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textSecondary,
             )
             snapshot.currentStream?.let { stream ->
                 Text(
                     stringResource(R.string.push_current_stream, stream),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textSecondary,
                 )
             }
             val success = snapshot.lastSuccessAt?.let {
                 DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it))
             } ?: stringResource(R.string.push_never)
-            Text(stringResource(R.string.push_last_success, success), style = NoopType.body, color = Palette.textPrimary)
+            Text(stringResource(R.string.push_last_success, success), style = MovaType.body, color = Palette.textPrimary)
             snapshot.lastError?.let {
-                Text(stringResource(R.string.push_last_error, it), style = NoopType.footnote, color = Palette.statusWarning)
+                Text(stringResource(R.string.push_last_error, it), style = MovaType.footnote, color = Palette.statusWarning)
             }
         }
     }
@@ -352,7 +352,7 @@ private fun PushTextField(value: String, onValueChange: (String) -> Unit, label:
         label = { Text(label) },
         singleLine = true,
         visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
-        textStyle = NoopType.mono(13f),
+        textStyle = MovaType.mono(13f),
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         colors = OutlinedTextFieldDefaults.colors(

@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -11,7 +11,7 @@ import org.junit.Test
  * LiftMuscle.swift` compiled standalone (`swiftc -O twin.swift main.swift -o oracle && ./oracle`).
  *
  * This codec is the one piece of the Lift Log that is a STORED-DATA CONTRACT: its output lands in
- * the `secondaryMuscles` column and crosses the `.noopbak` boundary to an Apple install, so a
+ * the `secondaryMuscles` column and crosses the `.movabak` boundary to an Apple install, so a
  * divergence here is silent data corruption on restore rather than a wrong number on a screen.
  *
  * The cases are chosen where the two languages' string handling genuinely differs:

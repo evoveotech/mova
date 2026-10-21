@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
@@ -24,8 +24,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.R
-import com.noop.testcentre.GroundTruthCollector
+import com.mova.R
+import com.mova.testcentre.GroundTruthCollector
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -69,16 +69,16 @@ fun GroundTruthCollectorScreen(vm: AppViewModel) {
         title = stringResource(R.string.ground_truth_title),
         subtitle = stringResource(R.string.ground_truth_subtitle),
     ) {
-        NoopCard {
+        MovaCard {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val activeSession = sessions.firstOrNull { it.active }
                 val activeStats = activeSession?.let { captureStats[it.id] }
                 Text(if (activeSession == null) stringResource(R.string.ground_truth_capture_status)
                     else stringResource(R.string.ground_truth_recording, formatDuration(nowMs - activeSession.startedAtMs)),
-                    style = NoopType.headline, color = Palette.textPrimary)
+                    style = MovaType.headline, color = Palette.textPrimary)
                 if (activeStats != null) Text(
                     stringResource(R.string.ground_truth_imu_coverage, formatBytes(activeStats.bytes), coverageText(activeStats)),
-                    style = NoopType.body,
+                    style = MovaType.body,
                     color = if (activeStats.coveredSeconds > 0) Palette.statusPositive else Palette.textSecondary,
                 )
                 Text(
@@ -88,7 +88,7 @@ fun GroundTruthCollectorScreen(vm: AppViewModel) {
                         live.scanning -> R.string.ground_truth_band_searching
                         else -> R.string.ground_truth_band_disconnected
                     }),
-                    style = NoopType.body,
+                    style = MovaType.body,
                     color = if (live.connected) Palette.statusPositive else Palette.statusCritical,
                 )
                 Text(
@@ -97,37 +97,37 @@ fun GroundTruthCollectorScreen(vm: AppViewModel) {
                         live.lastSyncAt != null -> stringResource(R.string.ground_truth_history_completed, diagnosticTime(live.lastSyncAt!! * 1000))
                         else -> stringResource(R.string.ground_truth_history_none)
                     },
-                    style = NoopType.body,
+                    style = MovaType.body,
                     color = Palette.textSecondary,
                 )
                 Text(
                     latestSensorTs?.let { stringResource(R.string.ground_truth_sensors_behind, diagnosticAge(it * 1000)) }
                         ?: stringResource(R.string.ground_truth_sensors_none),
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textSecondary,
                 )
                 Text(
                     stringResource(R.string.ground_truth_realtime_imu, imuStatus.note, imuStatus.packets, imuStatus.bytes,
                         imuStatus.lastPacketAtMs?.let { stringResource(R.string.ground_truth_realtime_last, diagnosticAge(it)) }.orEmpty()),
-                    style = NoopType.body,
+                    style = MovaType.body,
                     color = if (imuStatus.packets > 0) Palette.statusPositive else Palette.textSecondary,
                 )
             }
         }
 
         if (state.active) {
-            NoopButton(
+            MovaButton(
                 text = stringResource(R.string.ground_truth_add_marker),
-                kind = NoopButtonKind.Secondary,
+                kind = MovaButtonKind.Secondary,
                 fullWidth = true,
                 onClick = { state.sessionId?.let { markerEditor = MarkerEditor(it, null, nowMs, MARKER_MOMENT, "") } },
             )
-            NoopButton(text = stringResource(R.string.ground_truth_stop), kind = NoopButtonKind.Destructive,
+            MovaButton(text = stringResource(R.string.ground_truth_stop), kind = MovaButtonKind.Destructive,
                 fullWidth = true, onClick = {
                     state = collector.stop(); vm.ble.stopGroundTruthImuCapture(); sessions = collector.sessions()
                 })
         } else {
-            NoopButton(
+            MovaButton(
                 text = stringResource(R.string.ground_truth_start),
                 fullWidth = true,
                 enabled = vm.activeStrapId.isNotBlank(),
@@ -137,9 +137,9 @@ fun GroundTruthCollectorScreen(vm: AppViewModel) {
                 },
             )
         }
-        NoopButton(
+        MovaButton(
             text = stringResource(R.string.ground_truth_add_historical),
-            kind = NoopButtonKind.Secondary,
+            kind = MovaButtonKind.Secondary,
             fullWidth = true,
             enabled = !state.active && vm.activeStrapId.isNotBlank(),
             onClick = {
@@ -148,13 +148,13 @@ fun GroundTruthCollectorScreen(vm: AppViewModel) {
                 sessions = collector.sessions()
             },
         )
-        Text(stringResource(R.string.ground_truth_sessions), style = NoopType.title2, color = Palette.textPrimary)
+        Text(stringResource(R.string.ground_truth_sessions), style = MovaType.title2, color = Palette.textPrimary)
         if (sessions.isEmpty()) {
-            Text(stringResource(R.string.ground_truth_no_sessions), style = NoopType.body, color = Palette.textSecondary)
+            Text(stringResource(R.string.ground_truth_no_sessions), style = MovaType.body, color = Palette.textSecondary)
         } else {
-            NoopButton(
+            MovaButton(
                 text = stringResource(R.string.ground_truth_delete_all),
-                kind = NoopButtonKind.Destructive,
+                kind = MovaButtonKind.Destructive,
                 fullWidth = true,
                 enabled = sessions.none { it.active },
                 onClick = { confirmDeleteAll = true },
@@ -269,15 +269,15 @@ fun GroundTruthCollectorScreen(vm: AppViewModel) {
                             diagnosticTime(editor.atMs),
                             diagnosticTime(markerNowMs),
                         ),
-                        style = NoopType.headline,
+                        style = MovaType.headline,
                     )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NoopButton("−10 s", kind = NoopButtonKind.Secondary, modifier = Modifier.weight(1f),
+                        MovaButton("−10 s", kind = MovaButtonKind.Secondary, modifier = Modifier.weight(1f),
                             onClick = { markerEditor = editor.copy(atMs = editor.atMs - 10_000) })
-                        NoopButton(stringResource(R.string.ground_truth_marker_now_button),
-                            kind = NoopButtonKind.Secondary, modifier = Modifier.weight(1f),
+                        MovaButton(stringResource(R.string.ground_truth_marker_now_button),
+                            kind = MovaButtonKind.Secondary, modifier = Modifier.weight(1f),
                             onClick = { markerEditor = editor.copy(atMs = markerNowMs) })
-                        NoopButton("+10 s", kind = NoopButtonKind.Secondary, modifier = Modifier.weight(1f),
+                        MovaButton("+10 s", kind = MovaButtonKind.Secondary, modifier = Modifier.weight(1f),
                             onClick = { markerEditor = editor.copy(atMs = editor.atMs + 10_000) })
                     }
                     listOf(
@@ -286,8 +286,8 @@ fun GroundTruthCollectorScreen(vm: AppViewModel) {
                     ).forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             row.forEach { (type, label) ->
-                                NoopButton(stringResource(label),
-                                    kind = if (editor.type == type) NoopButtonKind.Primary else NoopButtonKind.Secondary,
+                                MovaButton(stringResource(label),
+                                    kind = if (editor.type == type) MovaButtonKind.Primary else MovaButtonKind.Secondary,
                                     modifier = Modifier.weight(1f), onClick = { markerEditor = editor.copy(type = type) })
                             }
                         }
@@ -328,7 +328,7 @@ private fun SessionCard(
     onEditEnd: () -> Unit,
 ) {
     val time = remember(session.startedAtMs, session.endedAtMs) { sessionTimeRange(session) }
-    NoopCard {
+    MovaCard {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val sensorCovered = session.endedAtMs?.let { end -> latestSensorTs?.times(1000)?.let { it >= end } } == true
             val captureReady = stats?.complete == true
@@ -341,32 +341,32 @@ private fun SessionCard(
                     !sensorCovered -> stringResource(R.string.ground_truth_waiting_history, diagnosticTime(requireNotNull(session.endedAtMs)))
                     else -> stringResource(R.string.ground_truth_ready_no_imu)
                 },
-                style = NoopType.caption,
+                style = MovaType.caption,
                 color = if (captureReady) Palette.statusPositive else Palette.statusCritical,
             )
-            Text(time, style = NoopType.headline, color = Palette.textPrimary)
+            Text(time, style = MovaType.headline, color = Palette.textPrimary)
             Text(stringResource(R.string.ground_truth_duration_size,
                 formatDuration((session.endedAtMs ?: System.currentTimeMillis()) - session.startedAtMs), formatBytes(stats?.bytes ?: 0)),
-                style = NoopType.caption, color = Palette.textSecondary)
+                style = MovaType.caption, color = Palette.textSecondary)
             session.lastExportedAtMs?.let { Text(stringResource(R.string.ground_truth_last_exported, diagnosticTime(it)),
-                style = NoopType.caption, color = Palette.statusPositive) }
+                style = MovaType.caption, color = Palette.statusPositive) }
             if (!session.active) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    NoopButton(
+                    MovaButton(
                         text = stringResource(R.string.ground_truth_edit_start),
-                        kind = NoopButtonKind.Secondary,
+                        kind = MovaButtonKind.Secondary,
                         modifier = Modifier.weight(1f),
                         onClick = onEditStart,
                     )
-                    NoopButton(
+                    MovaButton(
                         text = stringResource(R.string.ground_truth_edit_end),
-                        kind = NoopButtonKind.Secondary,
+                        kind = MovaButtonKind.Secondary,
                         modifier = Modifier.weight(1f),
                         onClick = onEditEnd,
                     )
                 }
             }
-            NoopButton(stringResource(R.string.ground_truth_add_marker), kind = NoopButtonKind.Secondary, fullWidth = true, onClick = onAddMarker)
+            MovaButton(stringResource(R.string.ground_truth_add_marker), kind = MovaButtonKind.Secondary, fullWidth = true, onClick = onAddMarker)
             session.markers.forEach { marker ->
                 TextButton(onClick = { onEditMarker(marker) }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.ground_truth_marker_row, diagnosticTime(marker.atMs),
@@ -383,18 +383,18 @@ private fun SessionCard(
                 maxLines = 4,
             )
             if (session.deviceId == null) {
-                Text(stringResource(R.string.ground_truth_legacy_no_sensors), style = NoopType.caption, color = Palette.textSecondary)
+                Text(stringResource(R.string.ground_truth_legacy_no_sensors), style = MovaType.caption, color = Palette.textSecondary)
             }
-            NoopButton(
+            MovaButton(
                 text = if (exporting) stringResource(R.string.ground_truth_exporting) else stringResource(R.string.ground_truth_export),
-                kind = NoopButtonKind.Secondary,
+                kind = MovaButtonKind.Secondary,
                 fullWidth = true,
                 enabled = !session.active && !exporting,
                 onClick = onExport,
             )
-            NoopButton(
+            MovaButton(
                 text = stringResource(R.string.ground_truth_delete_session),
-                kind = NoopButtonKind.Destructive,
+                kind = MovaButtonKind.Destructive,
                 fullWidth = true,
                 enabled = !session.active && !exporting,
                 onClick = onDelete,

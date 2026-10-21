@@ -1,9 +1,9 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.DailyMetric
-import com.noop.data.GravityWitness
-import com.noop.data.WhoopDao
-import com.noop.data.WhoopRepository
+import com.mova.data.DailyMetric
+import com.mova.data.GravityWitness
+import com.mova.data.WhoopDao
+import com.mova.data.WhoopRepository
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Proxy
 import java.nio.charset.StandardCharsets
@@ -20,18 +20,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
-/** Regression guard for the JaCoCo method-size failure tracked by bhelm/noop#102. */
+/** Regression guard for the JaCoCo method-size failure tracked by bhelm/mova#102. */
 class IntelligenceEngineJacocoBudgetTest {
     @Test
     fun offlineInstrumentedMethodsKeepSafeCodeMargins() {
-        val resource = "/com/noop/analytics/IntelligenceEngine.class"
+        val resource = "/com/mova/analytics/IntelligenceEngine.class"
         val original = IntelligenceEngine::class.java.getResourceAsStream(resource)?.use { it.readBytes() }
         assertNotNull("Missing compiled, uninstrumented class resource $resource", original)
 
         // Do not catch this: any JaCoCo instrumentation exception is the regression this test guards.
         val instrumented = Instrumenter(OfflineInstrumentationAccessGenerator()).instrument(
             original!!,
-            "com/noop/analytics/IntelligenceEngine",
+            "com/mova/analytics/IntelligenceEngine",
         )
         val lengths = methodCodeLengths(instrumented)
 
@@ -295,7 +295,7 @@ class IntelligenceEngineJacocoBudgetTest {
             emptyList<DailyMetric>(),
             emptyList<DailyMetric>(),
             UserProfile(),
-            "strap-noop",
+            "strap-mova",
             "1970-01-01",
             diag,
             0L,
@@ -324,8 +324,8 @@ class IntelligenceEngineJacocoBudgetTest {
 
     private fun locateIntelligenceEngineSource(): Path {
         val suffixes = listOf(
-            Path.of("app/src/main/java/com/noop/analytics/IntelligenceEngine.kt"),
-            Path.of("src/main/java/com/noop/analytics/IntelligenceEngine.kt"),
+            Path.of("app/src/main/java/com/mova/analytics/IntelligenceEngine.kt"),
+            Path.of("src/main/java/com/mova/analytics/IntelligenceEngine.kt"),
         )
         val matches = LinkedHashSet<Path>()
         var directory: Path? = Path.of(System.getProperty("user.dir")).toAbsolutePath().normalize()

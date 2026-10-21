@@ -1,4 +1,4 @@
-package com.noop.server;
+package com.mova.server;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -8,9 +8,9 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @SpringBootApplication
 @EnableScheduling
 @EnableAsync
-public class NoopServerApplication {
+public class MovaServerApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(NoopServerApplication.class, args);
+        SpringApplication.run(MovaServerApplication.class, args);
     }
 }

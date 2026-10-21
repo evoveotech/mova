@@ -1,4 +1,4 @@
-package com.noop.ingest
+package com.mova.ingest
 
 import java.io.ByteArrayOutputStream
 import java.time.Instant
@@ -11,7 +11,7 @@ import kotlin.math.roundToLong
  * [ActivityFileImporter]. Pure JVM — no Android/Room/UI types — so it unit-tests off-device and stays the
  * byte-for-byte twin of the Swift `RouteExporter` in `Packages/StrandImport`.
  *
- * FIDELITY NOTE: the stored route ([com.noop.analytics.RouteMath] polyline) is lat/lon ONLY — no per-point
+ * FIDELITY NOTE: the stored route ([com.mova.analytics.RouteMath] polyline) is lat/lon ONLY — no per-point
  * timestamp, elevation, speed, or HR is persisted (see the workout's `routePolyline`). So an export carries
  * the lat/lon track plus per-point timestamps INTERPOLATED evenly across the workout window
  * [startTs, endTs] (total duration is exact; instantaneous pace is not), and workout-level metadata
@@ -64,7 +64,7 @@ object RouteExport {
         val times = interpolatedTimes(points.size, startTs, endTs)
         val sb = StringBuilder(256 + points.size * 96)
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
-        sb.append("<gpx version=\"1.1\" creator=\"NOOP\" ")
+        sb.append("<gpx version=\"1.1\" creator=\"MOVA\" ")
         sb.append("xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
         sb.append("  <metadata>\n    <time>").append(iso(startTs)).append("</time>\n  </metadata>\n")
         sb.append("  <trk>\n")

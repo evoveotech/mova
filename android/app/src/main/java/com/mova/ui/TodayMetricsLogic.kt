@@ -1,9 +1,9 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.annotation.StringRes
-import com.noop.R
-import com.noop.data.AppleDaily
-import com.noop.data.WorkoutRow
+import com.mova.R
+import com.mova.data.AppleDaily
+import com.mova.data.WorkoutRow
 
 /**
  * The Today heart-rate card's visible window. TODAY means "the whole selected calendar day" (every
@@ -79,8 +79,8 @@ internal fun latestWeightKg(apple: List<AppleDaily>, healthConnect: List<AppleDa
 /**
  * Steps for [dayKey] from the imported Apple Health / Health Connect daily aggregates, or null when
  * neither source carries a step total for that day. Backs the Today Steps-tile fallback for straps
- * NOOP can't read steps off over Bluetooth, notably the WHOOP 4.0, which DOES count steps (in the
- * official WHOOP app) but doesn't expose them to NOOP, so on a 4.0 the tile shows imported steps
+ * MOVA can't read steps off over Bluetooth, notably the WHOOP 4.0, which DOES count steps (in the
+ * official WHOOP app) but doesn't expose them to MOVA, so on a 4.0 the tile shows imported steps
  * rather than "No Data". On-device WHOOP 5/MG steps (DailyMetric.steps) still take precedence at the
  * call site. When both sources report the same day, the larger (most-complete) total wins so we never
  * sum and double-count. Mirrors the macOS TodayView, which already falls back to imported steps. (#150)

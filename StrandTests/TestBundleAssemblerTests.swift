@@ -162,7 +162,7 @@ final class TestBundleAssemblerTests: XCTestCase {
         XCTAssertLessThanOrEqual(abs(cappedRaw.data.count - cappedIbi.data.count), 1)
     }
 
-    /// The bug this allocation exists to prevent (measured on `noop-master-iOS-v9.3.1-260809-0716.zip`):
+    /// The bug this allocation exists to prevent (measured on `mova-master-iOS-v9.3.1-260809-0716.zip`):
     /// proportional-to-size handed 53.9 % of the budget to a bulk sidecar dump and left the raw wire capture
     /// — the only sidecar a protocol fact can be re-derived from — with 1.9 %, i.e. 8 min of an 8.4 h night.
     /// Max-min fair keeps a modest stream WHOLE and takes the bytes off the stream that is merely bulky.
@@ -210,7 +210,7 @@ final class TestBundleAssemblerTests: XCTestCase {
         XCTAssertEqual(TestBundleAssembler.fairAllowances(sizes: [("only", 999)], budget: 42), ["only": 42])
     }
 
-    /// The redaction contract for the Oura sidecars (PR review, ryanbr): the ONLY PII in a raw line is the
+    /// The redaction contract for the Oura sidecars (PR review, legacy): the ONLY PII in a raw line is the
     /// ring id, and redactEntries masks it to `<device>` — but ONLY because the producer writes it as a
     /// canonical dashed `uuidString`, the shape the dash-anchored UUID rule matches. This pins that contract
     /// against a representative line in the EXACT `OuraRawDumpLine.encode` shape (schema/deviceId/utc/iso/hex)

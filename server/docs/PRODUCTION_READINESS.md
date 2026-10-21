@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-21 (supersedes the 2026-09-10 pass)
 **Status:** STAGING-READY. All 45 integration tests pass twice consecutively
-against real PostgreSQL 16 (Docker `noop-test-pg`), with migrations V1–V14
+against real PostgreSQL 16 (Docker `mova-test-pg`), with migrations V1–V14
 applied fresh. Remaining gaps are deployment-environment items (TLS, KMS,
 secret manager, load/security testing) plus the mobile client work listed
 below — the server itself is now current with the mobile schema (iOS v45 /
@@ -35,8 +35,8 @@ Android Room v39).
 - **Auth hardening:** refresh tokens carry `jti` (rotation no longer collides
   on same-second reissue), refresh-type check enforced, malformed/expired JWTs
   → 401 not 500, bad credentials → 401, emails normalized to lowercase.
-- **Repo hygiene:** `.gitignore` `Noop/` → `/Noop/` — the bare pattern was
-  silently hiding ~15 source files under `com/noop/` from git.
+- **Repo hygiene:** `.gitignore` `Mova/` → `/Mova/` — the bare pattern was
+  silently hiding ~15 source files under `com/mova/` from git.
 - **Tests are rerunnable:** unique plus-tag emails per run; previously fixed
   addresses collided on the persistent test DB.
 - **Server CI workflow** added (`.github/workflows/server.yml`: mvn verify
@@ -48,7 +48,7 @@ Android Room v39).
 
 | Component | Status |
 |---|---|
-| Android sync client (`com.noop.sync`) | COMPILED via `gradlew :app:compileFullDebugKotlin` |
+| Android sync client (`com.mova.sync`) | COMPILED via `gradlew :app:compileFullDebugKotlin` |
 | Server production `application.yml` | Config verified compatible with `TenantAwareDataSource` |
 
 ## SCAFFOLDED / BLOCKED
@@ -72,7 +72,7 @@ These require infrastructure, credentials, or toolchains not available here:
    TLS 1.2+ at a load balancer, reverse proxy (nginx/Caddy), or via Spring's
    embedded TLS config. Not configured here.
 
-3. **Secret manager integration** — `JWT_SECRET`, `NOOP_ENCRYPTION_MASTER_KEY`,
+3. **Secret manager integration** — `JWT_SECRET`, `MOVA_ENCRYPTION_MASTER_KEY`,
    `DB_PASSWORD`, and admin bootstrap credentials are raw env vars. Production
    should use Google Secret Manager, AWS Secrets Manager, or equivalent.
 
@@ -85,11 +85,11 @@ These require infrastructure, credentials, or toolchains not available here:
    column-level encryption via envelope encryption, but the disk itself is not
    encrypted in the dev environment.
 
-6. **Production DB role** — the app must connect as `noop_app` (non-superuser,
+6. **Production DB role** — the app must connect as `mova_app` (non-superuser,
    NOBYPASSRLS) in production, not the bootstrap/migration superuser. The V13
    migration creates the role; the deployment config must use it. The dev/test
-   environment uses the superuser `noop` (RLS is bypassed, verified via
-   `SET ROLE noop_app` in tests).
+   environment uses the superuser `mova` (RLS is bypassed, verified via
+   `SET ROLE mova_app` in tests).
 
 7. **Load testing** — no load test has been run. The Tomcat thread pool
    (400 max), HikariCP pool (50 max), and rate limits are configured but not

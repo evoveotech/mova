@@ -6,8 +6,8 @@ target/
 *.iml
 
 # Data files — backups, raw captures, strap logs (not source code)
-# Anchored to the repo root: bare "Noop/" also matches com/noop/ package
+# Anchored to the repo root: bare "Mova/" also matches com/mova/ package
 # directories case-insensitively and silently hides new source files.
-/Noop/
-*.noopbak
-*.noopbak.*
+/Mova/
+*.movabak
+*.movabak.*

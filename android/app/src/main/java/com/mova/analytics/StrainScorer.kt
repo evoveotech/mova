@@ -1,13 +1,13 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.HrSample
+import com.mova.data.HrSample
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.roundToLong
 
 /*
- * StrainScorer.kt — cardiovascular load (NOOP "Effort") on a 0–100 logarithmic scale.
+ * StrainScorer.kt — cardiovascular load (MOVA "Effort") on a 0–100 logarithmic scale.
  *
  * Faithful Kotlin port of StrandAnalytics/StrainScorer.swift (verified on macOS),
  * itself ported from server/ingest/app/analysis/strain.py. INDEPENDENT implementation
@@ -273,7 +273,7 @@ object StrainScorer {
      * [maxSampleGapMin]; the last reuses the gap before it.
      *
      * #950: TRIMP used to take ONE duration inferred from the first two timestamps and multiply the whole
-     * zone-weight sum by it. NOOP's HR stream is not uniformly spaced — live Bluetooth arrives ~1 s apart,
+     * zone-weight sum by it. MOVA's HR stream is not uniformly spaced — live Bluetooth arrives ~1 s apart,
      * banked 5/MG history ~30 s, and dropouts leave larger holes — so whichever gap happened to be first
      * set the scale for the entire window. Worse, a workout window and the day that contains it start at
      * different samples, so they picked different factors and the two Effort numbers stopped being

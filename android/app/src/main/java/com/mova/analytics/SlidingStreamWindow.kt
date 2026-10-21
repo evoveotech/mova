@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /**
  * One stream's backward sliding read buffer for `analyzeRecent`'s pass-1 loop (#1538).

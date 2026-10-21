@@ -1,4 +1,4 @@
-package com.noop.testcentre
+package com.mova.testcentre
 
 /**
  * Pure projection of the registry for the Test Centre screen's section 1. Twin of the Swift

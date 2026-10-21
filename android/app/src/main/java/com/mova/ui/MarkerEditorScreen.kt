@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import android.app.DatePickerDialog
 import androidx.compose.foundation.background
@@ -38,11 +38,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
-import com.noop.analytics.LabBookProjection
-import com.noop.analytics.LabMarkerCategory
-import com.noop.analytics.MarkerCatalog
-import com.noop.analytics.MarkerDefinition
-import com.noop.data.LabMarkerRow
+import com.mova.analytics.LabBookProjection
+import com.mova.analytics.LabMarkerCategory
+import com.mova.analytics.MarkerCatalog
+import com.mova.analytics.MarkerDefinition
+import com.mova.data.LabMarkerRow
 import java.text.Normalizer
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -55,7 +55,7 @@ import java.util.UUID
 // marker"). Pick a marker from MarkerCatalog (searchable) OR add a custom marker, then:
 // value (numeric, the canonical unit prefilled, a unit switcher where sensible — mmol/L↔
 // mg/dL, conversion shown), date taken, optional note, and an OPTIONAL "reference range
-// from my report" — NEVER a NOOP-shipped range. Blood pressure is a PAIRED marker
+// from my report" — NEVER a MOVA-shipped range. Blood pressure is a PAIRED marker
 // (systolic + diastolic entered together, stored as two keys).
 //
 // On save it hands the caller `List<LabMarkerRow>` (one row, or two for BP) under the
@@ -63,7 +63,7 @@ import java.util.UUID
 // SELF-CONTAINED: no AppViewModel/Settings edits; the sheet owns all its state.
 //
 // NON-CLINICAL: captures only what the user types. The reference field is theirs, shown
-// back verbatim — NOOP defines no ranges and asserts no normality.
+// back verbatim — MOVA defines no ranges and asserts no normality.
 
 private const val EDITOR_STRAP_DEVICE_ID = "my-whoop"
 
@@ -146,18 +146,18 @@ fun MarkerEditorScreen(
         }
     }
 
-    NoopBottomSheet(onDismiss = onDismiss) {
+    MovaBottomSheet(onDismiss = onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.sectionGap)) {
-            Text(uiString(R.string.l10n_marker_editor_screen_add_a_reading_ed7708ee), style = NoopType.title2, color = Palette.textPrimary)
+            Text(uiString(R.string.l10n_marker_editor_screen_add_a_reading_ed7708ee), style = MovaType.title2, color = Palette.textPrimary)
             Text(
                 uiString(R.string.l10n_marker_editor_screen_type_in_a_number_from_your_c2f4ffb8),
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
 
             // --- Marker picker ---
             SectionHeader("Marker", overline = "what are you logging?")
-            NoopCard {
+            MovaCard {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     when {
                         addingCustom -> {
@@ -172,8 +172,8 @@ fun MarkerEditorScreen(
                         selection != null -> {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(selection!!.displayName, style = NoopType.headline, color = Palette.textPrimary)
-                                    Text(selection!!.category.displayName, style = NoopType.footnote, color = Palette.textTertiary)
+                                    Text(selection!!.displayName, style = MovaType.headline, color = Palette.textPrimary)
+                                    Text(selection!!.category.displayName, style = MovaType.footnote, color = Palette.textTertiary)
                                 }
                                 LinkText("Change") {
                                     selection = null; valueText = ""; diastolicText = ""; unitChoice = 0; search = ""
@@ -184,7 +184,7 @@ fun MarkerEditorScreen(
                             OutlinedTextField(
                                 value = search,
                                 onValueChange = { search = it },
-                                placeholder = { Text(uiString(R.string.l10n_marker_editor_screen_search_markers_e_g_ldl_ferritin_66c17802), style = NoopType.body, color = Palette.textTertiary) },
+                                placeholder = { Text(uiString(R.string.l10n_marker_editor_screen_search_markers_e_g_ldl_ferritin_66c17802), style = MovaType.body, color = Palette.textTertiary) },
                                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = Palette.textTertiary) },
                                 singleLine = true,
                                 colors = editorFieldColors(),
@@ -202,7 +202,7 @@ fun MarkerEditorScreen(
             // --- Reading inputs ---
             if (selection != null || addingCustom) {
                 SectionHeader("Reading", overline = "your number, date and any note")
-                NoopCard {
+                MovaCard {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         if (isBloodPressure) {
                             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -215,7 +215,7 @@ fun MarkerEditorScreen(
                             }
                             Text(
                                 uiString(R.string.l10n_marker_editor_screen_entered_together_stored_as_two_markers_af8f3ba0),
-                                style = NoopType.footnote,
+                                style = MovaType.footnote,
                                 color = Palette.textTertiary,
                             )
                         } else {
@@ -233,7 +233,7 @@ fun MarkerEditorScreen(
                                     if (unitOptions.size > 1 && activeUnit != canonicalUnit) {
                                         Text(
                                             uiString(R.string.l10n_marker_editor_screen_stored_as_canonicalunit_0bf7f702, canonicalUnit),
-                                            style = NoopType.footnote,
+                                            style = MovaType.footnote,
                                             color = Palette.textTertiary,
                                         )
                                     }
@@ -250,8 +250,8 @@ fun MarkerEditorScreen(
                             EditorTextField(referenceText, { referenceText = it }, "e.g. 2.0-5.0 (your report's own range)")
                         }
                         Text(
-                            uiString(R.string.l10n_marker_editor_screen_noop_never_fills_this_in_it_7be9653b),
-                            style = NoopType.footnote,
+                            uiString(R.string.l10n_marker_editor_screen_mova_never_fills_this_in_it_7be9653b),
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                     }
@@ -261,7 +261,7 @@ fun MarkerEditorScreen(
             Text(
                 uiString(R.string.l10n_marker_editor_screen_lab_book_keeps_your_own_numbers_9085ce2c) +
                     " advice. Everything stays on this phone.",
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
 
@@ -300,17 +300,17 @@ private fun CatalogList(search: String, onPick: (MarkerDefinition) -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(def.displayName, style = NoopType.subhead, color = Palette.textPrimary)
-                    Text(def.category.displayName, style = NoopType.footnote, color = Palette.textTertiary)
+                    Text(def.displayName, style = MovaType.subhead, color = Palette.textPrimary)
+                    Text(def.category.displayName, style = MovaType.footnote, color = Palette.textTertiary)
                 }
-                Text(def.canonicalUnit, style = NoopType.captionNumber, color = Palette.textSecondary)
+                Text(def.canonicalUnit, style = MovaType.captionNumber, color = Palette.textSecondary)
             }
             if (idx < filtered.size - 1) {
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.hairline))
             }
         }
         if (filtered.isEmpty()) {
-            Text(uiString(R.string.l10n_marker_editor_screen_no_match_add_it_as_a_ad5c59ec), style = NoopType.footnote, color = Palette.textTertiary, modifier = Modifier.padding(vertical = 8.dp))
+            Text(uiString(R.string.l10n_marker_editor_screen_no_match_add_it_as_a_ad5c59ec), style = MovaType.footnote, color = Palette.textTertiary, modifier = Modifier.padding(vertical = 8.dp))
         }
     }
 }
@@ -347,7 +347,7 @@ private fun DateRow(millis: Long, onPick: (Long) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = Palette.textTertiary, modifier = Modifier.width(16.dp))
-        Text(label, style = NoopType.body, color = Palette.textPrimary)
+        Text(label, style = MovaType.body, color = Palette.textPrimary)
     }
 }
 
@@ -366,7 +366,7 @@ private fun EditorTextField(value: String, onChange: (String) -> Unit, placehold
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        placeholder = { Text(placeholder, style = NoopType.body, color = Palette.textTertiary) },
+        placeholder = { Text(placeholder, style = MovaType.body, color = Palette.textTertiary) },
         singleLine = true,
         colors = editorFieldColors(),
         modifier = Modifier.fillMaxWidth(),
@@ -378,8 +378,8 @@ private fun NumberBox(value: String, onChange: (String) -> Unit, placeholder: St
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        placeholder = { Text(placeholder, style = NoopType.body, color = Palette.textTertiary) },
-        trailingIcon = { Text(unit, style = NoopType.footnote, color = Palette.textTertiary, modifier = Modifier.padding(end = 10.dp)) },
+        placeholder = { Text(placeholder, style = MovaType.body, color = Palette.textTertiary) },
+        trailingIcon = { Text(unit, style = MovaType.footnote, color = Palette.textTertiary, modifier = Modifier.padding(end = 10.dp)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         colors = editorFieldColors(),
@@ -391,7 +391,7 @@ private fun NumberBox(value: String, onChange: (String) -> Unit, placeholder: St
 private fun LinkText(label: String, color: androidx.compose.ui.graphics.Color = Palette.accent, onClick: () -> Unit) {
     Text(
         label,
-        style = NoopType.caption,
+        style = MovaType.caption,
         color = color,
         modifier = Modifier
             .clickable(onClick = onClick)

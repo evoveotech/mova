@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.data.SleepSession
+import com.mova.data.SleepSession
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -102,7 +102,7 @@ class HelloSuppressionTest {
 
     @Test
     fun `the pref key is per device and case-insensitive`() {
-        assertEquals("noop.hellounanswered.fd:d4:f7:24:53:4a".replace("unanswered", "Unanswered"),
+        assertEquals("mova.hellounanswered.fd:d4:f7:24:53:4a".replace("unanswered", "Unanswered"),
             helloSuppressionPrefKey("FD:D4:F7:24:53:4A"))
         assertEquals(helloSuppressionPrefKey("fd:d4:f7:24:53:4a"), helloSuppressionPrefKey("  FD:D4:F7:24:53:4A  "))
         assertEquals(null, helloSuppressionPrefKey("   "))

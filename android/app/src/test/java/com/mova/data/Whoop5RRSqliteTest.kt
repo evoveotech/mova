@@ -1,14 +1,14 @@
-package com.noop.data
+package com.mova.data
 
-import com.noop.protocol.Whoop5RR
-import com.noop.protocol.RrSourceChannel
-import com.noop.ingest.RawSensorExport
-import com.noop.analytics.AnalyticsEngine
-import com.noop.analytics.DayCycleMode
-import com.noop.analytics.IntelligenceEngine
-import com.noop.analytics.RegistryDayOwnerSource
-import com.noop.analytics.SleepStageHealer
-import com.noop.analytics.StageSegment
+import com.mova.protocol.Whoop5RR
+import com.mova.protocol.RrSourceChannel
+import com.mova.ingest.RawSensorExport
+import com.mova.analytics.AnalyticsEngine
+import com.mova.analytics.DayCycleMode
+import com.mova.analytics.IntelligenceEngine
+import com.mova.analytics.RegistryDayOwnerSource
+import com.mova.analytics.SleepStageHealer
+import com.mova.analytics.StageSegment
 import java.io.StringWriter
 import java.lang.reflect.Proxy
 import java.sql.Connection
@@ -237,7 +237,7 @@ class Whoop5RRSqliteTest {
         suspend fun score(): DailyMetric {
             val computed = IntelligenceEngine.analyzeRecent(repo, maxDays = 1, importedDeviceId = id,
                 nowSeconds = now, ownerSource = RegistryDayOwnerSource(registry), dayCycleMode = DayCycleMode.MIDNIGHT).single()
-            return days.getValue("$id-noop" to computed.day)
+            return days.getValue("$id-mova" to computed.day)
         }
 
         val noBeats = score()
@@ -246,7 +246,7 @@ class Whoop5RRSqliteTest {
         assertNull(noBeats.recovery)
         assertFalse("ordinary missing beats are not legacy units", showsLegacyGap(noBeats, owner))
 
-        val computedId = "$id-noop"
+        val computedId = "$id-mova"
         val legacySnapshot = noBeats.copy(deviceId = computedId, totalSleepMin = 1.0, efficiency = 0.01,
             restingHr = 199, avgHrv = 77.25, recovery = 0.42, strain = 99.0,
             respRateBpm = 14.25, avgSdnn = 63.5)
@@ -410,7 +410,7 @@ class Whoop5RRSqliteTest {
         assertEquals(60.0, first.sleepMin!!, 0.001)
         assertEquals(60, first.rhr)
         assertNull("unlabelled canonical history must not supply HRV after re-pairing", first.hrv)
-        assertNull(days.getValue("new-five-noop" to first.day).avgHrv)
+        assertNull(days.getValue("new-five-mova" to first.day).avgHrv)
 
         // Same rows, same timestamps, same engine cache: only source provenance changes.
         assertEquals(0, repo.insert(StreamBatch(rr = (start until end).map {
@@ -418,7 +418,7 @@ class Whoop5RRSqliteTest {
         }), id).rr)
         val promoted = score().single()
         assertEquals(40.0, promoted.hrv!!, 0.001)
-        assertEquals(promoted.hrv, days.getValue("new-five-noop" to first.day).avgHrv)
+        assertEquals(promoted.hrv, days.getValue("new-five-mova" to first.day).avgHrv)
         assertEquals(promoted.hrv, score().single().hrv)
     }
 

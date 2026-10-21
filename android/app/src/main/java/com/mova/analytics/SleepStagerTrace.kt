@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 // SleepStagerTrace.kt - Kotlin twin of SleepStager+Trace.swift. Pure gate-trace line builders for
 // the Sleep & Rest test mode. Byte-aligned with the Swift line shape so the parity test passes.

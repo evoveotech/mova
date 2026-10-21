@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -112,8 +112,8 @@ class BatteryPackInfoTest {
      */
     @Test
     fun `command 151 resolves to the name the router matches on`() {
-        assertEquals("GET_BATTERY_PACK_INFO", com.noop.protocol.CommandNames.byRaw[151])
-        assertTrue(com.noop.protocol.CommandNames.label(151).startsWith("GET_BATTERY_PACK_INFO("))
+        assertEquals("GET_BATTERY_PACK_INFO", com.mova.protocol.CommandNames.byRaw[151])
+        assertTrue(com.mova.protocol.CommandNames.label(151).startsWith("GET_BATTERY_PACK_INFO("))
     }
 
     /**

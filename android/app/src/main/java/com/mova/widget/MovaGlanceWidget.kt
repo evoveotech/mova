@@ -1,5 +1,5 @@
-package com.noop.widget
-import com.noop.ui.uiString
+package com.mova.widget
+import com.mova.ui.uiString
 
 import androidx.compose.ui.res.stringResource
 import android.content.Context
@@ -30,29 +30,29 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import com.noop.R
-import com.noop.ui.MainActivity
+import com.mova.R
+import com.mova.ui.MainActivity
 import java.text.DateFormat
 import java.util.Date
-import com.noop.analytics.ClockFormat
-import com.noop.ui.ClockPrefs
+import com.mova.analytics.ClockFormat
+import com.mova.ui.ClockPrefs
 
 /**
  * Home-screen widget: today's three top scores (Rest · Charge · Effort, Charge centred), with live HR
  * and strap battery at a glance (#516). Renders purely from the [WidgetSnapshotStore] SharedPreferences
  * snapshot — no BLE, no DB — so it costs nothing and survives process death. Tapping anywhere opens the
- * app. Each score is honest-null ("—") until NOOP has scored it; it never fabricates a number.
+ * app. Each score is honest-null ("—") until MOVA has scored it; it never fabricates a number.
  *
- * Colours are hardcoded mirrors of the Titanium & Gold [com.noop.ui.Palette] (navy surface / textPrimary
+ * Colours are hardcoded mirrors of the Titanium & Gold [com.mova.ui.Palette] (navy surface / textPrimary
  * / textSecondary, and the gold → amber → burnt-orange recovery tiers): Glance composes outside our
  * theme, and the widget is deliberately always-dark like the app.
  */
-class NoopGlanceWidget : GlanceAppWidget() {
+class MovaGlanceWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         // A corrupt pref must degrade to the empty-state widget, not throw mid-provide.
         val snap = runCatching { WidgetSnapshotStore.load(context) }.getOrDefault(WidgetSnapshot())
-        // Follow the app's Light/Dark/System theme (read straight from noop_prefs; the widget runs in a
+        // Follow the app's Light/Dark/System theme (read straight from mova_prefs; the widget runs in a
         // separate process so it can't see the in-app snapshot state). System resolves off the device's
         // night-mode config. Any failure degrades to dark (the historical default).
         val dark = WidgetTheme.isDark(context)
@@ -70,7 +70,7 @@ class NoopGlanceWidget : GlanceAppWidget() {
         throwable: Throwable,
     ) {
         runCatching {
-            val rv = android.widget.RemoteViews(context.packageName, R.layout.noop_widget_error)
+            val rv = android.widget.RemoteViews(context.packageName, R.layout.mova_widget_error)
             android.appwidget.AppWidgetManager.getInstance(context).updateAppWidget(appWidgetId, rv)
         }
     }
@@ -120,7 +120,7 @@ private fun WidgetContent(snap: WidgetSnapshot, dark: Boolean) {
             verticalAlignment = Alignment.Bottom,
         ) {
             ScoreCell(
-                label = uiString(R.string.l10n_noop_glance_widget_rest_cbaaa181),
+                label = uiString(R.string.l10n_mova_glance_widget_rest_cbaaa181),
                 pct = snap.restPct,
                 color = snap.restPct?.let { bandColor(it, dark) } ?: textSecondary,
                 valueSize = 22.sp,
@@ -128,7 +128,7 @@ private fun WidgetContent(snap: WidgetSnapshot, dark: Boolean) {
                 modifier = GlanceModifier.defaultWeight(),
             )
             ScoreCell(
-                label = uiString(R.string.l10n_noop_glance_widget_charge_49a8cb83),
+                label = uiString(R.string.l10n_mova_glance_widget_charge_49a8cb83),
                 pct = snap.recoveryPct,
                 color = snap.recoveryPct?.let { bandColor(it, dark) } ?: textSecondary,
                 valueSize = 30.sp,
@@ -136,7 +136,7 @@ private fun WidgetContent(snap: WidgetSnapshot, dark: Boolean) {
                 modifier = GlanceModifier.defaultWeight(),
             )
             ScoreCell(
-                label = uiString(R.string.l10n_noop_glance_widget_effort_660752e7),
+                label = uiString(R.string.l10n_mova_glance_widget_effort_660752e7),
                 pct = snap.effortPct,
                 color = snap.effortPct?.let { effortColor(dark) } ?: textSecondary,
                 valueSize = 22.sp,
@@ -156,8 +156,8 @@ private fun WidgetContent(snap: WidgetSnapshot, dark: Boolean) {
         // i18n audit cannot see copy assigned inside a semantics {} lambda, so a literal written there
         // would pass CI and ship English to every locale. Keeping the lookup outside puts it where the
         // audit can see it.
-        val hrLabel = uiString(R.string.l10n_noop_glance_widget_heart_rate_410aa15c)
-        val batteryLabel = uiString(R.string.l10n_noop_glance_widget_strap_battery_a6c7f09c)
+        val hrLabel = uiString(R.string.l10n_mova_glance_widget_heart_rate_410aa15c)
+        val batteryLabel = uiString(R.string.l10n_mova_glance_widget_strap_battery_a6c7f09c)
         // The stale/live distinction is drawn ONLY by dimming the text below, which is a colour-only
         // channel: TalkBack, and anyone who cannot perceive the dim, was told a carried-over reading was
         // current. Marked on the LIVE side rather than the stale one, so a stale value simply carries no
@@ -194,7 +194,7 @@ private fun WidgetContent(snap: WidgetSnapshot, dark: Boolean) {
                         ClockFormat.hourMinutePattern(ClockPrefs.uses24Hour(androidx.glance.LocalContext.current)),
                         java.util.Locale.getDefault(),
                     ).format(Date(snap.updatedAtMs))
-                else -> "Open NOOP to connect"
+                else -> "Open MOVA to connect"
             },
             style = TextStyle(color = textSecondary, fontSize = 11.sp),
         )

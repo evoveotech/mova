@@ -1,4 +1,4 @@
-package com.noop.server.sync.registry;
+package com.mova.server.sync.registry;
 
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Component;

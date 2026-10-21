@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /**
  * Which stage strings mean "awake" in a stored hypnogram. Twin of the Swift `SleepStageVocabulary`.

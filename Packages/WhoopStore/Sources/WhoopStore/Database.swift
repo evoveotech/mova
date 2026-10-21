@@ -302,7 +302,7 @@ extension WhoopStore {
         }
 
         // v16: stable per-strap identity for multi-WHOOP support. `peripheralId` holds the BLE
-        // CBPeripheral.identifier.uuidString (iOS/Mac) so NOOP can tell physical straps apart and
+        // CBPeripheral.identifier.uuidString (iOS/Mac) so MOVA can tell physical straps apart and
         // map a connected peripheral back to its registry row. Additive + nullable: the seeded
         // 'my-whoop' row keeps peripheralId NULL (it still connects to "any WHOOP" today; it adopts
         // its peripheral id later). New straps get id "whoop-<peripheralId>". Old readers that don't
@@ -319,7 +319,7 @@ extension WhoopStore {
         // no existing row touched, so an old reader is unaffected.
         //
         // NON-CLINICAL: holds ONLY user-entered values + an OPTIONAL user-entered `referenceText`
-        // (their own report's range, shown back verbatim). NOOP ships no reference-range tables and
+        // (their own report's range, shown back verbatim). MOVA ships no reference-range tables and
         // never asserts normality.
         //
         // `id` is a client-generated stable identifier (so a single reading can be edited/deleted by id
@@ -484,7 +484,7 @@ extension WhoopStore {
         // v25: Oura live-API raw payload archive (lossless) behind the opt-in cloud import. One row per
         // fetched page, keyed (deviceId, endpoint, documentId); payloadJSON holds the verbatim page body
         // so any field can be re-derived later without re-fetching from the API. Additive only — a NEW
-        // table, no existing row touched, old readers unaffected. Numbered v25: upstream's v24-rr-seq
+        // table, no existing row touched, old readers unaffected. Numbered v25: the earlier v24-rr-seq
         // landed in the same window and registers first to keep the sequence.
         migrator.registerMigration("v25-oura-raw") { db in
             try db.create(table: "ouraRaw") { t in
@@ -503,7 +503,7 @@ extension WhoopStore {
 
         // v26 (Oura efficiency unit heal): the Oura API importer (OuraApiParser.swift) wrote Oura's
         // native 0-100 integer `efficiency` straight into sleepSession.efficiency / dailyMetric.efficiency,
-        // but NOOP's own sleep pipeline (StrandAnalytics) stores that shared column as a 0-1 FRACTION
+        // but MOVA's own sleep pipeline (StrandAnalytics) stores that shared column as a 0-1 FRACTION
         // everywhere it computes it (asleep ÷ in-bed) — same column, two scales for oura-api rows written
         // before the importer fix. UPDATE-only, NO schema change: divides `efficiency` by 100 for every
         // row where it's > 1.5 — a threshold no genuine fraction can exceed (the column's convention
@@ -578,7 +578,7 @@ extension WhoopStore {
 
         // #423: WHOOP 5/MG raw-IMU offload capture (100 Hz 6-axis). `samples` is a packed i16 LE BLOB of
         // the six wire columns (ax…az,gx…gz). Twin of the Android `rawImuSample` table (MIGRATION_20_21);
-        // same column order + PK so a `.noopbak` round-trips byte-for-byte.
+        // same column order + PK so a `.movabak` round-trips byte-for-byte.
         //
         // Historical rolling cache. Its opt-in writer retained at most 3,600 one-second rows, but no analytics,
         // UI or export consumed them. v41 retires those legacy rows after file-backed capture replaces the cache.
@@ -591,13 +591,13 @@ extension WhoopStore {
             }
         }
 
-        // v29: provenance for NOOP-computed headline scores. This is deliberately separate from
+        // v29: provenance for MOVA-computed headline scores. This is deliberately separate from
         // `dayOwnership`: ownership controls which device is allowed to supply a day's raw inputs,
         // while this table records which source actually supplied each persisted computed metric.
         // Metric-level keys keep mixed-source days honest and make missing legacy metadata explicit.
         migrator.registerMigration("v29-score-input-provenance") { db in
             try db.create(table: "scoreInputProvenance") { t in
-                t.column("deviceId", .text).notNull()   // computed "-noop" namespace
+                t.column("deviceId", .text).notNull()   // computed "-mova" namespace
                 t.column("day", .text).notNull()
                 t.column("key", .text).notNull()
                 t.column("sourceId", .text).notNull()
@@ -633,12 +633,12 @@ extension WhoopStore {
         //
         // `extractHistoricalStreams` is a narrow funnel — a field the Interpreter decodes but the funnel
         // does not name is computed and dropped one line later. That drop is PERMANENT: the strap trims
-        // its banked history as soon as NOOP acks the offload, so the seconds are not re-fetchable. The
+        // its banked history as soon as MOVA acks the offload, so the seconds are not re-fetchable. The
         // four channels below have been decoded (and pinned by the cross-platform decoder oracle) since
         // the v18 layout was mapped, and stored nowhere.
         //
         //   gravitySample.dynAccel    `dynamic_acceleration@41` (f32 g) — the strap's OWN gravity-removed
-        //                             motion magnitude, computed on-device from the full-rate IMU. NOOP's
+        //                             motion magnitude, computed on-device from the full-rate IMU. MOVA's
         //                             motion spine instead derives stillness from `gravityDeltas`, the L2
         //                             distance between consecutive 1 Hz gravity vectors. That proxy sees
         //                             orientation CHANGE at 1 Hz, not acceleration, so the two are not the
@@ -809,7 +809,7 @@ extension WhoopStore {
             // otherwise lean on SQLite's affinity coercion rather than being explicit.
             try db.execute(sql: "UPDATE rrInterval SET tsSuspect = 1 WHERE ts > CAST(strftime('%s','now') AS INTEGER)")
         }
-        // v36 (#548): drop calibrated SpO₂ from WHOOP registry capabilities. Live NOOP never fills
+        // v36 (#548): drop calibrated SpO₂ from WHOOP registry capabilities. Live MOVA never fills
         // spo2Pct from the strap (import-only / experimental @82 candidate); advertising `spo2` made
         // an empty Blood Oxygen tile look broken. Data-only UPDATE — no schema change. Twin of Room
         // MIGRATION_29_30. Decode-time strip in DeviceRegistryStore is the belt; this is the suspenders.
@@ -838,7 +838,7 @@ extension WhoopStore {
         // window-matched to a watch's short SDNN rather than the drift-inflated whole-night SD. Additive,
         // nullable; computed by HRVAnalyzer.sdnnIndex during the nightly analysis.
         //
-        // Numbered v37: upstream migrations advanced to v36 (`v36-whoop-caps-no-spo2`) while this branch
+        // Numbered v37: earlier migrations advanced to v36 (`v36-whoop-caps-no-spo2`) while this branch
         // was open, so this branch-local, never-shipped identifier is renumbered to the next free slot.
         // Renumbering an unshipped identifier is free (GRDB tracks applied migrations by id, not number);
         // renaming a SHIPPED one is not, so only this id moves.
@@ -906,7 +906,7 @@ extension WhoopStore {
         // streamed turns can share to the second) so replay order is exact. `provider` isn't filtered
         // on for v1 (a conversation is a conversation across a provider switch) but is carried so a
         // future per-provider view/filter doesn't need another migration. Never added to the
-        // `.noopbak` backup whitelist (a separate, deliberate decision — CLAUDE.md's backup contract).
+        // `.movabak` backup whitelist (a separate, deliberate decision — CLAUDE.md's backup contract).
         migrator.registerMigration("v43-coach-messages") { db in
             try db.create(table: "coachMessage", options: [.ifNotExists]) { t in
                 t.column("id", .text).primaryKey()

@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.Manifest
 import android.content.Context
@@ -36,14 +36,14 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.noop.BuildConfig
-import com.noop.CrashCapture
-import com.noop.NoopApplication
-import com.noop.R
-import com.noop.ble.WhoopModel
-import com.noop.data.DemoSeeder
-import com.noop.data.WhoopRepository
-import com.noop.push.SelfHostedPushScheduler
+import com.mova.BuildConfig
+import com.mova.CrashCapture
+import com.mova.MovaApplication
+import com.mova.R
+import com.mova.ble.WhoopModel
+import com.mova.data.DemoSeeder
+import com.mova.data.WhoopRepository
+import com.mova.push.SelfHostedPushScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.awaitClose
@@ -53,7 +53,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
  * Single-activity host. Requests the runtime BLE permissions the strap connection
- * needs, then renders the Compose tree under [NoopTheme]. The design system is
+ * needs, then renders the Compose tree under [MovaTheme]. The design system is
  * dark-only, so we draw edge-to-edge over the near-black [Palette.surfaceBase].
  */
 class MainActivity : ComponentActivity() {
@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
         // fingerprint exists to prevent. Masking happens where it is SHOWN and COPIED, inside the screen.
         CrashCapture.pendingCrash(this)?.let { crash ->
             setContent {
-                NoopTheme {
+                MovaTheme {
                     CrashRecoveryScreen(
                         crash = crash,
                         onContinue = {
@@ -100,7 +100,7 @@ class MainActivity : ComponentActivity() {
                 // Also seed a 2nd PAIRED device (Polar H10) so the Devices screen shows WHOOP (Active)
                 // + a paired strap out of the box. No-op once seeded / if a real pairing exists.
                 runCatching {
-                    DemoSeeder.seedDemoDeviceIfNeeded((application as NoopApplication).deviceRegistry)
+                    DemoSeeder.seedDemoDeviceIfNeeded((application as MovaApplication).deviceRegistry)
                 }
             }
         }
@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
         // requests each permission at the step that explains it, Bluetooth when the Connect step
         // appears, notifications when it enables the background keep-alive, so the OS prompt never
         // lands before the screen that justifies it.
-        if (NoopPrefs.of(this).getBoolean(NoopPrefs.KEY_ONBOARDED, false)) {
+        if (MovaPrefs.of(this).getBoolean(MovaPrefs.KEY_ONBOARDED, false)) {
             requestBlePermissions()
         }
 
@@ -152,8 +152,8 @@ class MainActivity : ComponentActivity() {
         BottomBarStyleStore.load(this)   // #1836: bottom-bar layout choice, default the shipped slot
 
         setContent {
-            NoopTheme {
-                NoopRoot()
+            MovaTheme {
+                MovaRoot()
             }
         }
     }
@@ -187,14 +187,14 @@ private fun CrashRecoveryScreen(crash: String, onContinue: () -> Unit) {
     // use (BLE MACs and WHOOP serials) and is documented as total, so it cannot throw here. A BLE
     // exception carrying a device address is exactly its shape, and this screen's copy button exists
     // to paste into public bug reports.
-    val shown = remember(crash) { com.noop.ble.redactStrapLogPii(crash) }
+    val shown = remember(crash) { com.mova.ble.redactStrapLogPii(crash) }
     Surface(Modifier.fillMaxSize(), color = Palette.surfaceBase) {
         Column(
             Modifier.padding(horizontal = 20.dp, vertical = 32.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(stringResource(R.string.crash_recovery_title), style = NoopType.title1, color = Palette.textPrimary)
-            Text(stringResource(R.string.crash_recovery_body), style = NoopType.body, color = Palette.textSecondary)
+            Text(stringResource(R.string.crash_recovery_title), style = MovaType.title1, color = Palette.textPrimary)
+            Text(stringResource(R.string.crash_recovery_body), style = MovaType.body, color = Palette.textSecondary)
             Button(onClick = { clipboard.setText(AnnotatedString(shown)) }) {
                 Text(stringResource(R.string.crash_recovery_copy))
             }
@@ -202,7 +202,7 @@ private fun CrashRecoveryScreen(crash: String, onContinue: () -> Unit) {
                 Text(stringResource(R.string.crash_recovery_continue))
             }
             SelectionContainer {
-                Text(shown, style = NoopType.caption, color = Palette.textSecondary)
+                Text(shown, style = MovaType.caption, color = Palette.textSecondary)
             }
         }
     }
@@ -231,8 +231,8 @@ internal fun appLaunchIntent(context: Context): Intent =
 //
 // Two persisted flags decide what the user sees on launch, exactly like the macOS
 // ZStack-over-RootView:
-//   • "noop.onboarded"               (Boolean, default false)
-//   • "noop.lastSeenChangelogVersion" (String,  default "")
+//   • "mova.onboarded"               (Boolean, default false)
+//   • "mova.lastSeenChangelogVersion" (String,  default "")
 //
 // Gate:
 //   !onboarded                              → OnboardingScreen. On finish, mark onboarded
@@ -246,45 +246,45 @@ internal fun appLaunchIntent(context: Context): Intent =
 // mutableState and writes go through .edit().apply() + a state update to recompose.
 
 /** Shared accessor for the onboarding / changelog flags (the macOS @AppStorage equivalent). */
-object NoopPrefs {
-    const val NAME = "noop_prefs"
-    const val KEY_ONBOARDED = "noop.onboarded"
-    const val KEY_LAST_SEEN_CHANGELOG = "noop.lastSeenChangelogVersion"
+object MovaPrefs {
+    const val NAME = "mova_prefs"
+    const val KEY_ONBOARDED = "mova.onboarded"
+    const val KEY_LAST_SEEN_CHANGELOG = "mova.lastSeenChangelogVersion"
     /** Terms-of-use version the user last accepted. Empty until the first-run gate is accepted; a
      *  material terms change bumps [Terms.CURRENT_VERSION] and re-prompts. Mirrors macOS @AppStorage. */
-    const val KEY_ACCEPTED_TERMS_VERSION = "noop.acceptedTermsVersion"
+    const val KEY_ACCEPTED_TERMS_VERSION = "mova.acceptedTermsVersion"
     /** ISO-8601 timestamp of the last terms acceptance — the on-device consent record (version + when). */
-    const val KEY_ACCEPTED_TERMS_AT = "noop.acceptedTermsAt"
+    const val KEY_ACCEPTED_TERMS_AT = "mova.acceptedTermsAt"
 
-    /** "Keep connected in the background", drives [com.noop.ble.WhoopConnectionService]. Default on. */
-    const val KEY_BACKGROUND_CONNECTION = "noop.backgroundConnection"
+    /** "Keep connected in the background", drives [com.mova.ble.WhoopConnectionService]. Default on. */
+    const val KEY_BACKGROUND_CONNECTION = "mova.backgroundConnection"
 
     /** Boundary used by additive daily metrics. Sleep onset is the product default; midnight restores
      * the conventional civil-day view. Naps never become boundaries. */
-    const val KEY_DAY_CYCLE_MODE = "noop.dayCycleMode"
+    const val KEY_DAY_CYCLE_MODE = "mova.dayCycleMode"
 
-    fun dayCycleMode(context: Context): com.noop.analytics.DayCycleMode =
-        com.noop.analytics.DayCycleMode.fromPersisted(
+    fun dayCycleMode(context: Context): com.mova.analytics.DayCycleMode =
+        com.mova.analytics.DayCycleMode.fromPersisted(
             of(context).getString(KEY_DAY_CYCLE_MODE, null),
         )
 
-    fun setDayCycleMode(context: Context, mode: com.noop.analytics.DayCycleMode) {
+    fun setDayCycleMode(context: Context, mode: com.mova.analytics.DayCycleMode) {
         of(context).edit().putString(KEY_DAY_CYCLE_MODE, mode.persistedValue).apply()
     }
 
-    /** "Continuous HRV capture", when on (AND background connection is on), NOOP holds the dense
+    /** "Continuous HRV capture", when on (AND background connection is on), MOVA holds the dense
      *  realtime HR stream armed even with no Live screen open, so the strap banks beat-to-beat R-R 24/7
      *  for far better overnight HRV/recovery/sleep. Uses more battery (continuous HR streaming). Default
-     *  OFF. Drives [com.noop.ble.WhoopBleClient.setKeepStreamForData] via [AppViewModel]. */
-    const val KEY_CONTINUOUS_HRV = "noop.continuousHrv"
+     *  OFF. Drives [com.mova.ble.WhoopBleClient.setKeepStreamForData] via [AppViewModel]. */
+    const val KEY_CONTINUOUS_HRV = "mova.continuousHrv"
 
     /** "Overnight only" refinement of Continuous HRV capture (#927): when on (with [KEY_CONTINUOUS_HRV]),
      *  the dense realtime stream is armed only inside the nightly quiet-hours window (22:00 to 07:00 by
      *  default, wrap-aware, local wall time) instead of 24/7, roughly halving the battery cost. Defaults
      *  ON for fresh installs and OFF for anyone who has already used Continuous HRV (#1008), so existing
      *  users keep the always-on behaviour with no migration. Read by
-     *  [com.noop.ble.WhoopBleClient] at every arm site (re-derived at arm time, never cached). */
-    const val KEY_CONTINUOUS_HRV_OVERNIGHT = "noop.continuousHrvOvernight"
+     *  [com.mova.ble.WhoopBleClient] at every arm site (re-derived at arm time, never cached). */
+    const val KEY_CONTINUOUS_HRV_OVERNIGHT = "mova.continuousHrvOvernight"
 
     /** #103: "Blood Oxygen: strap estimate" opt-in. When ON, the WHOOP 5/MG `spo2_candidate_82` nightly
      *  mean is surfaced in the Blood Oxygen tile as a "strap estimate (unverified)" fallback when no
@@ -292,14 +292,14 @@ object NoopPrefs {
      *  split cross-device evidence (corr +0.99 on 8 nights, but 2 nights moved opposite on the original
      *  device), so it ships behind a default-off toggle per the derived-biosignal rule (CLAUDE.md).
      *  Mirrors iOS `PuffinExperiment.spo2CandidateDisplayKey`. */
-    const val KEY_SPO2_CANDIDATE_DISPLAY = "noop.spo2CandidateDisplay"
+    const val KEY_SPO2_CANDIDATE_DISPLAY = "mova.spo2CandidateDisplay"
 
     /** "Personal daytime-stress baseline" (#463). When ON, the intraday stress timeline scores TODAY
      *  against a PERSONAL cross-day rolling baseline (Oura-style `.baselineRelative`) instead of the
      *  day's own calm hours (`.dayRelative`, the default). Default OFF — the validated r≈0.6 HR-only
      *  margin is single-subject so far, so it ships as a chooseable lens, not a silent default, per the
      *  derived-biosignal rule (CLAUDE.md). Mirrors iOS `PuffinExperiment.stressPersonalBaselineKey`. */
-    const val KEY_STRESS_PERSONAL_BASELINE = "noop.stressPersonalBaseline"
+    const val KEY_STRESS_PERSONAL_BASELINE = "mova.stressPersonalBaseline"
 
     /** Opt-in "Banister Effort" (#1545): score Effort with Banister's EXPONENTIAL TRIMP instead of the
      *  default Edwards 5-zone summation.
@@ -315,43 +315,43 @@ object NoopPrefs {
      *  history. Each method maps a theoretical maximum day to exactly 100 via its own log denominator
      *  ([StrainScorer.logMapDenominator]), so the two share an axis. Mirrors iOS
      *  `PuffinExperiment.banisterEffortKey`. */
-    const val KEY_BANISTER_EFFORT = "noop.banisterEffort"
+    const val KEY_BANISTER_EFFORT = "mova.banisterEffort"
 
     fun banisterEffort(context: Context): Boolean = of(context).getBoolean(KEY_BANISTER_EFFORT, false)
 
     /** The TRIMP recipe every Effort computation on this device should use. */
-    fun effortMethod(context: Context): com.noop.analytics.StrainScorer.Method =
-        if (banisterEffort(context)) com.noop.analytics.StrainScorer.Method.BANISTER
-        else com.noop.analytics.StrainScorer.Method.EDWARDS
+    fun effortMethod(context: Context): com.mova.analytics.StrainScorer.Method =
+        if (banisterEffort(context)) com.mova.analytics.StrainScorer.Method.BANISTER
+        else com.mova.analytics.StrainScorer.Method.EDWARDS
 
     /** The calendar day (yyyy-MM-dd) on which the morning-journal nudge was last shown, keeps the
      *  Sleep screen's "Good morning" sheet to at most once per day. */
-    const val KEY_LAST_JOURNAL_PROMPT = "noop.lastJournalPromptDay"
+    const val KEY_LAST_JOURNAL_PROMPT = "mova.lastJournalPromptDay"
 
     /** "Journal reminder" (#627). When ON, Today shows a dismissible card whenever nothing has been
      *  logged to today's journal yet, and the Sleep screen's morning sheet may fire — one switch gates
-     *  both surfaces. Default ON. Mirrors iOS @AppStorage("noopJournalReminder"). */
-    const val KEY_JOURNAL_REMINDER_ENABLED = "noop.journalReminder"
+     *  both surfaces. Default ON. Mirrors iOS @AppStorage("movaJournalReminder"). */
+    const val KEY_JOURNAL_REMINDER_ENABLED = "mova.journalReminder"
 
     /** The calendar day (yyyy-MM-dd) on which the Today journal-reminder card was last dismissed, so an
      *  X hides it until the next day (per-day, like [KEY_LAST_JOURNAL_PROMPT]). */
-    const val KEY_JOURNAL_REMINDER_DISMISSED_DAY = "noop.journalReminderDismissedDay"
+    const val KEY_JOURNAL_REMINDER_DISMISSED_DAY = "mova.journalReminderDismissedDay"
 
     /** "Debug logging", when on, the strap log is also written to logcat (`adb`). Default OFF so a
      *  normal user never emits the connection log to the system log; the in-app ring buffer (and the
-     *  "Share strap log" export) work regardless. See [com.noop.ble.WhoopBleClient.debugLogcat]. */
-    const val KEY_DEBUG_LOGGING = "noop.debugLogging"
+     *  "Share strap log" export) work regardless. See [com.mova.ble.WhoopBleClient.debugLogcat]. */
+    const val KEY_DEBUG_LOGGING = "mova.debugLogging"
 
-    /** "Broadcast heart rate", when on, NOOP acts as a standard BLE Heart Rate peripheral (0x180D /
+    /** "Broadcast heart rate", when on, MOVA acts as a standard BLE Heart Rate peripheral (0x180D /
      *  0x2A37) and re-broadcasts the live strap HR so a gym treadmill / Zwift / Peloton can read it.
-     *  LOCAL Bluetooth only, nothing leaves the device. Default OFF. Drives [com.noop.ble.HrBroadcaster]
+     *  LOCAL Bluetooth only, nothing leaves the device. Default OFF. Drives [com.mova.ble.HrBroadcaster]
      *  via [AppViewModel]. Distinct from the WHOOP strap's own "broadcast HR" firmware config. */
-    const val KEY_HR_BROADCAST = "noop.hrBroadcast"
+    const val KEY_HR_BROADCAST = "mova.hrBroadcast"
 
-    const val KEY_ANALYZE_WATERMARK = "noop.analyzeWatermark"
-    const val KEY_STEPS_MOTION_CACHE = "noop.stepsMotionCache.v1"
+    const val KEY_ANALYZE_WATERMARK = "mova.analyzeWatermark"
+    const val KEY_STEPS_MOTION_CACHE = "mova.stepsMotionCache.v1"
 
-    /** "Power saving" (#477): when on, NOOP stretches its periodic strap-sync cadence (15 → 45 min) while
+    /** "Power saving" (#477): when on, MOVA stretches its periodic strap-sync cadence (15 → 45 min) while
      *  the STRAP is discharging at/below [KEY_POWER_SAVING_BATTERY_PCT].
      *
      *  This doc used to say "the phone is discharging … OR the OS Battery Saver is on". Both were wrong:
@@ -362,12 +362,12 @@ object NoopPrefs {
      *  which is exactly what a triager reaches for on a phone-drain report like #1005.
      *
      *  Benign — the strap banks to flash meanwhile, so sync just batches; no data loss, no link risk.
-     *  Default OFF. Drives [com.noop.ble.WhoopBleClient.setLowBatteryOffloadThrottle] via [AppViewModel]. */
-    const val KEY_POWER_SAVING = "noop.powerSaving"
+     *  Default OFF. Drives [com.mova.ble.WhoopBleClient.setLowBatteryOffloadThrottle] via [AppViewModel]. */
+    const val KEY_POWER_SAVING = "mova.powerSaving"
     const val KEY_LOW_REFRESH = "low_refresh"
     /** Battery-% threshold for [KEY_POWER_SAVING] (10/15/20/25/30). Default 20. */
-    const val KEY_POWER_SAVING_BATTERY_PCT = "noop.powerSavingBatteryPct"
-    /** "Pause HRV capture when the strap is low" (#477): when on, NOOP releases the held-open background
+    const val KEY_POWER_SAVING_BATTERY_PCT = "mova.powerSavingBatteryPct"
+    /** "Pause HRV capture when the strap is low" (#477): when on, MOVA releases the held-open background
      *  continuous-HRV stream while the STRAP is discharging at/below [KEY_POWER_SAVING_BATTERY_PCT]
      *  (a Live screen still arms it on demand).
      *
@@ -382,8 +382,8 @@ object NoopPrefs {
      *  happened on #1005.
      *  A sub-option of [KEY_POWER_SAVING] — only effective while the master is on. Default ON (so enabling
      *  Power saving pauses capture by default; the user can turn it off). Drives
-     *  [com.noop.ble.WhoopBleClient.setPauseCaptureOnPowerSave] via [AppViewModel]. */
-    const val KEY_PAUSE_HRV_ON_POWER_SAVE = "noop.pauseHrvOnPowerSave"
+     *  [com.mova.ble.WhoopBleClient.setPauseCaptureOnPowerSave] via [AppViewModel]. */
+    const val KEY_PAUSE_HRV_ON_POWER_SAVE = "mova.pauseHrvOnPowerSave"
 
     fun of(context: Context): SharedPreferences =
         context.getSharedPreferences(NAME, Context.MODE_PRIVATE)
@@ -422,13 +422,13 @@ object NoopPrefs {
 
     /** EXPERIMENTAL (#533): escalate the GATT connection interval to HIGH for the bounded historical
      *  offload burst, so a large backlog drains faster. Drives the SAFE half of #477's connection-priority
-     *  management via [com.noop.ble.WhoopBleClient.setConnectionPriorityManagement]; the risky idle
+     *  management via [com.mova.ble.WhoopBleClient.setConnectionPriorityManagement]; the risky idle
      *  throttle stays off, and the live/overnight stream never escalates.
      *
      *  DEFAULT OFF and behind an "(experimental)" label on purpose: BLE behaviour cannot be CI- or
      *  Linux-tested, so both the speedup and its battery cost need real-strap field reports before this
      *  could ever be considered for default-on. */
-    const val KEY_FAST_HISTORY_SYNC = "noop.fastHistorySync"
+    const val KEY_FAST_HISTORY_SYNC = "mova.fastHistorySync"
 
     fun fastHistorySync(context: Context): Boolean =
         of(context).getBoolean(KEY_FAST_HISTORY_SYNC, false)
@@ -453,7 +453,7 @@ object NoopPrefs {
      *
      *  CLAMPED to 0 or 10..30 on read: settable out-of-band on a debug build, and an unclamped 95 would
      *  engage the throttle at essentially all times, which is a foot-gun rather than a test. */
-    const val KEY_IDLE_THROTTLE_BATTERY_PCT = "noop.idleThrottleBatteryPct"
+    const val KEY_IDLE_THROTTLE_BATTERY_PCT = "mova.idleThrottleBatteryPct"
 
     fun idleThrottleBatteryPct(context: Context): Int =
         clampIdleThrottlePct(of(context).getInt(KEY_IDLE_THROTTLE_BATTERY_PCT, 0))
@@ -470,14 +470,14 @@ object NoopPrefs {
 
     /** EXPERIMENTAL (#533): prefer the LE 2M PHY around the historical offload. LE 2M doubles the symbol
      *  rate, so the same bytes spend half the air-time — it should cost LESS radio energy per byte, not
-     *  more (unlike [KEY_FAST_HISTORY_SYNC]'s connection-interval lever). NOOP has never called
+     *  more (unlike [KEY_FAST_HISTORY_SYNC]'s connection-interval lever). MOVA has never called
      *  setPreferredPhy, so every offload to date has run on 1M. Orthogonal to that lever; they stack, and
      *  they are separate toggles so a field report can attribute which one did what.
      *
      *  DEFAULT OFF: it is a preference the strap may decline, 2M trades range for speed, and BLE behaviour
      *  can't be CI-tested — the negotiated PHY and the speedup both need real-strap field reports. The
      *  request always allows 1M too, so the controller can fall back. */
-    const val KEY_FAST_LINK_PHY = "noop.fastLinkPhy"
+    const val KEY_FAST_LINK_PHY = "mova.fastLinkPhy"
 
     fun fastLinkPhy(context: Context): Boolean =
         of(context).getBoolean(KEY_FAST_LINK_PHY, false)
@@ -507,7 +507,7 @@ object NoopPrefs {
         of(context).edit().putString(KEY_STEPS_MOTION_CACHE, payload).apply()
     }
 
-    /** Whether NOOP should hold the strap connection open via a foreground service. Default true. */
+    /** Whether MOVA should hold the strap connection open via a foreground service. Default true. */
     fun backgroundConnection(context: Context): Boolean =
         of(context).getBoolean(KEY_BACKGROUND_CONNECTION, true)
 
@@ -515,7 +515,7 @@ object NoopPrefs {
         of(context).edit().putBoolean(KEY_BACKGROUND_CONNECTION, enabled).apply()
     }
 
-    /** Whether NOOP keeps the dense realtime HR stream armed 24/7 for continuous HRV capture. Default
+    /** Whether MOVA keeps the dense realtime HR stream armed 24/7 for continuous HRV capture. Default
      *  false. Only takes effect while [backgroundConnection] is also on. */
     fun continuousHrv(context: Context): Boolean =
         of(context).getBoolean(KEY_CONTINUOUS_HRV, false)
@@ -663,10 +663,10 @@ object NoopPrefs {
         of(context).edit().putBoolean(KEY_DEBUG_LOGGING, enabled).apply()
     }
 
-    /** Whether a connecting Polar strap logs the model NOOP identifies it as (+ its PMD/HRV capability
+    /** Whether a connecting Polar strap logs the model MOVA identifies it as (+ its PMD/HRV capability
      *  summary) to the strap log. Default off; the Test Centre only exposes it when a Polar strap is
      *  paired. Diagnostic-only — nothing gates behaviour on it. Twin of iOS AppModel.polarDebugLoggingKey. */
-    const val KEY_POLAR_DEBUG_LOGGING = "noop.polarDebugLogging"
+    const val KEY_POLAR_DEBUG_LOGGING = "mova.polarDebugLogging"
 
     fun polarDebugLogging(context: Context): Boolean =
         of(context).getBoolean(KEY_POLAR_DEBUG_LOGGING, false)
@@ -679,7 +679,7 @@ object NoopPrefs {
      *  on, an Oura hypnogram persist keys its startTs on the rounded 0x49 onset and a completeness guard
      *  suppresses/replaces a duplicate re-serve BEFORE it is banked. A hardware-validation toggle; no effect
      *  without an Oura ring. Twin of iOS AppModel.ouraOnsetKeyingKey. */
-    const val KEY_OURA_ONSET_KEYING = "noop.ouraOnsetKeying"
+    const val KEY_OURA_ONSET_KEYING = "mova.ouraOnsetKeying"
 
     fun ouraOnsetKeying(context: Context): Boolean =
         of(context).getBoolean(KEY_OURA_ONSET_KEYING, false)
@@ -690,7 +690,7 @@ object NoopPrefs {
 
     /** #1121: whether the opt-in "detailed capture" rolling strap-log file is on. Persisted so capture
      *  RESUMES after the process is killed (AppViewModel re-arms the BLE client from this on launch). */
-    const val KEY_DETAILED_CAPTURE = "noop.detailedCapture"
+    const val KEY_DETAILED_CAPTURE = "mova.detailedCapture"
     fun detailedCapture(context: Context): Boolean =
         of(context).getBoolean(KEY_DETAILED_CAPTURE, false)
 
@@ -698,7 +698,7 @@ object NoopPrefs {
         of(context).edit().putBoolean(KEY_DETAILED_CAPTURE, enabled).apply()
     }
 
-    /** Whether NOOP re-broadcasts its live HR as a standard BLE Heart Rate peripheral. Default OFF. */
+    /** Whether MOVA re-broadcasts its live HR as a standard BLE Heart Rate peripheral. Default OFF. */
     fun hrBroadcast(context: Context): Boolean =
         of(context).getBoolean(KEY_HR_BROADCAST, false)
 
@@ -708,7 +708,7 @@ object NoopPrefs {
 
     /** "Buzz WHOOP 4" (#536): arm the strap's firmware alarm at the phone smart alarm's earliest wake
      *  time, so the strap buzzes first and the OS alarm fires at the hard deadline as backup. Default OFF. */
-    const val KEY_BUZZ_WHOOP4_WITH_ALARM = "noop.buzzWhoop4WithAlarm"
+    const val KEY_BUZZ_WHOOP4_WITH_ALARM = "mova.buzzWhoop4WithAlarm"
     fun buzzWhoop4WithAlarm(context: Context): Boolean =
         of(context).getBoolean(KEY_BUZZ_WHOOP4_WITH_ALARM, false)
 
@@ -720,7 +720,7 @@ object NoopPrefs {
      *  the default); true = blued/dark-blue titanium (.IconNavy). The actual swap is done by
      *  enabling exactly one of the two <activity-alias> entries via PackageManager, this bool just
      *  records the user's choice so the App Icon control reflects it across restarts. */
-    const val KEY_APP_ICON_NAVY = "noop.appIconNavy"
+    const val KEY_APP_ICON_NAVY = "mova.appIconNavy"
 
     fun appIconNavy(context: Context): Boolean =
         of(context).getBoolean(KEY_APP_ICON_NAVY, false)
@@ -731,21 +731,21 @@ object NoopPrefs {
 
     /** #1839: hide the overlay bottom bar while scrolling down, restore it on scrolling up. Default
      *  ON (#1841). Only meaningful with the overlay layout, where the bar sits over content. */
-    const val KEY_BOTTOM_BAR_AUTO_HIDE = "noop.bottomBarAutoHide"
+    const val KEY_BOTTOM_BAR_AUTO_HIDE = "mova.bottomBarAutoHide"
 
-    /** #1836 follow-up: the bar's glass alpha, as one of eight steps. See [com.noop.ui.alphaForOpacityStep]. */
-    const val KEY_BOTTOM_BAR_OPACITY_STEP = "noop.bottomBarOpacityStep"
+    /** #1836 follow-up: the bar's glass alpha, as one of eight steps. See [com.mova.ui.alphaForOpacityStep]. */
+    const val KEY_BOTTOM_BAR_OPACITY_STEP = "mova.bottomBarOpacityStep"
 
-    /** #1836 follow-up: how much bigger the bar is drawn, one of [com.noop.ui.BOTTOM_BAR_SCALES]. */
-    const val KEY_BOTTOM_BAR_SCALE = "noop.bottomBarScale"
+    /** #1836 follow-up: how much bigger the bar is drawn, one of [com.mova.ui.BOTTOM_BAR_SCALES]. */
+    const val KEY_BOTTOM_BAR_SCALE = "mova.bottomBarScale"
 
     /** #1836: draw the bottom bar as an overlay (glass over the screen's backdrop) instead of a reserved
      *  Scaffold slot. Default ON (#1841), after the overlay was confirmed on a device. */
-    const val KEY_OVERLAY_BOTTOM_BAR = "noop.overlayBottomBar"
+    const val KEY_OVERLAY_BOTTOM_BAR = "mova.overlayBottomBar"
 
     /** #1821: Clock format ("system" / "twelveHour" / "twentyFourHour"). Shares its stored vocabulary
-     *  with the Apple @AppStorage binding via [com.noop.analytics.ClockFormatPreference]. */
-    const val KEY_CLOCK_FORMAT = com.noop.analytics.ClockFormatPreference.PREFS_KEY
+     *  with the Apple @AppStorage binding via [com.mova.analytics.ClockFormatPreference]. */
+    const val KEY_CLOCK_FORMAT = com.mova.analytics.ClockFormatPreference.PREFS_KEY
 
     /** Display-only unit preferences; stored data stays SI. `units.system` remains the body preference
      *  for compatibility, while exercise distance can override it independently. */
@@ -766,9 +766,9 @@ object NoopPrefs {
     }
 
     /** Persist the temperature override, or pass null to clear it back to "match the system". */
-    fun setSkinTempDisplay(context: Context, kind: com.noop.analytics.SkinTempDisplay.Kind?) {
+    fun setSkinTempDisplay(context: Context, kind: com.mova.analytics.SkinTempDisplay.Kind?) {
         of(context).edit().apply {
-            if (kind == null || kind == com.noop.analytics.SkinTempDisplay.Kind.ABSOLUTE) {
+            if (kind == null || kind == com.mova.analytics.SkinTempDisplay.Kind.ABSOLUTE) {
                 remove(KEY_SKIN_TEMP_DISPLAY)
             } else {
                 putString(KEY_SKIN_TEMP_DISPLAY, kind.raw)
@@ -782,11 +782,11 @@ object NoopPrefs {
         }.apply()
     }
 
-    /** Health Connect periodic auto-sync (Samsung Health → Health Connect → NOOP). Default OFF.
+    /** Health Connect periodic auto-sync (Samsung Health → Health Connect → MOVA). Default OFF.
      *  Interval in hours (default 12). Last successful sync as epoch millis (0 = never). */
-    const val KEY_HC_AUTO_SYNC = "noop.hcAutoSync"
-    const val KEY_HC_SYNC_HOURS = "noop.hcSyncHours"
-    const val KEY_HC_LAST_SYNC = "noop.hcLastSync"
+    const val KEY_HC_AUTO_SYNC = "mova.hcAutoSync"
+    const val KEY_HC_SYNC_HOURS = "mova.hcSyncHours"
+    const val KEY_HC_LAST_SYNC = "mova.hcLastSync"
 
     fun hcAutoSync(context: Context): Boolean =
         of(context).getBoolean(KEY_HC_AUTO_SYNC, false)
@@ -809,13 +809,13 @@ object NoopPrefs {
         of(context).edit().putLong(KEY_HC_LAST_SYNC, epochMs).apply()
     }
 
-    /** Health Connect writeback (NOOP's computed metrics → HC, for other apps). Default OFF. */
-    const val KEY_HC_WRITEBACK = "noop.hcWriteback"
-    const val KEY_HC_VO2MAX_ASKED = "noop.hcVo2MaxAsked"
+    /** Health Connect writeback (MOVA's computed metrics → HC, for other apps). Default OFF. */
+    const val KEY_HC_WRITEBACK = "mova.hcWriteback"
+    const val KEY_HC_VO2MAX_ASKED = "mova.hcVo2MaxAsked"
 
     /**
      * #1525: have we already asked this install for the VO2 max write permission? Health Connect grants
-     * are per-permission, so a user who set NOOP up before VO2 max existed passes the writeback's own
+     * are per-permission, so a user who set MOVA up before VO2 max existed passes the writeback's own
      * gate and is never prompted for it. We ask ONCE on the next writeback and remember that we did --
      * a decline must not turn every subsequent sync into another dialog.
      */
@@ -835,9 +835,9 @@ object NoopPrefs {
     /** Last writeback OUTCOME (#660) — surfaced in Data Sources so a silently-failing share (revoked
      *  permission, provider error) is visible instead of a healthy-looking toggle. [KEY_HC_WB_STATUS]
      *  holds a PII-safe category ([HC_WB_OK] / [HC_WB_PERMISSION_DENIED] / [HC_WB_REMOTE_ERROR]); "" = never. */
-    const val KEY_HC_WB_STATUS = "noop.hcWritebackStatus"
-    const val KEY_HC_WB_AT = "noop.hcWritebackAtMs"
-    const val KEY_HC_WB_WRITTEN = "noop.hcWritebackWritten"
+    const val KEY_HC_WB_STATUS = "mova.hcWritebackStatus"
+    const val KEY_HC_WB_AT = "mova.hcWritebackAtMs"
+    const val KEY_HC_WB_WRITTEN = "mova.hcWritebackWritten"
     const val HC_WB_OK = "OK"
     const val HC_WB_PERMISSION_DENIED = "PERMISSION_DENIED"
     const val HC_WB_REMOTE_ERROR = "REMOTE_ERROR"
@@ -855,7 +855,7 @@ object NoopPrefs {
 
     /** #528, last HR sample epoch-second exported to Health Connect (0 = nothing exported yet). The
      *  HR share-back only emits samples newer than this, so each writeback is incremental. */
-    const val KEY_HC_HR_FRONTIER = "noop.hcHrFrontierTs"
+    const val KEY_HC_HR_FRONTIER = "mova.hcHrFrontierTs"
 
     fun hcHrFrontier(context: Context): Long =
         of(context).getLong(KEY_HC_HR_FRONTIER, 0L)
@@ -865,8 +865,8 @@ object NoopPrefs {
     }
 
     /** Smart alarm: arm the strap's firmware alarm to buzz at a wake time. Default off; default time 07:00. */
-    const val KEY_SMART_ALARM = "noop.smartAlarmEnabled"
-    const val KEY_SMART_ALARM_MINUTES = "noop.smartAlarmMinutes"
+    const val KEY_SMART_ALARM = "mova.smartAlarmEnabled"
+    const val KEY_SMART_ALARM_MINUTES = "mova.smartAlarmMinutes"
 
     fun smartAlarmEnabled(context: Context): Boolean =
         of(context).getBoolean(KEY_SMART_ALARM, false)
@@ -886,7 +886,7 @@ object NoopPrefs {
     /** Weekdays the smart alarm fires on (Calendar.DAY_OF_WEEK: 1=Sun … 7=Sat). Empty = every day,      *  the backward-compatible default for anyone upgrading from before per-day scheduling (#539). Stored
      *  as a string set; only valid day numbers (1…7) are kept so a corrupted entry can't schedule a
      *  bogus day. Mirrors macOS `BehaviorStore.smartAlarmWeekdays`. */
-    const val KEY_SMART_ALARM_WEEKDAYS = "noop.smartAlarmWeekdays"
+    const val KEY_SMART_ALARM_WEEKDAYS = "mova.smartAlarmWeekdays"
 
     fun smartAlarmWeekdays(context: Context): Set<Int> =
         of(context).getStringSet(KEY_SMART_ALARM_WEEKDAYS, emptySet())
@@ -901,7 +901,7 @@ object NoopPrefs {
      *  (1=Sun…7=Sat) → minute-of-day. A day with no entry uses the default [smartAlarmMinutes]. Stored as
      *  a "dow:minute" string set; only valid days (1…7) and minutes [0,1440) survive a load, so a corrupt
      *  entry can never schedule a bogus time. Empty = no overrides (the pre-#554 behaviour). */
-    const val KEY_SMART_ALARM_OVERRIDES = "noop.smartAlarmDayOverrides"
+    const val KEY_SMART_ALARM_OVERRIDES = "mova.smartAlarmDayOverrides"
 
     fun smartAlarmDayOverrides(context: Context): Map<Int, Int> =
         of(context).getStringSet(KEY_SMART_ALARM_OVERRIDES, emptySet())
@@ -926,9 +926,9 @@ object NoopPrefs {
     /** HR-zone haptic coaching: buzz the strap on entering the top zone (ease off) and, when the
      *  recovery buzz is on, on dropping back to Zone 1. Zone-based off the profile's HR-max; mirrors
      *  macOS. Coaching default off; recovery buzz default on (matches macOS's always-both behaviour).
-     *  Reimplemented from @cbarrado's PR #350. */
-    const val KEY_ZONE_COACHING = "noop.zoneCoaching"
-    const val KEY_ZONE_COACH_RECOVERY = "noop.zoneCoachRecovery"
+     *  Reimplemented from the PR #350. */
+    const val KEY_ZONE_COACHING = "mova.zoneCoaching"
+    const val KEY_ZONE_COACH_RECOVERY = "mova.zoneCoachRecovery"
 
     fun zoneCoaching(context: Context): Boolean =
         of(context).getBoolean(KEY_ZONE_COACHING, false)
@@ -947,7 +947,7 @@ object NoopPrefs {
 
     /** Illness early-warning (banner + notification). Default ON, the watch has always run on
      *  Android, so this is an opt-OUT; macOS is opt-in (behavior.illnessWatch, default off). */
-    const val KEY_ILLNESS_WATCH = "noop.illnessWatch"
+    const val KEY_ILLNESS_WATCH = "mova.illnessWatch"
 
     fun illnessWatch(context: Context): Boolean =
         of(context).getBoolean(KEY_ILLNESS_WATCH, true)
@@ -959,7 +959,7 @@ object NoopPrefs {
     /** Cycle awareness (v5): read a coarse menstrual-cycle PHASE from the nightly skin-temperature
      *  shift. OPT-IN, default OFF (manual-first ethos), the Health hub's Cycle card only renders once
      *  this is on. Awareness only; never contraception / fertility / diagnosis. */
-    const val KEY_CYCLE_TRACKING = "noop.cycleTracking"
+    const val KEY_CYCLE_TRACKING = "mova.cycleTracking"
 
     fun cycleTracking(context: Context): Boolean =
         of(context).getBoolean(KEY_CYCLE_TRACKING, false)
@@ -971,7 +971,7 @@ object NoopPrefs {
     /** #hide-cycle: the user's "not for me" opt-out. When true, the cycle-awareness offer is suppressed on
      *  Today + Health (reversible from Settings). USER-controlled, never age-based. Twin of the iOS
      *  `AppModel.cycleAwarenessHiddenKey`. */
-    const val KEY_CYCLE_AWARENESS_HIDDEN = "noop.cycleAwarenessHidden"
+    const val KEY_CYCLE_AWARENESS_HIDDEN = "mova.cycleAwarenessHidden"
 
     fun cycleAwarenessHidden(context: Context): Boolean =
         of(context).getBoolean(KEY_CYCLE_AWARENESS_HIDDEN, false)
@@ -984,7 +984,7 @@ object NoopPrefs {
      *  buttons. OPT-IN, default OFF (manual-first ethos), the Today "Hydration" card and the detail
      *  feature only appear once this is on. Nothing is synced; the day total lives in the local
      *  metric-series store. */
-    const val KEY_HYDRATION_TRACKING = "noop.hydrationTracking"
+    const val KEY_HYDRATION_TRACKING = "mova.hydrationTracking"
 
     fun hydrationTracking(context: Context): Boolean =
         of(context).getBoolean(KEY_HYDRATION_TRACKING, false)
@@ -997,8 +997,8 @@ object NoopPrefs {
      *  Today screen. Default ON, it's the v7 atmosphere. Some people find the moving scene distracting
      *  and want a plain dark canvas, so turning this off makes TodayScreen drop the SceneScreenBackground
      *  and fall back to the flat surface; the cards already sit on an opaque canvas, so they stay just as
-     *  readable. Mirrors macOS @AppStorage("noop.showDayCycleBackground"). */
-    const val KEY_SHOW_DAY_CYCLE_BACKGROUND = "noop.showDayCycleBackground"
+     *  readable. Mirrors macOS @AppStorage("mova.showDayCycleBackground"). */
+    const val KEY_SHOW_DAY_CYCLE_BACKGROUND = "mova.showDayCycleBackground"
 
     fun showDayCycleBackground(context: Context): Boolean =
         of(context).getBoolean(KEY_SHOW_DAY_CYCLE_BACKGROUND, true)
@@ -1010,7 +1010,7 @@ object NoopPrefs {
     /** Card-surface opacity as a PERCENT (0 = fully see-through, 100 = solid; default 100). Drives the
      *  "Card transparency" setting — every frosted card (Heart Rate, Key Metrics, Recovery Vitals, …)
      *  reads it via [CardAppearance]. Only the glass surface fades; the card content stays readable. */
-    const val KEY_CARD_OPACITY = "noop.cardOpacityPercent"
+    const val KEY_CARD_OPACITY = "mova.cardOpacityPercent"
 
     fun cardOpacityPercent(context: Context): Int =
         of(context).getInt(KEY_CARD_OPACITY, 100).coerceIn(0, 100)
@@ -1022,7 +1022,7 @@ object NoopPrefs {
     /** "Sky behind cards" (opt-in, default OFF): extend the day-cycle sky behind the WHOLE Today scroll
      *  (not just the top band) so the Card-transparency slider reveals it under every card. Pairs with
      *  [showDayCycleBackground] — no effect when the scene is off. Read once on Today entry. */
-    const val KEY_SKY_BEHIND_CARDS = "noop.skyBehindCards"
+    const val KEY_SKY_BEHIND_CARDS = "mova.skyBehindCards"
 
     // Default ON: the day-cycle sky extends behind the whole scroll out of the box. Still user-toggleable
     // in Settings ("Sky behind cards"); only never-toggled users pick up the new default. Twin of the iOS
@@ -1037,9 +1037,9 @@ object NoopPrefs {
     /** Custom background image (#custom-background): a user-picked photo drawn full-bleed behind every
      *  screen, REPLACING the day-cycle sky when enabled (precedence: image > sky > flat canvas). The
      *  image itself is a device-local file (see [BackgroundImageStore]) — like the avatar it is
-     *  deliberately kept OUT of the .noopbak whitelist. The three key strings are byte-identical to the
+     *  deliberately kept OUT of the .movabak whitelist. The three key strings are byte-identical to the
      *  iOS BackgroundImagePrefs. */
-    const val KEY_BACKGROUND_IMAGE_ENABLED = "noop.backgroundImageEnabled"
+    const val KEY_BACKGROUND_IMAGE_ENABLED = "mova.backgroundImageEnabled"
 
     fun backgroundImageEnabled(context: Context): Boolean =
         of(context).getBoolean(KEY_BACKGROUND_IMAGE_ENABLED, false)
@@ -1049,7 +1049,7 @@ object NoopPrefs {
     }
 
     /** The [BackgroundFillMode] rawValue (default "fill"). */
-    const val KEY_BACKGROUND_FILL_MODE = "noop.backgroundFillMode"
+    const val KEY_BACKGROUND_FILL_MODE = "mova.backgroundFillMode"
 
     fun backgroundFillMode(context: Context): BackgroundFillMode =
         BackgroundFillMode.fromStorage(of(context).getString(KEY_BACKGROUND_FILL_MODE, null))
@@ -1060,7 +1060,7 @@ object NoopPrefs {
 
     /** Whether a background image file has been stored (so the UI can offer Remove and the backdrop can
      *  skip a decode when absent). Default false. */
-    const val KEY_BACKGROUND_IMAGE_PRESENT = "noop.backgroundImagePresent"
+    const val KEY_BACKGROUND_IMAGE_PRESENT = "mova.backgroundImagePresent"
 
     fun backgroundImagePresent(context: Context): Boolean =
         of(context).getBoolean(KEY_BACKGROUND_IMAGE_PRESENT, false)
@@ -1070,8 +1070,8 @@ object NoopPrefs {
     }
 
     /** Recent background images (MRU, up to 3), serialized as `"<file>,<fillMode>;…"` — see
-     *  BackgroundImageStore. Default "". Device-local like the image files, NOT in the .noopbak whitelist. */
-    const val KEY_BACKGROUND_RECENTS = "noop.backgroundRecents"
+     *  BackgroundImageStore. Default "". Device-local like the image files, NOT in the .movabak whitelist. */
+    const val KEY_BACKGROUND_RECENTS = "mova.backgroundRecents"
 
     fun backgroundRecents(context: Context): String =
         of(context).getString(KEY_BACKGROUND_RECENTS, "") ?: ""
@@ -1080,9 +1080,9 @@ object NoopPrefs {
         of(context).edit().putString(KEY_BACKGROUND_RECENTS, value).apply()
     }
 
-    /** "Reduce motion in NOOP" (opt-in, default OFF). The literal key matches Apple so the setting has
+    /** "Reduce motion in MOVA" (opt-in, default OFF). The literal key matches Apple so the setting has
      *  one cross-platform identity. [rememberQuietMotion] observes it live for every looping surface. */
-    const val KEY_QUIET_MOTION = "noop.quietMotion"
+    const val KEY_QUIET_MOTION = "mova.quietMotion"
 
     fun quietMotion(context: Context): Boolean =
         of(context).getBoolean(KEY_QUIET_MOTION, false)
@@ -1094,7 +1094,7 @@ object NoopPrefs {
     /** Coach on-device signals (v5): when ON, the opt-in BYO-key Coach's grounding context may include a
      *  SUMMARY-ONLY line of on-device correlations + Lab Book markers (no raw egress). A SECOND opt-in on
      *  top of the existing "let the coach use my data" consent. Default OFF, keeps the anonymity posture. */
-    const val KEY_COACH_SIGNALS = "noop.coachSignals"
+    const val KEY_COACH_SIGNALS = "mova.coachSignals"
 
     fun coachSignals(context: Context): Boolean =
         of(context).getBoolean(KEY_COACH_SIGNALS, false)
@@ -1106,7 +1106,7 @@ object NoopPrefs {
     /** K11: Coach multimodal chart image (opt-in, default OFF). When ON and the provider is Gemini,
      *  a chart snapshot is sent as inline_data alongside the text. A THIRD opt-in on top of the
      *  existing data consent. Only Gemini supports multimodal input. */
-    const val KEY_COACH_MULTIMODAL = "noop.coachMultimodal"
+    const val KEY_COACH_MULTIMODAL = "mova.coachMultimodal"
 
     fun coachMultimodal(context: Context): Boolean =
         of(context).getBoolean(KEY_COACH_MULTIMODAL, false)
@@ -1118,7 +1118,7 @@ object NoopPrefs {
     /** The user's EDITED Coach system prompt. Empty/absent means "use the built-in default". A small,
      *  non-secret text key, read FRESH per request so an edit takes effect on the next message. Mirrors
      *  macOS/iOS UserDefaults "ai.systemPrompt". */
-    const val KEY_COACH_SYSTEM_PROMPT = "noop.coachSystemPrompt"
+    const val KEY_COACH_SYSTEM_PROMPT = "mova.coachSystemPrompt"
 
     /** The stored prompt override, or empty string when nothing custom is set. */
     fun coachSystemPrompt(context: Context): String =
@@ -1131,11 +1131,11 @@ object NoopPrefs {
         else of(context).edit().putString(KEY_COACH_SYSTEM_PROMPT, prompt).apply()
     }
 
-    /** "Auto-detect workouts" (MVP, opt-in, on-device, NON-DESTRUCTIVE). When ON, NOOP scans the last
+    /** "Auto-detect workouts" (MVP, opt-in, on-device, NON-DESTRUCTIVE). When ON, MOVA scans the last
      *  day or two of strap HR for a sustained-elevated bout and surfaces ONE dismissible Today card
      *  suggesting you save it, it NEVER creates a workout on its own (the user taps Save). Default OFF;
      *  when off no detection runs and no card shows. Mirrors macOS/iOS @AppStorage("autoDetectWorkouts"). */
-    const val KEY_AUTO_DETECT_WORKOUTS = "noop.autoDetectWorkouts"
+    const val KEY_AUTO_DETECT_WORKOUTS = "mova.autoDetectWorkouts"
 
     fun autoDetectWorkouts(context: Context): Boolean =
         of(context).getBoolean(KEY_AUTO_DETECT_WORKOUTS, false)
@@ -1153,7 +1153,7 @@ object NoopPrefs {
 
     /** Last local day (ISO yyyy-MM-dd) an illness notification was posted, the once-a-day gate,
      *  persisted so the app-open and background-service call sites can't double-post. */
-    const val KEY_ILLNESS_LAST_NOTIFIED_DAY = "noop.illnessLastNotifiedDay"
+    const val KEY_ILLNESS_LAST_NOTIFIED_DAY = "mova.illnessLastNotifiedDay"
 
     fun illnessLastNotifiedDay(context: Context): String? =
         of(context).getString(KEY_ILLNESS_LAST_NOTIFIED_DAY, null)
@@ -1162,9 +1162,9 @@ object NoopPrefs {
         of(context).edit().putString(KEY_ILLNESS_LAST_NOTIFIED_DAY, day).apply()
     }
 
-    /** Battery alerts, low (≤15%) + charge-complete (100%) strap notifications (#368, thanks @ujix).
+    /** Battery alerts, low (≤15%) + charge-complete (100%) strap notifications (#368).
      *  Default ON; gated here and behind the OS notification permission. */
-    const val KEY_BATTERY_ALERTS = "noop.batteryAlerts"
+    const val KEY_BATTERY_ALERTS = "mova.batteryAlerts"
 
     fun batteryAlerts(context: Context): Boolean =
         of(context).getBoolean(KEY_BATTERY_ALERTS, true)
@@ -1176,7 +1176,7 @@ object NoopPrefs {
     /** Predictive "recharge tonight" warning at ~24h of estimated runtime left. Sub-gate under
      *  KEY_BATTERY_ALERTS (both must be on). Default ON so pre-toggle behavior is unchanged.
      *  iOS/macOS twin key: behavior.batteryPredictiveAlerts. */
-    const val KEY_BATTERY_PREDICTIVE_ALERTS = "noop.batteryPredictiveAlerts"
+    const val KEY_BATTERY_PREDICTIVE_ALERTS = "mova.batteryPredictiveAlerts"
 
     fun predictiveBatteryAlerts(context: Context): Boolean =
         of(context).getBoolean(KEY_BATTERY_PREDICTIVE_ALERTS, true)
@@ -1188,8 +1188,8 @@ object NoopPrefs {
     /** Persisted once-per-crossing flags behind BatteryAlertPolicy, they survive process death so a
      *  battery hovering near a threshold fires exactly once per cycle (low re-arms above 25%, full
      *  re-arms below 100%). */
-    const val KEY_BATTERY_LOW_ALERTED = "noop.batteryLowAlerted"
-    const val KEY_BATTERY_FULL_ALERTED = "noop.batteryFullAlerted"
+    const val KEY_BATTERY_LOW_ALERTED = "mova.batteryLowAlerted"
+    const val KEY_BATTERY_FULL_ALERTED = "mova.batteryFullAlerted"
 
     fun batteryLowAlerted(context: Context): Boolean =
         of(context).getBoolean(KEY_BATTERY_LOW_ALERTED, false)
@@ -1208,7 +1208,7 @@ object NoopPrefs {
     /** Persisted once-per-discharge gate behind BatteryEstimator.runtimeAlert (the predictive
      *  "~X left" alert; fires ≤24 h, re-arms ≥36 h). Same survive-process-death contract as the
      *  SoC flags above. */
-    const val KEY_BATTERY_RUNTIME_ALERTED = "noop.batteryRuntimeAlerted"
+    const val KEY_BATTERY_RUNTIME_ALERTED = "mova.batteryRuntimeAlerted"
 
     fun batteryRuntimeAlerted(context: Context): Boolean =
         of(context).getBoolean(KEY_BATTERY_RUNTIME_ALERTED, false)
@@ -1224,8 +1224,8 @@ object NoopPrefs {
      *  - BEDTIME (BatteryEstimator.bedtimeAlert): once per NIGHT — it re-arms whenever the pre-bed
      *    window is not open, so it speaks again tomorrow without needing a charge.
      *  iOS/macOS twin keys: behavior.batteryCriticalAlerted / behavior.batteryBedtimeAlerted. */
-    const val KEY_BATTERY_CRITICAL_ALERTED = "noop.batteryCriticalAlerted"
-    const val KEY_BATTERY_BEDTIME_ALERTED = "noop.batteryBedtimeAlerted"
+    const val KEY_BATTERY_CRITICAL_ALERTED = "mova.batteryCriticalAlerted"
+    const val KEY_BATTERY_BEDTIME_ALERTED = "mova.batteryBedtimeAlerted"
 
     fun batteryCriticalAlerted(context: Context): Boolean =
         of(context).getBoolean(KEY_BATTERY_CRITICAL_ALERTED, false)
@@ -1251,13 +1251,13 @@ object NoopPrefs {
      *  The dedupe state ([KEY_REPORT_MORNING_DAY] / [KEY_REPORT_LAST_WORKOUT_TS]) survives process death
      *  so the app-open and background call sites can't double-post. Mirrors the BatteryAlert/Illness gate
      *  idiom (a persisted "last fired" marker behind a pure policy object). */
-    const val KEY_REPORT_MORNING = "noop.report.morningRecap"
-    const val KEY_REPORT_WORKOUT = "noop.report.postWorkout"
-    const val KEY_REPORT_MORNING_DAY = "noop.report.lastMorningDay"
+    const val KEY_REPORT_MORNING = "mova.report.morningRecap"
+    const val KEY_REPORT_WORKOUT = "mova.report.postWorkout"
+    const val KEY_REPORT_MORNING_DAY = "mova.report.lastMorningDay"
     // #593 target-strain nudge: opt-in enable flag + the once-per-day dedupe (last local day it fired).
-    const val KEY_REPORT_STRAIN_TARGET = "noop.report.strainTarget"
-    const val KEY_REPORT_STRAIN_TARGET_DAY = "noop.report.lastStrainTargetDay"
-    const val KEY_REPORT_LAST_WORKOUT_TS = "noop.report.lastWorkoutTs"
+    const val KEY_REPORT_STRAIN_TARGET = "mova.report.strainTarget"
+    const val KEY_REPORT_STRAIN_TARGET_DAY = "mova.report.lastStrainTargetDay"
+    const val KEY_REPORT_LAST_WORKOUT_TS = "mova.report.lastWorkoutTs"
 
     fun morningReportEnabled(context: Context): Boolean =
         of(context).getBoolean(KEY_REPORT_MORNING, false)
@@ -1311,8 +1311,8 @@ object NoopPrefs {
      *  bedtime) and flags an intake logged after that cutoff. [KEY_CAFFEINE_BEDTIME_MIN] is the user's
      *  bedtime as minutes-since-midnight (default 23:00) the cutoff is computed back from. On-device, no
      *  notification, a quiet inline hint, matching the manual-first caffeine card. */
-    const val KEY_CAFFEINE_CUTOFF = "noop.caffeine.cutoffNudge"
-    const val KEY_CAFFEINE_BEDTIME_MIN = "noop.caffeine.bedtimeMinutes"
+    const val KEY_CAFFEINE_CUTOFF = "mova.caffeine.cutoffNudge"
+    const val KEY_CAFFEINE_BEDTIME_MIN = "mova.caffeine.bedtimeMinutes"
 
     fun caffeineCutoffEnabled(context: Context): Boolean =
         of(context).getBoolean(KEY_CAFFEINE_CUTOFF, false)
@@ -1331,7 +1331,7 @@ object NoopPrefs {
 
     /** Whether the one-shot #313 full-history Effort rescore has run. Set true once it completes so the
      *  on-upgrade pass that regenerates deep-history strain on the 0–100 axis never re-runs. */
-    const val KEY_EFFORT_RESCORE_DONE = "noop.effortRescore.v313.done"
+    const val KEY_EFFORT_RESCORE_DONE = "mova.effortRescore.v313.done"
 
     fun effortRescoreDone(context: Context): Boolean =
         of(context).getBoolean(KEY_EFFORT_RESCORE_DONE, false)
@@ -1343,7 +1343,7 @@ object NoopPrefs {
     /** Whether the one-shot #547 implausible-timestamp heal has run. Set true once it completes so the
      *  on-upgrade purge of bad-strap-clock rows (far-past / future-dated) never re-runs. Re-running is
      *  harmless (the deletes are idempotent), but the flag avoids the work on every launch. */
-    const val KEY_TS_HEAL_DONE = "noop.tsHeal.v547.done"
+    const val KEY_TS_HEAL_DONE = "mova.tsHeal.v547.done"
 
     fun tsHealDone(context: Context): Boolean =
         of(context).getBoolean(KEY_TS_HEAL_DONE, false)
@@ -1355,7 +1355,7 @@ object NoopPrefs {
     /** #547 RE-POLLUTION re-arm: set true by the BLE layer when a sync's ingest gate dropped implausible
      *  (bad-clock) records, so the next analyze tick re-runs the purge even after [KEY_TS_HEAL_DONE] is set,      *  a wandering-clock strap re-sends bad-dated records across syncs, and may have banked similar garbage
      *  on an OLDER build whose gate was weaker. Cleared once the re-heal runs. */
-    const val KEY_TS_HEAL_PENDING = "noop.tsHeal.v547.pending"
+    const val KEY_TS_HEAL_PENDING = "mova.tsHeal.v547.pending"
 
     fun tsHealPending(context: Context): Boolean =
         of(context).getBoolean(KEY_TS_HEAL_PENDING, false)
@@ -1364,10 +1364,10 @@ object NoopPrefs {
         of(context).edit().putBoolean(KEY_TS_HEAL_PENDING, pending).apply()
     }
 
-    /** The last strap we bonded to (address + model), persisted so NOOP can reconnect to it directly on
+    /** The last strap we bonded to (address + model), persisted so MOVA can reconnect to it directly on
      *  the next launch, e.g. after an APK update restarts the process (#67). On-device only; never sent. */
-    const val KEY_LAST_DEVICE_ADDR = "noop.lastDeviceAddress"
-    const val KEY_LAST_DEVICE_MODEL = "noop.lastDeviceModel"
+    const val KEY_LAST_DEVICE_ADDR = "mova.lastDeviceAddress"
+    const val KEY_LAST_DEVICE_MODEL = "mova.lastDeviceModel"
 
     fun setLastDevice(context: Context, address: String, model: WhoopModel) {
         of(context).edit()
@@ -1390,29 +1390,29 @@ object NoopPrefs {
     }
 
     /** Wall-clock (unix seconds) of the last history offload that ran to HISTORY_COMPLETE. Persisted
-     *  (reimpl of @tavelli's PR #556) so the Live screen's "Last synced N ago" SURVIVES a BLE-client
+     *  (reimpl of the PR #556) so the Live screen's "Last synced N ago" SURVIVES a BLE-client
      *  recreation / process restart and stops reverting to "Never". 0 = never synced on this install. */
-    const val KEY_LAST_SYNC_AT = "noop.lastSyncAtSec"
+    const val KEY_LAST_SYNC_AT = "mova.lastSyncAtSec"
 
-    /** LEGACY global reader. Kept only as [com.noop.ble.resolveLastSync]'s single-strap fallback, so an
+    /** LEGACY global reader. Kept only as [com.mova.ble.resolveLastSync]'s single-strap fallback, so an
      *  install that has one strap keeps its timestamp across the upgrade. No longer written. */
     fun lastSyncAt(context: Context): Long = of(context).getLong(KEY_LAST_SYNC_AT, 0L)
 
     /** This strap's own last completed offload, keyed by BLE address — see
-     *  [com.noop.ble.lastSyncPrefKey]. 0 when this strap has never synced. */
+     *  [com.mova.ble.lastSyncPrefKey]. 0 when this strap has never synced. */
     fun lastSyncAtFor(context: Context, peripheralId: String?): Long =
-        com.noop.ble.lastSyncPrefKey(peripheralId)?.let { of(context).getLong(it, 0L) } ?: 0L
+        com.mova.ble.lastSyncPrefKey(peripheralId)?.let { of(context).getLong(it, 0L) } ?: 0L
 
     /** Stamp a completed offload against the strap it came from. A blank address writes nothing rather
      *  than writing to a key that belongs to no device. */
     fun setLastSyncAtFor(context: Context, peripheralId: String?, epochSec: Long) {
-        val key = com.noop.ble.lastSyncPrefKey(peripheralId) ?: return
+        val key = com.mova.ble.lastSyncPrefKey(peripheralId) ?: return
         of(context).edit().putLong(key, epochSec).apply()
     }
 
     /** Last-known strap firmware string, persisted on connect so the debug export can name it OFFLINE
      *  (LiveState.strapFirmware is cleared on disconnect and gone in the scheduled/background export). */
-    const val KEY_LAST_FIRMWARE = "noop.lastFirmware"
+    const val KEY_LAST_FIRMWARE = "mova.lastFirmware"
 
     fun lastFirmware(context: Context): String? = of(context).getString(KEY_LAST_FIRMWARE, null)
 
@@ -1422,26 +1422,26 @@ object NoopPrefs {
         }.apply()
     }
 
-    /** This device's own persisted firmware, keyed by BLE address - see [com.noop.ble.firmwarePrefKey].
+    /** This device's own persisted firmware, keyed by BLE address - see [com.mova.ble.firmwarePrefKey].
      *  Null when nothing was ever recorded for that device. */
     fun firmwareFor(context: Context, peripheralId: String?): String? =
-        com.noop.ble.firmwarePrefKey(peripheralId)?.let { of(context).getString(it, null) }
+        com.mova.ble.firmwarePrefKey(peripheralId)?.let { of(context).getString(it, null) }
 
     /** True when the 5/MG CLIENT_HELLO has been latched off for this device after the give-up (#1635).
      *  Absent key == not suppressed, so an unknown device always gets its first attempt. */
     fun helloSuppressed(context: Context, peripheralId: String?): Boolean =
-        com.noop.ble.helloSuppressionPrefKey(peripheralId)?.let { of(context).getBoolean(it, false) } ?: false
+        com.mova.ble.helloSuppressionPrefKey(peripheralId)?.let { of(context).getBoolean(it, false) } ?: false
 
     /** Latch or clear the hello suppression for one device. A blank address writes nothing. */
     fun setHelloSuppressed(context: Context, peripheralId: String?, suppressed: Boolean) {
-        val key = com.noop.ble.helloSuppressionPrefKey(peripheralId) ?: return
+        val key = com.mova.ble.helloSuppressionPrefKey(peripheralId) ?: return
         of(context).edit().apply { if (suppressed) putBoolean(key, true) else remove(key) }.apply()
     }
 
     /** Record a firmware string against the device it came from. A blank address writes nothing rather
      *  than writing to a key that belongs to no device. */
     fun setFirmwareFor(context: Context, peripheralId: String?, fw: String?) {
-        val key = com.noop.ble.firmwarePrefKey(peripheralId) ?: return
+        val key = com.mova.ble.firmwarePrefKey(peripheralId) ?: return
         of(context).edit().apply {
             if (fw.isNullOrBlank()) remove(key) else putString(key, fw)
         }.apply()
@@ -1454,9 +1454,9 @@ object NoopPrefs {
  * state on each transition.
  */
 @Composable
-fun NoopRoot() {
+fun MovaRoot() {
     val context = LocalContext.current
-    val prefs = remember { NoopPrefs.of(context) }
+    val prefs = remember { MovaPrefs.of(context) }
     val appViewModel: AppViewModel = viewModel()
 
     // #267: app-wide "came to foreground" hook, mirrors the iOS/macOS scenePhase == .active trigger.
@@ -1474,10 +1474,10 @@ fun NoopRoot() {
     }
 
     var onboarded by remember {
-        mutableStateOf(prefs.getBoolean(NoopPrefs.KEY_ONBOARDED, false))
+        mutableStateOf(prefs.getBoolean(MovaPrefs.KEY_ONBOARDED, false))
     }
     var lastSeenChangelog by remember {
-        mutableStateOf(prefs.getString(NoopPrefs.KEY_LAST_SEEN_CHANGELOG, "") ?: "")
+        mutableStateOf(prefs.getString(MovaPrefs.KEY_LAST_SEEN_CHANGELOG, "") ?: "")
     }
 
     // Seed the current What's New into the Updates inbox ONCE per version (idempotent, tracks the last
@@ -1485,7 +1485,7 @@ fun NoopRoot() {
     // bell in the Today header surfaces it; the inbox row deep-links to the full changelog read.
     LaunchedEffect(onboarded) {
         if (onboarded) UpdateStore.from(context).seedWhatsNewIfNeeded()
-        // #1659: a sideloaded build has no store to update it, so the most NOOP can do is NOTICE a
+        // #1659: a sideloaded build has no store to update it, so the most MOVA can do is NOTICE a
         // release and say so in the same inbox. On by default and switchable off in Settings — see
         // UpdateAvailability.DEFAULT_ENABLED.
         //
@@ -1500,22 +1500,22 @@ fun NoopRoot() {
         // gives no such promise, which is why the Swift side needs the flag. Moving this call anywhere
         // that re-runs (a plain composable body, a keyless effect) would need the guard back.
         val termsCurrent =
-            prefs.getString(NoopPrefs.KEY_ACCEPTED_TERMS_VERSION, "") == Terms.CURRENT_VERSION
+            prefs.getString(MovaPrefs.KEY_ACCEPTED_TERMS_VERSION, "") == Terms.CURRENT_VERSION
         if (onboarded && termsCurrent) {
-            com.noop.update.UpdateWatch.runIfDue(context, BuildConfig.VERSION_NAME)
+            com.mova.update.UpdateWatch.runIfDue(context, BuildConfig.VERSION_NAME)
         }
     }
 
     // Terms acknowledgment gate, over EVERYTHING (before onboarding/pairing/Bluetooth) until the
     // current terms version is accepted; re-appears if the terms materially change. (clickwrap)
     var acceptedTerms by remember {
-        mutableStateOf(prefs.getString(NoopPrefs.KEY_ACCEPTED_TERMS_VERSION, "") ?: "")
+        mutableStateOf(prefs.getString(MovaPrefs.KEY_ACCEPTED_TERMS_VERSION, "") ?: "")
     }
     if (acceptedTerms != Terms.CURRENT_VERSION) {
         TermsGateScreen(onAccept = {
             prefs.edit()
-                .putString(NoopPrefs.KEY_ACCEPTED_TERMS_VERSION, Terms.CURRENT_VERSION)
-                .putString(NoopPrefs.KEY_ACCEPTED_TERMS_AT, java.time.Instant.now().toString())
+                .putString(MovaPrefs.KEY_ACCEPTED_TERMS_VERSION, Terms.CURRENT_VERSION)
+                .putString(MovaPrefs.KEY_ACCEPTED_TERMS_AT, java.time.Instant.now().toString())
                 .apply()
             acceptedTerms = Terms.CURRENT_VERSION
         })
@@ -1529,8 +1529,8 @@ fun NoopRoot() {
                 // A brand-new user just saw the expectations in onboarding, don't also pop the
                 // changelog at them; mark them current (mirrors macOS ContentView onFinished).
                 prefs.edit()
-                    .putBoolean(NoopPrefs.KEY_ONBOARDED, true)
-                    .putString(NoopPrefs.KEY_LAST_SEEN_CHANGELOG, AppChangelog.CURRENT_VERSION)
+                    .putBoolean(MovaPrefs.KEY_ONBOARDED, true)
+                    .putString(MovaPrefs.KEY_LAST_SEEN_CHANGELOG, AppChangelog.CURRENT_VERSION)
                     .apply()
                 lastSeenChangelog = AppChangelog.CURRENT_VERSION
                 onboarded = true
@@ -1547,7 +1547,7 @@ fun NoopRoot() {
         Dialog(
             onDismissRequest = {
                 prefs.edit()
-                    .putString(NoopPrefs.KEY_LAST_SEEN_CHANGELOG, AppChangelog.CURRENT_VERSION)
+                    .putString(MovaPrefs.KEY_LAST_SEEN_CHANGELOG, AppChangelog.CURRENT_VERSION)
                     .apply()
                 lastSeenChangelog = AppChangelog.CURRENT_VERSION
             },
@@ -1557,7 +1557,7 @@ fun NoopRoot() {
                 WhatsNewSheet(
                     onClose = {
                         prefs.edit()
-                            .putString(NoopPrefs.KEY_LAST_SEEN_CHANGELOG, AppChangelog.CURRENT_VERSION)
+                            .putString(MovaPrefs.KEY_LAST_SEEN_CHANGELOG, AppChangelog.CURRENT_VERSION)
                             .apply()
                         lastSeenChangelog = AppChangelog.CURRENT_VERSION
                     },

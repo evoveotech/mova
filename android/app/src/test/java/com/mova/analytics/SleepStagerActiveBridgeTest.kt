@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.HrSample
+import com.mova.data.HrSample
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -160,15 +160,15 @@ class SleepStagerActiveBridgeTest {
     /** Still gravity at 1/min — constant orientation, so every delta is 0. */
     private fun still(from: Long, toExclusive: Long) =
         (from until toExclusive step 60).map {
-            com.noop.data.GravitySample(deviceId = dev, ts = it, x = 0.0, y = 0.0, z = 1.0)
+            com.mova.data.GravitySample(deviceId = dev, ts = it, x = 0.0, y = 0.0, z = 1.0)
         }
 
     /** Moving gravity at 1/min — orientation swings every sample, so deltas are large. */
     private fun moving(from: Long, toExclusive: Long) =
         (from until toExclusive step 60).mapIndexed { i, _ -> i }.map { i ->
             val t = from + i * 60L
-            if (i % 2 == 0) com.noop.data.GravitySample(deviceId = dev, ts = t, x = 1.0, y = 0.0, z = 0.0)
-            else com.noop.data.GravitySample(deviceId = dev, ts = t, x = 0.0, y = 1.0, z = 0.0)
+            if (i % 2 == 0) com.mova.data.GravitySample(deviceId = dev, ts = t, x = 1.0, y = 0.0, z = 0.0)
+            else com.mova.data.GravitySample(deviceId = dev, ts = t, x = 0.0, y = 1.0, z = 0.0)
         }
 
     private fun hr1Hz(from: Long, toExclusive: Long, bpm: Int) =
@@ -179,7 +179,7 @@ class SleepStagerActiveBridgeTest {
      * 15-minute up-and-about in the middle. Before #1657 the active run made the two sleep halves
      * unreachable to the bridge and each half faced the 60-minute floor alone.
      */
-    private fun interruptedNight(tripBpm: Int): Pair<List<HrSample>, List<com.noop.data.GravitySample>> {
+    private fun interruptedNight(tripBpm: Int): Pair<List<HrSample>, List<com.mova.data.GravitySample>> {
         val grav = still(at(0), at(0, 30)) +           // 00:00-00:30 asleep
             still(at(1), at(2)) +                       // 00:30-01:00 DROPOUT, then 01:00-02:00 asleep
             moving(at(2), at(2, 15)) +                  // 02:00-02:15 up

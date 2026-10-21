@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import com.noop.data.WhoopRepository
+import com.mova.data.WhoopRepository
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
@@ -40,7 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.noop.analytics.StepsEstimateEngine
+import com.mova.analytics.StepsEstimateEngine
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -50,7 +50,7 @@ import kotlin.math.roundToInt
 
 // MARK: - StepsCalibrationScreen (ported from Strand/Screens/SettingsView.swift StepsCalibrationSheet)
 //
-// WHOOP 4.0 steps-ESTIMATE calibration. A 4.0 sends no step count over BLE, so NOOP estimates steps
+// WHOOP 4.0 steps-ESTIMATE calibration. A 4.0 sends no step count over BLE, so MOVA estimates steps
 // from the strap's daily MOTION VOLUME, calibrated per-user against the phone's real step count. This
 // screen is read-only over the engine's fit (it never recomputes the headline): an honest explainer,
 // the current calibration, a recent estimated-vs-phone accuracy table, and a manual coefficient
@@ -197,8 +197,8 @@ private fun Header(onClose: () -> Unit) {
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Overline("Steps estimate", color = Palette.textTertiary)
-            Text(uiString(R.string.l10n_steps_calibration_screen_calibrate_your_steps_38b4e814), style = NoopType.display(26f), color = Palette.textPrimary)
-            Text(uiString(R.string.l10n_steps_calibration_screen_whoop_4_0_motion_steps_a63239dc), style = NoopType.caption, color = Palette.textSecondary)
+            Text(uiString(R.string.l10n_steps_calibration_screen_calibrate_your_steps_38b4e814), style = MovaType.display(26f), color = Palette.textPrimary)
+            Text(uiString(R.string.l10n_steps_calibration_screen_whoop_4_0_motion_steps_a63239dc), style = MovaType.caption, color = Palette.textSecondary)
         }
         IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
             Icon(Icons.Filled.Close, contentDescription = uiString(R.string.l10n_steps_calibration_screen_close_bbfa773e), tint = Palette.textTertiary, modifier = Modifier.size(22.dp))
@@ -233,22 +233,22 @@ private fun Hairline() {
 /** The honest "it's an estimate, not a step counter" framing — reused verbatim from the engine doc. */
 @Composable
 private fun ExplainerCard() {
-    NoopCard(padding = 20.dp) {
+    MovaCard(padding = 20.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.AutoMirrored.Filled.DirectionsWalk, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(20.dp))
-                Text(uiString(R.string.l10n_steps_calibration_screen_how_this_works_b895a8c3), style = NoopType.headline, color = Palette.textPrimary)
+                Text(uiString(R.string.l10n_steps_calibration_screen_how_this_works_b895a8c3), style = MovaType.headline, color = Palette.textPrimary)
             }
             Text(
-                uiString(R.string.l10n_steps_calibration_screen_noop_estimates_your_steps_from_your_d569bc31),
-                style = NoopType.subhead,
+                uiString(R.string.l10n_steps_calibration_screen_mova_estimates_your_steps_from_your_d569bc31),
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
             Text(
                 uiString(R.string.l10n_steps_calibration_screen_on_the_days_your_phone_also_2f65a14c) +
                     " steps, then applies that to the strap-only days. The more matching days it has, the " +
                     "more it trusts the estimate.",
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
         }
@@ -260,24 +260,24 @@ private fun ExplainerCard() {
  *  so without a backfill there's nothing to estimate from — calibration can't help until it syncs. */
 @Composable
 private fun NoMotionNote() {
-    NoopCard(padding = 20.dp, tint = Palette.metricAmber) {
+    MovaCard(padding = 20.dp, tint = Palette.metricAmber) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Filled.SyncProblem, contentDescription = null, tint = Palette.metricAmber, modifier = Modifier.size(20.dp))
-                Text(uiString(R.string.l10n_steps_calibration_screen_no_motion_synced_yet_65106670), style = NoopType.headline, color = Palette.textPrimary)
+                Text(uiString(R.string.l10n_steps_calibration_screen_no_motion_synced_yet_65106670), style = MovaType.headline, color = Palette.textPrimary)
             }
             Text(
                 uiString(R.string.l10n_steps_calibration_screen_we_re_not_seeing_any_motion_6ac8e092) +
-                    " banked motion history, so your strap needs to sync that history before NOOP has " +
+                    " banked motion history, so your strap needs to sync that history before MOVA has " +
                     "anything to count.",
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
             Text(
-                uiString(R.string.l10n_steps_calibration_screen_open_noop_near_your_strap_and_e08ddd6d) +
+                uiString(R.string.l10n_steps_calibration_screen_open_mova_near_your_strap_and_e08ddd6d) +
                     " first run). Once a day or two of motion lands, your step estimate and the calibration " +
                     "below will start to fill in.",
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
         }
@@ -288,7 +288,7 @@ private fun NoMotionNote() {
  *  an honest "what we still need" prompt when nothing's fit and no manual value is set. */
 @Composable
 private fun CurrentFitCard(profile: ProfileStore, matchedDays: Int) {
-    NoopCard(padding = 20.dp, tint = Palette.accent) {
+    MovaCard(padding = 20.dp, tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Overline("Current calibration")
             if (profile.stepsCalibrationCoefficient > 0 || profile.stepsManualCoefficient > 0) {
@@ -298,8 +298,8 @@ private fun CurrentFitCard(profile: ProfileStore, matchedDays: Int) {
                     profile.stepsCalibrationCoefficient
                 }
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(String.format(Locale.US, "%.1f", coeff), style = NoopType.number(30f), color = Palette.accent)
-                    Text(uiString(R.string.l10n_steps_calibration_screen_steps_per_motion_unit_a2c2ac56), style = NoopType.footnote, color = Palette.textTertiary, modifier = Modifier.padding(bottom = 4.dp))
+                    Text(String.format(Locale.US, "%.1f", coeff), style = MovaType.number(30f), color = Palette.accent)
+                    Text(uiString(R.string.l10n_steps_calibration_screen_steps_per_motion_unit_a2c2ac56), style = MovaType.footnote, color = Palette.textTertiary, modifier = Modifier.padding(bottom = 4.dp))
                 }
                 if (profile.stepsManualCoefficient > 0) {
                     StatLine("Source", "Manual (you set this by hand)")
@@ -313,7 +313,7 @@ private fun CurrentFitCard(profile: ProfileStore, matchedDays: Int) {
                     )
                 }
             } else {
-                Text(uiString(R.string.l10n_steps_calibration_screen_not_calibrated_yet_30abe0d0), style = NoopType.bodyNumber, color = Palette.textPrimary)
+                Text(uiString(R.string.l10n_steps_calibration_screen_not_calibrated_yet_30abe0d0), style = MovaType.bodyNumber, color = Palette.textPrimary)
                 // #589: a concrete countdown instead of a vague "a few days". Headline comes straight from
                 // the engine's NeedsMoreDays state so the wording matches the Today steps tile + the Swift card.
                 Text(
@@ -322,12 +322,12 @@ private fun CurrentFitCard(profile: ProfileStore, matchedDays: Int) {
                             .NeedsMoreDays(have = matchedDays, need = StepsEstimateEngine.MIN_CALIBRATION_DAYS)
                             .headline,
                     ),
-                    style = NoopType.bodyNumber,
+                    style = MovaType.bodyNumber,
                     color = Palette.accent,
                 )
                 Text(
                     uiString(R.string.l10n_steps_calibration_screen_these_are_the_days_where_your_ae5c9c2c),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -350,23 +350,23 @@ private fun stepsCalibrationHeadline(headline: StepsEstimateEngine.CalibrationSt
  *  can SEE how close the estimate runs. Empty until enough both-have days exist. */
 @Composable
 private fun ComparisonCard(rows: List<StepsComparisonRow>) {
-    NoopCard(padding = 20.dp) {
+    MovaCard(padding = 20.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Overline("Estimated vs your phone")
             if (rows.isEmpty()) {
                 Text(
-                    uiString(R.string.l10n_steps_calibration_screen_no_days_yet_where_both_noop_71d6005b) +
+                    uiString(R.string.l10n_steps_calibration_screen_no_days_yet_where_both_mova_71d6005b) +
                         " few days alongside the strap, they'll appear here so you can see how close the " +
                         "estimate is.",
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             } else {
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    Text(uiString(R.string.l10n_steps_calibration_screen_day_987b9ced), style = NoopType.caption, color = Palette.textTertiary, modifier = Modifier.weight(1f))
-                    Text(uiString(R.string.l10n_steps_calibration_screen_est_18b405fb), style = NoopType.caption, color = Palette.textTertiary, textAlign = TextAlign.End, modifier = Modifier.width(64.dp))
-                    Text(uiString(R.string.l10n_steps_calibration_screen_phone_77064d52), style = NoopType.caption, color = Palette.textTertiary, textAlign = TextAlign.End, modifier = Modifier.width(64.dp))
-                    Text("Δ", style = NoopType.caption, color = Palette.textTertiary, textAlign = TextAlign.End, modifier = Modifier.width(52.dp))
+                    Text(uiString(R.string.l10n_steps_calibration_screen_day_987b9ced), style = MovaType.caption, color = Palette.textTertiary, modifier = Modifier.weight(1f))
+                    Text(uiString(R.string.l10n_steps_calibration_screen_est_18b405fb), style = MovaType.caption, color = Palette.textTertiary, textAlign = TextAlign.End, modifier = Modifier.width(64.dp))
+                    Text(uiString(R.string.l10n_steps_calibration_screen_phone_77064d52), style = MovaType.caption, color = Palette.textTertiary, textAlign = TextAlign.End, modifier = Modifier.width(64.dp))
+                    Text("Δ", style = MovaType.caption, color = Palette.textTertiary, textAlign = TextAlign.End, modifier = Modifier.width(52.dp))
                 }
                 for (row in rows) {
                     Row(
@@ -377,12 +377,12 @@ private fun ComparisonCard(rows: List<StepsComparisonRow>) {
                         },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(shortDay(row.day), style = NoopType.footnote, color = Palette.textSecondary, modifier = Modifier.weight(1f))
-                        Text(grouped(row.estimated), style = NoopType.captionNumber, color = Palette.textPrimary, textAlign = TextAlign.End, modifier = Modifier.width(64.dp))
-                        Text(grouped(row.actual), style = NoopType.captionNumber, color = Palette.textPrimary, textAlign = TextAlign.End, modifier = Modifier.width(64.dp))
+                        Text(shortDay(row.day), style = MovaType.footnote, color = Palette.textSecondary, modifier = Modifier.weight(1f))
+                        Text(grouped(row.estimated), style = MovaType.captionNumber, color = Palette.textPrimary, textAlign = TextAlign.End, modifier = Modifier.width(64.dp))
+                        Text(grouped(row.actual), style = MovaType.captionNumber, color = Palette.textPrimary, textAlign = TextAlign.End, modifier = Modifier.width(64.dp))
                         Text(
                             String.format(Locale.US, "%+.0f%%", row.errorPct),
-                            style = NoopType.captionNumber,
+                            style = MovaType.captionNumber,
                             color = if (abs(row.errorPct) <= 15) Palette.metricCyan else Palette.statusWarning,
                             textAlign = TextAlign.End,
                             modifier = Modifier.width(52.dp),
@@ -391,7 +391,7 @@ private fun ComparisonCard(rows: List<StepsComparisonRow>) {
                 }
                 Text(
                     uiString(R.string.l10n_steps_calibration_screen_these_days_are_excluded_from_the_6bedabbf),
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textTertiary,
                 )
             }
@@ -426,25 +426,25 @@ private fun ManualAdjustCard(
         onProfileChanged()
     }
 
-    NoopCard(padding = 20.dp) {
+    MovaCard(padding = 20.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Overline("Adjust manually")
             Text(
                 uiString(R.string.l10n_steps_calibration_screen_override_the_automatic_fit_with_your_36a7b6fa) +
                     " has no step history to learn from, or the estimate runs consistently high or low. " +
                     "Step all the way down to return to auto.",
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     if (manual > 0) String.format(Locale.US, "%.1f", manual) else "Auto",
-                    style = NoopType.number(24f),
+                    style = MovaType.number(24f),
                     color = if (manual > 0) Palette.accent else Palette.textSecondary,
                 )
                 Text(
                     if (manual > 0) "steps / motion unit" else "fit from your phone",
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                     modifier = Modifier.padding(bottom = 4.dp),
                 )
@@ -472,7 +472,7 @@ private fun ManualAdjustCard(
             if (manual > 0) {
                 Text(
                     uiString(R.string.l10n_steps_calibration_screen_takes_effect_on_the_next_analytics_13205327),
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textTertiary,
                 )
             }
@@ -484,9 +484,9 @@ private fun ManualAdjustCard(
 @Composable
 private fun StatLine(label: String, value: String) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        Text(label, style = NoopType.footnote, color = Palette.textTertiary, modifier = Modifier.weight(1f))
+        Text(label, style = MovaType.footnote, color = Palette.textTertiary, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(12.dp))
-        Text(value, style = NoopType.footnote, color = Palette.textSecondary, textAlign = TextAlign.End)
+        Text(value, style = MovaType.footnote, color = Palette.textSecondary, textAlign = TextAlign.End)
     }
 }
 

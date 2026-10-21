@@ -89,7 +89,7 @@ public enum WakeMotionRefinement {
     /// stream, never on strap family/model — see the header.
     public static let minDenseMinuteCoverageFraction: Double = 0.80
 
-    /// WHOOP StepSample `activityClass` codes (community finding #316) that count as locomotion.
+    /// WHOOP StepSample `activityClass` codes (finding #316) that count as locomotion.
     /// 0 = still (a turn-over, NOT ambulation) is deliberately excluded; nil (unknown/invalid byte) is
     /// also excluded — unattributed ticks feed the posture-variance half of the gate instead.
     private static let locomotionActivityClasses: Set<Int> = [1 /* walk */, 2 /* run */]

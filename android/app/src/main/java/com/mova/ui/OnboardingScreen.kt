@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.pm.PackageManager
@@ -74,11 +74,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import com.noop.ble.WhoopModel
-import com.noop.data.ImportSummary
-import com.noop.ingest.AppleHealthImporter
-import com.noop.ingest.HealthConnectImporter
-import com.noop.ingest.WhoopCsvImporter
+import com.mova.ble.WhoopModel
+import com.mova.data.ImportSummary
+import com.mova.ingest.AppleHealthImporter
+import com.mova.ingest.HealthConnectImporter
+import com.mova.ingest.WhoopCsvImporter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -154,7 +154,7 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
     ) {
         // Design Reset: the flow sits on a flat opaque surfaceBase substrate — no scenic starfield
         // hero behind the steps (mirrors the iOS onboarding's clean surfaceBase background). Each
-        // step's read-outs live on flat opaque NoopCards over this canvas, not floating on a scene.
+        // step's read-outs live on flat opaque MovaCards over this canvas, not floating on a scene.
         Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
@@ -248,9 +248,9 @@ private fun OnboardingTopBar(page: Int, total: Int, progress: Float) {
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Overline("NOOP", color = Palette.accent)
+            Overline("MOVA", color = Palette.accent)
             Spacer(Modifier.weight(1f))
-            Text(uiString(R.string.l10n_onboarding_screen_page_total_50b38f9a, page, total), style = NoopType.captionNumber, color = Palette.textTertiary)
+            Text(uiString(R.string.l10n_onboarding_screen_page_total_50b38f9a, page, total), style = MovaType.captionNumber, color = Palette.textTertiary)
         }
         Box(
             modifier = Modifier
@@ -293,7 +293,7 @@ private fun OnboardingFooter(
             ),
             modifier = Modifier.weight(0.9f),
         ) {
-            Text(uiString(R.string.l10n_onboarding_screen_back_b52b36b7), style = NoopType.subhead)
+            Text(uiString(R.string.l10n_onboarding_screen_back_b52b36b7), style = MovaType.subhead)
         }
         Button(
             onClick = onNext,
@@ -303,7 +303,7 @@ private fun OnboardingFooter(
             ),
             modifier = Modifier.weight(1.4f),
         ) {
-            Text(cta, style = NoopType.headline)
+            Text(cta, style = MovaType.headline)
         }
     }
 }
@@ -329,7 +329,7 @@ private fun StepShell(
                     // Big SF-Rounded hero headline — the onboarding's first-impression voice.
                     Text(
                         it,
-                        style = NoopType.display(30f),
+                        style = MovaType.display(30f),
                         color = Palette.textPrimary,
                         textAlign = TextAlign.Center,
                     )
@@ -337,7 +337,7 @@ private fun StepShell(
                 subtitle?.let {
                     Text(
                         it,
-                        style = NoopType.body,
+                        style = MovaType.body,
                         color = Palette.textSecondary,
                         textAlign = TextAlign.Center,
                     )
@@ -360,7 +360,7 @@ private fun WelcomeStep() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            // The NOOP mark centred on a flat brushed-titanium hero tile (the metallic titanium ramp, a
+            // The MOVA mark centred on a flat brushed-titanium hero tile (the metallic titanium ramp, a
             // reset token — no gold). Clean and flat: a hairline rim, no bloom.
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(150.dp)) {
                 Box(
@@ -375,14 +375,14 @@ private fun WelcomeStep() {
             Spacer(Modifier.height(18.dp))
             Text(
                 uiString(R.string.l10n_onboarding_screen_all_your_data_none_of_the_6fc6f26d),
-                style = NoopType.title2,
+                style = MovaType.title2,
                 color = Palette.textSecondary,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(12.dp))
             Text(
                 uiString(R.string.l10n_onboarding_screen_a_private_window_into_your_recovery_b8dd2ff2),
-                style = NoopType.body,
+                style = MovaType.body,
                 color = Palette.textTertiary,
                 textAlign = TextAlign.Center,
             )
@@ -393,7 +393,7 @@ private fun WelcomeStep() {
 @Composable
 private fun WhatItDoesStep() {
     StepShell(
-        title = uiString(R.string.l10n_onboarding_screen_what_noop_does_b25b362d),
+        title = uiString(R.string.l10n_onboarding_screen_what_mova_does_b25b362d),
         subtitle = uiString(R.string.onboarding_three_promises),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
@@ -469,7 +469,7 @@ private fun WearStep() {
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             IconBadge(icon = Icons.Filled.Sensors, tint = Palette.accent, size = 86)
-            NoopCard(padding = 18.dp) {
+            MovaCard(padding = 18.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Checkline(uiString(R.string.onboarding_wear_snug))
                     Checkline(uiString(R.string.onboarding_wear_charge))
@@ -537,20 +537,20 @@ private fun ConnectStep(viewModel: AppViewModel) {
             live.statusNote?.let {
                 Text(
                     it,
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textSecondary,
                     textAlign = TextAlign.Center,
                 )
             }
 
             if (!live.bonded) {
-                NoopCard(padding = 16.dp) {
+                MovaCard(padding = 16.dp) {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Text(uiString(R.string.l10n_onboarding_screen_strap_02b88eeb), style = NoopType.footnote, color = Palette.textSecondary)
+                            Text(uiString(R.string.l10n_onboarding_screen_strap_02b88eeb), style = MovaType.footnote, color = Palette.textSecondary)
                             SegmentedPillControl(
                                 items = WhoopModel.entries.toList(),
                                 selection = selectedModel,
@@ -577,7 +577,7 @@ private fun ConnectStep(viewModel: AppViewModel) {
                             ) {
                                 Icon(Icons.Filled.Bluetooth, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text(uiString(R.string.onboarding_rescan), style = NoopType.body)
+                                Text(uiString(R.string.onboarding_rescan), style = MovaType.body)
                             }
                             OutlinedButton(
                                 onClick = { viewModel.disconnect() },
@@ -585,7 +585,7 @@ private fun ConnectStep(viewModel: AppViewModel) {
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.statusCritical),
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Text(uiString(R.string.l10n_onboarding_screen_stop_9e253470), style = NoopType.body)
+                                Text(uiString(R.string.l10n_onboarding_screen_stop_9e253470), style = MovaType.body)
                             }
                         }
                     }
@@ -599,13 +599,13 @@ private fun ConnectStep(viewModel: AppViewModel) {
                 message = uiString(R.string.onboarding_connect_background_body),
             )
 
-            // WHOOP is NOOP's primary band, so onboarding leads with it — but it isn't required.
+            // WHOOP is MOVA's primary band, so onboarding leads with it — but it isn't required.
             // Make that obvious so a non-WHOOP user doesn't feel stuck on this step (#415-adjacent):
             // they can continue now and pair a heart-rate strap or import data afterwards.
             if (!live.bonded) {
                 Text(
                     uiString(R.string.l10n_onboarding_screen_no_whoop_you_can_still_continue_ec58d88d),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                     textAlign = TextAlign.Center,
                 )
@@ -639,7 +639,7 @@ private fun BondedStep(viewModel: AppViewModel) {
             Spacer(Modifier.height(24.dp))
             Text(
                 uiString(R.string.l10n_onboarding_screen_you_re_connected_7e06aee0),
-                style = NoopType.title1,
+                style = MovaType.title1,
                 color = Palette.textPrimary,
                 textAlign = TextAlign.Center,
             )
@@ -647,7 +647,7 @@ private fun BondedStep(viewModel: AppViewModel) {
             Text(
                 live.batteryPct?.let { uiString(R.string.onboarding_strap_bonded_battery, it.toInt()) }
                     ?: uiString(R.string.onboarding_strap_bonded_ready),
-                style = NoopType.body,
+                style = MovaType.body,
                 color = Palette.textSecondary,
                 textAlign = TextAlign.Center,
             )
@@ -663,7 +663,7 @@ private fun ProfileStep() {
     // conventions independently; an unset distance choice follows the body choice for compatibility.
     var unitSystem by remember { mutableStateOf(UnitPrefs.system(context)) }
     var distanceSystemRaw by remember {
-        mutableStateOf(NoopPrefs.of(context).getString(NoopPrefs.KEY_DISTANCE_UNIT_SYSTEM, "") ?: "")
+        mutableStateOf(MovaPrefs.of(context).getString(MovaPrefs.KEY_DISTANCE_UNIT_SYSTEM, "") ?: "")
     }
     val distanceUnitSystem = UnitPrefs.resolveDistance(unitSystem, distanceSystemRaw)
     var rev by remember { mutableIntStateOf(0) }
@@ -687,7 +687,7 @@ private fun ProfileStep() {
         title = uiString(R.string.l10n_onboarding_screen_about_you_5c4698b6),
         subtitle = uiString(R.string.onboarding_profile_subtitle),
     ) {
-        NoopCard(padding = 18.dp) {
+        MovaCard(padding = 18.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 ProfileFieldRow(label = uiString(R.string.l10n_onboarding_screen_age_ff9f1ff3)) {
                     WheelPickerField(
@@ -724,7 +724,7 @@ private fun ProfileStep() {
                         label = { if (it == UnitSystem.METRIC) uiString(R.string.onboarding_metric) else uiString(R.string.onboarding_imperial) },
                         onSelect = {
                             unitSystem = it
-                            NoopPrefs.setUnitSystem(context, it)
+                            MovaPrefs.setUnitSystem(context, it)
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -741,7 +741,7 @@ private fun ProfileStep() {
                         },
                         onSelect = {
                             distanceSystemRaw = it.raw
-                            NoopPrefs.setDistanceUnitSystem(context, it)
+                            MovaPrefs.setDistanceUnitSystem(context, it)
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -780,7 +780,7 @@ private fun ProfileStep() {
             Icon(Icons.Filled.FavoriteBorder, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(17.dp))
             Text(
                 uiString(R.string.l10n_onboarding_screen_estimated_max_heart_rate_profile_hrmax_06356290, profile.hrMax),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
         }
@@ -885,7 +885,7 @@ private fun ImportStep(viewModel: AppViewModel) {
                 message = uiString(R.string.onboarding_import_history_body),
             )
 
-            NoopCard(padding = 16.dp) {
+            MovaCard(padding = 16.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OnboardingActionButton(
                         label = uiString(R.string.l10n_onboarding_screen_import_whoop_export_zip_16f4176b),
@@ -917,7 +917,7 @@ private fun ImportStep(viewModel: AppViewModel) {
             if (!healthConnectAvailable) {
                 Text(
                     uiString(R.string.l10n_onboarding_screen_health_connect_is_not_available_on_0336b16d),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                     textAlign = TextAlign.Center,
                 )
@@ -925,7 +925,7 @@ private fun ImportStep(viewModel: AppViewModel) {
             status?.let {
                 Text(
                     it,
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = if (busy) Palette.accent else Palette.textSecondary,
                     textAlign = TextAlign.Center,
                 )
@@ -958,7 +958,7 @@ private fun NotificationsStep() {
     }
 }
 
-// A late step that tells new users NOOP's look is theirs to set — the same System / Light / Dark
+// A late step that tells new users MOVA's look is theirs to set — the same System / Light / Dark
 // choice that lives in Settings → Appearance, with a live preview. Writing the choice flips the whole
 // app immediately (AppearancePrefs.mode is snapshot state; Palette re-resolves live), so the picker
 // IS the preview — and two mini swatches show both the warm-paper Light and dark blue-grey looks.
@@ -997,7 +997,7 @@ private fun AppearanceStep() {
                 )
             }
 
-            NoopCard(padding = 18.dp) {
+            MovaCard(padding = 18.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     ProfileFieldRow(label = uiString(R.string.l10n_onboarding_screen_theme_a797e309)) {
                         SegmentedPillControl(
@@ -1034,7 +1034,7 @@ private fun AppearanceStep() {
                                 AppearanceMode.LIGHT -> uiString(R.string.onboarding_theme_light_description)
                                 AppearanceMode.DARK -> uiString(R.string.onboarding_theme_dark_description)
                             },
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                     }
@@ -1106,7 +1106,7 @@ private fun ThemeSwatch(
         }
         Text(
             title,
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = if (selected) Palette.accent else Palette.textTertiary,
         )
     }
@@ -1126,14 +1126,14 @@ private fun DoneStep() {
             Spacer(Modifier.height(22.dp))
             Text(
                 uiString(R.string.l10n_onboarding_screen_your_thread_starts_here_acdccf92),
-                style = NoopType.title1,
+                style = MovaType.title1,
                 color = Palette.textPrimary,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(10.dp))
             Text(
                 uiString(R.string.l10n_onboarding_screen_every_beat_every_night_every_day_ab536123),
-                style = NoopType.body,
+                style = MovaType.body,
                 color = Palette.textSecondary,
                 textAlign = TextAlign.Center,
             )
@@ -1145,15 +1145,15 @@ private fun DoneStep() {
 
 @Composable
 private fun FeatureRow(icon: ImageVector, tint: Color, title: String, body: String) {
-    NoopCard(padding = 16.dp) {
+    MovaCard(padding = 16.dp) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.Top,
         ) {
             IconSquare(icon = icon, tint = tint)
             Column(verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.weight(1f)) {
-                Text(title, style = NoopType.headline, color = Palette.textPrimary)
-                Text(body, style = NoopType.subhead, color = Palette.textSecondary)
+                Text(title, style = MovaType.headline, color = Palette.textPrimary)
+                Text(body, style = MovaType.subhead, color = Palette.textSecondary)
             }
         }
     }
@@ -1161,7 +1161,7 @@ private fun FeatureRow(icon: ImageVector, tint: Color, title: String, body: Stri
 
 @Composable
 private fun ExpectationCard(e: AppChangelog.Expectation) {
-    NoopCard(padding = 14.dp) {
+    MovaCard(padding = 14.dp) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.Top,
@@ -1171,8 +1171,8 @@ private fun ExpectationCard(e: AppChangelog.Expectation) {
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(e.title, style = NoopType.headline, color = Palette.textPrimary)
-                Text(e.body, style = NoopType.subhead, color = Palette.textSecondary)
+                Text(e.title, style = MovaType.headline, color = Palette.textPrimary)
+                Text(e.body, style = MovaType.subhead, color = Palette.textSecondary)
             }
         }
     }
@@ -1180,15 +1180,15 @@ private fun ExpectationCard(e: AppChangelog.Expectation) {
 
 @Composable
 private fun InfoCard(icon: ImageVector, tint: Color, title: String, message: String) {
-    NoopCard(padding = 16.dp) {
+    MovaCard(padding = 16.dp) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.Top,
         ) {
             IconSquare(icon = icon, tint = tint)
             Column(verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.weight(1f)) {
-                Text(title, style = NoopType.headline, color = Palette.textPrimary)
-                Text(message, style = NoopType.subhead, color = Palette.textSecondary)
+                Text(title, style = MovaType.headline, color = Palette.textPrimary)
+                Text(message, style = MovaType.subhead, color = Palette.textSecondary)
             }
         }
     }
@@ -1214,7 +1214,7 @@ private fun OnboardingActionButton(
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
-        Text(label, style = NoopType.body)
+        Text(label, style = MovaType.body)
     }
 }
 
@@ -1226,7 +1226,7 @@ private fun Checkline(text: String) {
         verticalAlignment = Alignment.Top,
     ) {
         Icon(Icons.Filled.Check, contentDescription = null, tint = Palette.statusPositive, modifier = Modifier.size(17.dp))
-        Text(text, style = NoopType.subhead, color = Palette.textSecondary, modifier = Modifier.weight(1f))
+        Text(text, style = MovaType.subhead, color = Palette.textSecondary, modifier = Modifier.weight(1f))
     }
 }
 
@@ -1268,7 +1268,7 @@ private fun ProfileFieldRow(label: String, control: @Composable () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(label, style = NoopType.body, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+        Text(label, style = MovaType.body, color = Palette.textPrimary, modifier = Modifier.weight(1f))
         control()
     }
 }

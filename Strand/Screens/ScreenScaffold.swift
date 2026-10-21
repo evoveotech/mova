@@ -34,7 +34,7 @@ struct ScreenScaffold<Content: View, Trailing: View>: View {
     /// #1532 recurrence fix: the real viewport width, measured by a background GeometryReader.
     /// Used to hard-cap the scroll content column so no child can widen the ScrollView's reported
     /// content size and enable horizontal panning. `.scrollBounceBehavior(.basedOnSize)` alone
-    /// (the only part of #1532 that landed upstream) only suppresses bounce when content does NOT
+    /// (the only part of #1532 that landed) only suppresses bounce when content does NOT
     /// overflow — but a child that briefly asks for more width than the screen (a long unwrapped
     /// URL, a code block, a measured-width control that hasn't settled) makes the content genuinely
     /// overflow and enables real horizontal panning. This cap makes that structurally impossible.
@@ -58,11 +58,11 @@ struct ScreenScaffold<Content: View, Trailing: View>: View {
             #if os(iOS)
             // Unified side margins matching the floating navigation bar so every page's cards + header line up
             // to the same edges (2026-07-02); macOS keeps the classic 28 in the #else branch.
-            .padding(.horizontal, NoopMetrics.screenHPadding)
+            .padding(.horizontal, MovaMetrics.screenHPadding)
             .padding(.top, 24)
             // The tab bar floats over the scroll content, so the last card sat hidden behind it.
             // Reserve extra bottom scroll room so every screen's final card clears the floating bar.
-            .padding(.bottom, NoopMetrics.tabBarClearance)
+            .padding(.bottom, MovaMetrics.tabBarClearance)
             // iPad: cap the readable column, then centre it in the full-width scroll viewport.
             // iPhone (.compact): the inner frame is .infinity/.leading, identical to before.
             .frame(maxWidth: hSizeClass == .regular ? 700 : .infinity,
@@ -70,7 +70,7 @@ struct ScreenScaffold<Content: View, Trailing: View>: View {
             .frame(maxWidth: .infinity, alignment: .center)
             // #1532 recurrence fix: hard-cap the entire scroll content to the measured viewport
             // width so no child can ever widen the ScrollView's reported content size and enable
-            // horizontal panning. This is the cap that was withdrawn from the upstream #1532 merge.
+            // horizontal panning. This is the cap that was withdrawn from the #1532 merge.
             // iOS-only (the GeometryReader measuring viewportWidth is also iOS-only); macOS is
             // unchanged. `.frame(width:)` sets the reported content width without clipping — children
             // that need more wrap/truncate per SwiftUI's normal layout. Zero on the first frame

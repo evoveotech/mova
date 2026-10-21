@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,9 +32,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.noop.analytics.AutoWorkoutDetector
-import com.noop.analytics.AutoWorkoutDetectorTrace
-import com.noop.data.DailyMetric
+import com.mova.analytics.AutoWorkoutDetector
+import com.mova.analytics.AutoWorkoutDetectorTrace
+import com.mova.data.DailyMetric
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -47,7 +47,7 @@ import java.util.Locale
  * AutoWorkoutNudge — the NON-DESTRUCTIVE "looks like a workout" Today card (MVP auto-detect, opt-in).
  *
  * Android twin of iOS `AutoWorkoutCard` (Strand/Screens/AutoWorkoutCard.swift), wired to the byte-parity
- * [AutoWorkoutDetector]. Gated on [NoopPrefs.autoDetectWorkouts] (default OFF) — when off, NOTHING runs
+ * [AutoWorkoutDetector]. Gated on [MovaPrefs.autoDetectWorkouts] (default OFF) — when off, NOTHING runs
  * and nothing renders. When on, after Today appears (and whenever the data refreshes) it scans the last
  * couple of days of strap HR through the pure detector, excludes any window that OVERLAPS a saved workout
  * (any source) or was previously dismissed, and surfaces ONE card — the most recent candidate:
@@ -55,11 +55,11 @@ import java.util.Locale
  *   "Looks like a workout around <start>–<end> (avg HR <avg>, <dur> min). Save it?"
  *
  * SAVE → builds a manual-style "Workout" row over the window (avg HR filled) via the existing
- * [WorkoutEditing.buildManualRow] + [com.noop.data.WhoopRepository.saveManualWorkout] path. DISMISS
+ * [WorkoutEditing.buildManualRow] + [com.mova.data.WhoopRepository.saveManualWorkout] path. DISMISS
  * (× or "Not a workout") → records the window in the durable, SEPARATE [AutoWorkoutPrefs] dismissed set
  * so it never re-prompts. It NEVER creates a workout without the user tapping Save.
  *
- * Design-Reset compliant: a flat accent-tinted [NoopCard], NoopMetrics tokens, no gold — matching the
+ * Design-Reset compliant: a flat accent-tinted [MovaCard], MovaMetrics tokens, no gold — matching the
  * other Today cards (matches the iOS source exactly).
  */
 
@@ -97,7 +97,7 @@ fun AutoWorkoutNudgeCard(
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     // Read once — SharedPreferences isn't reactive; when off, the whole feature is invisible + inert.
-    val enabled = remember { NoopPrefs.autoDetectWorkouts(context) }
+    val enabled = remember { MovaPrefs.autoDetectWorkouts(context) }
     if (!enabled) return
 
     // The single surfaced candidate (null = nothing to suggest). Re-scanned whenever the day data grows.
@@ -135,7 +135,7 @@ fun AutoWorkoutNudgeCard(
         }
     }
 
-    NoopCard(tint = Palette.accent) {
+    MovaCard(tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -146,7 +146,7 @@ fun AutoWorkoutNudgeCard(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text(uiString(R.string.l10n_auto_workout_nudge_looks_like_a_workout_e745e403), style = NoopType.headline, color = Palette.textPrimary)
+                    Text(uiString(R.string.l10n_auto_workout_nudge_looks_like_a_workout_e745e403), style = MovaType.headline, color = Palette.textPrimary)
                 }
                 // Standard × dismiss → record the window durably so it never re-prompts.
                 IconButton(
@@ -170,7 +170,7 @@ fun AutoWorkoutNudgeCard(
             }
             Text(
                 prompt,
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textSecondary,
             )
             Row(
@@ -265,8 +265,8 @@ private suspend fun autoDetectCandidate(
     // candidates detect(...) does (it reuses detect verbatim) plus the inputs / thresholds / per-window why
     // trace, routed to the .workouts-tagged strap log. Zero-cost when off: one SharedPreferences bool read,
     // and detectTrace is only called on that branch, so the default path runs the untraced detect.
-    val candidates = if (com.noop.testcentre.TestCentre.from(context)
-            .active(com.noop.testcentre.TestDomain.WORKOUTS)
+    val candidates = if (com.mova.testcentre.TestCentre.from(context)
+            .active(com.mova.testcentre.TestDomain.WORKOUTS)
     ) {
         val (results, trace) = AutoWorkoutDetectorTrace.detectTrace(
             hr = hr,
@@ -275,7 +275,7 @@ private suspend fun autoDetectCandidate(
             savedWorkouts = saved,
             path = "autoDetect",
         )
-        for (line in trace) viewModel.ble.externalLog(line, com.noop.testcentre.TestDomain.WORKOUTS)
+        for (line in trace) viewModel.ble.externalLog(line, com.mova.testcentre.TestDomain.WORKOUTS)
         results
     } else {
         AutoWorkoutDetector.detect(

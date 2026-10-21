@@ -1,6 +1,6 @@
-package com.noop.data
+package com.mova.data
 
-import com.noop.protocol.StandardHrContact
+import com.mova.protocol.StandardHrContact
 import org.json.JSONException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

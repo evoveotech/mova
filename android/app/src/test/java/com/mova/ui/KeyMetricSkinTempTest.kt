@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.data.DailyMetric
+import com.mova.data.DailyMetric
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -17,7 +17,7 @@ import org.junit.Test
  * byte-identical to before this case existed.
  *
  * NOT a backup/restore contract, despite how it reads: the layout pref `today.keyMetrics` is not in
- * the `.noopbak` whitelist at all — `today.hostedCards` is the one layout pref carried across — so a
+ * the `.movabak` whitelist at all — `today.hostedCards` is the one layout pref carried across — so a
  * restore on the other OS reads that platform's own saved layout, never this token. The parity is
  * worth pinning anyway, and would become load-bearing the day the pref IS whitelisted.
  */
@@ -40,13 +40,13 @@ class KeyMetricSkinTempTest {
     }
 
     private fun day(skinTempDevC: Double?) =
-        DailyMetric(deviceId = "my-whoop-noop", day = "2026-08-25", skinTempDevC = skinTempDevC)
+        DailyMetric(deviceId = "my-whoop-mova", day = "2026-08-25", skinTempDevC = skinTempDevC)
 
     private fun value(d: DailyMetric?, carriedDay: DailyMetric?, skinTempCarryDay: DailyMetric?) =
         resolveSkinTempReading(d, carriedDay, skinTempCarryDay)?.value
 
     /**
-     * Regression for ryanbr's PR #1589 review: carriedDay (lastScoredRecoveryDay) is a whole-row
+     * Regression for the original PR #1589 review: carriedDay (lastScoredRecoveryDay) is a whole-row
      * carry that lands on a row with null skinTempDevC even when a genuine reading exists further
      * back, so the tile must fall through to the per-field skinTempCarryDay — exactly like
      * spo2CarryDay/respCarryDay, and matching the iOS `skinTempLeadReading` chain.

@@ -1,7 +1,7 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.HrSample
-import com.noop.data.RrInterval
+import com.mova.data.HrSample
+import com.mova.data.RrInterval
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -113,7 +113,7 @@ class SleepStagerHrOnlySessionsTest {
         var root = java.io.File(System.getProperty("user.dir") ?: ".").canonicalFile
         val src = run {
             repeat(4) {
-                val f = java.io.File(root, "android/app/src/main/java/com/noop/analytics/IntelligenceEngine.kt")
+                val f = java.io.File(root, "android/app/src/main/java/com/mova/analytics/IntelligenceEngine.kt")
                 if (f.isFile) return@run f.readText()
                 root = root.parentFile ?: root
             }

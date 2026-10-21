@@ -1,9 +1,9 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.PeriodComparison
-import com.noop.analytics.SeriesStat
-import com.noop.analytics.WeeklyMetric
-import com.noop.analytics.WeeklyMetricSummary
+import com.mova.analytics.PeriodComparison
+import com.mova.analytics.SeriesStat
+import com.mova.analytics.WeeklyMetric
+import com.mova.analytics.WeeklyMetricSummary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

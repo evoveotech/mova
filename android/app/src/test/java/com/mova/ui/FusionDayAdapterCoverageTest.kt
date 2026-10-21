@@ -1,9 +1,9 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.FusionSource
-import com.noop.data.DailyMetric
-import com.noop.data.WhoopDao
-import com.noop.data.WhoopRepository
+import com.mova.analytics.FusionSource
+import com.mova.data.DailyMetric
+import com.mova.data.WhoopDao
+import com.mova.data.WhoopRepository
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -91,14 +91,14 @@ class FusionDayAdapterCoverageTest {
 
     @Test
     fun computedSiblingAlsoFollowsTheActiveStrapId() = runBlocking {
-        // The on-device computed sibling is "<activeStrapId>-noop", not "my-whoop-noop".
+        // The on-device computed sibling is "<activeStrapId>-mova", not "my-whoop-mova".
         val activeId = "garmin-hrm"
         val repo = repo(
-            mapOf("$activeId-noop" to listOf(sleepRow("$activeId-noop", dayA, 421.0))),
+            mapOf("$activeId-mova" to listOf(sleepRow("$activeId-mova", dayA, 421.0))),
         )
         val rec = FusionDayAdapter.buildFor(repo, dayA, activeStrapId = activeId)
         val sleep = rec.rows.firstOrNull { it.point.metric == "sleep_total_min" }
         assertEquals(421.0, sleep?.point?.value)
-        assertEquals(FusionSource.NOOP_COMPUTED, sleep?.point?.winningSource)
+        assertEquals(FusionSource.MOVA_COMPUTED, sleep?.point?.winningSource)
     }
 }

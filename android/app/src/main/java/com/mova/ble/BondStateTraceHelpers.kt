@@ -1,6 +1,6 @@
-package com.noop.ble
+package com.mova.ble
 
-import com.noop.protocol.DeviceFamily
+import com.mova.protocol.DeviceFamily
 
 /**
  * Does this disconnect count as the strap refusing to bond?

@@ -12,7 +12,7 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.noop</groupId>
+    <groupId>com.mova</groupId>
     <artifactId>auth-service</artifactId>
     <version>1.0.0</version>
     <name>auth-service</name>

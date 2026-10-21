@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 // ImportTrace.kt - Kotlin twin of ImportTrace.swift. Pure line formatters + the live-readout parser for
 // the Import & Data Ingest test mode (TestDomain.IMPORT, wire id "import"), byte-aligned with the Swift

@@ -1,9 +1,9 @@
-package com.noop.oura
+package com.mova.oura
 
 /**
  * Platform-neutral holder for the ring-PROVIDED reconstructed hypnogram night: the session bounds +
  * efficiency + the `[{start,end,stage}]` stage breakdown JSON. Kept free of the Room `SleepSession`
- * entity (it lives in `com.noop.data`) so this mapper is pure + unit-testable without the DB; the ble
+ * entity (it lives in `com.mova.data`) so this mapper is pure + unit-testable without the DB; the ble
  * layer converts it to the entity and upserts it under the ring's own deviceId.
  */
 data class OuraSleepSession(
@@ -20,9 +20,9 @@ data class OuraSleepSession(
  *
  * WHY: the raw per-code stages already persist as `OURA_SLEEP_PHASE` stream events, but nothing turns
  * them into a NIGHT with a stage breakdown the sleep surfaces read. Banking the ring-provided hypnogram
- * as a `SleepSession` under the ring's OWN deviceId (the imported/measured side, NOT the "-noop" computed
+ * as a `SleepSession` under the ring's OWN deviceId (the imported/measured side, NOT the "-mova" computed
  * sibling) lets `WhoopRepository.mergeSleepRichness`'s imported-over-computed rule surface Oura's own
- * SleepNet staging over NOOP's sparse-motion computed night — "richer record wins", reusing the exact
+ * SleepNet staging over MOVA's sparse-motion computed night — "richer record wins", reusing the exact
  * arbitration that already picks a WHOOP/HC import over a computed night (#240).
  *
  * HONEST-DATA: this is PROVIDED data (Oura's on-ring classifier), only reshaped — never a new derivation.

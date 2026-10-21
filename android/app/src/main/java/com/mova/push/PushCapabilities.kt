@@ -1,4 +1,4 @@
-package com.noop.push
+package com.mova.push
 
 import org.json.JSONArray
 import org.json.JSONObject

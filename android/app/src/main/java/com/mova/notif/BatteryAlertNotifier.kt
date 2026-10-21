@@ -1,4 +1,4 @@
-package com.noop.notif
+package com.mova.notif
 
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
@@ -8,13 +8,13 @@ import android.content.Context
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.noop.R
-import com.noop.ui.NoopPrefs
-import com.noop.ui.appLaunchIntent
+import com.mova.R
+import com.mova.ui.MovaPrefs
+import com.mova.ui.appLaunchIntent
 
 /**
  * Pure battery-alert decision logic so it's JVM-testable (IllnessAlertPolicy idiom). The two
- * `*Alerted` flags are PERSISTED state (NoopPrefs), so the decision survives process death — no
+ * `*Alerted` flags are PERSISTED state (MovaPrefs), so the decision survives process death — no
  * in-memory previous-pct crossing, which would re-fire on every 15↔14 jitter and reset on restart.
  *
  * A 25% re-arm band (hysteresis) means a battery hovering near 15% fires the low alert exactly once
@@ -69,17 +69,17 @@ internal object BatteryAlertPolicy {
  * Posts battery-state alerts — low battery (≤15%) and charge-complete (100%) — as real system
  * notifications. Mirrors [IllnessAlertNotifier]'s pattern: called from WhoopConnectionService on
  * every live-state update, gated behind a user setting and the OS notification permission. The
- * once-per-crossing dedupe lives in [BatteryAlertPolicy] over two persisted NoopPrefs flags.
+ * once-per-crossing dedupe lives in [BatteryAlertPolicy] over two persisted MovaPrefs flags.
  *
  * Four alerts now, each with its OWN persisted gate: the 15%/100% SoC pair ([onBatteryUpdate]), the
  * 24 h predictive one ([onRuntimeEstimate]), and two ESCALATIONS ([onCriticalBattery],
  * [onBedtimeRunway]) that exist precisely because the first three latch after firing once — a strap
  * that keeps draining used to go silent exactly when the news got worse.
  *
- * With thanks to @ujix (#368) for the original notification copy and channel.
+ * With thanks to  (#368) for the original notification copy and channel.
  */
 object BatteryAlertNotifier {
-    private const val CHANNEL_ID = "noop_battery_alert"
+    private const val CHANNEL_ID = "mova_battery_alert"
     // #297: each notifier posts under a DISTINCT id (notify() is tagless, so a shared id silently
     // replaces an undismissed notification). Full map: 4201 connection, 4202 illness, 4203 inactivity,
     // 4204 smart alarm, 4205/4206/4207 battery (runtime/low/full), 4208/4209 scheduled report,
@@ -94,7 +94,7 @@ object BatteryAlertNotifier {
 
     /**
      * Predictive twin of [onBatteryUpdate]: run the runtime estimate against
-     * [com.noop.analytics.BatteryEstimator.runtimeAlert] (fire ≤24 h, re-arm ≥36 h — a runtime
+     * [com.mova.analytics.BatteryEstimator.runtimeAlert] (fire ≤24 h, re-arm ≥36 h — a runtime
      * threshold gives the same warning lead time on a 4.0 and a 5.0/MG, which a fixed SoC line
      * can't) and post at most one notification per discharge cycle. The 15% SoC alert stays as the
      * safety net for straps with no usable estimate (null skips here). Same gating discipline as
@@ -104,20 +104,20 @@ object BatteryAlertNotifier {
     @SuppressLint("MissingPermission") // guarded by areNotificationsEnabled() + runCatching
     fun onRuntimeEstimate(context: Context, remainingHours: Double?, charging: Boolean?) {
         if (remainingHours == null) return
-        if (!NoopPrefs.batteryAlerts(context)) return
-        if (!NoopPrefs.predictiveBatteryAlerts(context)) return
+        if (!MovaPrefs.batteryAlerts(context)) return
+        if (!MovaPrefs.predictiveBatteryAlerts(context)) return
         runCatching {
-            val decision = com.noop.analytics.BatteryEstimator.runtimeAlert(
+            val decision = com.mova.analytics.BatteryEstimator.runtimeAlert(
                 remainingHours = remainingHours,
                 charging = charging,
-                alerted = NoopPrefs.batteryRuntimeAlerted(context),
+                alerted = MovaPrefs.batteryRuntimeAlerted(context),
             )
             // ALWAYS persist the updated gate — re-arming must stick even when nothing fired.
-            NoopPrefs.setBatteryRuntimeAlerted(context, decision.newAlerted)
+            MovaPrefs.setBatteryRuntimeAlerted(context, decision.newAlerted)
             if (!decision.fire) return
             if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
             ensureChannel(context)
-            val label = com.noop.analytics.BatteryEstimator.label(remainingHours)
+            val label = com.mova.analytics.BatteryEstimator.label(remainingHours)
             val n = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_heart)
                 .setContentTitle(context.getString(R.string.battery_runtime_title))
@@ -134,7 +134,7 @@ object BatteryAlertNotifier {
     @SuppressLint("MissingPermission") // guarded by areNotificationsEnabled() + runCatching
     fun onBatteryUpdate(context: Context, currPct: Int?, charging: Boolean?) {
         if (currPct == null) return
-        if (!NoopPrefs.batteryAlerts(context)) return
+        if (!MovaPrefs.batteryAlerts(context)) return
         // Defensive: never let a notify() throw (revoked POST_NOTIFICATIONS, OEM quirk) crash a collector.
         runCatching {
             if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
@@ -142,8 +142,8 @@ object BatteryAlertNotifier {
             val decision = BatteryAlertPolicy.evaluate(
                 pct = currPct,
                 charging = charging,
-                lowAlerted = NoopPrefs.batteryLowAlerted(context),
-                fullAlerted = NoopPrefs.batteryFullAlerted(context),
+                lowAlerted = MovaPrefs.batteryLowAlerted(context),
+                fullAlerted = MovaPrefs.batteryFullAlerted(context),
             )
             if (decision.fireLow) {
                 val n = NotificationCompat.Builder(context, CHANNEL_ID)
@@ -176,14 +176,14 @@ object BatteryAlertNotifier {
                 NotificationManagerCompat.from(context).cancel(NOTIF_ID_FULL)
             }
             // ALWAYS persist the updated flags — re-arming must stick even when nothing fired.
-            NoopPrefs.setBatteryLowAlerted(context, decision.newLowAlerted)
-            NoopPrefs.setBatteryFullAlerted(context, decision.newFullAlerted)
+            MovaPrefs.setBatteryLowAlerted(context, decision.newLowAlerted)
+            MovaPrefs.setBatteryFullAlerted(context, decision.newFullAlerted)
         }
     }
 
     /**
      * CRITICAL low-battery escalation — the second alert below the 15% one ([onBatteryUpdate] fires at
-     * [BatteryAlertPolicy.LOW_THRESHOLD], this at [com.noop.analytics.BatteryEstimator.criticalSocPct]).
+     * [BatteryAlertPolicy.LOW_THRESHOLD], this at [com.mova.analytics.BatteryEstimator.criticalSocPct]).
      *
      * Why a whole second alert rather than a lower first threshold: on the reference incident the
      * user's device flags show BOTH the 15% alert and the 24 h predictive alert had already fired —
@@ -200,15 +200,15 @@ object BatteryAlertNotifier {
     @SuppressLint("MissingPermission") // guarded by areNotificationsEnabled() + runCatching
     fun onCriticalBattery(context: Context, currPct: Int?, charging: Boolean?) {
         if (currPct == null) return
-        if (!NoopPrefs.batteryAlerts(context)) return
+        if (!MovaPrefs.batteryAlerts(context)) return
         runCatching {
-            val decision = com.noop.analytics.BatteryEstimator.criticalAlert(
+            val decision = com.mova.analytics.BatteryEstimator.criticalAlert(
                 pct = currPct,
                 charging = charging,
-                alerted = NoopPrefs.batteryCriticalAlerted(context),
+                alerted = MovaPrefs.batteryCriticalAlerted(context),
             )
             // ALWAYS persist the updated gate — re-arming must stick even when nothing fired.
-            NoopPrefs.setBatteryCriticalAlerted(context, decision.newAlerted)
+            MovaPrefs.setBatteryCriticalAlerted(context, decision.newAlerted)
             if (!decision.fire) return
             if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
             ensureChannel(context)
@@ -254,27 +254,27 @@ object BatteryAlertNotifier {
         usableRemainingHours: Double?,
         charging: Boolean?,
     ) {
-        if (!NoopPrefs.batteryAlerts(context)) return
-        if (!NoopPrefs.predictiveBatteryAlerts(context)) return
+        if (!MovaPrefs.batteryAlerts(context)) return
+        if (!MovaPrefs.predictiveBatteryAlerts(context)) return
         runCatching {
-            val decision = com.noop.analytics.BatteryEstimator.bedtimeAlert(
+            val decision = com.mova.analytics.BatteryEstimator.bedtimeAlert(
                 nowSecOfDay = nowSecOfDay,
                 habitualMidsleepSec = habitualMidsleepSec,
                 typicalSleepHours = typicalSleepHours,
                 usableRemainingHours = usableRemainingHours,
                 charging = charging,
-                alerted = NoopPrefs.batteryBedtimeAlerted(context),
+                alerted = MovaPrefs.batteryBedtimeAlerted(context),
             )
             // ALWAYS persist the updated gate — the nightly re-arm must stick even when nothing fired.
-            NoopPrefs.setBatteryBedtimeAlerted(context, decision.newAlerted)
+            MovaPrefs.setBatteryBedtimeAlerted(context, decision.newAlerted)
             val runway = decision.runway
             if (!decision.fire || runway == null) return
             if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
             ensureChannel(context)
             val body = context.getString(
                 R.string.battery_bedtime_body,
-                com.noop.analytics.BatteryEstimator.label(runway.usableHours),
-                com.noop.analytics.BatteryEstimator.label(runway.requiredHours),
+                com.mova.analytics.BatteryEstimator.label(runway.usableHours),
+                com.mova.analytics.BatteryEstimator.label(runway.requiredHours),
             )
             val n = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_heart)

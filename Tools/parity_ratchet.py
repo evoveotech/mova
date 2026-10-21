@@ -144,7 +144,7 @@ def _validate_dispositions(value: dict, location: str) -> None:
         raise RatchetError(f"{location}: dispositions must be an array")
     seen_identities: set[str] = set()
     seen_issues: set[issue_ref.IssueRef] = set()
-    forbidden = issue_ref.parse_current("bhelm/noop#17")
+    forbidden = issue_ref.parse_current("evoveotech/mova#17")
     allowed_kinds = {
         "add-unpaired-file", "add-unpaired-function", "add-unpaired-property",
         "add-unpaired-constant",
@@ -178,7 +178,7 @@ def _validate_dispositions(value: dict, location: str) -> None:
             raise RatchetError(f"{prefix} needs a specific non-generic rationale")
         issue = issue_ref.parse_current(item["issue"]) if disposition_type == "experimental" else None
         if issue == forbidden:
-            raise RatchetError(f"{prefix}: umbrella issue bhelm/noop#17 is forbidden")
+            raise RatchetError(f"{prefix}: umbrella issue evoveotech/mova#17 is forbidden")
         if disposition_type == "experimental":
             try:
                 datetime.strptime(item["expires_on"], "%Y-%m-%d")

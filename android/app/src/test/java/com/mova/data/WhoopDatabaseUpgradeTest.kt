@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
@@ -35,7 +35,7 @@ import java.util.zip.ZipOutputStream
 @Config(sdk = [34], manifest = Config.NONE)
 class WhoopDatabaseUpgradeTest {
 
-    private val databaseName = "noop-room-upgrade-${WhoopDatabase.SCHEMA_VERSION}.db"
+    private val databaseName = "mova-room-upgrade-${WhoopDatabase.SCHEMA_VERSION}.db"
     private val previousVersion = WhoopDatabase.SCHEMA_VERSION - 1
     private val schemaArchive = createSchemaArchive()
 
@@ -109,7 +109,7 @@ class WhoopDatabaseUpgradeTest {
 
     /** Robolectric's AssetManager mounts archives, while Gradle keeps these fixtures as JVM resources. */
     private fun createSchemaArchive(): Path =
-        Files.createTempFile("noop-room-schemas-", ".zip").also { archive ->
+        Files.createTempFile("mova-room-schemas-", ".zip").also { archive ->
             archive.toFile().deleteOnExit()
             ZipOutputStream(Files.newOutputStream(archive)).use { zip ->
                 for (version in previousVersion..WhoopDatabase.SCHEMA_VERSION) {

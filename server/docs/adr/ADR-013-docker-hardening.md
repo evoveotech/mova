@@ -11,7 +11,7 @@ The original Dockerfile ran as root with no health check, no JVM tuning, and no 
 ## Decision
 
 ### Dockerfile Hardening
-- **Non-root user**: `noop` user/group created, application files owned by noop
+- **Non-root user**: `mova` user/group created, application files owned by mova
 - **Health check**: `wget` to `/actuator/health` every 30s, 40s start period
 - **JVM container tuning**:
   - `MaxRAMPercentage=75%` — JVM respects container memory limits
@@ -30,7 +30,7 @@ Excludes `target/`, `.git/`, IDE directories, docs, and logs from Docker context
 - **Environment variables**: all secrets required (`:?` syntax — fails fast if missing)
 - **JSON logging enabled by default** in production (`JSON_LOGS_ENABLED=true`)
 - **Quota and device auth enabled by default** in production
-- **CORS restricted** to `https://dashboard.noop.app` by default
+- **CORS restricted** to `https://dashboard.mova.app` by default
 
 ## Consequences
 

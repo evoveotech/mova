@@ -1,4 +1,4 @@
-package com.noop.server.auth.dto;
+package com.mova.server.auth.dto;
 
 import java.util.UUID;
 

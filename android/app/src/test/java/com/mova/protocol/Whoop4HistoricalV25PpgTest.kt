@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -8,17 +8,17 @@ import org.junit.Test
 /**
  * WHOOP 4.0 **v25** PPG → HR feasibility guard (issue #194, RFC — NOT a live decode). Kotlin mirror of
  * the Swift `Whoop4HistoricalV25PpgTests`, kept in lockstep with the shared `PpgHr` lane.
- * Reimplemented from @vulnix0x4's PR #307 (RFC for #194); the disproof + retraction are @ryanbr's.
+ * Reimplemented from the PR #307 (RFC for #194); the disproof + retraction are the.
  *
  * #194 proposed reading the v25 record's optical PPG waveform on an odd byte grid and routing it through
  * the existing [PpgHr] lane to recover HR. The original "60 bpm on 3 resting sessions" evidence was
- * WITHDRAWN by @ryanbr: concatenating N samples/record before autocorrelating manufactures a
+ * WITHDRAWN by @legacy: concatenating N samples/record before autocorrelating manufactures a
  * self-similarity at lag = N, peaking at `60·fs/N` (= 60 bpm at fs=N=24) regardless of the real HR — it
  * reports the record PERIOD, not physiology. We accepted this and added the boundary-gated [PpgHr]
  * record-rate notch (v2.8.6).
  *
  * This guard pins, against the three REAL v25 frames already in the repo (Whoop4HistoricalV25Test):
- *   1. At ryanbr's start offset (15) the bare autocorrelation's bpm tracks `1440/N` exactly — the artifact.
+ *   1. At the original start offset (15) the bare autocorrelation's bpm tracks `1440/N` exactly — the artifact.
  *   2. The #194-proposed span (start 25, before gravity@73) yields NO HR through the shipped lane, but the
  *      SAME lane reading from offset 15 still emits a fabricated 60 bpm (the per-record waveforms are
  *      near-identical there, so the boundary jump the notch keys on never fires). So the start byte is
@@ -49,7 +49,7 @@ class Whoop4HistoricalV25PpgTest {
     private fun samples(start: Int): List<PpgHr.Sample> =
         records.flatMap { f -> ppg(f, start).map { PpgHr.Sample(u32(f, 11).toLong(), it) } }
 
-    /** Bare windowed autocorrelation (ryanbr's pre-notch method), exact band of the #194 repro. */
+    /** Bare windowed autocorrelation (the original pre-notch method), exact band of the #194 repro. */
     private fun bareBpm(sig: List<Int>, fs: Int = 24): Int {
         val mean = sig.sum().toDouble() / sig.size
         val x = sig.map { it - mean }
@@ -73,7 +73,7 @@ class Whoop4HistoricalV25PpgTest {
         }
     }
 
-    /** The artifact: at offset 15, bare bpm tracks the record period 1440/N exactly (#194, ryanbr). */
+    /** The artifact: at offset 15, bare bpm tracks the record period 1440/N exactly (#194, legacy). */
     @Test fun concatenationArtifactTracksRecordPeriodNotHr() {
         val start = 15
         for (n in listOf(16, 18, 20, 24, 30)) {

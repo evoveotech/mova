@@ -1,4 +1,4 @@
-package com.noop.location
+package com.mova.location
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -6,8 +6,8 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Looper
-import com.noop.analytics.RouteMath
-import com.noop.analytics.RouteMath.LatLng
+import com.mova.analytics.RouteMath
+import com.mova.analytics.RouteMath.LatLng
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow

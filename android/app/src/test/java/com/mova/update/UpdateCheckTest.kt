@@ -1,4 +1,4 @@
-package com.noop.update
+package com.mova.update
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

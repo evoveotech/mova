@@ -1,11 +1,11 @@
-package com.noop.ble
+package com.mova.ble
 
 /**
  * Pure parser for the Huami / Zepp (Amazfit, Mi Band) custom heart-rate notification.
  *
  * Faithful Kotlin twin of Strand/BLE/HuamiHeartRate.swift.
  *
- * CLEAN-ROOM. NOOP's own implementation from PUBLICLY DOCUMENTED protocol FACTS about the Huami family
+ * CLEAN-ROOM. MOVA's own implementation from PUBLICLY DOCUMENTED protocol FACTS about the Huami family
  * (the GATT layout is documented in several open projects — we reuse only the FACTS: the service /
  * characteristic UUIDs and the on-wire byte layout — and wrote our own code). No GPL/AGPL code copied.
  *

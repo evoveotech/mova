@@ -4,7 +4,7 @@ import GRDB
 enum TemporaryDatabase {
     static func emptyFileURL() throws -> URL {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("NoopLocalAccessTests-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("MovaLocalAccessTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let url = dir.appendingPathComponent("whoop.sqlite")
         FileManager.default.createFile(atPath: url.path, contents: Data())
@@ -21,7 +21,7 @@ enum TemporaryDatabase {
         return url
     }
 
-    static func foreignNoopLike() throws -> URL {
+    static func foreignMovaLike() throws -> URL {
         let url = try emptyFileURL()
         let dbQueue = try DatabaseQueue(path: url.path)
         try dbQueue.write { db in
@@ -81,13 +81,13 @@ enum TemporaryDatabase {
             INSERT INTO dailyMetric(deviceId, day, totalSleepMin, efficiency, restingHr, avgHrv, recovery, strain)
             VALUES
                 ('my-whoop', '2026-06-10', 420, 91, 48, 72, 67, 12.5),
-                ('my-whoop-noop', '2026-06-11', 410, 88, 50, 66, 61, 10.0)
+                ('my-whoop-mova', '2026-06-11', 410, 88, 50, 66, 61, 10.0)
             """)
         try db.execute(sql: """
             INSERT INTO metricSeries(deviceId, day, key, value)
             VALUES
                 ('my-whoop', '2026-06-10', 'hrv', 72),
-                ('my-whoop-noop', '2026-06-11', 'hrv', 66),
+                ('my-whoop-mova', '2026-06-11', 'hrv', 66),
                 ('apple-health', '2026-06-11', 'hrv', 64)
             """)
         try db.execute(sql: """

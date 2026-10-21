@@ -1,7 +1,7 @@
-package com.noop.testcentre
+package com.mova.testcentre
 
-import com.noop.analytics.ConnectionTrace
-import com.noop.ble.taggedStrapLogLine
+import com.mova.analytics.ConnectionTrace
+import com.mova.ble.taggedStrapLogLine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

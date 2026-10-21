@@ -8,7 +8,7 @@ import Security
 /// If no server URL is configured, sync is dormant — the local GRDB store
 /// remains authoritative and the BLE strap path is unaffected (local-first).
 struct SyncAuthManager {
-    private let service = "com.noop.sync"
+    private let service = "com.mova.sync"
 
     var serverURL: String? {
         get { read("server_url") }

@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /*
  * ResonanceEngine.kt — find a user's personal resonance-frequency breathing pace by sweeping candidate
@@ -56,7 +56,7 @@ object ResonanceEngine {
     /**
      * One beat — a plain (ts, rrMs) pair, decoupled from the storage entities so the engine takes pure
      * inputs (the Swift twin carries the identical shape). ts is wall-clock unix SECONDS; rrMs the R-R
-     * interval in ms. The caller maps its [com.noop.data.RrInterval] rows onto these.
+     * interval in ms. The caller maps its [com.mova.data.RrInterval] rows onto these.
      */
     data class RrBeat(val ts: Int, val rrMs: Int)
 

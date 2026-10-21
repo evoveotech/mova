@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -10,9 +10,9 @@ class AutoWorkoutDismissedUnionTest {
     @Test fun dismissalUnionIncludesActiveArchivedAndCanonicalComputedNamespaces() = runBlocking {
         val requested = mutableListOf<String>()
         val rows = mapOf(
-            "whoop-active-noop" to listOf(DismissedWorkout("whoop-active-noop", 100L, 200L)),
-            "whoop-archived-noop" to listOf(DismissedWorkout("whoop-archived-noop", 300L, 400L)),
-            "my-whoop-noop" to listOf(DismissedWorkout("my-whoop-noop", 500L, 600L)),
+            "whoop-active-mova" to listOf(DismissedWorkout("whoop-active-mova", 100L, 200L)),
+            "whoop-archived-mova" to listOf(DismissedWorkout("whoop-archived-mova", 300L, 400L)),
+            "my-whoop-mova" to listOf(DismissedWorkout("my-whoop-mova", 500L, 600L)),
         )
         val paired = listOf(
             pairedWhoop("whoop-active", "active", 1L),
@@ -41,7 +41,7 @@ class AutoWorkoutDismissedUnionTest {
         val result = WhoopRepository(dao).dismissedDetectedUnion("whoop-active")
 
         assertEquals(
-            listOf("whoop-active-noop", "whoop-archived-noop", "my-whoop-noop"),
+            listOf("whoop-active-mova", "whoop-archived-mova", "my-whoop-mova"),
             requested,
         )
         assertEquals(listOf(100L, 300L, 500L), result.map { it.startTs })

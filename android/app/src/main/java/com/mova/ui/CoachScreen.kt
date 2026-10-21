@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -57,9 +57,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.noop.ai.AiProvider
-import com.noop.ai.ChatMsg
-import com.noop.ai.CustomAiAuthHeader
+import com.mova.ai.AiProvider
+import com.mova.ai.ChatMsg
+import com.mova.ai.CustomAiAuthHeader
 
 /**
  * AI Coach, the single opt-in, bring-your-own-key feature.
@@ -70,7 +70,7 @@ import com.noop.ai.CustomAiAuthHeader
  *  - Key saved → the chat: transcript of user/assistant bubbles, suggested-prompt chips, an input
  *    row with Send (disabled while sending), an error line in red, and a reset-key affordance.
  *
- * Everything is composed from the locked design system (ScreenScaffold / NoopCard / NoopType /
+ * Everything is composed from the locked design system (ScreenScaffold / MovaCard / MovaType /
  * Palette / StatePill / SegmentedPillControl), dark Material3.
  */
 @Composable
@@ -90,8 +90,8 @@ fun CoachScreen(vm: CoachViewModel = viewModel()) {
     }
     // Same day-cycle gate as the liquid Today: the time-of-day sky settles behind the top content when the
     // user hasn't opted out; otherwise the scaffold paints the plain dark canvas.
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
+    val showDayCycleBackground = remember { MovaPrefs.showDayCycleBackground(context) }
+    val skyBehindCards = remember { MovaPrefs.skyBehindCards(context) }
 
     ScreenScaffold(
         title = uiString(R.string.l10n_coach_screen_coach_b32c9ad3),
@@ -131,11 +131,11 @@ private fun CoachSetup(vm: CoachViewModel) {
     var keyInput by remember { mutableStateOf("") }
     val isCustom = provider == AiProvider.CUSTOM
 
-    NoopCard(padding = 20.dp) {
+    MovaCard(padding = 20.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Filled.Lock, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(18.dp))
-                Text(uiString(R.string.l10n_coach_screen_connect_a_provider_6967f288), style = NoopType.headline, color = Palette.textPrimary)
+                Text(uiString(R.string.l10n_coach_screen_connect_a_provider_6967f288), style = MovaType.headline, color = Palette.textPrimary)
             }
             Text(
                 if (isCustom)
@@ -144,7 +144,7 @@ private fun CoachSetup(vm: CoachViewModel) {
                 else
                     "Bring your own API key. It is stored encrypted on this device and only used to " +
                         "send your question plus a short summary of your metrics to the provider you pick.",
-                style = NoopType.subhead, color = Palette.textSecondary,
+                style = MovaType.subhead, color = Palette.textSecondary,
             )
 
             // Provider choice.
@@ -168,8 +168,8 @@ private fun CoachSetup(vm: CoachViewModel) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .semantics { contentDescription = uiString(R.string.l10n_coach_screen_server_url_1d5d1eff) },
-                        placeholder = { Text("http://localhost:11434/v1", style = NoopType.body, color = Palette.textTertiary) },
-                        textStyle = NoopType.mono(13f),
+                        placeholder = { Text("http://localhost:11434/v1", style = MovaType.body, color = Palette.textTertiary) },
+                        textStyle = MovaType.mono(13f),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                         colors = coachFieldColors(),
@@ -187,7 +187,7 @@ private fun CoachSetup(vm: CoachViewModel) {
                     )
                     Text(
                         uiString(R.string.l10n_coach_screen_use_bearer_for_most_local_servers_4429ab64),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textSecondary,
                     )
                 }
@@ -247,7 +247,7 @@ private fun CoachSetup(vm: CoachViewModel) {
             if (errorMsg != null) {
                 Text(
                     errorMsg,
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.statusCritical,
                     modifier = Modifier.semantics {
                         contentDescription = uiString(R.string.l10n_coach_screen_coach_error_error_ad9c8c46, errorMsg)
@@ -276,7 +276,7 @@ private fun CoachChat(vm: CoachViewModel) {
     val suggestions by vm.suggestions.collectAsStateWithLifecycle()
     // K15: the composer draft is persisted to SharedPreferences so it survives an app relaunch.
     // Restored on first composition, saved on every change. Keyed identically to the iOS twin.
-    val draftPrefs = remember { context.getSharedPreferences("noop_coach_draft", android.content.Context.MODE_PRIVATE) }
+    val draftPrefs = remember { context.getSharedPreferences("mova_coach_draft", android.content.Context.MODE_PRIVATE) }
     var input by remember { mutableStateOf(draftPrefs.getString("draft", "") ?: "") }
     // K2: confirmation gate for the destructive "Clear conversation" action.
     var showClearConfirm by remember { mutableStateOf(false) }
@@ -322,7 +322,7 @@ private fun CoachChat(vm: CoachViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
 
         // Active-provider strip + reset-key affordance.
-        NoopCard(padding = 14.dp, tint = Palette.chargeColor) {
+        MovaCard(padding = 14.dp, tint = Palette.chargeColor) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // The pill takes the flexible space (ellipsizing a long model id); the Disconnect keeps
                 // its intrinsic single-line width so it can never be squeezed into a vertical stack (#1074).
@@ -335,7 +335,7 @@ private fun CoachChat(vm: CoachViewModel) {
                 val disconnectInteraction = remember { MutableInteractionSource() }
                 Text(
                     uiString(R.string.l10n_coach_screen_disconnect_ed28e068),
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textSecondary,
                     maxLines = 1,
                     softWrap = false,
@@ -374,14 +374,14 @@ private fun CoachChat(vm: CoachViewModel) {
         // says so instead of making them read a PR to find out. Localised rather than inline, which the
         // i18n baseline also wanted: an English literal here reached every locale untranslated.
         val consent by vm.consent.collectAsStateWithLifecycle()
-        NoopCard(padding = 14.dp, tint = Palette.chargeColor) {
+        MovaCard(padding = 14.dp, tint = Palette.chargeColor) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(uiString(R.string.l10n_coach_screen_let_the_coach_use_my_data_405d1188), style = NoopType.subhead, color = Palette.textPrimary)
+                    Text(uiString(R.string.l10n_coach_screen_let_the_coach_use_my_data_405d1188), style = MovaType.subhead, color = Palette.textPrimary)
                     Text(
                         if (consent) uiString(R.string.coach_consent_on)
                         else uiString(R.string.coach_consent_off),
-                        style = NoopType.footnote, color = Palette.textTertiary,
+                        style = MovaType.footnote, color = Palette.textTertiary,
                     )
                 }
                 androidx.compose.material3.Switch(
@@ -400,11 +400,11 @@ private fun CoachChat(vm: CoachViewModel) {
 
         // Transcript or empty-state with suggested prompts.
         if (messages.isEmpty()) {
-            NoopCard(padding = 18.dp) {
+            MovaCard(padding = 18.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         uiString(R.string.l10n_coach_screen_ask_anything_about_your_recent_recovery_e6c287ca),
-                        style = NoopType.subhead, color = Palette.textSecondary,
+                        style = MovaType.subhead, color = Palette.textSecondary,
                     )
                     SuggestedPrompts(prompts = suggestions, onPick = { input = it })
                 }
@@ -429,7 +429,7 @@ private fun CoachChat(vm: CoachViewModel) {
         if (errorMsg != null) {
             Text(
                 errorMsg,
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.statusCritical,
                 modifier = Modifier.semantics { contentDescription = uiString(R.string.l10n_coach_screen_coach_error_error_ad9c8c46, errorMsg) },
             )
@@ -441,7 +441,7 @@ private fun CoachChat(vm: CoachViewModel) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         uiString(R.string.coach_key_rejected_hint),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textSecondary,
                     )
                     CoachKeyField(
@@ -497,13 +497,13 @@ private fun CoachChat(vm: CoachViewModel) {
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         stringResource(R.string.coach_token_estimate, tokens),
-                        style = NoopType.caption,
+                        style = MovaType.caption,
                         color = Palette.textTertiary,
                     )
                     if (tokens > 8000) {
                         Text(
                             stringResource(R.string.coach_token_warning),
-                            style = NoopType.caption,
+                            style = MovaType.caption,
                             color = Palette.textTertiary,
                         )
                     }
@@ -529,16 +529,16 @@ private fun MorningBriefCard(vm: CoachViewModel) {
     val generating by vm.briefGenerating.collectAsStateWithLifecycle()
     val status by vm.briefStatus.collectAsStateWithLifecycle()
 
-    NoopCard(padding = 14.dp, tint = Palette.chargeColor) {
+    MovaCard(padding = 14.dp, tint = Palette.chargeColor) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.coach_morning_brief), style = NoopType.subhead, color = Palette.textPrimary)
+                    Text(stringResource(R.string.coach_morning_brief), style = MovaType.subhead, color = Palette.textPrimary)
                     Text(
                         if (enabled)
                             stringResource(R.string.coach_morning_brief_desc)
                         else stringResource(R.string.coach_morning_brief_off),
-                        style = NoopType.footnote, color = Palette.textTertiary,
+                        style = MovaType.footnote, color = Palette.textTertiary,
                     )
                 }
                 androidx.compose.material3.Switch(
@@ -548,7 +548,7 @@ private fun MorningBriefCard(vm: CoachViewModel) {
             }
             if (enabled) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.coach_morning_brief_time), style = NoopType.subhead, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.coach_morning_brief_time), style = MovaType.subhead, color = Palette.textPrimary, modifier = Modifier.weight(1f))
                     TimeChip(
                         minutes = minutes,
                         accessibilityLabel = "Morning brief time",
@@ -557,7 +557,7 @@ private fun MorningBriefCard(vm: CoachViewModel) {
                 }
                 Text(
                     stringResource(R.string.coach_morning_brief_best_effort),
-                    style = NoopType.caption, color = Palette.textTertiary,
+                    style = MovaType.caption, color = Palette.textTertiary,
                 )
                 CoachPrimaryButton(
                     label = if (generating) stringResource(R.string.coach_generating) else stringResource(R.string.coach_generate_now),
@@ -565,7 +565,7 @@ private fun MorningBriefCard(vm: CoachViewModel) {
                     onClick = { vm.generateBriefNow(context) },
                 )
                 if (status != null) {
-                    Text(status.orEmpty(), style = NoopType.footnote, color = Palette.textTertiary)
+                    Text(status.orEmpty(), style = MovaType.footnote, color = Palette.textTertiary)
                 }
             }
         }
@@ -574,7 +574,7 @@ private fun MorningBriefCard(vm: CoachViewModel) {
 
 /**
  * Editable system prompt, the instructions that frame the coach. Collapsed by default; expanding
- * reveals a multi-line field bound to the view model (edits persist to [NoopPrefs] and take effect on
+ * reveals a multi-line field bound to the view model (edits persist to [MovaPrefs] and take effect on
  * the next message) plus a Reset-to-default control. Inline in the settings, not a separate sheet.
  */
 @Composable
@@ -585,7 +585,7 @@ private fun CoachInstructions(vm: CoachViewModel) {
     var expanded by remember { mutableStateOf(false) }
 
     val headerInteraction = remember { MutableInteractionSource() }
-    NoopCard(padding = 14.dp, tint = Palette.chargeColor) {
+    MovaCard(padding = 14.dp, tint = Palette.chargeColor) {
         Column(verticalArrangement = Arrangement.spacedBy(if (expanded) 10.dp else 0.dp)) {
             Row(
                 modifier = Modifier
@@ -599,11 +599,11 @@ private fun CoachInstructions(vm: CoachViewModel) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(uiString(R.string.l10n_coach_screen_coach_instructions_28a07975), style = NoopType.subhead, color = Palette.textPrimary)
+                    Text(uiString(R.string.l10n_coach_screen_coach_instructions_28a07975), style = MovaType.subhead, color = Palette.textPrimary)
                     Text(
                         if (hasCustom) "Customised. Your edited instructions frame every reply."
                         else "Edit how the coach thinks and talks. Takes effect on your next message.",
-                        style = NoopType.footnote, color = Palette.textTertiary,
+                        style = MovaType.footnote, color = Palette.textTertiary,
                     )
                 }
                 Icon(
@@ -622,7 +622,7 @@ private fun CoachInstructions(vm: CoachViewModel) {
                         .fillMaxWidth()
                         .heightIn(min = 140.dp, max = 260.dp)
                         .semantics { contentDescription = uiString(R.string.l10n_coach_screen_coach_instructions_editor_b8f3ad31) },
-                    textStyle = NoopType.body,
+                    textStyle = MovaType.body,
                     singleLine = false,
                     colors = coachFieldColors(),
                     shape = RoundedCornerShape(14.dp),
@@ -634,7 +634,7 @@ private fun CoachInstructions(vm: CoachViewModel) {
                     ) {
                         Text(
                             uiString(R.string.l10n_coach_screen_reset_to_default_39c90eb7),
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = if (hasCustom) Palette.accent else Palette.textTertiary,
                         )
                     }
@@ -694,7 +694,7 @@ private fun ChatBubble(msg: ChatMsg, vm: CoachViewModel) {
                     color = if (isUser) Palette.accentHover else Palette.textTertiary,
                 )
                 if (isUser) {
-                    Text(msg.text, style = NoopType.body, color = Palette.textPrimary)
+                    Text(msg.text, style = MovaType.body, color = Palette.textPrimary)
                 } else {
                     // Render the Coach's Markdown (bold/lists/headings) instead of raw symbols (#149).
                     CoachMarkdown(msg.text, color = Palette.textPrimary)
@@ -754,7 +754,7 @@ private fun ThinkingBubble() {
                 strokeWidth = 2.dp,
                 color = Palette.accent,
             )
-            Text(uiString(R.string.l10n_coach_screen_thinking_a60d9c9c), style = NoopType.subhead, color = Palette.textSecondary)
+            Text(uiString(R.string.l10n_coach_screen_thinking_a60d9c9c), style = MovaType.subhead, color = Palette.textSecondary)
         }
     }
 }
@@ -779,7 +779,7 @@ private fun SuggestedPrompts(prompts: List<String>, onPick: (String) -> Unit) {
             val chipInteraction = remember { MutableInteractionSource() }
             Text(
                 prompt,
-                style = NoopType.caption,
+                style = MovaType.caption,
                 color = Palette.textPrimary,
                 modifier = Modifier
                     .wrapContentWidth()
@@ -820,7 +820,7 @@ private fun ModelDropdown(
                 .semantics { contentDescription = uiString(R.string.l10n_coach_screen_model_selected_tap_to_change_043056c1, selected) },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(selected, style = NoopType.body, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+            Text(selected, style = MovaType.body, color = Palette.textPrimary, modifier = Modifier.weight(1f))
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = Palette.textSecondary)
         }
         DropdownMenu(
@@ -833,7 +833,7 @@ private fun ModelDropdown(
                     text = {
                         Text(
                             m,
-                            style = NoopType.body,
+                            style = MovaType.body,
                             color = if (m == selected) Palette.accent else Palette.textPrimary,
                         )
                     },
@@ -845,7 +845,7 @@ private fun ModelDropdown(
             }
             // Free-text escape hatch, any model id the provider accepts can be entered.
             DropdownMenuItem(
-                text = { Text(uiString(R.string.l10n_coach_screen_custom_dce04fd3), style = NoopType.body, color = Palette.textSecondary) },
+                text = { Text(uiString(R.string.l10n_coach_screen_custom_dce04fd3), style = MovaType.body, color = Palette.textSecondary) },
                 onClick = {
                     expanded = false
                     showCustom = true
@@ -878,12 +878,12 @@ private fun CustomModelDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_coach_screen_custom_model_2e3bedea), style = NoopType.headline, color = Palette.textPrimary) },
+        title = { Text(uiString(R.string.l10n_coach_screen_custom_model_2e3bedea), style = MovaType.headline, color = Palette.textPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     uiString(R.string.l10n_coach_screen_enter_any_model_id_the_provider_dce4bbcb),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
                 OutlinedTextField(
@@ -892,8 +892,8 @@ private fun CustomModelDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .semantics { contentDescription = uiString(R.string.l10n_coach_screen_custom_model_id_6ffe2740) },
-                    placeholder = { Text(uiString(R.string.l10n_coach_screen_e_g_gpt_4o_1da2e4d2), style = NoopType.body, color = Palette.textTertiary) },
-                    textStyle = NoopType.mono(13f),
+                    placeholder = { Text(uiString(R.string.l10n_coach_screen_e_g_gpt_4o_1da2e4d2), style = MovaType.body, color = Palette.textTertiary) },
+                    textStyle = MovaType.mono(13f),
                     singleLine = true,
                     colors = coachFieldColors(),
                     shape = RoundedCornerShape(14.dp),
@@ -905,12 +905,12 @@ private fun CustomModelDialog(
                 onClick = { onConfirm(text.trim()) },
                 enabled = text.isNotBlank(),
             ) {
-                Text(uiString(R.string.l10n_coach_screen_use_model_8d558ce2), style = NoopType.headline, color = Palette.accent)
+                Text(uiString(R.string.l10n_coach_screen_use_model_8d558ce2), style = MovaType.headline, color = Palette.accent)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_coach_screen_cancel_77dfd213), style = NoopType.subhead, color = Palette.textSecondary)
+                Text(uiString(R.string.l10n_coach_screen_cancel_77dfd213), style = MovaType.subhead, color = Palette.textSecondary)
             }
         },
     )
@@ -956,7 +956,7 @@ private fun RefreshModelsButton(
         }
         Text(
             if (refreshing) "Fetching…" else "Refresh models",
-            style = NoopType.caption,
+            style = MovaType.caption,
             color = if (active) Palette.textPrimary else Palette.textTertiary,
         )
     }
@@ -976,8 +976,8 @@ private fun CoachKeyField(
         modifier = Modifier
             .fillMaxWidth()
             .semantics { contentDescription = uiString(R.string.l10n_coach_screen_api_key_hidden_f3cde531) },
-        placeholder = { Text(placeholder, style = NoopType.body, color = Palette.textTertiary) },
-        textStyle = NoopType.mono(13f),
+        placeholder = { Text(placeholder, style = MovaType.body, color = Palette.textTertiary) },
+        textStyle = MovaType.mono(13f),
         singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -1009,7 +1009,7 @@ private fun CoachPrimaryButton(label: String, enabled: Boolean, onClick: () -> U
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = NoopType.headline, color = Palette.surfaceBase)
+        Text(label, style = MovaType.headline, color = Palette.surfaceBase)
     }
 }
 
@@ -1089,11 +1089,11 @@ private fun MicComposerRow(
             placeholder = {
                 Text(
                     if (isRecording) stringResource(R.string.coach_listening) else uiString(R.string.l10n_coach_screen_ask_your_coach_b1577d4c),
-                    style = NoopType.body,
+                    style = MovaType.body,
                     color = Palette.textTertiary,
                 )
             },
-            textStyle = NoopType.body,
+            textStyle = MovaType.body,
             singleLine = false,
             maxLines = 4,
             enabled = !sending,
@@ -1137,7 +1137,7 @@ private fun MicComposerRow(
     if (voiceStatus != null) {
         Text(
             voiceStatus!!,
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = Palette.textTertiary,
         )
     }
@@ -1232,7 +1232,7 @@ private fun PrivacyNote(local: Boolean = false) {
             else
                 "Private by default: only your question and a short metrics summary are sent, " +
                     "and only after you set a key.",
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = Palette.textTertiary,
         )
     }

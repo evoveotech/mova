@@ -1,8 +1,8 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
 import androidx.annotation.StringRes
-import com.noop.R
+import com.mova.R
 
 // MARK: - Editable Key-Metrics layout (#251)
 //
@@ -63,10 +63,10 @@ object KeyMetricPrefs {
      *  fill bar. Display-only, default off (the compact ktile look). Set from the #251 editor's switch;
      *  key name is parity-ready for the macOS/iOS twin (@AppStorage "today.keyMetricsDetailed"). */
     fun detailed(context: Context): Boolean =
-        NoopPrefs.of(context).getBoolean(KEY_DETAILED, false)
+        MovaPrefs.of(context).getBoolean(KEY_DETAILED, false)
 
     fun setDetailed(context: Context, value: Boolean) {
-        NoopPrefs.of(context).edit().putBoolean(KEY_DETAILED, value).apply()
+        MovaPrefs.of(context).edit().putBoolean(KEY_DETAILED, value).apply()
     }
 
     private const val KEY_WINDOW = "today.keyMetricsWindowDays"
@@ -75,19 +75,19 @@ object KeyMetricPrefs {
      *  with the iOS twin; an unknown stored value coerces to 14 so a bad pref can't skew the window math
      *  (this also migrates users off the retired 2-day option). */
     fun detailWindowDays(context: Context): Int =
-        NoopPrefs.of(context).getInt(KEY_WINDOW, 14).let { if (it == 7 || it == 14 || it == 30) it else 14 }
+        MovaPrefs.of(context).getInt(KEY_WINDOW, 14).let { if (it == 7 || it == 14 || it == 30) it else 14 }
 
     fun setDetailWindowDays(context: Context, value: Int) {
-        NoopPrefs.of(context).edit().putInt(KEY_WINDOW, value).apply()
+        MovaPrefs.of(context).edit().putInt(KEY_WINDOW, value).apply()
     }
 
     /** The enabled tiles in display order. An empty/unset string yields the full default order. */
     fun enabled(context: Context): List<KeyMetric> =
-        decodeEnabled(NoopPrefs.of(context).getString(KEY_LAYOUT, null))
+        decodeEnabled(MovaPrefs.of(context).getString(KEY_LAYOUT, null))
 
     /** Persist the enabled tiles in order. Disabled tiles are simply omitted from the stored string. */
     fun setEnabled(context: Context, metrics: List<KeyMetric>) {
-        NoopPrefs.of(context).edit().putString(KEY_LAYOUT, encode(metrics)).apply()
+        MovaPrefs.of(context).edit().putString(KEY_LAYOUT, encode(metrics)).apply()
     }
 
     /** Encode an ordered list of enabled tiles into the stored comma-joined string. */

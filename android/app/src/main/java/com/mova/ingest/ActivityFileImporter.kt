@@ -1,14 +1,14 @@
-package com.noop.ingest
+package com.mova.ingest
 
 import android.content.Context
 import android.net.Uri
 import android.util.Xml
-import com.noop.analytics.RouteMath
-import com.noop.data.DailyMetric
-import com.noop.data.HrSample
-import com.noop.data.ImportSummary
-import com.noop.data.WhoopRepository
-import com.noop.data.WorkoutRow
+import com.mova.analytics.RouteMath
+import com.mova.data.DailyMetric
+import com.mova.data.HrSample
+import com.mova.data.ImportSummary
+import com.mova.data.WhoopRepository
+import com.mova.data.WorkoutRow
 import org.xmlpull.v1.XmlPullParser
 import java.io.ByteArrayInputStream
 import java.time.Instant
@@ -39,7 +39,7 @@ import kotlin.math.roundToInt
  * read and caps record/field counts. A malformed file yields an empty result, never a crash.
  *
  * Patterns conceptually adapted from CoreGPX (MIT) / ticofab android-gpx-parser (Apache) /
- * FitnessKit TcxDataProtocol+FitDataProtocol (MIT) / muktihari/fit (BSD); NOOP's own clean code.
+ * FitnessKit TcxDataProtocol+FitDataProtocol (MIT) / muktihari/fit (BSD); MOVA's own clean code.
  */
 object ActivityFileImporter {
 
@@ -62,7 +62,7 @@ object ActivityFileImporter {
 
     /**
      * #137: one persisted HR sample — unix-second timestamp + bpm. Mirrors the Swift `ActivityHRSample`
-     * (a LOCAL type, not the Room [com.noop.data.HrSample] entity, so the pure-JVM importer needs no
+     * (a LOCAL type, not the Room [com.mova.data.HrSample] entity, so the pure-JVM importer needs no
      * Room dependency; the app layer maps this 1:1 onto `HrSample` when writing to the HR store).
      */
     data class HrPoint(val ts: Long, val bpm: Int)

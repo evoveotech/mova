@@ -1,10 +1,10 @@
-package com.noop.ingest
+package com.mova.ingest
 
 import android.content.Context
 import android.net.Uri
-import com.noop.data.ImportSummary
-import com.noop.data.MetricSeriesRow
-import com.noop.data.WhoopRepository
+import com.mova.data.ImportSummary
+import com.mova.data.MetricSeriesRow
+import com.mova.data.WhoopRepository
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -20,7 +20,7 @@ import java.time.ZoneOffset
  *
  * Three header shapes are recognised explicitly (after [HeaderNorm] normalization):
  *
- *   1. NOOP native      — `date, calories_in, protein_g, carbs_g, fat_g, weight`
+ *   1. MOVA native      — `date, calories_in, protein_g, carbs_g, fat_g, weight`
  *   2. MyFitnessPal     — `Date, Meal, Calories, Protein (g), Carbohydrates (g), Fat (g)`
  *                          (per-meal rows; intake values are SUMMED per day)
  *   3. Cronometer daily — `Date, Completed, Energy (kcal), Protein (g), Carbs (g), Fat (g)`

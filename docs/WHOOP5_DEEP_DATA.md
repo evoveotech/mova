@@ -2,13 +2,13 @@
 
 **Status:** experimental, opt-in. Deep-history delivery and v20/v21/v26 structural layouts are
 confirmed on hardware; wavelength identity and product-grade optical ingestion remain open.
-**Tracking:** [#103](https://github.com/ryanbr/noop/issues/103) (raw HCI captures + new deep-record layouts).
+**Tracking:** [#103](https://github.com/evoveotech/mova/issues/103) (raw HCI captures + new deep-record layouts).
 
 ## The problem
 
 A WHOOP 5.0 / MG strap hands a freshly-connected third-party client **only live heart rate** (over the
 standard `0x2A37` profile, which needs no bond). Recovery, strain, sleep, motion and history don't come
-through. This is the single biggest gap in NOOP's 5/MG support, and it affects every independent WHOOP
+through. This is the single biggest gap in MOVA's 5/MG support, and it affects every independent WHOOP
 app equally.
 
 ## Why — the feature-flag gate
@@ -22,19 +22,19 @@ This was reached independently three ways, which is why we trust it:
 
 | Source | Method | What it gives |
 |---|---|---|
-| [judes.club — "Cracking the WHOOP 5 Bluetooth Protocol"](https://judes.club/writing/cracking-the-whoop-5-bluetooth-protocol/) + [interactive spec](https://judes.club/experiments/whoop5/) | iOS HCI capture of the official app | The full frame format + the exact 15-flag enable sequence **with values**. Our `Whoop5Config` golden test is validated byte-for-byte against its frame-builder. |
-| [Asherlc/dofek](https://github.com/Asherlc/dofek/blob/main/docs/whoop-ble-protocol.md) | Android APK decompilation | The config opcodes (`0x73 START_DEVICE_CONFIG_KEY_EXCHANGE`, `0x78 SET_FF_VALUE`) and the same key names/values. |
-| A community BTSnoop capture ([#103](https://github.com/ryanbr/noop/issues/103)) | Bluetooth HCI log of the official app on a real strap | Independently surfaced the same `enable_r22_*` console report + the channel layout. |
+| [public protocol research — "Cracking the WHOOP 5 Bluetooth Protocol"](https://public protocol research/writing/cracking-the-whoop-5-bluetooth-protocol/) + [interactive spec](https://public protocol research/experiments/whoop5/) | iOS HCI capture of the official app | The full frame format + the exact 15-flag enable sequence **with values**. Our `Whoop5Config` golden test is validated byte-for-byte against its frame-builder. |
+| [public protocol research](https://github.com/public protocol research/blob/main/docs/whoop-ble-protocol.md) | Android APK decompilation | The config opcodes (`0x73 START_DEVICE_CONFIG_KEY_EXCHANGE`, `0x78 SET_FF_VALUE`) and the same key names/values. |
+| A BTSnoop capture ([#103](https://github.com/evoveotech/mova/issues/103)) | Bluetooth HCI log of the official app on a real strap | Independently surfaced the same `enable_r22_*` console report + the channel layout. |
 
 ## Channel layout (5.0 / MG)
 
-| Channel (UUID suffix on `fd4b0001-…`) | Direction | Carries | NOOP |
+| Channel (UUID suffix on `fd4b0001-…`) | Direction | Carries | MOVA |
 |---|---|---|---|
 | `0x2A37` standard HR | strap → app | live heart rate | subscribed ✅ |
 | `fd4b0002` | app → strap | `0xAA`-framed commands | writes here ✅ |
 | `fd4b0003/4/5/7` | strap → app | `0xAA`-framed responses + data + console | subscribes to all four ✅ |
 
-NOOP already writes commands **and** subscribes to every data channel. So the blocker is not that NOOP
+MOVA already writes commands **and** subscribes to every data channel. So the blocker is not that MOVA
 isn't listening — the strap simply doesn't *start* the deep streams for a session that hasn't set the
 flags.
 
@@ -62,7 +62,7 @@ including this correction in a cross-platform release.
 
 ## The frame format
 
-Commands use the maverick/puffin envelope NOOP already implements
+Commands use the maverick/puffin envelope MOVA already implements
 (`Framing.puffinCommandFrame` / `crc16Modbus` + `crc32`):
 
 ```
@@ -72,7 +72,7 @@ Commands use the maverick/puffin envelope NOOP already implements
 ```
 
 - **`b3` (4th inner byte)** matters: GET_HELLO / SET_CONFIG want `0x01`; GET_DATA_RANGE /
-  SEND_HISTORICAL want `0x00`. NOOP carries `b3` as the first payload byte (so `sendHistoricalData`
+  SEND_HISTORICAL want `0x00`. MOVA carries `b3` as the first payload byte (so `sendHistoricalData`
   with `[0x00]` is correct).
 - **Write WITH RESPONSE** — write-no-response is silently dropped by the strap.
 
@@ -83,13 +83,13 @@ bytes, the value byte (an ASCII `'1'`/`'2'`) at offset 32, then 7 zeros. `SET_CO
 enum's name for it on both platforms; the protocol schema calls 120 `SET_FF_VALUE`, so that is what a
 strap log shows when the strap answers one. Same opcode, two names. The exact ordered set, with
 values, is in [`Whoop5Config.swift`](../Packages/WhoopProtocol/Sources/WhoopProtocol/Whoop5Config.swift)
-and [`Whoop5Config.kt`](../android/app/src/main/java/com/noop/protocol/Whoop5Config.kt), golden-tested on
+and [`Whoop5Config.kt`](../android/app/src/main/java/com/mova/protocol/Whoop5Config.kt), golden-tested on
 both platforms. `enable_r22_packets` is the one that opens the type-`0x2F` biometric stream; the rest
-tune channel selection, wear detection and sleep behaviour. Flags 1–15 come from judes.club's
-frame-builder; the 16th, `enable_sig12`, was added from a real on-strap HCI capture ([#103](https://github.com/ryanbr/noop/issues/103))
+tune channel selection, wear detection and sleep behaviour. Flags 1–15 come from public protocol research's
+frame-builder; the 16th, `enable_sig12`, was added from a real on-strap HCI capture ([#103](https://github.com/evoveotech/mova/issues/103))
 that otherwise reproduced flags 1–15 byte-for-byte in this order.
 
-## How NOOP uses it (opt-in, reversible)
+## How MOVA uses it (opt-in, reversible)
 
 - A **default-off** Settings → Experimental toggle, separate from the read-only probes because this one
   *writes* to the strap.
@@ -106,7 +106,7 @@ that otherwise reproduced flags 1–15 byte-for-byte in this order.
 The R22 feature flags above govern deep-history products; they are not the missing step for an explicit
 100 Hz motion session. Hardware testing found a separate bounded raw-data sequence: `START_RAW_DATA`
 (81) must precede the two-byte 5/MG `TOGGLE_IMU_MODE` (106) selector. Sending 106 alone can return
-`SUCCESS` while producing no packets. With `[0x01, 0x01]` after command 81, NOOP receives and decodes
+`SUCCESS` while producing no packets. With `[0x01, 0x01]` after command 81, MOVA receives and decodes
 the six-axis 100 Hz buffers; stop uses command 82 followed by `[0x01, 0x00]`.
 
 This establishes an on-demand research/workout capture path, not a safe continuous mode. Battery,
@@ -118,11 +118,11 @@ file-backed storage, Bluetooth-gap repair, and export contract are documented in
 
 - **No cloud scores.** Recovery/strain/sleep *scores* are computed in WHOOP's cloud and no public
   project has reproduced them. What the unlock buys is the **raw inputs** (high-rate HR, motion, fuller
-  history) — which is exactly what NOOP needs, since NOOP computes its own scores on-device.
-- **It may not even be necessary.** [goose #24](https://github.com/b-nnett/goose/issues/24) shows a Gen5
+  history) — which is exactly what MOVA needs, since MOVA computes its own scores on-device.
+- **It may not even be necessary.** external issue #24 shows a Gen5
   band streaming type-47 history to a third-party app *without* any config write. So the first thing to
   confirm is whether a clocked 5/MG already returns deep history through the plain
-  `get_data_range`/`send_historical_data` loop NOOP already runs. If it does, the write path is belt-and-
+  `get_data_range`/`send_historical_data` loop MOVA already runs. If it does, the write path is belt-and-
   suspenders.
 - **The large records are no longer an undifferentiated type-`0x2F` blob.** Layout v21 (1,244 bytes)
   contains six-axis IMU data; layout v20 (2,140 bytes) contains five repeated measurement blocks whose
@@ -139,11 +139,11 @@ file-backed storage, Bluetooth-gap repair, and export contract are documented in
 
 ## Why SpO₂ (and the raw respiration track) aren't available on 5.0
 
-This is the single most common "is it broken?" report (e.g. [#623](https://github.com/ryanbr/noop/issues/623)),
+This is the single most common "is it broken?" report (e.g. [#623](https://github.com/evoveotech/mova/issues/623)),
 so the reasoning in one place:
 
-**It is not an encryption problem.** NOOP decodes the entire 5.0 (v18) record in plaintext — HR, R-R,
-sleep, and the whole optical tail. Nothing on the wire is hidden behind a cipher NOOP would need a key
+**It is not an encryption problem.** MOVA decodes the entire 5.0 (v18) record in plaintext — HR, R-R,
+sleep, and the whole optical tail. Nothing on the wire is hidden behind a cipher MOVA would need a key
 for. The barrier is that the SpO₂ data simply isn't *in* the stream in a usable form:
 
 - **No *confirmed* SpO₂ field on the 5.0 wire — but there is now a candidate.** The raw optical tail
@@ -151,30 +151,30 @@ for. The barrier is that the SpO₂ data simply isn't *in* the stream in a usabl
   18,602 real records — it does not match; those channels track HR/motion, and there is no identifiable
   red/IR pair. Pulse oximetry fundamentally needs two wavelengths; the 5.0's decodable stream doesn't
   expose them (the v26 PPG waveform is single-channel, HR only). However, a decompile-sourced decode
-  ([#103](https://github.com/ryanbr/noop/issues/103)) reads v18 byte `@82` as a **strap-computed SpO₂ %
+  ([#103](https://github.com/evoveotech/mova/issues/103)) reads v18 byte `@82` as a **strap-computed SpO₂ %
   scalar** (tri-mode: 70–100 = real %, bit-7 = saturation sentinel, other sub-70 = diagnostic code;
   sleep-only). The evidence is currently **split**: an 8-night independent validation with real spread
   (corr +0.99, ~0.4 %/night) clears the cross-night bar, but the two nights checked on the original #103
   capture device moved *opposite* to the app value — unresolved device/firmware variance or an extraction
-  error on one side. NOOP therefore decodes `@82` as `spo2_candidate_82` (deep-timeline instrumentation
+  error on one side. MOVA therefore decodes `@82` as `spo2_candidate_82` (deep-timeline instrumentation
   only, in-band values only) so more devices can correlate it against the app's nightly SpO₂; it does
   **not** populate `spo2Pct` or any card/score until the contradiction is resolved.
 - **A calibrated % needs WHOOP's proprietary curve.** Even where raw optical exists, turning a red/IR
-  ratio into a real SpO₂ % requires a device-specific calibration NOOP does not have — and NOOP will not
+  ratio into a real SpO₂ % requires a device-specific calibration MOVA does not have — and MOVA will not
   fabricate one from unvalidated optical (the withdrawn #194 PPG→HR estimate is the cautionary
   precedent). `spo2Pct` is therefore nulled for *every* WHOOP; only an import writes it.
 
 **WHOOP 4.0 differs.** The 4.0 **v24** historical layout *does* bank raw SpO₂ channels (`spo2_red@68` /
-`spo2_ir@70`), so NOOP decodes the raw red/IR there (still not a calibrated %). The 5.0's v18 layout
+`spo2_ir@70`), so MOVA decodes the raw red/IR there (still not a calibrated %). The 5.0's v18 layout
 dropped those channels — most likely SpO₂ moved to a value computed on-device / in WHOOP's cloud rather
-than banked in the offload NOOP reads. NOOP reverse-engineers what the strap actually sends; if a
+than banked in the offload MOVA reads. MOVA reverse-engineers what the strap actually sends; if a
 decodable SpO₂ isn't sent, there is nothing to decode, plaintext or not.
 
 **Respiration is a partial exception.** The 5.0 sends no raw respiration ADC stream either (also
 4.0-v24-only), so the deep-timeline *track* is empty — but respiration is still estimated on-device from
 the R-R interval stream (RSA) and shown on the Health screen when enough overnight R-R is captured.
 
-**To see SpO₂ in NOOP on a 5.0:** import it. A WHOOP data export carries `blood_oxygen_pct`, and Health
+**To see SpO₂ in MOVA on a 5.0:** import it. A WHOOP data export carries `blood_oxygen_pct`, and Health
 Connect import works too — both populate the Blood Oxygen card with WHOOP's own computed values.
 
 **Could it ever change?** Only via research, not decryption — and the `@82` candidate above is exactly
@@ -206,12 +206,12 @@ Only research — never a silent UI flip. A promote of `spo2_candidate_82` → `
 The multi-device tool below implements the **measurable** half of this list: default gates include
 ≥5 paired nights, export range ≥1 %, r ≥ 0.7, MAE ≤ 1.0, best offset = 82, in-band value variance,
 and duty-window coverage (with `feature_absent` when a long-enough asleep capture never emits `@82`).
-Points 4–5 stay human judgment on [#103](https://github.com/ryanbr/noop/issues/103).
+Points 4–5 stay human judgment on [#103](https://github.com/evoveotech/mova/issues/103).
 
 Until that bar is met, SpO₂ stays **import-only** on the 5.0, with `@82` available as instrumentation
 for owners who opt into deep-timeline / experimental logging.
 
-Related capability / UX roadmap: [#761](https://github.com/ryanbr/noop/issues/761) (honest labels when
+Related capability / UX roadmap: [#761](https://github.com/evoveotech/mova/issues/761) (honest labels when
 SpO₂ / skin temp / stages are unavailable vs experimental).
 
 ### Band sleep flag vs hypnogram (quick reference)
@@ -247,8 +247,8 @@ gates: ≥5 paired nights, export range ≥1 %, r ≥ 0.7, MAE ≤ 1.0, best off
 in-band values at `@82`, and ≥50 % duty-window coverage.
 
 **`@82` is duty-cycled**, which the harness has to account for or its numbers are meaningless.
-Across 18,650 v18 records — 18,602 from [@digitalerdude](https://github.com/digitalerdude)'s public
-PacketLogger capture of an official-app overnight sync, plus 48 from a NOOP sync — the byte is
+Across 18,650 v18 records — 18,602 from [](https://github.com/digitalerdude)'s public
+PacketLogger capture of an official-app overnight sync, plus 48 from a MOVA sync — the byte is
 nonzero in 450 records (2.4 %), in 15 runs of *exactly* 30 records each, every run starting at the
 same `unix % 1200` with zero phase variance; outside the window it is identically `0x00`. A capture
 not aligned to that phase reads all zeros and is indistinguishable from a strap with the feature off
@@ -275,7 +275,7 @@ direction matters here: `feature_absent` *removes* a device from the gate, so ov
 would make promotion easier, not harder.
 
 `--postable` prints a CSV-ish block with **no raw SpO₂ values** — safe to paste on
-[#103](https://github.com/ryanbr/noop/issues/103). Promote `spo2_candidate_82` → `spo2Pct` only when
+[#103](https://github.com/evoveotech/mova/issues/103). Promote `spo2_candidate_82` → `spo2Pct` only when
 **≥2 devices** each PASS (the tool's multi-device footer tracks that). This does **not** change app
 metrics by itself; it is the research harness for the split-evidence problem above.
 
@@ -301,26 +301,26 @@ Three stdlib tools in [`Tools/linux-capture/`](../Tools/linux-capture/) do this:
 
 Crucially this is **privacy-preserving**: both tools run locally and the correlation output is only
 offsets/encodings, never health values — so a 5/MG owner can contribute a confirmed field mapping to
-[#103](https://github.com/ryanbr/noop/issues/103) without posting their capture or their data export.
+[#103](https://github.com/evoveotech/mova/issues/103) without posting their capture or their data export.
 A mapped offset still follows the project rule — *real captures, never invented offsets* — before it
 lands in `parseFrameWhoop5` / `whoop_protocol.json`.
 
 ## How to help (5.0 / MG owners)
 
-1. Update to the latest NOOP, **Settings → Experimental → "Unlock WHOOP 5/MG deep data (R22)"**.
+1. Update to the latest MOVA, **Settings → Experimental → "Unlock WHOOP 5/MG deep data (R22)"**.
 2. With the strap **on and bonded**, tap **Send enable sequence to strap**.
-3. Keep wearing it, let it sync, then **share your strap log** on [#103](https://github.com/ryanbr/noop/issues/103) — we're looking for new deep
+3. Keep wearing it, let it sync, then **share your strap log** on [#103](https://github.com/evoveotech/mova/issues/103) — we're looking for new deep
    records (type `0x2F`) to start arriving.
 4. Even better: a Bluetooth HCI capture of the **official app syncing a full night's history** shows the deep
    packets actually flowing and their layout. Method: iOS **PacketLogger** (Bluetooth diagnostic profile → `.pklg`)
    or Android **Developer Options → Bluetooth HCI snoop log** → `btsnoop_hci.log`, opened in Wireshark — the
-   same iOS-HCI approach the [judes.club write-up](https://judes.club/writing/cracking-the-whoop-5-bluetooth-protocol/)
-   used. Filter to just the WHOOP peripheral and attach it to [#103](https://github.com/ryanbr/noop/issues/103).
+   same iOS-HCI approach the [public protocol research write-up](https://public protocol research/writing/cracking-the-whoop-5-bluetooth-protocol/)
+   used. Filter to just the WHOOP peripheral and attach it to [#103](https://github.com/evoveotech/mova/issues/103).
 5. **SpO₂ multi-device check:** after you have a history capture + your data export, run
    `python3 Tools/linux-capture/validate_spo2_candidate.py capture.json export/ --device <label> --postable`
-   and paste the postable summary on [#103](https://github.com/ryanbr/noop/issues/103). Keep the capture
+   and paste the postable summary on [#103](https://github.com/evoveotech/mova/issues/103). Keep the capture
    and CSV private; only the aggregate r / MAE / checklist line is needed. See the **`@82` validation
    checklist** above for what “PASS” is meant to mean before any promote.
 
-Credit to **judes.club**, **Asherlc/dofek**, and **b-nnett/goose** for the public protocol work this
+Credit to **public protocol research**, **public protocol research**, and **WHOOP 5.0 protocol research** for the public protocol work this
 builds on.

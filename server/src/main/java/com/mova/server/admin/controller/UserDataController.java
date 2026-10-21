@@ -1,7 +1,7 @@
-package com.noop.server.admin.controller;
+package com.mova.server.admin.controller;
 
-import com.noop.server.admin.service.AuditLogService;
-import com.noop.server.common.AdminSecurityUtils;
+import com.mova.server.admin.service.AuditLogService;
+import com.mova.server.common.AdminSecurityUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

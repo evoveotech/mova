@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import java.io.File
 import java.io.FileOutputStream
@@ -7,12 +7,12 @@ import java.time.Instant
 /**
  * The strap log on disk: every line of every app run, kept across restarts within a fixed size.
  *
- * WHY THIS EXISTS. [com.noop.ble.WhoopBleClient]'s log buffer lives in memory and dies with the process. It used to
+ * WHY THIS EXISTS. [com.mova.ble.WhoopBleClient]'s log buffer lives in memory and dies with the process. It used to
  * be mirrored to SharedPreferences — the newest 2,000 lines, rewritten every 32 lines — and each launch rolled that
  * mirror into a ring of the last three runs, 1,000 lines each (#1263). A restart's cause survived only when
  * restarts were rare and the cause was recent. Three things were lost every time: the lines logged since the last
  * mirror (up to 31 — the seconds before the process is killed, the ones that explain it); everything but a run's
- * last 1,000 lines; and every run before the last three. On 21 Sep 2026 iOS killed NOOP for background CPU four
+ * last 1,000 lines; and every run before the last three. On 21 Sep 2026 iOS killed MOVA for background CPU four
  * times in 28 minutes of one session, and the log saved afterwards began half an hour after the moment it was
  * saved for; Android keeps the same ring, so it loses the same way.
  *

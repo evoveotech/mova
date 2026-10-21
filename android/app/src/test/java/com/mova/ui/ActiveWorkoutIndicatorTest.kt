@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.Sport
+import com.mova.analytics.Sport
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

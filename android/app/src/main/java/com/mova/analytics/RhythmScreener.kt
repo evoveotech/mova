@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.protocol.RrInterval
+import com.mova.protocol.RrInterval
 import kotlin.math.sqrt
 
 /*

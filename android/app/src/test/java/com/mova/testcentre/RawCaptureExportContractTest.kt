@@ -1,4 +1,4 @@
-package com.noop.testcentre
+package com.mova.testcentre
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -10,7 +10,7 @@ class RawCaptureExportContractTest {
     private fun source(name: String): String {
         var root = File(System.getProperty("user.dir") ?: ".").canonicalFile
         repeat(4) {
-            val file = File(root, "android/app/src/main/java/com/noop/testcentre/$name")
+            val file = File(root, "android/app/src/main/java/com/mova/testcentre/$name")
             if (file.isFile) return file.readText()
             root = root.parentFile ?: root
         }
@@ -67,9 +67,9 @@ class RawCaptureExportContractTest {
     @Test fun exportArchiveIsDeletedFromThePathTheExportWroteIt() {
         val collector = source("GroundTruthCollector.kt")
         assertTrue(collector.contains("val outDir = File(context.cacheDir, \"logs\").apply { mkdirs() }"))
-        assertTrue(collector.contains("val zip = File(outDir, \"noop-5mg-raw-\$id.zip\")"))
+        assertTrue(collector.contains("val zip = File(outDir, \"mova-5mg-raw-\$id.zip\")"))
         assertTrue(collector.contains(
-            "val payloadFiles = listOf(File(context.cacheDir, \"logs/noop-5mg-raw-\$sessionId.zip\"))"))
+            "val payloadFiles = listOf(File(context.cacheDir, \"logs/mova-5mg-raw-\$sessionId.zip\"))"))
         assertTrue(collector.contains(
             "if (!payloadFiles.all { file -> !file.exists() || file.delete() }) return false"))
     }

@@ -1,21 +1,21 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.noop.NoopApplication
-import com.noop.ai.AiCoach
-import com.noop.ai.AiKeyRejectedException
-import com.noop.ai.AiKeyStore
-import com.noop.ai.AiProvider
-import com.noop.ai.ChatMsg
-import com.noop.ai.CustomAiAuthHeader
-import com.noop.R
-import com.noop.data.CoachMessageRow
-import com.noop.data.JournalEntry
-import com.noop.data.WhoopDatabase
-import com.noop.data.WhoopRepository
+import com.mova.MovaApplication
+import com.mova.ai.AiCoach
+import com.mova.ai.AiKeyRejectedException
+import com.mova.ai.AiKeyStore
+import com.mova.ai.AiProvider
+import com.mova.ai.ChatMsg
+import com.mova.ai.CustomAiAuthHeader
+import com.mova.R
+import com.mova.data.CoachMessageRow
+import com.mova.data.JournalEntry
+import com.mova.data.WhoopDatabase
+import com.mova.data.WhoopRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,10 +44,10 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
     // the encrypted store at call time.
     private val aiCoach = AiCoach(
         WhoopRepository(WhoopDatabase.get(app.applicationContext)),
-        // #1304/#512: thread the active strap id (resolved lazily by NoopApplication) so the coach reasons
+        // #1304/#512: thread the active strap id (resolved lazily by MovaApplication) so the coach reasons
         // off the active strap's data — daysMerged/R-R/Lab markers union active ∪ canonical — instead of a
         // hardcoded "my-whoop" that misses a strap banked under "whoop-<uuid>".
-        activeStrapId = { (app as NoopApplication).activeDeviceId },
+        activeStrapId = { (app as MovaApplication).activeDeviceId },
     )
 
     // PRD-K2: persisted conversation history (Room `coachMessage` table).
@@ -112,7 +112,7 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
 
     // MARK: - Contextual suggestion chips
 
-    private val _suggestions = MutableStateFlow(com.noop.analytics.CoachSuggestions.fallback)
+    private val _suggestions = MutableStateFlow(com.mova.analytics.CoachSuggestions.fallback)
     /**
      * Contextual composer chips derived from today's bands (byte-twin of the Swift
      * `AICoachEngine.suggestions`). Refreshed by [refreshSuggestions]; the UI calls it when the
@@ -143,7 +143,7 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshSuggestions() {
         viewModelScope.launch {
             _suggestions.value = runCatching { aiCoach.suggestions() }
-                .getOrDefault(com.noop.analytics.CoachSuggestions.fallback)
+                .getOrDefault(com.mova.analytics.CoachSuggestions.fallback)
         }
     }
 
@@ -177,21 +177,21 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
     val systemPrompt: StateFlow<String> = _systemPrompt.asStateFlow()
 
     private val _hasCustomPrompt = MutableStateFlow(
-        NoopPrefs.coachSystemPrompt(app.applicationContext).isNotBlank()
+        MovaPrefs.coachSystemPrompt(app.applicationContext).isNotBlank()
     )
     /** True when an edited prompt differs from the default, gates the "Reset to default" control. */
     val hasCustomPrompt: StateFlow<Boolean> = _hasCustomPrompt.asStateFlow()
 
     /** Persist the edited [prompt] (blank clears it back to default) and reflect it in the editor. */
     fun setSystemPrompt(ctx: Context, prompt: String) {
-        NoopPrefs.setCoachSystemPrompt(ctx, prompt)
+        MovaPrefs.setCoachSystemPrompt(ctx, prompt)
         _systemPrompt.value = prompt
         _hasCustomPrompt.value = prompt.isNotBlank() && prompt.trim() != AiCoach.DEFAULT_SYSTEM_PROMPT
     }
 
     /** Restore the built-in default prompt by clearing any override. */
     fun resetSystemPrompt(ctx: Context) {
-        NoopPrefs.setCoachSystemPrompt(ctx, "")
+        MovaPrefs.setCoachSystemPrompt(ctx, "")
         _systemPrompt.value = AiCoach.DEFAULT_SYSTEM_PROMPT
         _hasCustomPrompt.value = false
     }
@@ -426,7 +426,7 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
                     consent = _consent.value,
                     customBaseUrl = _customBaseUrl.value,
                     customAuthHeader = _customAuthHeader.value,
-                    includeSignals = _consent.value && NoopPrefs.coachSignals(appCtx),
+                    includeSignals = _consent.value && MovaPrefs.coachSignals(appCtx),
                 ) { delta ->
                     accumulated += delta
                     // Replace the placeholder's text with the accumulated stream so far.
@@ -541,7 +541,7 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
                 WhoopRepository(WhoopDatabase.get(app.applicationContext)).upsertJournal(
                     listOf(
                         JournalEntry(
-                            deviceId = (app as NoopApplication).activeDeviceId,
+                            deviceId = (app as MovaApplication).activeDeviceId,
                             day = day,
                             question = "Coach advice",
                             answeredYes = true,
@@ -655,7 +655,7 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
          * of. Only real elapsed days retire a transcript; going back in time leaves it alone.
          *
          * Null [lastEpochDay] (nothing sent yet this session) is never stale. Pure companion so the
-         * rule is pinned by [com.noop.ui.CoachConversationDayTest] without a ViewModel or a framework.
+         * rule is pinned by [com.mova.ui.CoachConversationDayTest] without a ViewModel or a framework.
          */
         internal fun isStaleConversation(lastEpochDay: Long?, todayEpochDay: Long): Boolean =
             lastEpochDay != null && todayEpochDay > lastEpochDay

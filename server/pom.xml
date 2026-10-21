@@ -12,11 +12,11 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.noop</groupId>
-    <artifactId>noop-server</artifactId>
+    <groupId>com.mova</groupId>
+    <artifactId>mova-server</artifactId>
     <version>0.1.0</version>
-    <name>noop-server</name>
-    <description>NOOP cloud sync backend</description>
+    <name>mova-server</name>
+    <description>MOVA cloud sync backend</description>
 
     <properties>
         <java.version>21</java.version>

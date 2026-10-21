@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
@@ -64,15 +64,15 @@ fun ConnectionHelp(viewModel: AppViewModel, modifier: Modifier = Modifier) {
     // "is it on / is the WHOOP app holding it" checklist is misleading. Tell the user the honest
     // truth instead — the strap and their setup are fine; the live-data handshake just isn't ready.
     if (live.whoop5Detected) {
-        NoopCard(modifier = modifier) {
+        MovaCard(modifier = modifier) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(uiString(R.string.l10n_connection_help_whoop_5_mg_experimental_109076ae), style = NoopType.headline, color = Palette.textPrimary)
+                Text(uiString(R.string.l10n_connection_help_whoop_5_mg_experimental_109076ae), style = MovaType.headline, color = Palette.textPrimary)
                 Text(
                     uiString(R.string.l10n_connection_help_your_strap_is_connected_and_we_8ab98ac6) +
                         " heart rate from the standard profile. This isn't verified on 5/MG hardware yet, so " +
                         "HR may or may not appear, and deeper metrics (recovery, strain, sleep) aren't " +
                         "decoded for 5/MG yet. Nothing's wrong with your strap - WHOOP 4.0 is fully supported.",
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textSecondary,
                 )
             }
@@ -80,15 +80,15 @@ fun ConnectionHelp(viewModel: AppViewModel, modifier: Modifier = Modifier) {
         return
     }
 
-    NoopCard(modifier = modifier) {
+    MovaCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(uiString(R.string.l10n_connection_help_won_t_connect_run_through_these_cfef82f3), style = NoopType.headline, color = Palette.textPrimary)
+            Text(uiString(R.string.l10n_connection_help_won_t_connect_run_through_these_cfef82f3), style = MovaType.headline, color = Palette.textPrimary)
 
             HelpStep(
                 done = !whoopInstalled,
                 title = uiString(R.string.l10n_connection_help_close_the_official_whoop_app_768d7d17),
                 body = "Your strap only pairs with ONE app at a time. If the WHOOP app is connected, " +
-                    "NOOP can't reach the strap. Force stop it (swiping it out of recents isn't enough).",
+                    "MOVA can't reach the strap. Force stop it (swiping it out of recents isn't enough).",
                 actionLabel = if (whoopInstalled) "Open WHOOP app, then Force stop" else "WHOOP app isn't installed",
                 enabled = whoopInstalled,
                 onAction = { openAppInfo(context, WHOOP_PACKAGE) },
@@ -107,7 +107,7 @@ fun ConnectionHelp(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                 done = permGranted,
                 title = uiString(R.string.l10n_connection_help_allow_nearby_devices_f7c74880),
                 body = if (permGranted) "Permission granted."
-                else "On Android 12+, \"Nearby devices\" is the Bluetooth permission. NOOP needs it to find your strap.",
+                else "On Android 12+, \"Nearby devices\" is the Bluetooth permission. MOVA needs it to find your strap.",
                 actionLabel = if (!permGranted) "Grant permission" else null,
                 enabled = !permGranted,
                 onAction = { permLauncher.launch(perms) },
@@ -125,7 +125,7 @@ fun ConnectionHelp(viewModel: AppViewModel, modifier: Modifier = Modifier) {
             OutlinedButton(
                 onClick = { if (permGranted) viewModel.connect() else permLauncher.launch(perms) },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text(uiString(R.string.l10n_connection_help_try_connecting_now_41769900), style = NoopType.body) }
+            ) { Text(uiString(R.string.l10n_connection_help_try_connecting_now_41769900), style = MovaType.body) }
         }
     }
 }
@@ -142,13 +142,13 @@ private fun HelpStep(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             (if (done) "✓  " else "•  ") + title,
-            style = NoopType.subhead,
+            style = MovaType.subhead,
             color = if (done) Palette.accent else Palette.textPrimary,
         )
-        Text(body, style = NoopType.footnote, color = Palette.textSecondary)
+        Text(body, style = MovaType.footnote, color = Palette.textSecondary)
         if (actionLabel != null) {
             OutlinedButton(onClick = onAction, enabled = enabled) {
-                Text(actionLabel, style = NoopType.footnote)
+                Text(actionLabel, style = MovaType.footnote)
             }
         }
     }

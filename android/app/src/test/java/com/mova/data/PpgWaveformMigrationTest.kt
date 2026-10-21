@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
@@ -10,7 +10,7 @@ import java.lang.reflect.Proxy
 /**
  * Guards the additive v19 -> v20 Room migration (the `ppgWaveformSample` table, issue #156 follow-up), the
  * Android twin of the Swift WhoopStore `v27-ppg-waveform` GRDB migration (PR #415), plus the packed-BLOB
- * encoding that must be byte-identical to Swift `WhoopStore.packPpgSamples` for a `.noopbak` to round-trip.
+ * encoding that must be byte-identical to Swift `WhoopStore.packPpgSamples` for a `.movabak` to round-trip.
  *
  * This environment has no Robolectric Room, so the migration SQL is exposed as an internal constant
  * ([WhoopDatabase.PPG_WAVEFORM_MIGRATION_SQL]) and pinned here to Room's generated shape for

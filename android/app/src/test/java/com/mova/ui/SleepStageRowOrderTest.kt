@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -80,11 +80,11 @@ class SleepStageRowOrderTest {
     /** Android routes every surface through these two, so pinning them covers all of its screens. */
     @Test
     fun `android shared composables list their stages in chart-depth order`() {
-        val breakdown = source("android/app/src/main/java/com/noop/ui/SleepStageBreakdownUi.kt")
+        val breakdown = source("android/app/src/main/java/com/mova/ui/SleepStageBreakdownUi.kt")
         assertEquals("StageBreakdownRows", expected,
                      order(breakdown, "internal fun StageBreakdownRows", """StageBreakdownRow\("(\w+)""""))
 
-        val screen = source("android/app/src/main/java/com/noop/ui/SleepScreen.kt")
+        val screen = source("android/app/src/main/java/com/mova/ui/SleepScreen.kt")
         val start = screen.indexOf("internal fun StageTimeline(")
         assertTrue("missing StageTimeline", start >= 0)
         val listStart = screen.indexOf("listOf(", start)
@@ -110,7 +110,7 @@ class SleepStageRowOrderTest {
                   """stageBreakdownRow\(\.(\w+)"""),
             order(source("Strand/Screens/StagesCard.swift"), "private func stageTimeline(",
                   """stageTimelineRow\(\.(\w+)"""),
-            order(source("android/app/src/main/java/com/noop/ui/SleepStageBreakdownUi.kt"),
+            order(source("android/app/src/main/java/com/mova/ui/SleepStageBreakdownUi.kt"),
                   "internal fun StageBreakdownRows", """StageBreakdownRow\("(\w+)""""),
         )
         assertEquals("every row stack must read the same: " + all, 1, all.distinct().size)

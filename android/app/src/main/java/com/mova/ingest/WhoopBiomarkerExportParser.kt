@@ -1,9 +1,9 @@
-package com.noop.ingest
+package com.mova.ingest
 
-import com.noop.analytics.LabMarkerCategory
-import com.noop.analytics.MarkerCatalog
-import com.noop.ingest.LabMarkerCsvImport.LabMarkerCsvResult
-import com.noop.ingest.LabMarkerCsvImport.LabMarkerCsvRow
+import com.mova.analytics.LabMarkerCategory
+import com.mova.analytics.MarkerCatalog
+import com.mova.ingest.LabMarkerCsvImport.LabMarkerCsvResult
+import com.mova.ingest.LabMarkerCsvImport.LabMarkerCsvRow
 
 /**
  * WHOOP biomarker CSV export parser (source "whoop-biomarkers") — Kotlin twin of
@@ -28,7 +28,7 @@ import com.noop.ingest.LabMarkerCsvImport.LabMarkerCsvRow
  *
  * NON-CLINICAL: WHOOP's own "Status" column (Optimal / Sufficient / Out of Range) is carried
  * VERBATIM into [LabMarkerCsvRow.note] with a "WHOOP:" prefix — the user's own provider's word,
- * source-attributed, never NOOP asserting anything. Units are stored verbatim, never converted.
+ * source-attributed, never MOVA asserting anything. Units are stored verbatim, never converted.
  *
  * Pure parsing (JVM unit-testable, WhoopBiomarkerExportParserTest).
  */

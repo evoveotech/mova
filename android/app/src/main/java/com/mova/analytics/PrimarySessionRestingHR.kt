@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /**
  * #1169: an alternative headline resting-HR definition — the arithmetic MEAN of valid HR samples in the

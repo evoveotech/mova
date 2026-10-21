@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.annotation.StringRes
@@ -73,20 +73,20 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import com.noop.analytics.Baselines
-import com.noop.analytics.IllnessSignalEngine
-import com.noop.analytics.V5HealthSignals
-import com.noop.analytics.FitnessAgeEngine
-import com.noop.analytics.VitalityEngine
-import com.noop.analytics.FitnessAgeReadiness
-import com.noop.analytics.FitnessReadinessItem
-import com.noop.analytics.FitnessReadinessRole
-import com.noop.analytics.FitnessReadinessStatus
-import com.noop.analytics.SkinTempDisplay
-import com.noop.analytics.VitalBands
-import com.noop.ble.LiveState
-import com.noop.data.DailyMetric
-import com.noop.data.Vo2MaxEstimator
+import com.mova.analytics.Baselines
+import com.mova.analytics.IllnessSignalEngine
+import com.mova.analytics.V5HealthSignals
+import com.mova.analytics.FitnessAgeEngine
+import com.mova.analytics.VitalityEngine
+import com.mova.analytics.FitnessAgeReadiness
+import com.mova.analytics.FitnessReadinessItem
+import com.mova.analytics.FitnessReadinessRole
+import com.mova.analytics.FitnessReadinessStatus
+import com.mova.analytics.SkinTempDisplay
+import com.mova.analytics.VitalBands
+import com.mova.ble.LiveState
+import com.mova.data.DailyMetric
+import com.mova.data.Vo2MaxEstimator
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -103,7 +103,7 @@ import kotlinx.coroutines.flow.StateFlow
 // R-R stream when the HR field reads 0), then a uniform grid of the body's vital
 // signs (respiratory rate, blood O2, resting HR, HRV, skin temp) as fixed-height
 // StatTiles, each tinted and captioned with its in-range state. Re-skinned to the
-// locked NOOP component system: every surface is a NoopCard/StatTile, every chart
+// locked MOVA component system: every surface is a MovaCard/StatTile, every chart
 // is a Canvas chart — no ad-hoc card heights or paddings.
 //
 // macOS parity note: live HR zone/%max reads the user's ProfileStore max heart rate,
@@ -161,8 +161,8 @@ fun HealthScreen(
     // inside the helper) — never an animated sky behind a scrolling list. Gated on the shared "Day-cycle
     // background" pref (default ON) exactly like Today; OFF passes null so the scaffold paints the flat
     // surface canvas instead.
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
+    val showDayCycleBackground = remember { MovaPrefs.showDayCycleBackground(context) }
+    val skyBehindCards = remember { MovaPrefs.skyBehindCards(context) }
 
     LazyScreenScaffold(
         title = uiString(R.string.l10n_health_screen_health_monitor_c4abc3fc),
@@ -196,7 +196,7 @@ fun HealthScreen(
                         days,
                         UnitPrefs.temperature(LocalContext.current),
                         spo2CandidateByDay,
-                        NoopPrefs.spo2CandidateDisplay(LocalContext.current),
+                        MovaPrefs.spo2CandidateDisplay(LocalContext.current),
                         hrvOverCountByDay = hrvOverCountByDay,   // #1118
                     ),
                     onVitalClick = onVitalClick,
@@ -288,7 +288,7 @@ private fun SyncStatusSection(vm: AppViewModel, onSyncNow: () -> Unit) {
             trailing = if (live.connected) (if (live.bonded) "Connected" else "Pairing…") else "Offline",
         )
 
-        NoopCard(tint = Palette.chargeColor) {
+        MovaCard(tint = Palette.chargeColor) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 // Status line: an in-progress note while syncing (with the live chunk count), an honest
                 // "not connected" pill, a last-synced read-out, else a "ready to sync"/"pairing" pill.
@@ -306,7 +306,7 @@ private fun SyncStatusSection(vm: AppViewModel, onSyncNow: () -> Unit) {
                         StatePill(title = uiString(R.string.l10n_health_screen_history_synced_8339779d), tone = StrandTone.Positive)
                         Text(
                             relativeAgo(live.lastSyncAt!!),
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textSecondary,
                         )
                     }
@@ -322,15 +322,15 @@ private fun SyncStatusSection(vm: AppViewModel, onSyncNow: () -> Unit) {
                     )
                 }
 
-                // "Sync now" — routed through the unified NoopButton (Secondary, full-width) so the label
+                // "Sync now" — routed through the unified MovaButton (Secondary, full-width) so the label
                 // sits centred at the standard control height like every other primary control, matching
-                // HealthView.swift's `NoopButton(..., kind: .secondary, fullWidth: true)`. Disabled unless
+                // HealthView.swift's `MovaButton(..., kind: .secondary, fullWidth: true)`. Disabled unless
                 // connected+bonded and not already syncing; the gated BLE entry point is a safe no-op
                 // otherwise. (Total pending records are unknowable from the protocol, so no progress %.)
-                NoopButton(
+                MovaButton(
                     text = if (live.backfilling) "Syncing…" else "Sync now",
                     leadingIcon = Icons.Filled.Sync,
-                    kind = NoopButtonKind.Secondary,
+                    kind = MovaButtonKind.Secondary,
                     fullWidth = true,
                     enabled = canSync,
                     modifier = Modifier.semantics {
@@ -348,7 +348,7 @@ private fun SyncStatusSection(vm: AppViewModel, onSyncNow: () -> Unit) {
 
                 Text(
                     syncHelperText(live),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -377,7 +377,7 @@ private fun syncHelperText(live: LiveState): String = when {
 // Mirrors the Swift Health screen's "Records & sources" section: two clickable rows that route into
 // the Lab Book (your own bloods / BP / body numbers) and the fused multi-source record ("Your Data,
 // Fused"). Both live entirely on this phone, so the overline says so. Plain navigation rows in the
-// house NoopCard style with an icon, a title/subtitle and a trailing chevron, each carrying a single
+// house MovaCard style with an icon, a title/subtitle and a trailing chevron, each carrying a single
 // combined contentDescription for screen readers.
 
 @Composable
@@ -405,7 +405,7 @@ private fun RecordsAndSourcesSection(
 }
 
 /** One navigation row in the Records & sources section: a tinted glyph, a title + subtitle, and a
- *  trailing chevron, wrapped in a clickable NoopCard with a combined accessibility label. */
+ *  trailing chevron, wrapped in a clickable MovaCard with a combined accessibility label. */
 @Composable
 private fun RecordRow(
     icon: ImageVector,
@@ -417,7 +417,7 @@ private fun RecordRow(
     // liquidPress on the whole tappable row — the SAME interactionSource drives the clickable + the press
     // so the card settles inward on tap (the pilot LiquidPressStyle feel). Nav route is unchanged.
     val interaction = remember { MutableInteractionSource() }
-    NoopCard(
+    MovaCard(
         modifier = Modifier
             .liquidPress(interaction)
             .clickable(
@@ -442,8 +442,8 @@ private fun RecordRow(
                 Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Metrics.space2)) {
-                Text(title, style = NoopType.headline, color = Palette.textPrimary)
-                Text(subtitle, style = NoopType.footnote, color = Palette.textTertiary)
+                Text(title, style = MovaType.headline, color = Palette.textPrimary)
+                Text(subtitle, style = MovaType.footnote, color = Palette.textTertiary)
             }
             Icon(
                 Icons.Filled.ChevronRight,
@@ -525,7 +525,7 @@ private fun SkinTempSuiteSection(
             uiString(R.string.l10n_health_screen_cycle_phase_body_clock_and_illness_59e2d9a4) +
                 " your own nightly temperature, heart rate and HRV: observations about your own numbers, " +
                 "never a diagnosis. They never leave this phone.",
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = Palette.textTertiary,
         )
     }
@@ -560,7 +560,7 @@ private fun HealthContributorsSection(day: DailyMetric?) {
                 tone = if (solid) StrandTone.Accent else StrandTone.Neutral,
             )
         }
-        NoopCard {
+        MovaCard {
             Column(verticalArrangement = Arrangement.spacedBy(Metrics.space16)) {
                 // Recovery-world tints, matched to HealthView.swift's RecoveryContributorsSection (NO gold):
                 // HRV = teal (metricCyan), Resting HR = WHOOP green (chargeColor, the recovery contributor
@@ -597,7 +597,7 @@ private fun HealthContributorsSection(day: DailyMetric?) {
                 Text(
                     uiString(R.string.l10n_health_screen_baselines_learned_on_device_over_14_c107f375) +
                         " typical adult range (approximate, not medical advice).",
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -611,7 +611,7 @@ private fun sleepHoursText(totalMin: Double): String {
     return "${t / 60}h ${t % 60}m"
 }
 
-/** One labelled contributor bar: a label + right-aligned read-out over the NOOP signature segmented
+/** One labelled contributor bar: a label + right-aligned read-out over the MOVA signature segmented
  *  [PipBar] (metric-hue pips that cascade up to the strength on appear/change), mirroring
  *  HealthView.swift's `ContributorBar` / `PipBar(value:tint:)`. A null fraction renders an empty
  *  (calibrating) bar — no fabricated fill. */
@@ -631,7 +631,7 @@ private fun ContributorBar(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Overline(label, modifier = Modifier.weight(1f))
-            Text(readout, style = NoopType.captionNumber, color = Palette.textPrimary)
+            Text(readout, style = MovaType.captionNumber, color = Palette.textPrimary)
         }
         PipBar(value = strength, tint = color)
     }
@@ -641,7 +641,7 @@ private fun ContributorBar(
 //
 // The on-device "Fitness Age": a weekly number (the engine keys it to each week's Saturday) that maps
 // resting HR + recent activity against population norms for your age. The AUTHORITATIVE value is the
-// latest "fitness_age" the IntelligenceEngine writes into metricSeries under the computed "-noop"
+// latest "fitness_age" the IntelligenceEngine writes into metricSeries under the computed "-mova"
 // source — this section only READS it; it never recomputes the headline. Honest framing throughout:
 // it's a fitness comparison (± 5 yr band), never a biological age, and weight/height/waist live under
 // "Sharpens your VO₂max", never as if they sharpen the age. When no value exists yet we show the
@@ -740,7 +740,7 @@ private fun FitnessAgeSection(vm: AppViewModel, days: List<DailyMetric>, profile
                         tint = Palette.metricCyan, modifier = Modifier.size(16.dp))
                     Text(
                         uiString(R.string.l10n_health_screen_add_your_waist_for_a_more_accurate_vo_max_829f5e1e),
-                        style = NoopType.footnote, color = Palette.textSecondary,
+                        style = MovaType.footnote, color = Palette.textSecondary,
                         modifier = Modifier.weight(1f),
                     )
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
@@ -845,34 +845,34 @@ private fun VitalityHero(
                         tint = Palette.chargeColor,
                         diameter = 96.dp,
                     )
-                    Text(uiString(R.string.l10n_health_screen_out_of_100_da0953a8), style = NoopType.footnote, color = Palette.textTertiary)
+                    Text(uiString(R.string.l10n_health_screen_out_of_100_da0953a8), style = MovaType.footnote, color = Palette.textTertiary)
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Overline("Body Age")
                     CountUpText(
                         value = bodyAge,
                         format = { it.roundToInt().toString() },
-                        style = NoopType.number(34f),
+                        style = MovaType.number(34f),
                         color = Palette.textPrimary,
                     )
                     Text(
                         if (delta == 0) "about your age"
                         else "${kotlin.math.abs(delta)} ${yearWord(delta)} ${if (younger) "younger" else "older"}",
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = if (delta == 0) Palette.textSecondary
                         else if (younger) Palette.statusPositive else Palette.statusWarning,
                     )
                 }
             }
             if (best != null && best.lnHazard < 0) {
-                Text(uiString(R.string.l10n_health_screen_helping_most_best_label_edee8773, best.label), style = NoopType.footnote, color = Palette.statusPositive)
+                Text(uiString(R.string.l10n_health_screen_helping_most_best_label_edee8773, best.label), style = MovaType.footnote, color = Palette.statusPositive)
             }
             if (worst != null && worst.lnHazard > 0) {
-                Text(uiString(R.string.l10n_health_screen_holding_you_back_worst_label_863a1809, worst.label), style = NoopType.footnote, color = Palette.statusWarning)
+                Text(uiString(R.string.l10n_health_screen_holding_you_back_worst_label_863a1809, worst.label), style = MovaType.footnote, color = Palette.statusWarning)
             }
             Text(
                 uiString(R.string.l10n_health_screen_a_wellness_estimate_from_your_habits_d00f36de),
-                style = NoopType.footnote, color = Palette.textTertiary,
+                style = MovaType.footnote, color = Palette.textTertiary,
             )
         }
     }
@@ -887,7 +887,7 @@ private val HEALTH_HERO_RADIUS: Dp = 26.dp
 
 /** Wrap a hero's content in the frosted liquid glass surface so it floats over the sky backdrop. Applied
  *  to the HERO cards only (Fitness Age, Vitality), matching the pilot's heroCard: the content sits DIRECTLY
- *  in the translucent box (no inner NoopCard surface to double up on the glass), padded like a card. */
+ *  in the translucent box (no inner MovaCard surface to double up on the glass), padded like a card. */
 @Composable
 private fun LiquidHeroCard(content: @Composable () -> Unit) {
     Box(
@@ -931,7 +931,7 @@ private fun HealthHeroVessel(
         CountUpText(
             value = value,
             format = format,
-            style = NoopType.number(numberSp, weight = FontWeight.Bold)
+            style = MovaType.number(numberSp, weight = FontWeight.Bold)
                 .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
             color = Color.White,
             modifier = Modifier.clearAndSetSemantics {},
@@ -1022,7 +1022,7 @@ private fun FitnessAgeHero(
                     )
                     Text(
                         text = deltaWord,
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = if (deltaYears == 0) Palette.textSecondary
                         else if (younger) Palette.statusPositive else Palette.statusWarning,
                     )
@@ -1036,7 +1036,7 @@ private fun FitnessAgeHero(
                         )
                         Text(
                             text = uiString(vo2MaxAttributionLabelRes(vo2maxEstimator)),
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                     }
@@ -1057,13 +1057,13 @@ private fun FitnessAgeHero(
             if (boundSymbol.isNotEmpty() && vo2max != null) {
                 Text(
                     text = uiString(R.string.l10n_health_screen_fitness_age_stops_here_vo_max_383d989a),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
             Text(
                 text = uiString(R.string.l10n_health_screen_5_yr_a_fitness_comparison_not_418aa11d),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
 
@@ -1084,12 +1084,12 @@ private fun FitnessAgeHero(
             ) {
                 Text(
                     uiString(R.string.l10n_health_screen_how_accurate_is_this_dae653a8),
-                    style = NoopType.captionNumber,
+                    style = MovaType.captionNumber,
                     color = Palette.accent,
                 )
                 Text(
                     if (checklistOpen) "▾" else "›",
-                    style = NoopType.captionNumber,
+                    style = MovaType.captionNumber,
                     color = Palette.accent,
                 )
             }
@@ -1134,18 +1134,18 @@ private fun FitnessReadinessCard(
         .filter { it.role == FitnessReadinessRole.UNLOCKS_VO2MAX }
         .sortedBy { if (headed) readinessSortKey(it) else 0 }
 
-    NoopCard(tint = if (headed) Palette.chargeColor else null) {
+    MovaCard(tint = if (headed) Palette.chargeColor else null) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space16)) {
             if (headed) {
                 Column(verticalArrangement = Arrangement.spacedBy(Metrics.space4)) {
                     Row(verticalAlignment = Alignment.Top) {
                         Text(
                             lead.ifBlank { "A few more days and we can show your Fitness Age." },
-                            style = NoopType.headline,
+                            style = MovaType.headline,
                             color = Palette.textPrimary,
                             modifier = Modifier.weight(1f),
                         )
-                        // Force-recompute affordance: NOOP scores Fitness Age weekly, so this lets an
+                        // Force-recompute affordance: MOVA scores Fitness Age weekly, so this lets an
                         // impatient user apply it NOW from stored data (no strap needed). Spinner while it runs.
                         if (onRefresh != null) {
                             if (refreshing) {
@@ -1168,7 +1168,7 @@ private fun FitnessReadinessCard(
                     Text(
                         uiString(R.string.l10n_health_screen_it_compares_your_resting_heart_rate_e83e00f5) +
                             " Wear your strap for a full week and it appears here.",
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textSecondary,
                     )
                 }
@@ -1179,7 +1179,7 @@ private fun FitnessReadinessCard(
 
             Text(
                 uiString(R.string.l10n_health_screen_weight_height_and_waist_add_a_fd2699f5),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
         }
@@ -1228,27 +1228,27 @@ private fun ReadinessRow(item: FitnessReadinessItem, onOpenSettings: (() -> Unit
     ) {
         Text(
             glyph,
-            style = NoopType.captionNumber,
+            style = MovaType.captionNumber,
             color = glyphColor,
             modifier = Modifier.width(16.dp),
         )
         Text(
             item.label,
-            style = NoopType.subhead,
+            style = MovaType.subhead,
             color = Palette.textPrimary,
             modifier = Modifier.weight(1f),
         )
         if (fixable) {
             Text(
                 uiString(R.string.l10n_health_screen_fix_in_settings_d7472915),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.accent,
                 modifier = Modifier.clickable { onOpenSettings?.invoke() },
             )
         } else {
             Text(
                 item.detail,
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1271,7 +1271,7 @@ fun VitalSignsScreen(vm: AppViewModel, onVitalClick: (String) -> Unit = {}) {
     val tempUnit = UnitPrefs.temperature(LocalContext.current)
     // Read the toggle here in the composable body, NOT inside remember{} — LocalContext.current is a
     // @Composable read and is illegal inside the calculation lambda; pass the resolved value in + key on it.
-    val spo2CandidateDisplay = NoopPrefs.spo2CandidateDisplay(LocalContext.current)
+    val spo2CandidateDisplay = MovaPrefs.spo2CandidateDisplay(LocalContext.current)
     val skinTempPreferred = UnitPrefs.skinTempPreferred(LocalContext.current)   // #1846, same rule
     val vitals = remember(selectedMetric, days, tempUnit, spo2CandidateByDay, spo2CandidateDisplay,
                           hrvOverCountByDay, skinTempPreferred) {
@@ -1324,7 +1324,7 @@ private fun HeartRateSection(vm: AppViewModel, hrMax: Int) {
     // Accumulate the streamed HR over time so the hero chart actually moves (issue #18 — it used to
     // derive from sparse R-R and flat-line). Each sample now carries its arrival time so the hero can
     // render a real time x-axis (#198). Lives in UI state; resets when you leave the screen.
-    // #941 (ryanbr): sample at a FIXED 1 Hz wall clock, not on value change. The smoothed bpm is a
+    // #941 (legacy): sample at a FIXED 1 Hz wall clock, not on value change. The smoothed bpm is a
     // StateFlow, which conflates duplicate emissions, so a steady stretch banked ZERO points; with a
     // real-time x-axis the next change was then joined to the last point across the whole quiet
     // interval, drawing a phantom ramp where HR was actually flat. A clock tick banks the latest
@@ -1369,7 +1369,7 @@ private fun HeartRateSection(vm: AppViewModel, hrMax: Int) {
                 .clip(RoundedCornerShape(Metrics.cardRadius))
                 .timeOfDayBackground(),
         ) {
-            NoopCard(padding = Metrics.space18, tint = Palette.metricRose) {
+            MovaCard(padding = Metrics.space18, tint = Palette.metricRose) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Card header: title + subtitle on the left, live bpm read-out right.
                 Row(
@@ -1377,20 +1377,20 @@ private fun HeartRateSection(vm: AppViewModel, hrMax: Int) {
                     verticalAlignment = Alignment.Top,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(uiString(R.string.l10n_health_screen_heart_rate_dde6e8f7), style = NoopType.headline, color = Palette.textPrimary)
+                        Text(uiString(R.string.l10n_health_screen_heart_rate_dde6e8f7), style = MovaType.headline, color = Palette.textPrimary)
                         Text(
                             text = when {
                                 derived -> "Estimated from R-R interval"
                                 hasLiveHr -> "Streaming live"
                                 else -> "Awaiting strap"
                             },
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textSecondary,
                         )
                     }
                     Text(
                         text = if (hasLiveHr) "$displayHr bpm" else "—",
-                        style = NoopType.metricInline,
+                        style = MovaType.metricInline,
                         color = if (hasLiveHr) zoneColor else Palette.textTertiary,
                     )
                 }
@@ -1427,17 +1427,17 @@ private fun HeartRateSection(vm: AppViewModel, hrMax: Int) {
                                 CountUpText(
                                     value = displayHr.toDouble(),
                                     format = { it.roundToInt().toString() },
-                                    style = NoopType.display(72f),
+                                    style = MovaType.display(72f),
                                     color = zoneColor,
                                 )
                             } else {
                                 Text(
                                     text = "—",
-                                    style = NoopType.display(72f),
+                                    style = MovaType.display(72f),
                                     color = Palette.textTertiary,
                                 )
                             }
-                            Text("bpm", style = NoopType.subhead, color = Palette.textTertiary)
+                            Text("bpm", style = MovaType.subhead, color = Palette.textTertiary)
                         }
                     }
 
@@ -1482,7 +1482,7 @@ private fun HeartRateFooter(zone: String, percentMax: String, maxHr: String, sta
 private fun FooterStat(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Metrics.space2)) {
         Overline(label)
-        Text(value, style = NoopType.captionNumber, color = Palette.textPrimary)
+        Text(value, style = MovaType.captionNumber, color = Palette.textPrimary)
     }
 }
 
@@ -1669,9 +1669,9 @@ private fun VitalsSection(
             Text(
                 text = uiString(R.string.l10n_health_screen_spo_respiratory_rate_and_skin_temperature_0ae0ad8f) +
                     " aggregates from your most recent imported day; resting HR and HRV update daily. " +
-                    "Once NOOP has 14 nights of history, in-range compares each vital to your own " +
+                    "Once MOVA has 14 nights of history, in-range compares each vital to your own " +
                     "baseline (approximate, not medical advice); until then typical adult ranges apply.",
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
         }
@@ -1690,13 +1690,13 @@ private fun VitalTile(
 ) {
     // The tile borrows its accent as a faint card wash, so each vital reads as part of its colour
     // world while staying legible on the deep blue-black — matching Today's StatTile.
-    NoopCard(modifier = modifier.height(Metrics.tileHeight), padding = Metrics.space14, tint = accent) {
+    MovaCard(modifier = modifier.height(Metrics.tileHeight), padding = Metrics.space14, tint = accent) {
         Column {
             Overline(vital.label)
             Spacer(Modifier.weight(1f))
             Text(
                 text = value,
-                style = NoopType.tileValueLarge,
+                style = MovaType.tileValueLarge,
                 color = accent,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1715,7 +1715,7 @@ private fun VitalTile(
             }
             Text(
                 text = caption,
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1812,7 +1812,7 @@ private data class VitalDetailModel(
  *  (Fitness Age + Vitality under the computed strap, Steps estimate, Apple active energy). Each Today
  *  dashboard card taps through to ITS OWN focused trend here (2026-07-03), so these load their
  *  series from the repo on demand rather than off the cached `days` columns. Mirrors iOS metricDetail. */
-// #1391/#1404: vo2max_est is a COMPUTED weekly series under the "-noop" spine, like fitness_age/vitality —
+// #1391/#1404: vo2max_est is a COMPUTED weekly series under the "-mova" spine, like fitness_age/vitality —
 // so its detail must route to buildSeriesVitalDetail (which reads metricSeriesComputedUnion), NOT the
 // DailyMetric-backed buildVitalDetail. #1404 added the vo2max_est CASE to the series builder but omitted it
 // here, so isSeriesBacked was false and the tap-through fell to the DailyMetric builder → empty trend.
@@ -1821,7 +1821,7 @@ private val SERIES_BACKED_VITAL_KEYS = setOf("fitness_age", "vitality", "steps_e
 /**
  * #1617: which empty-state copy a vital with fewer than two readings should show.
  *
- * The default ("not enough history yet") is honest for any vital NOOP can actually chart from this
+ * The default ("not enough history yet") is honest for any vital MOVA can actually chart from this
  * strap - keep wearing it and readings accumulate. Note the test is chartable, NOT measured: a WHOOP
  * 4.0 measures blood oxygen and still cannot fill that card. For Blood Oxygen the default can be a
  * countdown that never completes:
@@ -1872,7 +1872,7 @@ internal data class VitalEmptyState(@StringRes val titleRes: Int, @StringRes val
 
 internal fun spo2EmptyState(
     key: String,
-    family: com.noop.protocol.DeviceFamily?,
+    family: com.mova.protocol.DeviceFamily?,
     candidateDisplayOn: Boolean,
 ): VitalEmptyState {
     val default = VitalEmptyState(
@@ -1881,11 +1881,11 @@ internal fun spo2EmptyState(
     )
     if (key != "spo2") return default
     return when {
-        family == com.noop.protocol.DeviceFamily.WHOOP4 -> VitalEmptyState(
+        family == com.mova.protocol.DeviceFamily.WHOOP4 -> VitalEmptyState(
             R.string.l10n_health_screen_no_blood_oxygen_percentage_from_a_1d3d383e,
             R.string.l10n_health_screen_your_strap_banks_the_raw_optical_b52a0f80,
         )
-        family == com.noop.protocol.DeviceFamily.WHOOP5 && !candidateDisplayOn -> VitalEmptyState(
+        family == com.mova.protocol.DeviceFamily.WHOOP5 && !candidateDisplayOn -> VitalEmptyState(
             R.string.l10n_health_screen_the_blood_oxygen_estimate_is_turned_4c403ab2,
             R.string.l10n_health_screen_your_strap_reports_a_blood_oxygen_349fe34a,
         )
@@ -1933,13 +1933,13 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
     // call would put a composable in a conditionally-evaluated position and corrupt the slot table when
     // the key changes - so only the work inside it is conditional.
     val activeStrapId by vm.activeStrapIdFlow.collectAsStateWithLifecycle()
-    val strapFamily by produceState<com.noop.protocol.DeviceFamily?>(null, activeStrapId, key) {
+    val strapFamily by produceState<com.mova.protocol.DeviceFamily?>(null, activeStrapId, key) {
         value = if (key != "spo2" || activeStrapId == null) {
             null
         } else {
             val row = runCatching { vm.pairedDevices() }.getOrDefault(emptyList())
                 .firstOrNull { it.id == activeStrapId }
-            com.noop.protocol.DeviceFamily.forRegistryDevice(row?.model, row?.brand)
+            com.mova.protocol.DeviceFamily.forRegistryDevice(row?.model, row?.brand)
         }
     }
 
@@ -1975,8 +1975,8 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
     // when the setting is on (full-viewport when "Sky behind cards" is also on, so the transparent cards
     // reveal it the whole way down; the top band otherwise), the plain canvas when off. Same gates the
     // Today screen uses.
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
+    val showDayCycleBackground = remember { MovaPrefs.showDayCycleBackground(context) }
+    val skyBehindCards = remember { MovaPrefs.skyBehindCards(context) }
     ScreenScaffold(
         title = detail?.title ?: "Vital Signs",
         subtitle = when {
@@ -2030,23 +2030,23 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
             // Vitality — both weekly-ish computed scores that sit at one reading for a while.
             if (detail != null && detail.points.size == 1) {
                 val one = detail.points.last()   // size 1: the single reading (last == the latest)
-                NoopCard {
+                MovaCard {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Overline("Latest")
                         Text(
                             text = uiString(R.string.l10n_health_screen_detail_format_one_second_detail_unit_6fde90d3, detail.format(one.second), detail.unit).trim(),
-                            style = NoopType.chartValueLarge,
+                            style = MovaType.chartValueLarge,
                             color = detail.color,
                         )
                         Text(
                             text = uiString(R.string.l10n_health_screen_as_of_one_first_2b409612, one.first),
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                         Text(
                             text = uiString(R.string.l10n_health_screen_one_reading_so_far_your_trend_eaad57f2) +
                                 " reading lands.",
-                            style = NoopType.subhead,
+                            style = MovaType.subhead,
                             color = Palette.textSecondary,
                         )
                     }
@@ -2059,7 +2059,7 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
             val emptyState = spo2EmptyState(
                 key = key,
                 family = strapFamily,
-                candidateDisplayOn = NoopPrefs.spo2CandidateDisplay(context),
+                candidateDisplayOn = MovaPrefs.spo2CandidateDisplay(context),
             )
             DataPendingNote(
                 title = uiString(emptyState.titleRes),
@@ -2068,7 +2068,7 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
             return@ScreenScaffold
         }
 
-        // #943 (ryanbr): gate the range chips by available history so short history can't draw six
+        // #943 (legacy): gate the range chips by available history so short history can't draw six
         // byte-identical charts. A locked selection (e.g. the MONTH default during the first week)
         // coerces DOWN to the largest unlocked range so a calibrating user always has a live chart.
         val unlockedRanges = remember(detail) { unlockedVitalRanges(vitalHistorySpanDays(detail.points)) }
@@ -2099,25 +2099,25 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
         val avg = values.average()
 
         SectionHeader(detail.title, overline = "Vital Signs", trailing = "${filteredReadings.size} readings")
-        NoopCard {
+        MovaCard {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.Top) {
                     Column(modifier = Modifier.weight(1f)) {
                         Overline("Latest")
                         Text(
                             text = uiString(R.string.l10n_health_screen_detail_format_latest_second_detail_unit_9664278b, detail.format(latest.second), detail.unit).trim(),
-                            style = NoopType.chartValueLarge,
+                            style = MovaType.chartValueLarge,
                             color = detail.color,
                         )
                         Text(
                             text = uiString(R.string.l10n_health_screen_as_of_latest_first_726f20bb, latest.first),
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                         detail.fallbackNote?.let { note ->
                             Text(
                                 text = note,
-                                style = NoopType.footnote,
+                                style = MovaType.footnote,
                                 color = Palette.textTertiary,
                                 modifier = Modifier.padding(top = 6.dp),
                             )
@@ -2135,7 +2135,7 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
                 if (unlockedRanges.size < VitalDetailRange.entries.size) {
                     Text(
                         uiString(R.string.l10n_health_screen_longer_ranges_unlock_as_more_history_d7da5fee),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -2226,7 +2226,7 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
                 if (key == "vo2max_est" && vo2MaxTrendHasBreak(filteredReadings)) {
                     Text(
                         text = uiString(R.string.vo2max_method_change_caption),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -2246,7 +2246,7 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
                             Overline(label, color = Palette.textTertiary)
                             Text(
                                 text = metric?.let { "${detail.format(it)} ${detail.unit}".trim() } ?: "—",
-                                style = NoopType.bodyNumber,
+                                style = MovaType.bodyNumber,
                                 color = Palette.textPrimary,
                             )
                         }
@@ -2273,7 +2273,7 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
 @Composable
 private fun VitalReadingsTable(rows: List<VitalReadingRow>) {
     if (rows.isEmpty()) return
-    NoopCard {
+    MovaCard {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Overline("Readings")
             // Slim column header naming the three columns — SAME weights as the data rows below so each
@@ -2284,18 +2284,18 @@ private fun VitalReadingsTable(rows: List<VitalReadingRow>) {
             ) {
                 Text(
                     uiString(R.string.l10n_health_screen_date_eb9a4bc1),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textSecondary,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
                     uiString(R.string.l10n_health_screen_value_8dce170d),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textSecondary,
                 )
                 Text(
                     uiString(R.string.l10n_health_screen_source_6da13add),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textSecondary,
                     textAlign = TextAlign.End,
                     modifier = Modifier.weight(1f),
@@ -2308,13 +2308,13 @@ private fun VitalReadingsTable(rows: List<VitalReadingRow>) {
                 ) {
                     Text(
                         row.time,
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textSecondary,
                         modifier = Modifier.weight(1f),
                     )
                     Text(
                         row.value,
-                        style = NoopType.bodyNumber,
+                        style = MovaType.bodyNumber,
                         color = Palette.textPrimary,
                     )
                     val sourceLabel = when (val source = row.source) {
@@ -2323,7 +2323,7 @@ private fun VitalReadingsTable(rows: List<VitalReadingRow>) {
                     }
                     Text(
                         sourceLabel,
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = provenanceLabelTint(row.source),
                         textAlign = TextAlign.End,
                         modifier = Modifier.weight(1f),
@@ -2535,7 +2535,7 @@ private suspend fun buildSeriesVitalDetail(vm: AppViewModel, key: String): Vital
         format = { it.roundToInt().toString() },
     )
     // #1391: the VO₂max card (opt-in, #1393) taps through here. Like its sibling computed metrics
-    // (fitness_age / vitality above), the weekly estimate is persisted under the "-noop" computed spine
+    // (fitness_age / vitality above), the weekly estimate is persisted under the "-mova" computed spine
     // (IntelligenceEngine writes "vo2max_est"), so its trend reads the COMPUTED union — not the raw
     // resolvedSeries the imported vitals use, which carries no vo2max_est. Without this case the tap-through
     // fell to the default and the trend chart was empty (the reported bug). Parity with iOS, which handles
@@ -2602,7 +2602,7 @@ private suspend fun buildSeriesVitalDetail(vm: AppViewModel, key: String): Vital
         // Connect active energy (AppleDaily.activeKcal, where Health Connect writes it — NOT an active_kcal
         // metricSeries row). Reading imports ALONE opened an empty / HealthConnect-only detail for a WHOOP
         // 5.0 user whose calories are on-device, and disagreed with the Key-Metrics tile. Resolve per day
-        // IMPORTED-FIRST (the phone's activeKcal, else NOOP's on-device estimate) — matching the tile + card
+        // IMPORTED-FIRST (the phone's activeKcal, else MOVA's on-device estimate) — matching the tile + card
         // so the chart + Readings agree, while keeping every imported day in the union.
         val real = vm.repo.resolvedSeries("active_kcal", "my-whoop", "0000-00-00", "9999-99-99",
             strapDeviceId = vm.activeStrapId)

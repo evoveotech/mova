@@ -63,7 +63,7 @@ struct StrandiOSApp: App {
         // never fires; the macOS timer, foreground catch-up, and "Run now" already work without it.
         ScheduledDebugExport.register()
         // Foreground presentation: without a delegate, iOS suppresses a notification's banner while the app
-        // is open, so a user testing the wind-down reminder with NOOP foregrounded sees nothing. Register
+        // is open, so a user testing the wind-down reminder with MOVA foregrounded sees nothing. Register
         // before the first scene so any early-fired notification is presented.
         UNUserNotificationCenter.current().delegate = NotificationPresenter.shared
         // K5: tapping a scheduled morning-brief notification routes to Coach via the shared NavRouter.
@@ -85,7 +85,7 @@ struct StrandiOSApp: App {
         let bridge = HealthKitBridge(
             repo: model.repo,
             appleDeviceId: model.appleDeviceId,
-            noopDeviceId: model.deviceId
+            movaDeviceId: model.deviceId
         )
         _health = StateObject(wrappedValue: bridge)
         // Register a separate, always-on-while-authorized refresh task for Apple Health write-back.
@@ -94,7 +94,7 @@ struct StrandiOSApp: App {
         HealthWritebackBackgroundScheduler.register { [weak bridge] in
             guard let bridge else { return false }
             let succeeded = await bridge.writeBackAfterNewData()
-            // A person can revoke every write type in Settings while NOOP is closed. Stop requesting
+            // A person can revoke every write type in Settings while MOVA is closed. Stop requesting
             // wakes once the cold-launched bridge can no longer resume a prior share grant.
             if bridge.auth != .authorized {
                 HealthWritebackBackgroundScheduler.cancel()
@@ -171,7 +171,7 @@ struct StrandiOSApp: App {
                 // changes are process-wide on Apple and are applied after the documented reopen.
                 .environment(\.locale, AppLanguage.activeLocale)
                 .chartStyle(chartStyleRaw)
-                .noopAccent(accentRaw, customHex: accentCustomHex)
+                .movaAccent(accentRaw, customHex: accentCustomHex)
                 // Dynamic Type now scales the prose/label roles (StrandFont). Cap the upper end so the
                 // fixed-geometry tiles/gauges stay legible at the largest accessibility sizes rather than
                 // clipping; the common Larger-Text range still scales fully.
@@ -261,7 +261,7 @@ struct StrandiOSApp: App {
                 .onChange(of: health.auth) { _, auth in
                     HealthWritebackBackgroundScheduler.updateSchedule(isAuthorized: auth == .authorized)
                 }
-                // #581: the `noop://import-health` deep link the iOS Shortcut opens after building the
+                // #581: the `mova://import-health` deep link the iOS Shortcut opens after building the
                 // HealthKit-free payload. Filter on the host so other future schemes don't trip the
                 // importer; macOS never registers the scheme so this stays iOS-only.
                 .onOpenURL { url in
@@ -344,7 +344,7 @@ struct StrandiOSApp: App {
                 // the user just saw — its battery/HR/score otherwise lag to the last FOREGROUND refreshSeq
                 // bump. One reload per app-exit is low-frequency and well within WidgetKit's daily budget.
                 Task { await WidgetSnapshot.publish(from: model) }
-                // #155: refresh the Documents/noop_sync.txt drop file the user's Siri Shortcut logs
+                // #155: refresh the Documents/mova_sync.txt drop file the user's Siri Shortcut logs
                 // into Apple Health. Gated inside writeIfEnabled on the opt-in default (OFF) — a
                 // no-op until the user turns on Shortcuts Export.
                 Task { await ShortcutHealthExport.writeIfEnabled(repo: model.repo) }
@@ -361,9 +361,9 @@ struct StrandiOSApp: App {
 /// excluded `RootView()` sidebar for `RootTabView()`. The shared `OnboardingWizard`, `TermsGateView`,
 /// `WhatsNewView`, `AppChangelog`, and `Terms` symbols all compile into the iOS target unchanged.
 private struct iOSRootView: View {
-    @AppStorage("noop.onboarded") private var onboarded = false
-    @AppStorage("noop.lastSeenChangelogVersion") private var lastSeenChangelog = ""
-    @AppStorage("noop.acceptedTermsVersion") private var acceptedTerms = ""
+    @AppStorage("mova.onboarded") private var onboarded = false
+    @AppStorage("mova.lastSeenChangelogVersion") private var lastSeenChangelog = ""
+    @AppStorage("mova.acceptedTermsVersion") private var acceptedTerms = ""
     @State private var showWhatsNew = false
     /// Starts false so a cold-launch external action can't race this view's onAppear decision about the
     /// automatic What's New sheet. It becomes true only when no sheet is due or its dismissal completes.
@@ -434,7 +434,7 @@ private struct iOSRootView: View {
             // collects it even if the user dismisses the auto sheet.
             UpdateStore.shared.seedWhatsNewIfNeeded()
             // #1659: iOS cannot auto-update a sideloaded build - no API lets an app install or re-sign an
-            // .ipa - so the most NOOP can do is NOTICE a release and say so.
+            // .ipa - so the most MOVA can do is NOTICE a release and say so.
             //
             // Gated on the SAME condition as showWhatsNewIfDue above, and the Android hook. This matters
             // now that the check is on by default: without it a brand-new install would reach the network
@@ -483,7 +483,7 @@ enum DemoScreens {
         guard let i = args.firstIndex(of: "--demo-screen"), i + 1 < args.count else { return nil }
         switch args[i + 1].lowercased() {
         case "today":    return AnyView(TodayView())
-        // The DEFAULT iOS Today (`noop.liquidTodayEnabled` ships true), so it needs its own entry — plain
+        // The DEFAULT iOS Today (`mova.liquidTodayEnabled` ships true), so it needs its own entry — plain
         // "today" renders the CLASSIC screen, which is exactly the screen whose behaviour Liquid was found
         // to have diverged from. Without this, the default Today was the one screen the harness could not
         // capture.

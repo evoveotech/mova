@@ -104,8 +104,8 @@ signals, raw sensor CSV, and `imu/*.imus`. Apple exports equivalent session meta
   the conservative coverage result; Apple carries the same facts in `imu-coverage.json`;
 
 Exports stay local until the user invokes the operating system's share sheet. Raw captures are not
-part of routine cloud sync or telemetry, consistent with NOOP's offline-first privacy model. The
-suggested archive name is `noop-5mg-raw-<session-id>.zip`.
+part of routine cloud sync or telemetry, consistent with MOVA's offline-first privacy model. The
+suggested archive name is `mova-5mg-raw-<session-id>.zip`.
 
 ## Scope and operational limits
 
@@ -131,9 +131,9 @@ suggested archive name is `noop-5mg-raw-<session-id>.zip`.
 
 | Concern | Apple | Android |
 |---|---|---|
-| Collector UI | `Strand/Screens/RawDataCollectorView.swift` | `com.noop.ui.GroundTruthCollectorScreen` |
+| Collector UI | `Strand/Screens/RawDataCollectorView.swift` | `com.mova.ui.GroundTruthCollectorScreen` |
 | Session metadata | `RawDataSessionStore` | `GroundTruthCollector` |
 | Live command path | `BLEManager.startGroundTruthRawCapture` | `WhoopBleClient.startGroundTruthImuCapture` |
 | Append/recovery window | `ImuSessionFileStore` | `ImuSessionFileStore` |
 | Canonical segmented storage/export | `ImuSessionFileStore` | `ImuSessionFileStore` |
-| Raw decoder | `Whoop5RawImu` in `WhoopProtocol` | `Whoop5RawImu` in `com.noop.protocol` |
+| Raw decoder | `Whoop5RawImu` in `WhoopProtocol` | `Whoop5RawImu` in `com.mova.protocol` |

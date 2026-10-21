@@ -1,4 +1,4 @@
-package com.noop.ingest
+package com.mova.ingest
 
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
@@ -23,17 +23,17 @@ import androidx.health.connect.client.records.Vo2MaxRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
-import com.noop.analytics.FitnessAgeEngine
-import com.noop.analytics.HydrationStore
-import com.noop.analytics.RouteMath
-import com.noop.data.AppleDaily
-import com.noop.data.DailyMetric
-import com.noop.data.ImportSummary
-import com.noop.data.MetricSeriesRow
-import com.noop.data.SleepSession
-import com.noop.data.WhoopRepository
-import com.noop.data.WorkoutRow
-import com.noop.ui.NoopPrefs
+import com.mova.analytics.FitnessAgeEngine
+import com.mova.analytics.HydrationStore
+import com.mova.analytics.RouteMath
+import com.mova.data.AppleDaily
+import com.mova.data.DailyMetric
+import com.mova.data.ImportSummary
+import com.mova.data.MetricSeriesRow
+import com.mova.data.SleepSession
+import com.mova.data.WhoopRepository
+import com.mova.data.WorkoutRow
+import com.mova.ui.MovaPrefs
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -55,7 +55,7 @@ import kotlin.reflect.KClass
  *     -> [AppleDaily] under deviceId "apple-health".
  *   - WHOOP-style autonomic markers (resting-HR / HRV / sleep-minutes / SpO2 / respiration)
  *     -> [DailyMetric] under deviceId "my-whoop", BUT only for days the strap does NOT already
- *     cover — where "cover" means either a raw "my-whoop" daily row OR a computed "my-whoop-noop"
+ *     cover — where "cover" means either a raw "my-whoop" daily row OR a computed "my-whoop-mova"
  *     row (the derived recovery/strain/sleep source). Strap data is richer (recovery/strain/
  *     stages), so we never clobber it — we only backfill days the strap left empty. A strap-only
  *     user has NO raw "my-whoop" rows, so the computed source is what marks their days as owned.
@@ -72,11 +72,11 @@ object HealthConnectImporter {
 
     private const val WHOOP = "my-whoop"
     // The computed/derived source IntelligenceEngine writes recovery/strain/sleep+stages under,
-    // namely "<importedDeviceId>-noop" with importedDeviceId == WHOOP. For a strap-only WHOOP user
+    // namely "<importedDeviceId>-mova" with importedDeviceId == WHOOP. For a strap-only WHOOP user
     // there are NO raw "my-whoop" daily rows — the strap's nights live only here — so the backfill
     // guard below must treat a day the strap COMPUTED as already-owned too, or the sparse HC row
     // (recovery/strain/stages all null) shadows it and blanks Today / regresses Sleep stages (#112).
-    private const val WHOOP_COMPUTED = "$WHOOP-noop"
+    private const val WHOOP_COMPUTED = "$WHOOP-mova"
     // Health Connect data is stored under its OWN source ("health-connect"), NOT the shared
     // "apple-health" bucket — otherwise it's mis-attributed to Apple Health in the UI (issue #34).
     // (The recovery/sleep backfill still lands under "my-whoop"; only the external-health aggregates
@@ -262,11 +262,11 @@ object HealthConnectImporter {
             ?.filterTo(linkedSetOf()) { it.isNotBlank() }
             .orEmpty()
 
-    private const val PERMISSION_SIGNATURE_KEY = "noop.hc.permissionSignature"
-    private const val CATEGORY_SELECTION_KEY = "noop.hc.importCategories"
+    private const val PERMISSION_SIGNATURE_KEY = "mova.hc.permissionSignature"
+    private const val CATEGORY_SELECTION_KEY = "mova.hc.importCategories"
 
     private fun prefs(context: Context) =
-        context.getSharedPreferences(NoopPrefs.NAME, Context.MODE_PRIVATE)
+        context.getSharedPreferences(MovaPrefs.NAME, Context.MODE_PRIVATE)
 
     /** #1735: stamp a COMPLETED import run so the diagnostics header can say when data last moved, not
      *  merely how many rows exist. Raw keys written inline, read back by AndroidDiagnostics - the same
@@ -319,7 +319,7 @@ object HealthConnectImporter {
         try { repo.refileLegacyHealthConnect() } catch (_: Exception) { /* best-effort */ }
         // #112 follow-up heal: purge the shadow rows earlier imports wrote while the covered-days
         // gate missed active-strap ids — sparse HC-shaped "my-whoop" sleep/daily rows sitting over
-        // nights the strap's computed ("-noop") source already covers. Runs BEFORE this import's
+        // nights the strap's computed ("-mova") source already covers. Runs BEFORE this import's
         // own gate is read so the healed coverage is what gets consulted. Idempotent, best-effort
         // like the refile above.
         try { repo.purgeHcShadowedStrapDays() } catch (_: Exception) { /* best-effort */ }
@@ -342,7 +342,7 @@ object HealthConnectImporter {
         // rest, instead of refusing the whole import when any single type is missing. Each per-type read
         // below is already independently fault-tolerant — a type whose read permission was revoked throws
         // and is caught/skipped in [readAll] (same path as #34) — so we only need to bail when NOTHING is
-        // granted. The user choosing exactly what NOOP can see is the intended behaviour.
+        // granted. The user choosing exactly what MOVA can see is the intended behaviour.
         val selectedPermissions = permissionsFor(effectiveCategories)
         if (granted.none { it in selectedPermissions }) {
             return ImportSummary.failure(
@@ -713,7 +713,7 @@ object HealthConnectImporter {
         // the user has turned off — and skipping it saves writing a window of rows nothing will read.
         if (hydrationReadOk &&
             HealthPermission.getReadPermission(HydrationRecord::class) in granted &&
-            NoopPrefs.hydrationTracking(context)
+            MovaPrefs.hydrationTracking(context)
         ) {
             val today = LocalDate.now(zone)
             val windowDays = (0 until HYDRATION_WINDOW_DAYS.toInt())
@@ -742,7 +742,7 @@ object HealthConnectImporter {
 
         // Days the strap already covers: read ONCE so we never clobber richer strap data. This is
         // the UNION across EVERY strap-native source id — the canonical raw "my-whoop" + computed
-        // "my-whoop-noop" pair AND any actively paired strap's "whoop-<mac>" / "whoop-<mac>-noop"
+        // "my-whoop-mova" pair AND any actively paired strap's "whoop-<mac>" / "whoop-<mac>-mova"
         // rows (#112 follow-up: the gate previously knew only the canonical pair, so a re-paired
         // strap's fresh nights were invisible to it and the sparse HC backfill shadowed them). The
         // computed rows are the ONLY source for a strap-only WHOOP user (no raw daily rows exist),
@@ -790,7 +790,7 @@ object HealthConnectImporter {
                 )
                 a.weightKg?.let { metricSeriesRows += MetricSeriesRow(HC_DEVICE, day, "weight", round2(it)) }
                 // Health Connect has NO BMI record (Apple Health carries one, which iOS imports directly),
-                // so DERIVE it from the day's weight + the user's PROFILE height — the same height NOOP
+                // so DERIVE it from the day's weight + the user's PROFILE height — the same height MOVA
                 // already uses for its calorie / fitness-age estimates (it defaults to 178 cm until the user
                 // sets theirs, so this reflects the profile, not a measured BMI). It sits inside the weight
                 // gate because BMI needs a weight; the heightCm > 0 guard skips it when a caller passes none.
@@ -998,7 +998,7 @@ object HealthConnectImporter {
                     )
                 )
                 for (record in response.records) {
-                    // #528: never re-ingest what NOOP itself wrote to Health Connect, or "share back"
+                    // #528: never re-ingest what MOVA itself wrote to Health Connect, or "share back"
                     // + import would double-count our own daily totals (steps / active energy / sleep).
                     if (isSelfWritten(record.metadata.dataOrigin.packageName, selfPackage)) continue
                     onRecord(record)
@@ -1047,7 +1047,7 @@ object HealthConnectImporter {
 
     /**
      * True when [id] is a strap-native daily-metric source: the canonical raw "my-whoop", ANY
-     * on-device computed "-noop" source, or an actively paired strap's raw "whoop-<mac>" id.
+     * on-device computed "-mova" source, or an actively paired strap's raw "whoop-<mac>" id.
      * These are the sources whose days the HC backfill must never shadow; importer-owned sources
      * ("health-connect", "apple-health", band importers) are NOT strap coverage. Internal (not
      * private) so the #112 skip-set semantics stay unit-testable without Room/Context, like
@@ -1055,7 +1055,7 @@ object HealthConnectImporter {
      */
     internal fun isStrapNativeSourceId(id: String): Boolean {
         val s = id.lowercase()
-        return s == WHOOP || s.endsWith("-noop") || s.startsWith("whoop-")
+        return s == WHOOP || s.endsWith("-mova") || s.startsWith("whoop-")
     }
 
     /**
@@ -1116,8 +1116,8 @@ object HealthConnectImporter {
     )
 
     /**
-     * #528 — true when a record's origin is NOOP itself, so [readAll] skips it on import. Without this,
-     * turning on "share back" makes a later import re-read NOOP's own daily totals and SUM them on top
+     * #528 — true when a record's origin is MOVA itself, so [readAll] skips it on import. Without this,
+     * turning on "share back" makes a later import re-read MOVA's own daily totals and SUM them on top
      * of the original source records (cumulative steps / active energy / sleep would ~double). HC's
      * `dataOriginFilter` is include-only, so the exclusion has to be a code-level package check here.
      * Empty [selfPackage] (origin undeterminable) never skips, so we err toward keeping data.

@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -23,11 +23,11 @@ class DeviceEraEpochTest {
     }
 
     @Test fun oneWhoopBrandAcrossManyIdsIsZero() {
-        // The canonical import, the active strap, and the "-noop" computed sibling ALL bucket to
+        // The canonical import, the active strap, and the "-mova" computed sibling ALL bucket to
         // "whoop", so a normal WHOOP user (whose nights span all three ids) gets no epoch → unchanged.
         val days = listOf(
             "2026-01-01" to "my-whoop",
-            "2026-01-02" to "my-whoop-noop",
+            "2026-01-02" to "my-whoop-mova",
             "2026-01-03" to "whoop-EA:DC:0C:67:20:04",
             "2026-01-04" to "my-whoop",
         )
@@ -111,7 +111,7 @@ class DeviceEraEpochTest {
 
     @Test fun brandBucketCollapsesWhoopIdsAndSeparatesWearables() {
         assertEquals("whoop", Baselines.brandBucket("my-whoop"))
-        assertEquals("whoop", Baselines.brandBucket("my-whoop-noop"))
+        assertEquals("whoop", Baselines.brandBucket("my-whoop-mova"))
         assertEquals("whoop", Baselines.brandBucket("whoop-AA:BB:CC:DD:EE:FF"))
         assertEquals("whoop", Baselines.brandBucket("apple-health"))   // rides the strap scale
         assertEquals("oura", Baselines.brandBucket("oura-import"))

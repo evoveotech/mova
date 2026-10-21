@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.data.SleepSession
+import com.mova.data.SleepSession
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -9,7 +9,7 @@ import org.junit.Test
  * #294: the Coupled view's bed-wake span and Today's HR-graph sleep band each invented their own pick
  * for "last night" instead of using the canonical bridged main-night resolver ([mainSleepGroup]) the
  * Sleep tab hero and the daily total already agree on. A night recorded as two stored fragments (a
- * brief mid-night wake, gap < [com.noop.analytics.SleepStageTotals.GAP_BRIDGE_MAX_MIN]) then showed a
+ * brief mid-night wake, gap < [com.mova.analytics.SleepStageTotals.GAP_BRIDGE_MAX_MIN]) then showed a
  * DIFFERENT span on each screen: Coupled's old "freshest-ending block" pick and Today's old "longest
  * single block" pick both landed on the SECOND fragment alone, silently dropping the first fragment
  * from the reported bedtime. [mainSleepSpan] is the shared fix.

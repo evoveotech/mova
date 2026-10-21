@@ -1,7 +1,7 @@
-package com.noop.testcentre
+package com.mova.testcentre
 
 import android.content.Context
-import com.noop.ui.NoopPrefs
+import com.mova.ui.MovaPrefs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,13 +30,13 @@ class AlarmReadbackFrameLineTest {
     /** An arm plus a readback, with the frame set to [raw] or cleared when null. */
     private fun seedReadback(c: Context, raw: String?) {
         val now = System.currentTimeMillis()
-        NoopPrefs.of(c).edit()
+        MovaPrefs.of(c).edit()
             .putLong("alarm.lastArmSentEpoch", now / 1000L + 3600L)
             .putLong("alarm.lastArmAt", now)
             .putLong("alarm.lastReportedEpoch", now / 1000L + 3600L)
             .putLong("alarm.lastReportedAt", now)
             .apply()
-        NoopPrefs.of(c).edit().apply {
+        MovaPrefs.of(c).edit().apply {
             if (raw == null) remove("alarm.lastReportedRaw") else putString("alarm.lastReportedRaw", raw)
         }.apply()
     }
@@ -77,7 +77,7 @@ class AlarmReadbackFrameLineTest {
     fun `no readback emits no frame line`() {
         val c = ctx()
         val now = System.currentTimeMillis()
-        NoopPrefs.of(c).edit()
+        MovaPrefs.of(c).edit()
             .putLong("alarm.lastArmSentEpoch", now / 1000L + 3600L)
             .putLong("alarm.lastArmAt", now)
             .remove("alarm.lastReportedEpoch")

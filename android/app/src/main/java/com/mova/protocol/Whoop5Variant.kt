@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 /**
  * Whoop5Variant — WHOOP MG vs plain WHOOP 5.0 hardware discrimination (#520).
@@ -13,7 +13,7 @@ package com.noop.protocol
  * byte-identical (same resolution order, same unknown-over-guess rule).
  *
  * Provenance: the serial prefixes and the 5.0 hardware-revision string are protocol FACTS
- * (uncopyrightable), corroborated by community reverse-engineering discussed in #520. They are read
+ * (uncopyrightable), corroborated by protocol research discussed in #520. They are read
  * from the standard BLE Device Information Service, not from any WHOOP code.
  */
 enum class Whoop5Variant(val label: String) {

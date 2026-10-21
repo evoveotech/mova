@@ -1,4 +1,4 @@
-package com.noop.ingest
+package com.mova.ingest
 
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -154,7 +154,7 @@ class ActivityFileImporterTest {
 
     @Test
     fun untimedGpxRequiresTwoPointsForDerivedDistance() {
-        // bhelm/noop#100: without a summary distance, one coordinate has no measurable segment.
+        // bhelm/mova#100: without a summary distance, one coordinate has no measurable segment.
         // The untimed parser must preserve that absence as null, matching the timestamped branch.
         val onePoint = """
             <gpx><trk><trkseg>

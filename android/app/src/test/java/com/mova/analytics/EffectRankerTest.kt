@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -161,7 +161,7 @@ class EffectRankerTest {
     // The Reddit report: unlogged days are not answers.
 
     /**
-     * "If I didn't track something for 100 days, NOOP takes that as a NO for 100 days, whereas it simply
+     * "If I didn't track something for 100 days, MOVA takes that as a NO for 100 days, whereas it simply
      * was not logged at all." Reported by a user on Reddit, and it was exactly what the split did.
      *
      * The fixture is that report: 8 days logged Yes with a real dip, 6 days logged No, and 60 days with

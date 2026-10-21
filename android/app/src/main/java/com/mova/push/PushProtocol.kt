@@ -1,4 +1,4 @@
-package com.noop.push
+package com.mova.push
 
 import org.json.JSONObject
 import java.security.MessageDigest
@@ -196,7 +196,7 @@ object PushProtocol {
             encodeRecordLine(record)
         }.sortedWith { left, right -> compareBytes(left, right) }
         val digest = MessageDigest.getInstance("SHA-256")
-        digest.update("noop-push-day-hash\n$VERSION\n${table.wireName}\n".toByteArray(Charsets.UTF_8))
+        digest.update("mova-push-day-hash\n$VERSION\n${table.wireName}\n".toByteArray(Charsets.UTF_8))
         lines.forEach(digest::update)
         return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
     }

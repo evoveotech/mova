@@ -1,11 +1,11 @@
-package com.noop.ble
+package com.mova.ble
 
-import com.noop.data.DayOwnershipRow
-import com.noop.data.DeviceRegistry
-import com.noop.data.DeviceRegistryDao
-import com.noop.data.DeviceStatus
-import com.noop.data.PairedDeviceRow
-import com.noop.data.SourceKind
+import com.mova.data.DayOwnershipRow
+import com.mova.data.DeviceRegistry
+import com.mova.data.DeviceRegistryDao
+import com.mova.data.DeviceStatus
+import com.mova.data.PairedDeviceRow
+import com.mova.data.SourceKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking

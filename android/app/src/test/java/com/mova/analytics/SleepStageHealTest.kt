@@ -1,8 +1,8 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.GravitySample
-import com.noop.data.HrSample
-import com.noop.data.SleepSession
+import com.mova.data.GravitySample
+import com.mova.data.HrSample
+import com.mova.data.SleepSession
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -153,7 +153,7 @@ class SleepStageHealTest {
         // Stored edited night with FABRICATED stages (trailing-wake reclip) — userEdited, bounds locked.
         val fabricated = encoded(start, end, "wake")
         val edited = SleepSession(
-            deviceId = "my-whoop-noop", startTs = start, endTs = end,
+            deviceId = "my-whoop-mova", startTs = start, endTs = end,
             stagesJSON = fabricated, userEdited = true,
         )
         val store = mutableMapOf(start to edited)
@@ -181,7 +181,7 @@ class SleepStageHealTest {
         val end = start + 6 * 60 * 60 - 1
         val fabricated = encoded(start, end, "wake")
         val edited = SleepSession(
-            deviceId = "my-whoop-noop", startTs = start, endTs = end,
+            deviceId = "my-whoop-mova", startTs = start, endTs = end,
             stagesJSON = fabricated, userEdited = true,
         )
         val store = mutableMapOf(start to edited)

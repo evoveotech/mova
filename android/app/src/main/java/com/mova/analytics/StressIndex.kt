@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.RrInterval
+import com.mova.data.RrInterval
 import kotlin.math.floor
 
 /*

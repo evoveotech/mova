@@ -1,4 +1,4 @@
-package com.noop.notif
+package com.mova.notif
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -67,9 +67,9 @@ class StrainTargetPolicyTest {
         )
     }
 
-    @Test fun copyUsesNoopWordingAndTheTarget() {
+    @Test fun copyUsesMovaWordingAndTheTarget() {
         val (title, body) = StrainTargetPolicy.copy(target = 14)
-        // NOOP's own copy — must NOT reproduce WHOOP's decompiled strings.
+        // MOVA's own copy — must NOT reproduce WHOOP's decompiled strings.
         assertTrue(title.contains("Optimal strain"))
         assertFalse(title.contains("Target Strain Reached"))
         assertTrue(body.contains("14"))

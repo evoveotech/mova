@@ -1,7 +1,7 @@
-package com.noop.ble
+package com.mova.ble
 
-import com.noop.data.PairedDeviceRow
-import com.noop.data.SourceKind
+import com.mova.data.PairedDeviceRow
+import com.mova.data.SourceKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

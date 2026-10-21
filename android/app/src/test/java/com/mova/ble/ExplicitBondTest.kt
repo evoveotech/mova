@@ -1,11 +1,11 @@
-package com.noop.ble
+package com.mova.ble
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The #1635 explicit-bond experiment: when NOOP asks Android to pair, and what it says about it. */
+/** The #1635 explicit-bond experiment: when MOVA asks Android to pair, and what it says about it. */
 class ExplicitBondTest {
     private fun ask(
         optedIn: Boolean = true,
@@ -137,7 +137,7 @@ class ExplicitBondTest {
     /**
      * The capture that forced this. "Leave the hello for the next connect" assumed the pairing might
      * succeed; a 5/MG answers every Pairing Request with `Pairing Not Supported`, and the next connect
-     * requests a bond and defers again. Two full btsnoop captures contain zero hello writes as a result.
+     * requests a bond and defers again. Two full btsmova captures contain zero hello writes as a result.
      */
     @Test
     fun `without the override a requested bond defers the hello forever`() {

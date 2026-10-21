@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -124,7 +124,7 @@ class BodyClockDialLayoutTest {
     private fun cardSource(): String {
         var root = java.io.File(System.getProperty("user.dir") ?: ".").canonicalFile
         repeat(4) {
-            val f = java.io.File(root, "android/app/src/main/java/com/noop/ui/BodyClockDialCard.kt")
+            val f = java.io.File(root, "android/app/src/main/java/com/mova/ui/BodyClockDialCard.kt")
             if (f.isFile) return f.readText()
             root = root.parentFile ?: root
         }

@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 /*
  * BreathProtocolL10n.kt – maps breath catalog IDs to localized string resources.
@@ -10,7 +10,7 @@ package com.noop.ui
  */
 
 import androidx.annotation.StringRes
-import com.noop.R
+import com.mova.R
 
 data class BreathProtocolCopyIds(
     @StringRes val title: Int,

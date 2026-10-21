@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -57,15 +57,15 @@ class ImportColumnCoverageTest {
         // the same position — the two lines would otherwise silently stop matching.
         assertEquals(
             listOf("recovery", "rhr", "hrv", "skin_temp", "spo2", "strain", "resp"),
-            com.noop.ingest.IMPORT_COLUMN_LABELS,
+            com.mova.ingest.IMPORT_COLUMN_LABELS,
         )
     }
 
     @Test
     fun `coverage emits the labels in contract order`() {
         assertEquals(
-            com.noop.ingest.IMPORT_COLUMN_LABELS,
-            com.noop.ingest.importColumnCoverage(emptyList()).map { it.first },
+            com.mova.ingest.IMPORT_COLUMN_LABELS,
+            com.mova.ingest.importColumnCoverage(emptyList()).map { it.first },
         )
     }
 

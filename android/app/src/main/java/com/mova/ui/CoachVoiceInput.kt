@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.Manifest
 import android.content.Context
@@ -10,7 +10,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.core.content.ContextCompat
-import com.noop.R
+import com.mova.R
 
 /**
  * K4: On-device speech-to-text wrapper for the Coach composer (Android).

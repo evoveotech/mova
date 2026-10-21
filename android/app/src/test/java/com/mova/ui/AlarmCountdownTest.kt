@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.alarm.SmartAlarmScheduler
+import com.mova.alarm.SmartAlarmScheduler
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -151,7 +151,7 @@ class AlarmCountdownTest {
     private fun screenSource(): String {
         var root = java.io.File(System.getProperty("user.dir") ?: ".").canonicalFile
         repeat(4) {
-            val f = java.io.File(root, "android/app/src/main/java/com/noop/ui/SmartAlarmScreen.kt")
+            val f = java.io.File(root, "android/app/src/main/java/com/mova/ui/SmartAlarmScreen.kt")
             if (f.isFile) return f.readText()
             root = root.parentFile ?: root
         }

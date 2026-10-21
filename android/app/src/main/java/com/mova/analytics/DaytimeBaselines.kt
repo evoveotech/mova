@@ -1,7 +1,7 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.HrSample
-import com.noop.data.RrInterval
+import com.mova.data.HrSample
+import com.mova.data.RrInterval
 
 /*
  * DaytimeBaselines.kt — the CALLER-side folding path that turns a person's past DAYTIME history

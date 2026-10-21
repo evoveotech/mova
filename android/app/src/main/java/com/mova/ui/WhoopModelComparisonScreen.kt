@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -40,8 +40,8 @@ import androidx.compose.ui.unit.dp
 //
 // A plain-English comparison of the WHOOP 4.0 and the WHOOP 5.0/MG, reached from Settings → Strap by
 // EITHER model owner. The point (issue #490): a 4.0 user wrongly believed broadcast-out was 5.0-only.
-// In truth NOOP's OWN heart-rate re-broadcast (Data Sources → "Broadcast heart rate") works on ANY
-// strap — it re-advertises whatever live HR NOOP is reading. What's genuinely 5/MG-only is the strap
+// In truth MOVA's OWN heart-rate re-broadcast (Data Sources → "Broadcast heart rate") works on ANY
+// strap — it re-advertises whatever live HR MOVA is reading. What's genuinely 5/MG-only is the strap
 // FIRMWARE broadcast flag (whoop_live_hr_in_adv_ind_pkt), because the 4.0 firmware has no such config.
 // This screen draws that line honestly, and reassures a 4.0 owner their strap is fully supported.
 
@@ -60,7 +60,7 @@ private val CAPABILITIES: List<CapabilityRow> = listOf(
     CapabilityRow(
         "Live heart rate",
         Support.YES, Support.YES,
-        "Both stream live HR to NOOP over Bluetooth.",
+        "Both stream live HR to MOVA over Bluetooth.",
     ),
     CapabilityRow(
         "Sleep, recovery & strain history",
@@ -69,10 +69,10 @@ private val CAPABILITIES: List<CapabilityRow> = listOf(
             "deeper history is still being mapped.",
     ),
     CapabilityRow(
-        "NOOP re-broadcasts your HR (gym / Zwift / Garmin)",
+        "MOVA re-broadcasts your HR (gym / Zwift / Garmin)",
         Support.YES, Support.YES,
         "Data Sources → \"Broadcast heart rate\" turns your PHONE into a standard BLE HR sensor using " +
-            "whatever HR NOOP is reading, so this works on a 4.0 too. It's local Bluetooth; nothing leaves " +
+            "whatever HR MOVA is reading, so this works on a 4.0 too. It's local Bluetooth; nothing leaves " +
             "your phone.",
     ),
     CapabilityRow(
@@ -84,8 +84,8 @@ private val CAPABILITIES: List<CapabilityRow> = listOf(
     CapabilityRow(
         "Steps",
         Support.PARTIAL, Support.YES,
-        "A 4.0 sends no step count, so NOOP ESTIMATES steps from motion, calibrated to your phone " +
-            "(Settings → Profile → Steps estimate). A 5/MG reports a motion counter NOOP reads directly.",
+        "A 4.0 sends no step count, so MOVA ESTIMATES steps from motion, calibrated to your phone " +
+            "(Settings → Profile → Steps estimate). A 5/MG reports a motion counter MOVA reads directly.",
     ),
     CapabilityRow(
         "Rename the strap's Bluetooth name",
@@ -125,14 +125,14 @@ fun WhoopModelComparisonScreen(onClose: () -> Unit) {
 
 @Composable
 private fun IntroCard() {
-    NoopCard(padding = 20.dp, tint = Palette.accent) {
+    MovaCard(padding = 20.dp, tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(uiString(R.string.l10n_whoop_model_comparison_screen_both_straps_are_supported_8545557a), style = NoopType.headline, color = Palette.textPrimary)
+            Text(uiString(R.string.l10n_whoop_model_comparison_screen_both_straps_are_supported_8545557a), style = MovaType.headline, color = Palette.textPrimary)
             Text(
-                uiString(R.string.l10n_whoop_model_comparison_screen_noop_pairs_with_the_whoop_4_599b088c) +
+                uiString(R.string.l10n_whoop_model_comparison_screen_mova_pairs_with_the_whoop_4_599b088c) +
                     " heart rate, your scores, buzzing the strap), but a few firmware features differ. Here's " +
                     "what each can do, and why.",
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
         }
@@ -141,14 +141,14 @@ private fun IntroCard() {
 
 @Composable
 private fun CapabilityTableCard() {
-    NoopCard(padding = 20.dp) {
+    MovaCard(padding = 20.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Overline("Feature by strap")
             // Column header.
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(uiString(R.string.l10n_whoop_model_comparison_screen_feature_ad565d9d), style = NoopType.caption, color = Palette.textTertiary, modifier = Modifier.weight(1f))
-                Text("4.0", style = NoopType.caption, color = Palette.textTertiary, textAlign = TextAlign.Center, modifier = Modifier.width(48.dp))
-                Text(uiString(R.string.l10n_whoop_model_comparison_screen_5_mg_62eaa522), style = NoopType.caption, color = Palette.textTertiary, textAlign = TextAlign.Center, modifier = Modifier.width(48.dp))
+                Text(uiString(R.string.l10n_whoop_model_comparison_screen_feature_ad565d9d), style = MovaType.caption, color = Palette.textTertiary, modifier = Modifier.weight(1f))
+                Text("4.0", style = MovaType.caption, color = Palette.textTertiary, textAlign = TextAlign.Center, modifier = Modifier.width(48.dp))
+                Text(uiString(R.string.l10n_whoop_model_comparison_screen_5_mg_62eaa522), style = MovaType.caption, color = Palette.textTertiary, textAlign = TextAlign.Center, modifier = Modifier.width(48.dp))
             }
             CAPABILITIES.forEachIndexed { idx, cap ->
                 if (idx > 0) Hairline()
@@ -160,12 +160,12 @@ private fun CapabilityTableCard() {
                         },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(cap.feature, style = NoopType.body, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+                        Text(cap.feature, style = MovaType.body, color = Palette.textPrimary, modifier = Modifier.weight(1f))
                         SupportCell(cap.whoop4)
                         SupportCell(cap.whoop5)
                     }
                     cap.note?.let {
-                        Text(it, style = NoopType.footnote, color = Palette.textTertiary)
+                        Text(it, style = MovaType.footnote, color = Palette.textTertiary)
                     }
                 }
             }
@@ -191,15 +191,15 @@ private fun SupportGlyph(icon: ImageVector, tint: Color, label: String) {
 
 @Composable
 private fun ReassuranceCard() {
-    NoopCard(padding = 20.dp, tint = Palette.metricCyan) {
+    MovaCard(padding = 20.dp, tint = Palette.metricCyan) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(uiString(R.string.l10n_whoop_model_comparison_screen_on_a_whoop_4_0_32a5968d), style = NoopType.headline, color = Palette.textPrimary)
+            Text(uiString(R.string.l10n_whoop_model_comparison_screen_on_a_whoop_4_0_32a5968d), style = MovaType.headline, color = Palette.textPrimary)
             Text(
                 uiString(R.string.l10n_whoop_model_comparison_screen_you_re_not_missing_the_broadcast_1d2fa907) +
                     " Zwift, Peloton or a Garmin, open Data Sources and turn on \"Broadcast heart rate\": " +
                     "your phone becomes a standard Bluetooth HR sensor using your strap's live reading. The " +
                     "firmware-only flag a 5/MG has just does the same job from the strap instead of the phone.",
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
         }
@@ -217,8 +217,8 @@ private fun Header(onClose: () -> Unit) {
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Overline("Your strap", color = Palette.textTertiary)
-            Text(uiString(R.string.l10n_whoop_model_comparison_screen_4_0_vs_5_0_mg_56099a02), style = NoopType.display(26f), color = Palette.textPrimary)
-            Text(uiString(R.string.l10n_whoop_model_comparison_screen_what_each_can_read_and_why_4348bd67), style = NoopType.caption, color = Palette.textSecondary)
+            Text(uiString(R.string.l10n_whoop_model_comparison_screen_4_0_vs_5_0_mg_56099a02), style = MovaType.display(26f), color = Palette.textPrimary)
+            Text(uiString(R.string.l10n_whoop_model_comparison_screen_what_each_can_read_and_why_4348bd67), style = MovaType.caption, color = Palette.textSecondary)
         }
         IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
             Icon(Icons.Filled.Close, contentDescription = uiString(R.string.l10n_whoop_model_comparison_screen_close_bbfa773e), tint = Palette.textTertiary, modifier = Modifier.size(22.dp))

@@ -1,6 +1,6 @@
-package com.noop.protocol
+package com.mova.protocol
 
-import com.noop.ble.WhoopBleClient
+import com.mova.ble.WhoopBleClient
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test

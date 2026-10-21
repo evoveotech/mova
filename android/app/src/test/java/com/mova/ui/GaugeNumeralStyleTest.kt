@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -48,7 +48,7 @@ class GaugeNumeralStyleTest {
             body.contains("AppearancePrefs.gaugeNumerals == GaugeNumeralStyle.SOFT"),
         )
         assertTrue(
-            "SOFT must fall back to the NoopType.number default weight",
+            "SOFT must fall back to the MovaType.number default weight",
             body.contains("FontWeight.SemiBold"),
         )
         assertTrue(
@@ -58,7 +58,7 @@ class GaugeNumeralStyleTest {
         // CODE only. This passed by luck: the comment above the call site happens not to spell
         // "GaugeNumeralStyle", and would have failed the assertion if it did. The same shape bit
         // `BodyClockDialLayoutTests` an hour earlier, where prose describing a rule tripped the rule.
-        val sizingCode = body.substringBefore("style = NoopType.number(")
+        val sizingCode = body.substringBefore("style = MovaType.number(")
             .lines().filterNot { it.trimStart().startsWith("//") }
         assertFalse(
             "the SIZE must not depend on the preference; only the weight may",
@@ -69,14 +69,14 @@ class GaugeNumeralStyleTest {
     /**
      * The preference stays OUT of the backup whitelist, like the theme mode it sits beside.
      *
-     * `.noopbak` is a byte-identical cross-platform contract carrying profile, units and anything that
+     * `.movabak` is a byte-identical cross-platform contract carrying profile, units and anything that
      * changes a NUMBER. A display choice is device-local and means nothing restored onto another device,
      * so adding it would widen that contract for no gain.
      */
     @Test fun thePreferenceIsNotInTheBackupWhitelist() {
         val backup = backupSource()
         assertFalse(
-            "appearance.gaugeNumerals must not join the .noopbak contract",
+            "appearance.gaugeNumerals must not join the .movabak contract",
             backup.contains("appearance.gaugeNumerals"),
         )
         assertFalse(
@@ -85,8 +85,8 @@ class GaugeNumeralStyleTest {
         )
     }
 
-    private fun todaySource(): String = read("android/app/src/main/java/com/noop/ui/TodayScreen.kt")
-    private fun backupSource(): String = read("android/app/src/main/java/com/noop/data/BackupSettings.kt")
+    private fun todaySource(): String = read("android/app/src/main/java/com/mova/ui/TodayScreen.kt")
+    private fun backupSource(): String = read("android/app/src/main/java/com/mova/data/BackupSettings.kt")
 
     private fun read(relative: String): String {
         var root = java.io.File(System.getProperty("user.dir") ?: ".").canonicalFile

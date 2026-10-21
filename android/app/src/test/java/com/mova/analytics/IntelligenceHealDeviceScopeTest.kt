@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -16,24 +16,24 @@ class IntelligenceHealDeviceScopeTest {
 
     @Test
     fun ringIdIsInScope_theBug() {
-        // The exact #1248 shape: a WHOOP is primary (computed under "my-whoop-noop") and an Oura ring
+        // The exact #1248 shape: a WHOOP is primary (computed under "my-whoop-mova") and an Oura ring
         // banks its own hypnogram under "oura-2H3B". The ring id MUST be swept.
-        val ids = IntelligenceEngine.healDeviceIds("my-whoop-noop", listOf("my-whoop", "oura-2H3B"))
-        assertEquals(listOf("my-whoop", "my-whoop-noop", "oura-2H3B"), ids)
+        val ids = IntelligenceEngine.healDeviceIds("my-whoop-mova", listOf("my-whoop", "oura-2H3B"))
+        assertEquals(listOf("my-whoop", "my-whoop-mova", "oura-2H3B"), ids)
         assertTrue("the ring id the computedId-only heal missed", ids.contains("oura-2H3B"))
     }
 
     @Test
     fun computedIdAlwaysPresent_evenWithNoRegisteredDevices() {
         // A BLE-only install with an empty registry still heals its computed rows (the prior behaviour).
-        assertEquals(listOf("my-whoop-noop"), IntelligenceEngine.healDeviceIds("my-whoop-noop", emptyList()))
+        assertEquals(listOf("my-whoop-mova"), IntelligenceEngine.healDeviceIds("my-whoop-mova", emptyList()))
     }
 
     @Test
     fun deDuplicatesAndSortsDeterministically() {
         // computedId can also appear in the registry list; the union de-dups and sorts so the sweep order
         // is stable across runs and matches Swift's Set(...).sorted().
-        val ids = IntelligenceEngine.healDeviceIds("b-noop", listOf("oura-1", "b-noop", "a-whoop"))
-        assertEquals(listOf("a-whoop", "b-noop", "oura-1"), ids)
+        val ids = IntelligenceEngine.healDeviceIds("b-mova", listOf("oura-1", "b-mova", "a-whoop"))
+        assertEquals(listOf("a-whoop", "b-mova", "oura-1"), ids)
     }
 }

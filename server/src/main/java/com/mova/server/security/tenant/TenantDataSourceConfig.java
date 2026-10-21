@@ -1,4 +1,4 @@
-package com.noop.server.security.tenant;
+package com.mova.server.security.tenant;
 
 import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties;
 import org.springframework.context.annotation.Bean;

@@ -1,8 +1,8 @@
 import Foundation
-import NoopLocalAccessCore
+import MovaLocalAccessCore
 
 @main
-enum NoopLocalAccessMain {
+enum MovaLocalAccessMain {
     static func main() {
         var args = Array(CommandLine.arguments.dropFirst())
         let command = args.first ?? "mcp"
@@ -29,29 +29,29 @@ enum NoopLocalAccessMain {
             return
         }
         do {
-            let request = try NoopCLIQuery.parse(arguments: arguments)
-            let payload = try NoopCLIQuery.dispatch(request)
-            FileHandle.standardOutput.write(try NoopCLIQuery.encodeLine(payload))
-        } catch let error as NoopCLIQueryError {
-            fputs("[noop-local-access] \(error)\n", stderr)
+            let request = try MovaCLIQuery.parse(arguments: arguments)
+            let payload = try MovaCLIQuery.dispatch(request)
+            FileHandle.standardOutput.write(try MovaCLIQuery.encodeLine(payload))
+        } catch let error as MovaCLIQueryError {
+            fputs("[mova-local-access] \(error)\n", stderr)
             Foundation.exit(error.exitCode)
         } catch let error as LocalAccessError {
             let message: String
             if case .databaseUnavailable = error {
-                message = "NOOP database is unavailable"
+                message = "MOVA database is unavailable"
             } else {
                 message = error.description
             }
-            fputs("[noop-local-access] \(message)\n", stderr)
+            fputs("[mova-local-access] \(message)\n", stderr)
             Foundation.exit(1)
         } catch {
-            fputs("[noop-local-access] runtime error\n", stderr)
+            fputs("[mova-local-access] runtime error\n", stderr)
             Foundation.exit(1)
         }
     }
 
     private static func runMCP(configuration: LocalAccessConfiguration) {
-        let server = NoopMCPServer(configuration: configuration)
+        let server = MovaMCPServer(configuration: configuration)
         while let line = readLine(strippingNewline: true) {
             let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { continue }
@@ -67,7 +67,7 @@ enum NoopLocalAccessMain {
             FileHandle.standardOutput.write(data)
             FileHandle.standardOutput.write(Data("\n".utf8))
         } catch {
-            fputs("[noop-local-access] failed to encode response: \(error)\n", stderr)
+            fputs("[mova-local-access] failed to encode response: \(error)\n", stderr)
         }
     }
 
@@ -82,7 +82,7 @@ enum NoopLocalAccessMain {
         }
 
         var lines = [
-            "[mcp_servers.noop]",
+            "[mcp_servers.mova]",
             "command = \"\(toml(executable))\"",
             "args = [\"mcp\"]",
             "startup_timeout_sec = 10",
@@ -91,8 +91,8 @@ enum NoopLocalAccessMain {
         ]
         if let dbPath, !dbPath.isEmpty {
             lines.append("")
-            lines.append("[mcp_servers.noop.env]")
-            lines.append("NOOP_DB_PATH = \"\(toml(dbPath))\"")
+            lines.append("[mcp_servers.mova.env]")
+            lines.append("MOVA_DB_PATH = \"\(toml(dbPath))\"")
         }
         return lines.joined(separator: "\n")
     }
@@ -105,9 +105,9 @@ enum NoopLocalAccessMain {
 
     private static let helpText = """
     Usage:
-      noop-local-access mcp
-      noop-local-access query <tool> [flags]
-      noop-local-access codex-config [--db-path /absolute/path/to/whoop.sqlite]
+      mova-local-access mcp
+      mova-local-access query <tool> [flags]
+      mova-local-access codex-config [--db-path /absolute/path/to/whoop.sqlite]
 
     Query tools:
       health_snapshot [--days N]
@@ -117,13 +117,13 @@ enum NoopLocalAccessMain {
       workout_summary [--days N]
 
     Query options:
-      --db-path PATH    Explicit NOOP SQLite path. Otherwise NOOP_DB_PATH or the official app container is used.
+      --db-path PATH    Explicit MOVA SQLite path. Otherwise MOVA_DB_PATH or the official app container is used.
 
     Environment:
-      NOOP_DB_PATH    Explicit NOOP SQLite path. Optional; otherwise the official macOS app container is used.
-      NOOP_BUNDLE_ID  Optional non-default bundle id. Not needed for the official app.
-      NOOP_DEVICE_ID  Optional source id. Defaults to my-whoop.
+      MOVA_DB_PATH    Explicit MOVA SQLite path. Optional; otherwise the official macOS app container is used.
+      MOVA_BUNDLE_ID  Optional non-default bundle id. Not needed for the official app.
+      MOVA_DEVICE_ID  Optional source id. Defaults to my-whoop.
 
-    The MCP server is read-only, stdio-based, and exposes bounded local NOOP data tools.
+    The MCP server is read-only, stdio-based, and exposes bounded local MOVA data tools.
     """
 }

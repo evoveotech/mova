@@ -14,7 +14,7 @@ The server has 40+ endpoints across auth, sync, admin, KPIs, alerts, compliance,
 Added `springdoc-openapi-starter-webmvc-ui` for automatic OpenAPI 3.1 documentation generation from Spring MVC annotations.
 
 ### OpenApiConfig
-- API title: "NOOP Cloud Server API"
+- API title: "MOVA Cloud Server API"
 - Version: 0.1.0
 - JWT Bearer security scheme defined globally
 - License: MIT
@@ -28,7 +28,7 @@ Added `springdoc-openapi-starter-webmvc-ui` for automatic OpenAPI 3.1 documentat
 - All other endpoints remain authenticated/authorized as before
 
 ### Configuration
-- `springdoc.packages-to-scan: com.noop.server`
+- `springdoc.packages-to-scan: com.mova.server`
 - `springdoc.paths-to-match: /api/v1/**`
 - Operations sorted by HTTP method, tags sorted alphabetically
 

@@ -1,10 +1,10 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.BaselineState
-import com.noop.analytics.BaselineStatus
-import com.noop.analytics.DaytimeStress
-import com.noop.data.WhoopDao
-import com.noop.data.WhoopRepository
+import com.mova.analytics.BaselineState
+import com.mova.analytics.BaselineStatus
+import com.mova.analytics.DaytimeStress
+import com.mova.data.WhoopDao
+import com.mova.data.WhoopRepository
 import java.lang.reflect.Proxy
 import java.time.LocalDate
 import java.time.ZoneId

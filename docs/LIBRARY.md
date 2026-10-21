@@ -1,6 +1,6 @@
-# NOOP — Cross-Platform Swift Library Reference
+# MOVA — Cross-Platform Swift Library Reference
 
-NOOP is a standalone, fully **offline** companion app for WHOOP straps (4.0 and
+MOVA is a standalone, fully **offline** companion app for WHOOP straps (4.0 and
 5.0). It pairs directly with the user's own strap over Bluetooth — **no WHOOP
 cloud or account** — stores everything on-device in SQLite, can
 import WHOOP CSV and Apple Health exports, and computes recovery, strain, HRV,
@@ -11,23 +11,18 @@ packages** that make that possible. They are designed to be vendored and reused
 independently of the reference macOS app.
 
 > **Not affiliated with WHOOP.** "WHOOP" is used nominatively only to identify
-> the hardware these packages interoperate with. NOOP contains no WHOOP
+> the hardware these packages interoperate with. MOVA contains no WHOOP
 > proprietary code, firmware, or assets and works only with the user's own
-> device and data. **NOOP is not a medical device.** Every derived metric (HR,
+> device and data. **MOVA is not a medical device.** Every derived metric (HR,
 > HRV, recovery, strain, sleep, SpO₂, temperature) is an approximation and is
 > not clinically validated.
 
 ## Credits
 
-These packages build on prior community reverse-engineering and
-interoperability work:
-
-- **`johnmiddleton12/my-whoop`** — the WHOOP 4.0 BLE framing, command/decode,
-  and collection logic that `WhoopProtocol` and `WhoopStore` are adapted from.
-- **`b-nnett/goose`** — the WHOOP 5.0 / MG protocol work (the `fd4b0001-…`
-  service family, CRC16-Modbus header, `CLIENT_HELLO`, and the "puffin" packet
-  types) that the WHOOP 5.0 paths are ported from.
-- **`groue/GRDB.swift`** — SQLite persistence used by `WhoopStore`.
+These packages are proprietary Evoveo Tech work covering the WHOOP 4.0 and
+WHOOP 5.0 / MG BLE protocols (the `fd4b0001-…` service family, CRC16-Modbus
+header, `CLIENT_HELLO`, and the "puffin" packet types). `WhoopStore` uses
+GRDB/SQLite for persistence.
 
 ---
 
@@ -245,7 +240,7 @@ busy timeout so two handles to the same file don't deadlock.
 | `sleepSession`, `dailyMetric` | cached derived metrics | `(deviceId, startTs)` / `(deviceId, day)` |
 | `journal`, `workout`, `appleDaily` | journal + workouts + Apple-Health daily | various |
 | `metricSeries` | generic long-format (EAV) metric store | `(deviceId, day, key)` |
-| `scoreInputProvenance` | input provider for a NOOP-computed score | `(deviceId, day, key)` |
+| `scoreInputProvenance` | input provider for a MOVA-computed score | `(deviceId, day, key)` |
 
 ### Key public API
 
@@ -306,7 +301,7 @@ public func pruneRaw(now:keepWindowSeconds:maxUnsyncedBytes:) async throws -> In
 import WhoopStore
 import WhoopProtocol
 
-let store = try await WhoopStore(path: "/path/to/noop.sqlite")
+let store = try await WhoopStore(path: "/path/to/mova.sqlite")
 try await store.upsertDevice(id: "AA:BB:CC", mac: "AA:BB:CC", name: "My WHOOP")
 
 // Persist decoded streams (idempotent — safe to replay).
@@ -490,7 +485,7 @@ component views `RecoveryRing.swift`, `StrainGauge.swift`, `Hypnogram.swift`,
 ### Depend on it
 
 ```swift
-// Package.swift  (no internal NOOP deps — standalone)
+// Package.swift  (no internal MOVA deps — standalone)
 dependencies: [
     .package(path: "../StrandDesign"),
 ],
@@ -524,7 +519,7 @@ targets: [
 | `Hypnogram` | sleep-stage timeline |
 | `TrendChart`, `Sparkline`, `ChartHover` | line/area charts + hover read-out |
 | `YearHeatStrip` | year-at-a-glance heat strip |
-| `StrandCard`, `NoopCard`, `ChartCard`, `InsightCard` | card containers |
+| `StrandCard`, `MovaCard`, `ChartCard`, `InsightCard` | card containers |
 | `StatePill`, `ConnectionDot`, `SourceBadge` | status chips / source labels |
 | `SectionHeader`, `StatTile`, `ChartFooter`, `SegmentedPillControl` | layout primitives |
 

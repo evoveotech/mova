@@ -1,8 +1,8 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.analytics.RestScorer
-import com.noop.data.DailyMetric
-import com.noop.data.SleepSession
+import com.mova.analytics.RestScorer
+import com.mova.data.DailyMetric
+import com.mova.data.SleepSession
 
 /** A short Rest state word for the hero gauge — same banding the synthesis hero uses. */
 internal fun sleepScoreWord(score: Double): String = when {
@@ -83,7 +83,7 @@ internal fun heroPerformanceScore(
 
 /**
  * Whether a SPECIFIC night's sleep-performance score is WHOOP's own imported figure, an Oura
- * ring-provided figure, or NOOP's on-device approximation — so the hero is honest about provenance, like
+ * ring-provided figure, or MOVA's on-device approximation — so the hero is honest about provenance, like
  * Today's badges. Keyed by the night's wake-day (matching [heroPerformanceScore]) so a navigated night's
  * badge tracks ITS OWN score's provenance, not last night's. WHOOP import wins first; only a night
  * surfaced under a live Oura strap reads "Oura". Mirrors the macOS SleepView.heroSource.

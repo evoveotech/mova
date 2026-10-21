@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import org.json.JSONArray
 import org.json.JSONObject
@@ -51,7 +51,7 @@ class SchemaOracleTest {
                 "and `tasks.withType<Test>` blocks in app/build.gradle.kts",
             location,
         )
-        val dir = File(location, "com.noop.data.WhoopDatabase")
+        val dir = File(location, "com.mova.data.WhoopDatabase")
         assertTrue(
             "Room schema export directory missing at $dir. It is written by KSP from " +
                 "@Database(exportSchema = true) + the room.schemaLocation arg and snapshotted by the " +

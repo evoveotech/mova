@@ -1,7 +1,7 @@
-package com.noop.server.sync;
+package com.mova.server.sync;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.noop.server.BaseIntegrationTest;
+import com.mova.server.BaseIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -42,7 +42,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void upload_then_pull_returnsRows() throws Exception {
-        String token = registerAndGetToken("sync@noop.app");
+        String token = registerAndGetToken("sync@mova.app");
 
         // Upload a device row
         String uploadBody = json.writeValueAsString(Map.of(
@@ -74,7 +74,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void upload_upsert_updatesExistingRow() throws Exception {
-        String token = registerAndGetToken("upsert@noop.app");
+        String token = registerAndGetToken("upsert@mova.app");
 
         // Insert
         String insertBody = json.writeValueAsString(Map.of(
@@ -116,7 +116,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void upload_hrSamples_batchInsert() throws Exception {
-        String token = registerAndGetToken("hr@noop.app");
+        String token = registerAndGetToken("hr@mova.app");
 
         List<Map<String, Object>> samples = java.util.stream.IntStream.range(0, 100)
                 .mapToObj(i -> Map.<String, Object>of(
@@ -148,7 +148,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void pull_incremental_onlyReturnsNewRows() throws Exception {
-        String token = registerAndGetToken("incr@noop.app");
+        String token = registerAndGetToken("incr@mova.app");
 
         // First batch
         String batch1 = json.writeValueAsString(Map.of(
@@ -203,7 +203,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void status_returnsAllTables() throws Exception {
-        String token = registerAndGetToken("status@noop.app");
+        String token = registerAndGetToken("status@mova.app");
 
         mvc.perform(get("/api/v1/sync/status")
                         .header("Authorization", "Bearer " + token))
@@ -224,7 +224,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void upload_unknownTable_returns400() throws Exception {
-        String token = registerAndGetToken("unknown@noop.app");
+        String token = registerAndGetToken("unknown@mova.app");
 
         String body = json.writeValueAsString(Map.of(
                 "table", "nonexistent_table",
@@ -240,7 +240,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void upload_rrInterval_withNewColumns_ord_srcChannel_tsSuspect() throws Exception {
-        String token = registerAndGetToken("rrnew@noop.app");
+        String token = registerAndGetToken("rrnew@mova.app");
 
         java.util.HashMap<String, Object> row = new java.util.HashMap<>();
         row.put("device_id", "my-whoop");
@@ -274,7 +274,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void upload_skinTempSample_withAuxColumns() throws Exception {
-        String token = registerAndGetToken("skintemp@noop.app");
+        String token = registerAndGetToken("skintemp@mova.app");
 
         String uploadBody = json.writeValueAsString(Map.of(
                 "table", "skin_temp_sample",
@@ -303,7 +303,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void upload_workout_withSteps() throws Exception {
-        String token = registerAndGetToken("workout@noop.app");
+        String token = registerAndGetToken("workout@mova.app");
 
         String uploadBody = json.writeValueAsString(Map.of(
                 "table", "workout",
@@ -331,7 +331,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void upload_scoreInputProvenance_newTable() throws Exception {
-        String token = registerAndGetToken("provenance@noop.app");
+        String token = registerAndGetToken("provenance@mova.app");
 
         String uploadBody = json.writeValueAsString(Map.of(
                 "table", "score_input_provenance",
@@ -358,7 +358,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void upload_rawImuSample_newTable() throws Exception {
-        String token = registerAndGetToken("imu@noop.app");
+        String token = registerAndGetToken("imu@mova.app");
 
         // Base64-encoded 4-byte BLOB (2 x i16 samples)
         byte[] samples = new byte[]{0x01, 0x00, 0x02, 0x00};
@@ -387,7 +387,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void upload_v18AuxSample_newTable() throws Exception {
-        String token = registerAndGetToken("v18aux@noop.app");
+        String token = registerAndGetToken("v18aux@mova.app");
 
         byte[] fields = new byte[]{0x0A, 0x0B, 0x0C};
         String base64 = java.util.Base64.getEncoder().encodeToString(fields);
@@ -415,7 +415,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void status_includesNewTables() throws Exception {
-        String token = registerAndGetToken("newtables@noop.app");
+        String token = registerAndGetToken("newtables@mova.app");
 
         mvc.perform(get("/api/v1/sync/status")
                         .header("Authorization", "Bearer " + token))
@@ -429,7 +429,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void status_usesCountField_perSpec() throws Exception {
-        String token = registerAndGetToken("count@noop.app");
+        String token = registerAndGetToken("count@mova.app");
 
         mvc.perform(get("/api/v1/sync/status")
                         .header("Authorization", "Bearer " + token))
@@ -440,7 +440,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void upload_dailyMetric_withV37V40V42Columns() throws Exception {
-        String token = registerAndGetToken("dailynew@noop.app");
+        String token = registerAndGetToken("dailynew@mova.app");
 
         java.util.HashMap<String, Object> row = new java.util.HashMap<>();
         row.put("device_id", "my-whoop");
@@ -472,7 +472,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void upload_ppgWaveform_withBurstIndexAndBaseCode() throws Exception {
-        String token = registerAndGetToken("ppg@noop.app");
+        String token = registerAndGetToken("ppg@mova.app");
 
         byte[] samples = new byte[]{0x01, 0x02, 0x03, 0x04};
         String base64 = java.util.Base64.getEncoder().encodeToString(samples);
@@ -503,7 +503,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void upload_appleStepHour_newTable() throws Exception {
-        String token = registerAndGetToken("stephour@noop.app");
+        String token = registerAndGetToken("stephour@mova.app");
 
         String uploadBody = json.writeValueAsString(Map.of(
                 "table", "apple_step_hour",
@@ -528,7 +528,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void upload_coachMessage_newTable() throws Exception {
-        String token = registerAndGetToken("coach@noop.app");
+        String token = registerAndGetToken("coach@mova.app");
 
         String uploadBody = json.writeValueAsString(Map.of(
                 "table", "coach_message",
@@ -557,7 +557,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void sync_unsupportedVersionHeader_returns406() throws Exception {
-        String token = registerAndGetToken("version@noop.app");
+        String token = registerAndGetToken("version@mova.app");
 
         mvc.perform(get("/api/v1/sync/status")
                         .header("Authorization", "Bearer " + token)
@@ -568,7 +568,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void sync_supportedVersionHeader_passes() throws Exception {
-        String token = registerAndGetToken("versionok@noop.app");
+        String token = registerAndGetToken("versionok@mova.app");
 
         mvc.perform(get("/api/v1/sync/status")
                         .header("Authorization", "Bearer " + token)
@@ -578,7 +578,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void sync_movaVersionHeader_isHonoured() throws Exception {
-        String token = registerAndGetToken("mova@noop.app");
+        String token = registerAndGetToken("mova@mova.app");
 
         // The MOVA-branded iOS fork sends the same version under a different header name.
         mvc.perform(get("/api/v1/sync/status")
@@ -594,7 +594,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void upload_booleanColumn_acceptsSqliteInteger() throws Exception {
-        String token = registerAndGetToken("bool@noop.app");
+        String token = registerAndGetToken("bool@mova.app");
 
         // journal.answered_yes is BOOLEAN server-side but INTEGER 0/1 on-device.
         String uploadBody = json.writeValueAsString(Map.of(
@@ -621,7 +621,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void upload_withWindow_deletesAbsentRows() throws Exception {
-        String token = registerAndGetToken("window@noop.app");
+        String token = registerAndGetToken("window@mova.app");
 
         // Seed three days for one device.
         String seed = json.writeValueAsString(Map.of(
@@ -667,7 +667,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void upload_windowOnAppendStream_returns400() throws Exception {
-        String token = registerAndGetToken("windowappend@noop.app");
+        String token = registerAndGetToken("windowappend@mova.app");
 
         String body = json.writeValueAsString(Map.of(
                 "table", "hr_sample",
@@ -686,7 +686,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
     @Test
     void upload_intFlagColumn_acceptsJsonBoolean() throws Exception {
-        String token = registerAndGetToken("boolflag@noop.app");
+        String token = registerAndGetToken("boolflag@mova.app");
 
         // daily_metric.sleep_hr_only is INTEGER server-side; iOS may send a JSON bool.
         String uploadBody = json.writeValueAsString(Map.of(

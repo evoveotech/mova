@@ -1,9 +1,9 @@
-package com.noop.widget
+package com.mova.widget
 
-import com.noop.data.HrSample
-import com.noop.data.PairedDeviceRow
-import com.noop.data.WhoopDao
-import com.noop.data.WhoopRepository
+import com.mova.data.HrSample
+import com.mova.data.PairedDeviceRow
+import com.mova.data.WhoopDao
+import com.mova.data.WhoopRepository
 import java.lang.reflect.Proxy
 import java.time.Instant
 import java.time.ZoneId

@@ -5,40 +5,40 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: noop
-      POSTGRES_USER: ${DB_USERNAME:-noop}
+      POSTGRES_DB: mova
+      POSTGRES_USER: ${DB_USERNAME:-mova}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD required}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-noop}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-mova}"]
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
-      - noop-net
+      - mova-net
 
   server:
     build: .
-    image: ghcr.io/evoveotech/noop/noop-server:latest
+    image: ghcr.io/evoveotech/mova/mova-server:latest
     restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/noop
-      DB_USERNAME: ${DB_USERNAME:-noop}
+      DB_URL: jdbc:postgresql://postgres:5432/mova
+      DB_USERNAME: ${DB_USERNAME:-mova}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD required}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET required}
       JWT_ACCESS_TTL_MINUTES: ${JWT_ACCESS_TTL_MINUTES:-15}
       ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:?ADMIN_BOOTSTRAP_EMAIL required}
       ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:?ADMIN_BOOTSTRAP_PASSWORD required}
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://dashboard.noop.app}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://dashboard.mova.app}
       SYNC_DEVICE_AUTH_ENABLED: ${SYNC_DEVICE_AUTH_ENABLED:-true}
       SYNC_QUOTA_ENABLED: ${SYNC_QUOTA_ENABLED:-true}
       SYNC_DEFAULT_QUOTA_ROWS: ${SYNC_DEFAULT_QUOTA_ROWS:-100000}
       JSON_LOGS_ENABLED: ${JSON_LOGS_ENABLED:-true}
-      NOOP_ENV: ${NOOP_ENV:-prod}
+      MOVA_ENV: ${MOVA_ENV:-prod}
     ports:
       - "${SERVER_PORT:-8080}:8080"
     healthcheck:
@@ -48,7 +48,7 @@ services:
       start_period: 40s
       retries: 3
     networks:
-      - noop-net
+      - mova-net
     deploy:
       resources:
         limits:
@@ -60,5 +60,5 @@ volumes:
   pgdata:
 
 networks:
-  noop-net:
+  mova-net:
     driver: bridge

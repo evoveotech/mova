@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.sp
 object Palette {
 
     // The active scheme's tokens — snapshot state, so a flip re-resolves every read below (in
-    // composables AND Canvas DrawScopes) with no call-site changes. Set by NoopTheme.
+    // composables AND Canvas DrawScopes) with no call-site changes. Set by MovaTheme.
     internal var active by mutableStateOf(DarkTokens)
     /** True when the light scheme is active (surface code uses this for the per-scheme idiom). */
     val isLight: Boolean get() = active === LightTokens
@@ -391,7 +391,7 @@ object StrandAlpha {
     const val warningBorder = 0.40f
 }
 
-// MARK: - Metrics (ported from StrandDesign/Components.swift NoopMetrics)
+// MARK: - Metrics (ported from StrandDesign/Components.swift MovaMetrics)
 
 object Metrics {
     val space2 = 2.dp
@@ -463,7 +463,7 @@ object Metrics {
 // figures via fontFeatureSettings = "tnum" (mirroring iOS .monospacedDigit()) so live
 // values don't reflow; Monospace is reserved for the `mono` raw/log style only.
 
-object NoopType {
+object MovaType {
     // Helvetica Neue family — falls back to the platform grotesque (SansSerif) when
     // no res/font/helvetica_neue asset is bundled, per the v3 type spec.
     private val sans = FontFamily.SansSerif
@@ -521,9 +521,9 @@ object NoopType {
 // MARK: - Material3 bridge
 
 /** Build the Material3 colour scheme from a token set. Dark/light differ only in the builder used
- *  (which sets sensible defaults for the slots we don't override); the NOOP surfaces are all driven
+ *  (which sets sensible defaults for the slots we don't override); the MOVA surfaces are all driven
  *  by `Palette.*` directly, so this only feeds Material components (text fields, switches, etc.). */
-private fun noopColorScheme(t: PaletteTokens, dark: Boolean): ColorScheme {
+private fun movaColorScheme(t: PaletteTokens, dark: Boolean): ColorScheme {
     val base = if (dark) darkColorScheme() else lightColorScheme()
     return base.copy(
         primary = t.accent,
@@ -545,20 +545,20 @@ private fun noopColorScheme(t: PaletteTokens, dark: Boolean): ColorScheme {
     )
 }
 
-private val NoopMaterialTypography = Typography(
-    displayLarge = NoopType.display(72f),
-    titleLarge = NoopType.title1,
-    titleMedium = NoopType.title2,
-    titleSmall = NoopType.headline,
-    bodyLarge = NoopType.body,
-    bodyMedium = NoopType.subhead,
-    bodySmall = NoopType.caption,
-    labelLarge = NoopType.headline,
-    labelMedium = NoopType.caption,
-    labelSmall = NoopType.overline,
+private val MovaMaterialTypography = Typography(
+    displayLarge = MovaType.display(72f),
+    titleLarge = MovaType.title1,
+    titleMedium = MovaType.title2,
+    titleSmall = MovaType.headline,
+    bodyLarge = MovaType.body,
+    bodyMedium = MovaType.subhead,
+    bodySmall = MovaType.caption,
+    labelLarge = MovaType.headline,
+    labelMedium = MovaType.caption,
+    labelSmall = MovaType.overline,
 )
 
-private val NoopShapes = Shapes(
+private val MovaShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(Metrics.cardRadius),
@@ -567,13 +567,13 @@ private val NoopShapes = Shapes(
 )
 
 /**
- * NoopTheme — instrument-grade, now System / Light / Dark. The chosen mode (default System) drives
+ * MovaTheme — instrument-grade, now System / Light / Dark. The chosen mode (default System) drives
  * both `Palette.active` (so every `Palette.*` read re-resolves) and the Material scheme. The write to
  * `Palette.active` is guarded + idempotent, and happens before children compose, so there's no flash
- * and no recomposition loop (NoopTheme itself never reads `active`).
+ * and no recomposition loop (MovaTheme itself never reads `active`).
  */
 @Composable
-fun NoopTheme(content: @Composable () -> Unit) {
+fun MovaTheme(content: @Composable () -> Unit) {
     val dark = when (AppearancePrefs.mode) {
         AppearanceMode.LIGHT -> false
         AppearanceMode.DARK -> true
@@ -596,9 +596,9 @@ fun NoopTheme(content: @Composable () -> Unit) {
     }
 
     MaterialTheme(
-        colorScheme = noopColorScheme(tokens, dark),
-        typography = NoopMaterialTypography,
-        shapes = NoopShapes,
+        colorScheme = movaColorScheme(tokens, dark),
+        typography = MovaMaterialTypography,
+        shapes = MovaShapes,
         content = content,
     )
 }

@@ -1,4 +1,4 @@
-# Scope change proposal — hosted backend for NOOP
+# Scope change proposal — hosted backend for MOVA
 
 > **Status: ACCEPTED.** The copyright holder / project owner decided this proposal on 2026-09-10. The
 > four decisions in §7 are recorded there. [`CLAUDE.md`](../../CLAUDE.md) and
@@ -9,23 +9,23 @@
 
 ## 1. What is being proposed
 
-Add a **NOOP-operated hosted backend** that stores user data server-side, plus the accounts,
+Add a **MOVA-operated hosted backend** that stores user data server-side, plus the accounts,
 authentication, and client sync required to use it, so that users are no longer limited to
 on-device-only storage. The stated goal is an "enterprise-level backend … to provide services to
 all the users for saving data in our server," with all features storing data securely.
 
-This is a **fundamental reversal** of NOOP's current defining mission. Today NOOP is, per
+This is a **fundamental reversal** of MOVA's current defining mission. Today MOVA is, per
 [`CLAUDE.md`](../../CLAUDE.md):
 
-> offline-by-default, on-device … There is **no NOOP-operated server, no account, no cloud
+> offline-by-default, on-device … There is **no MOVA-operated server, no account, no cloud
 > dependency, no telemetry**.
 
 and per [`docs/SCOPE.md`](../SCOPE.md):
 
-> NOOP is **offline-first, on-device, and anonymous**: no NOOP-operated server, no account, no
+> MOVA is **offline-first, on-device, and anonymous**: no MOVA-operated server, no account, no
 > cloud dependency, no telemetry.
 
-This proposal moves NOOP from "the offline, anonymous alternative" to "a cloud-connected service
+This proposal moves MOVA from "the offline, anonymous alternative" to "a cloud-connected service
 with accounts." That is the single most consequential change that can be made to this project. It
 should be treated as such.
 
@@ -36,13 +36,13 @@ deliberately amending or removing every one of them.
 
 | # | Current constraint (citation) | What this proposal requires instead |
 |---|---|---|
-| C1 | "no NOOP-operated server" — CLAUDE.md, SCOPE.md §constraints | A NOOP-operated server is the core of the proposal. |
+| C1 | "no MOVA-operated server" — CLAUDE.md, SCOPE.md §constraints | A MOVA-operated server is the core of the proposal. |
 | C2 | "no account" / "anonymous" — CLAUDE.md, SCOPE.md §constraints, #755 | User accounts + identity are required to attribute stored data. |
 | C3 | "no cloud dependency" / app behaviour must not depend on endpoint availability — SCOPE.md §Experimental exception | If the backend is the store of truth, app behaviour *does* depend on it. |
 | C4 | "no telemetry" — CLAUDE.md, SCOPE.md | A multi-tenant service needs operational telemetry to run safely. |
 | C5 | The #1314 exception is one-way, default-off, user-owned endpoint, **no receiver shipped in this repo**, no read-back — SCOPE.md §Experimental exception | This proposal ships the receiver in-repo and reads back. It supersedes #1314's boundary. |
 | C6 | **PolyForm Noncommercial license** — LICENSE, DISCLAIMER §4 | Hosting a service "for all users" is commercial use, which the current license **does not grant**. A scope change to a hosted service **requires a license change** (or a separate commercial license / dual-license), or the backend cannot lawfully be operated. |
-| C7 | "not a medical device" — DISCLAIMER §5 | Storing biometric data (HR, HRV, SpO₂, sleep, skin temp) server-side for multiple users creates health-data regulatory exposure (e.g. HIPAA in the US, GDPR Art. 9 special-category data in the EU/UK, and comparable regimes). This does not make NOOP a medical device, but it makes the *operator* a data controller/processor of health data. |
+| C7 | "not a medical device" — DISCLAIMER §5 | Storing biometric data (HR, HRV, SpO₂, sleep, skin temp) server-side for multiple users creates health-data regulatory exposure (e.g. HIPAA in the US, GDPR Art. 9 special-category data in the EU/UK, and comparable regimes). This does not make MOVA a medical device, but it makes the *operator* a data controller/processor of health data. |
 | C8 | Cross-platform parity contract — CLAUDE.md | A sync layer must be built on **both** Swift and Android with byte-identical stored data, or parity breaks. |
 
 **C6 and C7 are the two that are most often missed and are the hardest to satisfy.** A scope
@@ -57,17 +57,17 @@ is the substance of the decision.
 ### 3.1 License (C6) — must change first
 - The current PolyForm Noncommercial license forbids commercial hosting. Operating an enterprise
   backend "for all users" is commercial. **Before any code lands**, decide and land one of:
-  (a) relicense NOOP to a license that permits commercial hosting (e.g. Apache-2.0 / MIT, or a
+  (a) relicense MOVA to a license that permits commercial hosting (e.g. Apache-2.0 / MIT, or a
   dual-license with a commercial tier); (b) keep the app non-commercial but license the server
   separately under a commercial license in a **different repository**; or (c) an explicit
   commercial-license addendum. Option (b) keeps the existing privacy promise for the app and is
   the least disruptive.
 - This is a legal decision, not an engineering one. It needs the copyright holder's explicit
-  sign-off ("Copyright 2026 NoopApp" in LICENSE).
+  sign-off ("Copyright 2026 MovaApp" in LICENSE).
 
 ### 3.2 Repository boundary (C5) — keep the server out of this repo
 - Strong recommendation: **the hosted backend lives in a separate repository**, not in
-  `noop/server/`. NOOP-the-app stays the offline, anonymous client and gains an *opt-in* sync
+  `mova/server/`. MOVA-the-app stays the offline, anonymous client and gains an *opt-in* sync
   client. This preserves the existing mission for users who want it, and contains the
   scope-change blast radius.
 - The untracked `server/` directory currently in the working tree (including `k8s/secrets.yml`)
@@ -100,7 +100,7 @@ specify, before build:
 - Sync must be **opt-in**. Users who do not create an account keep the full offline,
   on-device experience unchanged. The local SQLite store remains authoritative for offline use;
   the server is a secondary store, not a replacement for local.
-- The sync client must be built on **both** Swift (Strand/) and Android (com.noop.*) with
+- The sync client must be built on **both** Swift (Strand/) and Android (com.mova.*) with
   byte-identical stored values and platform-neutral dedup keys (FNV-1a over UTF-16), per the
   existing parity contract. A sync layer on one platform only is a parity violation.
 - Sync must never block the BLE strap path (per the #1314 precedent: receiver latency/failure
@@ -127,10 +127,10 @@ specify, before build:
 
 ## 5. Risks of accepting
 
-- **Mission reversal.** NOOP's differentiator vs. the WHOOP app *is* offline + anonymous. A
-  hosted backend erases that differentiator and makes NOOP a smaller, later entrant in a
+- **Mission reversal.** MOVA's differentiator vs. the WHOOP app *is* offline + anonymous. A
+  hosted backend erases that differentiator and makes MOVA a smaller, later entrant in a
   crowded cloud-fitness space.
-- **Trust.** Users who chose NOOP *because* it is offline/anonymous may leave when accounts are
+- **Trust.** Users who chose MOVA *because* it is offline/anonymous may leave when accounts are
   introduced. Mitigation: keep offline fully functional and make sync strictly opt-in.
 - **Legal/compliance.** Health-data regulation (HIPAA/GDPR Art.9/etc.) attaches to the
   *operator*, not the app. This is real, ongoing cost, not a one-time doc edit.
@@ -143,7 +143,7 @@ specify, before build:
 ## 6. The untracked `server/` directory in the working tree
 
 Today the working tree contains an untracked `server/` with `auth-service/` (Maven build
-output), an empty `Noop/extracted`, and **`k8s/secrets.yml`** (2 KB). None of it is in git.
+output), an empty `Mova/extracted`, and **`k8s/secrets.yml`** (2 KB). None of it is in git.
 
 - `k8s/secrets.yml` must **not** be committed. If it contains real credentials, **rotate them
   now** and move the file to a secret manager / gitignore. (I have not opened it.)
@@ -165,7 +165,7 @@ repository* the code even lives in and *whether it may be operated*.
 
 | # | Decision | Chosen |
 |---|---|---|
-| 1 | License | The copyright holder ("Copyright 2026 NoopApp") owns this repo and authorizes commercial hosting of the server. A **Commercial License Addendum** is added to `LICENSE` covering the `server/` components. **Open item:** full relicensing of the *app* (which carries third-party contributions) requires those contributors' consent or a CLA; the addendum grants the server-side rights the backend needs now, and the app's license is unchanged pending that consent process. |
+| 1 | License | The copyright holder ("Copyright 2026 MovaApp") owns this repo and authorizes commercial hosting of the server. A **Commercial License Addendum** is added to `LICENSE` covering the `server/` components. **Open item:** full relicensing of the *app* (which carries third-party contributions) requires those contributors' consent or a CLA; the addendum grants the server-side rights the backend needs now, and the app's license is unchanged pending that consent process. |
 | 2 | Repo boundary | **In this repository** (`server/`). The app and server ship together. |
 | 3 | Sync model | **Opt-in secondary store.** Local SQLite stays authoritative; the server is a secondary copy. Offline fully works without an account. |
 | 4 | Compliance | **Yes — a privacy/legal review for target jurisdictions is committed to before launch.** |

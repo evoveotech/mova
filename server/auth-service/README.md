@@ -60,7 +60,7 @@ The **Noop** tenant is created automatically with four clients:
 | Google | `google` | Google OAuth sign-in |
 | Apple | `apple` | Apple Sign In |
 | Microsoft | `microsoft` | Microsoft OAuth sign-in |
-| Evoveo | `evoveo` | Local email/password signup for the NOOP app |
+| Evoveo | `evoveo` | Local email/password signup for the MOVA app |
 
 When a user signs up with a custom email (not via Google/Apple/Microsoft), they are assigned to the **Evoveo** client.
 

@@ -1,6 +1,6 @@
-package com.noop.widget
+package com.mova.widget
 
-import com.noop.analytics.DaytimeStress
+import com.mova.analytics.DaytimeStress
 import kotlin.math.roundToInt
 
 /**

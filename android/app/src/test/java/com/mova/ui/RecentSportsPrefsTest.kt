@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.SharedPreferences
 import org.junit.Assert.assertEquals

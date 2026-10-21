@@ -1,10 +1,10 @@
-package com.noop.server.admin.controller;
+package com.mova.server.admin.controller;
 
-import com.noop.server.admin.dto.AdminAccountInfo;
-import com.noop.server.admin.dto.CreateAdminRequest;
-import com.noop.server.admin.service.AdminAuthService;
-import com.noop.server.admin.service.AuditLogService;
-import com.noop.server.common.AdminSecurityUtils;
+import com.mova.server.admin.dto.AdminAccountInfo;
+import com.mova.server.admin.dto.CreateAdminRequest;
+import com.mova.server.admin.service.AdminAuthService;
+import com.mova.server.admin.service.AuditLogService;
+import com.mova.server.common.AdminSecurityUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -56,9 +56,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.R
-import com.noop.analytics.WeeklyDigestEngine
-import com.noop.data.DailyMetric
+import com.mova.R
+import com.mova.analytics.WeeklyDigestEngine
+import com.mova.data.DailyMetric
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -115,10 +115,10 @@ fun TrendsScreen(vm: AppViewModel) {
     // paints the plain dark surface canvas instead. SharedPreferences isn't reactive, so this is read once
     // into local state (mirrors Today's showDayCycleBackground gate).
     val trendsCtx = LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(trendsCtx) }
+    val showDayCycleBackground = remember { MovaPrefs.showDayCycleBackground(trendsCtx) }
     // Sky-behind-cards (#434 family): when on, the sky fills the whole viewport so the transparent
     // cards reveal it the whole way down, exactly like Today and the metric-detail screens.
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(trendsCtx) }
+    val skyBehindCards = remember { MovaPrefs.skyBehindCards(trendsCtx) }
 
     var range by remember { mutableStateOf(TrendsRange.Quarter) }
 
@@ -195,7 +195,7 @@ fun TrendsScreen(vm: AppViewModel) {
             }
         }
 
-        // --- Week in review , the Charge / Effort / Rest trio in NOOP's pip language (PipBar +
+        // --- Week in review , the Charge / Effort / Rest trio in MOVA's pip language (PipBar +
         // CountUpText), mirroring the iOS TrendsView.weekInReview card. White count-up numbers over
         // segmented count-up bars; self-hides when none of the three carry a window mean. ---
         item {
@@ -229,7 +229,7 @@ fun TrendsScreen(vm: AppViewModel) {
                 }
                 Text(
                     recovery.caption,
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = if (recovery.widened) Palette.statusWarning else Palette.textTertiary,
                 )
             }
@@ -325,7 +325,7 @@ fun TrendsScreen(vm: AppViewModel) {
 
         // --- Export trends report (#436) , the shareable offline PDF exporter. Mirrors the iOS
         // TrendsView.exportReportRow footer; the same composable Settings hosts, so both surfaces
-        // offer it. Routed through NoopButton like every other CTA (no gold). ---
+        // offer it. Routed through MovaButton like every other CTA (no gold). ---
         item {
             Column(modifier = Modifier.staggeredAppear(index = 7)) {
                 TrendsReportExportSection(vm)
@@ -396,12 +396,12 @@ private fun WeeklyDigestNav(
             )
         } else {
             Box(modifier = Modifier.onGloballyPositioned { cardBounds = it.boundsInRoot() }) {
-                NoopCard { WeeklyDigestContent(digest = digest, compact = true) }
+                MovaCard { WeeklyDigestContent(digest = digest, compact = true) }
             }
-            NoopButton(
+            MovaButton(
                 text = "Share recap",
                 leadingIcon = Icons.Filled.IosShare,
-                kind = NoopButtonKind.Secondary,
+                kind = MovaButtonKind.Secondary,
                 onClick = {
                     val bounds = cardBounds
                     val bmp = bounds?.let { RecapShare.captureCropped(hostView, it) }
@@ -450,7 +450,7 @@ private fun WeekNavBar(weekOffset: Int, minWeekOffset: Int, onStep: (Int) -> Uni
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(label, style = NoopType.headline, color = Palette.textPrimary)
+            Text(label, style = MovaType.headline, color = Palette.textPrimary)
             Overline(stringResource(R.string.trends_week_in_review), color = Palette.textSecondary)
         }
         Spacer(Modifier.weight(1f))
@@ -471,7 +471,7 @@ private fun WeekNavBar(weekOffset: Int, minWeekOffset: Int, onStep: (Int) -> Uni
 
 // MARK: - Week in review , the Charge / Effort / Rest trio in pip language
 //
-// The three daily scores as NOOP pip rows over the resolved window: Charge (recovery, 0–100),
+// The three daily scores as MOVA pip rows over the resolved window: Charge (recovery, 0–100),
 // Effort (strain, shown on the WHOOP 0–21 / 0–100 scale per the unit toggle) and Rest (sleep
 // efficiency, 0–100). Each value ticks up via CountUpText; the segmented PipBar cascades on appear.
 // Self-hides when none of the three carry a window mean. Mirrors iOS TrendsView.weekInReview.
@@ -489,7 +489,7 @@ private fun WeekInReviewCard(
     val restAvg = rest.values.averageOrNull()
     if (chargeAvg == null && effortAvg == null && restAvg == null) return
 
-    NoopCard(modifier = modifier) {
+    MovaCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionHeader(stringResource(R.string.trends_week_in_review), overline = stringResource(R.string.trends_charge_effort_rest))
             if (chargeAvg != null) {
@@ -537,13 +537,13 @@ private fun PipScoreRow(
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
         Text(
             text = label.uppercase(),
-            style = NoopType.overline,
+            style = MovaType.overline,
             color = Palette.textSecondary,
         )
         CountUpText(
             value = value,
             format = format,
-            style = NoopType.number(30f, weight = FontWeight.Bold),
+            style = MovaType.number(30f, weight = FontWeight.Bold),
             color = Palette.textPrimary,
         )
         PipBar(value = value.toFloat(), range = range, tint = tint)
@@ -671,7 +671,7 @@ private fun caption(count: Int, eff: TrendsRange, selected: TrendsRange): String
 
 // MARK: - ChartCard , the uniform fixed-height trend card
 //
-// A NoopCard holding a header (overline-styled title + caption + trailing read-out), a
+// A MovaCard holding a header (overline-styled title + caption + trailing read-out), a
 // fixed-height LineChart, and a divided footer of labelled stats. Mirrors the macOS
 // ChartCard used across Trends so every card is Metrics.chartHeight-class and identical.
 
@@ -697,9 +697,9 @@ private fun ChartCard(
     // gridline. 0 keeps the curve filling the full height (the small multiples). (#458/parity)
     chartHeadroom: Float = 0f,
     // LIQUID: the hero card only. When true the card carries the liquid translucent-black frosted wrapper
-    // (rgba(13,14,20,.80), radius 26, white@0.11 hairline) instead of the classic NoopCard surface, and the
+    // (rgba(13,14,20,.80), radius 26, white@0.11 hairline) instead of the classic MovaCard surface, and the
     // trailing readout becomes a small count-up Charge vessel filled to [headlineValue] (0..100). Every
-    // small-multiple card leaves this false → identical classic NoopCard + plain text readout as before.
+    // small-multiple card leaves this false → identical classic MovaCard + plain text readout as before.
     liquidHero: Boolean = false,
     headlineValue: Double? = null,
 ) {
@@ -713,7 +713,7 @@ private fun ChartCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Overline(title)
                     if (subtitle != null) {
-                        Text(subtitle, style = NoopType.footnote, color = Palette.textTertiary)
+                        Text(subtitle, style = MovaType.footnote, color = Palette.textTertiary)
                     }
                 }
                 if (liquidHero && headlineValue != null) {
@@ -723,7 +723,7 @@ private fun ChartCard(
                     HeadlineVessel(value = headlineValue, tint = Palette.recoveryColor(headlineValue))
                 } else if (trailing != null) {
                     // Neutral 15pt readout (matches iOS TrendsView) , not the 22sp tinted figure.
-                    Text(trailing, style = NoopType.bodyNumber, color = Palette.textPrimary)
+                    Text(trailing, style = MovaType.bodyNumber, color = Palette.textPrimary)
                 }
             }
 
@@ -766,7 +766,7 @@ private fun ChartCard(
             body()
         }
     } else {
-        NoopCard(modifier = modifier, padding = Metrics.cardPadding, tint = tint) { body() }
+        MovaCard(modifier = modifier, padding = Metrics.cardPadding, tint = tint) { body() }
     }
 }
 
@@ -790,7 +790,7 @@ private fun HeadlineVessel(value: Double, tint: Color) {
         CountUpText(
             value = value,
             format = { "${it.roundToInt()}" },
-            style = NoopType.number(17f, weight = FontWeight.Bold)
+            style = MovaType.number(17f, weight = FontWeight.Bold)
                 .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
             color = Color.White,
             modifier = Modifier.clearAndSetSemantics {},
@@ -855,9 +855,9 @@ private fun ChartWithAxes(
             modifier = Modifier.height(Metrics.chartHeight),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(formatY(maxV), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
-            Text(formatY(avgV), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
-            Text(formatY(minV), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
+            Text(formatY(maxV), style = MovaType.footnote, color = Palette.textTertiary, maxLines = 1)
+            Text(formatY(avgV), style = MovaType.footnote, color = Palette.textTertiary, maxLines = 1)
+            Text(formatY(minV), style = MovaType.footnote, color = Palette.textTertiary, maxLines = 1)
         }
         Column(
             modifier = Modifier.weight(1f),
@@ -912,7 +912,7 @@ private fun ChartWithAxes(
                     axisLabels.forEach { label ->
                         Text(
                             prettyAxisDate(label.day),
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                             modifier = Modifier.weight(1f),
                             textAlign = when (label.anchor) {
@@ -1060,7 +1060,7 @@ private fun ChartFooter(items: List<Pair<String, String>>) {
             items.forEach { (label, value) ->
                 Column(modifier = Modifier.weight(1f)) {
                     Overline(label, color = Palette.textTertiary)
-                    Text(value, style = NoopType.bodyNumber, color = Palette.textPrimary)
+                    Text(value, style = MovaType.bodyNumber, color = Palette.textPrimary)
                 }
             }
         }
@@ -1094,7 +1094,7 @@ private fun RecoveryHistoryCard(days: List<DailyMetric>, range: TrendsRange) {
         "Charge , past year"
     }
 
-    NoopCard {
+    MovaCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionHeader(title, overline = stringResource(R.string.trends_calendar), trailing = "${recovery.size} days")
             if (recovery.size >= 2) {
@@ -1109,7 +1109,7 @@ private fun RecoveryHistoryCard(days: List<DailyMetric>, range: TrendsRange) {
             HorizontalDivider(color = Palette.hairline)
             Text(
                 stringResource(R.string.trends_calendar_footnote),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
         }
@@ -1159,7 +1159,7 @@ private fun SparsePlaceholder(height: Dp = Metrics.chartHeight) {
     ) {
         Text(
             stringResource(R.string.trends_not_enough_data),
-            style = NoopType.subhead,
+            style = MovaType.subhead,
             color = Palette.textTertiary,
             textAlign = TextAlign.Center,
         )

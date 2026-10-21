@@ -1,4 +1,4 @@
-package com.noop.update
+package com.mova.update
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -8,7 +8,7 @@ import org.junit.Test
 /**
  * The #1659 automatic update check.
  *
- * A sideloaded build has no store to update it, so the most NOOP can do is notice a release and say so.
+ * A sideloaded build has no store to update it, so the most MOVA can do is notice a release and say so.
  * These rules decide when it may look, and when the result is worth a row in the Updates inbox.
  *
  * Twin of `UpdateAvailabilityTests` (Swift); the copy assertions below are byte-identical to it.

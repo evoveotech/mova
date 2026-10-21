@@ -37,7 +37,7 @@ def acl_packet(conn: int, l2cap_payload: bytes, pb: int = 0b10) -> bytes:
 def btsnoop_file(packets) -> bytes:
     """packets: list of (direction, acl_bytes). Wrap in a datalink-1002 btsnoop container."""
     out = bytearray(b"btsnoop\x00" + struct.pack(">II", 1, 1002))
-    ts = hx.BTSNOOP_EPOCH_DELTA_US + 1_000_000
+    ts = hx.BTSMOVA_EPOCH_DELTA_US + 1_000_000
     for direction, acl in packets:
         pkt = bytes([hx.H4_ACL]) + acl
         flags = 1 if direction == "rx" else 0

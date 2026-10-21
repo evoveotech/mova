@@ -1,19 +1,19 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.DailyMetric
-import com.noop.data.EventRow
-import com.noop.data.GravitySample
-import com.noop.data.V18AuxRow
-import com.noop.data.HrSample
-import com.noop.data.OuraRespScale
-import com.noop.data.SkinTempSample
-import com.noop.data.Spo2Sample
-import com.noop.data.RespSample
-import com.noop.data.RrInterval
-import com.noop.data.StepSample
-import com.noop.protocol.DeviceFamily
-import com.noop.protocol.Whoop4SkinTemp
-import com.noop.protocol.skinTempCelsius
+import com.mova.data.DailyMetric
+import com.mova.data.EventRow
+import com.mova.data.GravitySample
+import com.mova.data.V18AuxRow
+import com.mova.data.HrSample
+import com.mova.data.OuraRespScale
+import com.mova.data.SkinTempSample
+import com.mova.data.Spo2Sample
+import com.mova.data.RespSample
+import com.mova.data.RrInterval
+import com.mova.data.StepSample
+import com.mova.protocol.DeviceFamily
+import com.mova.protocol.Whoop4SkinTemp
+import com.mova.protocol.skinTempCelsius
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
@@ -32,7 +32,7 @@ import kotlin.math.roundToLong
  *
  * Given a day's raw streams + a user profile + personal baselines, it runs the
  * individual analyzers (SleepStager / RecoveryScorer / StrainScorer / WorkoutDetector
- * / Baselines) and assembles a [com.noop.data.DailyMetric] (Room cache shape) plus the
+ * / Baselines) and assembles a [com.mova.data.DailyMetric] (Room cache shape) plus the
  * detected [DetectedSleep] sessions.
  *
  * This is a PURE function over its inputs — it does NOT touch the database
@@ -45,7 +45,7 @@ object AnalyticsEngine {
 
     /**
      * Skip the redundant calendar-day re-read in [IntelligenceEngine.analyzeRecent]'s per-day scan
-     * (#997, ryanbr). For a PAST day the night window [nightLo, nightHi] reads through to the NEXT
+     * (#997, legacy). For a PAST day the night window [nightLo, nightHi] reads through to the NEXT
      * local midnight, so the calendar day [dayLo, dayHi] is a strict SUBSET of the hr/steps/gravity
      * streams already in memory — the dayHr/daySteps/dayGravity re-reads (~60 per pass, including the
      * big ~86k-row HR ones) re-query rows the caller already holds. When the day span is a
@@ -219,7 +219,7 @@ object AnalyticsEngine {
      * from that day's hr/rr. Returns null when the row has no decodable stage timeline, so a non-hypnogram
      * (minute-dict) row is never injected. Mirrors Swift `sleepSession(fromProvided:)`. (#804 Fix A)
      */
-    fun sleepSessionFromProvided(c: com.noop.data.SleepSession): DetectedSleep? {
+    fun sleepSessionFromProvided(c: com.mova.data.SleepSession): DetectedSleep? {
         val stages = decodeStages(c.stagesJSON)
         if (stages.isEmpty()) return null
         val efficiency = c.efficiency
@@ -243,7 +243,7 @@ object AnalyticsEngine {
      * the night has too little of it to summarise. Pure → unit-testable, and byte-twinned in Swift.
      *
      * This is NOT the RSA estimate `SleepStager.respRateFromRR` computes: these rows are a measurement
-     * the device made and NOOP decoded (the Oura ring's 0x6A `breath`, stored in milli-bpm), so the
+     * the device made and MOVA decoded (the Oura ring's 0x6A `breath`, stored in milli-bpm), so the
      * question is coverage, not method. The night's value is the MEDIAN of the rows that fall inside a
      * matched in-bed session — the same statistic the ledger this decode was validated with used, and
      * robust to the odd out-of-band record.
@@ -287,7 +287,7 @@ object AnalyticsEngine {
         rr: List<RrInterval> = emptyList(),
         resp: List<RespSample> = emptyList(),
         // The strap's OWN per-window respiratory RATE rows, when it measures one (the Oura ring's 0x6A
-        // `breath`, stored in milli-bpm — see [com.noop.data.OuraRespScale]). Kept separate from [resp]
+        // `breath`, stored in milli-bpm — see [com.mova.data.OuraRespScale]). Kept separate from [resp]
         // on purpose: [resp] is the WHOOP raw respiration ADC WAVEFORM the stager peak-detects, a
         // different quantity that must never be pooled with a rate. Empty for every WHOOP night, which
         // therefore scores exactly as before.
@@ -613,7 +613,7 @@ object AnalyticsEngine {
 
         // ── HRV & Autonomic nightly trace (#141) ──────────────────────────────
         // Per-5-min-window RMSSD tagged by the sleep stage at its center, then a night summary comparing
-        // NOOP's whole-night mean (what it reports) against a deep-only mean and a WHOOP-style
+        // MOVA's whole-night mean (what it reports) against a deep-only mean and a WHOOP-style
         // last-slow-wave-sleep value — so an "HRV reads ~2x higher than WHOOP" report shows WHICH stages
         // lift it, and lets a deep-sleep-windowed fix be validated before it ships. Reuses the SAME
         // sessionHrvWindows the value is built from (can't diverge). Zero cost when the sink is null.
@@ -641,7 +641,7 @@ object AnalyticsEngine {
             val withR = allWin.filter { it.rmssd != null }
             val deepW = withR.filter { it.stage == "deep" }
             val lastSws = SleepStager.lastDeepRun(allWin).filter { it.rmssd != null }
-            // `reported` is the value NOOP actually displays (duration-weighted session-mean-of-means);
+            // `reported` is the value MOVA actually displays (duration-weighted session-mean-of-means);
             // `wholeNight` is the pooled-window mean it equals on single-session nights and the apples-to-
             // apples baseline for the deepOnly/lastSWS comparison (all three are pooled window means).
             // #2128: say WHY `reported` is nil, but ONLY when the night printed real window means beside
@@ -899,7 +899,7 @@ object AnalyticsEngine {
 
         // ── Assemble DailyMetric ──────────────────────────────────────────────
         // deviceId is stamped by the caller (IntelligenceEngine persists under
-        // "<deviceId>-noop"); use the imported source id as a placeholder here so
+        // "<deviceId>-mova"); use the imported source id as a placeholder here so
         // the value type is complete. The caller copies with its computed id.
         val daily = DailyMetric(
             deviceId = "",
@@ -1405,7 +1405,7 @@ object AnalyticsEngine {
 }
 
 /*
- * RestScorer — NOOP "Rest" (sleep_performance) composite, 0–100.
+ * RestScorer — MOVA "Rest" (sleep_performance) composite, 0–100.
  *
  * Faithful Kotlin mirror of the Swift Rest composite (AnalyticsEngine / RestScorer). Keep every
  * constant and the weight set byte-identical to Swift — parity tests enforce it.

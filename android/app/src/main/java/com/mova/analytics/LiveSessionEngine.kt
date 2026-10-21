@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 // LiveSessionEngine.kt — the "silent guardian" coach for a Live Session. Pure, deterministic, DB-free.
 // Byte-for-byte mirror of Strand/Packages/StrandAnalytics/Sources/StrandAnalytics/LiveSessionEngine.swift.

@@ -1,6 +1,6 @@
-package com.noop.data
+package com.mova.data
 
-import com.noop.protocol.StandardHrContact
+import com.mova.protocol.StandardHrContact
 import org.json.JSONObject
 
 /** Durable mapping for standard-BLE contact readings; legacy HR rows have no companion event. */

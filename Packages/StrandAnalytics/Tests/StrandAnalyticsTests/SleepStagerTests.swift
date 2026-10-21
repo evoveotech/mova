@@ -155,7 +155,7 @@ final class SleepStagerTests: XCTestCase {
     /// exemption it was rejected and the wake was truncated to ~10:00 ("woke at noon" bug).
     /// Because the tail directly continues a chain that began overnight (gap ≤ 90 min), it is
     /// kept — the night's wake reaches ~12:40, not late morning.
-    /// Reimplemented from @vulnix0x4's PR #353.
+    /// Reimplemented from the PR #353.
     func testOvernightSleepTailPastNoonKeepsLateWake() {
         let nStart = nightStart(02)                 // 02:00 overnight onset
         let nDur = 8 * 60 * 60                       // → 10:00
@@ -1314,7 +1314,7 @@ final class SleepStagerTests: XCTestCase {
         // WIRING PROOF through detectSleep, for the SHIPPED default (OFF until PSG supports the veto —
         // the harness currently measures the recipe UNDER-calling wake against truth, bias −4.92 pp, so
         // default-on would move away from it). A still overnight night with a mid-sleep motion+HR burst
-        // that NOOP scores as INTERIOR wake, plus an all-"asleep" band threaded end to end: with the
+        // that MOVA scores as INTERIOR wake, plus an all-"asleep" band threaded end to end: with the
         // flag off the band must change NOTHING — byte-identical stages, identical efficiency. This is
         // the wiring test's inverse: it proves the band stream reaches the veto AND that the flag gates
         // it, so flipping the default is the only change needed to re-enable (the ON-path mechanism is

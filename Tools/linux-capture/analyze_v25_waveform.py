@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """analyze_v25_waveform.py — pin the WHOOP 4.0 *v25* historical PPG span from a capture corpus (#194).
 
-Reimplemented from @vulnix0x4's PR #307 (RFC for #194); the 1440/N disproof is @ryanbr's.
+Reimplemented from the PR #307 (RFC for #194); the 1440/N disproof is the.
 
 WHOOP 4.0's offloaded type-47 **v25** record carries an optical PPG waveform (PostHooks labels bytes
-~23–73 "PPG waveform (optical)"), but NOOP decodes only its motion + timestamp. #194 proposes reading
+~23–73 "PPG waveform (optical)"), but MOVA decodes only its motion + timestamp. #194 proposes reading
 that waveform on the odd i16 grid and routing it through the existing `PpgHr` lane to recover HR — the
 way the v26/WHOOP-5 sibling already does — which would give 4.0 *offloaded* sleep + recovery.
 
@@ -61,7 +61,7 @@ TS_OFFSET = 11               # unix u32 LE
 GRAVITY_OFFSET = 73          # the PPG span must end at/before the gravity field
 SAMPLE_RATE_HZ = 24          # the v26 sibling's rate (1 record/sec); start + N are the unknowns
 
-# Candidate sweep. start brackets ryanbr's 15 and the proposed 25; N brackets 21..24. Each (start, N)
+# Candidate sweep. start brackets the original 15 and the proposed 25; N brackets 21..24. Each (start, N)
 # is capped so the window ends at/before gravity@73 (start + 2*N <= 73).
 START_RANGE = range(13, 28)
 N_RANGE = range(18, 31)

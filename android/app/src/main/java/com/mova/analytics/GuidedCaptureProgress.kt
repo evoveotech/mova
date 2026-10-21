@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 // GuidedCaptureProgress.kt - Kotlin twin of GuidedCaptureProgress.swift. Pure state machine for
 // the guided "wear it N nights/days" capture. A no-data night is a recorded gap, never a stall.

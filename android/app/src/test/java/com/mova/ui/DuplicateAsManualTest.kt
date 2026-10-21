@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.data.WorkoutRow
+import com.mova.data.WorkoutRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -14,7 +14,7 @@ import org.junit.Test
  * DETECTED row") classified it as MANUAL and passed it straight through, carrying the ORIGINAL's startTs.
  *
  * The database survived that on Android because its delete is keyed by deviceId. The Health Connect
- * write-back did not: `deleteExercise` deletes `noop-workout-<startTs>` with no deviceId in the key at all,
+ * write-back did not: `deleteExercise` deletes `mova-workout-<startTs>` with no deviceId in the key at all,
  * so duplicating a strap session removed the original's records — and a duplicate saved at a NEW start left
  * them deleted with nothing to restore them.
  */
@@ -44,7 +44,7 @@ class DuplicateAsManualTest {
 
     /** A detected bout also replaces: the repository dismisses the original durably so it can't re-detect. */
     @Test fun editingADetectedBoutStillReplacesIt() {
-        val detected = row("my-whoop-noop")
+        val detected = row("my-whoop-mova")
         assertEquals(detected, WorkoutEditing.replacingRowFor(detected, isCopy = false))
     }
 

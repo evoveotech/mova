@@ -1,4 +1,4 @@
-package com.noop.server.config;
+package com.mova.server.config;
 
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
@@ -40,9 +40,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final Map<UUID, Bucket> pullBuckets = new ConcurrentHashMap<>();
 
     public RateLimitFilter(
-            @Value("${noop.rate-limit.auth-per-minute:10}") int authPerMinute,
-            @Value("${noop.rate-limit.upload-per-minute:120}") int uploadPerMinute,
-            @Value("${noop.rate-limit.pull-per-minute:300}") int pullPerMinute
+            @Value("${mova.rate-limit.auth-per-minute:10}") int authPerMinute,
+            @Value("${mova.rate-limit.upload-per-minute:120}") int uploadPerMinute,
+            @Value("${mova.rate-limit.pull-per-minute:300}") int pullPerMinute
     ) {
         this.authPerMinute = authPerMinute;
         this.uploadPerMinute = uploadPerMinute;

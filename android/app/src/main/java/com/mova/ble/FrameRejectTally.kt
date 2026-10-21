@@ -1,14 +1,14 @@
-package com.noop.ble
+package com.mova.ble
 
-import com.noop.protocol.FrameRejectReason
-import com.noop.protocol.ParsedFrame
-import com.noop.protocol.wireName
+import com.mova.protocol.FrameRejectReason
+import com.mova.protocol.ParsedFrame
+import com.mova.protocol.wireName
 
 /**
  * Diagnosis for the frame-integrity gate: what a rejected frame still tells us, and how often each
  * reason occurred on one connection. Kotlin twin of `FrameDiagnostics.swift` in `WhoopProtocol`.
  *
- * It lives beside the BLE client rather than in `com.noop.protocol` because the tally is a per-
+ * It lives beside the BLE client rather than in `com.mova.protocol` because the tally is a per-
  * connection diagnostic of the link, not a property of the wire format — and because the one thing
  * that must stay literally identical across the platforms is what it PRINTS, which is pinned by the
  * tests below it, not by where the class sits.

@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 /**
  * Whether to send the WHOOP 5/MG CLIENT_HELLO at all on this connect.
@@ -145,7 +145,7 @@ internal fun connectKeepsExistingLink(
  *
  * The flat 5 was argued for the AUTH-REFUSAL branch and only makes sense there: the pairing hint shows at
  * 2, the hint asks the user to do something (close the official app, free a stale phone pairing), and the
- * extra cycles are the time to do it before NOOP stops hammering.
+ * extra cycles are the time to do it before MOVA stops hammering.
  *
  * An unanswered handshake gives the user nothing to act on. The write vanishes, the strap is not refusing
  * anything it could be talked out of, and the outcome — suppress the hello and keep streaming live HR —
@@ -209,4 +209,4 @@ internal fun giveUpSuppressesHello(authRefusal: Boolean): Boolean = !authRefusal
  * under a second key instead of reading the first.
  */
 internal fun helloSuppressionPrefKey(peripheralId: String?): String? =
-    peripheralId?.trim()?.takeIf { it.isNotEmpty() }?.let { "noop.helloUnanswered.${it.lowercase()}" }
+    peripheralId?.trim()?.takeIf { it.isNotEmpty() }?.let { "mova.helloUnanswered.${it.lowercase()}" }

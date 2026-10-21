@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -268,7 +268,7 @@ object ConnectionReadout {
      *  at 100% round a loop they had already run.
      *
      *  The charged branch deliberately states only what holds for EVERY strap - that charging again
-     *  will not change it - and asks for a log. It must NOT claim NOOP re-sends the clock on every
+     *  will not change it - and asks for a log. It must NOT claim MOVA re-sends the clock on every
      *  connect: that is true on WHOOP4 (runConnectHandshake calls SET_CLOCK unconditionally, both
      *  payload forms, #120) but FALSE on a 5/MG, where the clock write is gated behind didBond, and an
      *  unbondable 5/MG (#1635) is never clocked at all - precisely the strap most likely to be showing
@@ -296,7 +296,7 @@ object ConnectionReadout {
      *
      *  A strap log could not previously answer "did the strap send anything?". Inbound notifications only
      *  stamped a liveness timestamp that was then discarded, so a reporter chasing a silent strap had to
-     *  infer silence from the fact that every LOGGED line happened to be outgoing - which measures NOOP's
+     *  infer silence from the fact that every LOGGED line happened to be outgoing - which measures MOVA's
      *  logging, not the strap. This measures the strap.
      *
      *  [realtimeArmed] matters because the #80 marginal-radio fallback only counts a drop when the R10/R11

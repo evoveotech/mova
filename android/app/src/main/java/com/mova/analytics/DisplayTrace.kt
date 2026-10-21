@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 // DisplayTrace.kt - Kotlin twin of DisplayTrace.swift. Pure values + line formatters for the Display &
 // Performance test mode: the device-metrics summary, the rolling frame-time / hitch summary, and the

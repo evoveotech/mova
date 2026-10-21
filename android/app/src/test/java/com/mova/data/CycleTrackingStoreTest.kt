@@ -1,11 +1,11 @@
-package com.noop.data
+package com.mova.data
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
 
-/** Cross-platform storage-contract tests for the local `noop-cycle` period-start series. */
+/** Cross-platform storage-contract tests for the local `mova-cycle` period-start series. */
 class CycleTrackingStoreTest {
     private class FakeSeries {
         val rows = LinkedHashMap<Triple<String, String, String>, MetricSeriesRow>()
@@ -38,7 +38,7 @@ class CycleTrackingStoreTest {
 
         assertEquals(1, fake.rows.size)
         val row = fake.rows.values.single()
-        assertEquals("noop-cycle", row.deviceId)
+        assertEquals("mova-cycle", row.deviceId)
         assertEquals("period_start", row.key)
         assertEquals(1.0, row.value, 0.0)
         assertEquals(listOf("2026-06-12"), store.starts())

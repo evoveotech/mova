@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -38,7 +38,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-// MARK: - HowNoopWorksScreen ("How NOOP works" primer)
+// MARK: - HowMovaWorksScreen ("How MOVA works" primer)
 //
 // COMPONENT 5 of the sleep-guidance / explainability layer
 // (docs/superpowers/specs/2026-06-20-sleep-guidance-explainability.md): a short,
@@ -51,8 +51,8 @@ import androidx.compose.ui.unit.dp
 // a fixed scenic header with a close button, a scrollable column of cards, and a
 // "Got it" footer. The four section bodies are the single approved source of truth,
 // shared VERBATIM across macOS / iOS / Android — do not paraphrase or re-wrap the
-// wording; keep it identical to the Swift HowNoopWorks primer. Honest per the
-// explainability spec: nothing here promises a number NOOP won't show. No em-dashes.
+// wording; keep it identical to the Swift HowMovaWorks primer. Honest per the
+// explainability spec: nothing here promises a number MOVA won't show. No em-dashes.
 
 /**
  * The four primer sections, in render order. Each carries its own glyph + accent so a
@@ -66,24 +66,24 @@ private enum class PrimerSection(
     val icon: ImageVector,
 ) {
     SLEEP(
-        title = uiString(R.string.l10n_how_noop_works_screen_how_your_sleep_is_sorted_6a8e82e0),
-        body = "NOOP picks your main sleep as your longest real block, and (once it has " +
+        title = uiString(R.string.l10n_how_mova_works_screen_how_your_sleep_is_sorted_6a8e82e0),
+        body = "MOVA picks your main sleep as your longest real block, and (once it has " +
             "learned your usual hours) the one nearest your normal sleep time. Everything " +
             "else that day is a nap. You can always edit bed and wake times.",
         icon = Icons.Filled.Bedtime,
     ),
     SCORES(
-        title = uiString(R.string.l10n_how_noop_works_screen_how_your_scores_work_21a0e2be),
+        title = uiString(R.string.l10n_how_mova_works_screen_how_your_scores_work_21a0e2be),
         body = "Charge, Effort and Rest are scored on your own device from your strap data. " +
             "Charge needs about four nights of sleep to learn your baseline (that's \"Calibrating\", " +
             "counted as nights of 4 on the ring), and keeps sharpening over your first couple of weeks. " +
             "On a WHOOP 5 or MG the strap banks little history, so that count can sit at 0 of 4 until you " +
             "have worn it across a few nights. That's the strap's sync limit, not a fault. " +
-            "Before there's a number, NOOP shows what it can without faking one.",
+            "Before there's a number, MOVA shows what it can without faking one.",
         icon = Icons.Filled.Insights,
     ),
     SCORE_RECIPE(
-        title = uiString(R.string.l10n_how_noop_works_screen_how_your_scores_are_computed_1b2d6c30),
+        title = uiString(R.string.l10n_how_mova_works_screen_how_your_scores_are_computed_1b2d6c30),
         body = "Charge weighs five signals against your own baseline: your overnight HRV matters most, " +
             "then your resting heart rate, how well you slept, your breathing rate, and how far your skin " +
             "temperature drifted from normal. Higher HRV and lower resting heart rate lift Charge; a big " +
@@ -95,14 +95,14 @@ private enum class PrimerSection(
         icon = Icons.Filled.Calculate,
     ),
     RECORDING(
-        title = uiString(R.string.l10n_how_noop_works_screen_what_recording_means_b896c422),
-        body = "When your strap is connected NOOP is saving data live. \"Last synced\" tells " +
+        title = uiString(R.string.l10n_how_mova_works_screen_what_recording_means_b896c422),
+        body = "When your strap is connected MOVA is saving data live. \"Last synced\" tells " +
             "you how fresh it is. If it says \"Not recording\", reconnect.",
         icon = Icons.Filled.Sensors,
     ),
     PROVENANCE(
-        title = uiString(R.string.l10n_how_noop_works_screen_where_your_numbers_come_from_e169963a),
-        body = "A badge shows whether a number was scored on-device by NOOP, or imported " +
+        title = uiString(R.string.l10n_how_mova_works_screen_where_your_numbers_come_from_e169963a),
+        body = "A badge shows whether a number was scored on-device by MOVA, or imported " +
             "from Whoop or Apple Health.",
         icon = Icons.Filled.Verified,
     );
@@ -119,11 +119,11 @@ private enum class PrimerSection(
 }
 
 /**
- * The "How NOOP works" primer sheet. [onClose] dismisses. Pure presentation — it reads
+ * The "How MOVA works" primer sheet. [onClose] dismisses. Pure presentation — it reads
  * nothing and writes nothing; every line is static approved copy.
  */
 @Composable
-fun HowNoopWorksScreen(onClose: () -> Unit) {
+fun HowMovaWorksScreen(onClose: () -> Unit) {
     val scroll = rememberScrollState()
 
     Surface(modifier = Modifier.fillMaxSize(), color = Palette.surfaceBase) {
@@ -161,7 +161,7 @@ fun HowNoopWorksScreen(onClose: () -> Unit) {
     }
 }
 
-// MARK: - Header ("How NOOP works" + tagline + close X)
+// MARK: - Header ("How MOVA works" + tagline + close X)
 
 @Composable
 private fun Header(onClose: () -> Unit) {
@@ -177,17 +177,17 @@ private fun Header(onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Overline("The basics", color = Palette.textTertiary)
-            Text(uiString(R.string.l10n_how_noop_works_screen_how_noop_works_3396b27a), style = NoopType.display(26f), color = Palette.textPrimary)
+            Text(uiString(R.string.l10n_how_mova_works_screen_how_mova_works_3396b27a), style = MovaType.display(26f), color = Palette.textPrimary)
             Text(
-                uiString(R.string.l10n_how_noop_works_screen_sleep_scores_recording_where_your_numbers_1b3e981f),
-                style = NoopType.caption,
+                uiString(R.string.l10n_how_mova_works_screen_sleep_scores_recording_where_your_numbers_1b3e981f),
+                style = MovaType.caption,
                 color = Palette.textSecondary,
             )
         }
         IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
             Icon(
                 Icons.Filled.Close,
-                contentDescription = uiString(R.string.l10n_how_noop_works_screen_close_bbfa773e),
+                contentDescription = uiString(R.string.l10n_how_mova_works_screen_close_bbfa773e),
                 tint = Palette.textTertiary,
                 modifier = Modifier.size(22.dp),
             )
@@ -199,14 +199,14 @@ private fun Header(onClose: () -> Unit) {
 
 @Composable
 private fun IntroCard() {
-    NoopCard(padding = 20.dp) {
+    MovaCard(padding = 20.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Overline("The one rule")
             Text(
-                uiString(R.string.l10n_how_noop_works_screen_noop_never_shows_you_a_number_d1db9958) +
+                uiString(R.string.l10n_how_mova_works_screen_mova_never_shows_you_a_number_d1db9958) +
                     " it tells you why and what to do next. Everything here runs on your " +
                     "device, from your strap.",
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -230,10 +230,10 @@ private fun LegendDot(section: PrimerSection) {
 
 @Composable
 private fun PrimerCard(section: PrimerSection) {
-    NoopCard(padding = 20.dp, tint = section.accent) {
+    MovaCard(padding = 20.dp, tint = section.accent) {
         Column(
             modifier = Modifier.semantics {
-                contentDescription = uiString(R.string.l10n_how_noop_works_screen_section_title_section_body_efb1a999, section.title, section.body)
+                contentDescription = uiString(R.string.l10n_how_mova_works_screen_section_title_section_body_efb1a999, section.title, section.body)
             },
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -247,9 +247,9 @@ private fun PrimerCard(section: PrimerSection) {
                     tint = section.accent,
                     modifier = Modifier.size(18.dp),
                 )
-                Text(section.title, style = NoopType.headline, color = Palette.textPrimary)
+                Text(section.title, style = MovaType.headline, color = Palette.textPrimary)
             }
-            Text(section.body, style = NoopType.subhead, color = Palette.textSecondary)
+            Text(section.body, style = MovaType.subhead, color = Palette.textSecondary)
         }
     }
 }
@@ -259,8 +259,8 @@ private fun PrimerCard(section: PrimerSection) {
 @Composable
 private fun FooterNote() {
     Text(
-        uiString(R.string.l10n_how_noop_works_screen_noop_never_makes_up_a_number_da29aca5),
-        style = NoopType.footnote,
+        uiString(R.string.l10n_how_mova_works_screen_mova_never_makes_up_a_number_da29aca5),
+        style = MovaType.footnote,
         color = Palette.textTertiary,
         modifier = Modifier
             .fillMaxWidth()
@@ -283,7 +283,7 @@ private fun Footer(onClose: () -> Unit) {
                 contentColor = Palette.surfaceBase,
             ),
         ) {
-            Text(uiString(R.string.l10n_how_noop_works_screen_got_it_5b8027fa), style = NoopType.captionNumber)
+            Text(uiString(R.string.l10n_how_mova_works_screen_got_it_5b8027fa), style = MovaType.captionNumber)
         }
     }
 }

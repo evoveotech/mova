@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /**
  * Whether the alarm time a strap reports back can be compared with the one we sent (#1706).

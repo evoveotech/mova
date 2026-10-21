@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -53,7 +53,7 @@ class DeviceRawSourceParityTest {
             }
             val actual = WhoopRepository.rawWhoopSourceIdsFor(active, registered)
             assertEquals(case.getString("name"), imported, actual)
-            assertEquals(case.getString("name"), computed, actual.map { "$it-noop" })
+            assertEquals(case.getString("name"), computed, actual.map { "$it-mova" })
         }
     }
 
@@ -93,11 +93,11 @@ class DeviceRawSourceParityTest {
 
     @Test
     fun aiCoachAndFullDayTimelineUseAllSourceRawFacades() {
-        val coach = production("android/app/src/main/java/com/noop/ai/AiCoach.kt")
+        val coach = production("android/app/src/main/java/com/mova/ai/AiCoach.kt")
         assertTrue("AI Coach stress context must union R-R across the worn timeline", coach.contains("repo.rrIntervalsUnion("))
         assertFalse("AI Coach must not select one R-R owner", coach.contains("repo.rrIntervalsForDevice(activeStrapId()"))
 
-        val timeline = production("android/app/src/main/java/com/noop/ui/FullDayChartScreen.kt")
+        val timeline = production("android/app/src/main/java/com/mova/ui/FullDayChartScreen.kt")
         for (call in listOf("repo.hrBucketsUnion(", "repo.rrIntervalsUnion(", "repo.gravitySamplesUnion(")) {
             assertTrue("Full Day Chart must use $call", timeline.contains(call))
         }

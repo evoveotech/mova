@@ -1,15 +1,15 @@
-package com.noop.ingest
+package com.mova.ingest
 
 /**
- * Pure (Android-free, HC-SDK-free) planning logic for what NOOP exports INTO Health Connect.
+ * Pure (Android-free, HC-SDK-free) planning logic for what MOVA exports INTO Health Connect.
  *
  * Everything here operates on plain Kotlin types so it is unit-testable on the JVM, mirroring
  * [HealthConnectImporter.sumKcalInWindow]. [HealthConnectWriter] turns these descriptors into
  * actual Health Connect records (the untestable SDK glue is kept thin, as in `buildExerciseRecords`).
  *
- * #528 (reimplemented from @sunny-noop): close the export gaps so a strap-only user surfaces the
- * metrics NOOP genuinely computed — daily steps, active energy, heart-rate series, sleep sessions —
- * into Health Connect for other apps. Honest: only days/samples NOOP actually has are emitted; a
+ * #528 (reimplemented from @sunny-mova): close the export gaps so a strap-only user surfaces the
+ * metrics MOVA genuinely computed — daily steps, active energy, heart-rate series, sleep sessions —
+ * into Health Connect for other apps. Honest: only days/samples MOVA actually has are emitted; a
  * day with no steps and no active kcal produces nothing (never a fabricated zero).
  */
 object HealthExportPlan {
@@ -59,7 +59,7 @@ object HealthExportPlan {
         var cur = ArrayList<HrPoint>()
         fun flush() {
             if (cur.isEmpty()) return
-            chunks.add(HrChunk("noop-hr-${cur.first().tsSec}", cur.first().tsSec, cur.last().tsSec, ArrayList(cur)))
+            chunks.add(HrChunk("mova-hr-${cur.first().tsSec}", cur.first().tsSec, cur.last().tsSec, ArrayList(cur)))
             cur = ArrayList()
         }
         for (p in kept) {
@@ -87,7 +87,7 @@ object HealthExportPlan {
         val startSec: Long,
         val endSec: Long,
         val stages: List<StagePlan>,
-        /** The non-representative fragments' old per-fragment ids (`noop-sleep-<keyStartTs>`). Health
+        /** The non-representative fragments' old per-fragment ids (`mova-sleep-<keyStartTs>`). Health
          *  Connect upserts by clientRecordId but never removes an id we stop writing, so a night that
          *  previously exported as two records would orphan the second when it becomes one — the
          *  writer deletes these explicitly. Empty for a single-fragment night. (#364) */
@@ -104,9 +104,9 @@ object HealthExportPlan {
     fun sleepSessions(sessions: List<SleepInput>, nowSec: Long, offsetSec: Long): List<SleepPlan> {
         val finalized = sessions.filter { it.endTs > it.startTs && it.endTs <= nowSec }
         if (finalized.isEmpty()) return emptyList()
-        val blocks = finalized.map { com.noop.analytics.SleepStageTotals.NightBlock(it.startTs, it.endTs) }
+        val blocks = finalized.map { com.mova.analytics.SleepStageTotals.NightBlock(it.startTs, it.endTs) }
         val out = ArrayList<SleepPlan>()
-        for (group in com.noop.analytics.SleepStageTotals.bridgedNightGroups(blocks, offsetSec)) {
+        for (group in com.mova.analytics.SleepStageTotals.bridgedNightGroups(blocks, offsetSec)) {
             val frags = group.indices.map { finalized[it] }.sortedBy { it.startTs }
             val stages = ArrayList<StagePlan>()
             var prevEnd: Long? = null
@@ -120,12 +120,12 @@ object HealthExportPlan {
             }
             val rep = frags.minOf { it.keyStartTs }
             out.add(SleepPlan(
-                clientId = "noop-sleep-$rep",
+                clientId = "mova-sleep-$rep",
                 startSec = frags.first().startTs,
                 endSec = frags.maxOf { it.endTs },
                 stages = stages,
                 absorbedClientIds = frags.map { it.keyStartTs }.filter { it != rep }
-                    .sorted().map { "noop-sleep-$it" },
+                    .sorted().map { "mova-sleep-$it" },
             ))
         }
         return out

@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import android.content.Context
 import androidx.compose.foundation.border
@@ -50,9 +50,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.data.DailyMetric
-import com.noop.data.JournalEntry
-import com.noop.data.WorkoutRow
+import com.mova.data.DailyMetric
+import com.mova.data.JournalEntry
+import com.mova.data.WorkoutRow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -60,8 +60,8 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
-import com.noop.analytics.BehaviorEffect
-import com.noop.analytics.EffectRanker
+import com.mova.analytics.BehaviorEffect
+import com.mova.analytics.EffectRanker
 
 // MARK: - Insights
 //
@@ -170,7 +170,7 @@ private data class InsightModel(
 fun InsightsScreen(vm: AppViewModel, onOpenInsightsHub: () -> Unit = {}) {
     val days by vm.recentDays.collectAsStateWithLifecycle()
 
-    // Journal answers (all history): imported "my-whoop" rows UNIONED with native "noop-journal"
+    // Journal answers (all history): imported "my-whoop" rows UNIONED with native "mova-journal"
     // rows (native wins per (day, question)). Keyed on journalSeq so the logging card's saves and
     // clears refresh the effects immediately; re-loaded too when the cached days change underneath.
     var behaviours by remember { mutableStateOf<Map<String, Set<String>>>(emptyMap()) }
@@ -319,8 +319,8 @@ fun InsightsScreen(vm: AppViewModel, onOpenInsightsHub: () -> Unit = {}) {
     // (This screen previously drew the sky unconditionally - it now matches Today/Trends/Sleep,
     // including turning OFF with the day-cycle setting.) Read once; SharedPreferences isn't reactive.
     val skyCtx = androidx.compose.ui.platform.LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(skyCtx) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(skyCtx) }
+    val showDayCycleBackground = remember { MovaPrefs.showDayCycleBackground(skyCtx) }
+    val skyBehindCards = remember { MovaPrefs.skyBehindCards(skyCtx) }
     LazyScreenScaffold(
         title = uiString(R.string.l10n_insights_screen_insights_b4510362),
         subtitle = "Interrogate what affects what.",
@@ -342,7 +342,7 @@ fun InsightsScreen(vm: AppViewModel, onOpenInsightsHub: () -> Unit = {}) {
             item {
             Text(
                 uiString(R.string.l10n_insights_screen_pre_filled_from_last_night_tap_ce81097c),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -489,10 +489,10 @@ fun InsightsScreen(vm: AppViewModel, onOpenInsightsHub: () -> Unit = {}) {
         // (Always emits one of three branches → one unconditional item, never empty.)
         item {
         if (!journalLoaded) {
-            NoopCard {
+            MovaCard {
                 Text(
                     uiString(R.string.l10n_insights_screen_reading_your_journal_and_outcomes_4a59af69),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textTertiary,
                 )
             }
@@ -500,7 +500,7 @@ fun InsightsScreen(vm: AppViewModel, onOpenInsightsHub: () -> Unit = {}) {
             // No journal yet, explain, without dead-ending on a paid export.
             DataPendingNote(
                 title = uiString(R.string.l10n_insights_screen_insights_read_your_journal_and_outcomes_6ec8aaf9),
-                body = "Log behaviours above. After a few days of answers, NOOP ranks how each " +
+                body = "Log behaviours above. After a few days of answers, MOVA ranks how each " +
                     "one moves your recovery, HRV and sleep. Importing a WHOOP export (which " +
                     "includes its journal) backfills history instantly.",
             )
@@ -527,7 +527,7 @@ fun InsightsScreen(vm: AppViewModel, onOpenInsightsHub: () -> Unit = {}) {
 
 // MARK: - "What moves you" deep-link
 //
-// A single NoopCard row into the v5 Insights Hub, the ranked, lag-aware "which of your habits actually
+// A single MovaCard row into the v5 Insights Hub, the ranked, lag-aware "which of your habits actually
 // move your Charge" feed plus the personal alcohol/caffeine dose-response. Charge-world wash (chargeColor
 // tint), an accent auto_awesome glyph in a soft rounded chip, a short lag-aware blurb, and a trailing
 // chevron. One combined accessibility label so screen readers announce it as a single link. Mirrors the
@@ -539,7 +539,7 @@ private fun WhatMovesYouLink(onOpen: () -> Unit) {
     // interactionSource drives the clickable + the press, and indication is nulled so only the liquid
     // settle reads (no ripple). Same onOpen nav + same combined accessibility label.
     val interaction = remember { MutableInteractionSource() }
-    NoopCard(
+    MovaCard(
         tint = Palette.chargeColor,
         modifier = Modifier
             .clickable(interactionSource = interaction, indication = null, onClick = onOpen)
@@ -573,7 +573,7 @@ private fun WhatMovesYouLink(onOpen: () -> Unit) {
                 Overline("What moves you ›", color = Palette.textPrimary)
                 Text(
                     uiString(R.string.l10n_insights_screen_ranked_lag_aware_which_of_your_e0e91b39),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -589,7 +589,7 @@ private fun WhatMovesYouLink(onOpen: () -> Unit) {
 
 // MARK: - Activity Cost section (#439)
 //
-// "What each activity costs your recovery": one ranked NoopCard per sport that cleared the engine's
+// "What each activity costs your recovery": one ranked MovaCard per sport that cleared the engine's
 // minSessions gate, each carrying next-morning Charge vs rest baseline, days-to-baseline, the sample
 // count + confidence pill, and the engine's plain-English sentence. Sign-aware tint: a positive cost
 // (recovery dipped) reads warm/critical, a recovery-POSITIVE delta reads green. Mirrors the Swift
@@ -605,7 +605,7 @@ private fun WhatMovesYouLink(onOpen: () -> Unit) {
 internal fun computeActivityCosts(
     workouts: List<WorkoutRow>,
     days: List<DailyMetric>,
-): List<com.noop.analytics.ActivityCost> {
+): List<com.mova.analytics.ActivityCost> {
     // Single "now" offset for every session, the SAME tz-offset basis IntelligenceEngine.kt uses to
     // key DailyMetric.day (getOffset(now)/1000 applied across the run), via the SAME
     // AnalyticsEngine.dayString(ts, offsetSec) path, so the engine's D+1 next-morning lookups align
@@ -615,28 +615,28 @@ internal fun computeActivityCosts(
     for (w in workouts) {
         val sport = WorkoutEditing.displaySport(w.sport)
         if (sport.isEmpty()) continue
-        val day = com.noop.analytics.AnalyticsEngine.dayString(w.startTs, offsetSec)
+        val day = com.mova.analytics.AnalyticsEngine.dayString(w.startTs, offsetSec)
         activityDaysBySport.getOrPut(sport) { mutableSetOf() }.add(day)
     }
     val recoveryByDay = HashMap<String, Double>()
     for (d in days) {
         d.recovery?.let { recoveryByDay[d.day] = it }
     }
-    return com.noop.analytics.ActivityCostEngine.evaluate(
+    return com.mova.analytics.ActivityCostEngine.evaluate(
         activityDaysBySport = activityDaysBySport.mapValues { it.value.toSet() },
         recoveryByDay = recoveryByDay,
     )
 }
 
 @Composable
-private fun ActivityCostSection(costs: List<com.noop.analytics.ActivityCost>) {
+private fun ActivityCostSection(costs: List<com.mova.analytics.ActivityCost>) {
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader("Activity Cost", overline = "What each activity costs your recovery")
         if (costs.isEmpty()) {
-            NoopCard {
+            MovaCard {
                 Text(
                     uiString(R.string.l10n_insights_screen_tag_a_few_sessions_of_the_97927401),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
             }
@@ -650,21 +650,21 @@ private fun ActivityCostSection(costs: List<com.noop.analytics.ActivityCost>) {
 }
 
 @Composable
-private fun ActivityCostCard(cost: com.noop.analytics.ActivityCost) {
+private fun ActivityCostCard(cost: com.mova.analytics.ActivityCost) {
     // Sign-aware accent: a POSITIVE delta means the next morning sat BELOW baseline (it cost you) →
     // warm/critical; a negative delta means you woke higher → green. Near-zero reads neutral gold so
     // "barely moves" doesn't shout either way.
-    val costing = cost.delta >= com.noop.analytics.ActivityCostEngine.barelyMovesPoints
-    val lifting = cost.delta <= -com.noop.analytics.ActivityCostEngine.barelyMovesPoints
+    val costing = cost.delta >= com.mova.analytics.ActivityCostEngine.barelyMovesPoints
+    val lifting = cost.delta <= -com.mova.analytics.ActivityCostEngine.barelyMovesPoints
     val accent: Color = when {
         costing -> Palette.statusCritical
         lifting -> Palette.statusPositive
         else -> Palette.chargeColor
     }
-    val solid = cost.confidence == com.noop.analytics.ScoreConfidence.SOLID
+    val solid = cost.confidence == com.mova.analytics.ScoreConfidence.SOLID
     val pointsLabel = (if (cost.delta >= 0) "−" else "+") + abs(cost.delta).roundToInt()
 
-    NoopCard(tint = accent) {
+    MovaCard(tint = accent) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -676,7 +676,7 @@ private fun ActivityCostCard(cost: com.noop.analytics.ActivityCost) {
                 Spacer(Modifier.width(8.dp))
                 Text(
                     cost.sport,
-                    style = NoopType.headline,
+                    style = MovaType.headline,
                     color = Palette.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -688,7 +688,7 @@ private fun ActivityCostCard(cost: com.noop.analytics.ActivityCost) {
                     showsDot = false,
                 )
             }
-            Text(cost.sentence(), style = NoopType.subhead, color = Palette.textSecondary)
+            Text(cost.sentence(), style = MovaType.subhead, color = Palette.textSecondary)
             // 2×2 StatTile grid so tile heights stay uniform on phone widths (matches SummarySection).
             Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
                 StatTile(
@@ -754,12 +754,12 @@ private fun BehaviourSection(
         }
 
         if (ranked.isEmpty()) {
-            NoopCard {
+            MovaCard {
                 Text(
                     uiString(R.string.l10n_insights_screen_not_enough_overlap_between_your_journal_0ebdd7a2) +
                         " ${outcome.outcomeName.lowercase(Locale.US)} to measure an effect yet. " +
                         "Keep logging. Effects need days both with and without each behaviour.",
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textTertiary,
                 )
             }
@@ -792,7 +792,7 @@ private fun EffectCard(e: BehaviorEffect, outcome: Outcome) {
 
     // The card wash reads as the OUTCOME's colour world (so the whole Behaviour Effects
     // section sits in one world), while the dot / StatTile accents stay sign-aware.
-    NoopCard(tint = outcome.domain.color) {
+    MovaCard(tint = outcome.domain.color) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
 
             // Header: behaviour name (tinted dot) + significance pill.
@@ -813,7 +813,7 @@ private fun EffectCard(e: BehaviorEffect, outcome: Outcome) {
                     )
                     Text(
                         e.behavior,
-                        style = NoopType.headline,
+                        style = MovaType.headline,
                         color = Palette.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -827,7 +827,7 @@ private fun EffectCard(e: BehaviorEffect, outcome: Outcome) {
             }
 
             // Plain-English sentence.
-            Text(sentence, style = NoopType.body, color = Palette.textSecondary)
+            Text(sentence, style = MovaType.body, color = Palette.textSecondary)
 
             // With / without means as uniform StatTiles.
             Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
@@ -859,13 +859,13 @@ private fun EffectCard(e: BehaviorEffect, outcome: Outcome) {
                 Overline("Effect size", modifier = Modifier.weight(1f))
                 Text(
                     String.format(Locale.US, "d = %.2f", e.cohensD),
-                    style = NoopType.captionNumber,
+                    style = MovaType.captionNumber,
                     color = tintColor,
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
                     effectMagnitudeWord(e.cohensD),
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textTertiary,
                 )
             }
@@ -947,7 +947,7 @@ private fun ExperimentSection(
             overline = "N-of-1 protocol",
             trailing = snapshot?.phaseLabel ?: "Setup",
         )
-        NoopCard {
+        MovaCard {
             if (snapshot != null) {
                 ActiveExperimentCard(snapshot, onMark = onMark, onEnd = onEnd)
             } else {
@@ -983,13 +983,13 @@ private fun ExperimentSetupCard(
             verticalAlignment = Alignment.Top,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(uiString(R.string.l10n_insights_screen_run_a_clean_personal_test_4da69781), style = NoopType.headline, color = Palette.textPrimary)
+                Text(uiString(R.string.l10n_insights_screen_run_a_clean_personal_test_4da69781), style = MovaType.headline, color = Palette.textPrimary)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     uiString(R.string.l10n_insights_screen_pick_one_behaviour_you_log_one_bd34090e) +
                         " compares the days you log the behaviour against your behaviour-free " +
                         "days before the start.",
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
             }
@@ -1000,7 +1000,7 @@ private fun ExperimentSetupCard(
         if (candidates.isEmpty()) {
             Text(
                 uiString(R.string.l10n_insights_screen_log_at_least_one_behaviour_above_cf7c65a6),
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textTertiary,
             )
         } else {
@@ -1028,11 +1028,11 @@ private fun ExperimentSetupCard(
                 )
             }
 
-            // Unified button system (mirrors iOS NoopButton("Start experiment", flask, .primary, fullWidth)).
-            NoopButton(
+            // Unified button system (mirrors iOS MovaButton("Start experiment", flask, .primary, fullWidth)).
+            MovaButton(
                 text = uiString(R.string.l10n_insights_screen_start_experiment_45a4b379),
                 leadingIcon = Icons.Filled.Science,
-                kind = NoopButtonKind.Primary,
+                kind = MovaButtonKind.Primary,
                 fullWidth = true,
                 enabled = resolvedBehaviour != null,
                 onClick = onStart,
@@ -1056,7 +1056,7 @@ private fun ActiveExperimentCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     snapshot.behavior,
-                    style = NoopType.headline,
+                    style = MovaType.headline,
                     color = Palette.textPrimary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -1064,7 +1064,7 @@ private fun ActiveExperimentCard(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     uiString(R.string.l10n_insights_screen_started_snapshot_startday_testing_snapshot_outcome_1839ef40, snapshot.startDay, snapshot.outcome.outcomeName.lowercase(Locale.US)),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -1078,7 +1078,7 @@ private fun ActiveExperimentCard(
 
         Text(
             experimentReading(snapshot),
-            style = NoopType.body,
+            style = MovaType.body,
             color = Palette.textSecondary,
         )
 
@@ -1140,7 +1140,7 @@ private fun ActiveExperimentCard(
             ) {
                 Text(
                     uiString(R.string.l10n_insights_screen_snapshot_dayselapsed_of_snapshot_durationdays_days_9a611f12, snapshot.daysElapsed, snapshot.durationDays),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                     modifier = Modifier.weight(1f),
                 )
@@ -1148,36 +1148,36 @@ private fun ActiveExperimentCard(
             }
         }
 
-        // Mark done / Skip / End, all routed through the unified NoopButton (mirrors iOS
-        // NoopButtonStyle(.primary / .secondary / .destructive) with leading icons).
+        // Mark done / Skip / End, all routed through the unified MovaButton (mirrors iOS
+        // MovaButtonStyle(.primary / .secondary / .destructive) with leading icons).
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            NoopButton(
+            MovaButton(
                 text = uiString(R.string.l10n_insights_screen_mark_done_0911cce7),
                 leadingIcon = Icons.Filled.CheckCircle,
-                kind = NoopButtonKind.Primary,
+                kind = MovaButtonKind.Primary,
                 enabled = !snapshot.loggedToday,
                 onClick = { onMark(true) },
                 modifier = Modifier
                     .weight(1f)
                     .semantics { contentDescription = uiString(R.string.l10n_insights_screen_mark_done_today_471eb94a) },
             )
-            NoopButton(
+            MovaButton(
                 text = uiString(R.string.l10n_insights_screen_skip_3da47453),
                 leadingIcon = Icons.Filled.Close,
-                kind = NoopButtonKind.Secondary,
+                kind = MovaButtonKind.Secondary,
                 onClick = { onMark(false) },
                 modifier = Modifier
                     .weight(1f)
                     .semantics { contentDescription = uiString(R.string.l10n_insights_screen_skip_today_ed6a16a5) },
             )
-            NoopButton(
+            MovaButton(
                 text = uiString(R.string.l10n_insights_screen_end_a2bb9d34),
                 leadingIcon = Icons.Filled.Stop,
-                kind = NoopButtonKind.Destructive,
+                kind = MovaButtonKind.Destructive,
                 onClick = onEnd,
                 modifier = Modifier.semantics { contentDescription = uiString(R.string.l10n_insights_screen_end_experiment_0ed6d57f) },
             )
@@ -1220,15 +1220,15 @@ private fun ExperimentMeasure(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(label, style = NoopType.caption, color = Palette.textTertiary, maxLines = 1)
+        Text(label, style = MovaType.caption, color = Palette.textTertiary, maxLines = 1)
         Text(
             value,
-            style = NoopType.number(22f),
+            style = MovaType.number(22f),
             color = tint,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(caption, style = NoopType.footnote, color = Palette.textTertiary, maxLines = 2)
+        Text(caption, style = MovaType.footnote, color = Palette.textTertiary, maxLines = 2)
     }
 }
 
@@ -1258,18 +1258,18 @@ private fun ExperimentBehaviourPicker(
         ) {
             Text(
                 selection,
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textPrimary,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text("▾", style = NoopType.subhead, color = Palette.textTertiary)
+            Text("▾", style = MovaType.subhead, color = Palette.textTertiary)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             candidates.forEach { q ->
                 DropdownMenuItem(
-                    text = { Text(q, style = NoopType.subhead, color = Palette.textPrimary) },
+                    text = { Text(q, style = MovaType.subhead, color = Palette.textPrimary) },
                     onClick = {
                         onSelect(q)
                         expanded = false
@@ -1427,12 +1427,12 @@ private fun mean(values: List<Double>): Double? =
 
 // MARK: - Experiment persistence (SharedPreferences, parity with Swift @AppStorage keys)
 
-private const val EXP_PREFS = "noop_prefs"
-private const val EXP_BEHAVIOUR = "noop.experiment.behaviour"
-private const val EXP_OUTCOME = "noop.experiment.outcome"
-private const val EXP_STARTED = "noop.experiment.startedDay"
-private const val EXP_DURATION = "noop.experiment.durationDays"
-private const val EXP_BASELINE = "noop.experiment.baselineDays"
+private const val EXP_PREFS = "mova_prefs"
+private const val EXP_BEHAVIOUR = "mova.experiment.behaviour"
+private const val EXP_OUTCOME = "mova.experiment.outcome"
+private const val EXP_STARTED = "mova.experiment.startedDay"
+private const val EXP_DURATION = "mova.experiment.durationDays"
+private const val EXP_BASELINE = "mova.experiment.baselineDays"
 
 private fun loadExperimentString(context: Context, key: String): String =
     context.getSharedPreferences(EXP_PREFS, Context.MODE_PRIVATE).getString(key, "") ?: ""
@@ -1456,17 +1456,17 @@ private fun RelationshipsSection(rels: List<Relationship>) {
         SectionHeader("Metric Relationships", overline = "Pearson r")
 
         if (rels.isEmpty()) {
-            NoopCard {
+            MovaCard {
                 Text(
                     uiString(R.string.l10n_insights_screen_not_enough_overlapping_history_to_correlate_a552dbd4),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textTertiary,
                 )
             }
         } else {
             // Every curated relationship terminates in Charge, so the card sits in the
             // Charge (green) colour world via a faint wash.
-            NoopCard(tint = DomainTheme.Charge.color) {
+            MovaCard(tint = DomainTheme.Charge.color) {
                 Column {
                     rels.forEachIndexed { idx, rel ->
                         RelationshipRow(rel)
@@ -1499,7 +1499,7 @@ private fun RelationshipRow(rel: Relationship) {
         ) {
             Text(
                 rel.title,
-                style = NoopType.headline,
+                style = MovaType.headline,
                 color = Palette.textPrimary,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
@@ -1507,7 +1507,7 @@ private fun RelationshipRow(rel: Relationship) {
             )
             Text(
                 String.format(Locale.US, "r = %+.2f", rel.r),
-                style = NoopType.number(16f),
+                style = MovaType.number(16f),
                 color = strength,
             )
             StatePill(
@@ -1520,8 +1520,8 @@ private fun RelationshipRow(rel: Relationship) {
         // r bar, centred zero, fills left (negative) / right (positive) by |r|.
         RBar(r = rel.r, color = strength)
 
-        Text(sentence, style = NoopType.subhead, color = Palette.textSecondary)
-        Text(rel.blurb, style = NoopType.footnote, color = Palette.textTertiary)
+        Text(sentence, style = MovaType.subhead, color = Palette.textSecondary)
+        Text(rel.blurb, style = MovaType.footnote, color = Palette.textTertiary)
     }
 }
 

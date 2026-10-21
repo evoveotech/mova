@@ -1,17 +1,17 @@
-package com.noop.data
+package com.mova.data
 
 import android.content.Context
-import com.noop.ui.HostedCardPrefs
-import com.noop.ui.NoopPrefs
-import com.noop.ui.ProfileStore
-import com.noop.ui.UnitPrefs
+import com.mova.ui.HostedCardPrefs
+import com.mova.ui.MovaPrefs
+import com.mova.ui.ProfileStore
+import com.mova.ui.UnitPrefs
 import org.json.JSONObject
 
 /**
- * The `settings.json` payload inside a `.noopbak` backup (#1000) — the Android twin of the Apple
+ * The `settings.json` payload inside a `.movabak` backup (#1000) — the Android twin of the Apple
  * `BackupSettings` in Packages/WhoopStore.
  *
- * A `.noopbak` is a ZIP whose first entry is the SQLite database. That round-trips every row, but the
+ * A `.movabak` is a ZIP whose first entry is the SQLite database. That round-trips every row, but the
  * user's profile (age / sex / weight / height / HR-max override) and display preferences live in
  * SharedPreferences (UserDefaults on Apple), so a restore onto a fresh device silently reset them —
  * the "restore doesn't bring back settings/weight/height" half of #1000. This adds a SECOND, optional
@@ -29,7 +29,7 @@ import org.json.JSONObject
  */
 object BackupSettingsCodec {
 
-    /** Canonical entry name inside the `.noopbak` ZIP. Matches the Apple exporter byte-for-byte. */
+    /** Canonical entry name inside the `.movabak` ZIP. Matches the Apple exporter byte-for-byte. */
     const val ENTRY_NAME = "settings.json"
 
     /** The JSON kind a whitelisted key must decode to. Anything else is dropped, never guessed at. */
@@ -43,7 +43,7 @@ object BackupSettingsCodec {
      * HR-max override (`profile.hrMax`, 0 = auto/Tanaka). Display: the body and exercise-distance
      * systems, separate temperature override ("" = follow body), and the Effort axis (#268). Deliberately
      * EXCLUDED: step calibration (per-strap, not per-person), the steps-engine fitted outputs
-     * (derived), and every noop.* toggle that is device- or install-specific.
+     * (derived), and every mova.* toggle that is device- or install-specific.
      */
     val WHITELIST: Map<String, Kind> = linkedMapOf(
         "profile.age" to Kind.INT,
@@ -120,54 +120,54 @@ object BackupSettingsCodec {
  * stays plain-JVM testable (this object needs a real Context).
  *
  * Storage mapping (canonical key → where it actually lives here):
- *  - `profile.*`  → the `noop_profile` prefs via [ProfileStore.backupSnapshot]/[ProfileStore.applyBackup]
+ *  - `profile.*`  → the `mova_profile` prefs via [ProfileStore.backupSnapshot]/[ProfileStore.applyBackup]
  *                   (canonical `profile.hrMax` ↔ ProfileStore's `hr_max_override`).
- *  - `units.*` / `effort.scale` → [NoopPrefs] under the SAME literal key strings as the canonical names
+ *  - `units.*` / `effort.scale` → [MovaPrefs] under the SAME literal key strings as the canonical names
  *                   (they were already kept identical to the Apple @AppStorage keys).
  */
 object BackupSettingsBridge {
 
-    /** Journal-catalog storage keys in `noop_prefs` (#1361). The v2 items blob is the LIVE store; the
+    /** Journal-catalog storage keys in `mova_prefs` (#1361). The v2 items blob is the LIVE store; the
      *  legacy custom/hidden keys are read ONCE by `JournalCatalog.loadJournalCatalogItems` to migrate into
      *  v2, then never again. So export pulls custom names out of the v2 blob (parsed raw here to avoid a
      *  data→ui dependency — the JSON shape mirrors `JournalCatalog.encodeJournalCatalog`), and restore
      *  writes the names to the legacy custom key and CLEARS the v2 blob so the next load re-migrates them
      *  (a restore requires an app restart, #57). Must match `JournalCatalog`. Mirrors the iOS bridge. */
-    private const val JOURNAL_CATALOG_V2_PREF = "noop.journalCatalogV2"
-    private const val JOURNAL_LEGACY_CUSTOM_PREF = "noop.journalCustomQuestions"
-    private const val JOURNAL_LEGACY_HIDDEN_PREF = "noop.journalHiddenQuestions"
+    private const val JOURNAL_CATALOG_V2_PREF = "mova.journalCatalogV2"
+    private const val JOURNAL_LEGACY_CUSTOM_PREF = "mova.journalCustomQuestions"
+    private const val JOURNAL_LEGACY_HIDDEN_PREF = "mova.journalHiddenQuestions"
 
     /** The whitelisted, user-SET settings of this device as the `settings.json` string, or null. */
     fun snapshotJson(context: Context): String? {
         val values = LinkedHashMap<String, Any>()
         values.putAll(ProfileStore.from(context).backupSnapshot())
-        val noop = NoopPrefs.of(context)
-        if (noop.contains(NoopPrefs.KEY_UNIT_SYSTEM)) {
-            noop.getString(NoopPrefs.KEY_UNIT_SYSTEM, null)?.let { values["units.system"] = it }
+        val mova = MovaPrefs.of(context)
+        if (mova.contains(MovaPrefs.KEY_UNIT_SYSTEM)) {
+            mova.getString(MovaPrefs.KEY_UNIT_SYSTEM, null)?.let { values["units.system"] = it }
         }
-        if (noop.contains(NoopPrefs.KEY_DISTANCE_UNIT_SYSTEM)) {
-            noop.getString(NoopPrefs.KEY_DISTANCE_UNIT_SYSTEM, null)?.let { values["units.distance"] = it }
+        if (mova.contains(MovaPrefs.KEY_DISTANCE_UNIT_SYSTEM)) {
+            mova.getString(MovaPrefs.KEY_DISTANCE_UNIT_SYSTEM, null)?.let { values["units.distance"] = it }
         }
-        if (noop.contains(NoopPrefs.KEY_TEMPERATURE_UNIT)) {
-            noop.getString(NoopPrefs.KEY_TEMPERATURE_UNIT, null)?.let { values["units.temperature"] = it }
+        if (mova.contains(MovaPrefs.KEY_TEMPERATURE_UNIT)) {
+            mova.getString(MovaPrefs.KEY_TEMPERATURE_UNIT, null)?.let { values["units.temperature"] = it }
         }
         // #1846: carried like the other display units. The whitelist entry alone does NOTHING — export and
         // import are both explicit per key here, so a whitelisted-but-unwired pref silently never restores.
-        if (noop.contains(NoopPrefs.KEY_SKIN_TEMP_DISPLAY)) {
-            noop.getString(NoopPrefs.KEY_SKIN_TEMP_DISPLAY, null)?.let { values["units.skinTempDisplay"] = it }
+        if (mova.contains(MovaPrefs.KEY_SKIN_TEMP_DISPLAY)) {
+            mova.getString(MovaPrefs.KEY_SKIN_TEMP_DISPLAY, null)?.let { values["units.skinTempDisplay"] = it }
         }
-        if (noop.contains(UnitPrefs.KEY_EFFORT_SCALE)) {
-            noop.getString(UnitPrefs.KEY_EFFORT_SCALE, null)?.let { values["effort.scale"] = it }
+        if (mova.contains(UnitPrefs.KEY_EFFORT_SCALE)) {
+            mova.getString(UnitPrefs.KEY_EFFORT_SCALE, null)?.let { values["effort.scale"] = it }
         }
-        if (noop.contains(NoopPrefs.KEY_DAY_CYCLE_MODE)) {
-            noop.getString(NoopPrefs.KEY_DAY_CYCLE_MODE, null)?.let { values["dayCycle.mode"] = it }
+        if (mova.contains(MovaPrefs.KEY_DAY_CYCLE_MODE)) {
+            mova.getString(MovaPrefs.KEY_DAY_CYCLE_MODE, null)?.let { values["dayCycle.mode"] = it }
         }
-        if (noop.contains(HostedCardPrefs.KEY_SELECTION)) {
-            noop.getString(HostedCardPrefs.KEY_SELECTION, null)?.let { values[HostedCardPrefs.KEY_SELECTION] = it }
+        if (mova.contains(HostedCardPrefs.KEY_SELECTION)) {
+            mova.getString(HostedCardPrefs.KEY_SELECTION, null)?.let { values[HostedCardPrefs.KEY_SELECTION] = it }
         }
         // #1361: custom journal behaviours from the LIVE v2 catalog blob (the legacy key is read-once-
         // then-stale). Parse raw to avoid a data→ui dependency; shape mirrors JournalCatalog.
-        noop.getString(JOURNAL_CATALOG_V2_PREF, null)?.let { blob ->
+        mova.getString(JOURNAL_CATALOG_V2_PREF, null)?.let { blob ->
             val names = runCatching {
                 val arr = org.json.JSONArray(blob)
                 (0 until arr.length()).mapNotNull { i ->
@@ -192,22 +192,22 @@ object BackupSettingsBridge {
 
         ProfileStore.from(context).applyBackup(values)
 
-        val editor = NoopPrefs.of(context).edit()
-        (values["units.system"] as? String)?.let { editor.putString(NoopPrefs.KEY_UNIT_SYSTEM, it) }
-        (values["units.distance"] as? String)?.let { editor.putString(NoopPrefs.KEY_DISTANCE_UNIT_SYSTEM, it) }
+        val editor = MovaPrefs.of(context).edit()
+        (values["units.system"] as? String)?.let { editor.putString(MovaPrefs.KEY_UNIT_SYSTEM, it) }
+        (values["units.distance"] as? String)?.let { editor.putString(MovaPrefs.KEY_DISTANCE_UNIT_SYSTEM, it) }
         (values["units.temperature"] as? String)?.let { raw ->
             // "" is the Apple side's "follow body measurements"; here that state is key-absent.
-            if (raw.isEmpty()) editor.remove(NoopPrefs.KEY_TEMPERATURE_UNIT)
-            else editor.putString(NoopPrefs.KEY_TEMPERATURE_UNIT, raw)
+            if (raw.isEmpty()) editor.remove(MovaPrefs.KEY_TEMPERATURE_UNIT)
+            else editor.putString(MovaPrefs.KEY_TEMPERATURE_UNIT, raw)
         }
         (values["units.skinTempDisplay"] as? String)?.let { raw ->
             // Absent/"" is "lead with a temperature", stored as key-absent — same convention as the
             // temperature override above, and what an older backup without this key restores to.
-            if (raw.isEmpty()) editor.remove(NoopPrefs.KEY_SKIN_TEMP_DISPLAY)
-            else editor.putString(NoopPrefs.KEY_SKIN_TEMP_DISPLAY, raw)
+            if (raw.isEmpty()) editor.remove(MovaPrefs.KEY_SKIN_TEMP_DISPLAY)
+            else editor.putString(MovaPrefs.KEY_SKIN_TEMP_DISPLAY, raw)
         }
         (values["effort.scale"] as? String)?.let { editor.putString(UnitPrefs.KEY_EFFORT_SCALE, it) }
-        (values["dayCycle.mode"] as? String)?.let { editor.putString(NoopPrefs.KEY_DAY_CYCLE_MODE, it) }
+        (values["dayCycle.mode"] as? String)?.let { editor.putString(MovaPrefs.KEY_DAY_CYCLE_MODE, it) }
         (values[HostedCardPrefs.KEY_SELECTION] as? String)?.let { editor.putString(HostedCardPrefs.KEY_SELECTION, it) }
         // #1361: restore custom behaviours — write the names to the legacy custom key, clear stale hidden,
         // and drop the v2 blob so the next catalog load re-migrates them (restart-gated, #57). Mirrors iOS.

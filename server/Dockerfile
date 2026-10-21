@@ -8,17 +8,17 @@ COPY src/ src/
 RUN mvn -q -B package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
-LABEL org.opencontainers.image.title="NOOP Cloud Server" \
-      org.opencontainers.image.description="Spring Boot backend for NOOP cloud sync" \
+LABEL org.opencontainers.image.title="MOVA Cloud Server" \
+      org.opencontainers.image.description="Spring Boot backend for MOVA cloud sync" \
       org.opencontainers.image.licenses="MIT"
 
-RUN addgroup -S noop && adduser -S noop -G noop
+RUN addgroup -S mova && adduser -S mova -G mova
 
 WORKDIR /app
-COPY --from=build /app/target/noop-server-*.jar app.jar
-RUN chown -R noop:noop /app
+COPY --from=build /app/target/mova-server-*.jar app.jar
+RUN chown -R mova:mova /app
 
-USER noop
+USER mova
 
 EXPOSE 8080
 

@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -35,7 +35,7 @@ class Issue993BareSleepTotalMergeTest {
 
     /** A strap-scored computed night (the real sleep the reporter's export showed under sleepSession). */
     private fun scoredNight(day: String) = DailyMetric(
-        deviceId = "my-whoop-noop",
+        deviceId = "my-whoop-mova",
         day = day,
         totalSleepMin = 341.0,
         efficiency = 0.94,
@@ -78,7 +78,7 @@ class Issue993BareSleepTotalMergeTest {
         // HC-only population (#983): the computed row has no scored night, so the bare total is the
         // only sleep there is and MUST survive , the guard may not blank a genuine HC-only user.
         val computedNoSleep = DailyMetric(
-            deviceId = "my-whoop-noop", day = "2026-06-28", strain = 38.0, steps = 8200,
+            deviceId = "my-whoop-mova", day = "2026-06-28", strain = 38.0, steps = 8200,
         )
         val merged = WhoopRepository.mergeDaily(
             imported = listOf(hcBackfillRow("2026-06-28")),
@@ -171,14 +171,14 @@ class Issue993BareSleepTotalMergeTest {
                 candidate("my-whoop") to listOf(
                     WhoopRepository.CandidateRow("2026-06-28", 450.0, weakSleepTotal = true),
                 ),
-                candidate("my-whoop-noop") to listOf(
+                candidate("my-whoop-mova") to listOf(
                     WhoopRepository.CandidateRow("2026-06-28", 341.0),
                 ),
             ),
         )
         assertEquals(1, points.size)
         assertEquals(341.0, points[0].value, 0.0)
-        assertEquals("my-whoop-noop", points[0].source)
+        assertEquals("my-whoop-mova", points[0].source)
     }
 
     @Test
@@ -189,7 +189,7 @@ class Issue993BareSleepTotalMergeTest {
                 candidate("my-whoop") to listOf(
                     WhoopRepository.CandidateRow("2026-06-28", 450.0, weakSleepTotal = true),
                 ),
-                candidate("my-whoop-noop") to emptyList(),
+                candidate("my-whoop-mova") to emptyList(),
             ),
         )
         assertEquals(450.0, points[0].value, 0.0)
@@ -203,7 +203,7 @@ class Issue993BareSleepTotalMergeTest {
         val points = WhoopRepository.resolveFirstWins(
             listOf(
                 candidate("my-whoop") to listOf(WhoopRepository.CandidateRow("2026-06-28", 480.0)),
-                candidate("my-whoop-noop") to listOf(WhoopRepository.CandidateRow("2026-06-28", 341.0)),
+                candidate("my-whoop-mova") to listOf(WhoopRepository.CandidateRow("2026-06-28", 341.0)),
             ),
         )
         assertEquals(480.0, points[0].value, 0.0)
@@ -216,7 +216,7 @@ class Issue993BareSleepTotalMergeTest {
         val points = WhoopRepository.resolveFirstWins(
             listOf(
                 candidate("my-whoop") to listOf(WhoopRepository.CandidateRow("2026-06-28", 341.0)),
-                candidate("my-whoop-noop") to listOf(
+                candidate("my-whoop-mova") to listOf(
                     WhoopRepository.CandidateRow("2026-06-28", 450.0, weakSleepTotal = true),
                 ),
             ),
@@ -233,7 +233,7 @@ class Issue993BareSleepTotalMergeTest {
                 candidate("my-whoop") to listOf(
                     WhoopRepository.CandidateRow("2026-06-29", 450.0, weakSleepTotal = true),
                 ),
-                candidate("my-whoop-noop") to listOf(
+                candidate("my-whoop-mova") to listOf(
                     WhoopRepository.CandidateRow("2026-06-28", 322.0),
                     WhoopRepository.CandidateRow("2026-06-29", 355.0),
                 ),

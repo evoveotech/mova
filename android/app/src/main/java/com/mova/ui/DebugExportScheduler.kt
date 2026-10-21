@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit
 object DebugExportScheduler {
 
     /** Unique work name so every (re)schedule + cancel addresses the SAME daily job. */
-    private const val WORK_NAME = "noop_debug_export_daily"
+    private const val WORK_NAME = "mova_debug_export_daily"
 
     /**
      * (Re)schedule the daily export from the persisted [DebugExportSettings]. No-op + cancels any existing
@@ -101,8 +101,8 @@ class DebugExportWorker(
 }
 
 /**
- * Persisted, opt-in settings for the daily debug export (#510). Mirrors the [com.noop.alarm.SmartAlarmStore]
- * SharedPreferences shape: enable flag (default OFF — every NOOP automation is opt-in) + a time-of-day in
+ * Persisted, opt-in settings for the daily debug export (#510). Mirrors the [com.mova.alarm.SmartAlarmStore]
+ * SharedPreferences shape: enable flag (default OFF — every MOVA automation is opt-in) + a time-of-day in
  * minutes since local midnight. The maintainer wires a toggle + time picker in Settings to these and calls
  * [DebugExportScheduler.applyTimeChange] / [DebugExportScheduler.reschedule] on change. Single-user, on-device.
  */
@@ -131,7 +131,7 @@ class DebugExportSettings(private val prefs: SharedPreferences) {
         set(v) = prefs.edit().putInt(KEY_KEEP, v.coerceIn(1, 100)).apply()
 
     companion object {
-        private const val PREFS = "noop_debug_export"
+        private const val PREFS = "mova_debug_export"
         private const val KEY_ENABLED = "debugExport.enabled"
         private const val KEY_TIME = "debugExport.timeMinutes"
         private const val KEY_KEEP = "debugExport.keepCount"

@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -68,9 +68,9 @@ class HrWindowTest {
         // default is the ordinal, so reordering the enum would silently change the default window.
         assertEquals(
             listOf(
-                com.noop.R.string.today_hr_window_today, com.noop.R.string.today_hr_window_24h,
-                com.noop.R.string.today_hr_window_12h, com.noop.R.string.today_hr_window_6h,
-                com.noop.R.string.today_hr_window_3h, com.noop.R.string.today_hr_window_1h,
+                com.mova.R.string.today_hr_window_today, com.mova.R.string.today_hr_window_24h,
+                com.mova.R.string.today_hr_window_12h, com.mova.R.string.today_hr_window_6h,
+                com.mova.R.string.today_hr_window_3h, com.mova.R.string.today_hr_window_1h,
             ),
             HrWindow.entries.map { it.labelRes },
         )

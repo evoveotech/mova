@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
 import android.content.Intent
@@ -17,7 +17,7 @@ import java.io.File
  * Share the weekly-recap card as a PNG. The image sibling of [RouteExportShare] / [TrendsReportShare]; the
  * Swift twin is `TrendsReportRenderer.exportPNG`.
  *
- * Capture uses the app's established [com.noop.testcentre.DisplayScreenshot] technique — draw the Compose
+ * Capture uses the app's established [com.mova.testcentre.DisplayScreenshot] technique — draw the Compose
  * host [View] into a software Bitmap (no Compose-1.7 `GraphicsLayer` API, which this Compose 1.6.8 build
  * lacks) — then crop to the card's on-screen bounds. The card sits on the screen's `surfaceBase`, so the
  * crop is already opaque.
@@ -46,7 +46,7 @@ object RecapShare {
 
     suspend fun share(context: Context, bitmap: Bitmap, anchorDay: String) {
         runCatching {
-            val filename = "noop-recap-$anchorDay.png"
+            val filename = "mova-recap-$anchorDay.png"
             // Encode + write off the main thread — never block the UI on bitmap compression or file IO.
             val file = withContext(Dispatchers.IO) {
                 val bytes = ByteArrayOutputStream().use { s ->
@@ -60,7 +60,7 @@ object RecapShare {
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = "image/png"
                 putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_SUBJECT, "NOOP weekly recap")
+                putExtra(Intent.EXTRA_SUBJECT, "MOVA weekly recap")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             context.startActivity(Intent.createChooser(send, "Share recap"))

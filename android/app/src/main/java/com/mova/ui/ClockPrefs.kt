@@ -1,9 +1,9 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
 import android.text.format.DateFormat
-import com.noop.analytics.ClockFormat
-import com.noop.analytics.ClockFormatPreference
+import com.mova.analytics.ClockFormat
+import com.mova.analytics.ClockFormatPreference
 
 /**
  * #1821: the app-side reader for the Clock format setting - the Android twin of Apple's `AppClock`.
@@ -17,12 +17,12 @@ object ClockPrefs {
     /** The stored preference, defaulting to SYSTEM so an upgrade changes nobody's displayed times. */
     fun preference(context: Context): ClockFormatPreference =
         ClockFormatPreference.from(
-            NoopPrefs.of(context).getString(NoopPrefs.KEY_CLOCK_FORMAT, null),
+            MovaPrefs.of(context).getString(MovaPrefs.KEY_CLOCK_FORMAT, null),
         )
 
     fun setPreference(context: Context, preference: ClockFormatPreference) {
-        NoopPrefs.of(context).edit()
-            .putString(NoopPrefs.KEY_CLOCK_FORMAT, preference.stored())
+        MovaPrefs.of(context).edit()
+            .putString(MovaPrefs.KEY_CLOCK_FORMAT, preference.stored())
             .apply()
     }
 

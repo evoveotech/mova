@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import java.io.File
 import org.junit.Assert.assertTrue
@@ -35,7 +35,7 @@ class CoachStaleTranscriptSurfaceTest {
 
     @Test
     fun `android retires the stale transcript between the restore and the brief`() {
-        val screen = source("android/app/src/main/java/com/noop/ui/CoachScreen.kt")
+        val screen = source("android/app/src/main/java/com/mova/ui/CoachScreen.kt")
         val load = screen.indexOf("vm.loadPersistedMessagesIfNeeded()")
         val retire = screen.indexOf("vm.retireStaleConversationIfNeeded()")
         val brief = screen.indexOf("vm.consumeScheduledBriefIfAny(")
@@ -67,7 +67,7 @@ class CoachStaleTranscriptSurfaceTest {
     @Test
     fun `both scheduled-brief paths date the transcript they create`() {
         val vm = body(
-            source("android/app/src/main/java/com/noop/ui/CoachViewModel.kt"),
+            source("android/app/src/main/java/com/mova/ui/CoachViewModel.kt"),
             "fun consumeScheduledBriefIfAny(",
         )
         assertTrue(

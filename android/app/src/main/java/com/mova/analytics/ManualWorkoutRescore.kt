@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.HrSample
+import com.mova.data.HrSample
 
 /**
  * Re-score a manual workout's HR-derived metrics (avg/peak HR, strain, calories) from the HR samples

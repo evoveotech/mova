@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,8 +21,8 @@ class WorkoutHrDeviceKeyTest {
     @Test fun `strap-native sources are classified as strap-native`() {
         assertTrue(WhoopRepository.isStrapNativeWorkout("manual"))
         assertTrue(WhoopRepository.isStrapNativeWorkout("MANUAL"))          // case-insensitive
-        assertTrue(WhoopRepository.isStrapNativeWorkout("my-whoop-noop"))   // detected (canonical)
-        assertTrue(WhoopRepository.isStrapNativeWorkout("whoop-aabbcc-noop")) // detected (2nd WHOOP)
+        assertTrue(WhoopRepository.isStrapNativeWorkout("my-whoop-mova"))   // detected (canonical)
+        assertTrue(WhoopRepository.isStrapNativeWorkout("whoop-aabbcc-mova")) // detected (2nd WHOOP)
     }
 
     @Test fun `imported sources are NOT strap-native`() {
@@ -31,20 +31,20 @@ class WorkoutHrDeviceKeyTest {
         assertFalse(WhoopRepository.isStrapNativeWorkout("Health Connect"))
         assertFalse(WhoopRepository.isStrapNativeWorkout("activity-file"))
         assertFalse(WhoopRepository.isStrapNativeWorkout("lifting"))
-        assertFalse(WhoopRepository.isStrapNativeWorkout("my-whoop"))       // WHOOP CSV import (ends -whoop, not -noop)
+        assertFalse(WhoopRepository.isStrapNativeWorkout("my-whoop"))       // WHOOP CSV import (ends -whoop, not -mova)
     }
 
     @Test fun `detected row reads HR under its own base strap, not the active strap`() {
-        // A detected bout on a SECOND WHOOP lives under "whoop-aabbcc-noop"; its HR is banked under
+        // A detected bout on a SECOND WHOOP lives under "whoop-aabbcc-mova"; its HR is banked under
         // "whoop-aabbcc". The active strap being something else must NOT redirect the read.
         assertEquals(
             "whoop-aabbcc",
-            WhoopRepository.workoutHrDeviceIds("whoop-aabbcc-noop", "whoop-aabbcc-noop", activeStrapId = "my-whoop").first(),
+            WhoopRepository.workoutHrDeviceIds("whoop-aabbcc-mova", "whoop-aabbcc-mova", activeStrapId = "my-whoop").first(),
         )
         // Canonical single-WHOOP detected row is unchanged from the old "my-whoop" behaviour.
         assertEquals(
             "my-whoop",
-            WhoopRepository.workoutHrDeviceIds("my-whoop-noop", "my-whoop-noop", activeStrapId = "my-whoop").first(),
+            WhoopRepository.workoutHrDeviceIds("my-whoop-mova", "my-whoop-mova", activeStrapId = "my-whoop").first(),
         )
     }
 
@@ -78,7 +78,7 @@ class WorkoutHrDeviceKeyTest {
         // fillWorkoutHrFromStrap calls hrWindowStats(hrIds[0], hrIds.getOrElse(1) { hrIds[0] }, ...) — exactly
         // two. A third id would be silently dropped, so any future widening of this key has to fail here
         // first rather than lose a read at the call site.
-        for (source in listOf("manual", "apple-health", "activity-file", "whoop-aabbcc-noop", "my-whoop-noop")) {
+        for (source in listOf("manual", "apple-health", "activity-file", "whoop-aabbcc-mova", "my-whoop-mova")) {
             for (active in listOf("my-whoop", "whoop-aabbcc")) {
                 val ids = WhoopRepository.workoutHrDeviceIds(source, "whoop-ddeeff", activeStrapId = active)
                 assertTrue("$source/$active produced ${ids.size} ids", ids.isNotEmpty() && ids.size <= 2)
@@ -98,13 +98,13 @@ class WorkoutHrDeviceKeyTest {
         )
     }
 
-    @Test fun `a bare strap id with no -noop suffix is returned unchanged`() {
+    @Test fun `a bare strap id with no -mova suffix is returned unchanged`() {
         // removeSuffix is a no-op when the suffix is absent — a detected row's base id must not be
         // truncated. (Only detected rows carry rowDeviceId into the read key at all; see the manual/
         // imported cases above for the union path.)
         assertEquals(
             "whoop-aabbcc",
-            WhoopRepository.workoutHrDeviceIds("whoop-aabbcc-noop", "whoop-aabbcc", activeStrapId = "ignored").first(),
+            WhoopRepository.workoutHrDeviceIds("whoop-aabbcc-mova", "whoop-aabbcc", activeStrapId = "ignored").first(),
         )
     }
 

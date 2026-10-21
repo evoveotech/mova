@@ -1,22 +1,22 @@
-package com.noop.protocol
+package com.mova.protocol
 
-import com.noop.data.BatteryRow
-import com.noop.data.DynAccelDiag
-import com.noop.data.EventEntry
-import com.noop.data.GravityRow
-import com.noop.data.HrRow
-import com.noop.data.PpgHrRow
-import com.noop.data.PpgWaveformRow
-import com.noop.data.RespRow
-import com.noop.data.RrRow
-import com.noop.data.SkinTempRow
-import com.noop.data.SleepStateRow
-import com.noop.data.V18AuxRow
-import com.noop.data.V18AuxSlot
-import com.noop.data.Spo2Row
-import com.noop.data.StepRow
-import com.noop.data.StreamBatch
-import com.noop.data.StreamPersistence
+import com.mova.data.BatteryRow
+import com.mova.data.DynAccelDiag
+import com.mova.data.EventEntry
+import com.mova.data.GravityRow
+import com.mova.data.HrRow
+import com.mova.data.PpgHrRow
+import com.mova.data.PpgWaveformRow
+import com.mova.data.RespRow
+import com.mova.data.RrRow
+import com.mova.data.SkinTempRow
+import com.mova.data.SleepStateRow
+import com.mova.data.V18AuxRow
+import com.mova.data.V18AuxSlot
+import com.mova.data.Spo2Row
+import com.mova.data.StepRow
+import com.mova.data.StreamBatch
+import com.mova.data.StreamPersistence
 
 /**
  * How stale the strap RTC must be before the `(wall - device)` offset is applied to a historical record's
@@ -31,7 +31,7 @@ const val HIST_STALE_CLOCK_THRESHOLD_SEC = 86_400   // 1 day
  * #891: packet types an offload legitimately carries that [extractHistoricalStreams] has no rows for, so
  * reaching the `else` branch is expected rather than a finding. Both decode to zero rows BY DESIGN —
  * CONSOLE_LOGS is strap-side debug text, METADATA is envelope bookkeeping — and counting them on every sync
- * would bury the one signal [com.noop.data.StreamBatch.unhandledPacketTypes] exists to surface. Nothing else
+ * would bury the one signal [com.mova.data.StreamBatch.unhandledPacketTypes] exists to surface. Nothing else
  * is excluded, including named-but-unhandled types like `HISTORICAL_IMU_DATA_STREAM(52)`: those are exactly
  * the interesting ones. Keep in lockstep with Swift's `expectedUnhandledHistoricalTypes`.
  */
@@ -325,7 +325,7 @@ fun decodeHistorical(frame: ByteArray, family: DeviceFamily = DeviceFamily.WHOOP
  * version reaches no decoder at all: [decodeWhoop5Historical] returns null and nothing but the raw bytes
  * of the record can preserve it.
  *
- * This is the single source of truth for "does NOOP-Android understand this layout": the version gates in
+ * This is the single source of truth for "does MOVA-Android understand this layout": the version gates in
  * [decodeWhoop5Historical] and the v26 branch of [extractHistoricalStreams] read nothing else, and
  * [rejectedHistoricalRecords] uses it to decide which records must be archived raw. Keeping one set means
  * the two can never disagree — the failure mode this replaced was a record from an unmapped layout that
@@ -422,7 +422,7 @@ private val WHOOP5_V21_CHANNELS: List<Pair<String, Int>> = listOf(
 
 /**
  * True when [frame] is a WHOOP 5/MG type-47 record whose layout version has NO field map on this
- * platform — the records that are never re-derivable from anything NOOP stores. Non-type-47 and
+ * platform — the records that are never re-derivable from anything MOVA stores. Non-type-47 and
  * too-short frames are false. Twin of the Swift `isUnmappedWhoop5HistoricalRecord`.
  */
 fun isUnmappedWhoop5HistoricalRecord(frame: ByteArray): Boolean {
@@ -512,7 +512,7 @@ private fun decodeWhoop5Historical(frame: ByteArray): Map<String, Any?>? {
     // @59 a per-step cadence-like byte (never 0; lower when moving faster). Raw — no unit asserted.
     frame.histU8(59)?.let { out["step_cadence"] = it }
     frame.histU8(63)?.let { if (it in 0..2) out["motion_wear_quality"] = it }
-    // @63 also reads as a small validated ACTIVITY-CLASS enum (community finding, #316): 0=still, 1=walk,
+    // @63 also reads as a small validated ACTIVITY-CLASS enum (finding, #316): 0=still, 1=walk,
     // 2=run, 0xFF=invalid. A lightweight, no-cloud per-record activity readout that rides alongside the
     // step counter. Only the four known codes are surfaced — anything else (incl. 0xFF) stores nothing so
     // an unmapped firmware can't inject garbage.
@@ -665,7 +665,7 @@ private fun decodeWhoop5HistoricalV26(frame: ByteArray): V26Record? {
 }
 
 /**
- * The HISTORICAL_DATA (type-47) record frames in [rawFrames] that NOOP cannot turn into rows — a CRC
+ * The HISTORICAL_DATA (type-47) record frames in [rawFrames] that MOVA cannot turn into rows — a CRC
  * failure, an unmapped firmware layout (5/MG: any `hist_version` outside
  * [MAPPED_WHOOP5_HISTORICAL_VERSIONS]), or a mapped layout whose envelope parsed but whose v24
  * plausibility gate (see [decodeHistorical]) rejected it. These are the record frames
@@ -699,7 +699,7 @@ fun rejectedHistoricalRecords(
         if (family == DeviceFamily.WHOOP5 && frame.histU8(9) == 26) return@filter false
         // UNMAPPED LAYOUT (5/MG) — archive UNCONDITIONALLY, whatever it decoded.
         //
-        // The decode-outcome test below is the wrong QUESTION for a layout NOOP has no field map for.
+        // The decode-outcome test below is the wrong QUESTION for a layout MOVA has no field map for.
         // Today it happens to give the right ANSWER, because [decodeWhoop5Historical] returns null for
         // every version outside [MAPPED_WHOOP5_HISTORICAL_VERSIONS] — but that is an accident of the
         // decoder's current shape, not a property of the format. One static schema field for type 47, or
@@ -723,7 +723,7 @@ fun rejectedHistoricalRecords(
         //
         // This used to be `decodeHistorical(...) == null` — did it decode at all. That is the same wrong
         // question the unmapped-layout rule above exists to replace, one step further down: a record that
-        // decodes into channels no engine reads is not data NOOP has kept, it is data NOOP has looked at
+        // decodes into channels no engine reads is not data MOVA has kept, it is data MOVA has looked at
         // and dropped, and the strap frees it on the very next trim ack. Today the two questions give the
         // same answer here, because every layout mapped on this platform either yields a heart rate (v18)
         // or is short-circuited above as having its own durable stream (v26). They stop agreeing the
@@ -1224,7 +1224,7 @@ private fun appendHistBattery(out: MutableList<BatteryRow>, ts: Long, p: Map<Str
  *
  * The strap sends a 25-sample window as one absolute ADC code plus 24 deltas, so this is the only way to
  * get back the signal the strap measured: `sample[0] = baseCode`, `sample[i+1] = sample[i] + delta[i]`.
- * NOOP stores the two as they arrive rather than folding them together, because the delta blob is
+ * MOVA stores the two as they arrive rather than folding them together, because the delta blob is
  * little-endian i16 and a real code (about 378,000 on the captured fixture) does not fit in one.
  *
  * Null when [baseCode] is null, which is the honest answer for a row written before the base was read:

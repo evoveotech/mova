@@ -28,8 +28,8 @@ Scheduled service (`@Scheduled` every 5 minutes) with 4 detection rules:
 - `POST /api/v1/admin/alerts/detect` — trigger detection on-demand (SUPER_ADMIN only)
 
 ### Scheduling
-- `@EnableScheduling` added to `NoopServerApplication`
-- Detection runs every 5 minutes (configurable via `noop.anomaly.check-interval-ms`)
+- `@EnableScheduling` added to `MovaServerApplication`
+- Detection runs every 5 minutes (configurable via `mova.anomaly.check-interval-ms`)
 - Deduplication: quota threshold alerts skip if an unacknowledged alert already exists for that user
 
 ## Consequences
@@ -61,4 +61,4 @@ Scheduled service (`@Scheduled` every 5 minutes) with 4 detection rules:
 - `src/test/java/.../admin/AnomalyDetectionTest.java`
 
 **Modified:**
-- `src/main/java/.../NoopServerApplication.java` — `@EnableScheduling`
+- `src/main/java/.../MovaServerApplication.java` — `@EnableScheduling`

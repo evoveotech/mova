@@ -1,4 +1,4 @@
-package com.noop.testcentre
+package com.mova.testcentre
 
 import android.content.SharedPreferences
 import org.junit.Assert.assertEquals
@@ -98,13 +98,13 @@ class TestCentreTest {
     }
 
     @Test fun migrationIsIdempotentAndPreservesLegacyKeys() {
-        // A legacy experiments key set "before" lives in its OWN prefs store (noop_experiments). The Test
+        // A legacy experiments key set "before" lives in its OWN prefs store (mova_experiments). The Test
         // Centre prefs file is separate; migrate() must never reach into or wipe the legacy store.
         val legacy = FakeSharedPreferences()
-        legacy.edit().putBoolean("noopWhoop5DeepData", true).apply()
+        legacy.edit().putBoolean("movaWhoop5DeepData", true).apply()
         val tc = TestCentre(FakeSharedPreferences())
         tc.migrate()
         tc.migrate()
-        assertTrue(legacy.getBoolean("noopWhoop5DeepData", false))   // NOT renamed/wiped by migration
+        assertTrue(legacy.getBoolean("movaWhoop5DeepData", false))   // NOT renamed/wiped by migration
     }
 }

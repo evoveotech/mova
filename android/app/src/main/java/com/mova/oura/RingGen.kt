@@ -1,4 +1,4 @@
-package com.noop.oura
+package com.mova.oura
 
 // RingGen: per-generation capability + command-set selection. Kotlin twin of OuraRingGen.swift. One
 // transport handles all gens by swapping command sets, not code paths. The framing/auth/event-tag

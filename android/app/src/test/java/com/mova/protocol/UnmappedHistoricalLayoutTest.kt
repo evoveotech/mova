@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,9 +12,9 @@ import org.junit.Test
  * the record happened to decode to. Twin of the Swift `UnmappedHistoricalLayoutTests`.
  *
  * [rejectedHistoricalRecords] used to ask only "did [decodeHistorical] produce a record?". That screen is
- * the wrong QUESTION for a layout NOOP has no field map for: a record from an unmapped version that
+ * the wrong QUESTION for a layout MOVA has no field map for: a record from an unmapped version that
  * answered yes would be kept NOWHERE — not as rows (nothing mapped it) and not as bytes (it passed the
- * archive filter) — and the strap frees it on the very next trim ack. A record type NOOP has not mapped
+ * archive filter) — and the strap frees it on the very next trim ack. A record type MOVA has not mapped
  * yet — banked to flash by a newer firmware and pulled back in a later offload — is exactly the shape
  * that can look well-formed enough to pass.
  *
@@ -72,7 +72,7 @@ class UnmappedHistoricalLayoutTest {
         )
         assertTrue(isUnmappedWhoop5HistoricalRecord(unmapped))
         assertEquals(
-            "a record from a layout NOOP cannot map must be archived whatever it decoded",
+            "a record from a layout MOVA cannot map must be archived whatever it decoded",
             listOf(unmapped.toList()),
             rejectedHistoricalRecords(listOf(unmapped), DeviceFamily.WHOOP5).map { it.toList() },
         )
@@ -128,7 +128,7 @@ class UnmappedHistoricalLayoutTest {
 
     /**
      * A cleanly-decoding v18 record is still NOT archived — widening the screen must not start archiving
-     * the layouts NOOP already understands wholesale. v26 keeps its own exclusion (raw PPG has a durable
+     * the layouts MOVA already understands wholesale. v26 keeps its own exclusion (raw PPG has a durable
      * `ppgWaveformSample` stream; it is known-skipped, not lost).
      */
     @Test fun mappedRecordsAreStillNotArchived() {

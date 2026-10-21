@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -56,8 +56,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.analytics.HydrationGoal
-import com.noop.analytics.HydrationStore
+import com.mova.analytics.HydrationGoal
+import com.mova.analytics.HydrationStore
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -73,7 +73,7 @@ import java.util.Locale
 // tube), the flat cards keep the frosted surface. All data bindings, the pure HydrationGoal engine, and the
 // local-only HydrationStore reads/writes are UNCHANGED — this is a restyle only. Mirrors the iOS HydrationView.
 
-/** The reset accent blue (matches NoopButton's pinned iOS `StrandPalette.accent`: #234F9E / #60A0E0). */
+/** The reset accent blue (matches MovaButton's pinned iOS `StrandPalette.accent`: #234F9E / #60A0E0). */
 private val hydrationAccent: Color
     @Composable get() = if (Palette.isLight) Color(0xFF234F9E) else Color(0xFF60A0E0)
 
@@ -115,8 +115,8 @@ fun HydrationScreen(viewModel: AppViewModel) {
 
     // The liquid sky backdrop honours the SAME opt-out pref as the liquid Today (a user who turned the
     // day-cycle sky off gets the flat canvas here too). Mirrors iOS `showDayCycleBackground ? ... : nil`.
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
+    val showDayCycleBackground = remember { MovaPrefs.showDayCycleBackground(context) }
+    val skyBehindCards = remember { MovaPrefs.skyBehindCards(context) }
 
     // Today's running total + the per-day history, loaded off the gesture path and refreshed after a log.
     var totalMl by remember { mutableStateOf(0.0) }
@@ -227,7 +227,7 @@ fun HydrationScreen(viewModel: AppViewModel) {
                             CountUpText(
                                 value = totalMl / 1000.0,
                                 format = { String.format(Locale.US, "%.1f", it) },
-                                style = NoopType.number(40f, weight = FontWeight.Bold).copy(
+                                style = MovaType.number(40f, weight = FontWeight.Bold).copy(
                                     shadow = Shadow(
                                         color = Color.Black.copy(alpha = 0.5f),
                                         offset = Offset(0f, 1f),
@@ -238,7 +238,7 @@ fun HydrationScreen(viewModel: AppViewModel) {
                             )
                             Text(
                                 String.format(Locale.US, "of %.1f L", goalMl / 1000.0),
-                                style = NoopType.subhead,
+                                style = MovaType.subhead,
                                 color = Color.White.copy(alpha = 0.72f),
                             )
                         }
@@ -259,7 +259,7 @@ fun HydrationScreen(viewModel: AppViewModel) {
                     )
                     Text(
                         uiString(R.string.l10n_hydration_screen_kotlin_math_min_100_fraction_100_72f2dfde, kotlin.math.min(100, (fraction * 100).toInt())),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Color.White.copy(alpha = 0.6f),
                     )
                 }
@@ -293,19 +293,19 @@ fun HydrationScreen(viewModel: AppViewModel) {
         }
         // #798 - "Custom" (a bespoke container size). Full-width secondary button under the quick-add tiles;
         // opens the custom-amount dialog so any ml the presets don't cover can be logged. (Kept as a
-        // NoopButton — it carries its own press feedback and this is a secondary affordance, not a quick-log.)
+        // MovaButton — it carries its own press feedback and this is a secondary affordance, not a quick-log.)
         item {
-            NoopButton(
+            MovaButton(
                 text = uiString(R.string.l10n_hydration_screen_custom_amount_f7219236),
                 leadingIcon = Icons.Filled.Add,
-                kind = NoopButtonKind.Secondary,
+                kind = MovaButtonKind.Secondary,
                 modifier = Modifier.fillMaxWidth(),
             ) { showCustom = true }
         }
         item {
             Text(
                 uiString(R.string.l10n_hydration_screen_sip_hydrationgoal_sip_ml_ml_cup_287647f5, HydrationGoal.SIP_ML, HydrationGoal.CUP_ML, HydrationGoal.BOTTLE_ML),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
         }
@@ -313,7 +313,7 @@ fun HydrationScreen(viewModel: AppViewModel) {
         // 7-DAY HISTORY — flat mini bars, today on the right. Kept CRISP: this is a multi-bar mini chart
         // (one bar per day), not a single-value progress bar, so a tube would flatten it — leave it as-is.
         item {
-            NoopCard(padding = 18.dp) {
+            MovaCard(padding = 18.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Overline("Last 7 days")
                     HydrationHistoryBars(history = history, goalMl = goalMl, accent = accent)
@@ -324,13 +324,13 @@ fun HydrationScreen(viewModel: AppViewModel) {
         // TODAY'S TOTAL as a single read-out row (the MVP "logged entries" — the day total is the running
         // sum the store banks; per-tap rows aren't separately persisted, so we show the honest day figure).
         item {
-            NoopCard(padding = 18.dp) {
+            MovaCard(padding = 18.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Overline("Today")
                     if (totalMl <= 0.0) {
                         Text(
                             uiString(R.string.l10n_hydration_screen_no_drinks_logged_yet_tap_sip_cc0d2f72),
-                            style = NoopType.subhead,
+                            style = MovaType.subhead,
                             color = Palette.textSecondary,
                         )
                     } else {
@@ -347,13 +347,13 @@ fun HydrationScreen(viewModel: AppViewModel) {
                             Spacer(Modifier.width(10.dp))
                             Text(
                                 uiString(R.string.l10n_hydration_screen_logged_today_0071a46c),
-                                style = NoopType.subhead,
+                                style = MovaType.subhead,
                                 color = Palette.textPrimary,
                                 modifier = Modifier.weight(1f),
                             )
                             Text(
                                 uiString(R.string.l10n_hydration_screen_totalml_toint_ml_522b262a, totalMl.toInt()),
-                                style = NoopType.headline.copy(fontWeight = FontWeight.SemiBold),
+                                style = MovaType.headline.copy(fontWeight = FontWeight.SemiBold),
                                 color = Palette.textPrimary,
                             )
                         }
@@ -368,13 +368,13 @@ fun HydrationScreen(viewModel: AppViewModel) {
                                 Spacer(Modifier.width(28.dp))
                                 Text(
                                     uiString(R.string.l10n_hydration_screen_from_health_connect_4ad037a3),
-                                    style = NoopType.footnote,
+                                    style = MovaType.footnote,
                                     color = Palette.textSecondary,
                                     modifier = Modifier.weight(1f),
                                 )
                                 Text(
                                     uiString(R.string.l10n_hydration_screen_totalml_toint_ml_522b262a, importedMl.toInt()),
-                                    style = NoopType.footnote,
+                                    style = MovaType.footnote,
                                     color = Palette.textSecondary,
                                 )
                             }
@@ -385,23 +385,23 @@ fun HydrationScreen(viewModel: AppViewModel) {
                         // store's clamped remove/set, so the total never goes negative.
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                             lastLoggedMl?.let { last ->
-                                NoopButton(
+                                MovaButton(
                                     text = uiString(R.string.l10n_hydration_screen_undo_last_last_ml_330befc5, last),
                                     leadingIcon = Icons.AutoMirrored.Filled.Undo,
-                                    kind = NoopButtonKind.Secondary,
+                                    kind = MovaButtonKind.Secondary,
                                     modifier = Modifier.weight(1f),
                                 ) { remove(last) }
                             }
-                            // #949: clears only what NOOP owns. Passing the COMBINED total here would ask
+                            // #949: clears only what MOVA owns. Passing the COMBINED total here would ask
                             // the store to subtract imported water from the hand-logged row — the row it
                             // isn't in — and the button is offered only when there is something of ours
                             // to clear, so it never sits there doing visibly nothing on an import-only day.
                             val manualMl = (totalMl - importedMl).toInt()
                             if (manualMl > 0) {
-                                NoopButton(
+                                MovaButton(
                                     text = uiString(R.string.l10n_hydration_screen_clear_today_1be870ea),
                                     leadingIcon = Icons.Filled.Delete,
-                                    kind = NoopButtonKind.Secondary,
+                                    kind = MovaButtonKind.Secondary,
                                     modifier = Modifier.weight(1f),
                                 ) { remove(manualMl) }
                             }
@@ -414,7 +414,7 @@ fun HydrationScreen(viewModel: AppViewModel) {
         item {
             Text(
                 uiString(R.string.l10n_hydration_screen_a_simple_goal_that_adjusts_to_723dc08a),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
                 textAlign = TextAlign.Start,
             )
@@ -464,7 +464,7 @@ private fun LiquidLogTile(
         }
         Text(
             label,
-            style = NoopType.headline.copy(fontWeight = FontWeight.SemiBold),
+            style = MovaType.headline.copy(fontWeight = FontWeight.SemiBold),
             color = Palette.textPrimary,
         )
     }
@@ -482,7 +482,7 @@ private fun HydrationHistoryBars(
     accent: Color,
 ) {
     if (history.isEmpty()) {
-        Text(uiString(R.string.l10n_hydration_screen_no_history_yet_933f417e), style = NoopType.footnote, color = Palette.textTertiary)
+        Text(uiString(R.string.l10n_hydration_screen_no_history_yet_933f417e), style = MovaType.footnote, color = Palette.textTertiary)
         return
     }
     val goal = goalMl.coerceAtLeast(1).toDouble()
@@ -515,7 +515,7 @@ private fun HydrationHistoryBars(
             history.forEach { (dayKey, _) ->
                 Text(
                     weekdayInitial(dayKey),
-                    style = NoopType.overline.copy(letterSpacing = 0.2.sp),
+                    style = MovaType.overline.copy(letterSpacing = 0.2.sp),
                     color = Palette.textTertiary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f),
@@ -574,7 +574,7 @@ private fun CustomAmountDialog(
                     modifier = Modifier.size(20.dp),
                 )
                 Spacer(Modifier.width(10.dp))
-                Text(uiString(R.string.l10n_hydration_screen_custom_amount_f7219236), style = NoopType.title2, color = Palette.textPrimary)
+                Text(uiString(R.string.l10n_hydration_screen_custom_amount_f7219236), style = MovaType.title2, color = Palette.textPrimary)
             }
         },
         text = {
@@ -582,7 +582,7 @@ private fun CustomAmountDialog(
                 OutlinedTextField(
                     value = text,
                     onValueChange = { new -> text = new.filter { it.isDigit() }.take(5) },
-                    label = { Text(uiString(R.string.l10n_hydration_screen_millilitres_ml_0fb0d2a4), style = NoopType.footnote) },
+                    label = { Text(uiString(R.string.l10n_hydration_screen_millilitres_ml_0fb0d2a4), style = MovaType.footnote) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -600,7 +600,7 @@ private fun CustomAmountDialog(
                 )
                 Text(
                     uiString(R.string.l10n_hydration_screen_enter_any_amount_from_1_to_a85a639e, MAX_CUSTOM_ML),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = if (text.isNotEmpty() && parsed == null) Palette.statusWarning else Palette.textTertiary,
                 )
             }

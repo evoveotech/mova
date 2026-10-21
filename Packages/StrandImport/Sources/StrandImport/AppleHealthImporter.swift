@@ -136,7 +136,7 @@ public struct AppleHealthImporter {
         // then stream-parse it from disk. This replaces a pipe-fed background parser that could
         // deadlock or crash with a broken-pipe exception on a malformed/malicious export.
         let tmp = FileManager.default.temporaryDirectory
-            .appendingPathComponent("noop-health-\(UUID().uuidString).xml")
+            .appendingPathComponent("mova-health-\(UUID().uuidString).xml")
         FileManager.default.createFile(atPath: tmp.path, contents: nil)
         guard let handle = try? FileHandle(forWritingTo: tmp) else {
             throw ImportError.xmlParseFailed("could not open a temp file for import")

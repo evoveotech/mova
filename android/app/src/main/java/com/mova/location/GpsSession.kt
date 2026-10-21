@@ -1,14 +1,14 @@
-package com.noop.location
+package com.mova.location
 
-import com.noop.analytics.RouteMath
-import com.noop.analytics.RouteMath.LatLng
+import com.mova.analytics.RouteMath
+import com.mova.analytics.RouteMath.LatLng
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Process-level holder for the in-flight GPS workout's route, owned by [com.noop.NoopApplication]
- * and driven by [com.noop.ble.WhoopConnectionService] — NOT by the Activity-scoped AppViewModel.
+ * Process-level holder for the in-flight GPS workout's route, owned by [com.mova.MovaApplication]
+ * and driven by [com.mova.ble.WhoopConnectionService] — NOT by the Activity-scoped AppViewModel.
  *
  * Why this exists: the route used to be collected in `AppViewModel.viewModelScope`, which Android
  * cancels the moment the ViewModel is cleared (screen off / Activity backgrounded). The collection
@@ -41,7 +41,7 @@ object GpsSession {
     val state: StateFlow<State> = _state.asStateFlow()
 
     /** Workouts & GPS test mode (Test Centre): the tagged sink for the .workouts GPS-fix lines, wired by
-     *  [com.noop.ble.WhoopConnectionService] (which holds the BLE client + the gate). Default null (inert) so
+     *  [com.mova.ble.WhoopConnectionService] (which holds the BLE client + the gate). Default null (inert) so
      *  the route fold is byte-identical when the mode is off. The service ALWAYS checks the WORKOUTS gate
      *  before setting this, so [append] pays nothing extra when off. Diagnostic only - it never changes the
      *  route. The Android LocationTracker pre-filters UPSTREAM, so every appended fix is already ACCEPTED and
@@ -70,7 +70,7 @@ object GpsSession {
         // accept rate the platform never actually measured (macOS, which sees the raw stream, passes a real
         // count). L4.
         workoutsLog?.invoke(
-            com.noop.analytics.WorkoutsTrace.gpsLine(
+            com.mova.analytics.WorkoutsTrace.gpsLine(
                 rawFixes = null, acceptedPoints = track.size, distanceM = dist,
             ),
         )

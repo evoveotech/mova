@@ -1,12 +1,12 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.ble.SourceIdentity
-import com.noop.data.PairedDeviceRow
+import com.mova.ble.SourceIdentity
+import com.mova.data.PairedDeviceRow
 
 /**
  * What the Live Console should read out, given WHICH device is active.
  *
- * [com.noop.ble.LiveState] is one object that every live source writes into, so "is this field
+ * [com.mova.ble.LiveState] is one object that every live source writes into, so "is this field
  * populated" is not the same question as "does this field describe the device on screen". A bonded
  * WHOOP sitting beside a streaming Oura ring leaves every WHOOP-only field truthful-looking while the
  * console is naming the ring, which is #2075: the ring's own charge was decoded and held, and the

@@ -1,7 +1,7 @@
-package com.noop.server.auth;
+package com.mova.server.auth;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.noop.server.auth.service.OAuthTokenVerifier;
+import com.mova.server.auth.service.OAuthTokenVerifier;
 import com.sun.net.httpserver.HttpServer;
 import io.jsonwebtoken.Jwts;
 import org.junit.jupiter.api.AfterAll;

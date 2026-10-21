@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /**
  * StreakCalculator - consecutive-day "streak" over the days that carry a qualifying record (#569).

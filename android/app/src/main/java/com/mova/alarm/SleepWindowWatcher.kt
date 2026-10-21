@@ -1,4 +1,4 @@
-package com.noop.alarm
+package com.mova.alarm
 
 /**
  * The light-sleep detector for the smart alarm (#207) — PURE so it can be reasoned about and tested.

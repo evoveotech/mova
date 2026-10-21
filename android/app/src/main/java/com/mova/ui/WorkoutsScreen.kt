@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -113,9 +113,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
-import com.noop.analytics.ActivityHeatmap
-import com.noop.analytics.RouteMath
-import com.noop.ingest.RouteExport
+import com.mova.analytics.ActivityHeatmap
+import com.mova.analytics.RouteMath
+import com.mova.ingest.RouteExport
 import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -125,9 +125,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.noop.analytics.WorkoutSport
-import com.noop.analytics.HeartRateRecovery
-import com.noop.data.WorkoutRow
+import com.mova.analytics.WorkoutSport
+import com.mova.analytics.HeartRateRecovery
+import com.mova.data.WorkoutRow
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -140,17 +140,17 @@ import kotlin.math.roundToInt
 /**
  * Workouts — the activity log, instrument-grade and uniform. Ports the macOS
  * WorkoutsView (Strand/Screens/WorkoutsView.swift) onto the locked Android component
- * system (NoopCard / StatTile / SectionHeader / SegmentedPillControl / SourceBadge)
+ * system (MovaCard / StatTile / SectionHeader / SegmentedPillControl / SourceBadge)
  * so every card, tile and row lines up:
  *
  *   - a range pill (7D / 30D / 90D / 1Y / All) that filters the loaded sessions,
  *   - a grid of summary StatTiles (count / time / calories / distance / most-active),
- *   - an "Activity Breakdown" of per-sport NoopCards with an identical internal layout,
- *   - an "All Sessions" NoopCard of fixed-height rows (date · sport · dur · HR · kcal ·
+ *   - an "Activity Breakdown" of per-sport MovaCards with an identical internal layout,
+ *   - an "All Sessions" MovaCard of fixed-height rows (date · sport · dur · HR · kcal ·
  *     dist · source).
  *
  * Sessions are loaded by the ViewModel from EVERY cached source — strap ("my-whoop": imported +
- * manual), Apple Health / Health Connect, and the on-device DETECTED bouts under "my-whoop-noop" —
+ * manual), Apple Health / Health Connect, and the on-device DETECTED bouts under "my-whoop-mova" —
  * merged newest first, with dismissed detected bouts filtered out (#107). Each row carries a source
  * badge (Whoop / Apple / HC / Detected / Manual) and an overflow menu to edit, re-label, dismiss or
  * delete. The windowing is anchored to the LATEST session (not "now"), so an old log still resolves;
@@ -257,8 +257,8 @@ fun WorkoutsScreen(vm: AppViewModel) {
     // (This screen previously drew the sky unconditionally - it now matches Today/Trends/Sleep,
     // including turning OFF with the day-cycle setting.) Read once; SharedPreferences isn't reactive.
     val skyCtx = androidx.compose.ui.platform.LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(skyCtx) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(skyCtx) }
+    val showDayCycleBackground = remember { MovaPrefs.showDayCycleBackground(skyCtx) }
+    val skyBehindCards = remember { MovaPrefs.skyBehindCards(skyCtx) }
     LazyScreenScaffold(
         title = uiString(R.string.l10n_workouts_screen_workouts_ccb58b22),
         subtitle = "Every session, threaded together.",
@@ -432,7 +432,7 @@ private fun PostLogNoteBanner(text: String) {
             modifier = Modifier.size(16.dp),
         )
         Spacer(Modifier.width(10.dp))
-        Text(text, style = NoopType.footnote, color = Palette.textSecondary)
+        Text(text, style = MovaType.footnote, color = Palette.textSecondary)
     }
 }
 
@@ -449,9 +449,9 @@ private fun PostLogNoteBanner(text: String) {
 internal fun AddWorkoutButton(
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
-    kind: NoopButtonKind = NoopButtonKind.Secondary,
+    kind: MovaButtonKind = MovaButtonKind.Secondary,
 ) {
-    NoopButton(
+    MovaButton(
         text = uiString(R.string.l10n_workouts_screen_add_workout_a196a2cc),
         leadingIcon = Icons.Filled.Add,
         kind = kind,
@@ -489,7 +489,7 @@ private fun RangeBar(
         }
         Text(
             caption,
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = if (fellBack) Palette.statusWarning else Palette.textTertiary,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -539,12 +539,12 @@ private fun FilterBar(
                 contentDescription = uiString(R.string.l10n_workouts_screen_filter_by_sport_bcbbcb3b),
             ) { dismiss ->
                 DropdownMenuItem(
-                    text = { Text(uiString(R.string.l10n_workouts_screen_all_sports_dfad56f1), style = NoopType.body, color = Palette.textPrimary) },
+                    text = { Text(uiString(R.string.l10n_workouts_screen_all_sports_dfad56f1), style = MovaType.body, color = Palette.textPrimary) },
                     onClick = { onSport(null); dismiss() },
                 )
                 availableSports.forEach { s ->
                     DropdownMenuItem(
-                        text = { Text(s, style = NoopType.body, color = Palette.textPrimary) },
+                        text = { Text(s, style = MovaType.body, color = Palette.textPrimary) },
                         onClick = { onSport(s); dismiss() },
                     )
                 }
@@ -555,12 +555,12 @@ private fun FilterBar(
                 contentDescription = uiString(R.string.l10n_workouts_screen_filter_by_source_db11bbb7),
             ) { dismiss ->
                 DropdownMenuItem(
-                    text = { Text(uiString(R.string.l10n_workouts_screen_all_sources_c0e8e58c), style = NoopType.body, color = Palette.textPrimary) },
+                    text = { Text(uiString(R.string.l10n_workouts_screen_all_sources_c0e8e58c), style = MovaType.body, color = Palette.textPrimary) },
                     onClick = { onSource(null); dismiss() },
                 )
                 SOURCE_FILTER_OPTIONS.forEach { opt ->
                     DropdownMenuItem(
-                        text = { Text(sourceFilterLabel(opt), style = NoopType.body, color = Palette.textPrimary) },
+                        text = { Text(sourceFilterLabel(opt), style = MovaType.body, color = Palette.textPrimary) },
                         onClick = { onSource(opt); dismiss() },
                     )
                 }
@@ -580,7 +580,7 @@ private fun FilterBar(
                     }
                 }
             },
-            placeholder = { Text(uiString(R.string.l10n_workouts_screen_search_sport_004b7928), style = NoopType.body, color = Palette.textTertiary) },
+            placeholder = { Text(uiString(R.string.l10n_workouts_screen_search_sport_004b7928), style = MovaType.body, color = Palette.textTertiary) },
             singleLine = true,
             colors = workoutFieldColors(),
             modifier = Modifier.weight(1f),
@@ -597,7 +597,7 @@ private fun FilterBar(
                 ) {
                     Icon(Icons.Filled.Close, contentDescription = null, tint = Palette.textSecondary, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text(uiString(R.string.l10n_workouts_screen_clear_719ea396), style = NoopType.footnote, color = Palette.textSecondary)
+                    Text(uiString(R.string.l10n_workouts_screen_clear_719ea396), style = MovaType.footnote, color = Palette.textSecondary)
                 }
             }
         }
@@ -625,7 +625,7 @@ private fun FilterPillMenu(
         ) {
             Text(
                 title,
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = if (active) Palette.effortColor else Palette.textSecondary,
                 maxLines = 1,
             )
@@ -650,12 +650,12 @@ private fun MergeSportDialog(onDismiss: () -> Unit, onPick: (String) -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_workouts_screen_name_the_merged_session_031b0d8b), style = NoopType.title2, color = Palette.textPrimary) },
+        title = { Text(uiString(R.string.l10n_workouts_screen_name_the_merged_session_031b0d8b), style = MovaType.title2, color = Palette.textPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     uiString(R.string.l10n_workouts_screen_these_sessions_have_no_sport_label_53993414),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textSecondary,
                 )
                 SportPickerField(sport, onChange = { sport = it })
@@ -671,11 +671,11 @@ private fun MergeSportDialog(onDismiss: () -> Unit, onPick: (String) -> Unit) {
                     onPick(sport.trim())
                 }
             }, enabled = sport.isNotBlank()) {
-                Text(uiString(R.string.l10n_workouts_screen_merge_ea8f0d02), style = NoopType.body, color = if (sport.isNotBlank()) Palette.accent else Palette.textTertiary)
+                Text(uiString(R.string.l10n_workouts_screen_merge_ea8f0d02), style = MovaType.body, color = if (sport.isNotBlank()) Palette.accent else Palette.textTertiary)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(uiString(R.string.l10n_workouts_screen_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary) }
+            TextButton(onClick = onDismiss) { Text(uiString(R.string.l10n_workouts_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary) }
         },
     )
 }
@@ -751,7 +751,7 @@ private fun EffortHero(
                             // in the user's scale — roll it up with the same one-decimal format as before.
                             value = shownEffort,
                             format = { oneDecimal(it) },
-                            style = NoopType.number(30f, weight = FontWeight.Bold)
+                            style = MovaType.number(30f, weight = FontWeight.Bold)
                                 .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
                             color = Color.White,
                             modifier = Modifier.clearAndSetSemantics {},
@@ -766,7 +766,7 @@ private fun EffortHero(
             ) {
                 Text(
                     uiString(R.string.l10n_workouts_screen_effort_this_effectiverange_heroword_0bd5e794, effectiveRange.heroWord),
-                    style = NoopType.headline,
+                    style = MovaType.headline,
                     color = Palette.textPrimary,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
@@ -776,7 +776,7 @@ private fun EffortHero(
                 Text(
                     if (modal != null) "Mostly ${WorkoutEditing.displaySport(modal.sport)} (${effectiveRange.caption})."
                     else "Logged sessions across ${effectiveRange.caption}.",
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -788,7 +788,7 @@ private fun EffortHero(
 private fun HeroStat(title: String, value: String, tint: Color, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Overline(title)
-        Text(value, style = NoopType.number(20f), color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, style = MovaType.number(20f), color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -799,7 +799,7 @@ private fun HeroStat(title: String, value: String, tint: Color, modifier: Modifi
 // [ActivityHeatmap] (parity with the Swift twin); this composable is just the Compose renderer. Hidden
 // entirely when there's no daily-calorie data yet.
 @Composable
-private fun CalorieHeatmapSection(recentDays: List<com.noop.data.DailyMetric>) {
+private fun CalorieHeatmapSection(recentDays: List<com.mova.data.DailyMetric>) {
     val values = remember(recentDays) {
         recentDays.mapNotNull { d -> d.activeKcalEst?.let { d.day to it } }
             .groupBy({ it.first }, { it.second })
@@ -822,22 +822,22 @@ private fun CalorieHeatmapSection(recentDays: List<com.noop.data.DailyMetric>) {
     val months = remember { java.text.DateFormatSymbols().shortMonths }        // localized, index 0 = Jan
     val weekdays = remember { java.text.DateFormatSymbols().shortWeekdays }     // localized, index 1 = Sun
     val labelArgb = Palette.textTertiary.toArgb()
-    NoopCard(tint = Palette.effortColor) {
+    MovaCard(tint = Palette.effortColor) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Active calories", style = NoopType.title2, color = Palette.textPrimary)
-            Text("Last 13 weeks · daily burn", style = NoopType.footnote, color = Palette.textTertiary)
+            Text("Active calories", style = MovaType.title2, color = Palette.textPrimary)
+            Text("Last 13 weeks · daily burn", style = MovaType.footnote, color = Palette.textTertiary)
             // Quarter total + current streak (streak reuses the Settings streak plural — no new string;
             // the "Active calories" title above supplies the kcal unit for the big number).
             Row(verticalAlignment = Alignment.Bottom) {
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(grouped(grid.total), style = NoopType.title1, color = Palette.textPrimary)
-                    Text("kcal", style = NoopType.caption, color = Palette.textTertiary)  // unit, as elsewhere on this screen
+                    Text(grouped(grid.total), style = MovaType.title1, color = Palette.textPrimary)
+                    Text("kcal", style = MovaType.caption, color = Palette.textTertiary)  // unit, as elsewhere on this screen
                 }
                 Spacer(Modifier.weight(1f))
                 if (grid.streak > 0) {
                     Text(
                         pluralStringResource(R.plurals.settings_streak_run, grid.streak, grid.streak),
-                        style = NoopType.caption,
+                        style = MovaType.caption,
                         color = Palette.textTertiary,
                     )
                 }
@@ -913,7 +913,7 @@ private fun CalorieHeatmapSection(recentDays: List<com.noop.data.DailyMetric>) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text("Less", style = NoopType.caption, color = Palette.textTertiary)
+                Text("Less", style = MovaType.caption, color = Palette.textTertiary)
                 for (lvl in 0..4) {
                     Box(
                         Modifier
@@ -922,7 +922,7 @@ private fun CalorieHeatmapSection(recentDays: List<com.noop.data.DailyMetric>) {
                             .background(colorFor(lvl)),
                     )
                 }
-                Text("More", style = NoopType.caption, color = Palette.textTertiary)
+                Text("More", style = MovaType.caption, color = Palette.textTertiary)
             }
         }
     }
@@ -1008,7 +1008,7 @@ private fun SummarySection(
     }
 }
 
-// MARK: - Activity breakdown (per-sport NoopCards, identical layout)
+// MARK: - Activity breakdown (per-sport MovaCards, identical layout)
 
 @Composable
 private fun BreakdownSection(groups: List<SportGroup>, rows: List<WorkoutRow>) {
@@ -1027,7 +1027,7 @@ private fun BreakdownSection(groups: List<SportGroup>, rows: List<WorkoutRow>) {
 private fun SportCard(g: SportGroup, zones: ZoneSummary?) {
     // Frosted Effort-tinted card with the sport glyph in the Effort world, plus an HR-zone mini-bar
     // when the sessions carry imported zones.
-    NoopCard(tint = Palette.effortColor) {
+    MovaCard(tint = Palette.effortColor) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Identical header for every card.
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1040,13 +1040,13 @@ private fun SportCard(g: SportGroup, zones: ZoneSummary?) {
                 Spacer(Modifier.width(10.dp))
                 Text(
                     WorkoutEditing.displaySport(g.sport),
-                    style = NoopType.headline,
+                    style = MovaType.headline,
                     color = Palette.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Text(uiString(R.string.l10n_workouts_screen_g_count_247d8c10, g.count), style = NoopType.number(15f), color = Palette.effortBright)
+                Text(uiString(R.string.l10n_workouts_screen_g_count_247d8c10, g.count), style = MovaType.number(15f), color = Palette.effortBright)
             }
             if (zones != null) {
                 SegmentBar(
@@ -1075,7 +1075,7 @@ private fun MiniStat(label: String, value: String, modifier: Modifier = Modifier
         Overline(label)
         Text(
             value,
-            style = NoopType.number(15f),
+            style = MovaType.number(15f),
             color = tint,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1094,7 +1094,7 @@ private fun ZonesSection(rows: List<WorkoutRow>) {
             overline = "Whoop import",
             trailing = "${z.sessionsWithZones} of ${rows.size} session${if (rows.size == 1) "" else "s"}",
         )
-        NoopCard(tint = Palette.effortColor) {
+        MovaCard(tint = Palette.effortColor) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Proportional stacked bar — the Hypnogram geometry with zone colors.
                 SegmentBar(
@@ -1113,7 +1113,7 @@ private fun ZonesSection(rows: List<WorkoutRow>) {
                 }
                 Text(
                     uiString(R.string.l10n_workouts_screen_share_of_imported_zone_time_duration_b0985680),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -1135,15 +1135,15 @@ private fun ZoneStat(zone: Int, minutes: Double, total: Double, modifier: Modifi
         }
         Text(
             uiString(R.string.l10n_workouts_screen_minutes_total_100_roundtoint_5bb7c6d8, (minutes / total * 100).roundToInt()),
-            style = NoopType.number(15f),
+            style = MovaType.number(15f),
             color = Palette.textPrimary,
             maxLines = 1,
         )
-        Text(durationLabel(minutes * 60), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
+        Text(durationLabel(minutes * 60), style = MovaType.footnote, color = Palette.textTertiary, maxLines = 1)
     }
 }
 
-// MARK: - All sessions (one NoopCard, uniform fixed-height rows)
+// MARK: - All sessions (one MovaCard, uniform fixed-height rows)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1185,7 +1185,7 @@ private fun SessionsSection(
             if (anySelectable) SelectPill(selectionMode, onToggleSelectMode)
         }
         if (selectionMode) SelectionToolbar(chosen, onMerge, onBulkDelete, onCancelSelect)
-        NoopCard(padding = 0.dp) {
+        MovaCard(padding = 0.dp) {
             Column {
                 SessionHeaderRow(selectionMode)
                 FullDivider()
@@ -1218,7 +1218,7 @@ private fun SessionsSection(
                     ) {
                         Text(
                             uiString(R.string.l10n_workouts_screen_show_more_more_remaining_remaining_d1662e67, more, remaining),
-                            style = NoopType.subhead,
+                            style = MovaType.subhead,
                             color = Palette.accent,
                         )
                     }
@@ -1248,7 +1248,7 @@ private fun SelectPill(selectionMode: Boolean, onToggle: () -> Unit) {
     ) {
         Text(
             if (selectionMode) "Done" else "Select",
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = if (selectionMode) Palette.effortColor else Palette.accent,
         )
     }
@@ -1286,7 +1286,7 @@ private fun SelectionToolbar(
         Spacer(Modifier.weight(1f))
         Text(
             uiString(R.string.l10n_workouts_screen_cancel_77dfd213),
-            style = NoopType.subhead,
+            style = MovaType.subhead,
             color = Palette.textSecondary,
             modifier = Modifier.clickable(onClick = onCancel).padding(4.dp),
         )
@@ -1305,7 +1305,7 @@ private fun ToolbarAction(label: String, icon: ImageVector, tint: Color, enabled
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
-        Text(label, style = NoopType.subhead, color = tint)
+        Text(label, style = MovaType.subhead, color = tint)
     }
 }
 
@@ -1342,7 +1342,7 @@ private fun ColHeader(text: String, modifier: Modifier, align: TextAlign) {
     // numeric columns can right-align their headers over the right-aligned cells.
     Text(
         text = text.uppercase(),
-        style = NoopType.overline,
+        style = MovaType.overline,
         color = Palette.textSecondary,
         textAlign = align,
         maxLines = 1,
@@ -1415,8 +1415,8 @@ private fun SessionRow(
         // Date + time range (#157). The 0.3f comes out of Sport: "HH:mm–HH:mm" clips at footnote
         // size in the old 1.4f, while sport names already ellipsize gracefully.
         Column(modifier = Modifier.weight(1.7f)) {
-            Text(dateLabel(row.startTs), style = NoopType.subhead, color = Palette.textPrimary, maxLines = 1)
-            Text(timeRangeLabel(row.startTs, row.endTs), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
+            Text(dateLabel(row.startTs), style = MovaType.subhead, color = Palette.textPrimary, maxLines = 1)
+            Text(timeRangeLabel(row.startTs, row.endTs), style = MovaType.footnote, color = Palette.textTertiary, maxLines = 1)
         }
         // Sport ("detected" reads as "Activity").
         Row(modifier = Modifier.weight(1.3f), verticalAlignment = Alignment.CenterVertically) {
@@ -1429,7 +1429,7 @@ private fun SessionRow(
             Spacer(Modifier.width(7.dp))
             Text(
                 WorkoutEditing.displaySport(row.sport),
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1512,8 +1512,8 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                 )
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(WorkoutEditing.displaySport(row.sport), style = NoopType.title2, color = Palette.textPrimary)
-                    Text(dateLabel(row.startTs), style = NoopType.footnote, color = Palette.textTertiary)
+                    Text(WorkoutEditing.displaySport(row.sport), style = MovaType.title2, color = Palette.textPrimary)
+                    Text(dateLabel(row.startTs), style = MovaType.footnote, color = Palette.textTertiary)
                 }
                 val (srcLabel, srcTint) = row.sourceBadge
                 SourceBadge(srcLabel, tint = srcTint)
@@ -1539,17 +1539,17 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                     val exportCtx = LocalContext.current
                     val exportScope = rememberCoroutineScope()
                     CardDivider()
-                    Text("Export route", style = NoopType.subhead, color = Palette.textPrimary)
+                    Text("Export route", style = MovaType.subhead, color = Palette.textPrimary)
                     Text(
                         "Save this GPS route as a file to import into Strava, Garmin Connect, or another app. " +
                             "Built on your phone — nothing is uploaded until you choose to share it.",
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        NoopButton(
+                        MovaButton(
                             text = "GPX",
-                            kind = NoopButtonKind.Secondary,
+                            kind = MovaButtonKind.Secondary,
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 exportScope.launch {
@@ -1557,9 +1557,9 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                                 }
                             },
                         )
-                        NoopButton(
+                        MovaButton(
                             text = "FIT",
-                            kind = NoopButtonKind.Secondary,
+                            kind = MovaButtonKind.Secondary,
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 exportScope.launch {
@@ -1610,7 +1610,7 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                 if (captured && row.avgHr != null && kotlin.math.abs(row.avgHr - traceMean) > 3.0) {
                     Text(
                         uiString(R.string.l10n_workouts_screen_the_average_above_was_edited_the_0a7881f0),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -1625,7 +1625,7 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                         Overline("HR zones", modifier = Modifier.weight(1f))
                         Text(
                             if (zonesFromImport) "Whoop import" else "From strap HR",
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                     }
@@ -1640,7 +1640,7 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                     Text(
                         if (zonesFromImport) "WHOOP's imported per-zone split for this session."
                         else "Time in each %HRmax zone, derived from the strap's heart rate over this window (approximate).",
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -1664,7 +1664,7 @@ private fun HeartRateRecoveryCard(result: HeartRateRecovery.Result) {
             overline = uiString(R.string.l10n_workouts_screen_after_high_intensity_effort_516),
             trailing = uiString(R.string.l10n_workouts_screen_peak_hr_bpm_516, result.endHr),
         )
-        NoopCard(tint = Palette.metricRose) {
+        MovaCard(tint = Palette.metricRose) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(modifier = Modifier.fillMaxWidth()) {
                     RecoveryStat(
@@ -1686,7 +1686,7 @@ private fun HeartRateRecoveryCard(result: HeartRateRecovery.Result) {
                 CardDivider()
                 Text(
                     uiString(R.string.l10n_workouts_screen_hrr_explanation_516),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -1709,13 +1709,13 @@ private fun RecoveryStat(label: String, value: Int?, modifier: Modifier = Modifi
         Overline(label)
         Text(
             value?.toString() ?: "–",
-            style = NoopType.number(24f),
+            style = MovaType.number(24f),
             color = value?.let { if (it >= 0) Palette.statusPositive else Palette.statusWarning }
                 ?: Palette.textTertiary,
         )
         Text(
             uiString(R.string.l10n_workouts_screen_hrr_bpm_516),
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = Palette.textTertiary,
         )
     }
@@ -1738,7 +1738,7 @@ private fun RecoveryTrendSection(points: List<WorkoutRecoveryTrendPoint>, rangeC
                 points.size,
             ),
         )
-        NoopCard(tint = Palette.metricRose) {
+        MovaCard(tint = Palette.metricRose) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 RecoveryTrendChart(
                     points = points,
@@ -1750,9 +1750,9 @@ private fun RecoveryTrendSection(points: List<WorkoutRecoveryTrendPoint>, rangeC
                         .height(Metrics.chartHeight),
                 )
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    Text(dateLabel(points.first().startTs), style = NoopType.footnote, color = Palette.textTertiary)
+                    Text(dateLabel(points.first().startTs), style = MovaType.footnote, color = Palette.textTertiary)
                     Spacer(Modifier.weight(1f))
-                    Text(dateLabel(points.last().startTs), style = NoopType.footnote, color = Palette.textTertiary)
+                    Text(dateLabel(points.last().startTs), style = MovaType.footnote, color = Palette.textTertiary)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     RecoveryLegend(uiString(R.string.l10n_workouts_screen_hrr_one_minute_516), oneColor)
@@ -1762,7 +1762,7 @@ private fun RecoveryTrendSection(points: List<WorkoutRecoveryTrendPoint>, rangeC
                 CardDivider()
                 Text(
                     uiString(R.string.l10n_workouts_screen_hrr_trend_explanation_516),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -1774,7 +1774,7 @@ private fun RecoveryTrendSection(points: List<WorkoutRecoveryTrendPoint>, rangeC
 private fun RecoveryLegend(label: String, color: Color) {
     Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(color))
-        Text(label, style = NoopType.footnote, color = Palette.textSecondary)
+        Text(label, style = MovaType.footnote, color = Palette.textSecondary)
     }
 }
 
@@ -1837,8 +1837,8 @@ private fun RecoveryTrendChart(
 }
 
 /**
- * #796 - the workout detail's per-session Effort contribution card. The Effort-amber tinted [NoopCard]
- * carries a "This session" overline, the captured strain as a big count-up value (the NOOP signature),
+ * #796 - the workout detail's per-session Effort contribution card. The Effort-amber tinted [MovaCard]
+ * carries a "This session" overline, the captured strain as a big count-up value (the MOVA signature),
  * its scale caption (Effort 0–100 or strain 0–21), and a one-line explainer. Mirrors the iOS
  * WorkoutDetailView.effortCard: same colour world, same count-up, same copy. [strain] is the stored
  * 0–100 Effort value; [effortScale] only changes how it is DISPLAYED, never the stored number.
@@ -1848,7 +1848,7 @@ private fun SessionEffortCard(strain: Double, effortScale: EffortScale) {
     val shown = UnitFormatter.effortValue(strain, effortScale)
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
         SectionHeader("Effort", overline = "This session")
-        NoopCard(tint = Palette.effortColor) {
+        MovaCard(tint = Palette.effortColor) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(18.dp),
@@ -1865,18 +1865,18 @@ private fun SessionEffortCard(strain: Double, effortScale: EffortScale) {
                     CountUpText(
                         value = shown,
                         format = { oneDecimal(it) },
-                        style = NoopType.number(34f),
+                        style = MovaType.number(34f),
                         color = Palette.effortBright,
                     )
                     Text(
                         if (effortScale == EffortScale.WHOOP) "strain (0-21)" else "Effort (0-100)",
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
                 Text(
                     uiString(R.string.l10n_workouts_screen_this_session_s_contribution_to_the_fe40ab3d),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                     modifier = Modifier.weight(1f),
                 )
@@ -1895,7 +1895,7 @@ private fun DetailRow(label: String, value: String) {
         Overline(label)
         Text(
             value,
-            style = NoopType.body,
+            style = MovaType.body,
             color = Palette.textPrimary,
             maxLines = 3,
             textAlign = TextAlign.End,
@@ -1929,31 +1929,31 @@ private fun RowActionsMenu(
             when (WorkoutEditing.classify(row.source)) {
                 WorkoutSource.DETECTED -> {
                     DropdownMenuItem(
-                        text = { Text(uiString(R.string.l10n_workouts_screen_re_label_as_33fec7b2), style = NoopType.body, color = Palette.textPrimary) },
+                        text = { Text(uiString(R.string.l10n_workouts_screen_re_label_as_33fec7b2), style = MovaType.body, color = Palette.textPrimary) },
                         onClick = { open = false; relabelOpen = true },
                     )
                     DropdownMenuItem(
-                        text = { Text(uiString(R.string.l10n_workouts_screen_edit_details_9e62bb59), style = NoopType.body, color = Palette.textPrimary) },
+                        text = { Text(uiString(R.string.l10n_workouts_screen_edit_details_9e62bb59), style = MovaType.body, color = Palette.textPrimary) },
                         onClick = { open = false; onEdit(row, false) },
                     )
                     DropdownMenuItem(
-                        text = { Text(uiString(R.string.l10n_workouts_screen_dismiss_not_a_workout_560c7bb5), style = NoopType.body, color = Palette.statusCritical) },
+                        text = { Text(uiString(R.string.l10n_workouts_screen_dismiss_not_a_workout_560c7bb5), style = MovaType.body, color = Palette.statusCritical) },
                         onClick = { open = false; onDismiss(row) },
                     )
                 }
                 WorkoutSource.MANUAL -> {
                     DropdownMenuItem(
-                        text = { Text(uiString(R.string.l10n_workouts_screen_edit_b454359e), style = NoopType.body, color = Palette.textPrimary) },
+                        text = { Text(uiString(R.string.l10n_workouts_screen_edit_b454359e), style = MovaType.body, color = Palette.textPrimary) },
                         onClick = { open = false; onEdit(row, false) },
                     )
                     DropdownMenuItem(
-                        text = { Text(uiString(R.string.l10n_workouts_screen_delete_f6fdbe48), style = NoopType.body, color = Palette.statusCritical) },
+                        text = { Text(uiString(R.string.l10n_workouts_screen_delete_f6fdbe48), style = MovaType.body, color = Palette.statusCritical) },
                         onClick = { open = false; onDelete(row) },
                     )
                 }
                 WorkoutSource.WHOOP, WorkoutSource.APPLE, WorkoutSource.LIFTING, WorkoutSource.ACTIVITY_FILE -> {
                     DropdownMenuItem(
-                        text = { Text(uiString(R.string.l10n_workouts_screen_duplicate_as_manual_2d580d46), style = NoopType.body, color = Palette.textPrimary) },
+                        text = { Text(uiString(R.string.l10n_workouts_screen_duplicate_as_manual_2d580d46), style = MovaType.body, color = Palette.textPrimary) },
                         onClick = { open = false; onEdit(WorkoutEditing.asManualCopy(row), true) },
                     )
                 }
@@ -1963,7 +1963,7 @@ private fun RowActionsMenu(
         DropdownMenu(expanded = relabelOpen, onDismissRequest = { relabelOpen = false }) {
             WorkoutEditing.relabelSports.forEach { sport ->
                 DropdownMenuItem(
-                    text = { Text(sport, style = NoopType.body, color = Palette.textPrimary) },
+                    text = { Text(sport, style = MovaType.body, color = Palette.textPrimary) },
                     onClick = { relabelOpen = false; onRelabel(row, sport) },
                 )
             }
@@ -1975,7 +1975,7 @@ private fun RowActionsMenu(
 private fun Cell(text: String, modifier: Modifier, color: Color? = null) {
     Text(
         text,
-        style = NoopType.number(13f, androidx.compose.ui.text.font.FontWeight.Normal),
+        style = MovaType.number(13f, androidx.compose.ui.text.font.FontWeight.Normal),
         color = color ?: if (text == "–") Palette.textTertiary else Palette.textPrimary,
         textAlign = TextAlign.End,
         maxLines = 1,
@@ -2092,7 +2092,7 @@ private fun ManualWorkoutDialog(
                 }
                 Spacer(Modifier.width(10.dp))
                 Text(if (editing == null) "Add Workout" else "Edit Workout",
-                    style = NoopType.title2, color = Palette.textPrimary)
+                    style = MovaType.title2, color = Palette.textPrimary)
             }
         },
         text = {
@@ -2141,7 +2141,7 @@ private fun ManualWorkoutDialog(
                 if (built == null) {
                     Text(
                         uiString(R.string.l10n_workouts_screen_enter_a_sport_a_positive_duration_3da88ad5),
-                        style = NoopType.footnote, color = Palette.statusWarning,
+                        style = MovaType.footnote, color = Palette.statusWarning,
                     )
                 }
                 // #18: editing the Avg HR on a row that carries CAPTURED strain/zones saves the typed
@@ -2151,7 +2151,7 @@ private fun ManualWorkoutDialog(
                 if (built != null && WorkoutEditing.avgHrEdited(built, editing)) {
                     Text(
                         uiString(R.string.l10n_workouts_screen_avg_hr_is_shown_as_typed_2c8db249),
-                        style = NoopType.footnote, color = Palette.statusWarning,
+                        style = MovaType.footnote, color = Palette.statusWarning,
                     )
                 }
             }
@@ -2165,7 +2165,7 @@ private fun ManualWorkoutDialog(
             // The source test alone never enforced that. A duplicate is built with source "manual" so the
             // form treats it as editable, so it classified as MANUAL and passed straight through, carrying
             // the ORIGINAL's startTs. That reaches the Health Connect write-back, which deletes by startTs
-            // ALONE (`noop-workout-<startTs>`, no deviceId in the key) — so duplicating a strap session
+            // ALONE (`mova-workout-<startTs>`, no deviceId in the key) — so duplicating a strap session
             // removed the original's records, and a duplicate saved at a new start left them deleted with
             // nothing to restore them. [DialogTarget.isCopy] carries what the source cannot. (#1488)
             val replacing = WorkoutEditing.replacingRowFor(editing, isCopy)
@@ -2178,12 +2178,12 @@ private fun ManualWorkoutDialog(
                 }
             }, enabled = built != null) {
                 Text(if (editing == null) "Add" else "Save",
-                    style = NoopType.body, color = if (built != null) Palette.accent else Palette.textTertiary)
+                    style = MovaType.body, color = if (built != null) Palette.accent else Palette.textTertiary)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_workouts_screen_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary)
+                Text(uiString(R.string.l10n_workouts_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
             }
         },
     )
@@ -2192,7 +2192,7 @@ private fun ManualWorkoutDialog(
 /**
  * Sport field for the manual add/edit dialog — a searchable PICKER over the shared catalogue
  * ([WorkoutSport.all], the SAME list the live "Start a workout" sheet uses) with a free-text
- * FALLBACK so an unusual sport NOOP doesn't enumerate still saves exactly as typed (#519). The text
+ * FALLBACK so an unusual sport MOVA doesn't enumerate still saves exactly as typed (#519). The text
  * field IS the value: typing filters the catalogue beneath it; tapping a match fills the field; not
  * tapping anything keeps whatever was typed. The list only shows while the typed text is a partial
  * match (an exact catalogue hit, or a free-typed sport, collapses it).
@@ -2211,7 +2211,7 @@ private fun SpanTimeField(caption: String, millis: Long, onPick: (Long) -> Unit)
     val context = LocalContext.current
     val label = remember(millis) { SimpleDateFormat("d MMM yyyy, h:mm a", Locale.US).format(java.util.Date(millis)) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(caption, style = NoopType.footnote, color = Palette.textSecondary)
+        Text(caption, style = MovaType.footnote, color = Palette.textSecondary)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2244,7 +2244,7 @@ private fun SpanTimeField(caption: String, millis: Long, onPick: (Long) -> Unit)
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = Palette.textTertiary, modifier = Modifier.width(16.dp))
-            Text(label, style = NoopType.body, color = Palette.textPrimary)
+            Text(label, style = MovaType.body, color = Palette.textPrimary)
         }
     }
 }
@@ -2303,10 +2303,10 @@ private fun SportSuggestionRow(name: String, isDistance: Boolean, onPick: () -> 
             .clickable(onClick = onPick)
             .padding(vertical = 8.dp),
     ) {
-        Text(name, style = NoopType.body, color = Palette.textPrimary)
+        Text(name, style = MovaType.body, color = Palette.textPrimary)
         if (isDistance) {
             Spacer(Modifier.width(6.dp))
-            Text(uiString(R.string.l10n_workouts_screen_gps_124667d8), style = NoopType.footnote, color = Palette.textTertiary)
+            Text(uiString(R.string.l10n_workouts_screen_gps_124667d8), style = MovaType.footnote, color = Palette.textTertiary)
         }
     }
 }
@@ -2322,8 +2322,8 @@ private fun DialogField(
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        label = { Text(label, style = NoopType.footnote) },
-        placeholder = { if (placeholder.isNotEmpty()) Text(placeholder, style = NoopType.body, color = Palette.textTertiary) },
+        label = { Text(label, style = MovaType.footnote) },
+        placeholder = { if (placeholder.isNotEmpty()) Text(placeholder, style = MovaType.body, color = Palette.textTertiary) },
         singleLine = true,
         keyboardOptions = if (numeric) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
         colors = workoutFieldColors(),

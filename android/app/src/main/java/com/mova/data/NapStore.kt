@@ -1,29 +1,29 @@
-package com.noop.data
+package com.mova.data
 
 import android.content.Context
-import com.noop.analytics.NapCandidate
+import com.mova.analytics.NapCandidate
 import org.json.JSONArray
 import org.json.JSONObject
 
 /**
  * NapStore — on-device, JSON-in-SharedPreferences persistence for the short-nap REVIEW QUEUE
- * (reimplemented from @cbarrado's PR #569 under NoopApp identity). Deliberately NO Room: a nap candidate
+ * (reimplemented from the PR #569 under MovaApp identity). Deliberately NO Room: a nap candidate
  * is a tiny, transient review item, not a first-class data row — it lives only until the user accepts it
  * (→ `WhoopRepository.addManualNap`, the #508 hand-corrected-nap path) or dismisses it. Mirrors the
- * CaffeineLog JSON-list pattern (org.json + the shared "noop_prefs" store); nothing leaves the device.
+ * CaffeineLog JSON-list pattern (org.json + the shared "mova_prefs" store); nothing leaves the device.
  *
  * A candidate carries a stable [NapCandidate]-derived id (start|end) so re-detecting the SAME window on a
  * later offload is idempotent — it won't double-queue, and a window the user already dismissed stays
  * dismissed (tracked in a small dismissed-id set, retention-pruned with the queue).
  *
  * All times are wall-clock unix SECONDS. Pure aside from the single SharedPreferences read/write; the
- * detection itself is the pure [com.noop.analytics.NapDetector].
+ * detection itself is the pure [com.mova.analytics.NapDetector].
  */
 object NapStore {
 
-    private const val PREFS = "noop_prefs"
-    private const val KEY_PENDING = "noop.napPending"
-    private const val KEY_DISMISSED = "noop.napDismissedIds"
+    private const val PREFS = "mova_prefs"
+    private const val KEY_PENDING = "mova.napPending"
+    private const val KEY_DISMISSED = "mova.napDismissedIds"
 
     /** Drop pending/dismissed entries whose window ended more than this many hours ago — a stale, never
      *  reviewed candidate shouldn't linger, and the blob must stay bounded. */

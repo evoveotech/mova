@@ -1,4 +1,4 @@
-package com.noop.testcentre
+package com.mova.testcentre
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -24,14 +24,14 @@ class RawDataCollectorParityTest {
     @Test fun androidSurfaceStillImplementsEveryDeclaredCapability() {
         val root = repoRoot()
         val source = listOf(
-            "android/app/src/main/java/com/noop/testcentre/GroundTruthCollector.kt",
-            "android/app/src/main/java/com/noop/testcentre/ImuSessionFileStore.kt",
-            "android/app/src/main/java/com/noop/testcentre/ImuSessionFileStore.kt",
-            "android/app/src/main/java/com/noop/data/WhoopDatabase.kt",
-            "android/app/src/main/java/com/noop/data/Entities.kt",
-            "android/app/src/main/java/com/noop/data/WhoopRepository.kt",
-            "android/app/src/main/java/com/noop/ui/GroundTruthCollectorScreen.kt",
-            "android/app/src/main/java/com/noop/ble/WhoopBleClient.kt",
+            "android/app/src/main/java/com/mova/testcentre/GroundTruthCollector.kt",
+            "android/app/src/main/java/com/mova/testcentre/ImuSessionFileStore.kt",
+            "android/app/src/main/java/com/mova/testcentre/ImuSessionFileStore.kt",
+            "android/app/src/main/java/com/mova/data/WhoopDatabase.kt",
+            "android/app/src/main/java/com/mova/data/Entities.kt",
+            "android/app/src/main/java/com/mova/data/WhoopRepository.kt",
+            "android/app/src/main/java/com/mova/ui/GroundTruthCollectorScreen.kt",
+            "android/app/src/main/java/com/mova/ble/WhoopBleClient.kt",
             "android/app/src/main/res/values/strings.xml",
         ).joinToString("\n") { File(root, it).readText() }
         val capabilities = JSONObject(oracleBytes.toString(Charsets.UTF_8)).getJSONObject("capabilities")

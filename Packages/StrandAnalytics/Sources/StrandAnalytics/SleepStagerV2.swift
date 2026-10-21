@@ -5,7 +5,7 @@ import WhoopProtocol
 // percentile-band stager `SleepStager` (V1) after a 44-subject cross-subject benchmark; V1 stays available
 // behind the PuffinExperiment flag.
 //
-// Reimplemented clean from @sunny-noop's contributor recipe (pre-fork PR #600 — NOT this repo's #600,
+// Reimplemented clean from the contributor recipe (external PR #600 — NOT this repo's #600,
 // which is an iOS notification). We took only the
 // per-session STAGING engine, not the CLI runner the PR shipped with it. Session DETECTION (the in-bed
 // `[start, end]` spans) still comes entirely from V1 — this file only re-stages a window someone already
@@ -573,8 +573,8 @@ public enum SleepStagerV2 {
             // Cardiac contribution to the AWAKE emission. On a motion-quiescent epoch the wrist did not move,
             // so a raised HR / HR-variability alone must NOT promote wake — clamp the cardiac term to ≤ 0,
             // keeping only its wake-SUPPRESSING (pro-sleep) half. Non-quiescent epochs are unchanged and use
-            // upstream's restored (post-#437) cardiac coefficients verbatim, so a night with any motion stages
-            // byte-identical to upstream; the correction only ever holds a still, elevated-HR epoch.
+            // the reference restored (post-#437) cardiac coefficients verbatim, so a night with any motion stages
+            // byte-identical to the reference; the correction only ever holds a still, elevated-HR epoch.
             let awakeCardiac0 = 0.8 * zhvv + 0.4 * zhrv
             let awakeCardiac = motionQuiescent(f) ? min(0.0, awakeCardiac0) : awakeCardiac0
             var em: [String: Double] = [

@@ -1,11 +1,11 @@
-package com.noop.ui
+package com.mova.ui
 
 import androidx.compose.ui.graphics.Color
-import com.noop.R
-import com.noop.analytics.Baselines
-import com.noop.analytics.SkinTempDisplay
-import com.noop.analytics.VitalBands
-import com.noop.data.DailyMetric
+import com.mova.R
+import com.mova.analytics.Baselines
+import com.mova.analytics.SkinTempDisplay
+import com.mova.analytics.VitalBands
+import com.mova.data.DailyMetric
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -71,7 +71,7 @@ internal data class Vital(
         // judgment. Show a plain "uncalibrated" note when a value decoded. (#93)
         key == "spo2raw" && banding.band != VitalBands.Band.NO_DATA -> "Uncalibrated"
         // Nothing resolved: say WHY this tile is empty rather than a bare "No data", which reads as a
-        // bug for metrics NOOP cannot derive from a strap at all (the calibrated SpO₂ % is import-only:
+        // bug for metrics MOVA cannot derive from a strap at all (the calibrated SpO₂ % is import-only:
         // AnalyticsEngine writes spo2Pct = null on purpose, see Spo2ReTrace). Ports the Apple behaviour
         // (`guard let day else { return missingCaption }`) — Android showed "No data" for every case.
         banding.band == VitalBands.Band.NO_DATA -> missingCaption
@@ -177,13 +177,13 @@ internal fun skinTempSecondaryNote(devC: Double?, fahrenheit: Boolean): String? 
  *
  * Two different empty states, and conflating them is what sends people to the forums. When the night HAS
  * raw counts the strap's Blood-O₂ sensor plainly worked — only the CALIBRATED % is missing, because WHOOP
- * derives that in their cloud from the raw ADCs and NOOP will not fabricate one (`spo2Pct` is import-only;
+ * derives that in their cloud from the raw ADCs and MOVA will not fabricate one (`spo2Pct` is import-only;
  * see `Spo2ReTrace`, and the #194 PPG→HR withdrawal for why). Showing "No SpO₂ import or Health value"
  * there reads as "your sensor recorded nothing" — directly beside a Raw SpO₂ tile displaying a live
  * number, which is exactly the contradiction that gets reported as a broken strap.
  *
  * Split out as a pure function purely so it is TESTABLE: `vitalsFor` resolves strings through
- * `NoopApplication`, so nothing in this file can run in a JVM unit test. The branch is the part worth
+ * `MovaApplication`, so nothing in this file can run in a JVM unit test. The branch is the part worth
  * pinning; the resource lookup is not.
  */
 internal fun spo2MissingCaptionRes(hasRawSpo2: Boolean): Int =
@@ -394,8 +394,8 @@ internal fun vitalsFor(
             metricColor = Palette.metricPurple,
             sparkline = trail(d?.avgHrv) { it.avgHrv },
             // #1118: mark HRV "unverified" on an over-counted night — the WHOOP 4.0 two-optical-channel
-            // artifact inflates R-R and contaminates RMSSD, so NOOP's HRV won't match WHOOP until the
-            // de-dup fix lands. The flag is written only for NOOP's own measured capture, so an imported
+            // artifact inflates R-R and contaminates RMSSD, so MOVA's HRV won't match WHOOP until the
+            // de-dup fix lands. The flag is written only for MOVA's own measured capture, so an imported
             // night never sets it. Gated on the flag alone (no source check) — twin of the Swift caveat.
             caveat = if ((d?.day?.let { hrvOverCountByDay[it] } ?: 0.0) >= 0.5) "unverified · over-reports R-R" else null,
         ),

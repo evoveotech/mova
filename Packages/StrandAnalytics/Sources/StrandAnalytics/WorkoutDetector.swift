@@ -632,7 +632,7 @@ public enum Calories {
     /// validated for genuine EXERCISE HR; applying it to ordinary low-intensity daytime
     /// HR (walking, stairs, standing — typically ~95–110 bpm) across the WHOLE day credits
     /// the full gross-exercise rate to every elevated second and over-counts by ~1000+ kcal
-    /// (community "Calories too high"). The bout path keeps the 0.30 detector fraction —
+    /// (reported "Calories too high"). The bout path keeps the 0.30 detector fraction —
     /// Keytel is appropriate for a real detected/manual workout — but the day path raises
     /// the gate to 50% HRR so the gross rate only applies at genuine exercise-level HR.
     static let dayActiveHRRFraction = 0.50
@@ -752,7 +752,7 @@ public enum Calories {
     /// (`activeHRRFraction`). The Keytel 2005 equation is validated for genuine EXERCISE HR;
     /// at 30% the gate falls to ~94 bpm for a typical user, so ordinary low-intensity daytime
     /// HR (walking, stairs, standing) credited the full gross-exercise rate across the whole
-    /// day and over-counted by ~1000+ kcal (community "Calories too high"). The 50% gate keeps
+    /// day and over-counted by ~1000+ kcal (reported "Calories too high"). The 50% gate keeps
     /// the gross rate for genuine exercise-level HR only; the bout path is UNCHANGED — Keytel
     /// is appropriate there, on a real detected/manual workout.
     ///

@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -34,9 +34,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
 
-// MARK: - NoopMotion — the "Design Reset" motion set (WHOOP design language, 2026-06-22)
+// MARK: - MovaMotion — the "Design Reset" motion set (WHOOP design language, 2026-06-22)
 //
-// Compose port of StrandDesign/NoopMotion.swift. The house motion language for the
+// Compose port of StrandDesign/MovaMotion.swift. The house motion language for the
 // WHOOP-flavoured redesign: smooth, snappy, almost no bounce. Beauty is in the restraint —
 // type, spacing and a single confident settle, NOT effects. NO glow here, nothing that
 // pulses or loops. Three things screens reach for constantly:
@@ -57,7 +57,7 @@ import kotlinx.coroutines.delay
 /**
  * True when the user has disabled system animations (Settings → Accessibility → "Remove
  * animations", or Developer options → Animator duration scale = Off). The closest Android
- * analogue to iOS `accessibilityReduceMotion`: when on, every NOOP motion helper degrades to
+ * analogue to iOS `accessibilityReduceMotion`: when on, every MOVA motion helper degrades to
  * its final frame instantly.
  *
  * Read once per composition from `Settings.Global.ANIMATOR_DURATION_SCALE`; previews
@@ -133,7 +133,7 @@ fun rememberPowerSaveMode(): Boolean {
 }
 
 /**
- * Process-wide live mirror of the in-app "Reduce motion in NOOP" preference. SharedPreferences keeps
+ * Process-wide live mirror of the in-app "Reduce motion in MOVA" preference. SharedPreferences keeps
  * listeners weakly, so this object retains both the preferences and listener for the process lifetime.
  * One observer feeds Compose snapshot state to every looping surface, avoiding a listener per composable.
  */
@@ -145,11 +145,11 @@ private object QuietMotionMonitor {
     /** Idempotent; called on the main thread from composition. */
     fun ensureStarted(context: Context) {
         if (preferences != null) return
-        val prefs = NoopPrefs.of(context.applicationContext)
-        enabled.value = prefs.getBoolean(NoopPrefs.KEY_QUIET_MOTION, false)
+        val prefs = MovaPrefs.of(context.applicationContext)
+        enabled.value = prefs.getBoolean(MovaPrefs.KEY_QUIET_MOTION, false)
         val observer = SharedPreferences.OnSharedPreferenceChangeListener { changed, key ->
-            if (key == NoopPrefs.KEY_QUIET_MOTION) {
-                enabled.value = changed.getBoolean(NoopPrefs.KEY_QUIET_MOTION, false)
+            if (key == MovaPrefs.KEY_QUIET_MOTION) {
+                enabled.value = changed.getBoolean(MovaPrefs.KEY_QUIET_MOTION, false)
             }
         }
         preferences = prefs
@@ -186,9 +186,9 @@ fun rememberQuietMotion(): Boolean {
 fun rememberPoseStill(): Boolean =
     rememberReduceMotion() || rememberPowerSaveMode() || rememberQuietMotion()
 
-// MARK: - NoopMotion springs / tokens
+// MARK: - MovaMotion springs / tokens
 
-object NoopMotion {
+object MovaMotion {
 
     // MARK: Springs — smooth, snappy, minimal bounce.
     // SwiftUI `spring(response:dampingFraction:)` maps to Compose `spring(dampingRatio, stiffness)`
@@ -239,16 +239,16 @@ object NoopMotion {
  * CountUpText(
  *     value = score,
  *     format = { "${it.roundToInt()}" },
- *     style = NoopType.display(72f),
+ *     style = MovaType.display(72f),
  *     color = Palette.textPrimary,
  * )
  * ```
  *
  * @param value the number to display / animate to.
  * @param format maps the (interpolated) number to its display string — round, clamp, add units here.
- * @param style the text style (e.g. `NoopType.display(72f)`).
+ * @param style the text style (e.g. `MovaType.display(72f)`).
  * @param color the text colour (e.g. `Palette.textPrimary`).
- * @param spec the count-up curve. Defaults to `NoopMotion.value()`.
+ * @param spec the count-up curve. Defaults to `MovaMotion.value()`.
  */
 @Composable
 fun CountUpText(
@@ -257,7 +257,7 @@ fun CountUpText(
     style: TextStyle,
     color: Color,
     modifier: Modifier = Modifier,
-    spec: AnimationSpec<Float> = NoopMotion.value(),
+    spec: AnimationSpec<Float> = MovaMotion.value(),
 ) {
     val reduced = rememberReduceMotion()
 
@@ -269,7 +269,7 @@ fun CountUpText(
     val animated by animateFloatAsState(
         targetValue = target,
         animationSpec = if (reduced) tween(durationMillis = 0) else spec,
-        label = uiString(R.string.l10n_noop_motion_countuptext_749c73fb),
+        label = uiString(R.string.l10n_mova_motion_countuptext_749c73fb),
     )
     val shown = if (reduced) value.toFloat() else animated
 
@@ -303,8 +303,8 @@ fun Modifier.staggeredAppear(index: Int, isVisible: Boolean = true): Modifier = 
 
     val progress by animateFloatAsState(
         targetValue = if (!isVisible || hasAppeared || reduced) 1f else 0f,
-        animationSpec = if (reduced) tween(0) else NoopMotion.card(),
-        label = uiString(R.string.l10n_noop_motion_staggeredappear_7e1a3335),
+        animationSpec = if (reduced) tween(0) else MovaMotion.card(),
+        label = uiString(R.string.l10n_mova_motion_staggeredappear_7e1a3335),
     )
 
     LaunchedEffect(isVisible, reduced) {
@@ -312,12 +312,12 @@ fun Modifier.staggeredAppear(index: Int, isVisible: Boolean = true): Modifier = 
         if (reduced) {
             hasAppeared = true
         } else {
-            delay((index.coerceAtLeast(0) * NoopMotion.staggerMs).toLong())
+            delay((index.coerceAtLeast(0) * MovaMotion.staggerMs).toLong())
             hasAppeared = true
         }
     }
 
-    val rise = with(LocalDensity.current) { NoopMotion.riseOffset.toPx() }
+    val rise = with(LocalDensity.current) { MovaMotion.riseOffset.toPx() }
     this
         .alpha(if (!isVisible) 1f else progress)
         .graphicsLayer { translationY = if (!isVisible) 0f else (1f - progress) * rise }

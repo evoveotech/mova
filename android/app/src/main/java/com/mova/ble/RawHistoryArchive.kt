@@ -1,10 +1,10 @@
-package com.noop.ble
+package com.mova.ble
 
 import android.content.Context
-import com.noop.data.WhoopRepository
-import com.noop.protocol.DeviceFamily
-import com.noop.protocol.extractHistoricalStreams
-import com.noop.protocol.toHexLower
+import com.mova.data.WhoopRepository
+import com.mova.protocol.DeviceFamily
+import com.mova.protocol.extractHistoricalStreams
+import com.mova.protocol.toHexLower
 import java.io.File
 import java.io.FileOutputStream
 
@@ -365,7 +365,7 @@ class RawHistoryArchive(
         }
 
         /** Where the once-per-app-version replay marker lives. */
-        const val REPLAY_PREFS = "noop_reject_replay"
+        const val REPLAY_PREFS = "mova_reject_replay"
         const val KEY_REPLAYED_APP_VERSION = "replayed_app_version"
 
         /**

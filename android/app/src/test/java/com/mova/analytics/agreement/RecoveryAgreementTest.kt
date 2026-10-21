@@ -1,6 +1,6 @@
-package com.noop.analytics.agreement
+package com.mova.analytics.agreement
 
-import com.noop.analytics.RecoveryScorer
+import com.mova.analytics.RecoveryScorer
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -12,16 +12,16 @@ import java.io.File
 /**
  * Recovery-formula correctness / regression pin. Feeds diverse driver-input cases through
  * [RecoveryScorer.recovery] and asserts each matches an INDEPENDENT numpy replication of the exact
- * z-score + logistic composite (recovery_cases.json). Recovery is noop-defined (no external gold —
+ * z-score + logistic composite (recovery_cases.json). Recovery is mova-defined (no external gold —
  * WHOOP's model is proprietary), so this validates internal consistency and PINS all 11 constants
  * (driver weights, logistic K/Z0, sleep centre/scale, skin-temp scale, the 1.253 spread factor) against
  * silent regressions, plus the null semantics (cold-start, dropped-term renormalisation).
  *
- * Local fixture generated from the exact formula; test SKIPS when absent (override -Dnoop.hrvGoldFixtures).
+ * Local fixture generated from the exact formula; test SKIPS when absent (override -Dmova.hrvGoldFixtures).
  */
 class RecoveryAgreementTest {
 
-    private val path: String = (System.getProperty("noop.hrvGoldFixtures")
+    private val path: String = (System.getProperty("mova.hrvGoldFixtures")
         ?: "C:/Users/DavidGillot/Projects/whoop/whoop data/datasets/agreement-fixtures") + "/recovery_cases.json"
 
     private fun baseline(o: JSONObject, meanKey: String, spreadKey: String): RecoveryScorer.DriverBaseline? =
@@ -55,7 +55,7 @@ class RecoveryAgreementTest {
                 assertNull("case $i expected null recovery", got)
             } else {
                 val exp = c.getDouble("expectedRecovery")
-                requireNotNull(got) { "case $i: noop returned null, expected $exp" }
+                requireNotNull(got) { "case $i: mova returned null, expected $exp" }
                 assertEquals("case $i recovery", exp, got, 1e-6)
                 maxErr = maxOf(maxErr, kotlin.math.abs(exp - got))
             }

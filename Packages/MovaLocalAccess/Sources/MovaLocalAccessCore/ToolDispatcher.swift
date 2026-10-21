@@ -1,9 +1,9 @@
 import Foundation
 
 /// The single read-only dispatch surface shared by MCP and the direct CLI transport.
-public final class NoopToolDispatcher {
+public final class MovaToolDispatcher {
     private let configuration: LocalAccessConfiguration
-    private var dataAccess: NoopDataAccess?
+    private var dataAccess: MovaDataAccess?
 
     public init(configuration: LocalAccessConfiguration = .environment()) {
         self.configuration = configuration
@@ -46,29 +46,29 @@ public final class NoopToolDispatcher {
 
     public func resourcePayload(uri: String) throws -> JSONValue {
         switch uri {
-        case "noop://health/snapshot":
+        case "mova://health/snapshot":
             return try dispatch(name: "health_snapshot", arguments: ["days": .int(14)])
-        case "noop://data/freshness":
+        case "mova://data/freshness":
             return try dispatch(name: "data_freshness")
-        case "noop://metrics/catalog":
-            return NoopDataAccess.metricCatalog()
-        case "noop://sources":
-            return NoopDataAccess.sources()
+        case "mova://metrics/catalog":
+            return MovaDataAccess.metricCatalog()
+        case "mova://sources":
+            return MovaDataAccess.sources()
         default:
             throw LocalAccessError.resourceNotFound(uri)
         }
     }
 
-    private func data() throws -> NoopDataAccess {
+    private func data() throws -> MovaDataAccess {
         if let dataAccess { return dataAccess }
         do {
-            let access = try NoopDataAccess.open(configuration: configuration)
+            let access = try MovaDataAccess.open(configuration: configuration)
             dataAccess = access
             return access
         } catch let error as LocalAccessError {
             throw error
         } catch {
-            throw LocalAccessError.databaseUnavailable("NOOP database is not available: \(error)")
+            throw LocalAccessError.databaseUnavailable("MOVA database is not available: \(error)")
         }
     }
 }

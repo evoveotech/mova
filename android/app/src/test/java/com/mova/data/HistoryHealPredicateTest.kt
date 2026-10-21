@@ -1,7 +1,7 @@
-package com.noop.data
+package com.mova.data
 
-import com.noop.protocol.FUTURE_MARGIN
-import com.noop.protocol.MIN_PLAUSIBLE_UNIX
+import com.mova.protocol.FUTURE_MARGIN
+import com.mova.protocol.MIN_PLAUSIBLE_UNIX
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

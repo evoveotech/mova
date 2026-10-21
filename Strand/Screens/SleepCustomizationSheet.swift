@@ -71,8 +71,8 @@ struct SleepCustomizationSheet: View {
         .tint(StrandPalette.accent)
         #if os(macOS)
         .frame(
-            minWidth: NoopMetrics.editorSheetMinWidth,
-            minHeight: NoopMetrics.editorSheetMinHeight
+            minWidth: MovaMetrics.editorSheetMinWidth,
+            minHeight: MovaMetrics.editorSheetMinHeight
         )
         #endif
     }

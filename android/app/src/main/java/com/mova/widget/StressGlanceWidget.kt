@@ -1,4 +1,4 @@
-package com.noop.widget
+package com.mova.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -37,10 +37,10 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import com.noop.R
-import com.noop.analytics.DaytimeStress
-import com.noop.ui.MainActivity
-import com.noop.ui.uiString
+import com.mova.R
+import com.mova.analytics.DaytimeStress
+import com.mova.ui.MainActivity
+import com.mova.ui.uiString
 import java.text.DateFormat
 import java.util.Date
 
@@ -75,7 +75,7 @@ class StressGlanceWidget : GlanceAppWidget() {
         throwable: Throwable,
     ) {
         runCatching {
-            val rv = android.widget.RemoteViews(context.packageName, R.layout.noop_widget_error)
+            val rv = android.widget.RemoteViews(context.packageName, R.layout.mova_widget_error)
             android.appwidget.AppWidgetManager.getInstance(context).updateAppWidget(appWidgetId, rv)
         }
     }

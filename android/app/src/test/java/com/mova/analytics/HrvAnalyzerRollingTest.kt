@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.RrInterval
+import com.mova.data.RrInterval
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -40,7 +40,7 @@ class HrvAnalyzerRollingTest {
     @Test fun timestampsAreThePerSampleWindowEnd() {
         val series = (0 until 10).map { rr(100L + it, 800) }
         val out = HrvAnalyzer.rollingRmssd(series, windowSec = 300)
-        // #1035 (ryanbr): one point per sample once its trailing window holds >= minBeatsPerWindow (8)
+        // #1035 (legacy): one point per sample once its trailing window holds >= minBeatsPerWindow (8)
         // clean beats, so the curve starts at the 8th sample's ts (107) — a 2-beat window was a noisy
         // spike, not HRV.
         assertEquals(107L, out.first().first)
@@ -48,7 +48,7 @@ class HrvAnalyzerRollingTest {
     }
 
     @Test fun stepSecThinsEmission() {
-        // #1036 (ryanbr) parity with Swift testRollingRmssdStepThinsEmission: the same 60-beat 1 Hz stream
+        // #1036 (legacy) parity with Swift testRollingRmssdStepThinsEmission: the same 60-beat 1 Hz stream
         // with a 10 s stride emits far fewer than one-per-beat, and adjacent emitted points are >= stepSec
         // apart, while the value stays the steady ~10 ms alternation. This is the flood guard the day-scale
         // chart needs (the HRV branch skips downsampleTimeline, so without a stride it plots every beat).

@@ -1,4 +1,4 @@
-package com.noop.oura
+package com.mova.oura
 
 /**
  * Derive `hrSample`-shaped HR from the ring's BANKED IBI ([OuraIBI]). The Oura ring banks overnight IBI

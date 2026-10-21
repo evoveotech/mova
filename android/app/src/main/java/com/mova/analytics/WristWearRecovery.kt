@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.HrSample
+import com.mova.data.HrSample
 
 /**
  * Reconcile a missing WRIST_ON event using five minutes of valid HR with no gap over five seconds.

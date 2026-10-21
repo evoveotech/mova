@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -50,7 +50,7 @@ class SyncNowGateTest {
  * #ABORT: the mirror of [WhoopBleClient.canRequestSync]. A sync may only be STOPPED while one is
  * actually running, and — unlike starting one — stopping deliberately does not require a live link:
  * the local teardown is the point, and a strap that never hears the opcode simply keeps streaming
- * into a session NOOP no longer treats as active.
+ * into a session MOVA no longer treats as active.
  */
 class AbortSyncGateTest {
 

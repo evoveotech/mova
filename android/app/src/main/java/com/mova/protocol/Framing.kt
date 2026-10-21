@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 /*
  * Frame envelope handling: reassembly of BLE fragments, validation, decode, and command building.
@@ -407,7 +407,7 @@ object Framing {
      * pieces and lines split mid-sentence, so reassembly retains ARRIVAL order within one capture,
      * link, characteristic and channel, checks continuity modulo 256, and never joins across an
      * unexplained gap: a wrapping sequence cannot be a sort key, and captured EVENT records can sit
-     * between console fragments so a gap does not imply a dropped chunk. Reported by @Trillient
+     * between console fragments so a gap does not imply a dropped chunk. Reported by 
      * (#2192); the name `console_sequence` also keeps this clear of the unrelated `record_index`
      * that `histU32(11)` decodes on v18 historical frames.
      *

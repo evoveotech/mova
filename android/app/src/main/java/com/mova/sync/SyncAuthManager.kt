@@ -1,4 +1,4 @@
-package com.noop.sync
+package com.mova.sync
 
 import android.content.Context
 import androidx.security.crypto.EncryptedSharedPreferences
@@ -16,7 +16,7 @@ class SyncAuthManager(context: Context) {
 
     private val prefs = EncryptedSharedPreferences.create(
         context,
-        "noop_sync_auth",
+        "mova_sync_auth",
         MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
         EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
         EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,

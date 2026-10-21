@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
     <!-- Default: human-readable console logging -->
-    <!-- For JSON logging in production, set noop.logging.json-enabled=true and
+    <!-- For JSON logging in production, set mova.logging.json-enabled=true and
          add janino dependency for <if> conditional support, or use logback-prod.xml -->
 
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
@@ -16,7 +16,7 @@
             <encoder class="net.logstash.logback.encoder.LogstashEncoder">
                 <includeContext>false</includeContext>
                 <includeMdc>true</includeMdc>
-                <customFields>{"app":"noop-server"}</customFields>
+                <customFields>{"app":"mova-server"}</customFields>
                 <fieldNames>
                     <timestamp>@timestamp</timestamp>
                     <levelValue>[ignore]</levelValue>

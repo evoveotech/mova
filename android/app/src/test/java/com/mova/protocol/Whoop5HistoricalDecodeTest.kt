@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -205,7 +205,7 @@ class Whoop5HistoricalDecodeTest {
     fun sleepStateReachesStreamOnRealFixture() {
         val st = extractHistoricalStreams(listOf(bytes(wornV18)), 1780916150, 1780916150, DeviceFamily.WHOOP5)
         // The whole @81 byte now rides alongside `state`; on this fixture the byte is 0, so both read 0.
-        assertEquals(listOf(com.noop.data.SleepStateRow(1780916150L, 0, rawByte = 0)), st.sleepState)
+        assertEquals(listOf(com.mova.data.SleepStateRow(1780916150L, 0, rawByte = 0)), st.sleepState)
     }
 
     // The non-zero codes come only from an in-memory byte override (we hold NO real sleeping-night capture),
@@ -217,7 +217,7 @@ class Whoop5HistoricalDecodeTest {
             val frame = mutateAndReCrc(81, raw)
             val st = extractHistoricalStreams(listOf(frame), 1780916150, 1780916150, DeviceFamily.WHOOP5)
             // `state` must still be exactly the high nibble of the carried raw byte.
-            assertEquals(listOf(com.noop.data.SleepStateRow(1780916150L, expected, rawByte = raw)), st.sleepState)
+            assertEquals(listOf(com.mova.data.SleepStateRow(1780916150L, expected, rawByte = raw)), st.sleepState)
         }
     }
 

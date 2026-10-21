@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import android.content.Context
 import androidx.compose.foundation.Canvas
@@ -47,10 +47,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
-import com.noop.analytics.RhythmConfidence
-import com.noop.analytics.RhythmEmptyState
-import com.noop.analytics.RhythmRegularity
-import com.noop.analytics.RhythmScreener
+import com.mova.analytics.RhythmConfidence
+import com.mova.analytics.RhythmEmptyState
+import com.mova.analytics.RhythmRegularity
+import com.mova.analytics.RhythmScreener
 import kotlin.math.min
 
 /*
@@ -87,16 +87,16 @@ object RhythmConsent {
     const val CURRENT_VERSION = "1.0"
 
     /** SharedPreferences key holding the accepted consent version ("" = never accepted). */
-    const val KEY_ACCEPTED_VERSION = "noop.rhythmConsentVersion"
+    const val KEY_ACCEPTED_VERSION = "mova.rhythmConsentVersion"
 
     /** SharedPreferences key for the feature on/off flag (default OFF). */
-    const val KEY_ENABLED = "noop.rhythmScreening"
+    const val KEY_ENABLED = "mova.rhythmScreening"
 
     fun acceptedVersion(context: Context): String =
-        NoopPrefs.of(context).getString(KEY_ACCEPTED_VERSION, "") ?: ""
+        MovaPrefs.of(context).getString(KEY_ACCEPTED_VERSION, "") ?: ""
 
     fun isEnabled(context: Context): Boolean =
-        NoopPrefs.of(context).getBoolean(KEY_ENABLED, false)
+        MovaPrefs.of(context).getBoolean(KEY_ENABLED, false)
 
     /** True when consent is recorded for the current version AND the feature is on. */
     fun consentGiven(context: Context): Boolean =
@@ -104,7 +104,7 @@ object RhythmConsent {
 
     /** Record acceptance + turn the feature on, atomically. */
     fun accept(context: Context) {
-        NoopPrefs.of(context).edit()
+        MovaPrefs.of(context).edit()
             .putString(KEY_ACCEPTED_VERSION, CURRENT_VERSION)
             .putBoolean(KEY_ENABLED, true)
             .apply()
@@ -120,7 +120,7 @@ object RhythmConsent {
         "Variation is normal and often benign" to
             "Beat-to-beat timing varies for many ordinary reasons: breathing, movement, an imperfect optical reading, or the occasional extra or skipped beat that most healthy people have.",
         "It is not a substitute for a professional" to
-            "If you feel unwell or are worried about your heart, contact a qualified professional; in an emergency, your local emergency service. Do not rely on NOOP.",
+            "If you feel unwell or are worried about your heart, contact a qualified professional; in an emergency, your local emergency service. Do not rely on MOVA.",
         "Everything stays on your device" to
             "All of this is computed on your own device from data you already have. No heartbeat data leaves it.",
     )
@@ -143,11 +143,11 @@ fun RhythmConsentGate(
     Surface(modifier = Modifier.fillMaxSize(), color = Palette.surfaceBase) {
         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
             Spacer(Modifier.height(40.dp))
-            Text(uiString(R.string.l10n_rhythm_screen_before_you_turn_on_rhythm_e85a832c), style = NoopType.title1, color = Palette.textPrimary)
+            Text(uiString(R.string.l10n_rhythm_screen_before_you_turn_on_rhythm_e85a832c), style = MovaType.title1, color = Palette.textPrimary)
             Spacer(Modifier.height(4.dp))
             Text(
                 uiString(R.string.l10n_rhythm_screen_an_experimental_picture_of_your_beat_966289c6),
-                style = NoopType.subhead, color = Palette.textSecondary,
+                style = MovaType.subhead, color = Palette.textSecondary,
             )
             Spacer(Modifier.height(20.dp))
 
@@ -157,13 +157,13 @@ fun RhythmConsentGate(
             ) {
                 RhythmConsent.points.forEach { (head, body) ->
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(head, style = NoopType.headline, color = Palette.textPrimary)
-                        Text(body, style = NoopType.footnote, color = Palette.textSecondary)
+                        Text(head, style = MovaType.headline, color = Palette.textPrimary)
+                        Text(body, style = MovaType.footnote, color = Palette.textSecondary)
                     }
                 }
                 Text(
                     uiString(R.string.l10n_rhythm_screen_this_is_a_wellness_visualization_not_3409b935),
-                    style = NoopType.footnote, color = Palette.textTertiary,
+                    style = MovaType.footnote, color = Palette.textTertiary,
                 )
             }
 
@@ -177,7 +177,7 @@ fun RhythmConsentGate(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     uiString(R.string.l10n_rhythm_screen_i_understand_this_is_an_experimental_3dab06e6),
-                    style = NoopType.footnote, color = Palette.textPrimary,
+                    style = MovaType.footnote, color = Palette.textPrimary,
                     modifier = Modifier.padding(top = 14.dp),
                 )
             }
@@ -191,11 +191,11 @@ fun RhythmConsentGate(
                     contentColor = Palette.goldDeepText,
                 ),
             ) {
-                Text(uiString(R.string.l10n_rhythm_screen_turn_on_rhythm_2275168c), style = NoopType.body)
+                Text(uiString(R.string.l10n_rhythm_screen_turn_on_rhythm_2275168c), style = MovaType.body)
             }
             if (onCancel != null) {
                 TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
-                    Text(uiString(R.string.l10n_rhythm_screen_not_now_e4571490), style = NoopType.body, color = Palette.gold)
+                    Text(uiString(R.string.l10n_rhythm_screen_not_now_e4571490), style = MovaType.body, color = Palette.gold)
                 }
             }
             Spacer(Modifier.height(24.dp))
@@ -320,14 +320,14 @@ private fun SummaryCard(
     headline: RhythmScreener.WindowResult?,
 ) {
     val label = night?.overall ?: headline?.label ?: RhythmRegularity.UNREADABLE
-    NoopCard(padding = 18.dp, tint = Palette.restColor) {
+    MovaCard(padding = 18.dp, tint = Palette.restColor) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Overline("Last night", modifier = Modifier.weight(1f))
                 ConfidencePill(headline = headline, readable = night?.readableWindows)
             }
             StatusChip(label)
-            Text(headlineDetail(label), style = NoopType.subhead, color = Palette.textSecondary)
+            Text(headlineDetail(label), style = MovaType.subhead, color = Palette.textSecondary)
         }
     }
 }
@@ -335,7 +335,7 @@ private fun SummaryCard(
 /**
  * OpenStrap-style status chip: a compact pill with an icon + the neutral regularity label. Modelled on
  * [SourceBadge], but in the calm Rest-blue palette — NEVER a warn/alarm colour (§11 forbids alarm styling;
- * OpenStrap tints its chip amber, NOOP does not). States differ by icon + wording only; the label reuses
+ * OpenStrap tints its chip amber, MOVA does not). States differ by icon + wording only; the label reuses
  * the short [chipLabel]; the sentence [headlineDetail] reads below. Non-diagnostic. Twin of Swift `statusChip`.
  */
 @Composable
@@ -358,7 +358,7 @@ private fun StatusChip(label: RhythmRegularity) {
             .padding(horizontal = Metrics.space12, vertical = 7.dp),
     ) {
         Icon(icon, contentDescription = null, tint = Palette.restBright, modifier = Modifier.size(16.dp))
-        Text(chipLabel(label), style = NoopType.subhead, color = Palette.restBright)
+        Text(chipLabel(label), style = MovaType.subhead, color = Palette.restBright)
     }
 }
 
@@ -385,7 +385,7 @@ private fun ConfidencePill(headline: RhythmScreener.WindowResult?, readable: Int
 
 @Composable
 private fun PlotCard(points: List<RhythmScreener.PoincarePoint>) {
-    NoopCard(padding = 18.dp, tint = Palette.restColor) {
+    MovaCard(padding = 18.dp, tint = Palette.restColor) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Overline("Beat-to-beat scatter")
             Box(
@@ -406,7 +406,7 @@ private fun PlotCard(points: List<RhythmScreener.PoincarePoint>) {
             }
             Text(
                 uiString(R.string.l10n_rhythm_screen_each_dot_pairs_one_heartbeat_interval_07a1502c),
-                style = NoopType.footnote, color = Palette.textTertiary,
+                style = MovaType.footnote, color = Palette.textTertiary,
             )
         }
     }
@@ -516,12 +516,12 @@ private fun StatsCard(headline: RhythmScreener.WindowResult?) {
 
 @Composable
 private fun MethodologyCard() {
-    NoopCard {
+    MovaCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Overline("How this is measured")
             Text(
-                uiString(R.string.l10n_rhythm_screen_during_quiet_still_resting_windows_noop_45488969),
-                style = NoopType.footnote, color = Palette.textTertiary,
+                uiString(R.string.l10n_rhythm_screen_during_quiet_still_resting_windows_mova_45488969),
+                style = MovaType.footnote, color = Palette.textTertiary,
             )
         }
     }
@@ -533,7 +533,7 @@ private fun MethodologyCard() {
  */
 @Composable
 private fun RhythmDisclaimerNote() {
-    NoopCard(padding = 16.dp) {
+    MovaCard(padding = 16.dp) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top,
@@ -546,7 +546,7 @@ private fun RhythmDisclaimerNote() {
             )
             Text(
                 uiString(R.string.l10n_rhythm_screen_experimental_wellness_visualization_not_a_diagnosis_0745e8b7),
-                style = NoopType.footnote, color = Palette.textTertiary,
+                style = MovaType.footnote, color = Palette.textTertiary,
             )
         }
     }

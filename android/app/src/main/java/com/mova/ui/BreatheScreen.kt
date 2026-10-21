@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -76,16 +76,16 @@ import android.media.AudioTrack
 import kotlin.math.PI
 import kotlin.math.sin
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.analytics.BreathPacer
-import com.noop.analytics.BreathPhase
-import com.noop.analytics.BreathProtocol
-import com.noop.analytics.BreathProtocolCatalog
-import com.noop.analytics.BreathProtocolCategory
-import com.noop.analytics.BreathProtocolMode
-import com.noop.analytics.BreathProtocolPlayer
-import com.noop.analytics.BreathStage
-import com.noop.analytics.Hrv
-import com.noop.analytics.ResonanceEngine
+import com.mova.analytics.BreathPacer
+import com.mova.analytics.BreathPhase
+import com.mova.analytics.BreathProtocol
+import com.mova.analytics.BreathProtocolCatalog
+import com.mova.analytics.BreathProtocolCategory
+import com.mova.analytics.BreathProtocolMode
+import com.mova.analytics.BreathProtocolPlayer
+import com.mova.analytics.BreathStage
+import com.mova.analytics.Hrv
+import com.mova.analytics.ResonanceEngine
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -237,7 +237,7 @@ fun BreatheScreen(viewModel: AppViewModel) {
     // silent/vibrate stays quiet — the Android twin of the iOS ambient session that obeys the silent
     // switch. SharedPreferences isn't reactive: read once, mirror writes into this state.
     var audioCues by remember {
-        mutableStateOf(NoopPrefs.of(context).getBoolean(KEY_BREATHE_AUDIO_CUES, false))
+        mutableStateOf(MovaPrefs.of(context).getBoolean(KEY_BREATHE_AUDIO_CUES, false))
     }
     val tonePlayer = remember { BreathTonePlayer(context) }
     DisposableEffect(Unit) { onDispose { tonePlayer.release() } }
@@ -265,7 +265,7 @@ fun BreatheScreen(viewModel: AppViewModel) {
 
     // Pre/post outcome capture: the baseline locks at start (or to the first rolling
     // value inside the session's first ~60s); mean/peak stream while running. The last
-    // completed outcome persists via NoopPrefs (display-only — no Room table).
+    // completed outcome persists via MovaPrefs (display-only — no Room table).
     var baselineRmssd by remember { mutableStateOf<Double?>(null) }
     var sessionRmssdSum by remember { mutableDoubleStateOf(0.0) }
     var sessionRmssdCount by remember { mutableIntStateOf(0) }
@@ -273,7 +273,7 @@ fun BreatheScreen(viewModel: AppViewModel) {
     var endedOutcome by remember { mutableStateOf<String?>(null) }
     // SharedPreferences isn't reactive: read once, mirror writes into this state.
     var lastStoredOutcome by remember {
-        mutableStateOf(NoopPrefs.of(context).getString(KEY_BREATHE_LAST_OUTCOME, "").orEmpty())
+        mutableStateOf(MovaPrefs.of(context).getString(KEY_BREATHE_LAST_OUTCOME, "").orEmpty())
     }
 
     val proto = selectedProtocol(pace)
@@ -293,7 +293,7 @@ fun BreatheScreen(viewModel: AppViewModel) {
         endedOutcome = core
         if (core != null && core != "—") {
             lastStoredOutcome = core
-            NoopPrefs.of(context).edit().putString(KEY_BREATHE_LAST_OUTCOME, core).apply()
+            MovaPrefs.of(context).edit().putString(KEY_BREATHE_LAST_OUTCOME, core).apply()
         }
     }
 
@@ -462,8 +462,8 @@ fun BreatheScreen(viewModel: AppViewModel) {
     // (This screen previously drew the sky unconditionally - it now matches Today/Trends/Sleep,
     // including turning OFF with the day-cycle setting.) Read once; SharedPreferences isn't reactive.
     val skyCtx = androidx.compose.ui.platform.LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(skyCtx) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(skyCtx) }
+    val showDayCycleBackground = remember { MovaPrefs.showDayCycleBackground(skyCtx) }
+    val skyBehindCards = remember { MovaPrefs.skyBehindCards(skyCtx) }
     ScreenScaffold(
         title = uiString(R.string.l10n_breathe_screen_breathe_282be568),
         subtitle = "Haptic-paced breathing · find your pace · calm down",
@@ -537,11 +537,11 @@ fun BreatheScreen(viewModel: AppViewModel) {
                 } else {
                     timeString(sessionSeconds)
                 },
-                style = NoopType.number(15f),
+                style = MovaType.number(15f),
                 color = Palette.textPrimary,
             )
             Spacer(Modifier.width(6.dp))
-            Text(uiString(R.string.l10n_breathe_screen_breathcount_breaths_ce036831, breathCount), style = NoopType.captionNumber, color = Palette.textSecondary)
+            Text(uiString(R.string.l10n_breathe_screen_breathcount_breaths_ce036831, breathCount), style = MovaType.captionNumber, color = Palette.textSecondary)
         }
 
         // The liquid hero CARD: a translucent near-black frosted panel (mock rgba(13,14,20,.80), radius 26,
@@ -576,11 +576,11 @@ fun BreatheScreen(viewModel: AppViewModel) {
                     when {
                         bpmSelected > 0 -> Text(
                             String.format(Locale.US, "%.1f br/min", bpmSelected),
-                            style = NoopType.captionNumber, color = Palette.textSecondary,
+                            style = MovaType.captionNumber, color = Palette.textSecondary,
                         )
                         guided -> Text(
                             uiString(R.string.l10n_breathe_screen_guided_k9l0m1n2),
-                            style = NoopType.captionNumber, color = Palette.textSecondary,
+                            style = MovaType.captionNumber, color = Palette.textSecondary,
                         )
                     }
                 }
@@ -609,17 +609,17 @@ fun BreatheScreen(viewModel: AppViewModel) {
                     ) {
                         Text(
                             bpm?.toString() ?: "—",
-                            style = NoopType.number(40f, weight = FontWeight.Bold)
+                            style = MovaType.number(40f, weight = FontWeight.Bold)
                                 .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
                             color = Color.White,
                         )
-                        Text("BPM", style = NoopType.footnote.copy(letterSpacing = 0.8.sp), color = Palette.textTertiary)
+                        Text("BPM", style = MovaType.footnote.copy(letterSpacing = 0.8.sp), color = Palette.textTertiary)
                     }
                 }
 
                 Text(
                     text = if (running) phaseWord(phase, phaseLabel) else selectedTagline(pace, lockedBpm),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = if (running) Palette.restBright else Palette.textSecondary,
                     textAlign = TextAlign.Center,
                 )
@@ -647,7 +647,7 @@ fun BreatheScreen(viewModel: AppViewModel) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         uiString(R.string.l10n_breathe_screen_session_length_a1b2c3d4),
-                        style = NoopType.caption,
+                        style = MovaType.caption,
                         color = Palette.textTertiary,
                     )
                     SegmentedPillControl(
@@ -664,7 +664,7 @@ fun BreatheScreen(viewModel: AppViewModel) {
                     checked = audioCues,
                     onChange = {
                         audioCues = it
-                        NoopPrefs.of(context).edit().putBoolean(KEY_BREATHE_AUDIO_CUES, it).apply()
+                        MovaPrefs.of(context).edit().putBoolean(KEY_BREATHE_AUDIO_CUES, it).apply()
                     },
                 )
             }
@@ -685,7 +685,7 @@ fun BreatheScreen(viewModel: AppViewModel) {
                     contentDescription = null,
                     modifier = Modifier.padding(end = 6.dp),
                 )
-                Text(if (running) "Stop session" else "Start session", style = NoopType.headline)
+                Text(if (running) "Stop session" else "Start session", style = MovaType.headline)
             }
 
             OutlinedButton(
@@ -694,7 +694,7 @@ fun BreatheScreen(viewModel: AppViewModel) {
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.accent),
             ) {
                 Icon(Icons.Filled.GraphicEq, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                Text(uiString(R.string.l10n_breathe_screen_test_buzz_deeab5ae), style = NoopType.body)
+                Text(uiString(R.string.l10n_breathe_screen_test_buzz_deeab5ae), style = MovaType.body)
             }
         }
 
@@ -712,7 +712,7 @@ fun BreatheScreen(viewModel: AppViewModel) {
             // vs-start RMSSD change. Presentation-only — the same outcome String + chip source.
             val chipSource = endedOutcome ?: lastStoredOutcome.takeIf { it.isNotEmpty() }
             val trend = chipSource?.takeIf { it != "—" }?.let { leadingSignedPercent(it) }
-            NoopCard(padding = 14.dp, tint = Palette.restColor) {
+            MovaCard(padding = 14.dp, tint = Palette.restColor) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         Icons.Filled.Air,
@@ -722,7 +722,7 @@ fun BreatheScreen(viewModel: AppViewModel) {
                     )
                     Text(
                         outcomeLine,
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textSecondary,
                         modifier = Modifier.weight(1f),
                     )
@@ -792,10 +792,10 @@ private fun AudioCueToggle(checked: Boolean, onChange: (Boolean) -> Unit) {
             modifier = Modifier.size(16.dp).padding(end = 10.dp),
         )
         Column(modifier = Modifier.weight(1f)) {
-            Text(uiString(R.string.l10n_breathe_screen_audio_cues_74430aec), style = NoopType.footnote, color = Palette.textSecondary)
+            Text(uiString(R.string.l10n_breathe_screen_audio_cues_74430aec), style = MovaType.footnote, color = Palette.textSecondary)
             Text(
                 uiString(R.string.l10n_breathe_screen_soft_tone_on_each_phase_honours_2a02c284),
-                style = NoopType.caption, color = Palette.textTertiary, maxLines = 1,
+                style = MovaType.caption, color = Palette.textTertiary, maxLines = 1,
             )
         }
         Switch(
@@ -824,17 +824,17 @@ private fun ReadoutTile(
     caption: String,
     modifier: Modifier = Modifier,
 ) {
-    NoopCard(modifier = modifier.height(Metrics.tileHeight), padding = 14.dp) {
+    MovaCard(modifier = modifier.height(Metrics.tileHeight), padding = 14.dp) {
         Column {
             Overline(label)
             Spacer(Modifier.weight(1f))
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(value, style = NoopType.number(26f), color = accent, maxLines = 1)
+                Text(value, style = MovaType.number(26f), color = accent, maxLines = 1)
                 Spacer(Modifier.width(4.dp))
-                Text(unit, style = NoopType.caption, color = Palette.textTertiary)
+                Text(unit, style = MovaType.caption, color = Palette.textTertiary)
             }
             Text(
-                caption, style = NoopType.footnote, color = Palette.textTertiary,
+                caption, style = MovaType.footnote, color = Palette.textTertiary,
                 maxLines = 1, modifier = Modifier.padding(top = 4.dp),
             )
         }
@@ -847,7 +847,7 @@ private fun ReadoutTile(
 private fun CoherenceCard(rmssd: Double?) {
     val frac = (rmssd?.let { (it / 120.0).coerceIn(0.0, 1.0) } ?: 0.0).toFloat()
     val (label, tone) = coherenceState(rmssd)
-    NoopCard {
+    MovaCard {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Overline("Coherence estimate")
@@ -865,7 +865,7 @@ private fun CoherenceCard(rmssd: Double?) {
             )
             Text(
                 uiString(R.string.l10n_breathe_screen_estimate_only_a_higher_rmssd_while_bfd71bb8),
-                style = NoopType.footnote, color = Palette.textTertiary,
+                style = MovaType.footnote, color = Palette.textTertiary,
             )
         }
     }
@@ -881,7 +881,7 @@ private fun coherenceState(rmssd: Double?): Pair<String, StrandTone> = when {
 
 // MARK: - Session outcome
 
-/** NoopPrefs key for the last completed session's outcome core (mirrors macOS
+/** MovaPrefs key for the last completed session's outcome core (mirrors macOS
  *  `@AppStorage("breathe.lastOutcome")`). Display-only persistence — no Room table. */
 private const val KEY_BREATHE_LAST_OUTCOME = "breathe.lastOutcome"
 
@@ -933,7 +933,7 @@ private fun HapticHint() {
         Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = Palette.statusWarning)
         Text(
             uiString(R.string.l10n_breathe_screen_connect_your_strap_for_haptic_guidance_65660684),
-            style = NoopType.footnote, color = Palette.textSecondary,
+            style = MovaType.footnote, color = Palette.textSecondary,
         )
     }
 }
@@ -958,35 +958,35 @@ private fun ProtocolEduDialog(
     val copy = proto?.let { breathProtocolCopyIds(it.id) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(uiString(R.string.l10n_breathe_screen_about_pace_o3p4q5r6), style = NoopType.headline) },
+        title = { Text(uiString(R.string.l10n_breathe_screen_about_pace_o3p4q5r6), style = MovaType.headline) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (proto != null && copy != null) {
-                    Text(uiString(copy.title), style = NoopType.title2, color = Palette.textPrimary)
-                    Text(uiString(copy.subtitle), style = NoopType.subhead, color = Palette.textSecondary)
+                    Text(uiString(copy.title), style = MovaType.title2, color = Palette.textPrimary)
+                    Text(uiString(copy.subtitle), style = MovaType.subhead, color = Palette.textSecondary)
                     if (proto.category == BreathProtocolCategory.PRESENCE) {
-                        Text(uiString(breathPresenceIntroTitleRes()), style = NoopType.headline, color = Palette.textPrimary)
-                        Text(uiString(breathPresenceIntroBodyRes()), style = NoopType.body, color = Palette.textSecondary)
+                        Text(uiString(breathPresenceIntroTitleRes()), style = MovaType.headline, color = Palette.textPrimary)
+                        Text(uiString(breathPresenceIntroBodyRes()), style = MovaType.body, color = Palette.textSecondary)
                     }
-                    Text(uiString(copy.edu), style = NoopType.body, color = Palette.textPrimary)
+                    Text(uiString(copy.edu), style = MovaType.body, color = Palette.textPrimary)
                     copy.sessionHint?.let {
-                        Text(uiString(it), style = NoopType.footnote, color = Palette.textSecondary)
+                        Text(uiString(it), style = MovaType.footnote, color = Palette.textSecondary)
                     }
                     copy.caution?.let {
-                        Text(uiString(it), style = NoopType.footnote, color = Palette.statusWarning)
+                        Text(uiString(it), style = MovaType.footnote, color = Palette.statusWarning)
                     }
                     Text(
                         uiString(R.string.l10n_breathe_screen_disclaimer_w1x2y3z4),
-                        style = NoopType.caption,
+                        style = MovaType.caption,
                         color = Palette.textTertiary,
                     )
                 } else {
                     Text(
                         uiString(R.string.l10n_breathe_screen_resonance_edu_s9t0u1v2),
-                        style = NoopType.body,
+                        style = MovaType.body,
                         color = Palette.textSecondary,
                     )
                 }
@@ -1009,7 +1009,7 @@ private fun timeString(total: Int): String =
 
 /**
  * The L3 closed-loop JITAI surface — Kotlin twin of StressCheckInCard.swift. Observes
- * [StressNudgeCenter.pending]; when the shipped [com.noop.analytics.StressOnsetDetector] fires (a fresh,
+ * [StressNudgeCenter.pending]; when the shipped [com.mova.analytics.StressOnsetDetector] fires (a fresh,
  * non-metabolic HRV dip while still), the central hook (Wave 3) calls [StressNudgeCenter.present] and this
  * dismissible card appears. NEVER an alarm, NEVER a push, NEVER a diagnosis — "HRV dipped while you were
  * still", with Breathe now / Not now / Turn off.
@@ -1020,7 +1020,7 @@ private fun StressCheckInCard(onBreatheNow: () -> Unit) {
     val nudge by StressNudgeCenter.pending.collectAsStateWithLifecycle()
     val n = nudge ?: return
 
-    NoopCard(tint = Palette.restColor) {
+    MovaCard(tint = Palette.restColor) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Air, contentDescription = null, tint = Palette.restBright,
@@ -1031,10 +1031,10 @@ private fun StressCheckInCard(onBreatheNow: () -> Unit) {
             }
             Text(
                 uiString(R.string.l10n_breathe_screen_your_hrv_dipped_while_you_were_231d3c7a),
-                style = NoopType.subhead, color = Palette.textPrimary,
+                style = MovaType.subhead, color = Palette.textPrimary,
             )
             honestNudgeLine(n)?.let {
-                Text(it, style = NoopType.footnote, color = Palette.textTertiary)
+                Text(it, style = MovaType.footnote, color = Palette.textTertiary)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 Button(
@@ -1042,19 +1042,19 @@ private fun StressCheckInCard(onBreatheNow: () -> Unit) {
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Palette.accent, contentColor = Palette.surfaceBase),
                     modifier = Modifier.weight(1f),
-                ) { Text(uiString(R.string.l10n_breathe_screen_breathe_now_98d6c341), style = NoopType.headline) }
+                ) { Text(uiString(R.string.l10n_breathe_screen_breathe_now_98d6c341), style = MovaType.headline) }
                 OutlinedButton(
                     onClick = { StressNudgeCenter.dismiss() },
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.textSecondary),
-                ) { Text(uiString(R.string.l10n_breathe_screen_not_now_e4571490), style = NoopType.body) }
+                ) { Text(uiString(R.string.l10n_breathe_screen_not_now_e4571490), style = MovaType.body) }
                 TextButton(onClick = {
                     BiofeedbackPrefs.setCheckInEnabled(context, false)
                     StressNudgeCenter.dismiss()
-                }) { Text(uiString(R.string.l10n_breathe_screen_turn_off_8807c2b3), style = NoopType.body, color = Palette.textSecondary) }
+                }) { Text(uiString(R.string.l10n_breathe_screen_turn_off_8807c2b3), style = MovaType.body, color = Palette.textSecondary) }
             }
             Text(
                 uiString(R.string.l10n_breathe_screen_relaxation_guidance_from_your_own_numbers_16ee0ba1),
-                style = NoopType.footnote, color = Palette.textTertiary,
+                style = MovaType.footnote, color = Palette.textTertiary,
             )
         }
     }
@@ -1082,7 +1082,7 @@ private fun honestNudgeLine(n: StressNudgeCenter.Nudge): String? {
 @Composable
 private fun ResonanceMode(
     viewModel: AppViewModel,
-    live: com.noop.ble.LiveState,
+    live: com.mova.ble.LiveState,
     lockedBpm: Double?,
     onLocked: () -> Unit,
 ) {
@@ -1135,7 +1135,7 @@ private fun ResonanceMode(
 
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         // Explainer.
-        NoopCard(tint = Palette.restColor) {
+        MovaCard(tint = Palette.restColor) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Overline("Find your resonance pace")
@@ -1145,21 +1145,21 @@ private fun ResonanceMode(
                 }
                 Text(
                     uiString(R.string.l10n_breathe_screen_everyone_has_a_breathing_pace_usually_ad6ea0b4),
-                    style = NoopType.subhead, color = Palette.textSecondary,
+                    style = MovaType.subhead, color = Palette.textSecondary,
                 )
                 Text(
                     uiString(R.string.l10n_breathe_screen_estimate_from_ppg_derived_r_r_9c92fbae),
-                    style = NoopType.footnote, color = Palette.textTertiary,
+                    style = MovaType.footnote, color = Palette.textTertiary,
                 )
             }
         }
 
         if (sweeping) {
             // Live sweep progress.
-            NoopCard(tint = Palette.restColor) {
+            MovaCard(tint = Palette.restColor) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(sweepLabel ?: "Sweeping…", style = NoopType.headline, color = Palette.textPrimary)
+                        Text(sweepLabel ?: "Sweeping…", style = MovaType.headline, color = Palette.textPrimary)
                         Spacer(Modifier.weight(1f))
                         StatePill("Live", tone = StrandTone.Accent, pulsing = true)
                     }
@@ -1170,13 +1170,13 @@ private fun ResonanceMode(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Icon(Icons.Filled.Stop, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                        Text(uiString(R.string.l10n_breathe_screen_stop_sweep_55299cf9), style = NoopType.body)
+                        Text(uiString(R.string.l10n_breathe_screen_stop_sweep_55299cf9), style = MovaType.body)
                     }
                 }
             }
         } else {
             // Start controls.
-            NoopCard {
+            MovaCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
                         onClick = { quick = false; result = null; sweeping = true },
@@ -1185,7 +1185,7 @@ private fun ResonanceMode(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Icon(Icons.Filled.GraphicEq, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                        Text(uiString(R.string.l10n_breathe_screen_full_sweep_13_min_08e01d2c), style = NoopType.headline)
+                        Text(uiString(R.string.l10n_breathe_screen_full_sweep_13_min_08e01d2c), style = MovaType.headline)
                     }
                     OutlinedButton(
                         onClick = { quick = true; result = null; sweeping = true },
@@ -1193,11 +1193,11 @@ private fun ResonanceMode(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Icon(Icons.Filled.Bolt, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                        Text(uiString(R.string.l10n_breathe_screen_quick_sweep_7_min_5d58f88d), style = NoopType.body)
+                        Text(uiString(R.string.l10n_breathe_screen_quick_sweep_7_min_5d58f88d), style = MovaType.body)
                     }
                     Text(
                         uiString(R.string.l10n_breathe_screen_sit_still_and_breathe_with_the_b7c53c40),
-                        style = NoopType.footnote, color = Palette.textTertiary,
+                        style = MovaType.footnote, color = Palette.textTertiary,
                     )
                 }
             }
@@ -1216,7 +1216,7 @@ private fun ResonanceMode(
 
 @Composable
 private fun ResonanceResultCard(result: ResonanceEngine.SweepResult, context: android.content.Context) {
-    NoopCard(tint = Palette.restColor) {
+    MovaCard(tint = Palette.restColor) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Overline(if (result.didLock) "Your resonance pace" else "Couldn't lock today")
@@ -1226,22 +1226,22 @@ private fun ResonanceResultCard(result: ResonanceEngine.SweepResult, context: an
             }
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(String.format(Locale.US, "%.1f", result.lockedBpm),
-                    style = NoopType.number(40f), color = Palette.restBright)
+                    style = MovaType.number(40f), color = Palette.restBright)
                 Spacer(Modifier.width(6.dp))
-                Text("br/min", style = NoopType.subhead, color = Palette.textTertiary,
+                Text("br/min", style = MovaType.subhead, color = Palette.textTertiary,
                     modifier = Modifier.padding(bottom = 6.dp))
             }
             if (!result.didLock) {
                 Text(
                     uiString(R.string.l10n_breathe_screen_not_enough_clean_beat_data_to_865a1260),
-                    style = NoopType.footnote, color = Palette.textTertiary,
+                    style = MovaType.footnote, color = Palette.textTertiary,
                 )
             }
             RsaCurve(result.scores)
             val dateMs = BiofeedbackPrefs.lockedPaceDateMs(context)
             if (result.didLock && dateMs > 0) {
                 Text(uiString(R.string.l10n_breathe_screen_locked_formatday_datems_paces_drift_re_8ebec15b, formatDay(dateMs)),
-                    style = NoopType.footnote, color = Palette.textTertiary)
+                    style = MovaType.footnote, color = Palette.textTertiary)
             }
         }
     }
@@ -1249,7 +1249,7 @@ private fun ResonanceResultCard(result: ResonanceEngine.SweepResult, context: an
 
 @Composable
 private fun LockedPaceCard(bpm: Double, context: android.content.Context) {
-    NoopCard(tint = Palette.restColor) {
+    MovaCard(tint = Palette.restColor) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Overline("Your locked pace")
@@ -1257,15 +1257,15 @@ private fun LockedPaceCard(bpm: Double, context: android.content.Context) {
                 StatePill("Locked", tone = StrandTone.Positive)
             }
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(String.format(Locale.US, "%.1f", bpm), style = NoopType.number(34f), color = Palette.restBright)
+                Text(String.format(Locale.US, "%.1f", bpm), style = MovaType.number(34f), color = Palette.restBright)
                 Spacer(Modifier.width(6.dp))
-                Text("br/min", style = NoopType.subhead, color = Palette.textTertiary,
+                Text("br/min", style = MovaType.subhead, color = Palette.textTertiary,
                     modifier = Modifier.padding(bottom = 4.dp))
             }
             val dateMs = BiofeedbackPrefs.lockedPaceDateMs(context)
             if (dateMs > 0) {
                 Text(uiString(R.string.l10n_breathe_screen_locked_formatday_datems_switch_to_breathe_3efc52c6, formatDay(dateMs)),
-                    style = NoopType.footnote, color = Palette.textTertiary)
+                    style = MovaType.footnote, color = Palette.textTertiary)
             }
         }
     }
@@ -1280,7 +1280,7 @@ private fun RsaCurve(scores: List<ResonanceEngine.PaceScore>) {
         scores.forEach { s ->
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(String.format(Locale.US, "%.1f", s.bpm), style = NoopType.captionNumber,
+                Text(String.format(Locale.US, "%.1f", s.bpm), style = MovaType.captionNumber,
                     color = Palette.textSecondary, modifier = Modifier.width(34.dp))
                 Box(
                     modifier = Modifier
@@ -1299,7 +1299,7 @@ private fun RsaCurve(scores: List<ResonanceEngine.PaceScore>) {
                     )
                 }
                 Text(s.rsaAmplitude?.let { String.format(Locale.US, "%.1f", it) } ?: "—",
-                    style = NoopType.captionNumber,
+                    style = MovaType.captionNumber,
                     color = if (s.scored) Palette.textSecondary else Palette.textTertiary,
                     modifier = Modifier.width(34.dp), textAlign = TextAlign.End)
             }
@@ -1318,7 +1318,7 @@ private fun RsaCurve(scores: List<ResonanceEngine.PaceScore>) {
  * held steady — no fabricated win). Haptic-first → disabled when the encrypted channel isn't up.
  */
 @Composable
-private fun CalmMode(viewModel: AppViewModel, live: com.noop.ble.LiveState, bpm: Int?) {
+private fun CalmMode(viewModel: AppViewModel, live: com.mova.ble.LiveState, bpm: Int?) {
     var running by remember { mutableStateOf(false) }
     var startHr by remember { mutableStateOf<Int?>(null) }
     var targetBpm by remember { mutableStateOf<Double?>(null) }
@@ -1335,11 +1335,11 @@ private fun CalmMode(viewModel: AppViewModel, live: com.noop.ble.LiveState, bpm:
     // model.bpm fresh each tick.
     LaunchedEffect(running) {
         if (!running) return@LaunchedEffect
-        val config = com.noop.analytics.HrDownPacer.Config.DEFAULT
+        val config = com.mova.analytics.HrDownPacer.Config.DEFAULT
         elapsed = 0
         while (running) {
             val liveHr = viewModel.bpm.value
-            val step = com.noop.analytics.HrDownPacer.next((liveHr ?: 0).toDouble(), elapsed.toDouble(), config)
+            val step = com.mova.analytics.HrDownPacer.next((liveHr ?: 0).toDouble(), elapsed.toDouble(), config)
             if (step.stop) {
                 outcome = calmOutcomeLine(step.stopReason, startHr, liveHr, elapsed)
                 didNotFall = calmDidNotFall(step.stopReason, startHr, liveHr)
@@ -1356,7 +1356,7 @@ private fun CalmMode(viewModel: AppViewModel, live: com.noop.ble.LiveState, bpm:
 
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         // Explainer.
-        NoopCard(tint = Palette.restColor) {
+        MovaCard(tint = Palette.restColor) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Overline("Calm me")
@@ -1366,17 +1366,17 @@ private fun CalmMode(viewModel: AppViewModel, live: com.noop.ble.LiveState, bpm:
                 }
                 Text(
                     uiString(R.string.l10n_breathe_screen_the_strap_buzzes_a_gentle_rhythm_eb5c6a65),
-                    style = NoopType.subhead, color = Palette.textSecondary,
+                    style = MovaType.subhead, color = Palette.textSecondary,
                 )
                 Text(
                     uiString(R.string.l10n_breathe_screen_a_relaxation_rhythm_not_cardiac_control_5c2f10a8),
-                    style = NoopType.footnote, color = Palette.textTertiary,
+                    style = MovaType.footnote, color = Palette.textTertiary,
                 )
             }
         }
 
         if (running) {
-            NoopCard(tint = Palette.restColor) {
+            MovaCard(tint = Palette.restColor) {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Overline("Settling")
@@ -1385,18 +1385,18 @@ private fun CalmMode(viewModel: AppViewModel, live: com.noop.ble.LiveState, bpm:
                     }
                     Row(verticalAlignment = Alignment.Bottom,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(bpm?.toString() ?: "—", style = NoopType.number(48f), color = Palette.metricRose)
+                        Text(bpm?.toString() ?: "—", style = MovaType.number(48f), color = Palette.metricRose)
                         Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null,
                             tint = Palette.textTertiary, modifier = Modifier.padding(bottom = 8.dp))
                         Column {
-                            Text("target", style = NoopType.footnote, color = Palette.textTertiary)
+                            Text("target", style = MovaType.footnote, color = Palette.textTertiary)
                             Text(targetBpm?.let { String.format(Locale.US, "%.0f", it) } ?: "—",
-                                style = NoopType.number(22f), color = Palette.restBright)
+                                style = MovaType.number(22f), color = Palette.restBright)
                         }
                     }
                     startHr?.let {
                         Text(uiString(R.string.l10n_breathe_screen_started_at_it_bpm_the_rhythm_dda6a573, it),
-                            style = NoopType.footnote, color = Palette.textTertiary)
+                            style = MovaType.footnote, color = Palette.textTertiary)
                     }
                     Button(
                         onClick = { running = false },
@@ -1405,12 +1405,12 @@ private fun CalmMode(viewModel: AppViewModel, live: com.noop.ble.LiveState, bpm:
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Icon(Icons.Filled.Stop, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                        Text(uiString(R.string.l10n_breathe_screen_stop_9e253470), style = NoopType.headline)
+                        Text(uiString(R.string.l10n_breathe_screen_stop_9e253470), style = MovaType.headline)
                     }
                 }
             }
         } else {
-            NoopCard {
+            MovaCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
                         onClick = {
@@ -1423,15 +1423,15 @@ private fun CalmMode(viewModel: AppViewModel, live: com.noop.ble.LiveState, bpm:
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Icon(Icons.Filled.Favorite, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                        Text(uiString(R.string.l10n_breathe_screen_calm_me_3_min_11250c77), style = NoopType.headline)
+                        Text(uiString(R.string.l10n_breathe_screen_calm_me_3_min_11250c77), style = MovaType.headline)
                     }
                     when {
                         !canBuzz -> Text(
                             uiString(R.string.l10n_breathe_screen_connect_your_strap_calm_me_is_71314744),
-                            style = NoopType.footnote, color = Palette.textTertiary)
+                            style = MovaType.footnote, color = Palette.textTertiary)
                         !canRun -> Text(
                             uiString(R.string.l10n_breathe_screen_waiting_for_a_resting_heart_rate_980cedbf),
-                            style = NoopType.footnote, color = Palette.textTertiary)
+                            style = MovaType.footnote, color = Palette.textTertiary)
                     }
                 }
             }
@@ -1439,7 +1439,7 @@ private fun CalmMode(viewModel: AppViewModel, live: com.noop.ble.LiveState, bpm:
 
         val o = outcome
         if (o != null && !running) {
-            NoopCard(tint = Palette.restColor) {
+            MovaCard(tint = Palette.restColor) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1449,13 +1449,13 @@ private fun CalmMode(viewModel: AppViewModel, live: com.noop.ble.LiveState, bpm:
                             tint = if (didNotFall) Palette.textTertiary else Palette.statusPositive,
                             modifier = Modifier.size(16.dp),
                         )
-                        Text(o, style = NoopType.subhead, color = Palette.textPrimary,
+                        Text(o, style = MovaType.subhead, color = Palette.textPrimary,
                             modifier = Modifier.weight(1f))
                     }
                     if (didNotFall) {
                         Text(
                             uiString(R.string.l10n_breathe_screen_that_s_normal_a_paced_breath_72e2d011),
-                            style = NoopType.footnote, color = Palette.textTertiary)
+                            style = MovaType.footnote, color = Palette.textTertiary)
                     }
                 }
             }
@@ -1466,12 +1466,12 @@ private fun CalmMode(viewModel: AppViewModel, live: com.noop.ble.LiveState, bpm:
 // MARK: - Calm-me outcome helpers (mirror BiofeedbackController.finishCalm)
 
 private fun calmOutcomeLine(
-    reason: com.noop.analytics.HrDownPacer.StopReason?,
+    reason: com.mova.analytics.HrDownPacer.StopReason?,
     startHr: Int?, endHr: Int?, elapsed: Int,
 ): String {
     val mmss = String.format(Locale.US, "%d:%02d", elapsed / 60, elapsed % 60)
     return when (reason) {
-        com.noop.analytics.HrDownPacer.StopReason.SETTLED ->
+        com.mova.analytics.HrDownPacer.StopReason.SETTLED ->
             if (startHr != null && endHr != null) "HR settled $startHr → $endHr over $mmss."
             else "HR settled over $mmss."
         else ->
@@ -1483,10 +1483,10 @@ private fun calmOutcomeLine(
 }
 
 private fun calmDidNotFall(
-    reason: com.noop.analytics.HrDownPacer.StopReason?,
+    reason: com.mova.analytics.HrDownPacer.StopReason?,
     startHr: Int?, endHr: Int?,
 ): Boolean {
-    if (reason == com.noop.analytics.HrDownPacer.StopReason.SETTLED) return false
+    if (reason == com.mova.analytics.HrDownPacer.StopReason.SETTLED) return false
     if (startHr != null && endHr != null && endHr < startHr) return false
     return true
 }

@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.HrSample
+import com.mova.data.HrSample
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,7 +12,7 @@ import kotlin.math.abs
  *
  * The report: a hard ride showed Effort 6.9 while the day around it showed 14, and the two are computed
  * from the same samples. The old code inferred ONE per-sample duration from `hr[1].ts - hr[0].ts` and
- * multiplied the whole zone-weight sum by it. NOOP's stream is not uniformly spaced — live Bluetooth ~1 s,
+ * multiplied the whole zone-weight sum by it. MOVA's stream is not uniformly spaced — live Bluetooth ~1 s,
  * banked 5/MG history ~30 s, dropouts larger — so whichever gap came first set the scale for the entire
  * window, and the workout window and the day window (different first samples) got different scales.
  *

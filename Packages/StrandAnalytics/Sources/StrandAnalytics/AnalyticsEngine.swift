@@ -170,7 +170,7 @@ public enum AnalyticsEngine {
     /// so `dayString(ts, offsetSec:) == day` ⇔ `(ts + offsetSec) ∈ [dayStartUtcSeconds(day), +86400)` —
     /// an integer range check that replaces the per-sample DateFormatter the full-day stream filters in
     /// `analyzeDay` used to run (~170k formatter invocations per scored day, ×maxDays, every pass; #996,
-    /// found by ryanbr's Kotlin↔Swift diff review). A malformed `day` falls back to 0 — an empty 1970
+    /// found by the original Kotlin↔Swift diff review). A malformed `day` falls back to 0 — an empty 1970
     /// window no real sample matches — rather than trapping. Unreachable in practice (`day` always comes
     /// from `dayString`), and the Kotlin mirror degrades the SAME way (`runCatching { … }.getOrDefault(0)`)
     /// instead of throwing, so a single bad day key can never take down a whole scoring pass on either
@@ -186,7 +186,7 @@ public enum AnalyticsEngine {
         Int(isoDay.date(from: day)?.timeIntervalSince1970 ?? 0)
     }
 
-    /// Skip the redundant calendar-day re-read in analyzeRecent's per-day scan (#997, ryanbr). For a
+    /// Skip the redundant calendar-day re-read in analyzeRecent's per-day scan (#997, legacy). For a
     /// PAST day the night window `[nightLo, nightHi]` reads through to the NEXT local midnight, so the
     /// calendar day `[dayLo, dayHi]` is a strict SUBSET of the hr/steps/gravity streams already in
     /// memory — the dayHr/daySteps/dayGravity re-reads (~60 per pass, including the big ~86k-row HR
@@ -272,7 +272,7 @@ public enum AnalyticsEngine {
     /// the night has too little of it to summarise. Pure → unit-testable, and byte-twinned in Kotlin.
     ///
     /// This is NOT the RSA estimate `SleepStager.respRateFromRR` computes: these rows are a measurement
-    /// the device made and NOOP decoded (the Oura ring's 0x6A `breath`, stored in milli-bpm), so the
+    /// the device made and MOVA decoded (the Oura ring's 0x6A `breath`, stored in milli-bpm), so the
     /// question is coverage, not method. The night's value is the MEDIAN of the rows that fall inside a
     /// matched in-bed session — the same statistic the ledger this decode was validated with used, and
     /// robust to the odd out-of-band record.
@@ -738,7 +738,7 @@ public enum AnalyticsEngine {
 
         // ── HRV & Autonomic nightly trace (#141) ──────────────────────────────
         // Per-5-min-window RMSSD tagged by the sleep stage at its center, then a night summary comparing
-        // NOOP's whole-night mean (what it reports) against a deep-only mean and a WHOOP-style
+        // MOVA's whole-night mean (what it reports) against a deep-only mean and a WHOOP-style
         // last-slow-wave-sleep value — so an "HRV reads ~2x higher than WHOOP" report shows WHICH stages
         // lift it, and lets a deep-sleep-windowed fix be validated before it ships. Reuses the SAME
         // sessionHrvWindows the value is built from (can't diverge). Zero cost when the sink is nil.
@@ -765,7 +765,7 @@ public enum AnalyticsEngine {
             let withR = allWin.filter { $0.rmssd != nil }
             let deepW = withR.filter { $0.stage == "deep" }
             let lastSws = SleepStager.lastDeepRun(allWin).filter { $0.rmssd != nil }
-            // `reported` is the value NOOP actually displays (duration-weighted session-mean-of-means);
+            // `reported` is the value MOVA actually displays (duration-weighted session-mean-of-means);
             // `wholeNight` is the pooled-window mean it equals on single-session nights and the apples-to-
             // apples baseline for the deepOnly/lastSWS comparison (all three are pooled window means).
             let reported = avgHRVDaily.map { "\(r2($0))ms" } ?? "nil"
@@ -1013,7 +1013,7 @@ public enum AnalyticsEngine {
                 avgHrv: s.avgHRV,
                 stagesJSON: encodeStages(s.stages),
                 // #345 follow-up: stamp the DAY's motion-coverage verdict on every session so the Sleep
-                // tab can caption a sparse (likely under-detected) night. A NOOP-computed night is always
+                // tab can caption a sparse (likely under-detected) night. A MOVA-computed night is always
                 // true/false here; imported nights never reach this path and keep nil (unknown).
                 stagingSparse: gravitySparse)
         }

@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import org.junit.Assert.assertEquals

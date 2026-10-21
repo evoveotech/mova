@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -14,14 +14,14 @@ class StepsReadingsMergeTest {
 
     @Test
     fun realWinsOverEstimateAndImportedPerDay() {
-        val real = mapOf("2026-07-13" to r("2026-07-13", 9_000.0, "whoop-x-noop"))          // real @57 count
+        val real = mapOf("2026-07-13" to r("2026-07-13", 9_000.0, "whoop-x-mova"))          // real @57 count
         val imported = mapOf(
             "2026-07-13" to r("2026-07-13", 8_000.0, "health-connect"),                    // loses to real
             "2026-07-10" to r("2026-07-10", 7_000.0, "apple-health"),                      // fills (no real)
         )
         val est = mapOf(
-            "2026-07-13" to r("2026-07-13", 60_000.0, "whoop-x-noop"),                     // the buggy clamp — must lose
-            "2026-07-11" to r("2026-07-11", 60_000.0, "whoop-x-noop"),                     // est-only day keeps est
+            "2026-07-13" to r("2026-07-13", 60_000.0, "whoop-x-mova"),                     // the buggy clamp — must lose
+            "2026-07-11" to r("2026-07-11", 60_000.0, "whoop-x-mova"),                     // est-only day keeps est
         )
         val out = mergeStepsReadings(real, imported, est)
 

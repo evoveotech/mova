@@ -1,6 +1,6 @@
-package com.noop.server.admin.repository;
+package com.mova.server.admin.repository;
 
-import com.noop.server.admin.entity.AuditLogEntry;
+import com.mova.server.admin.entity.AuditLogEntry;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

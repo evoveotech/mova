@@ -68,17 +68,17 @@ public enum StrandPalette {
 
     // MARK: Surfaces — deep navy canvas, tinted frosted cards
     // Background is a near-black navy (NOT pure black); cards float just above it.
-    public static let surfaceBase    = NoopVisualStyle.canvas
-    public static let surfaceRaised  = NoopVisualStyle.surface
-    public static let surfaceOverlay = NoopVisualStyle.surfaceTop
-    public static let surfaceInset   = NoopVisualStyle.inset
-    public static let hairline       = NoopVisualStyle.border
-    public static let hairlineStrong = NoopVisualStyle.borderHighlight
+    public static let surfaceBase    = MovaVisualStyle.canvas
+    public static let surfaceRaised  = MovaVisualStyle.surface
+    public static let surfaceOverlay = MovaVisualStyle.surfaceTop
+    public static let surfaceInset   = MovaVisualStyle.inset
+    public static let hairline       = MovaVisualStyle.border
+    public static let hairlineStrong = MovaVisualStyle.borderHighlight
 
     // MARK: Text — deep navy-ink on paper / cool off-white on navy
-    public static let textPrimary    = NoopVisualStyle.primaryText
-    public static let textSecondary  = NoopVisualStyle.secondaryText
-    public static let textTertiary   = NoopVisualStyle.tertiaryText
+    public static let textPrimary    = MovaVisualStyle.primaryText
+    public static let textSecondary  = MovaVisualStyle.secondaryText
+    public static let textTertiary   = MovaVisualStyle.tertiaryText
 
     // MARK: Text ON a permanently-dark surface (scheme-invariant)
     // Use these — NOT textPrimary/Secondary/Tertiary — for labels/pills drawn over a fill that is pinned
@@ -101,13 +101,13 @@ public enum StrandPalette {
     public static let heroBorder = Color(light: "0000001A", dark: "FFFFFF1C")
 
     // MARK: Glow — ambient bloom behind heroes / charts (additive on dark; faint warm on light)
-    public static let glowAmbient    = NoopVisualStyle.mintGlow.opacity(0.28)
+    public static let glowAmbient    = MovaVisualStyle.mintGlow.opacity(0.28)
 
     // MARK: Accent — chrome anchor (links, selection, focus, generic accent). USER-SELECTABLE (mint /
     // WHOOP blue / custom) via `accentChoice` below, default mint (#1068). Only the chrome accent is
     // user-themed — the recovery/strain/sleep DATA worlds follow `chartStyle`, never this.
     /// The user's chrome-accent choice. Set from `@AppStorage(AccentColor.storageKey)` at the app root
-    /// via `.noopAccent(...)`; the four accessors below branch on it. Default mint.
+    /// via `.movaAccent(...)`; the four accessors below branch on it. Default mint.
     public static var accentChoice: AccentColor = .mint
     /// The custom accent's hex, used only when `accentChoice == .custom`. Set alongside `accentChoice`.
     public static var customAccentHex: String = AccentColor.defaultCustomHex
@@ -348,7 +348,7 @@ public enum StrandPalette {
         sample(stops: recoveryStops, at: score / 100.0)
     }
 
-    /// Sample the strain ("Effort") gradient at a value on NOOP's 0...100 Effort scale.
+    /// Sample the strain ("Effort") gradient at a value on MOVA's 0...100 Effort scale.
     public static func strainColor(_ strain: Double) -> Color {
         sample(stops: strainStops, at: strain / 100.0)
     }
@@ -394,7 +394,7 @@ public enum StrandPalette {
     // keeps `sleepStageColor`. (#sleep-chart-style)
     //
     // WHY THERE IS A LIGHT VARIANT. Both source apps are dark-tuned, so the ramps shipped flat — the same
-    // hex in both schemes. On the light card those bands are drawn on near-white (`NoopVisualStyle.surface`
+    // hex in both schemes. On the light card those bands are drawn on near-white (`MovaVisualStyle.surface`
     // = #FFFFFF; a real Sleep-screen capture samples #FEFEFF), and measured there the Oura ramp collapses:
     // three of its four bands fall under the 3:1 non-text minimum and `awake` #EAE3D3 sits at **1.28:1**,
     // i.e. not drawn. That is not a rare band — on one real ring night awake was 64% of the chart.
@@ -437,10 +437,10 @@ public enum StrandPalette {
         static let garmin = [garminAwake, garminREM, garminLight, garminDeep]
     }
 
-    /// A sleep-stage colour in a chosen ramp: NOOP's own tokens, Oura's (Ribbon), or Garmin's (Garmin Fill).
+    /// A sleep-stage colour in a chosen ramp: MOVA's own tokens, Oura's (Ribbon), or Garmin's (Garmin Fill).
     public static func sleepStageColor(_ stage: SleepStage, palette: SleepStagePalette) -> Color {
         switch palette {
-        case .noop: return sleepStageColor(stage)
+        case .mova: return sleepStageColor(stage)
         case .oura:
             switch stage {
             case .awake: return oSleepAwake

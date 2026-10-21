@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -53,7 +53,7 @@ class DailySkinTempAbsoluteCarryTest {
     @Test
     fun mergeFillsTheAbsoluteFromTheComputedRow() {
         val imported = listOf(row(id = "my-whoop", skinTempDevC = 0.2))
-        val computed = listOf(row(id = "my-whoop-noop", skinTempC = 34.6, skinTempDevC = 0.2))
+        val computed = listOf(row(id = "my-whoop-mova", skinTempC = 34.6, skinTempDevC = 0.2))
         val merged = WhoopRepository.mergeDaily(imported = imported, computed = computed)
         assertEquals(1, merged.size)
         assertEquals(34.6, merged.single().skinTempC!!, 0.0)

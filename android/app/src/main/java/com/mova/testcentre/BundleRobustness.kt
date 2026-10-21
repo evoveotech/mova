@@ -1,4 +1,4 @@
-package com.noop.testcentre
+package com.mova.testcentre
 
 /**
  * The bundle robustness check (Kotlin twin of the Swift BundleRobustness): a pure, last-line verifier

@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 /**
  * How well this platform handles a historical record's layout version, for the strap-log line that tells a
@@ -8,7 +8,7 @@ package com.noop.protocol
  * single line that used to cover both stated one of them wrongly. See [historicalLayoutSupport].
  */
 enum class HistoricalLayoutSupport {
-    /** The layout decodes and the record carries a named signal NOOP scores from. */
+    /** The layout decodes and the record carries a named signal MOVA scores from. */
     SUPPORTED,
 
     /**
@@ -25,8 +25,8 @@ enum class HistoricalLayoutSupport {
  * Classify a historical record's layout version. Twin of the Swift `historicalLayoutSupport`.
  *
  * #1992. This used to be one question, "did the record decode any of `heart_rate`, `gravity_x` or
- * `ppg_waveform`?", and one message, which said NOOP could not decode the layout. That is a list which has
- * to be extended by hand every time NOOP learns a layout, and twice it silently was not: #156 was v25 and
+ * `ppg_waveform`?", and one message, which said MOVA could not decode the layout. That is a list which has
+ * to be extended by hand every time MOVA learns a layout, and twice it silently was not: #156 was v25 and
  * v26 being reported as undecodable after they had been decoding for releases.
  *
  * Simply suppressing the line for a mapped-but-unscoreable layout would be the wrong correction, because

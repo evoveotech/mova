@@ -1,4 +1,4 @@
-package com.noop.server.auth.service;
+package com.mova.server.auth.service;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -20,9 +20,9 @@ public class JwtService {
     private final Duration refreshTokenTtl;
 
     public JwtService(
-            @Value("${noop.jwt.secret}") String secret,
-            @Value("${noop.jwt.access-token-ttl-minutes:60}") long accessTtlMinutes,
-            @Value("${noop.jwt.refresh-token-ttl-days:30}") long refreshTtlDays
+            @Value("${mova.jwt.secret}") String secret,
+            @Value("${mova.jwt.access-token-ttl-minutes:60}") long accessTtlMinutes,
+            @Value("${mova.jwt.refresh-token-ttl-days:30}") long refreshTtlDays
     ) {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.accessTokenTtl = Duration.ofMinutes(accessTtlMinutes);

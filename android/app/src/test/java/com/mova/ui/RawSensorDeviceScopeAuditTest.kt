@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -25,12 +25,12 @@ class RawSensorDeviceScopeAuditTest {
     private fun uiSourceDir(): File {
         val userDir = File(System.getProperty("user.dir") ?: ".")
         val found = listOf(
-            File(userDir, "src/main/java/com/noop/ui"),
-            File(userDir, "app/src/main/java/com/noop/ui"),
-            File(userDir, "android/app/src/main/java/com/noop/ui"),
+            File(userDir, "src/main/java/com/mova/ui"),
+            File(userDir, "app/src/main/java/com/mova/ui"),
+            File(userDir, "android/app/src/main/java/com/mova/ui"),
         ).firstOrNull { it.isDirectory }
         assertNotNull(
-            "com/noop/ui not found from user.dir=$userDir; a source guard must fail closed",
+            "com/mova/ui not found from user.dir=$userDir; a source guard must fail closed",
             found,
         )
         return found!!

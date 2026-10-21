@@ -6,7 +6,7 @@
 
 ## Context
 
-The NOOP server sync API was initially built for rapid feature delivery. A security audit identified 9 critical findings that must be addressed before any production deployment:
+The MOVA server sync API was initially built for rapid feature delivery. A security audit identified 9 critical findings that must be addressed before any production deployment:
 
 1. **CORS wildcard origin** — `*` allowed any origin with credentials
 2. **Missing security headers** — no HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy
@@ -21,7 +21,7 @@ The NOOP server sync API was initially built for rapid feature delivery. A secur
 ## Decision
 
 ### 1. CORS Restriction
-- Replace wildcard origin with explicit `noop.cors.allowed-origins` property
+- Replace wildcard origin with explicit `mova.cors.allowed-origins` property
 - Set `allowCredentials(false)` — no cookies/credentials sent cross-origin
 - Default to `http://localhost:3000,http://localhost:8080` for development
 
@@ -42,7 +42,7 @@ The NOOP server sync API was initially built for rapid feature delivery. A secur
 - Verifies device is registered for the authenticated user via `device` table lookup
 - Device table uploads bypass the check (uploading to `device` table IS the registration step)
 - Uses `CachedBodyRequestWrapper` to read request body without consuming it for downstream controllers
-- Controlled by `noop.sync.device-auth-enabled` flag (default: false, enable for production)
+- Controlled by `mova.sync.device-auth-enabled` flag (default: false, enable for production)
 
 ### 5. Actuator Restrictions
 - Only `/actuator/health` remains public

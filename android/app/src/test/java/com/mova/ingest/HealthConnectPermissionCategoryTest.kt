@@ -1,10 +1,10 @@
-package com.noop.ingest
+package com.mova.ingest
 
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
-import com.noop.ingest.HealthConnectImporter.ImportCategory
+import com.mova.ingest.HealthConnectImporter.ImportCategory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

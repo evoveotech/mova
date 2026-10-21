@@ -1,4 +1,4 @@
-package com.noop.push
+package com.mova.push
 
 import android.content.SharedPreferences
 import org.junit.Assert.assertFalse

@@ -1,13 +1,13 @@
-package com.noop.ingest
+package com.mova.ingest
 
 import android.content.Context
 import android.net.Uri
-import com.noop.data.DailyMetric
-import com.noop.data.JournalEntry
-import com.noop.data.MetricSeriesRow
-import com.noop.data.SleepSession
-import com.noop.data.WhoopRepository
-import com.noop.data.WorkoutRow
+import com.mova.data.DailyMetric
+import com.mova.data.JournalEntry
+import com.mova.data.MetricSeriesRow
+import com.mova.data.SleepSession
+import com.mova.data.WhoopRepository
+import com.mova.data.WorkoutRow
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -20,7 +20,7 @@ import kotlin.math.floor
 import kotlin.math.round
 
 /**
- * Serializes NOOP's own cached rows back into WHOOP's 4-CSV export shape so NOOP's OWN importer
+ * Serializes MOVA's own cached rows back into WHOOP's 4-CSV export shape so MOVA's OWN importer
  * (WhoopCsvImporter here, WhoopExportImporter on macOS) re-imports them losslessly. The round-trip
  * is the point and is pinned by the test suite (Android exporter test + the macOS suite, which
  * re-parses this output with the REAL importer) so header/format drift fails a test rather than
@@ -28,12 +28,12 @@ import kotlin.math.round
  *
  * Header strings are byte-identical to a real WHOOP export — the importer normalises them down to
  * keys like `recovery_score_pct`, so they must match exactly. Everything is emitted in UTC with a
- * literal "UTC+00:00" timezone column: NOOP stores epoch seconds and tz-less day strings, so UTC is
+ * literal "UTC+00:00" timezone column: MOVA stores epoch seconds and tz-less day strings, so UTC is
  * the only encoding that round-trips a timestamp back to the same instant. A trailing "Source"
  * column (which both parsers provably ignore — they key off named columns, never position) marks
- * on-device computed rows as "noop (APPROXIMATE)" per the house rules. A noop_metric_series.json
+ * on-device computed rows as "mova (APPROXIMATE)" per the house rules. A mova_metric_series.json
  * sidecar carries the full metricSeries for fidelity and is deliberately NOT re-imported — the
- * .noopdb backup remains the lossless restore path; this zip is the portable, WHOOP-shaped one.
+ * .movadb backup remains the lossless restore path; this zip is the portable, WHOOP-shaped one.
  */
 object WhoopCsvExporter {
 
@@ -82,7 +82,7 @@ object WhoopCsvExporter {
     }
 
     /**
-     * Stage minutes recovered from any persisted stagesJSON shape NOOP has ever written:
+     * Stage minutes recovered from any persisted stagesJSON shape MOVA has ever written:
      *   {"light":min,…}            — macOS WHOOP import
      *   [{"stage","min"}]          — Android import / demo seeds
      *   [{"start","end","stage"}]  — the on-device sleep stager ("wake" == awake)
@@ -176,7 +176,7 @@ object WhoopCsvExporter {
                     d.day + " 00:00:00", "", "UTC+00:00",
                     num(d.recovery), num(d.restingHr), num(d.avgHrv), num(d.skinTempDevC),
                     // Day Strain column is WHOOP's 0–21 scale → down-convert our 0–100 Effort so the CSV
-                    // is WHOOP-format and a NOOP→NOOP round-trip is lossless (import scales back ×100/21).
+                    // is WHOOP-format and a MOVA→MOVA round-trip is lossless (import scales back ×100/21).
                     // Divide by the SAME 100.0/21.0 constant the importer multiplies by (and that Swift's
                     // whoopDayStrainFromEffort uses) so the byte output matches macOS/iOS exactly.
                     num(d.spo2Pct), num(d.strain?.let { it / (100.0 / 21.0) }),
@@ -210,7 +210,7 @@ object WhoopCsvExporter {
      * end-day key analyze/mergeSleep use). It MUST match the corresponding physiological_cycles row's
      * "Cycle start time" so the two CSVs reconcile by cycle; the previous `utc(startTs)` put a non-UTC user's
      * night on a different date than its cycle (#715). Onset/Wake stay the real UTC session times, so the
-     * NOOP→NOOP round-trip is unchanged (the importer keys on sleep_onset, not Cycle start time).
+     * MOVA→MOVA round-trip is unchanged (the importer keys on sleep_onset, not Cycle start time).
      */
     internal fun sleepsCsv(
         sessions: List<SleepSession>,
@@ -229,7 +229,7 @@ object WhoopCsvExporter {
             sb.append(
                 listOf(
                     cycleStart(s), utc(s.startTs), utc(s.endTs), "UTC+00:00",
-                    // NOOP never stores a nap flag — everything exports as a main sleep so the
+                    // MOVA never stores a nap flag — everything exports as a main sleep so the
                     // importer keeps it (it drops nap rows).
                     "false", "", "",
                     num(stages.asleep), num(inBedMin),
@@ -321,9 +321,9 @@ object WhoopCsvExporter {
      *
      * [deviceId] is the registry's ACTIVE strap id (SPINE / #814) and has NO default on purpose
      * (#458): the old `= "my-whoop"` default meant a live-BLE install — whose engine banks computed
-     * scores under `"<strapId>-noop"` — exported `0 days, 0 sleeps, 0 journal entries` while the app
+     * scores under `"<strapId>-mova"` — exported `0 days, 0 sleeps, 0 journal entries` while the app
      * displayed months of history. It survived the #359 sweep because that grep targeted the
-     * hardcoded `"my-whoop-noop"` string, not default parameters. Every read below goes through the
+     * hardcoded `"my-whoop-mova"` string, not default parameters. Every read below goes through the
      * active∪canonical union resolvers ([WhoopRepository.importedSourceIds] /
      * [WhoopRepository.computedSourceIds]), so BOTH install shapes export in full: live-BLE rows
      * under the strap id AND canonical `"my-whoop"` rows from a prior CSV import (a single-canonical
@@ -353,11 +353,11 @@ object WhoopCsvExporter {
         val daily = repo.daysMerged(deviceId)
         val importedDays = importedIds.flatMap { repo.days(it) }.map { it.day }.toHashSet()
         val sourceByDay = daily.associate { d ->
-            d.day to if (d.day in importedDays) "import" else "noop (APPROXIMATE)"
+            d.day to if (d.day in importedDays) "import" else "mova (APPROXIMATE)"
         }
 
         val sleeps = repo.sleepSessionsMerged(deviceId, 0L, hi)
-        // Workouts: imported WHOOP ∪ on-device detected (which carries the "-noop" device id), each
+        // Workouts: imported WHOOP ∪ on-device detected (which carries the "-mova" device id), each
         // side read across its union ids (#458). Apple Health / Health Connect workouts are
         // intentionally omitted, matching the cycles/sleep cut. Dedup by (startTs, sport), imported
         // first so it wins — the same session can exist under both sides (e.g. a reimported export +
@@ -385,7 +385,7 @@ object WhoopCsvExporter {
                 }
             }
         }
-        // Sidecar: every metricSeries row under every NOOP source id, full fidelity (rows carry their
+        // Sidecar: every metricSeries row under every MOVA source id, full fidelity (rows carry their
         // own deviceId, so union duplicates stay distinguishable on re-import).
         val sidecarRows = buildList {
             for (id in importedIds + computedIds) {
@@ -396,10 +396,10 @@ object WhoopCsvExporter {
         }
 
         // Classify a workout for the parser-ignored Source column. The on-device detected workouts
-        // carry the "-noop" device id; manual logging uses source "manual"; everything else is an
+        // carry the "-mova" device id; manual logging uses source "manual"; everything else is an
         // imported WHOOP row.
         fun workoutSource(w: WorkoutRow): String = when {
-            w.deviceId.endsWith("-noop") -> "noop (APPROXIMATE)"
+            w.deviceId.endsWith("-mova") -> "mova (APPROXIMATE)"
             w.source == "manual" -> "manual"
             else -> "import"
         }
@@ -409,13 +409,13 @@ object WhoopCsvExporter {
                 "physiological_cycles.csv" to cyclesCsv(daily, seriesByDay, sourceByDay).toByteArray(),
                 "sleeps.csv" to sleepsCsv(
                     sleeps,
-                    cycleStart = { com.noop.analytics.AnalyticsEngine.dayString(it.endTs, tzOffsetSec) + " 00:00:00" },
+                    cycleStart = { com.mova.analytics.AnalyticsEngine.dayString(it.endTs, tzOffsetSec) + " 00:00:00" },
                 ) { s ->
-                    if (s.deviceId.endsWith("-noop")) "noop (APPROXIMATE)" else "import"
+                    if (s.deviceId.endsWith("-mova")) "mova (APPROXIMATE)" else "import"
                 }.toByteArray(),
                 "workouts.csv" to workoutsCsv(workouts, ::workoutSource).toByteArray(),
                 "journal_entries.csv" to journalCsv(journal).toByteArray(),
-                "noop_metric_series.json" to metricSeriesJson(sidecarRows).toByteArray(),
+                "mova_metric_series.json" to metricSeriesJson(sidecarRows).toByteArray(),
             ),
         )
         context.contentResolver.openOutputStream(uri)?.use { it.write(zip); it.flush() }

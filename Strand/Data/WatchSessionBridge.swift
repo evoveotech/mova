@@ -33,7 +33,7 @@ final class WatchSessionBridge: NSObject, ObservableObject {
     /// (~50/day for complication updates), so `pushLatest` never sends more often than this, and only
     /// when the headline values actually changed. BOTH checks must pass; see `shouldPush`.
     static let minPushInterval: TimeInterval = 30 * 60
-    /// Whether a watch is currently paired + has the NOOP watch app installed + is reachable enough to
+    /// Whether a watch is currently paired + has the MOVA watch app installed + is reachable enough to
     /// receive context. Application context still queues for delivery when the watch is briefly away, so
     /// this is informational, not a gate on sending.
     @Published private(set) var isWatchReachable = false

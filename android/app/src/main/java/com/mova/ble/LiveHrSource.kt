@@ -1,4 +1,4 @@
-package com.noop.ble
+package com.mova.ble
 
 /**
  * A non-WHOOP live BLE source the [SourceCoordinator] can run as the single active source (a generic HR

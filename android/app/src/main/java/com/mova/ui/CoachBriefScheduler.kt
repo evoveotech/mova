@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
@@ -13,11 +13,11 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.glance.appwidget.updateAll
-import com.noop.R
-import com.noop.ai.AiCoach
-import com.noop.ai.AiKeyStore
-import com.noop.data.WhoopDatabase
-import com.noop.data.WhoopRepository
+import com.mova.R
+import com.mova.ai.AiCoach
+import com.mova.ai.AiKeyStore
+import com.mova.data.WhoopDatabase
+import com.mova.data.WhoopRepository
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -28,11 +28,11 @@ import java.util.concurrent.TimeUnit
  *
  * A user-armed, LOCAL notification carrying today's coaching brief (readiness + training plan),
  * generated on-device via the user's already-configured Coach provider, once a day at a chosen
- * time. Tap opens the app (same convention every other NOOP notification uses — see
+ * time. Tap opens the app (same convention every other MOVA notification uses — see
  * [BatteryAlertNotifier]); the full brief is stored for [CoachViewModel]/[CoachScreen] to surface.
  * No push server, no cloud — the network call is the SAME bring-your-own-key request Coach already
  * makes on every send, just user-armed on a daily WorkManager job instead of triggered by a tap.
- * Default OFF, like every NOOP automation.
+ * Default OFF, like every MOVA automation.
  *
  * SCHEDULING — WorkManager (mirrors [DebugExportScheduler]), not AlarmManager: a brief sliding a few
  * minutes into a maintenance window is fine, and it must survive reboot/app-kill without the
@@ -41,7 +41,7 @@ import java.util.concurrent.TimeUnit
 object CoachBriefScheduler {
 
     /** Unique work name so every (re)schedule + cancel addresses the SAME daily job. */
-    private const val WORK_NAME = "noop_coach_brief_daily"
+    private const val WORK_NAME = "mova_coach_brief_daily"
 
     /**
      * (Re)schedule the daily brief from the persisted [CoachBriefSettings]. No-op + cancels any
@@ -105,12 +105,12 @@ object CoachBriefScheduler {
         val consent = AiKeyStore.readConsent(ctx)
         val customUrl = AiKeyStore.readCustomBaseUrl(ctx)
         val customHeader = AiKeyStore.readCustomAuthHeader(ctx)
-        val includeSignals = consent && NoopPrefs.coachSignals(ctx)
+        val includeSignals = consent && MovaPrefs.coachSignals(ctx)
         // #1304/#512 parity with CoachViewModel: thread the ACTIVE strap id so a headless generation
         // reasons off the same strap the user sees in the app, not a hardcoded canonical fallback.
         val aiCoach = AiCoach(
             WhoopRepository(WhoopDatabase.get(ctx)),
-            activeStrapId = { (ctx as? com.noop.NoopApplication)?.activeDeviceId ?: WhoopRepository.WHOOP_SOURCE },
+            activeStrapId = { (ctx as? com.mova.MovaApplication)?.activeDeviceId ?: WhoopRepository.WHOOP_SOURCE },
         )
         return aiCoach.generateBrief(ctx, provider, model, consent, customUrl, customHeader, includeSignals)
     }
@@ -129,7 +129,7 @@ object CoachBriefScheduler {
         return firstLine.take(maxLength).trimEnd() + "…"
     }
 
-    private const val CHANNEL_ID = "noop_coach_brief"
+    private const val CHANNEL_ID = "mova_coach_brief"
     private const val NOTIF_ID = 4213
     private const val NOTIF_ID_UNAVAILABLE = 4214
 
@@ -143,7 +143,7 @@ object CoachBriefScheduler {
     private suspend fun publishToWidget(context: Context, text: String?) {
         writeBriefToWidgetPrefs(context, text)
         if (text != null) {
-            runCatching { com.noop.widget.CoachBriefGlanceWidget().updateAll(context.applicationContext) }
+            runCatching { com.mova.widget.CoachBriefGlanceWidget().updateAll(context.applicationContext) }
         }
     }
 
@@ -154,7 +154,7 @@ object CoachBriefScheduler {
     }
 
     private fun writeBriefToWidgetPrefs(context: Context, text: String?) {
-        val prefs = context.getSharedPreferences("noop_widget", Context.MODE_PRIVATE)
+        val prefs = context.getSharedPreferences("mova_widget", Context.MODE_PRIVATE)
         val e = prefs.edit()
         if (text != null) {
             e.putString(WIDGET_BRIEF_KEY, text)
@@ -304,7 +304,7 @@ class CoachBriefSettings(private val prefs: SharedPreferences) {
     }
 
     companion object {
-        private const val PREFS = "noop_coach_brief"
+        private const val PREFS = "mova_coach_brief"
         private const val KEY_ENABLED = "coachBrief.enabled"
         private const val KEY_TIME = "coachBrief.timeMinutes"
         private const val KEY_LAST_RUN = "coachBrief.lastRunDayKey"

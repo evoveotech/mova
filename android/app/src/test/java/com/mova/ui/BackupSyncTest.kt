@@ -1,4 +1,4 @@
-package com.noop.ui
+package com.mova.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,16 +16,16 @@ class BackupSyncTest {
     @Test fun nameRoundTripsToUtcSecond() {
         val ms = 1_782_000_000_000L // whole-second instant (UTC)
         val name = BackupSync.snapshotName(ms)
-        assertTrue(name.startsWith("noop-backup-"))
-        assertTrue(name.endsWith(".noopbak"))
+        assertTrue(name.startsWith("mova-backup-"))
+        assertTrue(name.endsWith(".movabak"))
         assertEquals(ms, BackupSync.snapshotTimeMs(name)) // second-resolution round-trip
     }
 
     @Test fun isSnapshotRejectsNonBackups() {
         assertTrue(BackupSync.isSnapshot(BackupSync.snapshotName(1_782_000_000_000L)))
         assertFalse(BackupSync.isSnapshot("photo.jpg"))
-        assertFalse(BackupSync.isSnapshot("noop-backup-notadate.noopbak"))
-        assertFalse(BackupSync.isSnapshot("noop-backup-20260627-123456.zip"))
+        assertFalse(BackupSync.isSnapshot("mova-backup-notadate.movabak"))
+        assertFalse(BackupSync.isSnapshot("mova-backup-20260627-123456.zip"))
         assertNull(BackupSync.snapshotTimeMs("random.txt"))
     }
 
@@ -97,21 +97,21 @@ class BackupSyncTest {
         assertTrue(BackupSync.isBackupStale(0L, last))              // never backed up: stale
     }
 
-    // Restore listing accepts ANY .noopbak, including date-only manual names (#852).
+    // Restore listing accepts ANY .movabak, including date-only manual names (#852).
 
-    @Test fun isBackupFileAcceptsAnyNoopbakExtension() {
-        assertTrue(BackupSync.isBackupFile("noop-backup-2026-06-30.noopbak"))       // date-only manual name
+    @Test fun isBackupFileAcceptsAnyMovabakExtension() {
+        assertTrue(BackupSync.isBackupFile("mova-backup-2026-06-30.movabak"))       // date-only manual name
         assertTrue(BackupSync.isBackupFile(BackupSync.snapshotName(1_782_000_000_000L)))
-        assertTrue(BackupSync.isBackupFile("whatever-i-named-it.noopbak"))          // arbitrary name
-        assertTrue(BackupSync.isBackupFile("BACKUP.NOOPBAK"))                       // case-insensitive
-        assertFalse(BackupSync.isBackupFile("noop-backup-20260630-120000.zip"))     // wrong extension
+        assertTrue(BackupSync.isBackupFile("whatever-i-named-it.movabak"))          // arbitrary name
+        assertTrue(BackupSync.isBackupFile("BACKUP.MOVABAK"))                       // case-insensitive
+        assertFalse(BackupSync.isBackupFile("mova-backup-20260630-120000.zip"))     // wrong extension
         assertFalse(BackupSync.isBackupFile("photo.jpg"))
     }
 
     @Test fun restorablesIncludeDateOnlyNamesAndOrderNewestFirst() {
         // The reporter's exact folder: a date-only manual export plus a canonical timestamped one (#852).
         val canonical = BackupSync.snapshotName(1_782_000_600_000L) // has an embedded stamp
-        val dateOnly = "noop-backup-2026-06-30.noopbak"            // no parseable stamp
+        val dateOnly = "mova-backup-2026-06-30.movabak"            // no parseable stamp
         // dateOnly's file date is NEWER than the canonical's embedded stamp, so it must sort first.
         val fileDates = mapOf(
             dateOnly to 1_782_000_600_000L + 60_000L,
@@ -121,7 +121,7 @@ class BackupSyncTest {
         val out = BackupSync.restorablesNewestFirst(
             listOf(canonical, dateOnly, "notes.txt"),
         ) { fileDates[it] ?: 0L }
-        // Both .noopbak files present, .txt dropped, newest-first by resolved time.
+        // Both .movabak files present, .txt dropped, newest-first by resolved time.
         assertEquals(listOf(dateOnly, canonical), out.map { it.name })
         // Canonical keeps its embedded stamp; date-only takes the supplied file date.
         assertEquals(1_782_000_600_000L, out.first { it.name == canonical }.timeMs)
@@ -129,8 +129,8 @@ class BackupSyncTest {
     }
 
     @Test fun restorablesDoNotWidenPrune() {
-        // A hand-named .noopbak is restorable but must NEVER become a prune candidate.
-        val dateOnly = "noop-backup-2026-06-30.noopbak"
+        // A hand-named .movabak is restorable but must NEVER become a prune candidate.
+        val dateOnly = "mova-backup-2026-06-30.movabak"
         val canon = (0L until 12L).map { BackupSync.snapshotName(1_782_000_000_000L + it * 60_000L) }
         val pruned = BackupSync.snapshotsToPrune(canon + dateOnly, keep = 10)
         assertFalse(pruned.contains(dateOnly)) // hand-named backup never auto-deleted
@@ -148,15 +148,15 @@ class BackupSyncTest {
     @Test fun restorableDocsPreserveTwoDocsSharingADateOnlyName() {
         // SAF trees can hold two DIFFERENT documents with the SAME display name (Drive duplicates, a sync
         // client or a second device dropping the same date-only file twice). Both must survive the listing.
-        val a = FakeDoc(id = "docA", docName = "noop-backup-2026-06-30.noopbak", modified = 1_782_000_500_000L)
-        val b = FakeDoc(id = "docB", docName = "noop-backup-2026-06-30.noopbak", modified = 1_782_000_600_000L)
+        val a = FakeDoc(id = "docA", docName = "mova-backup-2026-06-30.movabak", modified = 1_782_000_500_000L)
+        val b = FakeDoc(id = "docB", docName = "mova-backup-2026-06-30.movabak", modified = 1_782_000_600_000L)
         val txt = FakeDoc(id = "note", docName = "notes.txt", modified = 1_782_000_900_000L)
         val out = BackupSync.restorableDocsNewestFirst(
             listOf(a, txt, b),
             { it.docName },
             { it.modified },
         )
-        // Both duplicate-named .noopbak docs survive (neither collapsed away), the .txt is dropped, and they
+        // Both duplicate-named .movabak docs survive (neither collapsed away), the .txt is dropped, and they
         // sort newest-first by their own modified date - so the newer real backup can never silently vanish.
         assertEquals(listOf("docB", "docA"), out.map { it.id })
     }
@@ -164,8 +164,8 @@ class BackupSyncTest {
     @Test fun restorableDocsTieBreakOnNameWhenTimesEqual() {
         // Equal resolved time (here: two hand-named files sharing a modified ms) orders deterministically by
         // name asc - the same tie-break Swift uses - so the two platforms list identical rows.
-        val z = FakeDoc(id = "z", docName = "zeta.noopbak", modified = 1_782_000_000_000L)
-        val a = FakeDoc(id = "a", docName = "alpha.noopbak", modified = 1_782_000_000_000L)
+        val z = FakeDoc(id = "z", docName = "zeta.movabak", modified = 1_782_000_000_000L)
+        val a = FakeDoc(id = "a", docName = "alpha.movabak", modified = 1_782_000_000_000L)
         val out = BackupSync.restorableDocsNewestFirst(listOf(z, a), { it.docName }, { it.modified })
         assertEquals(listOf("a", "z"), out.map { it.id })
     }

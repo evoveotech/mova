@@ -1,10 +1,10 @@
-package com.noop.testcentre
+package com.mova.testcentre
 
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
-import com.noop.ui.LogExport
+import com.mova.ui.LogExport
 
 /**
  * Drives the in-app "Report" action on Android (spec section 5.2), twin of
@@ -19,12 +19,12 @@ import com.noop.ui.LogExport
 object TestReportFlow {
 
     object Plan {
-        /** noop-<profile>-<platform>-v<version>-<yyMMdd-HHmm>.zip. Stamp via LogExport so the filename
+        /** mova-<profile>-<platform>-v<version>-<yyMMdd-HHmm>.zip. Stamp via LogExport so the filename
          *  matches the export layer exactly (LogExport.timestamp is the Android FileExport twin). */
         fun bundleName(profile: TestDomain, platform: String, version: String,
                        nowMs: Long = System.currentTimeMillis()): String {
             val stamp = java.text.SimpleDateFormat("yyMMdd-HHmm", java.util.Locale.US).format(nowMs)
-            return "noop-${profile.id}-$platform-v$version-$stamp.zip"
+            return "mova-${profile.id}-$platform-v$version-$stamp.zip"
         }
 
         /** Identical copy to the Swift toast so testers see the same wording on every platform.

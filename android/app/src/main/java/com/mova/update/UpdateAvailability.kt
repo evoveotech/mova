@@ -1,7 +1,7 @@
-package com.noop.update
+package com.mova.update
 
 /**
- * When may NOOP look for a newer release on its own, and when is that worth telling the user about?
+ * When may MOVA look for a newer release on its own, and when is that worth telling the user about?
  *
  * The manual "Check for updates" button has always been deliberately user-initiated (see [UpdateCheck]).
  * This adds the automatic half, for the reason #1659 asks for it: on iOS there is NO auto-update to fall
@@ -75,7 +75,7 @@ object UpdateAvailability {
     /**
      * Has the install CAUGHT UP with a version we previously announced?
      *
-     * The row says "NOOP 10.7.0 is available". Once the user actually installs 10.7.0 that sentence is
+     * The row says "MOVA 10.7.0 is available". Once the user actually installs 10.7.0 that sentence is
      * false, and it sits in the inbox directly beside the What's New row for the same version — an app
      * telling you to get something you already have. Nothing else prunes it, because the row carries no
      * version field of its own; the persisted last-posted version is what makes this answerable without
@@ -132,7 +132,7 @@ object UpdateWatch {
     }
 
     private fun prefs(context: android.content.Context) =
-        context.getSharedPreferences(com.noop.ui.NoopPrefs.NAME, android.content.Context.MODE_PRIVATE)
+        context.getSharedPreferences(com.mova.ui.MovaPrefs.NAME, android.content.Context.MODE_PRIVATE)
 
     /**
      * Run a check if one is due, and post to the inbox if the result is worth saying.
@@ -154,8 +154,8 @@ object UpdateWatch {
         if (UpdateAvailability.shouldPruneAnnouncement(
                 p.getString(KEY_LAST_POSTED_VERSION, null), currentVersion)
         ) {
-            val store = com.noop.ui.UpdateStore.from(context)
-            store.items.filter { it.kind == com.noop.ui.UpdateKind.NEW_VERSION }
+            val store = com.mova.ui.UpdateStore.from(context)
+            store.items.filter { it.kind == com.mova.ui.UpdateKind.NEW_VERSION }
                 .forEach { store.remove(it.id) }
             p.edit().remove(KEY_LAST_POSTED_VERSION).apply()
         }
@@ -182,14 +182,14 @@ object UpdateWatch {
         // only assembles what it is handed. No sideload sentence on Android: an APK has no seven-day
         // re-sign and no AltStore, so the iOS-only advice would be noise. That is the one place the
         // twins legitimately differ.
-        com.noop.ui.UpdateStore.from(context).post(
-            com.noop.ui.UpdateItem(
-                kind = com.noop.ui.UpdateKind.NEW_VERSION,
+        com.mova.ui.UpdateStore.from(context).post(
+            com.mova.ui.UpdateItem(
+                kind = com.mova.ui.UpdateKind.NEW_VERSION,
                 title = context.getString(
-                    com.noop.R.string.l10n_updates_noop_1s_is_available_05d8ef55, available.version),
+                    com.mova.R.string.l10n_updates_mova_1s_is_available_05d8ef55, available.version),
                 message = UpdateAvailability.composeMessage(
                     body = context.getString(
-                        com.noop.R.string.l10n_updates_youre_on_1s_open_settings_and_35b9e135,
+                        com.mova.R.string.l10n_updates_youre_on_1s_open_settings_and_35b9e135,
                         currentVersion, available.version),
                     sideload = null,
                     notes = available.notes,

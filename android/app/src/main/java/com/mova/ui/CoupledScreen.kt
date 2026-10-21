@@ -1,6 +1,6 @@
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,22 +44,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.analytics.Baselines
-import com.noop.analytics.ReadinessEngine
-import com.noop.analytics.RestScorer
-import com.noop.data.DailyMetric
-import com.noop.data.SleepSession
+import com.mova.analytics.Baselines
+import com.mova.analytics.ReadinessEngine
+import com.mova.analytics.RestScorer
+import com.mova.data.DailyMetric
+import com.mova.data.SleepSession
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
-import com.noop.analytics.ClockFormat
+import com.mova.analytics.ClockFormat
 
 // MARK: - Coupled view (task #43) — Kotlin twin of CoupledView.swift
 //
 // An optional, default-OFF day view that reads like the classic coupled home: one screen, three numbers,
 // Recovery % / Day Strain on 0-21 / Sleep, for users who came across from another band and want the old
-// glance back. NOOP's Today stays the default and is untouched.
+// glance back. MOVA's Today stays the default and is untouched.
 //
 // DISPLAY-ONLY, like the #268 Effort-scale toggle. It reads the SAME values Today already computes (recovery
 // / Rest composite / Effort strain / readiness) and re-presents them in the coupled layout. The only new
@@ -139,7 +139,7 @@ fun CoupledScreen(
     // Materialized from the same all-source physiological cycle as Effort, calories, HR, and steps.
     val workoutsToday = todayRow?.exerciseCount ?: 0
     val context = LocalContext.current
-    val hrvEpoch = remember { NoopPrefs.of(context).getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble() }
+    val hrvEpoch = remember { MovaPrefs.of(context).getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble() }
     // #1458: carry through the SAME helper Today uses, not a local re-derivation. The local copy was
     // `days.lastOrNull { it.recovery != null && it.day < todayKey }`, which has no `todayScored` guard —
     // so on a day that HAS a score it still returned a prior day, and the hero's Charge sheet opened that
@@ -161,7 +161,7 @@ fun CoupledScreen(
     val recovery = todayRow?.recovery ?: carriedRecoveryDay?.recovery
     val isCarrying = todayRow?.recovery == null && carriedRecoveryDay?.recovery != null
 
-    // Effort strain on NOOP's 0-100 axis (stored row), mapped to the 0-21 coupled axis via the shipped
+    // Effort strain on MOVA's 0-100 axis (stored row), mapped to the 0-21 coupled axis via the shipped
     // formatter, so the number matches every other Effort read-out's conversion factor.
     val dayStrain21 = todayRow?.strain?.let { UnitFormatter.effortValue(it, EffortScale.WHOOP) }
 
@@ -196,8 +196,8 @@ fun CoupledScreen(
     // (This screen previously drew the sky unconditionally - it now matches Today/Trends/Sleep,
     // including turning OFF with the day-cycle setting.) Read once; SharedPreferences isn't reactive.
     val skyCtx = androidx.compose.ui.platform.LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(skyCtx) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(skyCtx) }
+    val showDayCycleBackground = remember { MovaPrefs.showDayCycleBackground(skyCtx) }
+    val skyBehindCards = remember { MovaPrefs.skyBehindCards(skyCtx) }
     ScreenScaffold(
         title = uiString(R.string.l10n_coupled_screen_day_987b9ced),
         subtitle = subtitleToday(),
@@ -238,8 +238,8 @@ fun CoupledScreen(
             // The brief quotes the footer with the brand word, but the hard legal / anonymity rule wins over
             // the illustrative copy: this keeps the exact intent without the branding word. Byte-identical to
             // the Swift footer caption.
-            "A classic one-glance read of NOOP's own scores. Same data, different lens.",
-            style = NoopType.footnote,
+            "A classic one-glance read of MOVA's own scores. Same data, different lens.",
+            style = MovaType.footnote,
             color = Palette.textTertiary,
             modifier = Modifier.padding(top = 4.dp),
         )
@@ -359,13 +359,13 @@ private fun HeroCard(
                             is DisplayText.Resource -> uiString(caption.id, *caption.args.toTypedArray())
                             is DisplayText.Dynamic -> caption.value
                         },
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 } else if (recovery == null && calibrationNights != null) {
                     Text(
                         uiString(R.string.l10n_coupled_screen_calibrating_calibrationnights_of_baselines_minnightsseed_nights_1a7e8f8e, calibrationNights, Baselines.minNightsSeed),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -388,7 +388,7 @@ private fun HeroCentre(recovery: Double?, readinessLevel: ReadinessEngine.Level)
             CountUpText(
                 value = recovery,
                 format = { "${it.roundToInt()}%" },
-                style = NoopType.number(56f, weight = FontWeight.Bold)
+                style = MovaType.number(56f, weight = FontWeight.Bold)
                     .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
                 color = Color.White,
                 modifier = Modifier.clearAndSetSemantics {},
@@ -396,9 +396,9 @@ private fun HeroCentre(recovery: Double?, readinessLevel: ReadinessEngine.Level)
         } else {
             // The honest empty read at the ring-label size (never the 56sp numeral, "No Data" would
             // overflow the ring interior), matching the Today hero rings' RingNoData idiom.
-            Text(COUPLED_NO_DATA, style = NoopType.headline, color = Palette.textSecondary)
+            Text(COUPLED_NO_DATA, style = MovaType.headline, color = Palette.textSecondary)
         }
-        Text(uiString(R.string.l10n_coupled_screen_recovery_b668d988), style = NoopType.overline, color = sampled)
+        Text(uiString(R.string.l10n_coupled_screen_recovery_b668d988), style = MovaType.overline, color = sampled)
         val wordRes = readinessWord(readinessLevel)
         if (wordRes != null) ReadinessPill(word = uiString(wordRes), level = readinessLevel)
     }
@@ -409,7 +409,7 @@ private fun ReadinessPill(word: String, level: ReadinessEngine.Level) {
     val tint = readinessTint(level)
     Text(
         word.uppercase(),
-        style = NoopType.overline,
+        style = MovaType.overline,
         color = tint,
         modifier = Modifier
             .padding(top = 2.dp)
@@ -433,7 +433,7 @@ private fun readinessTint(level: ReadinessEngine.Level): Color = when (level) {
 
 @Composable
 private fun StrainCard(dayStrain21: Double?, recovery: Double?, calories: Double?, workouts: Int) {
-    NoopCard(padding = 20.dp, tint = Palette.effortColor) {
+    MovaCard(padding = 20.dp, tint = Palette.effortColor) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -448,7 +448,7 @@ private fun StrainCard(dayStrain21: Double?, recovery: Double?, calories: Double
             ) {
                 if (dayStrain21 != null) {
                     val strainFrac = (dayStrain21 / COUPLED_STRAIN_OUT_OF).coerceIn(0.0, 1.0)
-                    Text(strainBandWord(dayStrain21 / COUPLED_STRAIN_OUT_OF), style = NoopType.overline, color = Palette.effortColor)
+                    Text(strainBandWord(dayStrain21 / COUPLED_STRAIN_OUT_OF), style = MovaType.overline, color = Palette.effortColor)
                     Spacer(Modifier.size(4.dp))
                     Box(modifier = Modifier.size(148.dp), contentAlignment = Alignment.Center) {
                         LiquidVessel(
@@ -460,7 +460,7 @@ private fun StrainCard(dayStrain21: Double?, recovery: Double?, calories: Double
                         CountUpText(
                             value = dayStrain21,
                             format = { String.format(Locale.US, "%.1f", it) },
-                            style = NoopType.number(30f, weight = FontWeight.Bold)
+                            style = MovaType.number(30f, weight = FontWeight.Bold)
                                 .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
                             color = Color.White,
                             modifier = Modifier.clearAndSetSemantics {},
@@ -475,7 +475,7 @@ private fun StrainCard(dayStrain21: Double?, recovery: Double?, calories: Double
                         animated = false,
                         modifier = Modifier.size(148.dp),
                     )
-                    Text(uiString(R.string.l10n_coupled_screen_no_effort_yet_f622f99d), style = NoopType.footnote, color = Palette.textTertiary, modifier = Modifier.padding(top = 6.dp))
+                    Text(uiString(R.string.l10n_coupled_screen_no_effort_yet_f622f99d), style = MovaType.footnote, color = Palette.textTertiary, modifier = Modifier.padding(top = 6.dp))
                 }
             }
 
@@ -516,13 +516,13 @@ private fun OptimalStat(title: String, recovery: Double?) {
         // ONE of the four visible and fails the gate. Localising a single stat title while its three
         // siblings stay hardcoded would be the wrong fix for a parity PR; the four of them are one
         // pre-existing gap and belong to one change.
-        Text(title.uppercase(), style = NoopType.overline, color = Palette.textSecondary)
+        Text(title.uppercase(), style = MovaType.overline, color = Palette.textSecondary)
         // Deliberately the same bare Text as [HeroStat]'s value, with no maxLines. Swift shrinks this
         // (lineLimit(1).minimumScaleFactor(0.6)) but so does its heroStat, and Android's HeroStat does
         // neither - so that divergence belongs to all four coupled stats, not to this one. Adding a
         // maxLines here alone would truncate where the siblings wrap and where Swift shrinks: different
         // from both.
-        Text(optimalStrainRangeText(recovery), style = NoopType.number(20f), color = Palette.chargeColor)
+        Text(optimalStrainRangeText(recovery), style = MovaType.number(20f), color = Palette.chargeColor)
         // animated = false matches the Swift call: the stat stack is a read-out, not an instrument, and a
         // posed tube costs nothing per frame.
         LiquidTube(
@@ -541,8 +541,8 @@ private fun HeroStat(title: String, value: String, tint: Color) {
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(title.uppercase(), style = NoopType.overline, color = Palette.textSecondary)
-        Text(value, style = NoopType.number(20f), color = tint)
+        Text(title.uppercase(), style = MovaType.overline, color = Palette.textSecondary)
+        Text(value, style = MovaType.number(20f), color = tint)
     }
 }
 
@@ -559,7 +559,7 @@ private fun SleepCard(
     // liquidPress on the whole tappable card (the SAME interactionSource drives the clickable + the press),
     // so it settles inward on press, mirroring the Today liquid cards.
     val interaction = remember { MutableInteractionSource() }
-    NoopCard(
+    MovaCard(
         padding = 20.dp,
         tint = Palette.restColor,
         modifier = Modifier
@@ -590,7 +590,7 @@ private fun SleepCard(
                     CountUpText(
                         value = sleepPerformance,
                         format = { it.roundToInt().toString() },
-                        style = NoopType.number(26f, weight = FontWeight.Bold)
+                        style = MovaType.number(26f, weight = FontWeight.Bold)
                             .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
                         color = Color.White,
                         modifier = Modifier.clearAndSetSemantics {},
@@ -602,15 +602,15 @@ private fun SleepCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(uiString(R.string.l10n_coupled_screen_sleep_performance_4611539f), style = NoopType.overline, color = Palette.textSecondary)
+                Text(uiString(R.string.l10n_coupled_screen_sleep_performance_4611539f), style = MovaType.overline, color = Palette.textSecondary)
                 if (asleepMin != null && asleepMin > 0) {
-                    Text(uiString(R.string.l10n_coupled_screen_hoursminutes_asleepmin_slept_732a5b21, hoursMinutes(asleepMin)), style = NoopType.headline, color = Palette.textPrimary)
-                    Text(uiString(R.string.l10n_coupled_screen_hoursminutes_needmin_needed_7fc1eb15, hoursMinutes(needMin)), style = NoopType.subhead, color = Palette.textSecondary)
+                    Text(uiString(R.string.l10n_coupled_screen_hoursminutes_asleepmin_slept_732a5b21, hoursMinutes(asleepMin)), style = MovaType.headline, color = Palette.textPrimary)
+                    Text(uiString(R.string.l10n_coupled_screen_hoursminutes_needmin_needed_7fc1eb15, hoursMinutes(needMin)), style = MovaType.subhead, color = Palette.textSecondary)
                 } else {
-                    Text(uiString(R.string.l10n_coupled_screen_no_sleep_tracked_last_night_cd0dd79e), style = NoopType.subhead, color = Palette.textSecondary)
+                    Text(uiString(R.string.l10n_coupled_screen_no_sleep_tracked_last_night_cd0dd79e), style = MovaType.subhead, color = Palette.textSecondary)
                 }
                 if (bedWakeSpan != null) {
-                    Text(bedWakeSpan, style = NoopType.footnote, color = Palette.textTertiary)
+                    Text(bedWakeSpan, style = MovaType.footnote, color = Palette.textTertiary)
                 }
             }
 

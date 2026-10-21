@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.protocol.DeviceFamily
+import com.mova.protocol.DeviceFamily
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

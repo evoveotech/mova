@@ -8,11 +8,11 @@ import StrandAnalytics   // WorkoutsTrace: the dedup-decision line formatter for
 ///   - "whoop"        — WhoopImporter (imported WHOOP session)
 ///   - "apple_health" / "apple-health" — AppleHealthImport
 ///   - "manual"       — AppModel.endWorkout (v1.67 live session) AND the retro add/edit sheet
-///   - "my-whoop-noop"— IntelligenceEngine detected bouts (source == the computed deviceId, i.e.
-///                       it ends in "-noop"). These are re-derived every analyzeRecent run.
+///   - "my-whoop-mova"— IntelligenceEngine detected bouts (source == the computed deviceId, i.e.
+///                       it ends in "-mova"). These are re-derived every analyzeRecent run.
 ///
-/// Classification order matters: "-noop" is checked BEFORE "whoop" because the computed id
-/// "my-whoop-noop" also contains the substring "whoop".
+/// Classification order matters: "-mova" is checked BEFORE "whoop" because the computed id
+/// "my-whoop-mova" also contains the substring "whoop".
 enum WorkoutSource: Equatable {
     case whoop, apple, detected, manual, lifting, activityFile
 
@@ -23,7 +23,7 @@ enum WorkoutSource: Equatable {
 
     static func classify(_ source: String) -> WorkoutSource {
         let s = source.lowercased()
-        if s.hasSuffix("-noop") { return .detected }   // BEFORE whoop: "my-whoop-noop" contains "whoop"
+        if s.hasSuffix("-mova") { return .detected }   // BEFORE whoop: "my-whoop-mova" contains "whoop"
         if s == "manual" { return .manual }
         if s == "lifting" { return .lifting }          // imported Hevy / Liftosaur strength session
         if s == "activity-file" { return .activityFile } // imported GPX / TCX / FIT activity file

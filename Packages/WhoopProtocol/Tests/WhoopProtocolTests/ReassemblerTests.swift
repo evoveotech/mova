@@ -74,7 +74,7 @@ final class ReassemblerTests: XCTestCase {
         // A corrupt/misaligned 0xAA declaring an impossibly large length (a bit-flip or a spurious
         // mid-frame SOF) must be dropped so the stream resyncs to the next real frame. Without the
         // ceiling, feed() would wait forever for bytes that can never arrive and the live stream
-        // would freeze until a reconnect. (Reimplemented from @vulnix0x4's PR #374.)
+        // would freeze until a reconnect. (Reimplemented from the PR #374.)
         let valid = frameFromPayload([0x09], type: 40)
         let r = Reassembler()
         // Spurious SOF with a 0xFFFF length (total 65539, far past the 8 KB ceiling), then a real

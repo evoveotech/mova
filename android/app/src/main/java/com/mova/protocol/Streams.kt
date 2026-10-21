@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 /** Sensor-contact state carried by the standard BLE Heart Rate Measurement flags. */
 enum class StandardHrContact(val storageValue: String) {
@@ -42,7 +42,7 @@ data class HrSample(val ts: Int, val bpm: Int)
  * what lets scoring read one copy while both stay on disk as each other's cross-check.
  *
  * [code] is the DURABLE, cross-platform storage value for `rrInterval.srcChannel` and must stay in
- * lockstep with Swift `RRSourceChannel` — it is written to SQLite and crosses the `.noopbak` boundary,
+ * lockstep with Swift `RRSourceChannel` — it is written to SQLite and crosses the `.movabak` boundary,
  * so it is a wire format, not an implementation detail. Never renumber a case; only append.
  */
 enum class RrSourceChannel(val code: Int) {
@@ -136,7 +136,7 @@ data class SkinTempSample(val ts: Int, val raw: Int, val unit: String = "raw_adc
  * sample (`resp_rate_raw@47`, ~1 Hz, `raw_adc`) — the signal the stager runs a peak detector over — OR,
  * for an Oura ring, that ring's own already-computed per-window RATE in MILLI-breaths-per-minute
  * (`0x6A breath`, one value per ~296 s, `milli_bpm`). Two physical quantities in one table, told apart
- * by the row's OWNER: `com.noop.data.OuraRespScale` is the single place that conversion and the
+ * by the row's OWNER: `com.mova.data.OuraRespScale` is the single place that conversion and the
  * accompanying scoring refusal live. [unit] carries the scale tag for fidelity; as with SkinTempSample
  * the Room entity has no unit column, so the deviceId is the durable discriminator.
  */

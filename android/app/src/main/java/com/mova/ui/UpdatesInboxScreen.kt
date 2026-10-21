@@ -1,8 +1,8 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
-package com.noop.ui
+package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -104,8 +104,8 @@ fun UpdatesInboxScreen(
         // Header — "INBOX" overline + "Updates" title + a live subtitle.
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Overline("Inbox", color = Palette.textTertiary)
-            Text(uiString(R.string.l10n_updates_inbox_screen_updates_c76d1807), style = NoopType.title1, color = Palette.textPrimary)
-            Text(subtitle(store), style = NoopType.caption, color = Palette.textSecondary)
+            Text(uiString(R.string.l10n_updates_inbox_screen_updates_c76d1807), style = MovaType.title1, color = Palette.textPrimary)
+            Text(subtitle(store), style = MovaType.caption, color = Palette.textSecondary)
         }
 
         if (store.items.isEmpty()) {
@@ -148,7 +148,7 @@ fun UpdatesInboxScreen(
                         modifier = Modifier.size(Metrics.iconSmall),
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text(uiString(R.string.l10n_updates_inbox_screen_clear_all_c043160a), style = NoopType.subhead, color = Palette.textSecondary)
+                    Text(uiString(R.string.l10n_updates_inbox_screen_clear_all_c043160a), style = MovaType.subhead, color = Palette.textSecondary)
                 }
                 Spacer(Modifier.weight(1f))
                 Button(
@@ -171,7 +171,7 @@ fun UpdatesInboxScreen(
                         modifier = Modifier.size(Metrics.iconSmall),
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text(uiString(R.string.l10n_updates_inbox_screen_mark_all_read_8958e22c), style = NoopType.subhead)
+                    Text(uiString(R.string.l10n_updates_inbox_screen_mark_all_read_8958e22c), style = MovaType.subhead)
                 }
             }
         }
@@ -284,7 +284,7 @@ private fun SwipeBackground(direction: SwipeToDismissBoxValue) {
                     tint = contentColor,
                     modifier = Modifier.size(Metrics.iconSmall),
                 )
-                Text(uiString(R.string.l10n_updates_inbox_screen_mark_read_3bf98fa6), style = NoopType.subhead, color = contentColor)
+                Text(uiString(R.string.l10n_updates_inbox_screen_mark_read_3bf98fa6), style = MovaType.subhead, color = contentColor)
             }
         }
     }
@@ -297,7 +297,7 @@ private fun UpdateRow(
     onRestore: () -> Unit,
 ) {
     val tint = kindTint(item.kind)
-    NoopCard(
+    MovaCard(
         // Unread rows carry the kind's colour wash; read rows sit on the plain navy fill.
         tint = if (item.read) null else tint,
         modifier = Modifier
@@ -332,17 +332,17 @@ private fun UpdateRow(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
-                    Text(item.title, style = NoopType.headline, color = Palette.textPrimary)
+                    Text(item.title, style = MovaType.headline, color = Palette.textPrimary)
                     Text(
                         item.message,
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textSecondary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         relativeAgo(item.date / 1000L),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                         modifier = Modifier.padding(top = 1.dp),
                     )
@@ -368,7 +368,7 @@ private fun UpdateRow(
                             modifier = Modifier.size(Metrics.iconSmall),
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text(uiString(R.string.l10n_updates_inbox_screen_restore_to_today_77c7c8e5), style = NoopType.subhead, color = Palette.accent)
+                        Text(uiString(R.string.l10n_updates_inbox_screen_restore_to_today_77c7c8e5), style = MovaType.subhead, color = Palette.accent)
                     }
                 }
             }
@@ -391,10 +391,10 @@ private fun EmptyInboxState() {
             tint = Palette.textTertiary,
             modifier = Modifier.size(34.dp),
         )
-        Text(uiString(R.string.l10n_updates_inbox_screen_you_re_all_caught_up_3d39c469), style = NoopType.headline, color = Palette.textPrimary)
+        Text(uiString(R.string.l10n_updates_inbox_screen_you_re_all_caught_up_3d39c469), style = MovaType.headline, color = Palette.textPrimary)
         Text(
             uiString(R.string.l10n_updates_inbox_screen_new_release_notes_and_fresh_data_1632c576),
-            style = NoopType.subhead,
+            style = MovaType.subhead,
             color = Palette.textSecondary,
         )
     }

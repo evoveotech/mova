@@ -45,7 +45,7 @@ extension WhoopStore {
     /// (endTs nil) refuse to overwrite an already-ended row: start/end persist as independent, unordered
     /// tasks, so a late start-write could otherwise clobber the final row back to "in progress" and lose
     /// the totals. Ordering-independent; the normal start→end order still updates (the row's endTs was
-    /// nil). Byte-parity with the Android Room upsert. (@bhelm)
+    /// nil). Byte-parity with the Android Room upsert. ()
     @discardableResult
     public func upsertLiveSession(_ r: LiveSessionRow, deviceId: String) async throws -> Int {
         try syncWrite { db in

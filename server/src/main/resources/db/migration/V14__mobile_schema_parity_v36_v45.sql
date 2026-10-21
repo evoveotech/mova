@@ -14,6 +14,36 @@
 -- All changes are ADDITIVE. No existing row is touched, no primary key is rebuilt.
 
 -- ============================================================================
+-- 0. RLS app role rename: noop_app -> mova_app (project rebrand)
+-- ============================================================================
+-- V13 created the app-facing role as `noop_app`. Databases that already applied
+-- V13 need the rename; databases created fresh apply V13 unmodified (creating
+-- `noop_app`) and then reach here, so both paths converge on `mova_app`.
+-- `ALTER ROLE ... RENAME` preserves the role OID, so existing RLS policies and
+-- grants follow automatically. On a DB where neither role exists yet (no V13),
+-- the role is created here so the grants below never fail.
+
+-- Roles are cluster-global, not per-database, so every combination can occur:
+-- neither (pre-V13 DB), only noop_app (V13 applied pre-rename), only mova_app
+-- (role created on a sibling DB / earlier deploy), or both. Handle all four:
+-- rename when only noop_app exists; when both exist, give mova_app noop_app's
+-- privileges via membership (safe across repeated runs and sibling databases).
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mova_app') THEN
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'noop_app') THEN
+            ALTER ROLE noop_app RENAME TO mova_app;
+        ELSE
+            CREATE ROLE mova_app NOLOGIN NOBYPASSRLS;
+        END IF;
+    ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'noop_app') THEN
+        EXECUTE 'GRANT noop_app TO mova_app';
+    END IF;
+END;
+$$;
+GRANT USAGE ON SCHEMA public TO mova_app;
+
+-- ============================================================================
 -- 1. daily_metric — 3 columns added by iOS v37/v40/v42 (Android 31_32/33_34/35_36)
 -- ============================================================================
 
@@ -46,7 +76,7 @@ ALTER TABLE ppg_waveform_sample ADD COLUMN IF NOT EXISTS base_code INTEGER;
 -- total, so a dead/absent phone for part of a day is invisible; this per-hour
 -- table records exactly which hours had a recording. `ts` is the hour-bucket
 -- start (unix seconds). The HealthKit import that fills it is iOS-only; Android
--- carries the table for .noopbak byte-parity.
+-- carries the table for .movabak byte-parity.
 CREATE TABLE IF NOT EXISTS apple_step_hour (
     user_id     UUID NOT NULL REFERENCES user_account(id) ON DELETE CASCADE,
     device_id   VARCHAR(255) NOT NULL,     -- "apple-health"
@@ -61,7 +91,7 @@ CREATE TABLE IF NOT EXISTS apple_step_hour (
 -- ============================================================================
 -- Persisted Coach conversation history. One row per chat turn; order_index is a
 -- monotonic counter (not created_at, which two streamed turns can share).
--- Deliberately NOT in the .noopbak backup whitelist; carried here so an opt-in
+-- Deliberately NOT in the .movabak backup whitelist; carried here so an opt-in
 -- sync client can preserve the conversation across devices.
 CREATE TABLE IF NOT EXISTS coach_message (
     user_id     UUID NOT NULL REFERENCES user_account(id) ON DELETE CASCADE,
@@ -100,7 +130,7 @@ CREATE POLICY apple_step_hour_tenant_isolation ON apple_step_hour
     FOR ALL
     USING (user_id = app_current_user_id())
     WITH CHECK (user_id = app_current_user_id());
-GRANT SELECT, INSERT, UPDATE, DELETE ON apple_step_hour TO noop_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON apple_step_hour TO mova_app;
 
 ALTER TABLE coach_message ENABLE ROW LEVEL SECURITY;
 ALTER TABLE coach_message FORCE ROW LEVEL SECURITY;
@@ -108,7 +138,7 @@ CREATE POLICY coach_message_tenant_isolation ON coach_message
     FOR ALL
     USING (user_id = app_current_user_id())
     WITH CHECK (user_id = app_current_user_id());
-GRANT SELECT, INSERT, UPDATE, DELETE ON coach_message TO noop_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON coach_message TO mova_app;
 
 -- ============================================================================
 -- 6. Refresh materialized views to include the new tables (V10 pattern)

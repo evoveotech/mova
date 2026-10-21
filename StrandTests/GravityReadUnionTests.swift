@@ -4,7 +4,7 @@ import WhoopProtocol
 
 /// The gravity read behind the Steps calibration screen (#1643).
 ///
-/// Swift twin of Android's `GravityReadUnionTest` (@kavemang, #1644). The bug was the same shape on both
+/// Swift twin of Android's `GravityReadUnionTest` (, #1644). The bug was the same shape on both
 /// platforms and opposite in detail: Android hardcoded the canonical id and missed a re-added strap's live
 /// motion; this side read the ACTIVE id alone and missed the canonical history. Either way the screen
 /// disagreed with the estimator it exists to reconstruct.

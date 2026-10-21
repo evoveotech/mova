@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 /**
  * #891 / #103: the ONE device-config key this app may write beyond the Broadcast-HR flag —
@@ -48,7 +48,7 @@ package com.noop.protocol
  * `SELECT_WRIST` returns SUCCESS for a no-op and FAILURE for a real change, so a result byte says nothing
  * reliable about whether state moved. Every write from this path is therefore followed by a
  * `GET_DEVICE_CONFIG_VALUE(121)` read of the same key, and only the value that comes back is reported.
- * (Framing owed to @ryanbr on #891.)
+ * (Framing owed to @legacy on #891.)
  *
  * ## The allowlist is key-aware, not just opcode-aware
  *
@@ -402,7 +402,7 @@ class EcgRawDataGateReport(on: Boolean) {
 /**
  * The result of one Broadcast-HR (#181) write + mandatory read-back, as a copyable report.
  *
- * #1061: the strap-flag write (`whoop_live_hr_in_adv_ind_pkt`) was fire-and-forget — NOOP never read it
+ * #1061: the strap-flag write (`whoop_live_hr_in_adv_ind_pkt`) was fire-and-forget — MOVA never read it
  * back, so a reporter on FW 50.36.2.0 could not tell whether the firmware ACCEPTED the flag (and simply
  * doesn't advertise 0x180D) or IGNORED the write. That contradicts this file's own rule — read-back is the
  * proof, not the ack — which the ECG gate on the SAME opcode already follows. So the write now reads itself

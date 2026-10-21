@@ -1,11 +1,11 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.GravitySample
-import com.noop.data.HrRow
+import com.mova.data.GravitySample
+import com.mova.data.HrRow
 
 /*
- * NapDetector.kt — the pure core of on-device SHORT-NAP detection (reimplemented from @cbarrado's
- * PR #569 under NoopApp identity).
+ * NapDetector.kt — the pure core of on-device SHORT-NAP detection (reimplemented from the
+ * PR #569 under MovaApp identity).
  *
  * A daytime nap is a short stretch where the wrist goes quiet AND the heart rate settles below the
  * person's resting band — the same primitives the inactivity reminder and the sleep stager already use,

@@ -1,4 +1,4 @@
-package com.noop.ingest
+package com.mova.ingest
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -208,7 +208,7 @@ class WhoopCsvImporterTest {
 
     /**
      * REGRESSION (#631): a REAL WHOOP export names this column "Answered yes" (-> answered_yes), not
-     * the "Answered yes/no" (-> answered_yes_no) NOOP's own exporter writes. Header and TRUE/FALSE
+     * the "Answered yes/no" (-> answered_yes_no) MOVA's own exporter writes. Header and TRUE/FALSE
      * casing lifted verbatim from a reporter's actual `journal_entries.csv`. Before this fix none of
      * the old candidate keys ever matched a real export, so every answer silently read false
      * ("Without" in Insights) regardless of what the account actually answered.
@@ -263,7 +263,7 @@ class WhoopCsvImporterTest {
         assertEquals(95.0, r.avgHrv!!, 1e-9)
         // Keyed off wake_onset (Início da vigília 2024-03-02 06:30) = the wake day, not the onset day.
         assertEquals("2024-03-02", r.day)
-        // Day Strain 12.5 is rescaled onto NOOP's 0–100 Effort axis (×100/21).
+        // Day Strain 12.5 is rescaled onto MOVA's 0–100 Effort axis (×100/21).
         assertEquals(12.5 * (100.0 / 21.0), r.strain!!, 1e-9)
     }
 }

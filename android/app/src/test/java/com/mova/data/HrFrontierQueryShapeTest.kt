@@ -1,4 +1,4 @@
-package com.noop.data
+package com.mova.data
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -24,7 +24,7 @@ import java.io.File
  * so it is not visible at runtime. The behavioural half is the Swift twin's `LatestSampleTests`, which CI
  * runs against a real SQLite; this side has no driver on the unit-test classpath (see
  * [DeepCaptureMigrationTest]). Follows the source-locating pattern of
- * [com.noop.ui.ResolvedSeriesCallSiteAuditTest].
+ * [com.mova.ui.ResolvedSeriesCallSiteAuditTest].
  */
 class HrFrontierQueryShapeTest {
 
@@ -33,7 +33,7 @@ class HrFrontierQueryShapeTest {
      * (Gradle's default), the `android/` project dir, and the repo root.
      *
      * FAILS rather than skipping when it cannot be found, which is the opposite of what a source audit
-     * usually does. [com.noop.ui.ResolvedSeriesCallSiteAuditTest] assumes-and-skips so an unlocatable tree
+     * usually does. [com.mova.ui.ResolvedSeriesCallSiteAuditTest] assumes-and-skips so an unlocatable tree
      * does not green-wash its census, and that is right for a census: skipping says "not checked this run".
      * Here it would say something else. This test is the ONLY thing standing between the query and a
      * silent revert — both shapes return the same value, so no behavioural test can tell them apart — and
@@ -43,7 +43,7 @@ class HrFrontierQueryShapeTest {
      */
     private fun daoSource(): String {
         val userDir = File(System.getProperty("user.dir") ?: ".")
-        val rel = "src/main/java/com/noop/data/WhoopDao.kt"
+        val rel = "src/main/java/com/mova/data/WhoopDao.kt"
         val found = listOf(File(userDir, rel), File(userDir, "app/$rel"), File(userDir, "android/app/$rel"))
             .firstOrNull { it.isFile }
         assertNotNull(

@@ -1,7 +1,7 @@
-package com.noop.ble
+package com.mova.ble
 
-import com.noop.protocol.CommandNames
-import com.noop.protocol.CommandNumber
+import com.mova.protocol.CommandNames
+import com.mova.protocol.CommandNumber
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -55,7 +55,7 @@ class AdvertisingNameProbeTest {
     /**
      * The decode must read the 5/MG envelope, NOT the 4.0 one. Reading a 5/MG frame with the 4.0 helper
      * does not fail, it returns four bytes of envelope dressed as payload, which is exactly the mistake
-     * bhelm/noop#4 was. A frame whose envelope bytes are printable would decode differently under each.
+     * bhelm/mova#4 was. A frame whose envelope bytes are printable would decode differently under each.
      */
     @Test fun readsTheFiveMgOffsetNotTheFourPointZeroOne() {
         val frame = whoop5Response("NAME".toByteArray())
@@ -175,7 +175,7 @@ class AdvertisingNameProbeTest {
     private fun settingsSource(): String {
         var root = java.io.File(System.getProperty("user.dir") ?: ".").canonicalFile
         repeat(4) {
-            val f = java.io.File(root, "android/app/src/main/java/com/noop/ui/SettingsScreen.kt")
+            val f = java.io.File(root, "android/app/src/main/java/com/mova/ui/SettingsScreen.kt")
             if (f.isFile) return f.readText()
             root = root.parentFile ?: root
         }
@@ -191,7 +191,7 @@ class AdvertisingNameProbeTest {
     private fun clientSource(): String {
         var root = java.io.File(System.getProperty("user.dir") ?: ".").canonicalFile
         repeat(4) {
-            val f = java.io.File(root, "android/app/src/main/java/com/noop/ble/WhoopBleClient.kt")
+            val f = java.io.File(root, "android/app/src/main/java/com/mova/ble/WhoopBleClient.kt")
             if (f.isFile) return f.readText()
             root = root.parentFile ?: root
         }

@@ -1,8 +1,8 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.EventRow
-import com.noop.data.GravitySample
-import com.noop.data.HrSample
+import com.mova.data.EventRow
+import com.mova.data.GravitySample
+import com.mova.data.HrSample
 import org.junit.Assert.*
 import org.junit.Test
 

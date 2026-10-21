@@ -1,9 +1,9 @@
-package com.noop.ui
+package com.mova.ui
 
 import android.content.Context
-import com.noop.analytics.SedentaryConfig
-import com.noop.analytics.SedentaryDetector
-import com.noop.analytics.SedentaryState
+import com.mova.analytics.SedentaryConfig
+import com.mova.analytics.SedentaryDetector
+import com.mova.analytics.SedentaryState
 
 /**
  * InactivityPrefs — settings + persisted de-dup state for the inactivity reminder (#419).
@@ -23,7 +23,7 @@ import com.noop.analytics.SedentaryState
  * "active hours excludes nighttime sleep" actually hold.
  */
 object InactivityPrefs {
-    private const val FILE = "noop_inactivity_prefs"
+    private const val FILE = "mova_inactivity_prefs"
 
     const val ENABLED = "inactivity.enabled"
     const val THRESHOLD_MIN = "inactivity.thresholdMinutes"
