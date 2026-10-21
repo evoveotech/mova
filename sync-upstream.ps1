@@ -771,7 +771,7 @@ if ($isUpstreamSource -and $preMergeHead) {
                 $addedLines = $diffOutput -split "`n" | Where-Object {
                     $_ -match '^\+[^+]' -and $_.Trim().Length -gt 10
                 } | ForEach-Object {
-                    $_ -replace '^\+', ''
+                    ($_ -replace '^\+', '') -replace "^$([char]0xFEFF)", ''
                 } | Where-Object {
                     # Skip pure comment lines and whitespace
                     $_.Trim() -notmatch '^\s*//' -and $_.Trim() -notmatch '^\s*\*' -and $_.Trim() -notmatch '^\s*#'
@@ -1196,7 +1196,7 @@ if ($isUpstreamSource) {
                 $addedLines = $diffOutput -split "`n" | Where-Object {
                     $_ -match '^\+[^+]' -and $_.Trim().Length -gt 10
                 } | ForEach-Object {
-                    $_ -replace '^\+', ''
+                    ($_ -replace '^\+', '') -replace "^$([char]0xFEFF)", ''
                 } | Where-Object {
                     $t = $_.Trim()
                     $t -notmatch '^\s*//' -and $t -notmatch '^\s*\*' -and $t -notmatch '^\s*#' -and
