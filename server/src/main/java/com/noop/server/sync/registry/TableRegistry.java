@@ -19,6 +19,14 @@ public class TableRegistry {
     /** Columns that are BYTEA in PostgreSQL and arrive as base64 strings from JSON. */
     private final Set<String> blobColumns = new HashSet<>();
 
+    /**
+     * Columns that are BOOLEAN in PostgreSQL. On-device these are INTEGER 0/1
+     * (SQLite has no boolean type), so an upload may carry a JSON number where
+     * the column expects a boolean — PostgreSQL rejects int → boolean in the
+     * upsert. {@link #isBoolColumn} drives coercion in the upload path.
+     */
+    private final Set<String> boolColumns = new HashSet<>();
+
     @PostConstruct
     void init() {
         // Device registry
@@ -52,10 +60,10 @@ public class TableRegistry {
                 List.of("device_id", "ts", "x", "y", "z", "synced", "dyn_accel"),
                 List.of("device_id", "ts"));
         register("step_sample",
-                List.of("device_id", "ts", "counter", "activity_class"),
+                List.of("device_id", "ts", "counter", "activity_class", "synced"),
                 List.of("device_id", "ts"));
         register("ppg_hr_sample",
-                List.of("device_id", "ts", "bpm", "conf"),
+                List.of("device_id", "ts", "bpm", "conf", "synced"),
                 List.of("device_id", "ts"));
         register("sleep_state_sample",
                 List.of("device_id", "ts", "state", "raw_byte"),
@@ -83,7 +91,8 @@ public class TableRegistry {
                 List.of("device_id", "day", "total_sleep_min", "efficiency", "deep_min",
                         "rem_min", "light_min", "disturbances", "resting_hr", "avg_hrv",
                         "recovery", "strain", "exercise_count", "spo2_pct", "skin_temp_dev_c",
-                        "resp_rate_bpm", "steps", "active_kcal_est", "spo2_red", "spo2_ir"),
+                        "resp_rate_bpm", "steps", "active_kcal_est", "spo2_red", "spo2_ir",
+                        "avg_sdnn", "skin_temp_c", "sleep_hr_only"),
                 List.of("device_id", "day"));
         register("journal",
                 List.of("device_id", "day", "question", "answered_yes", "notes", "numeric_value"),
@@ -132,9 +141,20 @@ public class TableRegistry {
                 List.of("device_id", "start_ts"));
 
         // PPG waveform (iOS v27 — WHOOP 5.0 v26 optical buffer)
+        // burstIndex (iOS v39) + baseCode (iOS v44) added by V14 parity pass.
         register("ppg_waveform_sample",
-                List.of("device_id", "ts", "samples"),
+                List.of("device_id", "ts", "samples", "burst_index", "base_code"),
                 List.of("device_id", "ts"));
+
+        // Apple Health hourly steps (iOS v38 / Android MIGRATION_30_31)
+        register("apple_step_hour",
+                List.of("device_id", "ts", "steps"),
+                List.of("device_id", "ts"));
+
+        // Coach conversation history (iOS v43 / Android MIGRATION_36_37, PRD-K2)
+        register("coach_message",
+                List.of("id", "role", "text", "provider", "created_at", "order_index"),
+                List.of("id"));
 
         // Oura ring raw import (Swift-only — iOS users)
         register("oura_raw",
@@ -146,7 +166,10 @@ public class TableRegistry {
                 List.of("device_id", "day", "key", "source_id"),
                 List.of("device_id", "day", "key"));
 
-        // WHOOP 5/MG raw-IMU offload buffer (iOS v28 / Android rawImuSample, #423)
+        // WHOOP 5/MG raw-IMU offload buffer (iOS v28 / Android rawImuSample, #423).
+        // RETIRED on-device (iOS v41 / Room 34_35 — IMU moved to a file-backed
+        // store). Kept in the registry so older app builds holding the table can
+        // finish syncing; nothing new writes it.
         register("raw_imu_sample",
                 List.of("device_id", "ts", "samples"),
                 List.of("device_id", "ts"));
@@ -161,11 +184,25 @@ public class TableRegistry {
         blobColumns.add("ppg_waveform_sample.samples");
         blobColumns.add("raw_imu_sample.samples");
         blobColumns.add("v18_aux_sample.fields");
+
+        // BOOLEAN columns — on-device these are INTEGER 0/1, so uploads may carry
+        // JSON numbers that PostgreSQL would reject in the upsert. Coerced in
+        // SyncService.buildArgs.
+        boolColumns.add("battery.charging");
+        boolColumns.add("day_ownership.locked");
+        boolColumns.add("journal.answered_yes");
+        boolColumns.add("sleep_session.user_edited");
+        boolColumns.add("dismissed_sleep.management_visible");
     }
 
     /** Returns true if the given table.column is a BYTEA column. */
     public boolean isBlobColumn(String table, String column) {
         return blobColumns.contains(table + "." + column);
+    }
+
+    /** Returns true if the given table.column is a BOOLEAN column. */
+    public boolean isBoolColumn(String table, String column) {
+        return boolColumns.contains(table + "." + column);
     }
 
     private void register(String name, List<String> columns, List<String> conflictColumns) {

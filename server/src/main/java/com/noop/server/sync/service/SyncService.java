@@ -31,6 +31,18 @@ public class SyncService {
 
     private static final int MAX_BATCH = 5000;
 
+    /**
+     * Mutable replace-window streams (spec §7.2) and the column each uses as
+     * its window bound. An upload for one of these tables MAY carry a
+     * {@code window}; rows in the window absent from the batch are deleted
+     * ("absence-means-delete", spec §6).
+     */
+    private static final Map<String, String> MUTABLE_WINDOW_COLUMNS = Map.of(
+            "daily_metric", "day",
+            "sleep_session", "start_ts",
+            "workout", "start_ts",
+            "journal", "day");
+
     // == Upload (batch upsert) ==
 
     @Transactional
@@ -41,6 +53,12 @@ public class SyncService {
         if (req.rows().size() > MAX_BATCH) {
             throw new IllegalArgumentException(
                     "Batch too large: " + req.rows().size() + " > " + MAX_BATCH);
+        }
+
+        // Validate the reconcile window BEFORE writing — an invalid window is a
+        // 400 and must not partially persist the batch.
+        if (req.window() != null) {
+            validateWindow(desc, req.window());
         }
 
         validator.validate(req.table(), desc, req.rows());
@@ -57,12 +75,72 @@ public class SyncService {
         long duration = System.nanoTime() - start;
         int total = Arrays.stream(results).sum();
 
+        // Absence-means-delete for the mutable replace-window streams (spec
+        // §6/§7.2): when the client declares an authoritative window, every
+        // row in that window whose natural key is absent from the batch is
+        // removed. Runs inside the same transaction as the upsert.
+        int deleted = 0;
+        if (req.window() != null) {
+            deleted = applyWindowDelete(desc, userId, req);
+        }
+
         metrics.recordUpload(req.table(), total, duration);
         kpiService.recordSyncActivity(userId, "UPLOAD", req.table(), total, true, null, duration / 1_000_000);
 
         // ON CONFLICT DO UPDATE returns 1 for both insert and update;
         // we can't distinguish without RETURNING, so report total affected.
-        return new SyncUploadResponse(req.table(), total, 0);
+        return new SyncUploadResponse(req.table(), total, 0, deleted);
+    }
+
+    /**
+     * Deletes the user's rows for {@code window.deviceId} inside
+     * {@code window.column ∈ [from, to]} whose natural key is not in the
+     * uploaded batch. Only the four mutable streams accept a window — a
+     * window on an append stream would let a client bulk-delete samples.
+     */
+    /** Throws 400 if the window is absent from the mutable-stream allowlist. */
+    private void validateWindow(TableDescriptor desc, SyncUploadRequest.Window w) {
+        String windowCol = MUTABLE_WINDOW_COLUMNS.get(desc.name());
+        if (windowCol == null) {
+            throw new IllegalArgumentException(
+                    "window is only supported for mutable streams " + MUTABLE_WINDOW_COLUMNS.keySet()
+                            + " — " + desc.name() + " is an append stream");
+        }
+        if (!windowCol.equals(w.column())) {
+            throw new IllegalArgumentException(
+                    "window.column must be '" + windowCol + "' for table " + desc.name()
+                            + " (got '" + w.column() + "')");
+        }
+    }
+
+    private int applyWindowDelete(TableDescriptor desc, UUID userId, SyncUploadRequest req) {
+        SyncUploadRequest.Window w = req.window();
+        String windowCol = MUTABLE_WINDOW_COLUMNS.get(desc.name());
+        List<String> keyCols = desc.conflictColumns();
+        StringBuilder sql = new StringBuilder()
+                .append("DELETE FROM ").append(desc.name())
+                .append(" WHERE user_id = ? AND device_id = ? AND ").append(windowCol)
+                .append(" BETWEEN ? AND ? AND (").append(String.join(", ", keyCols)).append(") NOT IN (");
+
+        List<Object> params = new ArrayList<>(List.of(userId, w.deviceId(), w.from(), w.to()));
+        for (int i = 0; i < req.rows().size(); i++) {
+            Map<String, Object> row = req.rows().get(i);
+            if (i > 0) sql.append(", ");
+            sql.append('(');
+            for (int k = 0; k < keyCols.size(); k++) {
+                if (k > 0) sql.append(", ");
+                sql.append('?');
+                params.add(row.get(keyCols.get(k)));
+            }
+            sql.append(')');
+        }
+        sql.append(')');
+
+        int deleted = jdbc.update(sql.toString(), params.toArray());
+        if (deleted > 0) {
+            kpiService.recordSyncActivity(userId, "DELETE", desc.name(), deleted, true, null, 0);
+        }
+        return deleted;
     }
 
     // == Pull (incremental download) ==
@@ -178,6 +256,21 @@ public class SyncService {
             if (value instanceof String s && registry.isBlobColumn(desc.name(), col)) {
                 byte[] decoded = java.util.Base64.getDecoder().decode(s);
                 value = envelope.encrypt(userId, decoded);
+            }
+            // SQLite has no boolean type: on-device BOOL columns are INTEGER 0/1,
+            // so an upload may carry a JSON number (both platforms) into a server
+            // BOOLEAN column — which PostgreSQL rejects. Coerce in the registered
+            // direction both ways so neither platform has to care.
+            if (registry.isBoolColumn(desc.name(), col)) {
+                if (value instanceof Number n) {
+                    value = n.intValue() != 0;
+                } else if (value instanceof String s) {
+                    value = "1".equals(s) || "true".equalsIgnoreCase(s) || "t".equalsIgnoreCase(s);
+                }
+            } else if (value instanceof Boolean b) {
+                // Symmetric case: iOS sends a JSON bool for an INTEGER-affinity
+                // flag column (e.g. daily_metric.sleep_hr_only / staging_sparse).
+                value = b ? 1 : 0;
             }
             args[i + 1] = value;
         }

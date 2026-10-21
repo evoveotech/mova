@@ -24,8 +24,12 @@ class SyncApiTest extends BaseIntegrationTest {
     ObjectMapper json;
 
     private String registerAndGetToken(String email) throws Exception {
+        // Unique-per-run address (plus-tag) — the test DB is persistent, so fixed
+        // emails collide with earlier runs ("Email already registered" → 400).
+        String unique = email.replace("@",
+                "+" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 8) + "@");
         String body = json.writeValueAsString(Map.of(
-                "email", email,
+                "email", unique,
                 "password", "supersecret"));
         MvcResult result = mvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -419,5 +423,290 @@ class SyncApiTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.tables[?(@.table=='score_input_provenance')]").exists())
                 .andExpect(jsonPath("$.tables[?(@.table=='raw_imu_sample')]").exists())
                 .andExpect(jsonPath("$.tables[?(@.table=='v18_aux_sample')]").exists());
+    }
+
+    // == V14 mobile parity tests (iOS v36-v45 / Android Room v30-v39) ==
+
+    @Test
+    void status_usesCountField_perSpec() throws Exception {
+        String token = registerAndGetToken("count@noop.app");
+
+        mvc.perform(get("/api/v1/sync/status")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tables[0].count").isNumber())
+                .andExpect(jsonPath("$.tables[0].lastUpdatedAt").isNumber());
+    }
+
+    @Test
+    void upload_dailyMetric_withV37V40V42Columns() throws Exception {
+        String token = registerAndGetToken("dailynew@noop.app");
+
+        java.util.HashMap<String, Object> row = new java.util.HashMap<>();
+        row.put("device_id", "my-whoop");
+        row.put("day", "2026-10-21");
+        row.put("recovery", 82.5);
+        row.put("avg_sdnn", 45.2);     // iOS v37
+        row.put("skin_temp_c", 33.7);  // iOS v40
+        row.put("sleep_hr_only", 1);   // iOS v42 (INTEGER 0/1)
+
+        String uploadBody = json.writeValueAsString(Map.of(
+                "table", "daily_metric",
+                "rows", List.of(row)));
+        mvc.perform(post("/api/v1/sync/upload")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(uploadBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inserted").value(1));
+
+        mvc.perform(get("/api/v1/sync/pull")
+                        .param("table", "daily_metric")
+                        .param("since", "0")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows[0].avg_sdnn").value(45.2))
+                .andExpect(jsonPath("$.rows[0].skin_temp_c").value(33.7))
+                .andExpect(jsonPath("$.rows[0].sleep_hr_only").value(1));
+    }
+
+    @Test
+    void upload_ppgWaveform_withBurstIndexAndBaseCode() throws Exception {
+        String token = registerAndGetToken("ppg@noop.app");
+
+        byte[] samples = new byte[]{0x01, 0x02, 0x03, 0x04};
+        String base64 = java.util.Base64.getEncoder().encodeToString(samples);
+
+        String uploadBody = json.writeValueAsString(Map.of(
+                "table", "ppg_waveform_sample",
+                "rows", List.of(Map.of(
+                        "device_id", "my-whoop",
+                        "ts", 1700000000,
+                        "samples", base64,
+                        "burst_index", 3,
+                        "base_code", 1024))));
+        mvc.perform(post("/api/v1/sync/upload")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(uploadBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inserted").value(1));
+
+        mvc.perform(get("/api/v1/sync/pull")
+                        .param("table", "ppg_waveform_sample")
+                        .param("since", "0")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows[0].burst_index").value(3))
+                .andExpect(jsonPath("$.rows[0].base_code").value(1024));
+    }
+
+    @Test
+    void upload_appleStepHour_newTable() throws Exception {
+        String token = registerAndGetToken("stephour@noop.app");
+
+        String uploadBody = json.writeValueAsString(Map.of(
+                "table", "apple_step_hour",
+                "rows", List.of(Map.of(
+                        "device_id", "apple-health",
+                        "ts", 1700002800,
+                        "steps", 1420))));
+        mvc.perform(post("/api/v1/sync/upload")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(uploadBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inserted").value(1));
+
+        mvc.perform(get("/api/v1/sync/pull")
+                        .param("table", "apple_step_hour")
+                        .param("since", "0")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows[0].steps").value(1420));
+    }
+
+    @Test
+    void upload_coachMessage_newTable() throws Exception {
+        String token = registerAndGetToken("coach@noop.app");
+
+        String uploadBody = json.writeValueAsString(Map.of(
+                "table", "coach_message",
+                "rows", List.of(Map.of(
+                        "id", "msg-1",
+                        "role", "user",
+                        "text", "How was my sleep?",
+                        "provider", "on-device",
+                        "created_at", 1700000000,
+                        "order_index", 0))));
+        mvc.perform(post("/api/v1/sync/upload")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(uploadBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inserted").value(1));
+
+        mvc.perform(get("/api/v1/sync/pull")
+                        .param("table", "coach_message")
+                        .param("since", "0")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows[0].text").value("How was my sleep?"))
+                .andExpect(jsonPath("$.rows[0].order_index").value(0));
+    }
+
+    @Test
+    void sync_unsupportedVersionHeader_returns406() throws Exception {
+        String token = registerAndGetToken("version@noop.app");
+
+        mvc.perform(get("/api/v1/sync/status")
+                        .header("Authorization", "Bearer " + token)
+                        .header("NOOP-Sync-Version", "99.0"))
+                .andExpect(status().isNotAcceptable())
+                .andExpect(jsonPath("$.error").value("UNSUPPORTED_SYNC_VERSION"));
+    }
+
+    @Test
+    void sync_supportedVersionHeader_passes() throws Exception {
+        String token = registerAndGetToken("versionok@noop.app");
+
+        mvc.perform(get("/api/v1/sync/status")
+                        .header("Authorization", "Bearer " + token)
+                        .header("NOOP-Sync-Version", "1.0"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void sync_movaVersionHeader_isHonoured() throws Exception {
+        String token = registerAndGetToken("mova@noop.app");
+
+        // The MOVA-branded iOS fork sends the same version under a different header name.
+        mvc.perform(get("/api/v1/sync/status")
+                        .header("Authorization", "Bearer " + token)
+                        .header("MOVA-Sync-Version", "99.0"))
+                .andExpect(status().isNotAcceptable());
+
+        mvc.perform(get("/api/v1/sync/status")
+                        .header("Authorization", "Bearer " + token)
+                        .header("MOVA-Sync-Version", "1.0"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void upload_booleanColumn_acceptsSqliteInteger() throws Exception {
+        String token = registerAndGetToken("bool@noop.app");
+
+        // journal.answered_yes is BOOLEAN server-side but INTEGER 0/1 on-device.
+        String uploadBody = json.writeValueAsString(Map.of(
+                "table", "journal",
+                "rows", List.of(Map.of(
+                        "device_id", "my-whoop",
+                        "day", "2026-10-21",
+                        "question", "Did you drink caffeine?",
+                        "answered_yes", 1))));
+        mvc.perform(post("/api/v1/sync/upload")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(uploadBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inserted").value(1));
+
+        mvc.perform(get("/api/v1/sync/pull")
+                        .param("table", "journal")
+                        .param("since", "0")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows[0].answered_yes").value(true));
+    }
+
+    @Test
+    void upload_withWindow_deletesAbsentRows() throws Exception {
+        String token = registerAndGetToken("window@noop.app");
+
+        // Seed three days for one device.
+        String seed = json.writeValueAsString(Map.of(
+                "table", "daily_metric",
+                "rows", List.of(
+                        Map.of("device_id", "my-whoop", "day", "2026-10-01", "recovery", 50.0),
+                        Map.of("device_id", "my-whoop", "day", "2026-10-02", "recovery", 60.0),
+                        Map.of("device_id", "my-whoop", "day", "2026-10-03", "recovery", 70.0))));
+        mvc.perform(post("/api/v1/sync/upload")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(seed))
+                .andExpect(status().isOk());
+
+        // Authoritative window [10-01, 10-03] now contains only 10-01 and 10-03 —
+        // absence-means-delete removes 10-02 (spec §6/§7.2).
+        String reconcile = json.writeValueAsString(Map.of(
+                "table", "daily_metric",
+                "rows", List.of(
+                        Map.of("device_id", "my-whoop", "day", "2026-10-01", "recovery", 55.0),
+                        Map.of("device_id", "my-whoop", "day", "2026-10-03", "recovery", 75.0)),
+                "window", Map.of(
+                        "deviceId", "my-whoop",
+                        "column", "day",
+                        "from", "2026-10-01",
+                        "to", "2026-10-03")));
+        mvc.perform(post("/api/v1/sync/upload")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(reconcile))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.deleted").value(1));
+
+        mvc.perform(get("/api/v1/sync/pull")
+                        .param("table", "daily_metric")
+                        .param("since", "0")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows.length()").value(2))
+                .andExpect(jsonPath("$.rows[*].day")
+                        .value(org.hamcrest.Matchers.containsInAnyOrder("2026-10-01", "2026-10-03")));
+    }
+
+    @Test
+    void upload_windowOnAppendStream_returns400() throws Exception {
+        String token = registerAndGetToken("windowappend@noop.app");
+
+        String body = json.writeValueAsString(Map.of(
+                "table", "hr_sample",
+                "rows", List.of(Map.of("device_id", "my-whoop", "ts", 1700000000, "bpm", 60)),
+                "window", Map.of(
+                        "deviceId", "my-whoop",
+                        "column", "ts",
+                        "from", 0,
+                        "to", 2000000000)));
+        mvc.perform(post("/api/v1/sync/upload")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void upload_intFlagColumn_acceptsJsonBoolean() throws Exception {
+        String token = registerAndGetToken("boolflag@noop.app");
+
+        // daily_metric.sleep_hr_only is INTEGER server-side; iOS may send a JSON bool.
+        String uploadBody = json.writeValueAsString(Map.of(
+                "table", "daily_metric",
+                "rows", List.of(Map.of(
+                        "device_id", "my-whoop",
+                        "day", "2026-10-20",
+                        "sleep_hr_only", true))));
+        mvc.perform(post("/api/v1/sync/upload")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(uploadBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inserted").value(1));
+
+        mvc.perform(get("/api/v1/sync/pull")
+                        .param("table", "daily_metric")
+                        .param("since", "0")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows[0].sleep_hr_only").value(1));
     }
 }

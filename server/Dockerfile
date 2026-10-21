@@ -1,8 +1,11 @@
-FROM eclipse-temurin:21-jdk-alpine AS build
+# Build stage needs Maven — eclipse-temurin JDK images don't ship it.
+FROM maven:3.9-eclipse-temurin-21-alpine AS build
 WORKDIR /app
 COPY pom.xml .
+# Warm the dependency cache in its own layer so source-only changes rebuild fast.
+RUN mvn -q -B dependency:go-offline
 COPY src/ src/
-RUN mvn package -q -DskipTests
+RUN mvn -q -B package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
 LABEL org.opencontainers.image.title="NOOP Cloud Server" \

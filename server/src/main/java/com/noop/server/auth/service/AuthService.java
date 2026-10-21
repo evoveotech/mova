@@ -8,6 +8,7 @@ import com.noop.server.auth.repository.OAuthConnectionRepository;
 import com.noop.server.auth.repository.RefreshTokenRepository;
 import com.noop.server.auth.repository.UserAccountRepository;
 import com.noop.server.common.SecurityUtils;
+import com.noop.server.common.exception.UnauthorizedException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -34,11 +35,12 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest req) {
-        if (userRepo.existsByEmail(req.email())) {
+        String email = normalizeEmail(req.email());
+        if (userRepo.existsByEmail(email)) {
             throw new IllegalArgumentException("Email already registered");
         }
         UserAccount user = UserAccount.builder()
-                .email(req.email())
+                .email(email)
                 .passwordHash(passwordEncoder.encode(req.password()))
                 .displayName(req.displayName())
                 .build();
@@ -47,13 +49,13 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest req) {
-        UserAccount user = userRepo.findByEmail(req.email())
-                .orElseThrow(() -> new IllegalArgumentException("Invalid credentials"));
+        UserAccount user = userRepo.findByEmail(normalizeEmail(req.email()))
+                .orElseThrow(() -> new UnauthorizedException("Invalid credentials"));
         if (user.getPasswordHash() == null) {
-            throw new IllegalArgumentException("Account uses OAuth login; no password set");
+            throw new UnauthorizedException("Account uses OAuth login; no password set");
         }
         if (!passwordEncoder.matches(req.password(), user.getPasswordHash())) {
-            throw new IllegalArgumentException("Invalid credentials");
+            throw new UnauthorizedException("Invalid credentials");
         }
         return issueTokens(user);
     }
@@ -64,6 +66,9 @@ public class AuthService {
         String providerUserId = verified.providerUserId();
         String provider = req.provider();
         String email = verified.email() != null ? verified.email() : req.email();
+        if (email != null) {
+            email = normalizeEmail(email);
+        }
 
         Optional<OAuthConnection> existing = oauthRepo
                 .findByProviderAndProviderUserId(provider, providerUserId);
@@ -92,17 +97,26 @@ public class AuthService {
 
     @Transactional
     public AuthResponse refresh(String refreshToken) {
+        // Reject anything that isn't a well-formed, unexpired refresh-type JWT
+        // before touching the store — a malformed/expired token is a 401, not a 500.
+        try {
+            if (!jwtService.isRefreshToken(refreshToken)) {
+                throw new UnauthorizedException("Not a refresh token");
+            }
+        } catch (io.jsonwebtoken.JwtException | IllegalArgumentException e) {
+            throw new UnauthorizedException("Invalid refresh token");
+        }
         UUID userId = jwtService.extractUserId(refreshToken);
         String tokenHash = sha256(refreshToken);
         RefreshToken stored = refreshRepo.findByTokenHash(tokenHash)
-                .orElseThrow(() -> new IllegalArgumentException("Invalid refresh token"));
+                .orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
         if (stored.isRevoked() || stored.getExpiresAt().isBefore(Instant.now())) {
-            throw new IllegalArgumentException("Refresh token expired or revoked");
+            throw new UnauthorizedException("Refresh token expired or revoked");
         }
         stored.setRevoked(true);
         refreshRepo.save(stored);
         UserAccount user = userRepo.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .orElseThrow(() -> new UnauthorizedException("User not found"));
         return issueTokens(user);
     }
 
@@ -133,7 +147,7 @@ public class AuthService {
     }
 
     public String forgotPassword(ForgotPasswordRequest req) {
-        Optional<UserAccount> userOpt = userRepo.findByEmail(req.email());
+        Optional<UserAccount> userOpt = userRepo.findByEmail(normalizeEmail(req.email()));
         if (userOpt.isEmpty()) return null;
         UserAccount user = userOpt.get();
         if ("DELETED".equals(user.getStatus())) return null;
@@ -144,11 +158,16 @@ public class AuthService {
 
     @Transactional
     public void resetPassword(ResetPasswordRequest req) {
-        UUID userId = jwtService.extractUserId(req.resetToken());
+        UUID userId;
+        try {
+            userId = jwtService.extractUserId(req.resetToken());
+        } catch (io.jsonwebtoken.JwtException | IllegalArgumentException e) {
+            throw new UnauthorizedException("Invalid or expired reset token");
+        }
         UserAccount user = userRepo.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .orElseThrow(() -> new UnauthorizedException("User not found"));
         if ("DELETED".equals(user.getStatus())) {
-            throw new IllegalArgumentException("Account is deleted");
+            throw new UnauthorizedException("Account is deleted");
         }
         user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
         userRepo.save(user);
@@ -166,6 +185,10 @@ public class AuthService {
                 .revoked(false)
                 .build());
         return new AuthResponse(user.getId(), user.getEmail(), user.getDisplayName(), access, refresh);
+    }
+
+    private static String normalizeEmail(String email) {
+        return email == null ? null : email.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
     private static String sha256(String input) {

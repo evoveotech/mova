@@ -8,6 +8,6 @@ public record SyncStatusResponse(
     public record TableStatus(
             String table,
             long lastUpdatedAt,
-            long rowCount
+            long count
     ) {}
 }

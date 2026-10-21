@@ -45,6 +45,11 @@ public class JwtService {
         Instant now = Instant.now();
         return Jwts.builder()
                 .subject(userId.toString())
+                // jti makes each minted refresh token unique — claims alone are
+                // deterministic, so two tokens for the same user issued within
+                // the same second would otherwise be byte-identical and collide
+                // on the token_hash lookup during rotation.
+                .id(UUID.randomUUID().toString())
                 .claim("type", "refresh")
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(refreshTokenTtl)))
@@ -70,6 +75,10 @@ public class JwtService {
 
     public boolean isAccessToken(String token) {
         return "access".equals(parseToken(token).get("type", String.class));
+    }
+
+    public boolean isRefreshToken(String token) {
+        return "refresh".equals(parseToken(token).get("type", String.class));
     }
 
     public String generatePasswordResetToken(UUID userId) {

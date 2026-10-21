@@ -117,7 +117,8 @@ TABLES = [
         ("spo2Pct", "spo2_pct"), ("skinTempDevC", "skin_temp_dev_c"),
         ("respRateBpm", "resp_rate_bpm"), ("steps", "steps"),
         ("activeKcalEst", "active_kcal_est"), ("spo2Red", "spo2_red"),
-        ("spo2Ir", "spo2_ir")
+        ("spo2Ir", "spo2_ir"), ("avgSdnn", "avg_sdnn"),
+        ("skinTempC", "skin_temp_c"), ("sleepHrOnly", "sleep_hr_only")
     ], ["device_id", "day"]),
 
     ("journal", "journal", [
@@ -169,8 +170,27 @@ TABLES = [
     ], ["device_id", "start_ts"]),
 
     ("ppgWaveformSample", "ppg_waveform_sample", [
-        ("deviceId", "device_id"), ("ts", "ts"), ("samples", "samples")
+        ("deviceId", "device_id"), ("ts", "ts"), ("samples", "samples"),
+        ("burstIndex", "burst_index"), ("baseCode", "base_code")
     ], ["device_id", "ts"]),
+
+    ("appleStepHour", "apple_step_hour", [
+        ("deviceId", "device_id"), ("ts", "ts"), ("steps", "steps")
+    ], ["device_id", "ts"]),
+
+    ("coachMessage", "coach_message", [
+        ("id", "id"), ("role", "role"), ("text", "text"),
+        ("provider", "provider"), ("createdAt", "created_at"), ("orderIndex", "order_index")
+    ], ["id"]),
+
+    ("dismissedWorkout", "dismissed_workout", [
+        ("deviceId", "device_id"), ("startTs", "start_ts"), ("endTs", "end_ts")
+    ], ["device_id", "start_ts"]),
+
+    ("dismissedSleep", "dismissed_sleep", [
+        ("deviceId", "device_id"), ("startTs", "start_ts"), ("endTs", "end_ts"),
+        ("managementVisible", "management_visible")
+    ], ["device_id", "start_ts"]),
 
     ("ouraRaw", "oura_raw", [
         ("deviceId", "device_id"), ("endpoint", "endpoint"), ("documentId", "document_id"),
@@ -199,14 +219,31 @@ BOOLEAN_COLS = {
     "sleep_session": {"user_edited"},
     "journal": {"answered_yes"},
     "day_ownership": {"locked"},
+    "dismissed_sleep": {"management_visible"},
 }
 
 def import_table(sconn, pconn, sqlite_table, pg_table, col_map, conflict_cols):
     sqlite_cols = [c[0] for c in col_map]
     pg_cols = [c[1] for c in col_map]
 
-    # Count rows in SQLite
     scur = sconn.cursor()
+
+    # Older backups may predate this table (schema is additive on-device)
+    scur.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (sqlite_table,))
+    if scur.fetchone() is None:
+        print(f"  {pg_table}: source table {sqlite_table} absent — skipping", flush=True)
+        scur.close()
+        return 0
+
+    # Older backups may also predate individual columns added by later
+    # migrations — drop mappings the source doesn't have rather than failing.
+    scur.execute(f"PRAGMA table_info({sqlite_table})")
+    available = {r[1] for r in scur.fetchall()}
+    col_map = [c for c in col_map if c[0] in available]
+    sqlite_cols = [c[0] for c in col_map]
+    pg_cols = [c[1] for c in col_map]
+
+    # Count rows in SQLite
     scur.execute(f"SELECT COUNT(*) FROM {sqlite_table}")
     total = scur.fetchone()[0]
     if total == 0:

@@ -49,11 +49,16 @@ All settings are environment-variable driven (see `application.yml`):
 | `DB_URL` | `jdbc:postgresql://localhost:5432/noop` | PostgreSQL JDBC URL |
 | `DB_USERNAME` | `noop` | DB username |
 | `DB_PASSWORD` | `noop` | DB password |
-| `JWT_SECRET` | *(change me)* | HMAC-SHA256 key (min 256 bits) |
-| `GOOGLE_CLIENT_ID` | *(empty)* | Google OAuth2 client ID |
-| `GOOGLE_CLIENT_SECRET` | *(empty)* | Google OAuth2 client secret |
-| `APPLE_CLIENT_ID` | *(empty)* | Apple Sign In client ID |
-| `APPLE_CLIENT_SECRET` | *(empty)* | Apple Sign In client secret |
+| `JWT_SECRET` | **required** | HMAC-SHA256 key (min 256 bits) |
+| `NOOP_ENCRYPTION_MASTER_KEY` | *(dev default)* | Envelope-encryption KEK (base64/hex/passphrase) — use a KMS in production |
+| `ADMIN_BOOTSTRAP_EMAIL` | *(empty)* | Bootstrap super-admin email (first start) |
+| `ADMIN_BOOTSTRAP_PASSWORD` | *(empty)* | Bootstrap super-admin password (first start) |
+| `GOOGLE_OAUTH_CLIENT_ID` | *(empty)* | Google OIDC audience for ID-token verification |
+| `APPLE_OAUTH_CLIENT_ID` | *(empty)* | Apple Sign-In OIDC audience for ID-token verification |
+| `SYNC_QUOTA_ENABLED` | `true` | Per-user row quota enforcement on upload |
+| `SYNC_DEFAULT_QUOTA_ROWS` | `100000` | Default per-user row limit |
+| `SYNC_SUPPORTED_VERSIONS` | `1.0` | Accepted `NOOP-Sync-Version` values (others → 406) |
+| `SYNC_MAX_UPLOAD_BYTES` | `4194304` | Upload body cap (spec §3: 4 MiB) |
 
 ### Docker
 
@@ -76,21 +81,30 @@ docker run -p 8080:8080 \
 | `POST` | `/api/v1/auth/register` | `{email, password, displayName?}` | Create account |
 | `POST` | `/api/v1/auth/login` | `{email, password}` | Login with email+password |
 | `POST` | `/api/v1/auth/oauth` | `{provider, idToken, email}` | Login/register via Google/Apple |
-| `POST` | `/api/v1/auth/refresh` | `{refreshToken}` | Refresh access token |
+| `POST` | `/api/v1/auth/refresh` | `{refreshToken}` | Rotate tokens; old refresh revoked |
+| `POST` | `/api/v1/auth/logout` | `{refreshToken}` | Revoke refresh token |
+| `POST` | `/api/v1/auth/change-password` | `{currentPassword, newPassword}` | Change password (auth'd); revokes all sessions |
+| `POST` | `/api/v1/auth/password/forgot` | `{email}` | Issue password-reset token |
+| `POST` | `/api/v1/auth/password/reset` | `{resetToken, newPassword}` | Reset password; revokes all sessions |
+| `DELETE` | `/api/v1/account` | — | GDPR Art. 17 soft-delete (auth'd) |
 
 All auth endpoints return `{userId, email, displayName, accessToken, refreshToken}`.
+Authentication failures return `401` so clients can distinguish them from `400`
+request-validation errors (docs/SYNC_PROTOCOL.md §1.2).
 
 ### Sync
 
-All sync endpoints require `Authorization: Bearer <accessToken>`.
+All sync endpoints require `Authorization: Bearer <accessToken>` and accept the
+`NOOP-Sync-Version` protocol header (`MOVA-Sync-Version` is honoured as an alias;
+an unsupported version fails `406` before health data is read).
 
 | Method | Path | Params/Body | Description |
 |---|---|---|---|
-| `POST` | `/api/v1/sync/upload` | `{table, rows: [{...}]}` | Batch upsert rows for one table |
+| `POST` | `/api/v1/sync/upload` | `{table, rows: [{...}], window?}` | Batch upsert rows for one table; optional `window` for mutable-stream reconcile |
 | `GET` | `/api/v1/sync/pull` | `?table=&since=&limit=` | Pull rows updated since timestamp |
-| `GET` | `/api/v1/sync/status` | — | Per-table row count + last updated |
+| `GET` | `/api/v1/sync/status` | — | Per-table `{table, lastUpdatedAt, count}` |
 
-### Syncable tables (26)
+### Syncable tables (30)
 
 **Device registry:** `device`, `paired_device`, `day_ownership`
 
@@ -103,13 +117,20 @@ All sync endpoints require `Authorization: Bearer <accessToken>`.
 **Bookkeeping:** `cursors`
 
 **Metric caches:** `sleep_session`, `daily_metric`, `journal`, `workout`,
-`apple_daily`, `metric_series`
+`apple_daily`, `apple_step_hour`, `metric_series`
 
 **Lab Book:** `lab_marker`
 
 **Live Sessions:** `live_session`
 
 **Tombstones (Android-only):** `dismissed_workout`, `dismissed_sleep`
+
+**Raw/telemetry streams:** `ppg_waveform_sample`, `raw_imu_sample` (retired
+on-device, kept for older builds), `v18_aux_sample`
+
+**Import / provenance:** `oura_raw` (iOS), `score_input_provenance`
+
+**Coach:** `coach_message`
 
 ### Sync flow
 
@@ -144,17 +165,24 @@ camelCase SQLite column names:
 mvn test
 ```
 
-Integration tests use Testcontainers with a real PostgreSQL 16 container,
-so all native SQL (`ON CONFLICT`, `gen_random_uuid()`, `extract(epoch...)`)
-is tested against the actual database engine.
+Integration tests run against a real PostgreSQL 16 on `localhost:5432`
+(see `BaseIntegrationTest` — start the `noop-pg` container first), so all
+native SQL (`ON CONFLICT`, `gen_random_uuid()`, `extract(epoch...)`, RLS
+policies) is verified against the actual database engine.
 
 ## Security notes
 
 - Passwords hashed with BCrypt (cost 10)
-- JWT access tokens (60 min TTL) + refresh tokens (30 day TTL, hash-stored, revocable)
-- Every data table is isolated by `user_id` (FK → `user_account` with `ON DELETE CASCADE`)
-- CORS enabled for all origins (tighten for production)
-- TLS should be terminated at the reverse proxy (nginx, Caddy, etc.)
+- JWT access tokens (15 min TTL, configurable) + refresh tokens (30 day TTL,
+  SHA-256 hash-stored, rotated on every refresh, reuse → 401)
+- Every data table is isolated by `user_id` (FK → `user_account` with
+  `ON DELETE CASCADE`) plus PostgreSQL row-level security policies (V13)
+  reading the `app.current_user_id` session GUC
+- Envelope encryption at rest for BYTEA payloads (per-user DEK wrapped by a
+  KEK; see ADR-015)
+- CORS origins are configurable (`CORS_ALLOWED_ORIGINS`) — tighten for production
+- TLS should be terminated at the reverse proxy (nginx, Caddy, etc.); HSTS is
+  emitted by the app
 
 ## API documentation
 

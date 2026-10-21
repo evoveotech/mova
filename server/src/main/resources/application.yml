@@ -91,8 +91,13 @@ noop:
     max-batch-size: 5000
     default-page-size: 1000
     device-auth-enabled: ${SYNC_DEVICE_AUTH_ENABLED:false}
-    quota-enabled: ${SYNC_QUOTA_ENABLED:false}
+    quota-enabled: ${SYNC_QUOTA_ENABLED:true}
     default-quota-rows: ${SYNC_DEFAULT_QUOTA_ROWS:100000}
+    # Protocol versions accepted via the NOOP-Sync-Version header (spec §9).
+    # A request presenting any other version fails 406 before health data is read.
+    supported-versions: ${SYNC_SUPPORTED_VERSIONS:1.0}
+    # Upload body cap (spec §3: 4 MiB decoded JSON), enforced via Content-Length.
+    max-upload-bytes: ${SYNC_MAX_UPLOAD_BYTES:4194304}
   rate-limit:
     auth-per-minute: ${AUTH_RATE_LIMIT:10}
     upload-per-minute: ${UPLOAD_RATE_LIMIT:60}

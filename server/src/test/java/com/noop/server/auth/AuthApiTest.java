@@ -20,10 +20,18 @@ class AuthApiTest extends BaseIntegrationTest {
     @Autowired
     ObjectMapper json;
 
+    /** Unique-per-run address — the test DB is persistent, so fixed emails collide
+     *  with earlier runs ("Email already registered" → 400). */
+    private static String uniqueEmail(String base) {
+        return base.replace("@",
+                "+" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 8) + "@");
+    }
+
     @Test
     void register_then_login_returnsTokens() throws Exception {
+        String email = uniqueEmail("test@noop.app");
         String body = json.writeValueAsString(java.util.Map.of(
-                "email", "test@noop.app",
+                "email", email,
                 "password", "supersecret",
                 "displayName", "Test User"));
         mvc.perform(post("/api/v1/auth/register")
@@ -32,10 +40,10 @@ class AuthApiTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
                 .andExpect(jsonPath("$.refreshToken").isNotEmpty())
-                .andExpect(jsonPath("$.email").value("test@noop.app"));
+                .andExpect(jsonPath("$.email").value(email));
 
         String loginBody = json.writeValueAsString(java.util.Map.of(
-                "email", "test@noop.app",
+                "email", email,
                 "password", "supersecret"));
         mvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -47,7 +55,7 @@ class AuthApiTest extends BaseIntegrationTest {
     @Test
     void register_duplicateEmail_returns400() throws Exception {
         String body = json.writeValueAsString(java.util.Map.of(
-                "email", "dup@noop.app",
+                "email", uniqueEmail("dup@noop.app"),
                 "password", "supersecret"));
         mvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -61,9 +69,10 @@ class AuthApiTest extends BaseIntegrationTest {
     }
 
     @Test
-    void login_wrongPassword_returns400() throws Exception {
+    void login_wrongPassword_returns401() throws Exception {
+        String email = uniqueEmail("wrong@noop.app");
         String regBody = json.writeValueAsString(java.util.Map.of(
-                "email", "wrong@noop.app",
+                "email", email,
                 "password", "correctpass"));
         mvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -71,18 +80,39 @@ class AuthApiTest extends BaseIntegrationTest {
                 .andExpect(status().isOk());
 
         String loginBody = json.writeValueAsString(java.util.Map.of(
-                "email", "wrong@noop.app",
+                "email", email,
                 "password", "wrongpass"));
         mvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginBody))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void login_emailIsCaseInsensitive() throws Exception {
+        String email = uniqueEmail("case@noop.app");
+        String regBody = json.writeValueAsString(java.util.Map.of(
+                "email", email.toUpperCase(java.util.Locale.ROOT),
+                "password", "correctpass"));
+        mvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(regBody))
+                .andExpect(status().isOk());
+
+        String loginBody = json.writeValueAsString(java.util.Map.of(
+                "email", email,
+                "password", "correctpass"));
+        mvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(email));
     }
 
     @Test
     void refresh_returnsNewTokens() throws Exception {
         String regBody = json.writeValueAsString(java.util.Map.of(
-                "email", "refresh@noop.app",
+                "email", uniqueEmail("refresh@noop.app"),
                 "password", "supersecret"));
         MvcResult result = mvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -100,5 +130,66 @@ class AuthApiTest extends BaseIntegrationTest {
                         .content(refreshBody))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty());
+    }
+
+    @Test
+    void refresh_reusedRevokedToken_returns401() throws Exception {
+        String regBody = json.writeValueAsString(java.util.Map.of(
+                "email", uniqueEmail("reuse@noop.app"),
+                "password", "supersecret"));
+        MvcResult result = mvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(regBody))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        String refreshToken = json.readTree(result.getResponse().getContentAsString())
+                .get("refreshToken").asText();
+        String refreshBody = json.writeValueAsString(java.util.Map.of(
+                "refreshToken", refreshToken));
+
+        // First use rotates and revokes the token — must succeed.
+        mvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshBody))
+                .andExpect(status().isOk());
+
+        // Reuse of the now-revoked token is a 401 → the client re-authenticates.
+        mvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshBody))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void refresh_malformedToken_returns401() throws Exception {
+        String refreshBody = json.writeValueAsString(java.util.Map.of(
+                "refreshToken", "not.a.jwt"));
+        mvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshBody))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void refresh_accessTokenRejected_returns401() throws Exception {
+        // An access token must not be usable as a refresh token.
+        String regBody = json.writeValueAsString(java.util.Map.of(
+                "email", uniqueEmail("accesstoken@noop.app"),
+                "password", "supersecret"));
+        MvcResult result = mvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(regBody))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        String accessToken = json.readTree(result.getResponse().getContentAsString())
+                .get("accessToken").asText();
+        String refreshBody = json.writeValueAsString(java.util.Map.of(
+                "refreshToken", accessToken));
+        mvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshBody))
+                .andExpect(status().isUnauthorized());
     }
 }

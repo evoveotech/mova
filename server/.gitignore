@@ -6,6 +6,8 @@ target/
 *.iml
 
 # Data files — backups, raw captures, strap logs (not source code)
-Noop/
+# Anchored to the repo root: bare "Noop/" also matches com/noop/ package
+# directories case-insensitively and silently hides new source files.
+/Noop/
 *.noopbak
 *.noopbak.*

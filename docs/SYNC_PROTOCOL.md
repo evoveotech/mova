@@ -120,6 +120,15 @@ NOOP-Sync-Version: 1.0
 ]}
 ```
 
+For the four mutable streams (§7.2) the request MAY carry an optional
+`window` object declaring the authoritative replacement range; see
+"Absence-means-delete" in §6/§7.2:
+
+```json
+{"table":"daily_metric","rows":[ … ],
+ "window":{"deviceId":"my-whoop","column":"day","from":"2026-10-01","to":"2026-10-31"}}
+```
+
 - One request = one table, at most **5,000 rows** and **4 MiB** decoded JSON.
 - `rows` is a JSON array of objects keyed by **column name** (snake_case, matching
   the registry below). SQL `NULL` is JSON `null`; integers/reals are JSON numbers;
@@ -140,12 +149,13 @@ NOOP-Sync-Version: 1.0
 Response:
 
 ```json
-{"table":"hr_sample","inserted":2,"updated":0}
+{"table":"hr_sample","inserted":2,"updated":0,"deleted":0}
 ```
 
 `inserted` is the total rows affected by the upsert (insert + update; PostgreSQL
 `ON CONFLICT DO UPDATE` returns 1 for both). `updated` is reserved (0 in v1.0; the
-batch API cannot distinguish insert from update without `RETURNING`).
+batch API cannot distinguish insert from update without `RETURNING`). `deleted`
+is the number of rows removed by a `window` reconcile (0 when no window is sent).
 
 Errors: `400` (unknown table / validation failure / oversized batch), `401`
 (auth), `413` (quota), `429` (rate limit), `5xx` (retryable).
@@ -198,8 +208,13 @@ show sync health.
 
 - **Row-level deletes within a mutable window** are conveyed by the absence-means-
   delete rule for the four mutable replace-window streams (§7.2): the client sends
-  the current authoritative window and the server deletes rows in that window absent
-  from the replacement. Append streams carry no per-row tombstone in v1.0.
+  the current authoritative window — `{"deviceId","column","from","to"}` on the
+  upload request — and the server deletes rows for that `device_id` in
+  `column ∈ [from, to]` absent from the replacement batch. `column` must be the
+  table's window column (`day` for `daily_metric`/`journal`, `start_ts` for
+  `sleep_session`/`workout`); a window on an append stream is rejected with `400`.
+  The delete runs in the same transaction as the upsert. Append streams carry no
+  per-row tombstone in v1.0.
 - **User-initiated account + data deletion (GDPR Art. 17 / CCPA):**
 
 ```http
@@ -234,8 +249,8 @@ PostgreSQL schema in `server/src/main/resources/db/migration/`.
 | `skin_temp_sample` | `device_id`, `ts` | `raw`, `synced`, `aux1_raw`, `aux2_raw` |
 | `resp_sample` | `device_id`, `ts` | `raw`, `synced` |
 | `gravity_sample` | `device_id`, `ts` | `x`, `y`, `z`, `synced`, `dyn_accel` |
-| `step_sample` | `device_id`, `ts` | `counter`, `activity_class` |
-| `ppg_hr_sample` | `device_id`, `ts` | `bpm`, `conf` |
+| `step_sample` | `device_id`, `ts` | `counter`, `activity_class`, `synced` |
+| `ppg_hr_sample` | `device_id`, `ts` | `bpm`, `conf`, `synced` |
 | `sleep_state_sample` | `device_id`, `ts` | `state`, `raw_byte` |
 
 ### 7.2 Mutable streams (authoritative replacement within a window)
@@ -248,7 +263,7 @@ client uploads the current rows for the window and the server reconciles.
 
 | `table` | Natural key | `data` columns |
 |---|---|---|
-| `daily_metric` | `device_id`, `day` | `total_sleep_min`, `efficiency`, `deep_min`, `rem_min`, `light_min`, `disturbances`, `resting_hr`, `avg_hrv`, `recovery`, `strain`, `exercise_count`, `spo2_pct`, `skin_temp_dev_c`, `resp_rate_bpm`, `steps`, `active_kcal_est`, `spo2_red`, `spo2_ir` |
+| `daily_metric` | `device_id`, `day` | `total_sleep_min`, `efficiency`, `deep_min`, `rem_min`, `light_min`, `disturbances`, `resting_hr`, `avg_hrv`, `recovery`, `strain`, `exercise_count`, `spo2_pct`, `skin_temp_dev_c`, `resp_rate_bpm`, `steps`, `active_kcal_est`, `spo2_red`, `spo2_ir`, `avg_sdnn`, `skin_temp_c`, `sleep_hr_only` |
 | `sleep_session` | `device_id`, `start_ts` | `end_ts`, `efficiency`, `resting_hr`, `avg_hrv`, `stages_json`, `user_edited`, `start_ts_adjusted`, `motion_json`, `sleep_state_json`, `staging_sparse` |
 | `workout` | `device_id`, `start_ts`, `sport` | `end_ts`, `source`, `duration_s`, `energy_kcal`, `avg_hr`, `max_hr`, `strain`, `distance_m`, `zones_json`, `notes`, `route_polyline`, `steps` |
 | `journal` | `device_id`, `day`, `question` | `answered_yes`, `notes`, `numeric_value` |
@@ -261,12 +276,14 @@ client uploads the current rows for the window and the server reconciles.
 | `paired_device` | `id` | v15 paired-device registry |
 | `cursors` | `name` | Local bookkeeping |
 | `apple_daily` | `device_id`, `day` | Apple Health daily |
+| `apple_step_hour` | `device_id`, `ts` | Apple Health hourly steps (iOS v38) |
+| `coach_message` | `id` | Coach conversation history (iOS v43 / PRD-K2); not in `.noopbak` |
 | `metric_series` | `device_id`, `day`, `key` | Imported metric series |
 | `day_ownership` | `day` | Day→device ownership |
 | `lab_marker` | `id` | Lab Book |
 | `live_session` | `device_id`, `start_ts` | Live HR sessions |
 | `dismissed_workout` / `dismissed_sleep` | `device_id`, `start_ts` | Android tombstones |
-| `ppg_waveform_sample` / `raw_imu_sample` / `v18_aux_sample` | `device_id`, `ts` | Raw waveform/IMU/aux (`BYTEA` payload) |
+| `ppg_waveform_sample` / `raw_imu_sample` / `v18_aux_sample` | `device_id`, `ts` | Raw waveform/IMU/aux (`BYTEA` payload). `ppg_waveform_sample` also carries `burst_index`, `base_code`; `raw_imu_sample` was retired on-device (iOS v41 / Room 34→35) and is kept for older app builds only |
 | `oura_raw` | `device_id`, `endpoint`, `document_id` | Oura import (iOS) |
 | `score_input_provenance` | `device_id`, `day`, `key` | Score provenance |
 | `raw_batch` | `batch_id` | Raw outbox (transient, prunable) |
