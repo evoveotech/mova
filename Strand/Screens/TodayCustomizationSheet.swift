@@ -281,8 +281,6 @@ private struct TodaySectionsCustomizationPage: View {
 
     private func subtitle(for section: TodaySection) -> String? {
         switch section {
-        case .liveSession:
-            return String(localized: "Requires Live Sessions to be enabled in Settings.")
         case .keyMetrics:
             return String(localized: "\(keyMetricCount) metrics shown")
         case .yourCards:
@@ -326,11 +324,15 @@ private struct KeyMetricsCustomizationPage: View {
             onReset: onReset
         ) {
             Section("Display") {
-                Picker("Key Metrics", selection: $detailed) {
-                    Text("Today").tag(false)
-                    Text("Trends").tag(true)
+                Toggle(isOn: $detailed) {
+                    VStack(alignment: .leading, spacing: NoopMetrics.space1) {
+                        Text("Detailed tiles")
+                        Text("Show a trend graph beneath each metric.")
+                            .font(StrandFont.caption)
+                            .foregroundStyle(StrandPalette.textSecondary)
+                    }
                 }
-                .pickerStyle(.segmented)
+                .accessibilityLabel("Detailed tiles")
 
                 if detailed {
                     Picker("Trend window", selection: $windowDays) {

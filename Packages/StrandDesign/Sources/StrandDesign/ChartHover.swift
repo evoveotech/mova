@@ -128,20 +128,12 @@ public enum ChartHoverMath {
 
 /// A thin vertical crosshair line drawn at a given x with a hairline-strong
 /// stroke. Shared by TrendChart / Sparkline so the rule reads identically.
-/// `public`: app-target chart types outside this package (WorkoutRecoveryTrendChart, TrainingLoadCard,
-/// LiveTimeChart) reuse this instead of hand-rolling their own crosshair.
-public struct CrosshairRule: View {
-    public var x: CGFloat
-    public var height: CGFloat
-    public var color: Color
+struct CrosshairRule: View {
+    var x: CGFloat
+    var height: CGFloat
+    var color: Color = StrandPalette.hairlineStrong
 
-    public init(x: CGFloat, height: CGFloat, color: Color = StrandPalette.hairlineStrong) {
-        self.x = x
-        self.height = height
-        self.color = color
-    }
-
-    public var body: some View {
+    var body: some View {
         Path { p in
             p.move(to: CGPoint(x: x, y: 0))
             p.addLine(to: CGPoint(x: x, y: height))
@@ -157,17 +149,11 @@ public struct CrosshairRule: View {
 // MARK: - Highlighted point dot
 
 /// A small accented dot used to mark the highlighted sample on a line.
-/// `public`: shared with app-target chart hover overlays — see `CrosshairRule`.
-public struct HighlightDot: View {
-    public var color: Color
-    public var diameter: CGFloat
+struct HighlightDot: View {
+    var color: Color
+    var diameter: CGFloat = 9
 
-    public init(color: Color, diameter: CGFloat = 9) {
-        self.color = color
-        self.diameter = diameter
-    }
-
-    public var body: some View {
+    var body: some View {
         // Design Reset (WHOOP): a crisp solid dot with a clean surface ring, no blurred bloom halo.
         ZStack {
             Circle()
@@ -203,21 +189,14 @@ struct NowCapDot: View {
 
 /// Wraps a tooltip so its measured size feeds back into placement. Fades in
 /// with StrandMotion and positions itself within `container` near `anchor`.
-/// `public`: shared with app-target chart hover overlays — see `CrosshairRule`.
-public struct PositionedTooltip: View {
-    public var anchor: CGPoint
-    public var container: CGSize
-    public var tooltip: ChartTooltip
+struct PositionedTooltip: View {
+    var anchor: CGPoint
+    var container: CGSize
+    var tooltip: ChartTooltip
 
     @State private var measured: CGSize = .zero
 
-    public init(anchor: CGPoint, container: CGSize, tooltip: ChartTooltip) {
-        self.anchor = anchor
-        self.container = container
-        self.tooltip = tooltip
-    }
-
-    public var body: some View {
+    var body: some View {
         tooltip
             .background(
                 GeometryReader { g in
