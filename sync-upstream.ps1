@@ -716,8 +716,11 @@ if ($isUpstreamSource -and $preMergeHead) {
                     git show "${preMergeHead}:$file" > $forkFile 2>$null
                     Copy-Item $file $postFile -Force
 
-                    # git merge-file ours base theirs → merge fork changes into post-merge
-                    $null = git merge-file $postFile $baseFile $forkFile 2>$null
+                    # git merge-file ours base theirs → merge fork changes into post-merge.
+                    # Route through cmd so a native stderr line (e.g. "Cannot merge binary
+                    # files") does not become a fatal NativeCommandError under
+                    # $ErrorActionPreference = "Stop" — the exit code is what matters here.
+                    $null = cmd /c "git merge-file `"$postFile`" `"$baseFile`" `"$forkFile`" 2>nul"
                     $mergeExit = $LASTEXITCODE
 
                     if ($mergeExit -eq 0) {
