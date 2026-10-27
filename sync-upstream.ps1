@@ -1,7 +1,11 @@
 ﻿# Sync Upstream Repository - Local PowerShell Script
 # This script replicates the GitHub Actions workflow for syncing upstream changes
 
-$ErrorActionPreference = "Stop"
+# Continue, not Stop: in Windows PowerShell 5.1 ANY stderr a native command writes
+# becomes a fatal NativeCommandError under Stop — and git writes progress notes and
+# LF/CRLF warnings to stderr on perfectly successful runs. Every git call here is
+# already checked via $LASTEXITCODE / Invoke-GitCommand, which is the real error model.
+$ErrorActionPreference = "Continue"
 $env:GIT_EDITOR = "true"
 
 function Remove-StaleGitLock {
@@ -507,8 +511,15 @@ if (Test-MergeInProgress) {
 Write-Host "`n  Checking for case-collision duplicates..." -ForegroundColor Yellow
 Repair-CaseCollisions
 
-# Pull latest from origin (only after upstream merge)
-if ($isUpstreamSource) {
+# Pull latest from origin (only after upstream merge). Skip entirely when HEAD
+# already contains origin/main — a --rebase pull in that case replays every local
+# commit for zero gain and only manufactures conflicts.
+$originBehind = git rev-list --count HEAD..origin/main 2>$null
+if ($isUpstreamSource -and $originBehind -eq "0") {
+    Write-Host "`n[7/14] Pulling latest changes from origin..." -ForegroundColor Yellow
+    Write-Host "  origin/main is fully contained in HEAD — nothing to pull, skipping rebase." -ForegroundColor Green
+}
+if ($isUpstreamSource -and $originBehind -ne "0") {
     Write-Host "`n[7/14] Pulling latest changes from origin..." -ForegroundColor Yellow
     # Stash any uncommitted changes before rebase
     $hasStash = $false
