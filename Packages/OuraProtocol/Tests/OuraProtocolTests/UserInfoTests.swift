@@ -2,14 +2,14 @@ import XCTest
 @testable import OuraProtocol
 
 /// Pins the `0x20` user-info setters against the shapes [open_oura-cheat] records as tested-success
-/// on a Ring 3, and guards the encoding helpers that turn a NOOP profile into value bytes.
+/// on a Ring 3, and guards the encoding helpers that turn a MOVA profile into value bytes.
 final class UserInfoTests: XCTestCase {
 
     private func hex(_ c: OuraCommand) -> String {
         c.bytes.map { String(format: "%02x", $0) }.joined()
     }
 
-    /// The five zero-writes upstream actually put on a ring and got `result 0` back for. If any of
+    /// The five zero-writes the reference app actually put on a ring and got `result 0` back for. If any of
     /// these strings changes, our builder has drifted from the only shapes known to be accepted.
     func testClearCommandsMatchTheUpstreamTestedShapes() {
         XCTAssertEqual(hex(OuraUserInfoWrite.clear(.gender)),      "2003020000")

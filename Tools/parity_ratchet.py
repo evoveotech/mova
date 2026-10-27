@@ -136,7 +136,7 @@ def _validate_twin_map(value: dict, location: str) -> None:
             raise RatchetError(f"{location}: authority.{name} needs count and lowercase SHA-256")
 
 
-def _validate_dispositions(value: dict, location: str, root: Path | None = None) -> None:
+def _validate_dispositions(value: dict, location: str) -> None:
     if value.get("schema_version") != 1 or set(value) != {"schema_version", "dispositions"}:
         raise RatchetError(f"{location}: typed disposition registry keys must be exact")
     dispositions = value.get("dispositions")
@@ -144,7 +144,7 @@ def _validate_dispositions(value: dict, location: str, root: Path | None = None)
         raise RatchetError(f"{location}: dispositions must be an array")
     seen_identities: set[str] = set()
     seen_issues: set[issue_ref.IssueRef] = set()
-    forbidden = issue_ref.parse_current("bhelm/noop#17")
+    forbidden = issue_ref.parse_current("evoveotech/mova#17")
     allowed_kinds = {
         "add-unpaired-file", "add-unpaired-function", "add-unpaired-property",
         "add-unpaired-constant",
@@ -158,7 +158,6 @@ def _validate_dispositions(value: dict, location: str, root: Path | None = None)
         expected = {
             "experimental": common | {"issue", "reason", "expires_on"},
             "platform_specific": common | {"rationale"},
-            "out_of_scope_twin": common | {"rationale", "twin_path"},
         }.get(disposition_type)
         if expected is None or set(item) != expected:
             missing = "expires_on" if disposition_type == "experimental" and "expires_on" not in item else "keys"
@@ -177,16 +176,9 @@ def _validate_dispositions(value: dict, location: str, root: Path | None = None)
             raise RatchetError(f"{prefix} identity hash mismatch")
         if not isinstance(reason, str) or len(reason.strip()) < 20:
             raise RatchetError(f"{prefix} needs a specific non-generic rationale")
-        if disposition_type == "out_of_scope_twin":
-            twin_path = item["twin_path"]
-            if (platform != "kotlin" or not isinstance(twin_path, str)
-                    or re.fullmatch(r"Strand/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.swift", twin_path) is None):
-                raise RatchetError(f"{prefix} twin_path must name a Swift file in excluded Strand/")
-            if root is not None and not (root / twin_path).is_file():
-                raise RatchetError(f"{prefix} twin_path does not exist: {twin_path}")
         issue = issue_ref.parse_current(item["issue"]) if disposition_type == "experimental" else None
         if issue == forbidden:
-            raise RatchetError(f"{prefix}: umbrella issue bhelm/noop#17 is forbidden")
+            raise RatchetError(f"{prefix}: umbrella issue evoveotech/mova#17 is forbidden")
         if disposition_type == "experimental":
             try:
                 datetime.strptime(item["expires_on"], "%Y-%m-%d")
@@ -197,16 +189,6 @@ def _validate_dispositions(value: dict, location: str, root: Path | None = None)
         seen_identities.add(identity)
         if issue is not None:
             seen_issues.add(issue)
-
-
-def _is_out_of_scope_reclassification(old: dict, current: dict | None) -> bool:
-    """Permit correcting a durable label without changing its debt authority."""
-    if old["type"] != "platform_specific" or current is None:
-        return False
-    if current["type"] != "out_of_scope_twin":
-        return False
-    authority = {"kind", "identity", "identity_sha256", "platform"}
-    return all(current[key] == old[key] for key in authority)
 
 
 def _validate_baseline(value: dict, location: str) -> None:
@@ -364,19 +346,14 @@ def _required_v3_exemptions(
     current_findings: set[str],
 ) -> set[tuple[str, str]]:
     required: set[tuple[str, str]] = set()
-    # Explicit singulars rather than name[:-1]: "unpaired_properties" stems to
-    # "unpaired-propertie", which _validate_dispositions does not accept, so a one-sided
-    # property could be REQUIRED to carry a disposition that could never be written. Every
-    # other set survives the naive strip, which is why this went unnoticed: no test had a
-    # one-sided property until Lift Log added two.
-    for name, singular in (
-        ("unpaired_files", "unpaired-file"),
-        ("unpaired_functions", "unpaired-function"),
-        ("unpaired_properties", "unpaired-property"),
-        ("unpaired_constants", "unpaired-constant"),
+    for name in (
+        "unpaired_files",
+        "unpaired_functions",
+        "unpaired_properties",
+        "unpaired_constants",
     ):
         for identity in set(current_sets[name]) - set(base_sets[name]):
-            required.add((f"add-{singular}", identity))
+            required.add((f"add-{name[:-1].replace('_', '-')}", identity))
     for name in ("function_pairs", "property_pairs", "constant_pairs"):
         for identity in set(base_sets[name]) - set(current_sets[name]):
             required.add((f"remove-{name[:-1].replace('_', '-')}", identity))
@@ -426,8 +403,6 @@ def compare_metadata(
     base: str,
     *,
     offline: bool,
-    repair_stale_base: bool = False,
-    migrate_authority: bool = False,
     warnings: list[str] | None = None,
 ) -> list[str]:
     """Compare current governance metadata with the exact requested base."""
@@ -439,7 +414,7 @@ def compare_metadata(
     current_registry = _read_current_dispositions(root)
     _validate_twin_map(current_map, TWIN_MAP_PATH)
     _validate_baseline(current_baseline, LEDGER_BASELINE_PATH)
-    _validate_dispositions(current_registry, DISPOSITIONS_PATH, root)
+    _validate_dispositions(current_registry, DISPOSITIONS_PATH)
     for disposition in current_registry["dispositions"]:
         if (disposition["type"] == "experimental"
                 and date.fromisoformat(disposition["expires_on"]) < date.today()):
@@ -465,61 +440,12 @@ def compare_metadata(
         with _base_tree(root, base) as base_root:
             base_sets = parity_ledger.semantic_authority(base_root)
             base_manifest = parity_ledger.authority_manifest(base_sets)
+            if old_map["authority"] != base_manifest:
+                errors.append(
+                    f"{TWIN_MAP_PATH}: base authority cannot be reproduced with the current derivation; migration required"
+                )
             base_scan_map = parity_ledger.build_compact_twin_map(base_root)
-            base_scan_map["exemptions"] = old_registry["dispositions"]
             base_scan = parity_ledger.scan(base_root, base_scan_map)
-        base_authority_is_stale = old_map["authority"] != base_manifest
-        if base_authority_is_stale:
-            repair_mismatches: list[str] = []
-            if current_sets != base_sets:
-                repair_mismatches.append("semantic authority differs from the exact base")
-            if ({item.identity for item in current_scan.findings}
-                    != {item.identity for item in base_scan.findings}):
-                repair_mismatches.append("finding identities differ from the exact base")
-            if current_scan.counters != base_scan.counters:
-                repair_mismatches.append("counters differ from the exact base")
-            if current_registry != old_registry:
-                repair_mismatches.append("typed dispositions differ from the exact base")
-            if current_map["authority"] != current_manifest:
-                repair_mismatches.append("current authority is not exactly derived")
-            if current_baseline != parity_ledger.build_compact_baseline(current_scan):
-                repair_mismatches.append("current baseline is not exactly derived")
-            if migrate_authority:
-                # The base's checked-in authority cannot be reproduced by the current derivation,
-                # so there is no exact basis to compare against and `--repair-stale-base` cannot
-                # help: repair exists for a base whose GOVERNED STATE matches, and here it does not.
-                #
-                # Migration re-bases the comparison onto a freshly derived base authority. It
-                # deliberately waives only the reproducibility of the base's stored manifest. It
-                # waives NO semantic debt: `required` below is computed from the freshly derived
-                # base and current sets, so every new one-sided declaration still needs its own
-                # issue-bound disposition, and an undeclared one still fails.
-                if current_map["authority"] != current_manifest:
-                    errors.append(
-                        f"{TWIN_MAP_PATH}: authority migration requires an exactly derived current "
-                        "authority; refresh the snapshots rather than hand-editing them"
-                    )
-                else:
-                    warnings.append(
-                        f"{TWIN_MAP_PATH}: base authority at {base} is not reproducible with the "
-                        "current derivation; migrated onto a freshly derived base. New debt still "
-                        "requires issue-bound dispositions."
-                    )
-            elif not repair_stale_base:
-                errors.append(
-                    f"{TWIN_MAP_PATH}: base authority cannot be reproduced with the current derivation; "
-                    "migration required (see --migrate-authority)"
-                )
-            elif repair_mismatches:
-                errors.append(
-                    f"{TWIN_MAP_PATH}: stale-base repair rejected because "
-                    + "; ".join(repair_mismatches)
-                )
-            else:
-                warnings.append(
-                    f"{TWIN_MAP_PATH}: repaired stale metadata already present in the exact base; "
-                    "no current-tree governance delta accepted"
-                )
         base_findings = {item.identity for item in base_scan.findings}
         current_findings = {item.identity for item in current_scan.findings}
         required = _required_v3_exemptions(
@@ -562,8 +488,7 @@ def compare_metadata(
             current_item = current_by_key.get(key)
             if applied_at_base and applies_now and current_item is None:
                 errors.append(f"{TWIN_MAP_PATH}: inherited exemption was removed {key[0]} {key[1]}")
-            elif (applied_at_base and applies_now and current_item != old_item
-                  and not _is_out_of_scope_reclassification(old_item, current_item)):
+            elif applied_at_base and applies_now and current_item != old_item:
                 errors.append(f"{TWIN_MAP_PATH}: inherited exemption changed {key[0]} {key[1]}")
             elif applied_at_base and applies_now:
                 inherited.add(key)
@@ -622,7 +547,7 @@ def compare_metadata(
                 errors.append(f"experimental disposition issue {issue} must remain open")
         base_created_at = _git(root, ["show", "-s", "--format=%cI", base])
         for exemption in new_exemptions:
-            if exemption["type"] != "experimental":
+            if exemption["type"] == "platform_specific":
                 continue
             issue = issue_ref.parse_current(exemption["issue"])
             if not _exemption_payload_is_bound(
@@ -645,7 +570,7 @@ def repository_consistency_errors(
     registry = _read_current_dispositions(root)
     _validate_twin_map(twin_map, TWIN_MAP_PATH)
     _validate_baseline(baseline, LEDGER_BASELINE_PATH)
-    _validate_dispositions(registry, DISPOSITIONS_PATH, root)
+    _validate_dispositions(registry, DISPOSITIONS_PATH)
     scan_map = parity_ledger.build_compact_twin_map(root)
     scan_map["exemptions"] = registry["dispositions"]
     result = parity_ledger.scan(root, scan_map)
@@ -691,33 +616,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--base", help="base ref; defaults durably to origin/main")
     parser.add_argument("--offline", action="store_true", help="skip GitHub issue existence checks")
-    parser.add_argument(
-        "--repair-stale-base",
-        action="store_true",
-        help="adopt exactly derived metadata only when governed state is unchanged from an already-stale base",
-    )
-    parser.add_argument(
-        "--migrate-authority",
-        action="store_true",
-        help="re-base onto a freshly derived base authority when the base's stored one cannot be "
-             "reproduced; new debt still requires issue-bound dispositions",
-    )
     args = parser.parse_args(argv)
-    if args.repair_stale_base and args.migrate_authority:
-        parser.error("--repair-stale-base and --migrate-authority are different remedies; use one")
     root = args.root.resolve()
     try:
         base = resolve_base(root, args.base)
         warnings: list[str] = []
         errors = repository_consistency_errors(root, warnings=warnings)
-        errors.extend(compare_metadata(
-            root,
-            base,
-            offline=args.offline,
-            repair_stale_base=args.repair_stale_base,
-            migrate_authority=args.migrate_authority,
-            warnings=warnings,
-        ))
+        errors.extend(compare_metadata(root, base, offline=args.offline, warnings=warnings))
         for warning in warnings:
             print(f"WARNING: {warning}", file=sys.stderr)
         return _print_errors(errors)

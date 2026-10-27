@@ -71,7 +71,7 @@ own fresh issue, a specific reason, and this marker in the issue body:
 parity-governance-identity-sha256: <the disposition's identity_sha256>
 ```
 
-Issues cannot be reused across dispositions, and `bhelm/noop#17` is explicitly
+Issues cannot be reused across dispositions, and `evoveotech/mova#17` is explicitly
 forbidden as an umbrella.
 
 ## Updating the inventory
@@ -101,67 +101,11 @@ edits `parity_dispositions.json`.
 Deleting a paired duplicate is fail-closed derived-snapshot drift that requires
 this guarded refresh flow by design.
 
-If the scheduled `main` run finds that the exact base already contains stale
-metadata, use the explicit repair variant:
-
-```sh
-python3 Tools/parity_ledger.py --refresh-derived --repair-stale-base --base origin/main
-```
-
-This is not a force switch and does not create a disposition. The ratchet
-independently scans the exact base and the current tree, then permits the repair
-only when semantic authority, finding identities, counters, and typed
-dispositions are unchanged between them and both regenerated snapshots exactly
-match that shared state. Any source debt introduced on the repair branch still
-fails closed, as does a hand-edited or partial snapshot.
-
-Repair therefore covers a base that is stale and OTHERWISE UNCHANGED. It cannot
-cover a base whose stored authority no longer reproduces at all, which is what
-merged product files leave behind: the governed state genuinely differs, so the
-equality repair insists on can never hold. That case fails with
-
-```
-base authority cannot be reproduced with the current derivation; migration
-required (see --migrate-authority)
-```
-
-and its remedy is the migration variant:
-
-```sh
-python3 Tools/parity_ledger.py --refresh-derived --migrate-authority --base origin/main
-```
-
-Migration re-bases the comparison onto a freshly derived base authority. It
-waives exactly one thing, whether the base's STORED manifest can be reproduced,
-and it is not a force switch either. New one-sided declarations are still
-computed from the freshly derived base and current sets, so anything this branch
-adds still needs its own issue-bound disposition and an undeclared one still
-fails closed. A hand-edited current authority is refused outright.
-
-Be clear-eyed about what a post-merge refresh does: it ADOPTS the one-sided
-declarations already on `main` into the authority, because the ratchet governs
-debt relative to the base and merged debt is the base. That is the intended
-maintenance action, and it is also why the daily schedule matters. It finds the
-drift within a day rather than letting it accumulate until a contributor
-inherits it.
-
 For a new one-sided declaration, choose explicitly:
 
 The `add-unpaired-function` diagnostic defines "new" by absence of the
 platform-qualified owner, name, and arity from the base declaration inventory,
 not by a changed source line.
-
-The ledger can report that diagnostic while its checked-in twin map still
-describes the old source tree. Its pipe-separated finding identity is only a
-source-drift diagnostic; it is **not** the platform-qualified, NUL-separated
-authority identity accepted by `parity_dispositions.json`. Writing a disposition
-does not make a scan against the old map pass. After choosing a remedy below,
-run the guarded `--refresh-derived` flow above. That flow derives the current
-authority, checks any new one-sided identity against the typed registry and
-exact base, and restores both snapshots if the ratchet rejects the change.
-Use the identity in the derived `unpaired_functions` set for a disposition,
-including its platform prefix; do not copy the `add-unpaired-function|...`
-diagnostic into the registry.
 
 1. Implement and test its Swift/Kotlin twin (required for shared bug fixes and
    final shared features).
@@ -169,15 +113,8 @@ diagnostic into the registry.
    reason, fresh issue, and expiry date.
 3. Manually add a durable `platform_specific` disposition with exact
    identity/platform and a concrete platform rationale.
-4. For a Kotlin declaration whose Swift role twin lives in excluded `Strand/`,
-   use `out_of_scope_twin` with an exact `twin_path` to that Swift file and a
-   concrete rationale. This records the scope boundary; it does not prove that
-   the implementations behave identically or create a governed pair.
 
-These are the only disposition types. An inherited `platform_specific` entry
-may be reclassified as `out_of_scope_twin` when the kind, identity, hash, and
-platform stay identical and the Swift file exists under `Strand/`. Other edits
-to inherited authority remain blocked. Dispositions cannot waive removal/retargeting of
+These are the only disposition types. They cannot waive removal/retargeting of
 an existing twin, a shared bug fix, or a final shared feature. The central typed
 registry is manually reviewed; regeneration cannot populate it. A disposition
 whose debt disappears emits a warning and may be removed later, but it never

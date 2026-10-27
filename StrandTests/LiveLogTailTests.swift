@@ -6,7 +6,7 @@ import XCTest
 /// #2521: the card rendered the whole 5,000-line buffer in a non-lazy `VStack`, so every appended line built
 /// and diffed every row while the viewport shows about fifteen. A history drain plus a re-score burst emits
 /// hundreds of lines a minute, and iOS killed the app with `cpu_resource_fatal` for 85% of a core over 57s
-/// while it was not frontmost. Reported by @pipiche38 with a symbolicated microstackshot whose heaviest
+/// while it was not frontmost. Reported by  with a symbolicated microstackshot whose heaviest
 /// stack was the main run loop inside SwiftUI.
 final class LiveLogTailTests: XCTestCase {
 

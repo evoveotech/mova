@@ -93,7 +93,7 @@ final class WatchRecoveryTests: XCTestCase {
         XCTAssertLessThanOrEqual(out.recovery!, 70)
     }
 
-    // MARK: - Week gate counts ACCEPTED nights, not raw entries (fork issue #62)
+    // MARK: - Week gate counts ACCEPTED nights, not raw entries (issue #62)
 
     // Seven RAW history entries of which only four are physiologically valid must NOT clear the
     // week gate: `minBaselineNights` means nights the baseline ACCEPTED (`nValid`), so the rejected
@@ -130,7 +130,7 @@ final class WatchRecoveryTests: XCTestCase {
         XCTAssertNotEqual(out.confidence, .calibrating)
     }
 
-    // MARK: - RHR term needs a USABLE RHR baseline (fork issue #61)
+    // MARK: - RHR term needs a USABLE RHR baseline (issue #61)
 
     // An empty RHR history yields `foldHistory`'s synthetic midpoint baseline (75 bpm), which must
     // never score today's reading: with no usable RHR baseline the result is the documented

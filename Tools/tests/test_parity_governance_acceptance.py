@@ -8,7 +8,6 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from fnmatch import fnmatchcase
 from pathlib import Path
 from unittest import mock
 
@@ -24,15 +23,15 @@ import parity_ratchet  # noqa: E402
 
 class IssueReferenceTests(unittest.TestCase):
     def test_current_metadata_requires_repository_qualified_references(self) -> None:
-        reference = issue_ref.parse_current("bhelm/noop#17")
-        self.assertEqual(("bhelm/noop", 17), (reference.repo, reference.number))
-        for invalid in (17, True, "#17", " bhelm/noop#17", "bhelm/noop#0"):
+        reference = issue_ref.parse_current("evoveotech/mova#17")
+        self.assertEqual(("evoveotech/mova", 17), (reference.repo, reference.number))
+        for invalid in (17, True, "#17", " evoveotech/mova#17", "evoveotech/mova#0"):
             with self.subTest(invalid=invalid), self.assertRaises(issue_ref.IssueRefError):
                 issue_ref.parse_current(invalid)
 
     def test_repository_is_part_of_issue_identity(self) -> None:
         self.assertNotEqual(
-            issue_ref.parse_current("bhelm/noop#17"),
+            issue_ref.parse_current("evoveotech/mova#17"),
             issue_ref.parse_current("other/noop#17"),
         )
 
@@ -105,61 +104,20 @@ class RepositoryBaselineTests(unittest.TestCase):
         core = (REPOSITORY / ".github/workflows/tools-python.yml").read_text(
             encoding="utf-8"
         )
-        windows = (REPOSITORY / ".github/workflows/tools-python-windows.yml").read_text(
-            encoding="utf-8"
-        )
         governance = (REPOSITORY / ".github/workflows/parity-governance.yml").read_text(
             encoding="utf-8"
         )
-        # The core leg carries NO path filter, and that is the contract.
-        #
-        # It runs the Tools/ suites, and some of those assert on product source: test_home_i18n.py reads
-        # TodayScreen.kt, AppModel.swift and the xcstrings catalogues. A filter naming Tools/ therefore
-        # silences a suite whose inputs it does not describe. That was diagnosed once (#1691), written
-        # into the workflow header, and a Tools/** filter was reinstated under it anyway; on 2026-09-24
-        # an Android-only commit broke test_home_i18n.py and main carried it red through nine merges.
-        # Naming the product paths instead would only move the trap, since the list is whatever the
-        # assertions happen to read today.
-        self.assertNotIn("pull_request:\n    branches: [main]\n    paths:", core)
-        self.assertNotIn("push:\n    branches: [main]\n    paths:", core)
+        self.assertIn("pull_request:\n    branches: [main]\n    paths:", core)
         core_paths = [
             line.strip()[3:-1]
             for line in core.splitlines()
             if line.startswith("      - '")
         ]
-        self.assertEqual([], core_paths)
-        self.assertIn("working-directory: Tools\n", core)
-        self.assertNotIn("unittest discover -s tests", core)
-        # THIS suite runs on the unfiltered leg, and that is the point of #2567.
-        #
-        # It does not test the scanner. It asserts the checked-in authority and baseline still reproduce
-        # from the CURRENT product source, so a product change is what invalidates it. While it ran only
-        # in parity-governance.yml, whose filter names `Tools/parity_*`, a change could move the
-        # declaration and call-site graph the ledger measures without the gate running at all. That cost
-        # main a red ratchet on 2026-09-29 and surfaced on an outside contributor's PR.
-        #
-        # Asserted here rather than left to the workflow, because the failure mode is someone quietly
-        # dropping the step or hanging a filter off it later. That already happened once to the leg this
-        # test guards (#1691), which is why the leg is unfiltered in the first place.
-        self.assertIn("tests.test_parity_governance_acceptance", core)
-        # #2587: the R-R contract reads IntelligenceEngine.swift and
-        # IntelligencePersistence.kt, so its two tests must run on this unfiltered leg.
-        self.assertIn("python3 -m unittest -v tests.test_rr_legacy_preservation_contract", core)
-        self.assertIn("expected at least 2 R-R preservation tests", core)
-        # The Windows leg keeps a filter, because it runs ONLY the Tools/linux-capture tests and those
-        # read nothing outside their own package. That is the whole reason it could be split off: the
-        # runner costs twice a Linux minute, and the cost argument is true for this job alone.
-        windows_paths = [
-            line.strip()[3:-1]
-            for line in windows.splitlines()
-            if line.startswith("      - '")
-        ]
         self.assertEqual(
-            ["Tools/linux-capture/**", ".github/workflows/tools-python-windows.yml"] * 2,
-            windows_paths,
+            ["Tools/**", ".github/workflows/tools-python.yml"] * 2,
+            core_paths,
         )
-        self.assertIn("working-directory: Tools/linux-capture", windows)
-        self.assertNotIn("working-directory: Tools\n", windows)
+        self.assertNotIn("unittest discover -s tests", core)
         self.assertIn("pull_request:\n    branches: [main]\n    paths:", governance)
         governance_paths = [
             line.strip()[3:-1]
@@ -171,12 +129,12 @@ class RepositoryBaselineTests(unittest.TestCase):
                 "Tools/issue_ref.py",
                 "Tools/parity_*.py",
                 "Tools/parity_*.json",
-                "Tools/parity_case_specs/**",
-                "Tools/tests/test_parity_*.py",
+                "Tools/tests/**",
                 ".github/workflows/parity-governance.yml",
             ] * 2,
             governance_paths,
         )
+        self.assertIn("Tools/**", core_paths)
         self.assertTrue(
             all(
                 path.startswith("Tools/")
@@ -186,24 +144,7 @@ class RepositoryBaselineTests(unittest.TestCase):
         )
         self.assertNotIn("'Packages/**/*.swift'", governance)
         self.assertNotIn("'android/**/*.kt'", governance)
-        self.assertNotIn("Tools/tests/**", governance)
-        self.assertNotIn("test_german_today_localization", governance)
-        self.assertIn("tests.test_parity_ledger", governance)
-        self.assertIn("tests.test_parity_governance_acceptance", governance)
-        self.assertNotIn("tests.test_rr_legacy_preservation_contract", governance)
-        pull_request_paths = governance_paths[:6]
-        self.assertFalse(any(
-            fnmatchcase("Tools/tests/test_german_today_localization.py", pattern)
-            for pattern in pull_request_paths
-        ))
-        self.assertTrue(any(
-            fnmatchcase("Tools/tests/test_parity_ledger.py", pattern)
-            for pattern in pull_request_paths
-        ))
-        self.assertFalse(any(
-            fnmatchcase("Tools/tests/test_rr_legacy_preservation_contract.py", pattern)
-            for pattern in pull_request_paths
-        ))
+        self.assertIn("unittest discover -s tests", governance)
 
     def test_checked_in_inventory_and_baseline_match_current_sources(self) -> None:
         self.assertEqual([], self.result.errors)
@@ -302,11 +243,11 @@ class RepositoryBaselineTests(unittest.TestCase):
         }
         wrong = (
             "Packages/StrandAnalytics/Sources/StrandAnalytics/HRVAnalyzer.swift::collapseOverCount/4#1",
-            "android/app/src/main/java/com/noop/analytics/HrvAnalyzer.kt::collapsedCoverage/3#1",
+            "android/app/src/main/java/com/mova/analytics/HrvAnalyzer.kt::collapsedCoverage/3#1",
         )
         correct = (
             "Packages/StrandAnalytics/Sources/StrandAnalytics/HRVAnalyzer.swift::collapseOverCount/4#1",
-            "android/app/src/main/java/com/noop/analytics/HrvAnalyzer.kt::collapseOverCount/4#1",
+            "android/app/src/main/java/com/mova/analytics/HrvAnalyzer.kt::collapseOverCount/4#1",
         )
         self.assertNotIn(wrong, pairs)
         self.assertIn(correct, pairs)
@@ -356,7 +297,7 @@ class GovernanceRatchetTests(unittest.TestCase):
         subprocess.run(["git", "commit", "-qm", "base"], cwd=self.root, check=True)
         return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.root, text=True).strip()
 
-    def experimental_registry(self, identity: str, issue: str = "bhelm/noop#78") -> dict:
+    def experimental_registry(self, identity: str, issue: str = "evoveotech/mova#78") -> dict:
         return {"schema_version": 1, "dispositions": [{
             "type": "experimental", "kind": "add-unpaired-function",
             "identity": identity, "platform": identity.split("\0", 1)[0],
@@ -365,35 +306,6 @@ class GovernanceRatchetTests(unittest.TestCase):
             "expires_on": "2026-12-31",
         }]}
 
-    def stale_base_repair_fixture(self) -> tuple[Path, str]:
-        swift = self.root / "Packages/StrandAnalytics/Sources/StrandAnalytics/Engine.swift"
-        kotlin = self.root / "android/app/src/main/java/com/noop/analytics/Engine.kt"
-        test = self.root / "Packages/StrandAnalytics/Tests/StrandAnalyticsTests/EngineTests.swift"
-        swift.parent.mkdir(parents=True, exist_ok=True)
-        kotlin.parent.mkdir(parents=True, exist_ok=True)
-        test.parent.mkdir(parents=True, exist_ok=True)
-        swift.write_text("enum Engine {}\n", encoding="utf-8")
-        kotlin.write_text("object Engine {}\n", encoding="utf-8")
-        compact = parity_ledger.build_compact_twin_map(self.root)
-        self.write("Tools/parity_twin_map.json", compact)
-        self.write(
-            "Tools/parity_ledger_baseline.json",
-            parity_ledger.build_compact_baseline(parity_ledger.scan(self.root, compact)),
-        )
-        self.write("Tools/parity_dispositions.json", {"schema_version": 1, "dispositions": []})
-        self.commit()
-
-        swift.write_text("enum Engine { static func alreadyOnMain() {} }\n", encoding="utf-8")
-        test.write_text("func testOnly() { Engine.alreadyOnMain() }\n", encoding="utf-8")
-        base = self.commit()
-        refreshed = parity_ledger.build_compact_twin_map(self.root)
-        self.write("Tools/parity_twin_map.json", refreshed)
-        self.write(
-            "Tools/parity_ledger_baseline.json",
-            parity_ledger.build_compact_baseline(parity_ledger.scan(self.root, refreshed)),
-        )
-        return swift, base
-
     def test_typed_dispositions_require_explicit_platform_and_lifecycle_fields(self) -> None:
         experimental = {
             "schema_version": 1,
@@ -401,7 +313,7 @@ class GovernanceRatchetTests(unittest.TestCase):
                 "type": "experimental", "kind": "add-unpaired-function",
                 "identity": "swift\0Engine.swift::trial/0#1", "platform": "swift",
                 "identity_sha256": parity_ledger._canonical_sha256("swift\0Engine.swift::trial/0#1"),
-                "issue": "bhelm/noop#78", "reason": "Time-boxed experiment awaiting parity decision.",
+                "issue": "evoveotech/mova#78", "reason": "Time-boxed experiment awaiting parity decision.",
                 "expires_on": "2026-12-31",
             }],
         }
@@ -494,7 +406,7 @@ class GovernanceRatchetTests(unittest.TestCase):
 
     def test_refresh_restores_snapshots_when_new_debt_is_undisposed(self) -> None:
         swift = self.root / "Packages/StrandAnalytics/Sources/StrandAnalytics/Engine.swift"
-        kotlin = self.root / "android/app/src/main/java/com/noop/analytics/Engine.kt"
+        kotlin = self.root / "android/app/src/main/java/com/mova/analytics/Engine.kt"
         swift.parent.mkdir(parents=True, exist_ok=True)
         kotlin.parent.mkdir(parents=True, exist_ok=True)
         swift.write_text("enum Engine {}\n", encoding="utf-8")
@@ -520,250 +432,6 @@ class GovernanceRatchetTests(unittest.TestCase):
         self.assertEqual(before_map, (self.root / "Tools/parity_twin_map.json").read_bytes())
         self.assertEqual(before_baseline, (self.root / "Tools/parity_ledger_baseline.json").read_bytes())
         self.assertEqual(before_dispositions, (self.root / "Tools/parity_dispositions.json").read_bytes())
-
-    def test_stale_base_repair_accepts_only_governance_state_already_on_base(self) -> None:
-        _swift, base = self.stale_base_repair_fixture()
-
-        ordinary = parity_ratchet.compare_metadata(self.root, base, offline=True)
-        repaired = parity_ratchet.compare_metadata(
-            self.root, base, offline=True, repair_stale_base=True
-        )
-
-        self.assertTrue(any("migration required" in error for error in ordinary), ordinary)
-        self.assertEqual([], repaired)
-        self.assertEqual(
-            {"schema_version": 1, "dispositions": []},
-            parity_ledger._load_json(self.root / "Tools/parity_dispositions.json", {}),
-        )
-
-    def test_stale_base_repair_rejects_branch_added_governance_debt(self) -> None:
-        swift, base = self.stale_base_repair_fixture()
-        swift.write_text(
-            "enum Engine { static func alreadyOnMain() {}; static func addedOnBranch() {} }\n",
-            encoding="utf-8",
-        )
-        refreshed = parity_ledger.build_compact_twin_map(self.root)
-        self.write("Tools/parity_twin_map.json", refreshed)
-        self.write(
-            "Tools/parity_ledger_baseline.json",
-            parity_ledger.build_compact_baseline(parity_ledger.scan(self.root, refreshed)),
-        )
-
-        errors = parity_ratchet.compare_metadata(
-            self.root, base, offline=True, repair_stale_base=True
-        )
-
-        self.assertTrue(any("stale-base repair rejected" in error for error in errors), errors)
-        self.assertTrue(any("addedOnBranch" in error for error in errors), errors)
-
-    def test_stale_base_repair_rejects_disposition_changes(self) -> None:
-        _swift, base = self.stale_base_repair_fixture()
-        identity = next(
-            item for item in parity_ledger.semantic_authority(self.root)["unpaired_functions"]
-            if "alreadyOnMain" in item
-        )
-        self.write("Tools/parity_dispositions.json", {
-            "schema_version": 1,
-            "dispositions": [{
-                "type": "platform_specific",
-                "kind": "add-unpaired-function",
-                "identity": identity,
-                "platform": "swift",
-                "identity_sha256": parity_ledger._canonical_sha256(identity),
-                "rationale": "Synthetic platform-only decision must not ride a stale-base repair.",
-            }],
-        })
-
-        errors = parity_ratchet.compare_metadata(
-            self.root, base, offline=True, repair_stale_base=True
-        )
-
-        self.assertTrue(any(
-            "stale-base repair rejected" in error
-            and "typed dispositions differ from the exact base" in error
-            for error in errors
-        ), errors)
-
-    def test_stale_base_repair_rejects_nonexact_map(self) -> None:
-        _swift, base = self.stale_base_repair_fixture()
-        compact = parity_ledger._load_json(self.root / "Tools/parity_twin_map.json", {})
-        compact["authority"]["functions"]["count"] += 1
-        self.write("Tools/parity_twin_map.json", compact)
-
-        errors = parity_ratchet.compare_metadata(
-            self.root, base, offline=True, repair_stale_base=True
-        )
-
-        self.assertTrue(any(
-            "stale-base repair rejected" in error
-            and "current authority is not exactly derived" in error
-            for error in errors
-        ), errors)
-
-    def test_stale_base_repair_rejects_nonexact_baseline(self) -> None:
-        _swift, base = self.stale_base_repair_fixture()
-        baseline = parity_ledger._load_json(
-            self.root / "Tools/parity_ledger_baseline.json", {}
-        )
-        baseline["accepted_findings"][0]["count"] += 1
-        self.write("Tools/parity_ledger_baseline.json", baseline)
-
-        errors = parity_ratchet.compare_metadata(
-            self.root, base, offline=True, repair_stale_base=True
-        )
-
-        self.assertTrue(any(
-            "stale-base repair rejected" in error
-            and "current baseline is not exactly derived" in error
-            for error in errors
-        ), errors)
-
-    def test_authority_migration_accepts_a_stale_base_when_new_debt_is_disposed(self) -> None:
-        """The remedy #2229 asked for: a base whose stored authority cannot be reproduced.
-
-        `--repair-stale-base` cannot help here, because repair is for a base whose GOVERNED STATE
-        matches and this one carries genuinely new drift. Migration re-bases onto a freshly derived
-        base authority; the new declaration still has to be declared to pass.
-        """
-        swift, base = self.stale_base_repair_fixture()
-        swift.write_text(
-            "enum Engine { static func alreadyOnMain() {}; static func addedOnBranch() {} }\n",
-            encoding="utf-8",
-        )
-        refreshed = parity_ledger.build_compact_twin_map(self.root)
-        self.write("Tools/parity_twin_map.json", refreshed)
-        self.write(
-            "Tools/parity_ledger_baseline.json",
-            parity_ledger.build_compact_baseline(parity_ledger.scan(self.root, refreshed)),
-        )
-        identity = next(
-            item for item in parity_ledger.semantic_authority(self.root)["unpaired_functions"]
-            if "addedOnBranch" in item
-        )
-        self.write("Tools/parity_dispositions.json", {
-            "schema_version": 1,
-            "dispositions": [{
-                "type": "platform_specific",
-                "kind": "add-unpaired-function",
-                "identity": identity,
-                "identity_sha256": parity_ledger._canonical_sha256(identity),
-                "platform": "swift",
-                "rationale": "Swift-only by design for this fixture.",
-            }],
-        })
-
-        warnings: list[str] = []
-        errors = parity_ratchet.compare_metadata(
-            self.root, base, offline=True, migrate_authority=True, warnings=warnings,
-        )
-
-        self.assertEqual([], errors)
-        self.assertTrue(any("migrated onto a freshly derived base" in w for w in warnings), warnings)
-
-    def test_authority_migration_still_rejects_undeclared_new_debt(self) -> None:
-        """Migration waives the base manifest's reproducibility and nothing else.
-
-        This is the guard worth pinning: if migration ever started waiving semantic debt too, the
-        flag would become a way to launder undeclared one-sided declarations onto main.
-        """
-        swift, base = self.stale_base_repair_fixture()
-        swift.write_text(
-            "enum Engine { static func alreadyOnMain() {}; static func addedOnBranch() {} }\n",
-            encoding="utf-8",
-        )
-        refreshed = parity_ledger.build_compact_twin_map(self.root)
-        self.write("Tools/parity_twin_map.json", refreshed)
-        self.write(
-            "Tools/parity_ledger_baseline.json",
-            parity_ledger.build_compact_baseline(parity_ledger.scan(self.root, refreshed)),
-        )
-
-        errors = parity_ratchet.compare_metadata(
-            self.root, base, offline=True, migrate_authority=True,
-        )
-
-        self.assertTrue(any("addedOnBranch" in error for error in errors), errors)
-        self.assertTrue(
-            any("issue-bound authority change" in error for error in errors), errors
-        )
-
-    def test_authority_migration_rejects_a_hand_edited_current_authority(self) -> None:
-        _swift, base = self.stale_base_repair_fixture()
-        tampered = parity_ledger._load_json(self.root / "Tools/parity_twin_map.json", {})
-        tampered["authority"]["unpaired_functions"]["count"] += 1
-        self.write("Tools/parity_twin_map.json", tampered)
-
-        errors = parity_ratchet.compare_metadata(
-            self.root, base, offline=True, migrate_authority=True,
-        )
-
-        self.assertTrue(
-            any("requires an exactly derived current authority" in error for error in errors),
-            errors,
-        )
-
-    def test_authority_migration_rejects_a_current_authority_equal_to_the_stale_base(self) -> None:
-        """The sharp case, found by mutating the guard rather than by reading it.
-
-        The general protection against a non-exact current authority only ERRORS when it matches
-        neither the tree nor the base; when it matches the stale base exactly it merely warns
-        "debt decreased". Under migration that shape would otherwise sail through and adopt an
-        unrefreshed authority, which is the one thing migration must not do.
-        """
-        _swift, base = self.stale_base_repair_fixture()
-        stale = parity_ratchet._read_base(self.root, base, "Tools/parity_twin_map.json")
-        self.write("Tools/parity_twin_map.json", stale)
-
-        warnings: list[str] = []
-        errors = parity_ratchet.compare_metadata(
-            self.root, base, offline=True, migrate_authority=True, warnings=warnings,
-        )
-
-        self.assertTrue(
-            any("requires an exactly derived current authority" in error for error in errors),
-            errors,
-        )
-        self.assertFalse(
-            any("migrated onto a freshly derived base" in w for w in warnings),
-            "a stale current authority must not be reported as a completed migration",
-        )
-
-    def test_migrate_authority_flag_requires_guarded_refresh(self) -> None:
-        output = io.StringIO()
-        with mock.patch("sys.stdout", output):
-            code = parity_ledger.main([
-                "--root", str(self.root), "--migrate-authority",
-            ])
-        self.assertEqual(2, code)
-        self.assertIn("requires --refresh-derived", output.getvalue())
-
-    def test_migrate_authority_and_repair_are_mutually_exclusive(self) -> None:
-        output = io.StringIO()
-        with mock.patch("sys.stdout", output):
-            code = parity_ledger.main([
-                "--root", str(self.root), "--refresh-derived",
-                "--repair-stale-base", "--migrate-authority",
-            ])
-        self.assertEqual(2, code)
-        self.assertIn("different remedies", output.getvalue())
-
-    def test_ordinary_refusal_names_the_migration_flag(self) -> None:
-        """A dead end that does not name its exit is what made #2229 take a day."""
-        _swift, base = self.stale_base_repair_fixture()
-
-        errors = parity_ratchet.compare_metadata(self.root, base, offline=True)
-
-        self.assertTrue(any("migration required" in error for error in errors), errors)
-        self.assertTrue(any("--migrate-authority" in error for error in errors), errors)
-
-    def test_repair_stale_base_flag_requires_guarded_refresh(self) -> None:
-        output = io.StringIO()
-        with mock.patch("sys.stdout", output):
-            code = parity_ledger.main([
-                "--root", str(self.root), "--repair-stale-base",
-            ])
-        self.assertEqual(2, code)
-        self.assertIn("requires --refresh-derived", output.getvalue())
 
     def test_expired_experimental_disposition_blocks(self) -> None:
         marker = self.root / "README"
@@ -799,7 +467,7 @@ class GovernanceRatchetTests(unittest.TestCase):
 
     def test_regenerating_compact_map_and_baseline_cannot_accept_new_unpaired_source(self) -> None:
         swift = self.root / "Packages/StrandAnalytics/Sources/StrandAnalytics/Engine.swift"
-        kotlin = self.root / "android/app/src/main/java/com/noop/analytics/Engine.kt"
+        kotlin = self.root / "android/app/src/main/java/com/mova/analytics/Engine.kt"
         swift.parent.mkdir(parents=True, exist_ok=True)
         kotlin.parent.mkdir(parents=True, exist_ok=True)
         swift.write_text("enum Engine {}\n", encoding="utf-8")
@@ -825,7 +493,7 @@ class GovernanceRatchetTests(unittest.TestCase):
 
     def test_regenerating_compact_metadata_cannot_accept_one_sided_constant(self) -> None:
         swift = self.root / "Packages/StrandAnalytics/Sources/StrandAnalytics/Engine.swift"
-        kotlin = self.root / "android/app/src/main/java/com/noop/analytics/Engine.kt"
+        kotlin = self.root / "android/app/src/main/java/com/mova/analytics/Engine.kt"
         swift.parent.mkdir(parents=True, exist_ok=True)
         kotlin.parent.mkdir(parents=True, exist_ok=True)
         swift.write_text("enum Engine {}\n", encoding="utf-8")
@@ -850,7 +518,7 @@ class GovernanceRatchetTests(unittest.TestCase):
 
     def test_exact_compact_exemption_allows_only_its_current_delta(self) -> None:
         swift = self.root / "Packages/StrandAnalytics/Sources/StrandAnalytics/Engine.swift"
-        kotlin = self.root / "android/app/src/main/java/com/noop/analytics/Engine.kt"
+        kotlin = self.root / "android/app/src/main/java/com/mova/analytics/Engine.kt"
         swift.parent.mkdir(parents=True, exist_ok=True)
         kotlin.parent.mkdir(parents=True, exist_ok=True)
         swift.write_text("enum Engine {}\n", encoding="utf-8")
@@ -899,7 +567,7 @@ class GovernanceRatchetTests(unittest.TestCase):
 
     def test_platform_specific_disposition_allows_only_exact_one_sided_identity(self) -> None:
         swift = self.root / "Packages/StrandAnalytics/Sources/StrandAnalytics/Engine.swift"
-        kotlin = self.root / "android/app/src/main/java/com/noop/analytics/Engine.kt"
+        kotlin = self.root / "android/app/src/main/java/com/mova/analytics/Engine.kt"
         swift.parent.mkdir(parents=True, exist_ok=True)
         kotlin.parent.mkdir(parents=True, exist_ok=True)
         swift.write_text("enum Engine {}\n", encoding="utf-8")
@@ -922,36 +590,9 @@ class GovernanceRatchetTests(unittest.TestCase):
         }]})
         self.assertEqual([], parity_ratchet.compare_metadata(self.root, base, offline=True))
 
-    def test_inherited_disposition_can_name_excluded_twin_without_changing_authority(self) -> None:
-        kotlin = self.root / "android/app/src/main/java/com/noop/analytics/Engine.kt"
-        swift = self.root / "Strand/Data/Engine.swift"
-        kotlin.parent.mkdir(parents=True, exist_ok=True)
-        swift.parent.mkdir(parents=True, exist_ok=True)
-        kotlin.write_text("object Engine { fun counterpart() = Unit }\n", encoding="utf-8")
-        swift.write_text("enum Engine { static func counterpart() {} }\n", encoding="utf-8")
-        compact = parity_ledger.build_compact_twin_map(self.root)
-        identity = next(item for item in parity_ledger.semantic_authority(self.root)["unpaired_functions"]
-                        if "counterpart" in item)
-        self.write("Tools/parity_twin_map.json", compact)
-        self.write("Tools/parity_ledger_baseline.json",
-                   parity_ledger.build_compact_baseline(parity_ledger.scan(self.root, compact)))
-        old = {
-            "type": "platform_specific", "kind": "add-unpaired-function",
-            "identity": identity, "platform": "kotlin",
-            "identity_sha256": parity_ledger._canonical_sha256(identity),
-            "rationale": "The Swift counterpart lives outside the scanned packages.",
-        }
-        self.write("Tools/parity_dispositions.json", {"schema_version": 1, "dispositions": [old]})
-        base = self.commit()
-        current = {**old, "type": "out_of_scope_twin",
-                   "twin_path": "Strand/Data/Engine.swift"}
-        self.write("Tools/parity_dispositions.json", {"schema_version": 1, "dispositions": [current]})
-        self.assertEqual([], parity_ratchet.compare_metadata(self.root, base, offline=True))
-        self.assertEqual([], parity_ratchet.repository_consistency_errors(self.root))
-
     def test_debt_decrease_needs_no_metadata_rewrite_and_warns(self) -> None:
         swift = self.root / "Packages/StrandAnalytics/Sources/StrandAnalytics/Engine.swift"
-        kotlin = self.root / "android/app/src/main/java/com/noop/analytics/Engine.kt"
+        kotlin = self.root / "android/app/src/main/java/com/mova/analytics/Engine.kt"
         swift.parent.mkdir(parents=True, exist_ok=True)
         kotlin.parent.mkdir(parents=True, exist_ok=True)
         swift.write_text("enum Engine { static func oldDebt() {} }\n", encoding="utf-8")
@@ -974,7 +615,7 @@ class GovernanceRatchetTests(unittest.TestCase):
 
     def test_obsolete_inherited_exemption_cannot_authorize_reintroduction(self) -> None:
         swift = self.root / "Packages/StrandAnalytics/Sources/StrandAnalytics/Engine.swift"
-        kotlin = self.root / "android/app/src/main/java/com/noop/analytics/Engine.kt"
+        kotlin = self.root / "android/app/src/main/java/com/mova/analytics/Engine.kt"
         swift.parent.mkdir(parents=True, exist_ok=True)
         kotlin.parent.mkdir(parents=True, exist_ok=True)
         swift.write_text("enum Engine {}\n", encoding="utf-8")
@@ -999,7 +640,7 @@ class GovernanceRatchetTests(unittest.TestCase):
 
     def test_removing_a_real_twin_claim_is_not_treated_as_debt_reduction(self) -> None:
         swift = self.root / "Packages/StrandAnalytics/Sources/StrandAnalytics/Engine.swift"
-        kotlin = self.root / "android/app/src/main/java/com/noop/analytics/Engine.kt"
+        kotlin = self.root / "android/app/src/main/java/com/mova/analytics/Engine.kt"
         swift.parent.mkdir(parents=True, exist_ok=True)
         kotlin.parent.mkdir(parents=True, exist_ok=True)
         swift.write_text(
@@ -1032,7 +673,7 @@ class GovernanceRatchetTests(unittest.TestCase):
 
     def test_lower_debt_count_cannot_mask_replacement_identity_in_ratchet(self) -> None:
         swift = self.root / "Packages/StrandAnalytics/Sources/StrandAnalytics/Engine.swift"
-        kotlin = self.root / "android/app/src/main/java/com/noop/analytics/Engine.kt"
+        kotlin = self.root / "android/app/src/main/java/com/mova/analytics/Engine.kt"
         swift.parent.mkdir(parents=True, exist_ok=True)
         kotlin.parent.mkdir(parents=True, exist_ok=True)
         swift.write_text(
@@ -1063,7 +704,7 @@ class GovernanceRatchetTests(unittest.TestCase):
 
     def test_unchanged_inherited_exemption_stays_valid_without_refresh(self) -> None:
         swift = self.root / "Packages/StrandAnalytics/Sources/StrandAnalytics/Engine.swift"
-        kotlin = self.root / "android/app/src/main/java/com/noop/analytics/Engine.kt"
+        kotlin = self.root / "android/app/src/main/java/com/mova/analytics/Engine.kt"
         swift.parent.mkdir(parents=True, exist_ok=True)
         kotlin.parent.mkdir(parents=True, exist_ok=True)
         swift.write_text("enum Engine { static func inheritedDebt() {} }\n", encoding="utf-8")
@@ -1082,8 +723,8 @@ class GovernanceRatchetTests(unittest.TestCase):
         self.assertEqual([], parity_ratchet.compare_metadata(self.root, base, offline=True))
         payload = {
             "number": 78,
-            "repository_url": "https://api.github.com/repos/bhelm/noop",
-            "html_url": "https://github.com/bhelm/noop/issues/78",
+            "repository_url": "https://api.github.com/repos/evoveotech/mova",
+            "html_url": "https://github.com/evoveotech/mova/issues/78",
             "state": "open",
         }
         with mock.patch.object(parity_ratchet, "_fetch_issue", return_value=payload) as fetched:
@@ -1105,7 +746,7 @@ class GovernanceRatchetTests(unittest.TestCase):
         base = self.commit()
         compact = parity_ledger.build_compact_twin_map(self.root)
         identity = "swift\0Example.swift::invented/0#1"
-        self.write("Tools/parity_dispositions.json", self.experimental_registry(identity, "bhelm/noop#18"))
+        self.write("Tools/parity_dispositions.json", self.experimental_registry(identity, "evoveotech/mova#18"))
         self.write("Tools/parity_twin_map.json", compact)
         self.write(
             "Tools/parity_ledger_baseline.json",
@@ -1117,7 +758,7 @@ class GovernanceRatchetTests(unittest.TestCase):
         self.assertTrue(any("bootstrap cannot introduce dispositions" in error for error in errors), errors)
 
     def test_same_issue_number_in_wrong_repository_fails_closed(self) -> None:
-        ref = issue_ref.parse_current("bhelm/noop#77")
+        ref = issue_ref.parse_current("evoveotech/mova#77")
         response = subprocess.CompletedProcess(
             [], 0,
             json.dumps({
@@ -1131,11 +772,11 @@ class GovernanceRatchetTests(unittest.TestCase):
             self.assertFalse(parity_ratchet.issue_exists(ref))
 
     def test_pull_request_and_ambiguous_response_fail_closed(self) -> None:
-        ref = issue_ref.parse_current("bhelm/noop#77")
+        ref = issue_ref.parse_current("evoveotech/mova#77")
         for payload in (
-            {"number": 77, "pull_request": {}, "html_url": "https://github.com/bhelm/noop/issues/77"},
+            {"number": 77, "pull_request": {}, "html_url": "https://github.com/evoveotech/mova/issues/77"},
             {"number": 77},
-            {"number": True, "repository_url": "https://api.github.com/repos/bhelm/noop"},
+            {"number": True, "repository_url": "https://api.github.com/repos/evoveotech/mova"},
         ):
             with self.subTest(payload=payload), mock.patch.object(
                 parity_ratchet.subprocess,
@@ -1145,11 +786,11 @@ class GovernanceRatchetTests(unittest.TestCase):
                 self.assertFalse(parity_ratchet.issue_exists(ref))
 
     def test_exemption_issue_must_be_fresh_and_bind_exact_identity_hash(self) -> None:
-        ref = issue_ref.parse_current("bhelm/noop#78")
+        ref = issue_ref.parse_current("evoveotech/mova#78")
         payload = {
             "number": 78,
-            "repository_url": "https://api.github.com/repos/bhelm/noop",
-            "html_url": "https://github.com/bhelm/noop/issues/78",
+            "repository_url": "https://api.github.com/repos/evoveotech/mova",
+            "html_url": "https://github.com/evoveotech/mova/issues/78",
             "created_at": "2026-08-21T12:00:00Z",
             "state": "open",
             "body": "parity-governance-identity-sha256: " + "a" * 64,

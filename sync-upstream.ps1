@@ -692,7 +692,7 @@ if ($isUpstreamSource -and $preMergeHead) {
             $tmpBase = $env:TMPDIR
             if (-not $tmpBase) { $tmpBase = $env:TEMP }
             if (-not $tmpBase) { $tmpBase = "/tmp" }
-            $tmpDir = Join-Path $tmpBase "noop-3way-merge"
+            $tmpDir = Join-Path $tmpBase "mova-3way-merge"
             if (-not (Test-Path $tmpDir)) { New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null }
 
             foreach ($file in $forkModifiedShared) {
@@ -845,11 +845,11 @@ if ($isUpstreamSource) {
     # Each entry: file path, regex patterns, replacement strings.
     # Files with special post-processing (project.yml) are handled separately below.
     $evoveoUpdates = @(
-        @{ File = "StrandiOSShared/WidgetSnapshot.swift"; Patterns = @('group\.com\.noopapp\.noop'); Replacements = @('group.com.evoveo.noop') }
-        @{ File = "altstore-source.json"; Patterns = @('"bundleIdentifier": "com\.noopapp\.noop"'); Replacements = @('"bundleIdentifier": "com.evoveo.noop"') }
-        @{ File = "Packages/NoopLocalAccess/Sources/NoopLocalAccessCore/LocalAccessCore.swift"; Patterns = @('com\.noopapp\.noop'); Replacements = @('com.evoveo.noop') }
-        @{ File = "Strand/Collect/RawHistoryArchive.swift"; Patterns = @('com\.noopapp\.noop'); Replacements = @('com.evoveo.noop') }
-        @{ File = "Strand/Collect/StorePaths.swift"; Patterns = @('com\.noopapp\.noop'); Replacements = @('com.evoveo.noop') }
+        @{ File = "StrandiOSShared/WidgetSnapshot.swift"; Patterns = @('group\.com\.noopapp\.noop'); Replacements = @('group.com.evoveo.mova') }
+        @{ File = "altstore-source.json"; Patterns = @('"bundleIdentifier": "com\.noopapp\.noop"'); Replacements = @('"bundleIdentifier": "com.evoveo.mova"') }
+        @{ File = "Packages/MovaLocalAccess/Sources/MovaLocalAccessCore/LocalAccessCore.swift"; Patterns = @('com\.noopapp\.noop'); Replacements = @('com.evoveo.mova') }
+        @{ File = "Strand/Collect/RawHistoryArchive.swift"; Patterns = @('com\.noopapp\.noop'); Replacements = @('com.evoveo.mova') }
+        @{ File = "Strand/Collect/StorePaths.swift"; Patterns = @('com\.noopapp\.noop'); Replacements = @('com.evoveo.mova') }
     )
 
     $filesUpdated = 0
@@ -862,18 +862,18 @@ if ($isUpstreamSource) {
     }
     
     # Update project.yml — needs special post-processing beyond simple regex replace
-    if (Update-FileContent "project.yml" @('group\.com\.noopapp\.noop', 'com\.noopapp\.noop', 'com\.evoveo\.noops') @('group.com.evoveo.noop', 'com.evoveo.noop', 'com.evoveo.noop')) {
+    if (Update-FileContent "project.yml" @('group\.com\.noopapp\.noop', 'com\.noopapp\.noop', 'com\.evoveo\.movas') @('group.com.evoveo.mova', 'com.evoveo.mova', 'com.evoveo.mova')) {
         # Remove Data/AppleDemoSeeder.swift line separately
         $content = Get-Content "project.yml" -Raw
         $content = $content -replace '- "Data/AppleDemoSeeder\.swift".*', ''
         # Strip .staging from iOS-family bundle IDs (PR #27 fix — AltStore requires the production
         # bundle ID, not .staging). Leave the macOS bundle ID and APP_GROUP_ID unchanged.
         # iOS app target: identified by the "Ship every *.appiconset" comment that only the iOS target has.
-        $content = $content -replace '(PRODUCT_BUNDLE_IDENTIFIER: com\.evoveo\.noop)\.staging(\r?\n        PRODUCT_NAME: "NOOP Staging"\r?\n        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon\r?\n        # Ship every)', '$1$2'
+        $content = $content -replace '(PRODUCT_BUNDLE_IDENTIFIER: com\.evoveo\.mova)\.staging(\r?\n        PRODUCT_NAME: "MOVA Staging"\r?\n        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon\r?\n        # Ship every)', '$1$2'
         # Widgets, watch, complications, and WKCompanion — unique patterns, safe to replace globally.
-        $content = $content -replace 'com\.evoveo\.noop\.staging\.widgets', 'com.evoveo.noop.widgets'
-        $content = $content -replace 'com\.evoveo\.noop\.staging\.watch', 'com.evoveo.noop.watch'
-        $content = $content -replace 'WKCompanionAppBundleIdentifier: com\.evoveo\.noop\.staging', 'WKCompanionAppBundleIdentifier: com.evoveo.noop'
+        $content = $content -replace 'com\.evoveo\.mova\.staging\.widgets', 'com.evoveo.mova.widgets'
+        $content = $content -replace 'com\.evoveo\.mova\.staging\.watch', 'com.evoveo.mova.watch'
+        $content = $content -replace 'WKCompanionAppBundleIdentifier: com\.evoveo\.mova\.staging', 'WKCompanionAppBundleIdentifier: com.evoveo.mova'
         Set-Content "project.yml" -Value $content -NoNewline
         Write-Host "Updated project.yml" -ForegroundColor Green
         $filesUpdated++
@@ -884,7 +884,7 @@ if ($isUpstreamSource) {
             "StrandiOSShared/WidgetSnapshot.swift",
             "project.yml",
             "altstore-source.json",
-            "Packages/NoopLocalAccess/Sources/NoopLocalAccessCore/LocalAccessCore.swift",
+            "Packages/MovaLocalAccess/Sources/MovaLocalAccessCore/LocalAccessCore.swift",
             "Strand/Collect/RawHistoryArchive.swift",
             "Strand/Collect/StorePaths.swift"
         )
@@ -918,9 +918,9 @@ if ($isUpstreamSource) {
     }
 
     # 2. Swift files — replace NOOP → MOVA inside double-quoted string literals only.
-    #    Uses \bNOOP\b so identifiers like NOOPiOS, NOOPWatch, NOOPAppIntents are untouched
+    #    Uses \bNOOP\b so identifiers like MOVAiOS, MOVAWatch, NOOPAppIntents are untouched
     #    (no word boundary between NOOP and the following uppercase letter).
-    $swiftDirs = @("Strand", "StrandiOS", "StrandiOSShared", "StrandiOSWidgets", "NOOPWatch", "NOOPWatchComplications")
+    $swiftDirs = @("Strand", "StrandiOS", "StrandiOSShared", "StrandiOSWidgets", "MOVAWatch", "MOVAWatchComplications")
     $swiftCount = 0
     foreach ($dir in $swiftDirs) {
         if (-not (Test-Path $dir)) { continue }
@@ -945,11 +945,11 @@ if ($isUpstreamSource) {
 
     # 3. xcstrings files — replace NOOP → MOVA in both keys and values.
     #    \bNOOP\b is safe here: xcstrings keys are user-facing strings, never code
-    #    identifiers like NOOPWatch, so there are no false positives.
+    #    identifiers like MOVAWatch, so there are no false positives.
     $xcstringsFiles = @(
         "Strand/Resources/Localizable.xcstrings",
-        "NOOPWatch/Localizable.xcstrings",
-        "NOOPWatchComplications/Localizable.xcstrings"
+        "MOVAWatch/Localizable.xcstrings",
+        "MOVAWatchComplications/Localizable.xcstrings"
     )
     $xcstringsCount = 0
     foreach ($file in $xcstringsFiles) {
@@ -985,7 +985,7 @@ if ($isUpstreamSource) {
 # Re-apply the TestFlight/App Store distribution UI gating in SettingsView.swift (only after upstream
 # merge — upstream doesn't have this fork-only feature, so a merge can wipe it out).
 #
-# Background: com.evoveo.noop is the SAME bundle id whether the install is a genuine sideload/dev build
+# Background: com.evoveo.mova is the SAME bundle id whether the install is a genuine sideload/dev build
 # or a TestFlight/App Store one — bundle id alone can't tell them apart. So instead of gating on the
 # bundle id, three pieces of Settings UI are gated at runtime on IOSDiagnostics.isSideloaded (embedded
 # provisioning profile + no App Store receipt = sideloaded; a receipt means TestFlight/App Store):
@@ -1020,7 +1020,7 @@ if ($isUpstreamSource) {
                         "${indent}// The sideloading callout (re-sign cadence, Data Protection lock, background-BLE limits)`n"
                         "${indent}// only applies to an actual sideload/dev install — gate on IOSDiagnostics.isSideloaded`n"
                         "${indent}// (embedded provisioning profile + no App Store receipt) rather than the bundle id, since`n"
-                        "${indent}// com.evoveo.noop is also the bundle id NOOP's normal sideload distribution ships under.`n"
+                        "${indent}// com.evoveo.mova is also the bundle id NOOP's normal sideload distribution ships under.`n"
                         "${indent}// A TestFlight/App Store install carries a receipt, so isSideloaded is false and none of`n"
                         "${indent}// this text (which would be wrong there) is shown.`n"
                         "${indent}if IOSDiagnostics.capture().isSideloaded == true {`n"
@@ -1048,7 +1048,7 @@ if ($isUpstreamSource) {
                         "${indent}/// Whether to show `"Check for updates`" and `"Project home & source`" (both point at GitHub,`n"
                         "${indent}/// NOOP's sideload/dev release channel). macOS ships unsigned with no App Store route, so`n"
                         "${indent}/// GitHub is the ONLY channel there — always show it. On iOS the same bundle id`n"
-                        "${indent}/// (com.evoveo.noop) ships either as a genuine sideload/dev install OR via TestFlight/App`n"
+                        "${indent}/// (com.evoveo.mova) ships either as a genuine sideload/dev install OR via TestFlight/App`n"
                         "${indent}/// Store, so gate on the runtime IOSDiagnostics.isSideloaded signal (embedded provisioning`n"
                         "${indent}/// profile + no App Store receipt) rather than the bundle id: a TestFlight/App Store install`n"
                         "${indent}/// already updates through Apple's mechanism, and a GitHub source/releases link doesn't`n"
@@ -1370,7 +1370,7 @@ if ($isUpstreamSource) {
             # Use a temporary derivedDataPath so it doesn't interfere with any
             # concurrent Xcode session.
             Write-Host "  Building for iOS Simulator..." -ForegroundColor DarkGray
-            $buildOutput = & xcodebuild -project Strand.xcodeproj -scheme NOOPiOS -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' -configuration Debug -derivedDataPath build/sync-verify build 2>&1
+            $buildOutput = & xcodebuild -project Strand.xcodeproj -scheme MOVAiOS -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' -configuration Debug -derivedDataPath build/sync-verify build 2>&1
             $buildExit = $LASTEXITCODE
 
             # Check the last few lines for the result
@@ -1384,7 +1384,7 @@ if ($isUpstreamSource) {
                 Write-Host "  Common causes: upstream API change not reflected in fork code," -ForegroundColor Yellow
                 Write-Host "  regex patch landed in wrong place, or MOVA branding hit an identifier." -ForegroundColor Yellow
                 Write-Host ""
-                Write-Host "  To see errors: xcodebuild -project Strand.xcodeproj -scheme NOOPiOS \\" -ForegroundColor Yellow
+                Write-Host "  To see errors: xcodebuild -project Strand.xcodeproj -scheme MOVAiOS \\" -ForegroundColor Yellow
                 Write-Host "    -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' \\" -ForegroundColor Yellow
                 Write-Host "    -configuration Debug -derivedDataPath build/sync-verify build 2>&1 | grep -E 'error:|warning:'" -ForegroundColor Yellow
                 $buildFailed = $true
@@ -1393,18 +1393,18 @@ if ($isUpstreamSource) {
 
                 # Verify the built app's bundle ID — catches a project.yml / xcconfig
                 # issue that would ship the wrong bundle ID to TestFlight.
-                $appPath = "build/sync-verify/Build/Products/Debug-iphonesimulator/NOOP Staging.app"
+                $appPath = "build/sync-verify/Build/Products/Debug-iphonesimulator/MOVA Staging.app"
                 if (Test-Path "$appPath/Info.plist") {
                     $bundleId = & plutil -extract CFBundleIdentifier raw "$appPath/Info.plist" 2>$null
                     $displayName = & plutil -extract CFBundleDisplayName raw "$appPath/Info.plist" 2>$null
                     Write-Host "  Built app bundle ID: $bundleId" -ForegroundColor DarkGray
                     Write-Host "  Built app display name: $displayName" -ForegroundColor DarkGray
-                    if ($bundleId -ne "com.evoveo.noop") {
+                    if ($bundleId -ne "com.evoveo.mova") {
                         Write-Host ""
-                        Write-Host "  WARNING: bundle ID is '$bundleId', expected 'com.evoveo.noop'" -ForegroundColor Red
+                        Write-Host "  WARNING: bundle ID is '$bundleId', expected 'com.evoveo.mova'" -ForegroundColor Red
                         Write-Host "  Check Config/BundleIdSecrets.xcconfig and project.yml" -ForegroundColor Red
                     } else {
-                        Write-Host "  Bundle ID verified: com.evoveo.noop" -ForegroundColor Green
+                        Write-Host "  Bundle ID verified: com.evoveo.mova" -ForegroundColor Green
                     }
                     if ($displayName -ne "MOVA") {
                         Write-Host "  WARNING: display name is '$displayName', expected 'MOVA'" -ForegroundColor Yellow

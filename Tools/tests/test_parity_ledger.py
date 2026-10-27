@@ -10,7 +10,6 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from decimal import Decimal
 from pathlib import Path
 from unittest import mock
 
@@ -25,7 +24,7 @@ class ParityLedgerTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         self.swift = self.root / "Packages/StrandAnalytics/Sources/StrandAnalytics/Engine.swift"
-        self.kotlin = self.root / "android/app/src/main/java/com/noop/analytics/Engine.kt"
+        self.kotlin = self.root / "android/app/src/main/java/com/mova/analytics/Engine.kt"
         self.swift.parent.mkdir(parents=True)
         self.kotlin.parent.mkdir(parents=True)
 
@@ -178,10 +177,8 @@ class ParityLedgerTests(unittest.TestCase):
         self.assertEqual(1, code)
         self.assertIn("add-unpaired-function", output)
         self.assertIn("kotlin", output)
-        self.assertIn("android/app/src/main/java/com/noop/analytics/Engine.kt", output)
+        self.assertIn("android/app/src/main/java/com/mova/analytics/Engine.kt", output)
         self.assertIn("aFreshlyInventedOneSidedHelper/1#1", output)
-        self.assertIn("--refresh-derived", output)
-        self.assertIn("platform-qualified authority identity", output)
 
     def test_compact_authority_drift_uses_declaration_inventory_for_new_functions(self) -> None:
         self.write_clean_tree()
@@ -235,12 +232,12 @@ class ParityLedgerTests(unittest.TestCase):
     def test_protocol_and_oura_source_pairs_are_in_inventory_scope(self) -> None:
         self.assertIn("Packages/WhoopProtocol/Sources/**/*.swift", parity_ledger.SWIFT_GLOBS)
         self.assertIn("Packages/OuraProtocol/Sources/**/*.swift", parity_ledger.SWIFT_GLOBS)
-        self.assertIn("android/app/src/main/java/com/noop/protocol/**/*.kt", parity_ledger.KOTLIN_GLOBS)
-        self.assertIn("android/app/src/main/java/com/noop/oura/**/*.kt", parity_ledger.KOTLIN_GLOBS)
+        self.assertIn("android/app/src/main/java/com/mova/protocol/**/*.kt", parity_ledger.KOTLIN_GLOBS)
+        self.assertIn("android/app/src/main/java/com/mova/oura/**/*.kt", parity_ledger.KOTLIN_GLOBS)
         self.write_clean_tree()
         scope = parity_ledger.build_compact_twin_map(self.root)["scope"]
         self.assertIn("Packages/StrandAnalytics/Sources", scope["swift_roots"])
-        self.assertIn("android/app/src/main/java/com/noop/analytics", scope["kotlin_roots"])
+        self.assertIn("android/app/src/main/java/com/mova/analytics", scope["kotlin_roots"])
 
     def test_repo_wide_line_comment_reference_is_checked_outside_inventory(self) -> None:
         self.write_clean_tree()
@@ -303,7 +300,7 @@ class ParityLedgerTests(unittest.TestCase):
         swift_test.write_text(
             "final class WorkoutSourceTests { func testPreservingCapturedCarriesStepsFromOld() {} }\n"
         )
-        kotlin_test = self.root / "android/app/src/test/java/com/noop/ui/WorkoutEditingTest.kt"
+        kotlin_test = self.root / "android/app/src/test/java/com/mova/ui/WorkoutEditingTest.kt"
         kotlin_test.parent.mkdir(parents=True)
         kotlin_test.write_text(
             "/** Twin of Swift `testPreservingCapturedCarriesStepsFromOld`. */\n"
@@ -426,7 +423,7 @@ public enum Engine {
         self.assertIn(
             (
                 "Packages/StrandAnalytics/Sources/StrandAnalytics/Engine.swift::claim/1#1",
-                "android/app/src/main/java/com/noop/analytics/Engine.kt::right/1#1",
+                "android/app/src/main/java/com/mova/analytics/Engine.kt::right/1#1",
             ),
             pairs,
         )
@@ -769,32 +766,6 @@ enum SwiftTwo {
         self.assertEqual("number:172815", parsed[0])
         self.assertIsNone(parity_ledger._literal("48 * 3_600 trailing"))
 
-    def test_hex_digits_f_and_d_are_not_stripped_as_suffixes(self) -> None:
-        cases = {
-            "0xffff_ffff": "4294967295",
-            "0xffff_ffffL": "4294967295",
-            "0xFFFFFFFF": "4294967295",
-            "0xABCD": "43981",
-            "0x2F": "47",
-            "0b1L": "1",
-            "1.5f": "1.5",
-            "2.0d": "2",
-            "10L": "10",
-        }
-        for raw, expected in cases.items():
-            with self.subTest(raw=raw):
-                canonical = parity_ledger._literal(raw)[0]
-                self.assertEqual(f"number:{Decimal(expected).normalize()}", canonical)
-
-    def test_hex_constant_ending_in_f_is_paired_by_its_full_value(self) -> None:
-        self.swift.write_text("enum Engine { static let mask: UInt32 = 0xffff_ffff }\n")
-        self.kotlin.write_text("object Engine { const val MASK = 0xffff_ffffL }\n")
-        twin_map = parity_ledger.build_twin_map(self.root)
-        self.assertEqual(1, len(twin_map["constant_pairs"]))
-        self.assertFalse(any(item.rule.startswith("constant-") for item in self.findings(twin_map)))
-        self.kotlin.write_text("object Engine { const val MASK = 0xffff_fffdL }\n")
-        self.assertTrue(any(item.rule == "constant-value-mismatch" for item in self.findings(twin_map)))
-
     def test_unparseable_mapped_constant_is_reported(self) -> None:
         self.swift.write_text("enum Engine { static let limit = makeLimit() }\n")
         self.kotlin.write_text("object Engine { const val LIMIT = 3 }\n")
@@ -860,7 +831,7 @@ enum SwiftTwo {
 
     def test_platform_database_schema_versions_are_not_parity_twins(self) -> None:
         swift = self.root / "Packages/WhoopStore/Sources/WhoopStore/WhoopStore.swift"
-        kotlin = self.root / "android/app/src/main/java/com/noop/data/WhoopDatabase.kt"
+        kotlin = self.root / "android/app/src/main/java/com/mova/data/WhoopDatabase.kt"
         swift.parent.mkdir(parents=True)
         kotlin.parent.mkdir(parents=True)
         swift.write_text("public enum WhoopStore { public static let schemaVersion = 18 }\n")
@@ -871,7 +842,7 @@ enum SwiftTwo {
         self.assertNotIn(
             (
                 "Packages/WhoopStore/Sources/WhoopStore/WhoopStore.swift::schemaVersion",
-                "android/app/src/main/java/com/noop/data/WhoopDatabase.kt::SCHEMA_VERSION",
+                "android/app/src/main/java/com/mova/data/WhoopDatabase.kt::SCHEMA_VERSION",
             ),
             pairs,
         )
@@ -897,7 +868,7 @@ fun Map<String, String>.extensionOnly(value: Int) = value
 fun production() = Alpha.collide(1, 2)
 """
         )
-        test_path = self.root / "android/app/src/test/java/com/noop/analytics/EngineTest.kt"
+        test_path = self.root / "android/app/src/test/java/com/mova/analytics/EngineTest.kt"
         test_path.parent.mkdir(parents=True)
         test_path.write_text("fun testIt() { Beta.collide(1); Map.extensionOnly(1) }\n")
         findings = [item for item in self.findings() if item.rule == "test-only-callsite"]
@@ -912,7 +883,7 @@ fun production() = Alpha.collide(1, 2)
 fun production() = Roller.roll(1)
 """
         )
-        test_path = self.root / "android/app/src/test/java/com/noop/analytics/RollTest.kt"
+        test_path = self.root / "android/app/src/test/java/com/mova/analytics/RollTest.kt"
         test_path.parent.mkdir(parents=True)
         test_path.write_text("fun testIt() { Roller.roll(1, 2, 3) }\n")
         texts = "\n".join(
@@ -926,7 +897,7 @@ fun production() = Roller.roll(1)
 fun unrelated() = Roller.roll(1)
 """
         )
-        test_path = self.root / "android/app/src/test/java/com/noop/analytics/RollTest.kt"
+        test_path = self.root / "android/app/src/test/java/com/mova/analytics/RollTest.kt"
         test_path.parent.mkdir(parents=True)
         test_path.write_text("fun testIt() { Roller.roll(1, 2, 3) }\n")
         texts = "\n".join(
@@ -942,7 +913,7 @@ fun unrelated() = Roller.roll(1)
         )
         sibling = self.kotlin.parent / "Sibling.kt"
         sibling.write_text("object Sibling { fun verdict(first: Int, second: Int) = first + second }\n")
-        test_path = self.root / "android/app/src/test/java/com/noop/analytics/VerdictTest.kt"
+        test_path = self.root / "android/app/src/test/java/com/mova/analytics/VerdictTest.kt"
         test_path.parent.mkdir(parents=True)
         test_path.write_text("fun testIt() { Verdict.verdict(1); Sibling.verdict(1, 2) }\n")
         texts = "\n".join(
@@ -958,7 +929,7 @@ fun unrelated() = Roller.roll(1)
 fun production() = Over.pick(1)
 """
         )
-        test_path = self.root / "android/app/src/test/java/com/noop/analytics/OverTest.kt"
+        test_path = self.root / "android/app/src/test/java/com/mova/analytics/OverTest.kt"
         test_path.parent.mkdir(parents=True)
         test_path.write_text("fun testIt() { Over.pick(1, 2) }\n")
         texts = "\n".join(
@@ -973,7 +944,7 @@ object Assembler { val burst = Burst
     fun production(): Int { return burst.codesWithTimes(1, 2) } }
 """
         )
-        test_path = self.root / "android/app/src/test/java/com/noop/analytics/BurstTest.kt"
+        test_path = self.root / "android/app/src/test/java/com/mova/analytics/BurstTest.kt"
         test_path.parent.mkdir(parents=True)
         test_path.write_text("fun testIt() { Burst.codesWithTimes(1, 2, 3) }\n")
         texts = "\n".join(
@@ -988,7 +959,7 @@ object Assembler { val burst = Burst
 object Second { fun add(value: Int) = value }
 """
         )
-        test_path = self.root / "android/app/src/test/java/com/noop/analytics/AddTest.kt"
+        test_path = self.root / "android/app/src/test/java/com/mova/analytics/AddTest.kt"
         test_path.parent.mkdir(parents=True)
         test_path.write_text("fun testIt() { Second.add(1) }\n")
         texts = "\n".join(
@@ -1003,7 +974,7 @@ object Second { fun add(value: Int) = value }
 fun production(value: Int) = "trace=${Trace.suffix(value)}"
 '''
         )
-        test_path = self.root / "android/app/src/test/java/com/noop/analytics/TraceTest.kt"
+        test_path = self.root / "android/app/src/test/java/com/mova/analytics/TraceTest.kt"
         test_path.parent.mkdir(parents=True)
         test_path.write_text("fun testIt() { Trace.suffix(1) }\n")
 
@@ -1023,7 +994,7 @@ fun production(value: Int) =
     "outer ${run { if (value > 0) { "inner ${Trace.suffix(value)} noise=Trace.literalOnly(value) tab=\t dollar=\$" } else "none" }}"
 '''
         )
-        test_path = self.root / "android/app/src/test/java/com/noop/analytics/TraceTest.kt"
+        test_path = self.root / "android/app/src/test/java/com/mova/analytics/TraceTest.kt"
         test_path.parent.mkdir(parents=True)
         test_path.write_text(
             "fun testIt() { Trace.suffix(1); Trace.literalOnly(1) }\n"
@@ -1056,7 +1027,7 @@ fun production(value: String) {
 }
 '''
         )
-        test_path = self.root / "android/app/src/test/java/com/noop/analytics/TargetTest.kt"
+        test_path = self.root / "android/app/src/test/java/com/mova/analytics/TargetTest.kt"
         test_path.parent.mkdir(parents=True)
         test_path.write_text(
             """fun testIt(text: String) {
@@ -1095,7 +1066,7 @@ fun literal(value: Int): String {
 fun broken(value: Int) = "broken Trace.malformed(value)
 '''
         )
-        test_path = self.root / "android/app/src/test/java/com/noop/analytics/TraceTest.kt"
+        test_path = self.root / "android/app/src/test/java/com/mova/analytics/TraceTest.kt"
         test_path.parent.mkdir(parents=True)
         test_path.write_text(
             "fun testIt() { Trace.literalOnly(1); Trace.malformed(1) }\n"
@@ -1123,7 +1094,7 @@ fun broken(value: Int) = "broken ${run { Trace.suffix(value) }
 
         self.assertEqual(
             [
-                "android/app/src/main/java/com/noop/analytics/Engine.kt:2: "
+                "android/app/src/main/java/com/mova/analytics/Engine.kt:2: "
                 "malformed-kotlin-template: unterminated Kotlin string template"
             ],
             errors,
