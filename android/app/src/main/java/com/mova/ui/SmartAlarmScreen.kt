@@ -403,6 +403,12 @@ private fun WindowCard(
                         Text(relative, style = NoopType.number(22f), color = Palette.accent)
                         Text(stamp, style = NoopType.footnote, color = Palette.textSecondary)
                     }
+                    // The countdown leads, with the absolute date and time under it, the way a clock
+                    // app pairs them. Both come from one resolver, so the two lines cannot disagree.
+                    countdown?.let { (relative, stamp) ->
+                        Text(relative, style = NoopType.number(22f), color = Palette.accent)
+                        Text(stamp, style = NoopType.footnote, color = Palette.textSecondary)
+                    }
                     Text(
                         uiString(R.string.l10n_smart_alarm_screen_a_backup_alarm_is_set_for_cf8b94fb, hhmm(deadline)),
                         style = MovaType.footnote, color = Palette.textSecondary,

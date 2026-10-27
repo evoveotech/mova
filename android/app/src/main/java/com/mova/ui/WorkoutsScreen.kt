@@ -1620,7 +1620,7 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                 if (captured && row.avgHr != null && kotlin.math.abs(row.avgHr - traceMean) > 3.0) {
                     Text(
                         uiString(R.string.l10n_workouts_screen_the_average_above_was_edited_the_0a7881f0),
-                        style = MovaType.footnote,
+                        style = NoopType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -1635,7 +1635,7 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                         Overline("HR zones", modifier = Modifier.weight(1f))
                         Text(
                             if (zonesFromImport) "Whoop import" else "From strap HR",
-                            style = MovaType.footnote,
+                            style = NoopType.footnote,
                             color = Palette.textTertiary,
                         )
                     }
@@ -1650,7 +1650,7 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                     Text(
                         if (zonesFromImport) "WHOOP's imported per-zone split for this session."
                         else "Time in each %HRmax zone, derived from the strap's heart rate over this window (approximate).",
-                        style = MovaType.footnote,
+                        style = NoopType.footnote,
                         color = Palette.textTertiary,
                     )
                 }

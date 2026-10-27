@@ -29,14 +29,14 @@ struct LiftProgramImportSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: MovaMetrics.gap) {
+                VStack(alignment: .leading, spacing: NoopMetrics.gap) {
                     if let parsed {
                         preview(parsed)
                     } else {
                         intro
                     }
                     if let failure {
-                        MovaCard {
+                        NoopCard {
                             Text(failure)
                                 .font(StrandFont.footnote)
                                 .foregroundStyle(StrandPalette.statusCritical)
@@ -44,7 +44,7 @@ struct LiftProgramImportSheet: View {
                         }
                     }
                 }
-                .padding(MovaMetrics.screenPadding)
+                .padding(NoopMetrics.screenPadding)
             }
             .background(StrandPalette.surfaceBase)
             .navigationTitle("Import a program")
@@ -79,13 +79,13 @@ struct LiftProgramImportSheet: View {
     }()
 
     private var intro: some View {
-        VStack(alignment: .leading, spacing: MovaMetrics.gap) {
-            MovaCard {
+        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+            NoopCard {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Fill it in on a computer")
                         .font(StrandFont.headline)
                         .foregroundStyle(StrandPalette.textPrimary)
-                    Text("Download the template from the MOVA repository, fill in one row per exercise, then bring the file here. Excel, Numbers, Google Sheets and LibreOffice all work — .xlsx or .csv.")
+                    Text("Download the template from the NOOP repository, fill in one row per exercise, then bring the file here. Excel, Numbers, Google Sheets and LibreOffice all work — .xlsx or .csv.")
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -102,14 +102,14 @@ struct LiftProgramImportSheet: View {
                 Label("Choose a file", systemImage: "doc.badge.plus")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.movaPrimary)
+            .buttonStyle(.noopPrimary)
         }
     }
 
     private func preview(_ result: LiftProgramImportResult) -> some View {
-        VStack(alignment: .leading, spacing: MovaMetrics.gap) {
+        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             ForEach(Array(result.programs.enumerated()), id: \.offset) { _, program in
-                MovaCard {
+                NoopCard {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(program.name)
                             .font(StrandFont.headline)
@@ -133,7 +133,7 @@ struct LiftProgramImportSheet: View {
             }
 
             if !result.warnings.isEmpty {
-                MovaCard {
+                NoopCard {
                     VStack(alignment: .leading, spacing: 6) {
                         // No count in the heading: the warnings are listed directly beneath it, so
                         // the number adds nothing — and it dodges plural agreement in ten languages.
@@ -163,7 +163,7 @@ struct LiftProgramImportSheet: View {
             } label: {
                 Label("Choose a different file", systemImage: "arrow.triangle.2.circlepath")
             }
-            .buttonStyle(MovaButtonStyle(.secondary))
+            .buttonStyle(NoopButtonStyle(.secondary))
         }
     }
 

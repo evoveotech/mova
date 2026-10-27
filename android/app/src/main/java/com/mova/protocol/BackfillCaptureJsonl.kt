@@ -19,6 +19,25 @@ val FrameRejectReason.wireName: String
         FrameRejectReason.PAYLOAD_CRC_MISMATCH -> "payloadCRCMismatch"
     }
 
+/**
+ * The export spelling of a [FrameRejectReason], identical to the Swift enum's `rawValue`.
+ *
+ * The capture files and the strap-log readouts of the two platforms are read side by side by whoever
+ * is mapping an unknown frame, so the reason has to READ the same on both — the Kotlin identifier
+ * follows Kotlin's enum convention, the wire form follows Swift's. Defined here, next to the export
+ * record, because this is where the export form lives; the BLE-side tally reads it from here rather
+ * than keeping a second copy that could drift.
+ */
+val FrameRejectReason.wireName: String
+    get() = when (this) {
+        FrameRejectReason.NONE -> "none"
+        FrameRejectReason.NO_START_OF_FRAME -> "noStartOfFrame"
+        FrameRejectReason.BELOW_MINIMUM_LENGTH -> "belowMinimumLength"
+        FrameRejectReason.LENGTH_MISMATCH -> "lengthMismatch"
+        FrameRejectReason.HEADER_CHECKSUM_MISMATCH -> "headerChecksumMismatch"
+        FrameRejectReason.PAYLOAD_CRC_MISMATCH -> "payloadCRCMismatch"
+    }
+
 data class BackfillCaptureRecord(
     val capturedAtMs: Long,
     val sessionId: String,

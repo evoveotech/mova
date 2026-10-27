@@ -239,7 +239,7 @@ choices, not evidence that every alias has an equivalent producer on the strap:
 |---|---|---|
 
 
-### Why MOVA disables it on connect
+### Why NOOP disables it on connect
 
 In the earlier WHOOP 4 sessions described here, the ~2 × 1.9 KB/s stream
 consumed substantial BLE airtime during historical offload. Live delivery alone

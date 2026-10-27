@@ -1706,6 +1706,20 @@ fun SettingsScreen(
                 },
             )
 
+            // Which gauge Today draws (#2311 follow-up). Sits with the display toggles rather than in an
+            // experimental section: neither option is a prototype, one replaced the other. Like the
+            // day-cycle background below, the pref is read when Today is entered.
+            SettingsRowDivider()
+            SettingsToggleRow(
+                title = uiString(R.string.l10n_settings_screen_ring_gauges_on_today_7a532de2),
+                detail = uiString(R.string.l10n_settings_screen_off_returns_the_liquid_vessels_6bb9236e),
+                checked = todayRingGauges,
+                onCheckedChange = {
+                    todayRingGauges = it
+                    NoopPrefs.setTodayRingGauges(context, it)
+                },
+            )
+
             // Day-cycle background (#698): the time-of-day scene behind Today. On by default. Off swaps it
             // for a plain dark canvas for people who find the moving scene distracting. Takes effect next
             // time Today is opened (the pref is read once on entry, like the other Today-screen toggles).

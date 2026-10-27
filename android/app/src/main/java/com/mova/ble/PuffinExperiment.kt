@@ -315,6 +315,19 @@ class PuffinExperiment(
          */
         const val KEY_ECG = "noopWhoop5Ecg"
 
+        /**
+         * Opt-in "MG ECG probe" — the Kotlin twin of Apple's `PuffinExperiment.ecgKey`.
+         *
+         * SEPARATE from [KEY_ECG_RAW_DATA]: that one writes a persistent device-config value on the
+         * strap, this one only permits the three TOGGLE_LABRADOR session commands. Reusing one switch
+         * would let a persistent strap write ride in on consent given for a session probe, which is the
+         * same reason the raw-data gate has its own key.
+         *
+         * Default false, reversible in one tap, and additionally gated on MG at the call site: a plain
+         * 5.0 has no electrodes.
+         */
+        const val KEY_ECG = "noopWhoop5Ecg"
+
         /** "ECG raw-data gate" opt-in — the `enable_raw_data_w_ecg` strap write (mirrors macOS
          *  `PuffinExperiment.ecgRawDataKey`). (#891) */
         const val KEY_ECG_RAW_DATA = "noopEcgRawDataGate"

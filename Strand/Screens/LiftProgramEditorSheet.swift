@@ -47,7 +47,7 @@ struct LiftProgramEditorSheet: View {
             title: isNew ? "New program" : "Edit program",
             subtitle: "Your targets for each exercise. What you actually lift is recorded when you run it."
         ) {
-            VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
+            VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
                 detailsSection
                 exercisesSection
                 if !isNew { deleteSection }
@@ -75,9 +75,9 @@ struct LiftProgramEditorSheet: View {
     // MARK: - Name + note
 
     private var detailsSection: some View {
-        VStack(alignment: .leading, spacing: MovaMetrics.gap) {
+        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("Program", overline: "Details")
-            MovaCard {
+            NoopCard {
                 VStack(alignment: .leading, spacing: 14) {
                     field("Name") {
                         TextField("Upper A", text: $name)
@@ -108,12 +108,12 @@ struct LiftProgramEditorSheet: View {
     // MARK: - Exercise lines
 
     private var exercisesSection: some View {
-        VStack(alignment: .leading, spacing: MovaMetrics.gap) {
+        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("Exercises", overline: "In order")
 
             if items.isEmpty {
-                MovaCard {
-                    Text("No exercises yet. Add the first one below — you can type any name you like; MOVA remembers it for next time.")
+                NoopCard {
+                    Text("No exercises yet. Add the first one below — you can type any name you like; NOOP remembers it for next time.")
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -129,13 +129,13 @@ struct LiftProgramEditorSheet: View {
             } label: {
                 Label("Add exercise", systemImage: "plus")
             }
-            .buttonStyle(MovaButtonStyle(.secondary))
+            .buttonStyle(NoopButtonStyle(.secondary))
         }
     }
 
     private func itemRow(_ item: LiftProgramItemRow, index: Int) -> some View {
-        MovaCard {
-            HStack(alignment: .top, spacing: MovaMetrics.gap) {
+        NoopCard {
+            HStack(alignment: .top, spacing: NoopMetrics.gap) {
                 Button {
                     editingItem = ItemEditTarget(id: item.id, item: item)
                 } label: {
@@ -158,7 +158,7 @@ struct LiftProgramEditorSheet: View {
                 }
                 .buttonStyle(.plain)
 
-                VStack(spacing: MovaMetrics.rowSpacing) {
+                VStack(spacing: NoopMetrics.rowSpacing) {
                     Button {
                         move(from: index, by: -1)
                     } label: {
@@ -220,7 +220,7 @@ struct LiftProgramEditorSheet: View {
             } label: {
                 Label("Delete program", systemImage: "trash")
             }
-            .buttonStyle(MovaButtonStyle(.secondary))
+            .buttonStyle(NoopButtonStyle(.secondary))
             .confirmationDialog("Delete this program?",
                                 isPresented: $confirmingDelete,
                                 titleVisibility: .visible) {
@@ -242,10 +242,10 @@ struct LiftProgramEditorSheet: View {
                 .foregroundStyle(StrandPalette.textSecondary)
             Spacer()
             Button("Save") { Task { await save() } }
-                .buttonStyle(.movaPrimary)
+                .buttonStyle(.noopPrimary)
                 .frame(maxWidth: 160)
                 .disabled(!canSave)
-                .opacity(canSave ? 1 : MovaButtonMetrics.disabledOpacity)
+                .opacity(canSave ? 1 : NoopButtonMetrics.disabledOpacity)
                 .accessibilityLabel("Save program")
         }
     }

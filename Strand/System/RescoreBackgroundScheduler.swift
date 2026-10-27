@@ -57,6 +57,19 @@ enum RescoreBackgroundScheduler {
     /// chain never reaches a quiet interval it can stop at.
     static let owedAfterCompletedPassKey = "noop.rescoreOwedAfterCompletedPass"
 
+    /// Whether the outstanding debt was left by a pass that COMPLETED but could not settle, as opposed to
+    /// one that was killed partway.
+    ///
+    /// #2238: the two are not the same question, and `isRescoreOwed` alone cannot tell them apart. A killed
+    /// pass deliberately never advanced `analyzeWatermarkKey`, so its resume must force. A pass that
+    /// completed and was merely out-voted by a newer token DID advance the watermark on its way out, so its
+    /// resume can ask the fingerprint whether anything actually changed and stand down when nothing did.
+    ///
+    /// Forcing both is what lets an Oura ring draining every 5 minutes re-score 21 nights back to back for
+    /// as long as the app is awake: each pass outlives its own debt, the resume forces a fresh one, and the
+    /// chain never reaches a quiet interval it can stop at.
+    static let owedAfterCompletedPassKey = "noop.rescoreOwedAfterCompletedPass"
+
     static var isRescoreOwed: Bool { UserDefaults.standard.bool(forKey: owedKey) }
 
     /// True only while the outstanding debt came from a completed-but-unsettled pass. Cleared by the next

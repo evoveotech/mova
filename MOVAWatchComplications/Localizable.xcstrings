@@ -645,6 +645,12 @@
             "value": "Carica non aggiornata, ultima sincronizzazione %@. Apri NOOP su iPhone."
           }
         },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carica non aggiornata, ultima sincronizzazione %@. Apri NOOP su iPhone."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -697,6 +703,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "能量資料已過期，上次同步 %@。請在 iPhone 上開啟 MOVA。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "能量数据已过期，上次同步 %@。请在 iPhone 上打开 NOOP。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "能量資料已過期，上次同步 %@。請在 iPhone 上開啟 NOOP。"
           }
         },
         "zh-Hans" : {
@@ -1229,6 +1247,12 @@
             "value": "NOOP · apri su iPhone"
           }
         },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP · apri su iPhone"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1294,6 +1318,18 @@
             "state" : "translated",
             "value" : "NOOP · 在 iPhone 上開啟"
           }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOOP · 在 iPhone 上打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOOP · 在 iPhone 上開啟"
+          }
         }
       }
     },
@@ -1344,55 +1380,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "MOVA. %@, %@, %@."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MOVA。%@、%@、%@。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MOVA。%@、%@、%@。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MOVA。%@、%@、%@。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MOVA。%@、%@、%@。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MOVA。%@、%@、%@。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MOVA。%@、%@、%@。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MOVA。%@、%@、%@。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MOVA。%@、%@、%@。"
+            "value": "NOOP. %@, %@, %@."
           }
         },
         "zh-Hans" : {
@@ -1477,6 +1465,12 @@
             "value": "NOOP. Ancora nessun dato, apri NOOP sul tuo iPhone per sincronizzare."
           }
         },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP. Ancora nessun dato, apri NOOP sul tuo iPhone per sincronizzare."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1529,6 +1523,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MOVA。暫無資料，請在 iPhone 上開啟 MOVA 進行同步。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOOP。暂无数据，请在 iPhone 上打开 NOOP 进行同步。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOOP。暫無資料，請在 iPhone 上開啟 NOOP 進行同步。"
           }
         },
         "zh-Hans" : {
@@ -1613,6 +1619,12 @@
             "value": "NOOP. Punteggi non aggiornati, ultima sincronizzazione %@. Apri NOOP su iPhone per aggiornare."
           }
         },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP. Punteggi non aggiornati, ultima sincronizzazione %@. Apri NOOP su iPhone per aggiornare."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1665,6 +1677,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MOVA。評分已過期，上次同步 %@。請在 iPhone 上開啟 MOVA 以重新整理。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOOP。评分已过期，上次同步 %@。请在 iPhone 上打开 NOOP 以刷新。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOOP。評分已過期，上次同步 %@。請在 iPhone 上開啟 NOOP 以重新整理。"
           }
         },
         "zh-Hans" : {
@@ -1749,6 +1773,12 @@
             "value": "Nessun dato, apri NOOP su iPhone"
           }
         },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun dato, apri NOOP su iPhone"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1801,6 +1831,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無資料，請在 iPhone 上開啟 MOVA"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无数据，请在 iPhone 上打开 NOOP"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無資料，請在 iPhone 上開啟 NOOP"
           }
         },
         "zh-Hans" : {
@@ -1885,6 +1927,12 @@
             "value": "Apri NOOP"
           }
         },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri NOOP"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1937,6 +1985,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開啟 MOVA"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 NOOP"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 NOOP"
           }
         },
         "zh-Hans" : {

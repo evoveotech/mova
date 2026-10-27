@@ -92,8 +92,8 @@ enum LiftSessionPersistence {
         }
     }
 
-    /// The single UserDefaults key (JSON-encoded `Snapshot`), namespaced like `mova.activeWorkout`.
-    static let defaultsKey = "mova.activeLiftSession"
+    /// The single UserDefaults key (JSON-encoded `Snapshot`), namespaced like `noop.activeWorkout`.
+    static let defaultsKey = "noop.activeLiftSession"
 
     // MARK: - Codec
 

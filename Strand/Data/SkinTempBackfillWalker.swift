@@ -48,8 +48,6 @@ actor SkinTempBackfillWalker {
         let noRawData: [String]
         /// Whether another page might yield more fills (false when the last page was empty).
         let moreRemaining: Bool
-
-        var totalAttempted: Int { filled.count + declined.count + noRawData.count }
     }
 
     private let store: WhoopStore
@@ -57,7 +55,7 @@ actor SkinTempBackfillWalker {
 
     init(store: WhoopStore) {
         self.store = store
-        self.computedId = Repository.whoopSource + "-mova"
+        self.computedId = Repository.whoopSource + "-noop"
     }
 
     /// Run one page of the backfill. The caller calls this repeatedly with increasing `page` until
