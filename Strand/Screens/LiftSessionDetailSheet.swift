@@ -13,7 +13,7 @@ import WhoopStore
 // that is the design constraint, and it is why there is no single composite "workout score". The
 // maths lives in `LiftMetrics` (pure, unit-tested); this file only lays it out.
 //
-// Effort is shown BESIDE the lifting figures and is never computed from them: it is whatever NOOP
+// Effort is shown BESIDE the lifting figures and is never computed from them: it is whatever MOVA
 // measured from heart rate over the session's window, filled in by the engine's own rescore pass.
 
 struct LiftSessionDetailSheet: View {
@@ -46,7 +46,7 @@ struct LiftSessionDetailSheet: View {
 
     var body: some View {
         ScreenScaffold(title: "Session", subtitle: subtitle) {
-            VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
+            VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
                 if !loaded {
                     ComingSoon(what: "Reading the session…", symbol: "dumbbell")
                 } else {
@@ -57,7 +57,7 @@ struct LiftSessionDetailSheet: View {
                         rpeSection
                     }
                     footnote
-                    NoopButton("Edit sets", systemImage: "pencil", kind: .secondary) { editing = true }
+                    MovaButton("Edit sets", systemImage: "pencil", kind: .secondary) { editing = true }
                     deleteSection
                 }
             }
@@ -101,7 +101,7 @@ struct LiftSessionDetailSheet: View {
         .buttonStyle(.plain)
         .font(StrandFont.body)
         .foregroundStyle(StrandPalette.statusCritical)
-        .padding(.top, NoopMetrics.gap)
+        .padding(.top, MovaMetrics.gap)
         .disabled(deleting)
         .confirmationDialog("Delete this session?",
                             isPresented: $confirmingDelete, titleVisibility: .visible) {
@@ -136,10 +136,10 @@ struct LiftSessionDetailSheet: View {
     // MARK: - The session figures
 
     private var figuresSection: some View {
-        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+        VStack(alignment: .leading, spacing: MovaMetrics.gap) {
             SectionHeader("This session", overline: "Figures")
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: NoopMetrics.rowSpacing)],
-                      alignment: .leading, spacing: NoopMetrics.rowSpacing) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: MovaMetrics.rowSpacing)],
+                      alignment: .leading, spacing: MovaMetrics.rowSpacing) {
                 // Weight x reps, summed. Exact, but only meaningful against the SAME program run
                 // again: 100 kg of leg press is not 100 kg of squat, so the total across different
                 // exercises compares nothing. The per-exercise figure below, with its delta against
@@ -186,7 +186,7 @@ struct LiftSessionDetailSheet: View {
     }
 
     private func tile(_ label: String, _ value: String, _ caption: String) -> some View {
-        NoopCard(padding: 14) {
+        MovaCard(padding: 14) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(label).strandOverline()
                 Text(value)
@@ -206,10 +206,10 @@ struct LiftSessionDetailSheet: View {
     // MARK: - Per exercise, with every set
 
     private var exercisesSection: some View {
-        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+        VStack(alignment: .leading, spacing: MovaMetrics.gap) {
             SectionHeader("Exercises", overline: "As performed")
             if performed.isEmpty {
-                NoopCard {
+                MovaCard {
                     Text("No sets were performed. Discarded sets stay under Edit sets as zeros you can fill in.")
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textSecondary)
@@ -224,8 +224,8 @@ struct LiftSessionDetailSheet: View {
 
     private func exerciseCard(_ summary: LiftMetrics.ExerciseSummary) -> some View {
         let rows = performed.filter { $0.exercise == summary.exercise }.sorted { $0.ord < $1.ord }
-        return NoopCard {
-            VStack(alignment: .leading, spacing: NoopMetrics.rowSpacing) {
+        return MovaCard {
+            VStack(alignment: .leading, spacing: MovaMetrics.rowSpacing) {
                 Text(summary.exercise)
                     .font(StrandFont.headline)
                     .foregroundStyle(StrandPalette.textPrimary)
@@ -240,7 +240,7 @@ struct LiftSessionDetailSheet: View {
 
                 Divider().background(StrandPalette.textTertiary.opacity(0.2))
 
-                HStack(alignment: .firstTextBaseline, spacing: NoopMetrics.gap) {
+                HStack(alignment: .firstTextBaseline, spacing: MovaMetrics.gap) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Best set").strandOverline()
                         Text(bestSetText(summary))
@@ -272,7 +272,7 @@ struct LiftSessionDetailSheet: View {
     }
 
     private func setLine(_ row: LiftSetRow) -> some View {
-        HStack(spacing: NoopMetrics.rowSpacing) {
+        HStack(spacing: MovaMetrics.rowSpacing) {
             Text(row.isWarmup ? String(localized: "W") : "\(row.setIndex)")
                 .font(StrandFont.captionNumber)
                 .foregroundStyle(row.isWarmup ? StrandPalette.textTertiary : StrandPalette.effortColor)
@@ -336,20 +336,20 @@ struct LiftSessionDetailSheet: View {
     private var muscleSection: some View {
         let counts = LiftMetrics.muscleCounts(performed)
         let ordered = LiftMuscle.ordered.filter { (counts.fractional[$0] ?? 0) > 0 }
-        return VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+        return VStack(alignment: .leading, spacing: MovaMetrics.gap) {
             SectionHeader("Sets per muscle", overline: "This session · estimated")
             if ordered.isEmpty {
-                NoopCard {
+                MovaCard {
                     Text("None of these exercises has a muscle group yet. Add one on the exercise and every future session counts toward it.")
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
-                NoopCard {
+                MovaCard {
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(ordered, id: \.self) { muscle in
-                            HStack(spacing: NoopMetrics.rowSpacing) {
+                            HStack(spacing: MovaMetrics.rowSpacing) {
                                 Text(muscle.displayName)
                                     .font(StrandFont.body)
                                     .foregroundStyle(StrandPalette.textPrimary)
@@ -386,9 +386,9 @@ struct LiftSessionDetailSheet: View {
 
     private var rpeSection: some View {
         let p = LiftMetrics.rpeProfile(performed)
-        return VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+        return VStack(alignment: .leading, spacing: MovaMetrics.gap) {
             SectionHeader("How hard it felt", overline: "RPE")
-            NoopCard {
+            MovaCard {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text("Mean RPE")
